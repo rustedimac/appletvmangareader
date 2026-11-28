@@ -241,10 +241,10 @@ struct SeriesPoster: View {
         case .finished:
             Image(systemName: "checkmark")
                 .font(.caption2.bold())
-                .padding(8)
+                .padding(platformValue(tv: 8, touch: 5))
                 .background(Color.green.opacity(0.9), in: Circle())
                 .foregroundStyle(.white)
-                .padding(10)
+                .padding(platformValue(tv: 10, touch: 6))
         case .none:
             EmptyView()
         }
@@ -252,25 +252,50 @@ struct SeriesPoster: View {
 }
 
 /// The unread-chapter count in a cover's top-right corner. White bold
-/// digits on a near-opaque dark capsule with a light rim: the plate keeps
-/// the digits readable on white covers (about 13:1), and the rim keeps the
-/// plate visible on dark ones. A translucent tint fill washed out on light
-/// covers.
+/// digits on a dark capsule (60 % on iOS, 70 % on tvOS) with a light rim:
+/// the plate keeps the digits readable on white covers (about 6:1 at 60 %),
+/// and the rim keeps the plate visible on dark ones. A translucent tint
+/// fill washed out on light covers.
 private struct UnreadBadge: View {
     let count: Int
 
+    // iPhone/iPad sizes are phone-scale: the TV values made a two-digit
+    // badge span a third of a phone poster (John, 2026-11-28). The width
+    // follows the digits; one digit is a circle.
+    private let height: CGFloat = platformValue(tv: 40, touch: 22)
+    private let side: CGFloat = platformValue(tv: 14, touch: 7)
+
     var body: some View {
         Text("\(count)")
-            .font(.caption.bold())
+            .font(platformFont(tv: .caption.bold(), touch: .caption2.bold()))
             .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize()
             .foregroundStyle(.white)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 4)
-            .frame(minWidth: 52)
-            .background(Color.black.opacity(0.82), in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.55), lineWidth: 2))
-            .shadow(color: .black.opacity(0.4), radius: 4, y: 2)
-            .padding(10)
+            .padding(.horizontal, side)
+            .frame(minWidth: height, minHeight: height)
+            .background(Color.black.opacity(platformOpacity), in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.5), lineWidth: platformValue(tv: 2, touch: 1)))
+            .shadow(color: .black.opacity(0.3), radius: platformValue(tv: 4, touch: 2), y: 1)
+            .padding(platformValue(tv: 10, touch: 6))
+    }
+
+    /// See-through enough to show the cover; the white rim and shadow keep
+    /// it readable on light covers (PR #49).
+    private var platformOpacity: Double {
+        #if os(tvOS)
+        0.7
+        #else
+        0.6
+        #endif
+    }
+
+    private func platformFont(tv: Font, touch: Font) -> Font {
+        #if os(tvOS)
+        tv
+        #else
+        touch
+        #endif
     }
 }
 
