@@ -65,10 +65,12 @@ struct ServerEditorView: View {
             Section {
                 switch draft.kind {
                 case .kavita:
-                    Picker("Sign in with", selection: $draft.kavitaMethod) {
-                        ForEach(ServerDraft.KavitaSignInMethod.allCases) { Text($0.title).tag($0) }
-                    }
-                    .accessibilityIdentifier("serverEditor.kavitaMethod")
+                    // Not a system `Picker`: on tvOS its pushed list of
+                    // choices came up blank inside this page (2026-11-28).
+                    SettingsPicker("Sign In With", selection: $draft.kavitaMethod,
+                                   options: ServerDraft.SignInMethod.choices(for: .kavita),
+                                   systemImage: "person.badge.key") { $0.title(for: .kavita) }
+                        .accessibilityIdentifier("serverEditor.kavitaMethod")
                     if draft.kavitaMethod == .password {
                         TextField("Kavita username", text: $draft.username)
                             .textContentType(.username)
@@ -90,22 +92,29 @@ struct ServerEditorView: View {
                             .settingsTextFieldRow()
                     }
                 case .komga:
-                    TextField("API key (recommended)", text: $draft.apiKey)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .accessibilityIdentifier("serverEditor.apiKey")
-                        .settingsTextFieldRow()
-                    TextField("Email", text: $draft.username)
-                        .keyboardType(.emailAddress)
-                        .textContentType(.username)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .accessibilityIdentifier("serverEditor.username")
-                        .settingsTextFieldRow()
-                    SecureField("Password", text: $draft.password)
-                        .textContentType(.password)
-                        .accessibilityIdentifier("serverEditor.password")
-                        .settingsTextFieldRow()
+                    SettingsPicker("Sign In With", selection: $draft.komgaMethod,
+                                   options: ServerDraft.SignInMethod.choices(for: .komga),
+                                   systemImage: "person.badge.key") { $0.title(for: .komga) }
+                        .accessibilityIdentifier("serverEditor.komgaMethod")
+                    if draft.komgaMethod == .apiKey {
+                        TextField("API key", text: $draft.apiKey)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .accessibilityIdentifier("serverEditor.apiKey")
+                            .settingsTextFieldRow()
+                    } else {
+                        TextField("Email", text: $draft.username)
+                            .keyboardType(.emailAddress)
+                            .textContentType(.username)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .accessibilityIdentifier("serverEditor.username")
+                            .settingsTextFieldRow()
+                        SecureField("Password", text: $draft.password)
+                            .textContentType(.password)
+                            .accessibilityIdentifier("serverEditor.password")
+                            .settingsTextFieldRow()
+                    }
                 case .suwayomi, .opds, .calibre:
                     TextField("Username (optional)", text: $draft.username)
                         .textContentType(.username)
@@ -113,7 +122,7 @@ struct ServerEditorView: View {
                         .autocorrectionDisabled()
                         .accessibilityIdentifier("serverEditor.username")
                         .settingsTextFieldRow()
-                    SecureField("Password", text: $draft.password)
+                    SecureField("Password (optional)", text: $draft.password)
                         .textContentType(.password)
                         .accessibilityIdentifier("serverEditor.password")
                         .settingsTextFieldRow()
@@ -244,6 +253,7 @@ struct ServerEditorView: View {
         .onChange(of: draft.username) { _, _ in connectionChanged() }
         .onChange(of: draft.password) { _, _ in connectionChanged() }
         .onChange(of: draft.kavitaMethod) { _, _ in connectionChanged() }
+        .onChange(of: draft.komgaMethod) { _, _ in connectionChanged() }
         .confirmationDialog("Remove \(editing?.name ?? "server")?", isPresented: $confirmingRemove,
                             titleVisibility: .visible) {
             Button("Remove", role: .destructive) {
@@ -275,9 +285,11 @@ struct ServerEditorView: View {
                 ? "Sign in as an existing Kavita user. Progress, read state and Continue Reading follow that user. The password isn't saved; the app keeps an \"\(KavitaClient.authKeyName)\" auth key, which you can revoke in Kavita."
                 : "Each profile can sign in as its own Kavita user."
         case .komga:
-            return "Make an API key in Komga → Account Settings → API Keys, or use the email and password you sign in to Komga with. Each profile can use its own Komga user."
+            return draft.komgaMethod == .apiKey
+                ? "Make an API key in Komga → Account Settings → API Keys. Each profile can use its own Komga user."
+                : "The email and password you sign in to Komga with. Each profile can use its own Komga user."
         case .suwayomi:
-            return "Only needed if the server asks for a login."
+            return "Leave these empty unless your Suwayomi server has a login turned on (basic auth or a login page). Suwayomi has no API keys."
         case .opds:
             return "Only needed if the catalog asks for a login. Works with Calibre-Web, Ubooquity, Codex, Stump and other OPDS servers; only the host is needed for the usual catalog paths."
         case .calibre:
@@ -388,7 +400,7 @@ struct ServerEditorView: View {
     private var connectionKey: String {
         [draft.kind.rawValue, draft.resolvedURL?.absoluteString ?? "",
          draft.resolvedAlternateURLs.map(\.absoluteString).joined(separator: ","), draft.resolvedAPIKey,
-         draft.username, draft.password, draft.kavitaMethod.rawValue].joined(separator: "|")
+         draft.username, draft.password, draft.kavitaMethod.rawValue, draft.komgaMethod.rawValue].joined(separator: "|")
     }
 
     private func loadCategories() {

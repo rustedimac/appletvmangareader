@@ -39,9 +39,11 @@ final class KomgaUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         select(row)
 
+        // Signed in with an API key: only that field, no email and password.
         XCTAssertTrue(app.element("serverEditor.apiKey").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.element("serverEditor.username").exists, "email field")
-        XCTAssertTrue(app.element("serverEditor.password").exists)
+        XCTAssertTrue(app.element("serverEditor.komgaMethod").exists)
+        XCTAssertFalse(app.element("serverEditor.username").exists, "email field hidden")
+        XCTAssertFalse(app.element("serverEditor.password").exists)
         XCTAssertTrue(app.element("serverEditor.save").isEnabled)
 
         XCTAssertTrue(focus(app.element("serverEditor.test"), maxPresses: 16))

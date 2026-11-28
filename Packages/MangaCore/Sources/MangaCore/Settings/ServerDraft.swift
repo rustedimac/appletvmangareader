@@ -8,15 +8,34 @@ import Foundation
 ///
 /// A Kavita login is either a username and password (the app signs in and
 /// keeps an auth key, never the password; see `KavitaClient.signIn`) or a
-/// pasted API key / OPDS URL.
+/// pasted API key / OPDS URL. A Komga login is an API key or an email and
+/// password (`komgaMethod`). Suwayomi, OPDS and Calibre have no sign-in
+/// choice: a username and password only when the server asks for one.
 public struct ServerDraft: Equatable, Sendable {
-    public enum KavitaSignInMethod: String, CaseIterable, Sendable, Identifiable {
+    /// How a Kavita or Komga login signs in.
+    public enum SignInMethod: String, CaseIterable, Sendable, Identifiable {
         case password
         case apiKey
 
         public var id: String { rawValue }
         public var title: String { self == .password ? "Username & Password" : "API Key" }
+
+        /// The name in the form for `kind`: Komga signs in with an email.
+        public func title(for kind: ServerKind) -> String {
+            self == .password && kind == .komga ? "Email & Password" : title
+        }
+
+        /// The choices for `kind`, in the order the form lists them. Empty
+        /// for servers with one way to log in (or none).
+        public static func choices(for kind: ServerKind) -> [SignInMethod] {
+            switch kind {
+            case .kavita: return [.password, .apiKey]
+            case .komga: return [.apiKey, .password]
+            case .suwayomi, .opds, .calibre, .freeLibrary: return []
+            }
+        }
     }
+    public typealias KavitaSignInMethod = SignInMethod
 
     public var kind: ServerKind
     public var name: String
@@ -30,13 +49,16 @@ public struct ServerDraft: Equatable, Sendable {
     public var password: String
     public var syncProgress: Bool
     public var kavitaMethod: KavitaSignInMethod
+    /// Komga: an API key (recommended) or the email and password. Only the
+    /// chosen method's fields count.
+    public var komgaMethod: SignInMethod
     /// The profile's saved login when editing. An untouched form keeps it.
     public var existing: ServerCredential?
 
     public init(kind: ServerKind = .kavita, name: String = "", address: String = "", apiKey: String = "",
                 username: String = "", password: String = "", syncProgress: Bool = true,
-                kavitaMethod: KavitaSignInMethod = .apiKey, existing: ServerCredential? = nil,
-                alternateAddresses: [String] = []) {
+                kavitaMethod: KavitaSignInMethod = .apiKey, komgaMethod: SignInMethod = .apiKey,
+                existing: ServerCredential? = nil, alternateAddresses: [String] = []) {
         self.kind = kind
         self.name = name
         self.address = address
@@ -46,6 +68,7 @@ public struct ServerDraft: Equatable, Sendable {
         self.password = password
         self.syncProgress = syncProgress
         self.kavitaMethod = kavitaMethod
+        self.komgaMethod = komgaMethod
         self.existing = existing
     }
 
@@ -54,10 +77,12 @@ public struct ServerDraft: Equatable, Sendable {
     /// password; leaving it that way keeps the saved login.
     public init(editing config: ServerConfig, credential: ServerCredential?, syncProgress: Bool) {
         let kavitaByPassword = config.kind == .kavita && (credential == nil || credential?.username != nil)
+        let komgaByPassword = credential?.apiKey?.isEmpty != false && credential?.username != nil
         self.init(kind: config.kind, name: config.name, address: config.baseURL.absoluteString,
                   apiKey: kavitaByPassword ? "" : credential?.apiKey ?? "", username: credential?.username ?? "",
                   password: config.kind == .kavita ? "" : credential?.password ?? "", syncProgress: syncProgress,
-                  kavitaMethod: kavitaByPassword ? .password : .apiKey, existing: credential,
+                  kavitaMethod: kavitaByPassword ? .password : .apiKey,
+                  komgaMethod: komgaByPassword ? .password : .apiKey, existing: credential,
                   alternateAddresses: config.alternateURLs.map(\.absoluteString))
     }
 
@@ -207,9 +232,9 @@ public struct ServerDraft: Equatable, Sendable {
         if kind == .kavita, resolvedAPIKey.isEmpty { return "Enter the API key from Kavita → User Settings → 3rd Party Clients, or use the full OPDS URL as the address." }
         let user = username.trimmingCharacters(in: .whitespacesAndNewlines)
         if kind == .suwayomi || kind == .opds || kind == .calibre, user.isEmpty != password.isEmpty { return "Enter both a username and a password, or neither." }
-        if kind == .komga, resolvedAPIKey.isEmpty {
-            if user.isEmpty && password.isEmpty { return "Enter an API key, or your Komga email and password." }
-            if user.isEmpty || password.isEmpty { return "Enter both your Komga email and password." }
+        if kind == .komga {
+            if komgaMethod == .apiKey, resolvedAPIKey.isEmpty { return "Enter the API key from Komga → Account Settings → API Keys." }
+            if komgaMethod == .password, user.isEmpty || password.isEmpty { return "Enter both your Komga email and password." }
         }
         return nil
     }
@@ -243,9 +268,11 @@ public struct ServerDraft: Equatable, Sendable {
             let user = username.trimmingCharacters(in: .whitespacesAndNewlines)
             return user.isEmpty ? nil : ServerCredential(username: user, password: password)
         case .komga:
-            // An API key wins; the email and password are the fallback.
-            let key = resolvedAPIKey
-            if !key.isEmpty { return ServerCredential(apiKey: key) }
+            // Only the chosen method counts; the other's fields are hidden.
+            if komgaMethod == .apiKey {
+                let key = resolvedAPIKey
+                return key.isEmpty ? nil : ServerCredential(apiKey: key)
+            }
             let user = username.trimmingCharacters(in: .whitespacesAndNewlines)
             return user.isEmpty ? nil : ServerCredential(username: user, password: password)
         case .freeLibrary:

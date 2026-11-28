@@ -283,16 +283,37 @@ final class KomgaClientTests: XCTestCase {
 
     func testDraftTakesAPIKeyOrEmailAndPassword() {
         var d = ServerDraft(kind: .komga, address: "komga.local:25600")
-        XCTAssertEqual(d.validationMessage, "Enter an API key, or your Komga email and password.")
+        XCTAssertEqual(d.komgaMethod, .apiKey, "a new Komga server starts on the API key")
+        XCTAssertEqual(d.validationMessage, "Enter the API key from Komga → Account Settings → API Keys.")
+        d.apiKey = " abc "
+        XCTAssertEqual(d.credential, ServerCredential(apiKey: "abc"))
+        d.komgaMethod = .password
+        XCTAssertEqual(d.validationMessage, "Enter both your Komga email and password.")
         d.username = "reader@example.org"
         XCTAssertEqual(d.validationMessage, "Enter both your Komga email and password.")
         d.password = "secret"
         XCTAssertTrue(d.isValid)
-        XCTAssertEqual(d.credential, ServerCredential(username: "reader@example.org", password: "secret"))
-        d.apiKey = " abc "
-        XCTAssertEqual(d.credential, ServerCredential(apiKey: "abc"))
+        XCTAssertEqual(d.credential, ServerCredential(username: "reader@example.org", password: "secret"),
+                       "a hidden API key doesn't count once email and password is chosen")
         XCTAssertEqual(d.resolvedURL?.absoluteString, "http://komga.local:25600")
         XCTAssertFalse(d.absorbOPDS(), "Kavita OPDS parsing is Kavita-only")
+    }
+
+    func testEditingPicksTheSavedKomgaMethod() {
+        let config = ServerConfig(kind: .komga, name: "K", baseURL: URL(string: "http://komga.local")!)
+        XCTAssertEqual(ServerDraft(editing: config, credential: ServerCredential(apiKey: "k"), syncProgress: true).komgaMethod, .apiKey)
+        XCTAssertEqual(ServerDraft(editing: config, credential: ServerCredential(username: "a@b.c", password: "p"),
+                                   syncProgress: true).komgaMethod, .password)
+    }
+
+    func testSignInChoicesPerServerType() {
+        XCTAssertEqual(ServerDraft.SignInMethod.choices(for: .kavita), [.password, .apiKey])
+        XCTAssertEqual(ServerDraft.SignInMethod.choices(for: .komga), [.apiKey, .password])
+        for kind in [ServerKind.suwayomi, .opds, .calibre] {
+            XCTAssertTrue(ServerDraft.SignInMethod.choices(for: kind).isEmpty, "\(kind) has an optional login, no choice")
+        }
+        XCTAssertEqual(ServerDraft.SignInMethod.password.title(for: .komga), "Email & Password")
+        XCTAssertEqual(ServerDraft.SignInMethod.password.title(for: .kavita), "Username & Password")
     }
 
     func testKomgaIsOfferedWhenAddingAServer() {
