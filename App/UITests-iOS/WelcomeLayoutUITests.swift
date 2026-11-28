@@ -30,4 +30,31 @@ final class WelcomeLayoutUITests: XCTestCase {
         XCTAssertFalse(app.navigationBars.firstMatch.exists, "Scrolling turned the title into a bar")
         XCTAssertTrue(app.buttons["welcome.start"].exists)
     }
+
+    /// Add Server from the welcome: text fields and the server type picker
+    /// sit inside the form inset like the headers and footers, not at the
+    /// screen edge (John, 2026-11-28).
+    func testServerEditorRowsKeepTheFormInset() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-welcome"]
+        app.launch()
+        let add = app.buttons["welcome.addServer"]
+        XCTAssertTrue(add.waitForExistence(timeout: 15), "No Add Server:\n\(app.debugDescription)")
+        add.tap()
+        let address = app.textFields["serverEditor.address"]
+        XCTAssertTrue(address.waitForExistence(timeout: 5), "No address field:\n\(app.debugDescription)")
+        let window: CGRect = app.windows.firstMatch.frame
+        let help = app.descendants(matching: .any)["serverEditor.addressHelp"]
+        XCTAssertTrue(help.exists)
+        let textX: CGFloat = help.frame.minX
+        for id in ["serverEditor.name", "serverEditor.address"] {
+            let f: CGRect = app.textFields[id].frame
+            // Field text starts where the footer text starts (±4 pt).
+            XCTAssertLessThanOrEqual(abs(f.minX - textX), 4, "\(id) at \(f) vs footer text at x \(textX)")
+            XCTAssertGreaterThanOrEqual(window.maxX - f.maxX, 16, "\(id) runs to the trailing edge: \(f)")
+        }
+        let kind: CGRect = app.segmentedControls["serverEditor.kind"].frame
+        XCTAssertGreaterThanOrEqual(kind.minX - window.minX, textX - 4, "Server type picker outside the form inset: \(kind)")
+        XCTAssertGreaterThanOrEqual(window.maxX - kind.maxX, textX - 4, "Server type picker outside the form inset: \(kind)")
+    }
 }
