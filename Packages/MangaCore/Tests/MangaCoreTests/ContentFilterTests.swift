@@ -300,7 +300,8 @@ final class ContentFilteredServerTests: XCTestCase {
         XCTAssertEqual(entries.map(\.seriesRef.seriesID), ["1", "3", "1"])
 
         // Smart filter sf-1 holds only multiples of 5, every one of them Horror.
-        let sf = try XCTUnwrap(try await server.collections(.smartFilter).first)
+        let smartFilters = try await server.collections(.smartFilter)
+        let sf = try XCTUnwrap(smartFilters.first)
         let page = try await server.series(in: sf, page: 1, pageSize: 50)
         XCTAssertTrue(page.items.isEmpty)
     }
