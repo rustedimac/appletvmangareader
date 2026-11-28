@@ -20,7 +20,8 @@ TEAM="${1:?usage: $0 <TEAM_ID> [Apple TV]}"
 DEVICE="${2:-}"
 cd "$(dirname "$0")/.."
 xcodegen generate >/dev/null
-DD=build/dd-tv-device
+# One shared DerivedData per scheme on the Mac (docs/CI.md "Disk and simulators").
+DD="${MR_DERIVED_DATA:-$HOME/Developer/Agentic/_derived}/MangaReader-device"
 set -- DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic
 if [ "${FULL_ENTITLEMENTS:-0}" != 1 ]; then
   # Same App Group as project.yml, without User Management. One file serves
