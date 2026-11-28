@@ -12,13 +12,49 @@ sharpness, memory).
 
 ## Install
 
-1. On the Mac: `xcodegen generate`, then open `MangaReader.xcodeproj`.
-2. Select the **MangaReader** target → Signing & Capabilities → pick your team.
-3. Pair the Apple TV: on the TV, Settings → Remotes and Devices → Remote App
-   and Devices; in Xcode, Window → Devices and Simulators → pair it.
-4. Pick the Apple TV as the run destination and press Run.
+Signed with the free **Personal Team** (no paid membership), the same way
+as the iPhone app in [IOS_DEVICE.md](IOS_DEVICE.md).
+
+One-time setup:
+
+1. **Sign in to Xcode**: Xcode > Settings > Accounts > + > Apple ID. Without
+   it every build fails with "No Accounts" / "No profiles for
+   'com.rustedimac.MangaReader'".
+2. **Pair the Apple TV** (same Wi-Fi as the Mac): on the TV open Settings >
+   Remotes and Devices > Remote App and Devices and leave that screen up. On
+   the Mac open Xcode > Window > Devices and Simulators, select the Apple TV,
+   click **Pair** and type the code the TV shows. After this it stays paired
+   and installs go over the network.
+
+Build and install (from the repo):
+
+3. Install from Terminal (builds Release, signs, installs and opens it):
+
+   ```sh
+   tools/tvos_device_install.sh <TEAM_ID>                 # first paired Apple TV
+   tools/tvos_device_install.sh <TEAM_ID> "Living Room"   # a particular one
+   ```
+
+   If it fails with "No Accounts" although Xcode is signed in, or with "Your
+   team has no devices", do the first install from Xcode instead: open
+   `MangaReader.xcodeproj`, set your team on the **MangaReader** and
+   **MangaReaderTopShelf** targets (Signing & Capabilities), remove the
+   **User Management** capability on both if you're on the free team, pick
+   the **MangaReader** scheme with the Apple TV itself (not "Any tvOS
+   Device") as the destination, and press Run. That registers the TV and
+   makes the profile; the script can reuse it afterwards.
+4. If the app won't open the first time, trust the developer on the TV
+   (Settings > General > Privacy & Security, or the device management item
+   there).
 5. The first launch asks for Local Network access. Allow it, or the servers
    won't load.
+
+Free Personal Team limits (same as iPhone): the install stops opening after
+**7 days**; run the script again with the TV on and nothing is lost. The free
+team can't sign tvOS **User Management**, so the script signs with App Groups
+only (`FULL_ENTITLEMENTS=1` keeps User Management on a paid team). The app
+runs normally; profiles are kept in the app ("Who's reading?") instead of
+following each Apple TV user. Top Shelf still works.
 
 ## First run and servers
 
