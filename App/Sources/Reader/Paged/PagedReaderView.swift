@@ -113,10 +113,8 @@ struct PagedReaderView: View {
         .simultaneousGesture(pinch)
         .onTapGesture(count: 2, perform: doubleTapZoom)
         #endif
-        #if os(tvOS)
-        // Holding Select zooms in and a click zooms out (or retries failed
-        // pages): both in `SelectHoldCatcher` in the background.
-        #endif
+        // tvOS: holding Select zooms in and a click zooms out (or retries
+        // failed pages), both in `SelectHoldCatcher` in the background.
         // Menu hides the page number, then zooms out; otherwise it falls
         // through to ReaderView (`ReaderSession.back()`, then close).
         .onRemoteExit(perform: exitAction)
