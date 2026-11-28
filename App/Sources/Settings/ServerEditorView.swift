@@ -31,7 +31,9 @@ struct ServerEditorView: View {
         Form {
             if editing == nil {
                 Section(settingsHeader: "Server Type") {
-                    Picker("Type", selection: $draft.kind) {
+                    // Picking another type empties the form (switchKind).
+                    Picker("Type", selection: Binding(get: { draft.kind },
+                                                      set: { draft.switchKind(to: $0) })) {
                         ForEach(ServerKind.userAddable) { Text($0.displayName).tag($0) }
                     }
                     .pickerStyle(.segmented)

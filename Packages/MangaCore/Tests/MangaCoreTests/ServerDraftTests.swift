@@ -187,4 +187,25 @@ final class ServerDraftTests: XCTestCase {
         let suwayomiLogin = ConnectionErrorMessage.describe(MangaError.http(status: 401, body: ""), kind: .suwayomi, url: url)
         XCTAssertTrue(suwayomiLogin.contains("username or password"), suwayomiLogin)
     }
+
+    func testSwitchingTheTypeEmptiesTheForm() {
+        var d = ServerDraft(kind: .kavita, name: "Home", address: "kavita.local:5000", apiKey: "k",
+                            username: "me", password: "pw", kavitaMethod: .password,
+                            alternateAddresses: ["https://far.example.com"])
+        d.switchKind(to: .suwayomi)
+        XCTAssertEqual(d.kind, .suwayomi)
+        XCTAssertEqual(d.name, "")
+        XCTAssertEqual(d.address, "")
+        XCTAssertEqual(d.apiKey, "")
+        XCTAssertEqual(d.username, "")
+        XCTAssertEqual(d.password, "")
+        XCTAssertEqual(d.alternateAddresses, [])
+        d.switchKind(to: .kavita)
+        XCTAssertEqual(d.kavitaMethod, .password, "Kavita starts on username and password again")
+        XCTAssertEqual(d.komgaMethod, .apiKey)
+
+        var same = ServerDraft(kind: .komga, address: "komga.local")
+        same.switchKind(to: .komga)
+        XCTAssertEqual(same.address, "komga.local", "picking the current type keeps the fields")
+    }
 }

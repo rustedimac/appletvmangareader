@@ -40,6 +40,27 @@ final class ServersUITests: XCTestCase {
         XCTAssertEqual(app.element("serverEditor.kavitaMethod").value as? String, "API Key")
     }
 
+    /// Picking another server type empties what was typed for the old one,
+    /// but a prefilled form (standing in for a paste) keeps its fields on load.
+    func testChangingServerTypeClearsTheForm() {
+        let address = "http://kavita.test:5000"
+        let app = XCUIApplication.launched(tab: "settings", extra: ["-serverEditorPrefill", "kavita|\(address)|fake-key"])
+        XCTAssertTrue(app.element("settings.addServer").waitForExistence(timeout: 10))
+        select(app.element("settings.addServer"))
+        let field = app.element("serverEditor.address")
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        XCTAssertEqual(field.value as? String, address, "the prefill survives the first load")
+        XCTAssertTrue(app.element("serverEditor.save").isEnabled)
+
+        let suwayomi = app.buttons["Suwayomi"]
+        XCTAssertTrue(focus(suwayomi, .up, maxPresses: 6))
+        XCUIRemote.shared.press(.select)
+        XCTAssertTrue(waitUntil(app.element("serverEditor.kavitaMethod"), "exists == false"), "still on Kavita")
+        XCTAssertNotEqual(app.element("serverEditor.address").value as? String, address, "address kept")
+        XCTAssertFalse(app.element("serverEditor.apiKey").exists)
+        XCTAssertFalse(app.element("serverEditor.save").isEnabled, "nothing typed for Suwayomi yet")
+    }
+
     /// A pasted full OPDS URL stays as typed in the field (it used to be cut
     /// to the host on every change) and is enough to test and save.
     func testPastedOPDSURLIsKeptAndAccepted() {
