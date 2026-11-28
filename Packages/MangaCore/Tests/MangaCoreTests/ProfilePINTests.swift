@@ -116,4 +116,59 @@ final class ProfilePINTests: XCTestCase {
                        .lockedOut(seconds: 20), "even the right PIN waits out a lockout")
         XCTAssertEqual(locks.attempt("1111", candidates: [me], store: store, now: t0.addingTimeInterval(31)), .unlocked(me))
     }
+
+    func testLockingBumpsTheGeneration() {
+        var locks = ProfileLocks()
+        let start = locks.generation
+        locks.markUnlocked(UUID())
+        XCTAssertEqual(locks.generation, start, "unlocking doesn't close open visits")
+        locks.lock(UUID())
+        XCTAssertEqual(locks.generation, start + 1)
+        locks.lockAll()
+        XCTAssertEqual(locks.generation, start + 2)
+    }
+
+    /// Content & PIN and the other settings gates ask on every visit, even
+    /// when the profile was unlocked this session.
+    func testVisitAsksEveryTimeEvenWhenTheSessionIsUnlocked() {
+        let store = InMemoryPINStore()
+        let me = UUID()
+        store.setPIN("1111", profile: me, iterations: 10)
+        var locks = ProfileLocks()
+        XCTAssertEqual(locks.attempt("1111", candidates: [me], store: store), .unlocked(me))
+        XCTAssertTrue(locks.isUnlocked(me, store: store), "the profile opened with its PIN")
+
+        var visit = PINVisit()
+        visit.refresh(hasPIN: true, generation: locks.generation)
+        XCTAssertFalse(visit.isOpen(hasPIN: true, generation: locks.generation),
+                       "a session unlock doesn't open the settings")
+        visit.open(generation: locks.generation)
+        XCTAssertTrue(visit.isOpen(hasPIN: true, generation: locks.generation))
+
+        // The next visit is a new screen: it asks again.
+        XCTAssertFalse(PINVisit().isOpen(hasPIN: true, generation: locks.generation))
+
+        // Going to the background closes the open screen too.
+        locks.lockAll()
+        XCTAssertFalse(visit.isOpen(hasPIN: true, generation: locks.generation))
+    }
+
+    func testSettingAPINDuringAVisitKeepsItOpen() {
+        var locks = ProfileLocks()
+        var visit = PINVisit()
+        XCTAssertTrue(visit.isOpen(hasPIN: false, generation: locks.generation), "no PIN, nothing to ask")
+        visit.refresh(hasPIN: false, generation: locks.generation)
+        // PIN set on this screen: it stays open for the person who set it.
+        XCTAssertTrue(visit.isOpen(hasPIN: true, generation: locks.generation))
+
+        // Removed (which locks the profile), then set again on the same screen.
+        locks.lock(UUID())
+        visit.refresh(hasPIN: false, generation: locks.generation)
+        XCTAssertTrue(visit.isOpen(hasPIN: true, generation: locks.generation))
+
+        // A visit that started with a PIN doesn't open just because one exists.
+        var other = PINVisit()
+        other.refresh(hasPIN: true, generation: locks.generation)
+        XCTAssertFalse(other.isOpen(hasPIN: true, generation: locks.generation))
+    }
 }

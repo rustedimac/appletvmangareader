@@ -29,10 +29,17 @@ extension KavitaClient {
     /// Stops after this many pages (100,000 series) in case paging misbehaves.
     static let hiddenMaxPages = 200
 
+    /// Genres and tags of the libraries this profile imports only (Kavita's
+    /// `libraryIds`), so the checklist doesn't offer genres from libraries
+    /// that are switched off. With every library switched off there's
+    /// nothing to list.
     public func contentFacets() async throws -> ContentFacets {
-        try await withAuth { client in
-            async let genres: [KavitaMetadataItemDTO] = client.get("api/Metadata/genres")
-            async let tags: [KavitaMetadataItemDTO] = client.get("api/Metadata/tags")
+        let libraries = scopedLibraryIDs
+        if libraries?.isEmpty == true { return ContentFacets(supportsAgeRating: true) }
+        let query: [String: String?] = ["libraryIds": libraries?.map(String.init).joined(separator: ",")]
+        return try await withAuth { client in
+            async let genres: [KavitaMetadataItemDTO] = client.get("api/Metadata/genres", query: query)
+            async let tags: [KavitaMetadataItemDTO] = client.get("api/Metadata/tags", query: query)
             return ContentFacets(genres: try await genres.map(\.title), tags: try await tags.map(\.title),
                                  supportsAgeRating: true)
         }

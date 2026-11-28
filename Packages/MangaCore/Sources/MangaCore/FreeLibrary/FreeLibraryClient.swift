@@ -30,7 +30,7 @@ public final class FreeLibraryClient: MangaServer {
         await store.catalog(transport: transport)
     }
 
-    private func visibleSeries(_ catalog: FreeLibraryCatalog) -> [FreeLibraryCatalog.Series] {
+    func visibleSeries(_ catalog: FreeLibraryCatalog) -> [FreeLibraryCatalog.Series] {
         catalog.series.filter { categoryScope?.contains($0.collection) ?? true }
     }
 

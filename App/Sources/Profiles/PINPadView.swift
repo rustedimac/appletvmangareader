@@ -105,8 +105,15 @@ struct PINPadView: View {
     }
 }
 
-/// Shows `content` once the PIN for `kind` is entered (or right away when
-/// there's no PIN or it was entered earlier this session).
+/// Shows `content` once the PIN for `kind` is entered here, or right away
+/// when there's no PIN.
+///
+/// Every gate is a settings screen (Content & PIN, choosing libraries,
+/// servers, a profile's details, adding a profile), so the PIN is asked each
+/// time one opens and again after the app was in the background
+/// (`PINVisit`). Unlocking a profile on the picker, entering the PIN on
+/// another screen, or having just set it doesn't open these, so whoever
+/// picks up the remote next can't change what the profile shows.
 struct PINGate<Content: View>: View {
     enum Kind: Equatable {
         /// This profile's PIN.
@@ -120,14 +127,27 @@ struct PINGate<Content: View>: View {
     var reason: String = "Enter the PIN to continue."
     @ViewBuilder let content: () -> Content
 
+    @State private var visit = PINVisit()
+
     var body: some View {
-        if isUnlocked {
-            content()
-        } else {
-            PINPadView(title: title, message: reason) { pin in
-                PINGate.feedback(model.attemptPIN(pin, candidates: candidates))
+        Group {
+            if isUnlocked {
+                content()
+            } else {
+                PINPadView(title: title, message: reason) { pin in
+                    let result = model.attemptPIN(pin, candidates: candidates)
+                    if case .unlocked = result { visit.open(generation: model.lockGeneration) }
+                    return PINGate.feedback(result)
+                }
             }
         }
+        .onAppear(perform: refreshVisit)
+        .onChange(of: model.pinRevision) { refreshVisit() }
+        .onChange(of: model.lockGeneration) { refreshVisit() }
+    }
+
+    private func refreshVisit() {
+        visit.refresh(hasPIN: hasPIN, generation: model.lockGeneration)
     }
 
     private var candidates: [UUID] {
@@ -137,13 +157,15 @@ struct PINGate<Content: View>: View {
         }
     }
 
-    private var isUnlocked: Bool {
+    private var hasPIN: Bool {
         switch kind {
-        case .profile(let id): return !model.isLocked(id)
-        case .anyProtected:
-            let protected = model.protectedProfiles
-            return protected.isEmpty || protected.contains { !model.isLocked($0) }
+        case .profile(let id): return model.hasPIN(id)
+        case .anyProtected: return !model.protectedProfiles.isEmpty
         }
+    }
+
+    private var isUnlocked: Bool {
+        visit.isOpen(hasPIN: hasPIN, generation: model.lockGeneration)
     }
 
     private var title: String {

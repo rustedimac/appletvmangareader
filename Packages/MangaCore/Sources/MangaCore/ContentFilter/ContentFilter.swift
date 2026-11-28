@@ -209,6 +209,18 @@ public struct ContentFacets: Hashable, Sendable {
                              tags: merge(all.map(\.tags), filter.hiddenTags),
                              supportsAgeRating: all.contains(where: \.supportsAgeRating))
     }
+
+    /// Facets for the Content & PIN checklist, one entry per server (nil
+    /// where it couldn't be loaded). Each server reports only what it
+    /// imports for the profile, so a genre found only in switched-off
+    /// libraries or categories isn't listed, even if it was hidden earlier
+    /// (hiding it has no effect there). Hidden names are kept only while a
+    /// server is unreachable, since they may belong to it and should stay
+    /// visible so they can be shown again.
+    public static func merged(loaded: [ContentFacets?], filter: ContentFilter) -> ContentFacets {
+        let all = loaded.compactMap { $0 }
+        return merged(all, keeping: all.count < loaded.count ? filter : .none)
+    }
 }
 
 /// Which series to leave out of lists that come from local data (Favorites,

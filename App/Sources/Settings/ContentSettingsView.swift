@@ -2,9 +2,10 @@ import SwiftUI
 import MangaCore
 
 /// Settings → Content & PIN, for the active profile: the profile's PIN, an
-/// age limit, hidden genres and tags, and which libraries/categories each
-/// server imports. Opened through `PINGate`, so a profile with a PIN asks
-/// for it first. Every change saves right away.
+/// age limit, which libraries/categories each server imports, then hidden
+/// genres and tags (only those of the ticked libraries and categories).
+/// Opened through `PINGate`, so a profile with a PIN asks for it every time.
+/// Every change saves right away.
 struct ContentSettingsView: View {
     @Environment(AppModel.self) private var model
     @State private var facets: ContentFacets?
@@ -16,6 +17,9 @@ struct ContentSettingsView: View {
         Form {
             pinSection
             ageSection
+            librariesSection
+            // Below the libraries: the genres listed come only from the
+            // libraries and categories ticked there.
             listSection(title: "Hidden Genres", names: facets?.genres, kind: "genre",
                         isHidden: filter.isGenreHidden) { name, hidden in
                 var f = filter
@@ -29,30 +33,43 @@ struct ContentSettingsView: View {
                     model.setContentFilter(f)
                 }
             }
-            if !model.servers.isEmpty {
-                Section {
-                    ForEach(model.servers) { server in
-                        NavigationLink {
-                            CategorySelectionView(server: server)
-                        } label: {
-                            HStack {
-                                Text(server.name)
-                                Spacer()
-                                Text(model.selectedCategories(for: server).map { "\($0.count) picked" } ?? "All")
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                        .accessibilityIdentifier("content.categories.\(server.name)")
-                    }
-                } header: {
-                    SettingsHeader("Libraries and Categories")
-                } footer: {
-                    Text("Untick a Kavita library or Suwayomi category to hide all of it from \(profile.name).")
-                }
-            }
         }
         .settingsPage("Content & PIN", systemImage: "lock.shield")
-        .task { facets = await model.contentFacets() }
+        // Reloads after a library or category is ticked or unticked.
+        .task(id: scopeKey) { facets = await model.contentFacets() }
+    }
+
+    /// Every server's import selection, so the genre list follows it.
+    private var scopeKey: String {
+        model.servers.map { "\($0.id.uuidString)=\(AppModel.scopeKey(model.selectedCategories(for: $0)))" }
+            .joined(separator: ";")
+    }
+
+    // MARK: Libraries and categories
+
+    @ViewBuilder
+    private var librariesSection: some View {
+        if !model.servers.isEmpty {
+            Section {
+                ForEach(model.servers) { server in
+                    NavigationLink {
+                        CategorySelectionView(server: server)
+                    } label: {
+                        HStack {
+                            Text(server.name)
+                            Spacer()
+                            Text(model.selectedCategories(for: server).map { "\($0.count) picked" } ?? "All")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .accessibilityIdentifier("content.categories.\(server.name)")
+                }
+            } header: {
+                SettingsHeader("Libraries and Categories")
+            } footer: {
+                Text("Untick a library or category to hide all of it from \(profile.name). Its genres and tags then leave the lists below.")
+            }
+        }
     }
 
     // MARK: PIN
@@ -139,7 +156,7 @@ struct ContentSettingsView: View {
         Section {
             if let names {
                 if names.isEmpty {
-                    Text("Your servers don't list any \(kind)s.").foregroundStyle(.secondary)
+                    Text("The ticked libraries and categories don't list any \(kind)s.").foregroundStyle(.secondary)
                 }
                 ForEach(names, id: \.self) { name in
                     let hidden = isHidden(name)
@@ -166,7 +183,7 @@ struct ContentSettingsView: View {
         } header: {
             SettingsHeader(title)
         } footer: {
-            Text("Series with a hidden \(kind) disappear from Home, Library, Search and Favorites.")
+            Text("Series with a hidden \(kind) disappear from Home, Library, Search and Favorites. Only \(kind)s from the libraries and categories ticked above are listed.")
         }
     }
 

@@ -96,11 +96,13 @@ later in the server's settings or with "Choose Libraries" on the Library tab.
 
 ## Content filters and PINs
 
-Settings → Content & PIN sets what the current profile can see: hide
-genres and tags, set an age limit (Kavita age ratings), and untick whole
-libraries or categories. Give the profile a four-digit PIN so nobody else
-can change those settings, and optionally ask for the PIN to open the
-profile.
+Settings → Content & PIN sets what the current profile can see: set an
+age limit (Kavita age ratings), untick whole libraries or categories, and
+hide genres and tags (only those of the ticked libraries and categories are
+listed). Give the profile a four-digit PIN so nobody else can change those
+settings: once it has one, the PIN is asked every time Content & PIN (or
+any other PIN-protected setting) opens. Optionally ask for the PIN to open
+the profile too.
 
 ## iCloud sync and backup
 
