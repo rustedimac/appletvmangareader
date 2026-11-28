@@ -28,21 +28,21 @@ One-time setup:
 
 Build and install (from the repo):
 
-3. `xcodegen generate`, open `MangaReader.xcodeproj`, select the
-   **MangaReader** scheme, set the team on the MangaReader and
-   MangaReaderTopShelf targets (Signing & Capabilities), pick the Apple TV as
-   the destination and press Run. Or from Terminal:
+3. Install from Terminal (builds Release, signs, installs and opens it):
 
    ```sh
-   xcodebuild build -project MangaReader.xcodeproj -scheme MangaReader \
-     -configuration Release -destination 'generic/platform=tvOS' \
-     -derivedDataPath build/dd-tv-device \
-     DEVELOPMENT_TEAM=<TEAM_ID> CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates
-   xcrun devicectl list devices            # find the Apple TV's identifier
-   xcrun devicectl device install app --device <ATV> \
-     build/dd-tv-device/Build/Products/Release-appletvos/MangaReader.app
-   xcrun devicectl device process launch --device <ATV> com.rustedimac.MangaReader
+   tools/tvos_device_install.sh <TEAM_ID>                 # first paired Apple TV
+   tools/tvos_device_install.sh <TEAM_ID> "Living Room"   # a particular one
    ```
+
+   If it fails with "No Accounts" although Xcode is signed in, or with "Your
+   team has no devices", do the first install from Xcode instead: open
+   `MangaReader.xcodeproj`, set your team on the **MangaReader** and
+   **MangaReaderTopShelf** targets (Signing & Capabilities), remove the
+   **User Management** capability on both if you're on the free team, pick
+   the **MangaReader** scheme with the Apple TV itself (not "Any tvOS
+   Device") as the destination, and press Run. That registers the TV and
+   makes the profile; the script can reuse it afterwards.
 4. If the app won't open the first time, trust the developer on the TV
    (Settings > General > Privacy & Security, or the device management item
    there).
@@ -50,11 +50,11 @@ Build and install (from the repo):
    won't load.
 
 Free Personal Team limits (same as iPhone): the install stops opening after
-**7 days**; build and install again with the TV on and nothing is lost. The
-app and Top Shelf extension ask for App Groups and tvOS User Management. If
-the free team refuses to sign those, build with `CODE_SIGN_ENTITLEMENTS=`
-added to the command: the app still runs, but Top Shelf shows nothing and
-profiles are kept in the app instead of following Apple TV users.
+**7 days**; run the script again with the TV on and nothing is lost. The free
+team can't sign tvOS **User Management**, so the script signs with App Groups
+only (`FULL_ENTITLEMENTS=1` keeps User Management on a paid team). The app
+runs normally; profiles are kept in the app ("Who's reading?") instead of
+following each Apple TV user. Top Shelf still works.
 
 ## First run and servers
 

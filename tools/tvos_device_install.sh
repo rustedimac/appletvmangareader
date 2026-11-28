@@ -4,11 +4,11 @@
 #
 #   tools/tvos_device_install.sh <TEAM_ID> [Apple TV name or identifier]
 #
-# A free Personal Team can't sign App Groups or tvOS User Management, so by
-# default the app and its Top Shelf extension are signed with no
-# entitlements: everything works except the Top Shelf row (empty) and
-# per-Apple-TV-user profiles (in-app profiles are used instead). With a paid
-# team, run with FULL_ENTITLEMENTS=1 to keep them.
+# A free Personal Team can't sign tvOS User Management ("Personal development
+# teams ... do not support the User Management capability"), so by default the
+# app and its Top Shelf extension are signed with App Groups only: everything
+# works except per-Apple-TV-user profiles (in-app profiles are used instead).
+# With a paid team, run with FULL_ENTITLEMENTS=1 to keep User Management.
 #
 # Needs: Xcode signed in to the team's Apple ID, the Apple TV paired in
 # Xcode > Window > Devices and Simulators, and xcodegen. If xcodebuild says
@@ -22,7 +22,24 @@ cd "$(dirname "$0")/.."
 xcodegen generate >/dev/null
 DD=build/dd-tv-device
 set -- DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic
-[ "${FULL_ENTITLEMENTS:-0}" = 1 ] || set -- "$@" CODE_SIGN_ENTITLEMENTS=
+if [ "${FULL_ENTITLEMENTS:-0}" != 1 ]; then
+  # Same App Group as project.yml, without User Management. One file serves
+  # both targets: their entitlements are otherwise identical.
+  mkdir -p build
+  cat > build/free-team.entitlements <<'PLIST'
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.rustedimac.MangaReader</string>
+	</array>
+</dict>
+</plist>
+PLIST
+  set -- "$@" CODE_SIGN_ENTITLEMENTS="$PWD/build/free-team.entitlements"
+fi
 xcodebuild build -project MangaReader.xcodeproj -scheme MangaReader -configuration Release \
   -destination 'generic/platform=tvOS' -derivedDataPath "$DD" -allowProvisioningUpdates -quiet "$@"
 APP="$DD/Build/Products/Release-appletvos/MangaReader.app"
