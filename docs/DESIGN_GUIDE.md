@@ -298,6 +298,42 @@ no platter or highlight, only so Down from the last control scrolls it into
 view (a form scrolls only by moving focus). Settings > Free Library: About
 and the title count at the top, Credits at the very bottom.
 
+### Not a button, no button look
+
+John (2026-11-28): "Never put things that are not buttons in button
+style." Button chrome (a platter, an outlined or glass capsule, a bordered
+or prominent style, a focus highlight, a pointer lift) promises that
+pressing does something. Only things that act get it.
+
+- Information, labels, counts, stats, dates, credits and licenses are plain
+  text (`.secondary` for supporting text). In a form, `.settingsInfoText()`.
+- Badges and tags on artwork (unread count, format, server name) are flat:
+  a solid dark plate (`Radius.small` or `Capsule()`) with white bold text,
+  no outline, no glass, no shadow that lifts it off the cover. On iOS 26 an
+  outlined capsule is exactly what a button looks like.
+- A state (Favorited, Bookmarked, Finished) is shown by the control that
+  changes it (its label or symbol) or by a plain glyph, not by a second
+  button-shaped label.
+- Never a `Button` with an empty action, never `.disabled(true)` as a
+  constant, never `.buttonStyle(...)` on something that isn't a `Button`,
+  `Menu`, `NavigationLink`, `Toggle` or `Picker`.
+- Outlines and glass belong to `ButtonStyle`s and system controls only.
+
+`tools/check_button_chrome.py` (CI ui-lint) enforces what code can show:
+empty actions, constant `.disabled(true)`, outlined/glass shapes outside a
+`ButtonStyle` (`// chrome-ok: <reason>` for a real exception, such as a
+progress ring), and `.focusable()` outside Shared (`// focus-ok: <reason>`
+when a screen needs a focus target that draws no highlight). The nightly
+consistency audit checks new screens for the rest (docs/HIG_AUDIT.md).
+
+### Motion
+
+Movement follows Reduce Motion (HIG "Motion"). Panels that slide in (reader
+options drawer, page scrubber, notices, setting choices) use
+`.transition(.panelSlide(from:reduceMotion:))`, which fades in place when
+Reduce Motion is on. Repeating animations (page timer ring) drop to a slow
+step. Focus and press effects are the system's and need nothing.
+
 ### Buttons
 
 - Default: system `Button` in its default (bordered) style. On tvOS that is a
@@ -468,6 +504,9 @@ use `sectionLabelStyle()` or `SettingsHeader`, titles a system text style.
 - [ ] Every setting is a row (name left, value right); no side-by-side chips.
 - [ ] Labels on one line; items side by side share one height.
 - [ ] Nothing focusable that does nothing (legends and help are plain text).
+- [ ] Nothing that isn't a button looks like one: badges, counts and credits are flat text or plain tags.
+- [ ] Slide-in panels use `.panelSlide(from:reduceMotion:)`; nothing moves with Reduce Motion on.
+- [ ] Checked against docs/HIG_AUDIT.md "Checks for every new screen".
 - [ ] Forms sit in `SettingsPage`; no row wider than 1,000 pt.
 - [ ] Spacing uses `Space` tokens; focusable neighbours ≥ 40 pt apart.
 - [ ] Only system text styles; nothing below `.caption2`.

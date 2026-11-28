@@ -26,6 +26,11 @@ to-do list for after those merge.
 | `SyncCoverageTests` (MangaCore) | `swift test` | A new `AppState` or `ProfileData` field that nobody classified as synced, device-only, or a known sync gap. |
 | `tools/check_setting_scopes.py` | CI `ui-lint` | A `ReaderSettings` field (settable per series from the reader menu) with no row in Default Reader Settings. Book-specific fixes are exempt with a reason. |
 | `tools/check_pinned_headers.py` (existing) | CI `ui-lint` | `.navigationTitle`, and `.scrollClipDisabled()` on vertical scroll views. |
+| `tools/check_button_chrome.py` (2026-11-28) | CI `ui-lint` | Button chrome on things that aren't buttons: empty-action buttons, constant `.disabled(true)`, outlined/glass shapes outside a `ButtonStyle`, unexplained `.focusable()` (docs/HIG_AUDIT.md B3). |
+
+Every nightly run also reviews new or changed screens against Apple's HIG
+and the App Store Review Guidelines with the "Checks for every new screen"
+list in docs/HIG_AUDIT.md, and records findings there (John, 2026-11-28).
 
 ## 1. Reader controls
 

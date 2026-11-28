@@ -127,6 +127,7 @@ struct BookReaderView: View {
 
 private struct BookReaderContent: View {
     let session: BookReaderSession
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -145,7 +146,7 @@ private struct BookReaderContent: View {
             #if os(tvOS)
             if session.isMenuPresented {
                 BookReaderMenu(session: session)
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
+                    .transition(.panelSlide(from: .trailing, reduceMotion: reduceMotion))
             }
             #endif
         }
