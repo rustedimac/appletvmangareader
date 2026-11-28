@@ -91,6 +91,41 @@ final class WelcomeUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(timeout: 15), "Home has no Free Library row")
     }
 
+    /// Adding a server from the welcome instead of pressing Start Reading
+    /// is a "no" to the Free Library. `-freeLibrary` installs it first, as
+    /// the app does at launch on a real device (the bug: it stayed).
+    func testAddingAServerFromTheWelcomeLeavesOutTheFreeLibrary() {
+        let app = launch(["-freeLibrary", "-serverEditorPrefill", "opds|http://opds.test/opds"], tab: "settings")
+        let start = app.element("welcome.start")
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+
+        select(app.element("welcome.addServer"))
+        let save = app.element("serverEditor.save")
+        XCTAssertTrue(save.waitForExistence(timeout: 10), "server editor didn't open")
+        XCTAssertTrue(save.isEnabled)
+        XCTAssertTrue(focus(save, maxPresses: 16))
+        remote.press(.select)
+        XCTAssertTrue(waitUntilGone(start), "welcome stayed after adding a server")
+
+        XCTAssertTrue(app.element("settings.server.opds.test").waitForExistence(timeout: 10), "the new server is missing")
+        XCTAssertTrue(app.element("settings.addFreeLibrary").waitForExistence(timeout: 5),
+                      "Settings should offer to add the Free Library back")
+        XCTAssertFalse(app.element("settings.server.Free Library").exists, "the Free Library was added anyway")
+    }
+
+    /// Same from an empty install (no Free Library at the start).
+    func testAddingAServerFromAnEmptyWelcomeAddsOnlyThatServer() {
+        let app = launch(["-serverEditorPrefill", "opds|http://opds.test/opds"], tab: "settings")
+        XCTAssertTrue(app.element("welcome.start").waitForExistence(timeout: 10))
+        select(app.element("welcome.addServer"))
+        let save = app.element("serverEditor.save")
+        XCTAssertTrue(save.waitForExistence(timeout: 10))
+        XCTAssertTrue(focus(save, maxPresses: 16))
+        remote.press(.select)
+        XCTAssertTrue(app.element("settings.server.opds.test").waitForExistence(timeout: 15))
+        XCTAssertFalse(app.element("settings.server.Free Library").exists, "the Free Library was added anyway")
+    }
+
     func testOtherWaysToStartOpenAndComeBack() {
         let app = launch()
         XCTAssertTrue(app.element("welcome.start").waitForExistence(timeout: 10))

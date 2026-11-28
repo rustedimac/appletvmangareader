@@ -197,6 +197,28 @@ extension View {
         listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
     }
+
+    /// Text that only informs (what a source is, how much is in it) in a
+    /// settings form: no row platter and no focus, so it reads as text on
+    /// the page and not as a button. The default row insets stay, so it
+    /// lines up with the section header and the row text around it
+    /// (DESIGN_GUIDE "Information isn't focusable").
+    func settingsInfoText() -> some View {
+        fixedSize(horizontal: false, vertical: true)
+            .listRowBackground(Color.clear)
+            .focusable(false)
+    }
+
+    /// Like `settingsInfoText()`, for text below a page's last control
+    /// (credits, licenses). tvOS only scrolls a form by moving focus, so on
+    /// tvOS the text takes focus, with no platter or highlight, purely so
+    /// Down from the last control brings it into view. Select does nothing.
+    /// Nothing changes on iOS, where the form scrolls by touch.
+    func settingsTrailingInfoText() -> some View {
+        fixedSize(horizontal: false, vertical: true)
+            .listRowBackground(Color.clear)
+            .tvFocusable()
+    }
 }
 
 /// The text style of every settings text field and secure field.

@@ -81,3 +81,33 @@ public extension AppState {
         profileData[profile.uuidString] = data
     }
 }
+
+public extension AppState {
+    /// Whether any profile has taken up the Free Library: pressed Start
+    /// Reading with it, picked collections, or read, saved or bookmarked
+    /// something in it (profiles from before the welcome).
+    var freeLibraryInUse: Bool {
+        guard hasFreeLibrary else { return false }
+        let key = FreeLibrary.serverID.uuidString
+        return profileData.values.contains { data in
+            data.welcomeCompleted == true
+                || data.serverSettings[key]?.selectedCategoryIDs != nil
+                || data.favorites.contains { $0.id.serverID == FreeLibrary.serverID }
+                || data.progress.keys.contains { $0.hasPrefix(key + "|") }
+                || data.bookmarks.contains { $0.series.ref.serverID == FreeLibrary.serverID }
+        }
+    }
+
+    /// A server of the person's own was added from the welcome, without
+    /// pressing Start Reading: that's a "no thanks" to the Free Library.
+    /// The app installs it at launch so the welcome has something to pick
+    /// from, so take it out again (and remember that, so the next launch
+    /// doesn't put it back) unless some profile already uses it. Settings
+    /// still offers "Add the Free Library". Returns true if it was removed.
+    @discardableResult
+    mutating func declineFreeLibraryFromWelcome(profile: UUID) -> Bool {
+        guard hasFreeLibrary, Welcome.shouldShow(self, profile: profile), !freeLibraryInUse else { return false }
+        removeFreeLibrary()
+        return true
+    }
+}
