@@ -402,6 +402,13 @@ struct SeriesShelf: View {
     }
 }
 
+enum PosterGridMetrics {
+    /// Where a poster sits in its adaptive column (columns can be up to
+    /// 20 pt wider than the poster). iPhone and iPad: leading, so the first
+    /// column starts at the content margin like the title above it.
+    static let cellAlignment: Alignment = Platform.isTV ? .top : .topLeading
+}
+
 /// A vertical poster grid sized by the profile's poster size. `onShow`
 /// fires as each item appears, for infinite paging. Each poster has its
 /// `SeriesRef` as scroll id, so a `ScrollViewReader` can jump to it.
@@ -418,7 +425,7 @@ struct SeriesGrid: View {
         let density = model.gridDensity
         let width = density.points
         let columns = [GridItem(.adaptive(minimum: width, maximum: width + 20),
-                                spacing: density.spacingPoints, alignment: .top)]
+                                spacing: density.spacingPoints, alignment: PosterGridMetrics.cellAlignment)]
         LazyVGrid(columns: columns, alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
                 SeriesPoster(series: item, showsServer: showsServer, focus: focus)

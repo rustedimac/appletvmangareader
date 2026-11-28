@@ -64,7 +64,7 @@ struct ServerCollectionsView: View {
         let density = model.gridDensity
         let width = density.points
         let columns = [GridItem(.adaptive(minimum: width, maximum: width + 20),
-                                spacing: density.spacingPoints, alignment: .top)]
+                                spacing: density.spacingPoints, alignment: PosterGridMetrics.cellAlignment)]
         return LazyVGrid(columns: columns, alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(items) { item in
                 CollectionPoster(collection: item, server: server, width: width)

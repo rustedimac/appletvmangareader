@@ -94,6 +94,8 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 - Rows: Library servers, a reading list, chapters and Bookmarks are inset-grouped cards (`RowCard`, `cardRow`) with separators, primary row text and chevrons instead of accent-tinted rows floating on the page.
 - A server's library and category strip is capsule chips (`chipStyle`) instead of plain blue text; the A–Z bar sits in the trailing margin.
 - "Who's reading?" uses hand-held tile sizes (96 pt avatars) instead of the TV's 220 pt.
+- Edit Profile is an inset-grouped form on iPhone and iPad (name, avatar and color grids of 44 pt tiles, Add / Delete buttons); it used the TV's 88 pt tiles in six fixed columns, which ran past an iPhone's edge.
+- Poster grids put each poster at the leading edge of its adaptive column (`PosterGridMetrics.cellAlignment`), so the first column starts at the margin.
 
 ### As built (step 4)
 
