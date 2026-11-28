@@ -792,21 +792,43 @@ back up.
 ## Top Shelf
 
 `MangaReaderTopShelf` (a `tv-app-extension` target, sources in `TopShelf/`)
-shows two sections for the active profile: Continue Reading (local progress,
-newest first) and Favorites (favorites with new chapters first, labelled
+shows two sections for the active profile: Continue Reading (the same series
+as Home's Continue Reading row: local progress merged by date with the
+syncing servers' Continue Reading feeds, minus series removed from the row
+on Home) and Favorites (favorites with new chapters first, labelled
 "· N new"; series already in Continue Reading aren't repeated).
+
+- **Nothing behind a PIN.** A profile with "Ask for PIN to Open" publishes
+  an empty Top Shelf (the Top Shelf is on screen for anyone), other
+  profiles' reading never shows, the profile's content filter and library
+  choices apply (failing closed while hidden ids aren't loaded), and a guest
+  never publishes. `TopShelfTests` covers each rule.
+- **Storage (tvOS writes only to Caches).** tvOS lets an app write only to
+  `Library/Caches` and UserDefaults, in the App Group container too. The
+  snapshot is JSON in the App Group's UserDefaults (suite
+  `group.com.rustedimac.MangaReader`, key `TopShelfSnapshot`); covers are in
+  `<App Group>/Library/Caches/TopShelf/Covers`, which tvOS may purge (the
+  app writes them again on its next run). Until PR "Top Shelf on a real
+  Apple TV" the snapshot went to `<App Group>/TopShelf/snapshot.json`: the
+  simulator allowed it, a real Apple TV refused it silently, and the Top
+  Shelf stayed empty. Save errors are now logged (subsystem
+  `com.rustedimac.MangaReader`, category `TopShelf`).
+- Home's server rows aren't in `state`, so `HomeView` calls
+  `model.scheduleTopShelf()` after each reload.
 
 - The app does all the work. `TopShelfPublisher` (App/Sources/TopShelf)
   watches `AppModel.stateObservers`, rebuilds `TopShelfSnapshot.make(from:)`
-  a few seconds after a change (so after progress saves), writes
-  `snapshot.json` and JPEG covers (800×1200 px) to the App Group
-  `group.com.rustedimac.MangaReader` (`TopShelfStore`), and calls
+  a few seconds after a change (so after progress saves), writes the
+  snapshot and JPEG covers (800×1200 px) to the App Group
+  `group.com.rustedimac.MangaReader` (`TopShelfStore`, see Storage), and calls
   `TVTopShelfContentProvider.topShelfContentDidChange()`.
 - The extension only decodes that file and points at the cover files, so it
   stays well inside its memory limit and never talks to a server. Cover file
   names are SHA-256 hashes of the URL without `apiKey`, so no keys reach disk.
-- Titles and covers for Continue Reading come from
-  `ProfileData.recentSeries`, noted when the reader opens a series.
+- Titles and covers for local Continue Reading come from
+  `ProfileData.recentSeries`, noted when the reader opens a series; server
+  feed items bring their own. Play resumes the local place, or opens the
+  series page when there is none or the server saw newer reading.
   Favorites' new-chapter counts are `Favorite.unreadChapters` (see Favorites
   sorting), refreshed by `refreshStaleFavorites()` when the app becomes
   active and when the Favorites tab opens.

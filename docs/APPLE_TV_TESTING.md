@@ -54,7 +54,10 @@ Free Personal Team limits (same as iPhone): the install stops opening after
 team can't sign tvOS **User Management**, so the script signs with App Groups
 only (`FULL_ENTITLEMENTS=1` keeps User Management on a paid team). The app
 runs normally; profiles are kept in the app ("Who's reading?") instead of
-following each Apple TV user. Top Shelf still works.
+following each Apple TV user. Top Shelf still works: App Groups sign on
+the free team (checked on the device build: both the app and the Top Shelf
+extension carry `group.com.rustedimac.MangaReader` in their entitlements and
+profiles).
 
 ## First run and servers
 
@@ -168,7 +171,14 @@ Use a Suwayomi webtoon (KR category).
 ## Home screen
 
 - [ ] The app icon shows the layered parallax effect when focused. **(device)**
-- [ ] With the app in the top row, the Top Shelf shows the banner image.
+- [ ] Top Shelf: move Manga Reader into the **top row** of the Home Screen
+      (hold Select on the icon, move it up, press Select). Open the app once
+      and read a few pages (or let Home load), then go back to the Home
+      Screen and focus the icon: the Top Shelf shows Continue Reading (and
+      Favorites) with covers. Play on an item resumes the chapter, Select
+      opens the series. A profile with "Ask for PIN to Open" shows only the
+      banner image. If nothing shows, check Settings > Apps > Top Shelf is
+      not turned off for the app (tvOS 17+ lists it under the app).
 - [ ] Note: the icon and Top Shelf art are simple placeholders; replace the
       files under `App/Resources/Assets.xcassets` (or edit
       `tools/make_brand_assets.py`) with final artwork.
