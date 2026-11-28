@@ -45,6 +45,18 @@ struct BookReaderMenu: View {
                 .frame(width: 900)
                 .frame(maxHeight: .infinity, alignment: .top)
                 .background(.thickMaterial)
+                // A row's choices slide in over the drawer; the rows behind
+                // keep their place, so focus returns to the same row.
+                .choicePanel(isPresented: openSpec != nil) {
+                    if let picker = openSpec {
+                        PanelChoiceList(title: picker.title, choices: picker.choices, selected: picker.selected,
+                                        identifierPrefix: "book.menu.\(picker.key)", focusPrefix: picker.key,
+                                        focus: $focus) { key in
+                            picker.pick(key)
+                            closePicker()
+                        }
+                    }
+                }
         }
         .ignoresSafeArea()
         #else
@@ -94,49 +106,40 @@ struct BookReaderMenu: View {
     }
 
     /// Text size keeps its stepper; every other setting is one row (name
-    /// left, value right) that opens its choices in place of the rows, or
-    /// flips with a click (Justify).
+    /// left, value right) that opens its choices on the slide-in panel (see
+    /// `layout`), or flips with a click (Justify).
     private var settingsPane: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.s) {
-                if let picker = openSpec {
-                    PanelChoiceList(title: picker.title, choices: picker.choices, selected: picker.selected,
-                                    identifierPrefix: "book.menu.\(picker.key)", focusPrefix: picker.key,
-                                    focus: $focus) { key in
-                        picker.pick(key)
-                        closePicker()
+                row("Text Size") {
+                    Button { set(settings.smaller()) } label: {
+                        Image(systemName: "textformat.size.smaller").lineHeightLabel()
                     }
-                } else {
-                    row("Text Size") {
-                        Button { set(settings.smaller()) } label: {
-                            Image(systemName: "textformat.size.smaller").lineHeightLabel()
-                        }
-                        .disabled(!settings.canShrink)
-                        .focused($focus, equals: "size.smaller")
-                        .accessibilityLabel("Smaller text")
-                        .accessibilityIdentifier("book.menu.size.smaller")
-                        Text("\(Int(settings.fontSize)) pt")
-                            .font(.callout.monospacedDigit())
-                            .frame(minWidth: ReaderMenu.MenuMetrics.stepperValue)
-                            .accessibilityIdentifier("book.menu.size.value")
-                        Button { set(settings.larger()) } label: {
-                            Image(systemName: "textformat.size.larger").lineHeightLabel()
-                        }
-                        .disabled(!settings.canGrow)
-                        .focused($focus, equals: "size.larger")
-                        .accessibilityLabel("Larger text")
-                        .accessibilityIdentifier("book.menu.size.larger")
+                    .disabled(!settings.canShrink)
+                    .focused($focus, equals: "size.smaller")
+                    .accessibilityLabel("Smaller text")
+                    .accessibilityIdentifier("book.menu.size.smaller")
+                    Text("\(Int(settings.fontSize)) pt")
+                        .font(.callout.monospacedDigit())
+                        .frame(minWidth: ReaderMenu.MenuMetrics.stepperValue)
+                        .accessibilityIdentifier("book.menu.size.value")
+                    Button { set(settings.larger()) } label: {
+                        Image(systemName: "textformat.size.larger").lineHeightLabel()
                     }
-                    .padding(.bottom, Space.xs)
-                    ForEach(Self.pickerKeys, id: \.self) { key in
-                        pickerRow(key)
-                    }
-                    PanelValueRow(title: "Justify", isOn: settings.justified) {
-                        var s = settings; s.justified.toggle(); set(s)
-                    }
-                    .focused($focus, equals: "justify")
-                    .accessibilityIdentifier("book.menu.justify")
+                    .disabled(!settings.canGrow)
+                    .focused($focus, equals: "size.larger")
+                    .accessibilityLabel("Larger text")
+                    .accessibilityIdentifier("book.menu.size.larger")
                 }
+                .padding(.bottom, Space.xs)
+                ForEach(Self.pickerKeys, id: \.self) { key in
+                    pickerRow(key)
+                }
+                PanelValueRow(title: "Justify", isOn: settings.justified) {
+                    var s = settings; s.justified.toggle(); set(s)
+                }
+                .focused($focus, equals: "justify")
+                .accessibilityIdentifier("book.menu.justify")
             }
             .padding(.vertical, 20)
             .padding(.bottom, 40)

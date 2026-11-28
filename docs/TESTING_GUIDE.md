@@ -172,7 +172,7 @@ server behaviour is worth a look.
 | ID | Lvl | Check | Pass when | Covered by |
 | --- | --- | --- | --- | --- |
 | MNU-01 | A | Opening the options | Opens on the current mode's rows with the page visible; the route named in READER_CONTROLS.md opens it in each reader (also while auto-scrolling); Menu and Play/Pause close it and pages still turn | `ReaderMenuUITests`, `ReaderControlsUITests`, `PagedReaderUITests` |
-| MNU-02 | A | Rows and scopes | A row opens its choices, Menu goes back; every setting applies live; per series, Set as Default and Reset work | `ReaderMenuUITests`, `ReaderMenuOptionsTests`, `tools/check_setting_scopes.py` |
+| MNU-02 | A | Rows and scopes | A row slides its choices in on the panel from the right, the rows behind stay put and focus comes back to the row, Menu goes back; every setting applies live; per series, Set as Default and Reset work | `ReaderMenuUITests`, `ReaderMenuOptionsTests`, `tools/check_setting_scopes.py` |
 | MNU-03 | A | Chapters and bookmarks tabs | Chapter list jumps to a chapter and back to the exact page; bookmark from Up and from the menu; Bookmarks tab lists and opens them | `ReaderMenuUITests`, `BookmarksUITests` |
 | MNU-04 | A | Picture controls | Brightness, contrast, invert, background apply and reset; vertical offers color but not sharpen | `ReaderPictureScrubberUITests`, `PictureAndSplitTests` |
 | MNU-05 | A | Page scrubber | Jumps to a page; runs right to left for manga; works in the vertical reader | `ReaderPictureScrubberUITests` |

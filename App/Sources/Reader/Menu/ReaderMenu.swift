@@ -8,8 +8,9 @@ import MangaCore
 /// Siri Remote: holding Play/Pause opens it in every reader (and closes
 /// it), caught by `ReaderRemoteCatcher`; a Play/Pause press also closes it.
 /// Every setting is one row (name left, value right). A click on a row with
-/// a chevron opens its choices in place of the rows; a click on an On/Off
-/// row flips it. Menu closes the choices, then the drawer
+/// a chevron slides its choices in on a panel from the right
+/// (`.choicePanel`), over the rows, which stay where they are; a click on an
+/// On/Off row flips it. Menu closes the choices, then the drawer
 /// (`ReaderSession.back()`). The bottom of the settings tab lists every
 /// control for the reader on screen (`ReaderControls`).
 ///
@@ -74,6 +75,13 @@ struct ReaderMenu: View {
                 .frame(width: 900)
                 .frame(maxHeight: .infinity, alignment: .top)
                 .background(.thickMaterial)
+                // A row's choices slide in over the drawer; the rows behind
+                // keep their place, so focus returns to the same row.
+                .choicePanel(isPresented: session.menuPicker != nil) {
+                    if let picker = session.menuPicker {
+                        choiceList(picker)
+                    }
+                }
         }
         .ignoresSafeArea()
         #else
@@ -220,40 +228,35 @@ struct ReaderMenu: View {
 
     /// One row per setting, laid out like a settings form: the setting's
     /// name on the left and its value on the right. A row with a chevron
-    /// opens its choices in place of the rows (`PanelChoiceList`); an
-    /// On/Off row flips with a click. Steppers (column width, auto-scroll,
-    /// brightness, contrast) keep their − value + buttons.
-    @ViewBuilder
+    /// opens its choices on the slide-in panel (`PanelChoiceList` on
+    /// `.choicePanel`, see `layout`); an On/Off row flips with a click.
+    /// Steppers (column width, auto-scroll, brightness, contrast) keep
+    /// their − value + buttons.
     private var settingsPane: some View {
-        if let picker = session.menuPicker {
-            choiceList(picker)
-                .padding(.top, MenuMetrics.paneTop)
-        } else {
-            VStack(alignment: .leading, spacing: Space.s) {
-                ForEach(ReaderMenuOptions.items(for: settings, touch: !Platform.isTV)
-                            .filter { $0 != .orientationLock || Platform.canLockOrientation }) { item in
-                    row(item)
-                }
-                if settings.mode == .paged {
-                    stepperSection("Page Timer") { playControls }
-                }
-                Divider().padding(.vertical, Space.s)
-                picturePane
-                // The tutorial saves no settings, so no Set as Default there.
-                if !session.isTutorial {
-                    Divider().padding(.vertical, Space.s)
-                    defaultsSection
-                }
-                // The remote and controller legend is for the TV. Touch
-                // screens show their controls on screen (and the iOS
-                // simulator always reports a game controller).
-                if Platform.isTV {
-                    Divider().padding(.vertical, Space.s)
-                    ReaderControlsLegend(mode: settings.mode)
-                }
+        VStack(alignment: .leading, spacing: Space.s) {
+            ForEach(ReaderMenuOptions.items(for: settings, touch: !Platform.isTV)
+                        .filter { $0 != .orientationLock || Platform.canLockOrientation }) { item in
+                row(item)
             }
-            .padding(.top, MenuMetrics.paneTop)
+            if settings.mode == .paged {
+                stepperSection("Page Timer") { playControls }
+            }
+            Divider().padding(.vertical, Space.s)
+            picturePane
+            // The tutorial saves no settings, so no Set as Default there.
+            if !session.isTutorial {
+                Divider().padding(.vertical, Space.s)
+                defaultsSection
+            }
+            // The remote and controller legend is for the TV. Touch
+            // screens show their controls on screen (and the iOS
+            // simulator always reports a game controller).
+            if Platform.isTV {
+                Divider().padding(.vertical, Space.s)
+                ReaderControlsLegend(mode: settings.mode)
+            }
         }
+        .padding(.top, MenuMetrics.paneTop)
     }
 
     @ViewBuilder
@@ -288,7 +291,7 @@ struct ReaderMenu: View {
             .accessibilityIdentifier("reader.menu.\(item.rawValue)")
     }
 
-    /// A row that opens its choices: in place of the rows on tvOS, as the
+    /// A row that opens its choices: on the slide-in panel on tvOS, as the
     /// system pop-up menu on iPhone and iPad (MenuValueRow).
     @ViewBuilder
     private func pickerRow(_ picker: ReaderMenuPicker) -> some View {
@@ -308,7 +311,7 @@ struct ReaderMenu: View {
         #endif
     }
 
-    /// The open row's choices, in place of the rows.
+    /// The open row's choices, on the slide-in panel.
     private func choiceList(_ picker: ReaderMenuPicker) -> some View {
         let spec = pickerSpec(picker)
         return PanelChoiceList(title: spec.title, choices: spec.choices, selected: spec.selected,
