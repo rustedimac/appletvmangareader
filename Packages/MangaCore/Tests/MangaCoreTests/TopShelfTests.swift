@@ -146,6 +146,111 @@ final class TopShelfSnapshotTests: XCTestCase {
         XCTAssertEqual(snap.profileID, s.activeProfile!.id)
     }
 
+    // MARK: Home's Continue Reading row (server feeds)
+
+    func fed(_ id: String, at t: TimeInterval?) -> SeriesSummary {
+        var s = summary(id)
+        s.feedDate = t.map { Date(timeIntervalSince1970: $0) }
+        return s
+    }
+
+    func testServerContinueReadingJoinsByDate() throws {
+        var s = AppState.initial()
+        s.addServer(kavita)
+        let p = s.activeProfile!.id
+        read(&s, summary("1"), chapter: "c1", page: 2, at: 100)
+        // Read on another device: the server lists it, this app has no progress.
+        let snap = TopShelfSnapshot.make(from: s, homeContinueReading: [fed("5", at: 300), fed("6", at: 50)])
+        let section = try XCTUnwrap(snap.sections.first { $0.kind == .continueReading })
+        XCTAssertEqual(section.items.map(\.title), ["Series 5", "Series 1", "Series 6"])
+        // No local place to resume: Play opens the series page.
+        XCTAssertEqual(DeepLink(url: section.items[0].playURL), .series(summary("5").ref, profile: p))
+        XCTAssertEqual(DeepLink(url: section.items[1].playURL),
+                       .read(summary("1").ref, chapterID: "c1", page: 2, profile: p))
+    }
+
+    func testSeriesOnBothListsAppearsOnce() throws {
+        var s = AppState.initial()
+        s.addServer(kavita)
+        read(&s, summary("1"), chapter: "c1", page: 2, at: 100)
+        let snap = TopShelfSnapshot.make(from: s, homeContinueReading: [fed("1", at: nil)])
+        XCTAssertEqual(snap.sections.first?.items.map(\.title), ["Series 1"])
+    }
+
+    func testNewerServerReadingOpensTheSeriesPage() throws {
+        var s = AppState.initial()
+        s.addServer(kavita)
+        let p = s.activeProfile!.id
+        read(&s, summary("1"), chapter: "c1", page: 2, at: 100)
+        // The server saw reading after this app's last save: the local place is stale.
+        let snap = TopShelfSnapshot.make(from: s, homeContinueReading: [fed("1", at: 500)])
+        let item = try XCTUnwrap(snap.sections.first?.items.first)
+        XCTAssertEqual(DeepLink(url: item.playURL), .series(summary("1").ref, profile: p))
+    }
+
+    func testSeriesRemovedFromContinueReadingStayOff() {
+        var s = AppState.initial()
+        s.addServer(kavita)
+        let p = s.activeProfile!.id
+        read(&s, summary("1"), chapter: "c", page: 0, at: 100)
+        s.updateBrowse(profile: p) { $0.dismissFromContinueReading(summary("1").ref, at: Date(timeIntervalSince1970: 200)) }
+        s.updateBrowse(profile: p) { $0.dismissFromContinueReading(summary("5").ref, at: Date(timeIntervalSince1970: 200)) }
+        XCTAssertTrue(TopShelfSnapshot.make(from: s, homeContinueReading: [fed("5", at: 150)]).sections.isEmpty)
+        // Reading it again brings it back.
+        read(&s, summary("1"), chapter: "c", page: 1, at: 300)
+        XCTAssertEqual(TopShelfSnapshot.make(from: s).sections.first?.items.map(\.title), ["Series 1"])
+    }
+
+    // MARK: PIN and content filter
+
+    func testPINProfileShowsNothingEvenFromServerRows() {
+        var s = AppState.initial()
+        s.addServer(kavita)
+        let p = s.activeProfile!.id
+        read(&s, summary("1"), chapter: "c", page: 0, at: 1)
+        s.setFavorite(summary("2"), true, profile: p)
+        let snap = TopShelfSnapshot.make(from: s, isPrivate: true, homeContinueReading: [fed("5", at: 9)])
+        XCTAssertTrue(snap.sections.isEmpty)
+        XCTAssertTrue(snap.covers.isEmpty)
+    }
+
+    func testAnotherProfilesReadingNeverShows() {
+        // A PIN profile's reading stays off while another profile is active.
+        var s = AppState.initial()
+        s.addServer(kavita)
+        let open = s.activeProfile!.id
+        let locked = s.addProfile(name: "Locked").id
+        s.setRequiresPINToOpen(true, profile: locked)
+        s.setActiveProfile(locked)
+        read(&s, summary("1"), chapter: "c", page: 0, at: 1)
+        s.setActiveProfile(open)
+        read(&s, summary("2"), chapter: "c", page: 0, at: 2)
+        let items = TopShelfSnapshot.make(from: s).sections.flatMap(\.items)
+        XCTAssertEqual(items.map(\.title), ["Series 2"])
+        XCTAssertTrue(items.allSatisfy { DeepLink(url: $0.playURL)?.profile == open })
+    }
+
+    func testContentFilterAppliesToServerRowsAndFailsClosed() {
+        var s = AppState.initial()
+        s.addServer(kavita)
+        let p = s.activeProfile!.id
+        s.setContentFilter(ContentFilter(hiddenGenres: ["Horror"]), profile: p)
+        let rows = [fed("5", at: 2), fed("6", at: 1)]
+        XCTAssertEqual(TopShelfSnapshot.make(from: s, hidden: [kavita.id: ["5"]], homeContinueReading: rows)
+                        .sections.flatMap(\.items).map(\.title), ["Series 6"])
+        XCTAssertTrue(TopShelfSnapshot.make(from: s, homeContinueReading: rows).sections.isEmpty)
+    }
+
+    func testServerRowsFromUnimportedLibraryOrRemovedServerAreLeftOut() {
+        var s = AppState.initial()
+        s.addServer(kavita)
+        let p = s.activeProfile!.id
+        var gone = fed("7", at: 5)
+        gone.ref = SeriesRef(serverID: UUID(), seriesID: "7")
+        s.setSelectedCategories(["9"], profile: p, server: kavita.id)
+        XCTAssertTrue(TopShelfSnapshot.make(from: s, homeContinueReading: [fed("5", at: 1), gone]).sections.isEmpty)
+    }
+
     func testRemovedServerDropsItems() {
         var s = AppState.initial()
         s.addServer(kavita)
@@ -220,5 +325,31 @@ final class TopShelfSnapshotTests: XCTestCase {
         store.pruneCovers(keeping: [file])
         XCTAssertTrue(store.hasCover(file))
         XCTAssertFalse(store.hasCover("stale.jpg"))
+    }
+
+    func testStoreKeepsTheSnapshotInDefaults() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let suite = "TopShelfTests.\(UUID().uuidString)"
+        defer {
+            try? FileManager.default.removeItem(at: dir)
+            UserDefaults().removePersistentDomain(forName: suite)
+        }
+        let store = TopShelfStore(directory: dir, defaultsSuite: suite)
+        var s = AppState.initial()
+        s.addServer(kavita)
+        read(&s, summary("1"), chapter: "c", page: 0, at: 1)
+        let snap = TopShelfSnapshot.make(from: s)
+        XCTAssertTrue(try store.save(snap))
+        XCTAssertFalse(try store.save(snap))
+        // Nothing written outside Caches: the snapshot isn't a file.
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.snapshotURL.path))
+        XCTAssertEqual(TopShelfStore(directory: dir, defaultsSuite: suite).load(), snap)
+    }
+
+    func testSharedStoreWritesOnlyUnderCaches() {
+        // tvOS refuses writes outside Library/Caches, App Group included.
+        guard let store = TopShelfStore.shared else { return }
+        XCTAssertTrue(store.coversDirectory.path.contains("/Library/Caches/"))
+        XCTAssertEqual(store.defaultsSuite, AppGroup.identifier)
     }
 }
