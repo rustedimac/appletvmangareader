@@ -143,7 +143,7 @@ struct ContentSettingsView: View {
             } header: {
                 SettingsHeader("Age Limit")
             } footer: {
-                Text("Uses Kavita's age ratings. Suwayomi has none, so hide its categories or genres instead.")
+                Text("Uses Kavita and Komga age ratings. Suwayomi, Calibre and OPDS have none, so hide their libraries, categories or genres instead.")
             }
         }
     }

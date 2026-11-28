@@ -459,16 +459,39 @@ final class SuwayomiContentFilterTests: XCTestCase {
 
         let facets = try await client.contentFacets()
         XCTAssertEqual(facets.genres, ["Action", "Comedy", "Horror"])
-        XCTAssertFalse(facets.supportsAgeRating)
+        XCTAssertTrue(facets.supportsAgeRating, "the age limit hides NSFW sources")
 
         let hidden = try await client.hiddenSeriesIDs(for: ContentFilter(hiddenGenres: ["horror", "Comedy"]))
         XCTAssertEqual(hidden, ["1", "2"])
 
-        // Age limits and tags don't apply, and don't cost a request.
+        // Tags don't apply, and don't cost a request.
         let before = mock.requests.count
-        let none = try await client.hiddenSeriesIDs(for: ContentFilter(hiddenTags: ["Gore"], maxAgeRating: .teen))
+        let none = try await client.hiddenSeriesIDs(for: ContentFilter(hiddenTags: ["Gore"]))
         XCTAssertTrue(none.isEmpty)
         XCTAssertEqual(mock.requests.count, before)
+    }
+
+    /// An age limit hides manga from NSFW sources; unrated manga stay, even
+    /// with "hide unrated", since Suwayomi rates nothing.
+    func testAgeLimitHidesNSFWSources() async throws {
+        let mock = MockTransport()
+        mock.onGraphQL("source { isNsfw }", body: #"""
+        {"data":{"mangas":{"nodes":[
+          {"id":1,"genre":["Action"],"source":{"isNsfw":true}},
+          {"id":2,"genre":["Action"],"source":{"isNsfw":false}},
+          {"id":3,"genre":["Action"],"source":null},
+          {"id":4,"genre":["Horror"]}
+        ]}}}
+        """#)
+        let client = SuwayomiClient(config: config, username: nil, password: nil, transport: mock)
+        let teen = try await client.hiddenSeriesIDs(for: ContentFilter(maxAgeRating: .teen, hideUnrated: true))
+        XCTAssertEqual(teen, ["1"])
+        let adults = try await client.hiddenSeriesIDs(for: ContentFilter(maxAgeRating: .adultsOnly))
+        XCTAssertEqual(adults, ["1"], "NSFW counts as X18+, above every limit")
+        let both = try await client.hiddenSeriesIDs(for: ContentFilter(hiddenGenres: ["Horror"], maxAgeRating: .teen))
+        XCTAssertEqual(both, ["1", "4"])
+        let noLimit = try await client.hiddenSeriesIDs(for: ContentFilter(hiddenGenres: ["Comedy"]))
+        XCTAssertTrue(noLimit.isEmpty, "no age limit, NSFW sources show")
     }
 
     /// Only genres of manga in the ticked categories are offered; a manga in

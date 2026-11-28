@@ -104,8 +104,13 @@ Content & PIN (`ContentSettingsView`).
   and `Tags contains` with ids from `api/Metadata/genres` / `tags`,
   `AgeRating > limit`, and optionally `AgeRating <= 1` for unrated. Paged
   500 at a time. Genre and tag names match ignoring case and accents.
-- **Suwayomi** has genres only (`MangaType.genre`), read for the whole
-  library in one query. Age limits and tags don't apply there.
+- **Komga** reads every series' metadata (`POST api/v1/series/list`, 500
+  per page) and matches genres, series and book tags, and the age rating in
+  years (`KomgaClient.ageRating(years:)` maps it onto the Kavita scale).
+- **Suwayomi** has genres (`MangaType.genre`) and `source.isNsfw`, read for
+  the whole library in one query. Any age limit hides NSFW-source manga (as
+  X18+); "hide unrated" doesn't apply. Tags don't apply.
+- **OPDS** has no filter support: with a filter on, it shows nothing.
 - **The genre and tag checklist** (`contentFacets()`) lists only what the
   profile imports: Kavita passes `libraryIds` to `api/Metadata/genres` and
   `tags`, Suwayomi keeps manga in the ticked categories (no category =

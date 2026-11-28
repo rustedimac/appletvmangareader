@@ -78,9 +78,9 @@ Three tools, all per profile:
 | Server | Libraries / categories | Age limit | Genres | Tags | Notes |
 | --- | --- | --- | --- | --- | --- |
 | Kavita | Yes | **Yes** (Kavita age ratings, from ComicInfo.xml) | Yes | Yes | One FilterV2 query, the same rules as Kavita's own filters. Most libraries have no ratings unless ComicInfo sets them, so "Also hide series without a rating" matters. |
-| Suwayomi | Yes (categories) | No (Suwayomi has no ratings) | Yes (from the source) | No | Use categories: put adult manga in their own category and untick it. NSFW sources are not detected yet (Gaps). |
-| Komga | Yes | **No** | **No** | **No** | Not implemented yet. With any age limit, genre or tag set, a Komga server shows **nothing** for that profile (fails closed). |
-| OPDS (Kavita/Komga/Calibre-web/others via OPDS) | Yes | No | No | No | OPDS carries no ratings. Same as Komga: any filter hides the whole server. |
+| Komga | Yes | **Yes** (Komga's age rating in years, mapped: 13 is Teen, 16 Mature 15+, 17 Mature 17+, 18+ Adults Only) | Yes | Yes (series and book tags) | Reads every series' metadata, 500 per request, cached five minutes. |
+| Suwayomi | Yes (categories) | **NSFW sources**: any age limit hides manga from sources Suwayomi marks NSFW | Yes (from the source) | No | Suwayomi rates nothing else, so "hide unrated" doesn't apply there. Categories are still the most reliable tool. |
+| OPDS (generic) | Yes | No | No | No | OPDS feeds carry no ratings, and reading a whole feed to check genres is too slow. Any age limit, genre or tag hides an OPDS server for that profile (fails closed). For Kavita and Komga, add them as their own type instead of OPDS. |
 | Calibre | Yes | No | Yes (Calibre tags count as genres) | No | |
 | Free Library | Yes (collections) | Not needed | Yes | No | Hand-picked, all-ages public-domain and CC works. |
 
@@ -101,9 +101,9 @@ does. The app's filter sits on top.
 
 ## What is not covered
 
-- **Komga and OPDS servers** get nothing but all-or-nothing (see table).
-- **Suwayomi NSFW sources**: Suwayomi marks some sources NSFW; the app doesn't
-  read that flag yet.
+- **Generic OPDS servers** are all-or-nothing with a filter (see table).
+- **Suwayomi** knows only genres and NSFW sources; a non-NSFW source with
+  adult content needs its own category or a hidden genre.
 - **Before a parental PIN is set** nothing is protected: anyone can change
   everything.
 - **Content already on screen** (an open reader, cached covers) is not torn
@@ -133,9 +133,6 @@ user signs in with their own.
 
 ## Gaps and follow-ups
 
-- Komga filters: genres, tags and age ratings via Komga's series search
-  conditions, so a filtered profile isn't cut off from Komga.
-- Suwayomi: hide manga from NSFW sources as an option ("Hide NSFW sources").
 - Forgotten PIN: a reset path without an admin.
 - iPhone/iPad: use Declared Age Range to suggest a child profile's age limit.
 - Optional: gate Add the Free Library like Add Server for consistency.

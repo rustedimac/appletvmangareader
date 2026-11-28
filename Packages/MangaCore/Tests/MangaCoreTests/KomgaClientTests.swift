@@ -274,6 +274,60 @@ final class KomgaClientTests: XCTestCase {
         XCTAssertEqual(request.url?.absoluteString, "http://komga.local:25600/api/v1/series/\(seriesID)/read-progress")
     }
 
+    // MARK: Content filters
+
+    func testAgeRatingYearsMapToTheAgeLimitScale() {
+        XCTAssertNil(KomgaClient.ageRating(years: nil))
+        XCTAssertEqual(KomgaClient.ageRating(years: 0), .earlyChildhood)
+        XCTAssertEqual(KomgaClient.ageRating(years: 6), .everyone)
+        XCTAssertEqual(KomgaClient.ageRating(years: 10), .everyone10Plus)
+        XCTAssertEqual(KomgaClient.ageRating(years: 13), .teen)
+        XCTAssertEqual(KomgaClient.ageRating(years: 16), .mature15Plus)
+        XCTAssertEqual(KomgaClient.ageRating(years: 17), .mature17Plus)
+        XCTAssertEqual(KomgaClient.ageRating(years: 18), .adultsOnly)
+    }
+
+    func testHiddenSeriesUseGenresTagsAndAgeRating() async throws {
+        mock.on("POST", "api/v1/series/list", body: """
+        {"content":[
+          {"id":"a","name":"A","metadata":{"genres":["horror"],"tags":[],"ageRating":null}},
+          {"id":"b","name":"B","metadata":{"genres":["comedy"],"tags":["gore"]}},
+          {"id":"c","name":"C","metadata":{"genres":["comedy"],"ageRating":18}},
+          {"id":"d","name":"D","metadata":{"genres":["comedy"],"ageRating":10},"booksMetadata":{"tags":["Gore"]}},
+          {"id":"e","name":"E","metadata":{"genres":["comedy"],"ageRating":10}},
+          {"id":"f","name":"F","metadata":{"genres":["comedy"]}}
+        ],"last":true}
+        """)
+        let c = client()
+        let genre = try await c.hiddenSeriesIDs(for: ContentFilter(hiddenGenres: ["Horror"]))
+        XCTAssertEqual(genre, ["a"])
+        let tag = try await c.hiddenSeriesIDs(for: ContentFilter(hiddenTags: ["gore"]))
+        XCTAssertEqual(tag, ["b", "d"], "book tags count too")
+        let teen = try await c.hiddenSeriesIDs(for: ContentFilter(maxAgeRating: .teen))
+        XCTAssertEqual(teen, ["c"], "unrated series stay unless asked")
+        let strict = try await c.hiddenSeriesIDs(for: ContentFilter(maxAgeRating: .teen, hideUnrated: true))
+        XCTAssertEqual(strict, ["a", "b", "c", "f"])
+        let nothing = try await c.hiddenSeriesIDs(for: .none)
+        XCTAssertTrue(nothing.isEmpty)
+
+        let request = try XCTUnwrap(mock.lastRequest(containing: "series/list"))
+        XCTAssertTrue(request.url?.absoluteString.contains("size=500") ?? false)
+    }
+
+    func testFacetsComeFromTheImportedLibraries() async throws {
+        mock.on("GET", "api/v1/genres", body: #"["sci-fi","comedy"]"#)
+        mock.on("GET", "api/v1/tags", body: #"["Gore"]"#)
+        let facets = try await client(scope: [manga]).contentFacets()
+        XCTAssertEqual(facets.genres, ["Comedy", "Sci-Fi"])
+        XCTAssertEqual(facets.tags, ["Gore"])
+        XCTAssertTrue(facets.supportsAgeRating)
+        let request = try XCTUnwrap(mock.lastRequest(containing: "api/v1/genres"))
+        XCTAssertTrue(request.url?.absoluteString.contains("library_id=\(manga)") ?? false)
+
+        let none = try await client(scope: []).contentFacets()
+        XCTAssertTrue(none.genres.isEmpty)
+    }
+
     func testFactoryMakesKomgaClient() {
         let made = MangaServerFactory.make(config: config, credential: ServerCredential(apiKey: "KEY"), transport: mock)
         XCTAssertTrue(made is KomgaClient)
