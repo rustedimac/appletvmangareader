@@ -52,8 +52,11 @@ final class ServersUITests: XCTestCase {
         XCTAssertEqual(field.value as? String, address, "the prefill survives the first load")
         XCTAssertTrue(app.element("serverEditor.save").isEnabled)
 
+        // The type segments sit in one row: up reaches the row (further up
+        // is the tab bar), then right walks Kavita → Komga → Suwayomi.
+        XCTAssertTrue(focus(app.buttons["Kavita"], .up, maxPresses: 6))
         let suwayomi = app.buttons["Suwayomi"]
-        XCTAssertTrue(focus(suwayomi, .up, maxPresses: 6))
+        XCTAssertTrue(focus(suwayomi, .right, maxPresses: 4))
         XCUIRemote.shared.press(.select)
         XCTAssertTrue(waitUntil(app.element("serverEditor.kavitaMethod"), "exists == false"), "still on Kavita")
         XCTAssertNotEqual(app.element("serverEditor.address").value as? String, address, "address kept")
