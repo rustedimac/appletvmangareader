@@ -80,7 +80,7 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
                             continueLimit: Int = 10, favoritesLimit: Int = 12) -> TopShelfSnapshot {
         guard let profile = state.activeProfile?.id else { return .empty }
         guard !isPrivate else { return TopShelfSnapshot(profileID: profile, sections: []) }
-        let serverIDs = Set(state.servers.map(\.id))
+        let serverIDs = Set(state.servers(shownTo: profile).map(\.id))
         let filter = state.contentFilter(profile: profile)
         func mayShow(_ s: SeriesSummary) -> Bool {
             state.serverSettings(profile: profile, server: s.ref.serverID).includes(s)

@@ -46,7 +46,10 @@ private struct ServerListView: View {
                             Image(systemName: server.kind.symbolName)
                                 .frame(width: 50)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(server.name)
+                                HStack(spacing: Space.s) {
+                                    Text(server.name)
+                                    ServerScopeBadge(server: server)
+                                }
                                 Text(server.kind.displayName)
                                     .font(.caption)
                                     .foregroundStyle(.secondary)

@@ -93,6 +93,51 @@ Addresses**; clear a field to remove it.
   addresses so older builds read the same JSON). An older build that edits
   the server would drop the extra addresses.
 
+## All users or just you
+
+Adding a server asks **Available To**: **All Users** (the default) or
+**Only <profile>**. The row sits in the server editor between progress sync
+and the library checklist, and can be changed later from the same editor.
+
+| | All Users | Only <profile> |
+| --- | --- | --- |
+| Who sees it | Every in-app profile, and every Apple TV user (it goes into the shared keychain directory, `SharedServerDirectory`) | Only that profile. It never joins the shared directory and its login is never offered to anyone else |
+| Badge | none | "Only <name>" next to the name in Settings, the Library server list and the iPad sidebar (`ServerScopeBadge`) |
+| Who can edit or remove it | Anyone who can open Settings → Servers (behind the active profile's PIN if it has one) | Only that profile (nobody else can see it) |
+| Guests | See it (if the host has it turned on) | Don't see it |
+| Removing the profile | Stays | Removed, with its logins |
+
+Model: `ServerConfig.onlyForProfileID` (nil = all users; saved only when
+set, so older builds and backups read the same JSON and treat everything
+as everyone's). `AppState.servers(availableTo:)` is what Settings lists;
+`AppState.servers(shownTo:)` (`AppModel.servers`) is what every browse
+screen, search, Home and the Top Shelf read. A server whose profile no
+longer exists counts as everyone's, so it can't get stuck where nobody can
+see or remove it.
+
+There is no admin user: no profile owns a shared server, and any profile
+that can open Settings can change or remove it, as before. Making a shared
+server "Only me" removes it for every other profile and Apple TV user (the
+same way a removal reaches them); making it All Users again brings it back
+for everyone.
+
+### Turning a server off for yourself
+
+Each profile picks its own servers and libraries. **Show for <name>** in a
+saved server's editor turns the whole server off for the active profile
+only: it stays in Settings (marked "Turned off") so it can be turned back
+on, but nothing from it shows anywhere else for that profile (favorites,
+bookmarks, Continue Reading and the Top Shelf included). Libraries and
+categories inside a server are picked per profile as before (the checklist
+in the editor, or the picker on the Library tab). Stored as
+`ProfileServerSettings.turnedOff`, synced with the other per-server
+settings.
+
+Sync: the scope travels in the `server/<id>` iCloud record (profile ids
+are remapped with the profile, `SyncRemap`), `turnedOff` in the
+`serverSettings` record. Tests: `ServerScopeTests`, upgrade fixture
+`appstate-v1-2026-11-28-scope.json`, UI `ServersUITests`.
+
 ## Set up from your phone
 
 **Set Up from Your Phone**, under the login in the server editor, opens a screen

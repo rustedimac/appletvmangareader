@@ -87,6 +87,7 @@ server behaviour is worth a look.
 | PRF-04 | A | Guest session | Starts empty, saves and syncs nothing; ending it brings back the owner's favorites and progress unchanged | `GuestUITests`, `GuestSessionTests` |
 | PRF-05 | A | Profile PIN and content filters | PIN asked before a locked profile opens and on every visit to content settings (even after opening the profile with it or just setting it); Hidden Genres sits last and lists only ticked libraries' genres; a hidden genre disappears from Home, Library, Search and Top Shelf links | `ContentFilterUITests`, `ContentFilterTests`, `ProfilePINTests`, `TopShelfLinkUITests` |
 | PRF-06 | S | Second profile against Kavita | Shows "<name> isn't signed in to Kavita" until that profile has a login; Suwayomi works without one; Favorites and Continue Reading differ between profiles | manual |
+| PRF-07 | A | All users or just you | Add Server asks Available To (All Users first); an "Only <name>" server shows its badge, is hidden from other profiles, Apple TV users and guests, and goes with its profile; "Show for <name>" turns a server off for that profile only (still listed in Settings, marked) | `ServersUITests`, `ServerScopeTests` |
 
 ### 3.2 Servers and sources
 
