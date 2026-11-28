@@ -92,6 +92,7 @@ struct BrowseSettingsView: View {
             }
         }
         .formStyle(.grouped)
+        .readableFormColumn()
         .navigationTitle("Customize Home") // pinned-header-ok: iOS large title collapses into the bar
         .navigationBarTitleDisplayMode(.large)
         .toolbar { EditButton() }

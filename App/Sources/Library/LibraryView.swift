@@ -15,16 +15,18 @@ struct LibraryView: View {
                     BrowseMessage(title: "No servers yet",
                                   message: "Add a Kavita or Suwayomi server in Settings to browse its library.",
                                   systemImage: "server.rack")
+                        .screenMargins()
                 } else if model.servers.count == 1, let server = model.servers.first {
+                    // Has its own margins (it's also pushed on its own).
                     ServerLibraryView(server: server)
                 } else {
+                    // Margins from its readable column.
                     ServerListView(servers: model.servers)
                 }
             }
             // The pushed value is a snapshot; show the server as it is now,
             // so an edit in Settings (address, login) applies right away.
             .navigationDestination(for: ServerConfig.self) { ServerLibraryView(server: model.state.server($0.id) ?? $0) }
-            .browseMargins()
             .browseTitle("Library")
             .seriesNavigation()
         }
@@ -37,31 +39,60 @@ private struct ServerListView: View {
 
     var body: some View {
         ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: 20) {
-                Text("Servers")
-                    .font(.headline).foregroundStyle(.secondary)
-                ForEach(servers) { server in
-                    NavigationLink(value: server) {
-                        HStack(spacing: 24) {
-                            Image(systemName: server.kind.symbolName)
-                                .frame(width: 50)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(server.name)
-                                Text(server.kind.displayName)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: platformValue(tv: 20, touch: Space.s)) {
+                RowCardHeader("Servers")
+                RowCard(tvSpacing: 20, separatorLeading: Size.icon + Space.m) {
+                    ForEach(servers) { server in
+                        NavigationLink(value: server) {
+                            row(server)
                         }
-                        .frame(maxWidth: 1000)
+                        .listRowButtonStyle()
+                        .accessibilityIdentifier("library.server.\(server.name)")
                     }
-                    .accessibilityIdentifier("library.server.\(server.name)")
                 }
             }
-            .padding(40)
+            .tvPadding(.all, 40)
+            #if os(iOS)
+            .padding(.vertical, Space.l)
+            #endif
             .frame(maxWidth: .infinity)
         }
+        .readableScrollColumn()
+        .groupedPageBackground()
+    }
+
+    private func row(_ server: ServerConfig) -> some View {
+        #if os(tvOS)
+        HStack(spacing: 24) {
+            Image(systemName: server.kind.symbolName)
+                .frame(width: 50)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(server.name)
+                Text(server.kind.displayName)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").foregroundStyle(.secondary) // row-ok: the TV layout
+        }
+        .frame(maxWidth: 1000)
+        #else
+        // Like a Settings row: tinted icon, primary title, secondary
+        // subtitle, chevron.
+        HStack(spacing: Space.m) {
+            Image(systemName: server.kind.symbolName)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: Size.icon)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(server.name)
+                Text(server.kind.displayName)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, Space.s)
+        }
+        .rowChevron()
+        #endif
     }
 }
 
@@ -96,7 +127,7 @@ struct ServerLibraryView: View {
             // 2026-11-28).
             scrollContent(proxy)
                 .scrollIndicators(showsJumpBar ? .hidden : .automatic)
-                .browseMargins()
+                .screenMargins()
                 .overlay(alignment: .trailing) {
                     if showsJumpBar {
                         AlphabetJumpBar { jump = LetterJump(letter: $0) }
@@ -173,7 +204,7 @@ struct ServerLibraryView: View {
 
     private var categoryBar: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 24) {
+            HStack(spacing: platformValue(tv: 24, touch: Space.s)) {
                 ForEach(categories) { category in
                     let isSelected = category.id == selected?.id
                     Button {
@@ -183,6 +214,7 @@ struct ServerLibraryView: View {
                             .fontWeight(isSelected ? .bold : .regular)
                     }
                     .controlSelected(isSelected)
+                    .chipStyle(selected: isSelected)
                     .accessibilityIdentifier("category.\(category.id)")
                     .accessibilityValue(isSelected ? "selected" : "")
                 }
@@ -195,16 +227,22 @@ struct ServerLibraryView: View {
                         Label(filters == 0 ? "Sort & View" : "Sort & View (\(filters == 1 ? "1 filter" : "\(filters) filters"))",
                               systemImage: filters == 0 ? "slider.horizontal.3" : "line.3.horizontal.decrease.circle.fill")
                     }
+                    .chipStyle()
                     .accessibilityIdentifier("library.options")
                     .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
                 }
                 // Reading lists, collections and smart filters (Kavita).
                 ServerCollectionLinks(server: server)
+                    .chipStyle()
                 chooseLink
+                    .chipStyle()
             }
-            .padding(.vertical, 20)
+            .padding(.vertical, platformValue(tv: 20, touch: 0))
         }
         .scrollClipDisabled()
+        #if os(iOS)
+        .scrollIndicators(.hidden)
+        #endif
         .tvFocusSection()
     }
 

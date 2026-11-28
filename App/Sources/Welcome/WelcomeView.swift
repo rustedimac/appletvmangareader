@@ -88,6 +88,7 @@ struct WelcomeView: View {
             }
             #if os(iOS)
             .formStyle(.grouped)
+            .readableFormColumn()
             .toolbar(.hidden, for: .navigationBar)
             #else
             .settingsPage(Self.title) { WelcomeEmblem() }

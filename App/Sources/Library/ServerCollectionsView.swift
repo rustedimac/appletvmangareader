@@ -56,6 +56,7 @@ struct ServerCollectionsView: View {
             }
             .padding(.bottom, Space.xl)
         }
+        .screenMargins()
         .task(id: model.contentKey(for: server)) { await load() }
     }
 
@@ -203,6 +204,7 @@ struct CollectionSeriesView: View {
             }
             .padding(.bottom, Space.xl)
         }
+        .screenMargins()
         .task(id: model.contentKey(for: server)) {
             pager.reset()
             await loadMore()
@@ -262,7 +264,7 @@ struct ReadingListView: View {
                             .accessibilityIdentifier("readingList.continue")
                         }
                     }
-                    VStack(alignment: .leading, spacing: Space.s) {
+                    RowCard(tvSpacing: Space.s, separatorLeading: Size.icon + Space.m) {
                         ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                             row(entry, position: index + 1)
                         }
@@ -272,6 +274,7 @@ struct ReadingListView: View {
             }
             .padding(.bottom, Space.xl)
         }
+        .screenMargins()
         .defaultFocus($focus, "resume")
         .task(id: model.contentKey(for: server)) { await load() }
         .fullScreenCover(item: $reader, onDismiss: { Task { await load() } }) { route in
@@ -315,7 +318,11 @@ struct ReadingListView: View {
                             .accessibilityHidden(true)
                     }
                 }
+                #if os(iOS)
+                .padding(.vertical, Space.s)
+                #endif
             }
+            .listRowButtonStyle()
             .accessibilityElement(children: .combine)
             .accessibilityValue(entry.isRead ? "read" : entry.progress.map { "\(Int(($0 * 100).rounded())) percent read" } ?? "unread")
             .accessibilityIdentifier("readingList.entry.\(entry.itemID)")

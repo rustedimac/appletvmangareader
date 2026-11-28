@@ -33,6 +33,7 @@ struct SettingsPage<Hero: View, Content: View>: View {
         // that collapses into the bar (docs/IOS.md §1). No hero column.
         content
             .formStyle(.grouped)
+            .readableFormColumn()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.large)
             .accessibilityIdentifier("settingsPage.form")

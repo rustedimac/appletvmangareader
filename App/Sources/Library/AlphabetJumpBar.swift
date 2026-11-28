@@ -31,7 +31,7 @@ struct AlphabetJumpBar: View {
             }
         }
         .padding(.vertical, platformValue(tv: 10, touch: Space.xs))
-        .padding(.trailing, platformValue(tv: 10, touch: 0))
+        .tvPadding(.trailing, 10)
         .tvFocusSection()
     }
 }

@@ -271,6 +271,7 @@ private struct UnreadBadge: View {
             .lineLimit(1)
             .fixedSize()
             .foregroundStyle(.white)
+<<<<<<< HEAD
             .padding(.horizontal, PosterTagStyle.side)
             .frame(minWidth: PosterTagStyle.height, minHeight: PosterTagStyle.height)
             .background(Color.black.opacity(PosterTagStyle.opacity), in: RoundedRectangle(cornerRadius: Radius.small))
@@ -296,6 +297,15 @@ enum PosterTagStyle {
         #else
         .caption2.bold()
         #endif
+=======
+            .padding(.horizontal, 14) // margin-ok: inside a badge
+            .padding(.vertical, 4)
+            .frame(minWidth: 52)
+            .background(Color.black.opacity(0.82), in: Capsule())
+            .overlay(Capsule().strokeBorder(Color.white.opacity(0.55), lineWidth: 2))
+            .shadow(color: .black.opacity(0.4), radius: 4, y: 2)
+            .padding(10)
+>>>>>>> fc2ad0c (iOS: one side margin rule, readable column, row cards and chips)
     }
 }
 
@@ -310,7 +320,7 @@ private struct ServerTag: View {
             .font(.caption2.bold())
             .lineLimit(1)
             .truncationMode(.middle)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 10) // margin-ok: inside a badge
             .padding(.vertical, 4)
             .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: Radius.small))
             .foregroundStyle(.white)
@@ -363,7 +373,7 @@ private struct CoverPercentBadge: View {
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 10) // margin-ok: inside a badge
             .padding(.vertical, 4)
             .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: Radius.small))
             .foregroundStyle(.white)
@@ -529,7 +539,7 @@ struct FormatBadge: View {
     var body: some View {
         Text(text)
             .font(.caption2.bold())
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 10) // margin-ok: inside a badge
             .padding(.vertical, 4)
             .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: Radius.small))
             .foregroundStyle(.white)
