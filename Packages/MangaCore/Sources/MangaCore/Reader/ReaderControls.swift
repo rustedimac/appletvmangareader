@@ -37,9 +37,10 @@ public enum ReaderControls {
                 Entry("Play/Pause", "Turn pages on a timer (start or stop)"),
                 Entry("Tap the touch surface", "Show the page number"),
                 Entry("Swipe or click left or right", "Turn the page (follows the reading direction)"),
-                Entry("Swipe or click up", "Bookmark the page, or remove the bookmark"),
-                Entry("Swipe or click down", "Page thumbnails"),
-                Entry("Hold Select", "Zoom in"),
+                Entry("Click up", "Bookmark the page, or remove the bookmark"),
+                Entry("Click down", "Page thumbnails"),
+                Entry("Swipe while zoomed", "Move the page with your finger"),
+                Entry("Hold Select", "Zoom in (no need to let go)"),
                 Entry("Click", "Zoom out, or retry a page that didn't load"),
                 Entry("Menu (Back)", "Close what's open, zoom out, then close the reader"),
             ]

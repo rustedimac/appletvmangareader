@@ -156,15 +156,27 @@ final class ReaderFitZoomUITests: XCTestCase {
         XCTAssertTrue(element("reader.zoom").waitForExistence(timeout: 5))
         expectViewport("zoom 2.00 x 0.50 y 0.50")
         XCTAssertFalse(element("reader.menu").exists, "holding Select no longer opens the options")
-        // Forward pans across the zoomed page instead of turning.
-        remote.press(.left)
-        expectViewport("x 0.00 y 0.50")
+        // At 2x the tall cover is still narrower than the screen: it stays
+        // centered (never pans into the bars beside it) and Up pans it.
+        remote.press(.up)
+        expectViewport("x 0.50 y 0.00")
         expectIndicator("1 / 6")
         // Menu zooms out and keeps the reader open.
         remote.press(.menu)
         wait(element("reader.zoom"), "exists == false", timeout: 5)
         expectViewport("zoom 1.00")
         XCTAssertTrue(element("reader.paged").exists)
+    }
+
+    /// The zoom happens once the hold time passes, while Select is still
+    /// down; letting go afterwards keeps the zoom (it isn't also a click).
+    func testLongHoldStaysZoomedAfterLettingGo() {
+        launch()
+        remote.press(.select, forDuration: 2.5)
+        XCTAssertTrue(element("reader.zoom").waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1.0)
+        expectViewport("zoom 2.00")
+        XCTAssertTrue(element("reader.zoom").exists, "letting go of the hold zoomed back out")
     }
 
     func testClickZoomsOut() {
@@ -177,10 +189,13 @@ final class ReaderFitZoomUITests: XCTestCase {
         expectIndicator("1 / 6")
     }
 
+    /// Zoom and pan stay on the page itself: at 3x the cover (720 pt wide
+    /// on a 1920 pt screen) is 2160 wide, so it pans 240 pt sideways and
+    /// stops at the page's edge, not the screen's.
     func testZoomedPageTurnsAtTheEdgeWithoutDroppingARow() {
-        launch()
+        launch(["-readerZoom", "3"])
         holdToZoom()
-        expectViewport("zoom 2.00 x 0.50 y 0.50")
+        expectViewport("zoom 3.00 x 0.50 y 0.50")
         // Up to the top half, then left to the left edge.
         remote.press(.up)
         expectViewport("y 0.00")

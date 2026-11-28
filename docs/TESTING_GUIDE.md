@@ -145,6 +145,7 @@ server behaviour is worth a look.
 | PGR-07 | A | Page load failures | One failed request retries by itself; a hanging one times out and retries; Select retries in place; a failed half of a spread doesn't stop the other or page turns | `PagedPageRetryUITests`, `RetryPolicyTests`, `ImagePipelineTests` |
 | PGR-08 | S | Live spread chapter | A Kavita chapter with a two-page color spread lines up with no line at the spine; pairs right after a cover | manual |
 | PGR-09 | D | Feel and sharpness | Page turns instant after preload; text sharp on a 4K TV | manual |
+| PGR-10 | A/D | Zoom on hold, bounded pan, swipe vs press | Holding Select zooms in once 0.5 s pass, before letting go (D: watch on a real remote), and letting go keeps the zoom; a click zooms out at once; a zoomed page stays centered where it's narrower than the screen and never pans into the black bars; a swipe moves a zoomed page with the finger (D); Up/Down presses bookmark / open thumbnails, swipes never do (D) | `ReaderFitZoomUITests`, `PagedViewportTests`, `RemoteMoveSourceTests`, manual |
 | PDF-01 | A | PDFs | Open in the paged reader with page count and progress | `KavitaBookTests`, `PagedReaderUITests` |
 
 ### 3.6 Vertical (webtoon) reader
