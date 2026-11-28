@@ -608,6 +608,41 @@ hold the accessors.
 UI tests: `LibraryBrowsingUITests` (`-uiTesting -demoServers`; add
 `-demoFinished 1` to mark Demo Kavita's series 1 read).
 
+### Series counts
+
+The Library shows how many series each server and each library/category
+holds: "Kavita · 128 series · 3 libraries" under a server's name in the
+server list, "128 series · 3 libraries" at the top of its page (under the
+name on tvOS), and a count after each category button's name.
+
+- **API.** `MangaServer.seriesCount(in:)`, `seriesIDs(in:)` and
+  `categoriesShareSeries` (`Browse/LibraryStats.swift`). The defaults count
+  by listing ids, page by page, and give up (nil, no number shown) past
+  `SeriesListing.maxIDs` (5,000). Kavita reads `totalItems` from the
+  `Pagination` header of a one-series `api/Series/v2` page; Komga reads
+  `totalElements` from a one-item `api/v1/series/list` page; Suwayomi
+  counts its cached category grid; OPDS, Calibre and Free Library list.
+- **Totals.** `LibraryStats.load` counts every imported category, a few at a
+  time. Separate libraries (Kavita, Komga, Calibre) add up; where one series
+  can be in several categories (Suwayomi, OPDS sections, the demo server)
+  the total is the union of their ids. A category that fails shows no
+  count, and then the server shows no total rather than a partial one.
+- **Content filters.** `ContentFilteredServer` forwards all three. With
+  anything hidden it never uses the server's own total: it lists the
+  category's ids and leaves the hidden ones out, so a count can't reveal how
+  many series a filter hides. If the hidden ids can't load, the count
+  fails (fails closed) and no number shows. Wrapper servers must forward
+  these like the rest of the protocol.
+- **App.** `LibraryStatsStore` (`AppModel.libraryStats`) loads in the
+  background when the server list or a server page appears, never blocking
+  it, and keeps results in memory for 10 minutes per profile, guest
+  session, server, picked libraries, filter and login
+  (`AppModel.libraryStatsKey`). A failed reload keeps the last counts.
+
+UI tests: `LibraryStatsUITests` (row value, `library.stats`, category
+button labels "All Series, 90 series"; `-uiTestingSeed filtered` for the
+filtered counts).
+
 ## Books and PDFs
 
 See [BOOKS-AND-PDF.md](BOOKS-AND-PDF.md) for what each backend serves.

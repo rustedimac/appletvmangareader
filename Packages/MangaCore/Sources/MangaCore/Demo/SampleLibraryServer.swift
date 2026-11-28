@@ -293,3 +293,8 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         }.map(String.init))
     }
 }
+
+extension SampleLibraryServer {
+    /// "Every Third" is a subset of "All Series".
+    public var categoriesShareSeries: Bool { true }
+}
