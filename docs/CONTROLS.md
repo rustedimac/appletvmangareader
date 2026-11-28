@@ -49,8 +49,16 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Click | Retry a page that didn't load |
 | Menu (Back) | Close the options, hide the page number, stop auto-scroll, then close the reader |
 
-The reader options also have **Start** and the speed for auto-scroll (vertical)
-and the page timer (page reader).
+The reader options set the speed for auto-scroll (vertical) and the page
+timer (page reader). There is no Start button there: Play/Pause in the reader
+starts and stops both (the ▶ button in the chrome on iPhone and iPad).
+
+**Page timer ring.** While the page timer runs, the "Page timer · Slow" badge
+at the bottom has a small ring that fills clockwise and closes as the page
+turns. It shows no numbers. Any page turn (the timer's or yours) starts a full
+interval. Zooming in pauses the timer and hides the badge; zooming out resumes
+from where it was. Opening the options stops the timer, and it stops at the
+end of the chapter. With Reduce Motion the ring moves in small steps.
 
 ## Book reader (EPUB and text)
 

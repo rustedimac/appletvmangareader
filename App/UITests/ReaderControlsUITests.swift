@@ -97,6 +97,35 @@ final class ReaderControlsUITests: XCTestCase {
         XCTAssertTrue(element("reader.paged").exists)
     }
 
+    /// The badge's value is how full the countdown ring is (0-100); the
+    /// ring itself shows no numbers.
+    func testPageTimerRingFillsAndRestartsOnATurn() {
+        launchReader("paged", ["-readerLayout", "single"])
+        let indicator = app.staticTexts["reader.pageIndicator"]
+        wait(indicator, "label == '1 / 6'")
+        let timer = element("reader.paged.pageTimer")
+        remote.press(.playPause)
+        XCTAssertTrue(timer.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 4)
+        let filled = ringPercent(timer)
+        XCTAssertGreaterThan(filled, 5, "the ring fills while the timer runs (Slow is 20 s a page)")
+        XCTAssertLessThan(filled, 100)
+        // Turning the page yourself gives the new page a full interval.
+        remote.press(.left) // right to left: left is the next page
+        wait(indicator, "label == '2 / 6'")
+        XCTAssertLessThan(ringPercent(timer), filled, "a page turn restarts the ring")
+        // The options stop the timer and have no Start button.
+        remote.holdPlayPause()
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        wait(timer, "exists == false")
+        XCTAssertFalse(element("reader.menu.autoScroll.start").exists, "Play/Pause starts it, not a menu button")
+    }
+
+    private func ringPercent(_ timer: XCUIElement) -> Int {
+        let value = (timer.value as? String) ?? ""
+        return Int(value.replacingOccurrences(of: "%", with: "")) ?? -1
+    }
+
     func testOptionsEndWithTheControlsLegend() {
         launchReader("paged")
         remote.holdPlayPause()
