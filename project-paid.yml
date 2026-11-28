@@ -1,0 +1,55 @@
+# The paid Apple Developer Program build: everything in project.yml plus the
+# capabilities a free Personal Team can't sign. Don't run xcodegen on this
+# file directly; use
+#
+#   tools/paid_project.sh <TEAM_ID> [development|production]
+#
+# which sets MR_TEAM_ID and MR_APS_ENVIRONMENT and generates
+# MangaReader.xcodeproj from it. Plain `xcodegen generate` goes back to the
+# free build. See docs/PAID_MEMBERSHIP.md and docs/ICLOUD.md.
+#
+# XcodeGen merges this over project.yml: dictionaries merge key by key,
+# so only the additions are listed here.
+include:
+  - project.yml
+settings:
+  base:
+    DEVELOPMENT_TEAM: ${MR_TEAM_ID}
+targets:
+  MangaReader:
+    entitlements:
+      properties:
+        # Each Apple TV user is their own profile; servers are shared
+        # through the user-independent keychain (see AppleTVUsers.swift).
+        com.apple.developer.user-management: [runs-as-current-user-with-user-independent-keychain]
+        # iCloud sync (CloudKitSyncStore), private database.
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.rustedimac.MangaReader]
+        com.apple.developer.icloud-services: [CloudKit]
+        # Silent pushes from the sync zone subscription.
+        aps-environment: ${MR_APS_ENVIRONMENT}
+    info:
+      properties:
+        UIBackgroundModes: [remote-notification]
+    settings:
+      base:
+        # Turns sync on (CloudSyncAvailability reads it from Info.plist).
+        MR_ICLOUD_CONTAINER: iCloud.com.rustedimac.MangaReader
+  MangaReaderTopShelf:
+    entitlements:
+      properties:
+        com.apple.developer.user-management: [runs-as-current-user-with-user-independent-keychain]
+  # Same container as the Apple TV app, so one person's iPhone, iPad and
+  # Apple TV share favorites, progress and bookmarks.
+  MangaReaderiOS:
+    entitlements:
+      path: App/MangaReaderiOS.entitlements
+      properties:
+        com.apple.developer.icloud-container-identifiers: [iCloud.com.rustedimac.MangaReader]
+        com.apple.developer.icloud-services: [CloudKit]
+        aps-environment: ${MR_APS_ENVIRONMENT}
+    info:
+      properties:
+        UIBackgroundModes: [remote-notification]
+    settings:
+      base:
+        MR_ICLOUD_CONTAINER: iCloud.com.rustedimac.MangaReader

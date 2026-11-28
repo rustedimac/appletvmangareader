@@ -12,6 +12,9 @@ settings:
   base:
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: ""
+    # The build number (CFBundleVersion) of the app and its extension.
+    # tools/testflight_upload.sh sets a fresh one for each upload.
+    CURRENT_PROJECT_VERSION: "1"
 targets:
   MangaReader:
     type: application
@@ -22,20 +25,21 @@ targets:
     dependencies:
       - package: MangaCore
       - target: MangaReaderTopShelf
+    # Only what a free Personal Team can sign, so every build installs.
+    # project-paid.yml (tools/paid_project.sh) adds User Management (each
+    # Apple TV user is their own profile), iCloud and push for a paid
+    # Apple Developer Program team. See docs/PAID_MEMBERSHIP.md.
     entitlements:
       path: App/MangaReader.entitlements
       properties:
         # Shared with the Top Shelf extension (TopShelfStore).
         com.apple.security.application-groups: [group.com.rustedimac.MangaReader]
-        # Each Apple TV user is their own profile; servers are shared
-        # through the user-independent keychain (see AppleTVUsers.swift).
-        com.apple.developer.user-management: [runs-as-current-user-with-user-independent-keychain]
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Manga Reader
         CFBundleShortVersionString: "0.1.0"
-        CFBundleVersion: "1"
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UIRequiredDeviceCapabilities: [arm64]
         # Always dark: the app is designed dark, and following the system let
@@ -62,8 +66,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rustedimac.MangaReader
-        # Set to iCloud.com.rustedimac.MangaReader once the iCloud capability
-        # is enabled (docs/ICLOUD.md). Empty = sync off, nothing else changes.
+        # project-paid.yml sets iCloud.com.rustedimac.MangaReader (docs/ICLOUD.md).
+        # Empty = sync off, nothing else changes.
         MR_ICLOUD_CONTAINER: ""
         # App icon layers and Top Shelf images (tools/make_brand_assets.py).
         ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
@@ -89,7 +93,7 @@ targets:
       properties:
         CFBundleDisplayName: Manga Reader
         CFBundleShortVersionString: "0.1.0"
-        CFBundleVersion: "1"
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen:
           UIColorName: LaunchBackground
         # Follows the system light/dark setting (docs/IOS.md §1).
@@ -131,6 +135,7 @@ targets:
         CODE_SIGN_STYLE: Automatic
     # No entitlements: a free Personal Team profile can't hold App Groups or
     # iCloud, and the iOS app must install without the paid membership.
+    # project-paid.yml adds iCloud and push.
   MangaReaderiOSUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -155,13 +160,13 @@ targets:
       path: App/TopShelf.entitlements
       properties:
         com.apple.security.application-groups: [group.com.rustedimac.MangaReader]
-        com.apple.developer.user-management: [runs-as-current-user-with-user-independent-keychain]
+        # User Management comes from project-paid.yml, as for the app.
     info:
       path: App/TopShelf-Info.plist
       properties:
         CFBundleDisplayName: Manga Reader
         CFBundleShortVersionString: "0.1.0"
-        CFBundleVersion: "1"
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.tv-top-shelf
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ContentProvider

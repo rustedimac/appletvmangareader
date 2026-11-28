@@ -7,11 +7,18 @@
 # Needs: Xcode signed in to the Apple ID of that team (Xcode > Settings >
 # Accounts), the device paired with this Mac (plugged in once, then Wi-Fi
 # works), Developer Mode on the device, and xcodegen.
+#
+# PAID=1 builds from project-paid.yml (iCloud sync and push) for a paid team;
+# see docs/PAID_MEMBERSHIP.md.
 set -eu
 TEAM="${1:?usage: $0 <TEAM_ID> [device]}"
 DEVICE="${2:-}"
 cd "$(dirname "$0")/.."
-xcodegen generate >/dev/null
+if [ "${PAID:-0}" = 1 ]; then
+  tools/paid_project.sh "$TEAM" development
+else
+  xcodegen generate >/dev/null
+fi
 DD=build/dd-device
 xcodebuild build -project MangaReader.xcodeproj -scheme MangaReaderiOS -configuration Release \
   -destination 'generic/platform=iOS' -derivedDataPath "$DD" \

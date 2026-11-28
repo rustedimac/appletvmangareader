@@ -6,9 +6,12 @@
 #
 # A free Personal Team can't sign tvOS User Management ("Personal development
 # teams ... do not support the User Management capability"), so by default the
-# app and its Top Shelf extension are signed with App Groups only: everything
-# works except per-Apple-TV-user profiles (in-app profiles are used instead).
-# With a paid team, run with FULL_ENTITLEMENTS=1 to keep User Management.
+# app and its Top Shelf extension are signed from project.yml, which has App
+# Groups only: everything works except per-Apple-TV-user profiles (in-app
+# profiles are used instead) and iCloud sync.
+# With a paid team, run with PAID=1 (or the older FULL_ENTITLEMENTS=1) to
+# build from project-paid.yml instead: User Management, iCloud and push
+# (tools/paid_project.sh, docs/PAID_MEMBERSHIP.md).
 #
 # Needs: Xcode signed in to the team's Apple ID, the Apple TV paired in
 # Xcode > Window > Devices and Simulators, and xcodegen. If xcodebuild says
@@ -16,30 +19,16 @@
 # MangaReader scheme on the Apple TV; that creates the profile, and this
 # script can reuse it afterwards.
 set -eu
-TEAM="${1:?usage: $0 <TEAM_ID> [Apple TV]}"
+TEAM="${1:?usage: $0 <TEAM_ID> [Apple TV name or identifier]}"
 DEVICE="${2:-}"
 cd "$(dirname "$0")/.."
-xcodegen generate >/dev/null
+if [ "${PAID:-${FULL_ENTITLEMENTS:-0}}" = 1 ]; then
+  tools/paid_project.sh "$TEAM" development
+else
+  xcodegen generate >/dev/null
+fi
 DD=build/dd-tv-device
 set -- DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic
-if [ "${FULL_ENTITLEMENTS:-0}" != 1 ]; then
-  # Same App Group as project.yml, without User Management. One file serves
-  # both targets: their entitlements are otherwise identical.
-  mkdir -p build
-  cat > build/free-team.entitlements <<'PLIST'
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-	<key>com.apple.security.application-groups</key>
-	<array>
-		<string>group.com.rustedimac.MangaReader</string>
-	</array>
-</dict>
-</plist>
-PLIST
-  set -- "$@" CODE_SIGN_ENTITLEMENTS="$PWD/build/free-team.entitlements"
-fi
 xcodebuild build -project MangaReader.xcodeproj -scheme MangaReader -configuration Release \
   -destination 'generic/platform=tvOS' -derivedDataPath "$DD" -allowProvisioningUpdates -quiet "$@"
 APP="$DD/Build/Products/Release-appletvos/MangaReader.app"
