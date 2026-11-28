@@ -97,6 +97,29 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
         return Paged(items: items, hasMore: result.hasMore && !items.isEmpty)
     }
 
+    // MARK: Collections, reading lists, smart filters
+
+    /// Forwarded, so a filtered profile still has its reading lists and
+    /// collections; what's in them is filtered like any other list.
+    public var collectionSupport: ServerCollectionSupport { base.collectionSupport }
+
+    public func collections(_ kind: ServerCollectionKind) async throws -> [ServerCollection] {
+        try await base.collections(kind)
+    }
+
+    public func series(in collection: ServerCollection, page: Int, pageSize: Int) async throws -> Paged<SeriesSummary> {
+        let base = self.base
+        return try await filteredPage(from: page) {
+            try await base.series(in: collection, page: $0, pageSize: pageSize)
+        }
+    }
+
+    /// A reading list's chapters, leaving out those from hidden series.
+    public func readingListEntries(_ list: ServerCollection) async throws -> [ReadingListEntry] {
+        let hidden = try await hiddenIDs()
+        return try await base.readingListEntries(list).filter { !hidden.contains($0.seriesRef.seriesID) }
+    }
+
     public func feed(_ feed: HomeFeed, limit: Int) async throws -> [SeriesSummary] {
         let hidden = try await hiddenIDs()
         // Ask for a few more so hidden series don't leave the row short.

@@ -286,6 +286,25 @@ final class ContentFilteredServerTests: XCTestCase {
         XCTAssertTrue((base.unfiltered as AnyObject) === base)
     }
 
+    func testCollectionsAndReadingListsAreForwardedAndFiltered() async throws {
+        let config = ServerConfig(kind: .kavita, name: "Demo", baseURL: URL(string: "https://demo.invalid")!)
+        let base = SampleLibraryServer(config: config, latency: .zero)
+        // Series 2 is the Mystery one in reading list rl-1 (series 1, 2, 3, 1).
+        let server = ContentFilteredServer(base: base, filter: ContentFilter(hiddenGenres: ["Mystery", "Horror"]))
+        XCTAssertEqual(server.collectionSupport, base.collectionSupport)
+        XCTAssertFalse(server.collectionSupport.kinds.isEmpty)
+
+        let lists = try await server.collections(.readingList)
+        let rl = try XCTUnwrap(lists.first { $0.collectionID == "rl-1" })
+        let entries = try await server.readingListEntries(rl)
+        XCTAssertEqual(entries.map(\.seriesRef.seriesID), ["1", "3", "1"])
+
+        // Smart filter sf-1 holds only multiples of 5, every one of them Horror.
+        let sf = try XCTUnwrap(try await server.collections(.smartFilter).first)
+        let page = try await server.series(in: sf, page: 1, pageSize: 50)
+        XCTAssertTrue(page.items.isEmpty)
+    }
+
     func testDetailOfHiddenSeriesIsNotFound() async throws {
         let server = ContentFilteredServer(base: CountingServer(), filter: horror)
         _ = try await server.seriesDetail("4")

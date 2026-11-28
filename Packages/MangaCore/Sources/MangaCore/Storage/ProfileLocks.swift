@@ -33,8 +33,8 @@ public struct ProfileLocks: Sendable {
         unlocked.contains(profile) || !store.hasPIN(profile: profile)
     }
 
-    /// Checks `pin` against each of `candidates` (normally one profile; any
-    /// PIN-protected profile for adding a new profile).
+    /// Checks `pin` against each of `candidates` (normally just the profile the
+    /// gate or picker is for; there's no admin PIN that opens every profile).
     public mutating func attempt(_ pin: String, candidates: [UUID], store: PINStore,
                                  now: Date = Date()) -> Result {
         if let wait = limiter.lockoutRemaining(now: now) { return .lockedOut(seconds: Int(wait.rounded(.up))) }

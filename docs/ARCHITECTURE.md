@@ -95,8 +95,8 @@ Content & PIN (`ContentSettingsView`).
 - **Where it applies.** `AppModel.client(for:)` wraps every client in
   `ContentFilteredServer` when the filter is on. The wrapper asks the
   backend once for the ids it hides (`MangaServer.hiddenSeriesIDs(for:)`,
-  cached five minutes) and drops them from feeds, library pages, search
-  and series detail (which reads as not found). Lists built from saved
+  cached five minutes) and drops them from feeds, library pages, search,
+  collections, smart filters, reading lists and series detail (which reads as not found). Lists built from saved
   data go through `AppModel.visibleSeries(_:)` / `ContentVisibility`:
   Favorites now, and **Top Shelf must too**. Both fail closed: if the
   hidden ids can't be loaded, nothing from that server shows.
@@ -123,9 +123,10 @@ is kept, in the Keychain (`KeychainPINStore`, this device only), never in
 `AppState`. `ProfileLocks` tracks which profiles were unlocked this session
 (all lock again when the app goes to the background) and throttles wrong
 PINs: five tries, then 30 s doubling up to 15 min. A profile's PIN guards
-its Content & PIN screen, its profile editor, server changes and library
-picks while it's active; adding a profile needs any profile's PIN once one
-exists. `AppState.requiresPINToOpen` also asks for it on the profile
+its Content & PIN screen, its profile editor, server changes, library
+picks, adding a profile, and Sync and Backup while it's active. There is
+no admin profile and no "any PIN" gate: every gate asks for one profile's
+PIN, normally the active one's (docs/PIN_AND_AGE_GATING.md). `AppState.requiresPINToOpen` also asks for it on the profile
 picker, so a parent can lock a child's settings without locking the child
 out. Views use `PINGate(kind:)` around a destination and `PINPadView` for
 the keypad (`pin.key.<n>`).

@@ -62,6 +62,32 @@ final class ContentFilterUITests: XCTestCase {
         XCTAssertFalse(app.element("content.genre.Horror").exists)
     }
 
+    /// No admin PIN: shared settings ask for the PIN of the profile in use,
+    /// and another profile's PIN doesn't open them.
+    func testSharedSettingsAskForTheActiveProfilesPIN() {
+        let app = launch(["-uiTestingSeed", "pins", "-uiTestingTab", "settings"])
+        select(app.element("profilePicker.Kid"), .right)
+        XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 10), "Kid should open without a PIN")
+
+        select(app.element("settings.manageProfiles"))
+        select(app.element("profiles.add"))
+        let title = app.element("pin.title")
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "Add Profile opened without a PIN")
+        XCTAssertEqual(title.label, "Enter Kid's PIN")
+        enter(1, in: app) // Me's PIN
+        XCTAssertTrue(waitUntil(app.element("pin.message"), "label BEGINSWITH 'Wrong PIN'"),
+                      "another profile's PIN opened Add Profile")
+        enter(3, in: app, from: .left)
+        XCTAssertTrue(app.element("profileEditor.add").waitForExistence(timeout: 10), "Kid's PIN didn't open Add Profile")
+
+        remote.press(.menu)
+        XCTAssertTrue(app.element("profiles.add").waitForExistence(timeout: 10))
+        remote.press(.menu)
+        select(app.element("settings.icloud"))
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "Sync and Backup opened without the PIN")
+        XCTAssertEqual(title.label, "Enter Kid's PIN")
+    }
+
     /// Opening the profile with its PIN doesn't open Content & PIN: it asks
     /// on every visit.
     func testContentSettingsAskForThePINEveryVisit() {

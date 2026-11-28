@@ -34,7 +34,9 @@ struct ProfilesListView: View {
 
             Section {
                 NavigationLink {
-                    PINGate(kind: .anyProtected, reason: "A profile on this \(Platform.deviceName) has a PIN. Enter one to add a profile.") {
+                    // No admin profile: like servers, adding a profile asks
+                    // for the PIN of the profile in use (docs/PIN_AND_AGE_GATING.md).
+                    PINGate(kind: .profile(model.activeProfile.id), reason: "Enter the PIN to add a profile.") {
                         ProfileEditorView(editing: nil)
                     }
                 } label: {

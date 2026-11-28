@@ -109,17 +109,16 @@ struct PINPadView: View {
 /// when there's no PIN.
 ///
 /// Every gate is a settings screen (Content & PIN, choosing libraries,
-/// servers, a profile's details, adding a profile), so the PIN is asked each
+/// servers, a profile's details, adding a profile, sync and backup), so the PIN is asked each
 /// time one opens and again after the app was in the background
 /// (`PINVisit`). Unlocking a profile on the picker, entering the PIN on
 /// another screen, or having just set it doesn't open these, so whoever
 /// picks up the remote next can't change what the profile shows.
 struct PINGate<Content: View>: View {
     enum Kind: Equatable {
-        /// This profile's PIN.
+        /// This profile's PIN. There's no admin or "any PIN" gate: every
+        /// gate asks for the PIN of one profile, normally the one in use.
         case profile(UUID)
-        /// Any profile's PIN, when any profile has one (adding a profile).
-        case anyProtected
     }
 
     @Environment(AppModel.self) private var model
@@ -153,14 +152,12 @@ struct PINGate<Content: View>: View {
     private var candidates: [UUID] {
         switch kind {
         case .profile(let id): return [id]
-        case .anyProtected: return model.protectedProfiles
         }
     }
 
     private var hasPIN: Bool {
         switch kind {
         case .profile(let id): return model.hasPIN(id)
-        case .anyProtected: return !model.protectedProfiles.isEmpty
         }
     }
 
@@ -173,8 +170,6 @@ struct PINGate<Content: View>: View {
         case .profile(let id):
             let name = model.state.profiles.first { $0.id == id }?.name ?? "Profile"
             return "Enter \(name)'s PIN"
-        case .anyProtected:
-            return "Enter a profile PIN"
         }
     }
 

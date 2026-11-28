@@ -777,9 +777,6 @@ final class AppModel {
         locks.attempt(pin, candidates: candidates, store: pins)
     }
 
-    /// Profiles that have a PIN.
-    var protectedProfiles: [UUID] { state.profiles.map(\.id).filter { hasPIN($0) } }
-
     /// Locks every profile again (the app went to the background). Shows
     /// the picker if the active profile needs its PIN to open.
     func lockAll() {

@@ -147,7 +147,11 @@ struct SettingsView: View {
 
         Section(settingsHeader: "Sync and Backup") {
             NavigationLink {
-                ICloudSyncView()
+                // Restoring a backup rewrites library choices and settings.
+                PINGate(kind: .profile(model.activeProfile.id),
+                        reason: "Enter the PIN to change sync or restore a backup.") {
+                    ICloudSyncView()
+                }
             } label: {
                 Label("iCloud Sync and Backup", systemImage: "icloud")
             }
