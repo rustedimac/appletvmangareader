@@ -271,7 +271,6 @@ private struct UnreadBadge: View {
             .lineLimit(1)
             .fixedSize()
             .foregroundStyle(.white)
-<<<<<<< HEAD
             .padding(.horizontal, PosterTagStyle.side)
             .frame(minWidth: PosterTagStyle.height, minHeight: PosterTagStyle.height)
             .background(Color.black.opacity(PosterTagStyle.opacity), in: RoundedRectangle(cornerRadius: Radius.small))
@@ -297,15 +296,6 @@ enum PosterTagStyle {
         #else
         .caption2.bold()
         #endif
-=======
-            .padding(.horizontal, 14) // margin-ok: inside a badge
-            .padding(.vertical, 4)
-            .frame(minWidth: 52)
-            .background(Color.black.opacity(0.82), in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.55), lineWidth: 2))
-            .shadow(color: .black.opacity(0.4), radius: 4, y: 2)
-            .padding(10)
->>>>>>> fc2ad0c (iOS: one side margin rule, readable column, row cards and chips)
     }
 }
 
@@ -435,6 +425,13 @@ struct SeriesShelf: View {
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("shelfRow.\(identifier ?? title)")
     }
+}
+
+enum PosterGridMetrics {
+    /// Where a poster sits in its adaptive column (columns can be up to
+    /// 20 pt wider than the poster). iPhone and iPad: leading, so the first
+    /// column starts at the content margin like the title above it.
+    static let cellAlignment: Alignment = Platform.isTV ? .top : .topLeading
 }
 
 /// A vertical poster grid sized by the profile's poster size. `onShow`
