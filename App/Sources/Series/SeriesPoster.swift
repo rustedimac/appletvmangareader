@@ -264,7 +264,7 @@ private struct UnreadBadge: View {
             .font(.caption.bold())
             .monospacedDigit()
             .foregroundStyle(.white)
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 14) // margin-ok: inside a badge
             .padding(.vertical, 4)
             .frame(minWidth: 52)
             .background(Color.black.opacity(0.82), in: Capsule())
@@ -285,7 +285,7 @@ private struct ServerTag: View {
             .font(.caption2.bold())
             .lineLimit(1)
             .truncationMode(.middle)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 10) // margin-ok: inside a badge
             .padding(.vertical, 4)
             .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: Radius.small))
             .foregroundStyle(.white)
@@ -338,7 +338,7 @@ private struct CoverPercentBadge: View {
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 10) // margin-ok: inside a badge
             .padding(.vertical, 4)
             .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: Radius.small))
             .foregroundStyle(.white)
@@ -480,7 +480,7 @@ struct FormatBadge: View {
     var body: some View {
         Text(text)
             .font(.caption2.bold())
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 10) // margin-ok: inside a badge
             .padding(.vertical, 4)
             .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: Radius.small))
             .foregroundStyle(.white)

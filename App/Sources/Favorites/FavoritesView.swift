@@ -31,7 +31,7 @@ struct FavoritesView: View {
                     }
                 }
             }
-            .browseMargins()
+            .screenMargins()
             .browseTitle("Favorites")
             #if os(iOS)
             .toolbar {

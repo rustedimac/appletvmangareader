@@ -17,6 +17,18 @@ Rules for App/Sources and App/Sources-iOS (see docs/DESIGN_GUIDE.md and docs/CON
 5. retry-label: a retry button says "Try Again", not "Retry".
 6. header-text: a `header: { Text(…) }` section header. Use `SettingsHeader`
    so every settings header has the same size, color and case.
+7. screen-margin: a literal side padding (`.padding(.horizontal, 20)`,
+   `.padding(.leading, platformValue(tv: 40, touch: 16))`) or a literal
+   `safeAreaPadding` / `contentMargins`. Screens get their side margins from
+   the one rule in Shared/Design/ScreenLayout.swift (`screenMargins()`,
+   `readableFormColumn()`, `readableScrollColumn()`; `tvPadding` for numbers
+   only the TV layout has). Not checked in App/Sources/Reader (the reader's
+   own chrome). Padding inside a small control (a badge) ends the line with
+   `// margin-ok: <reason>`.
+8. row-list: `.listStyle(.plain)` or a hand-drawn `chevron.right` outside
+   Shared/Design. Lists of rows on iPhone and iPad are inset-grouped (a
+   `Form`, `RowCard`, `cardRow`) and navigation rows use `rowChevron()`.
+   `// row-ok: <reason>` allows one line (e.g. tvOS-only code).
 
 To allow one line anyway, end it with `// design-ok: <reason>`.
 
@@ -51,7 +63,16 @@ RULES = {
     # Checked on the line after `header: {` (see below).
     "header-text": (re.compile(r"^\s*Text\("),
                     "plain Text section header; use SettingsHeader(…)"),
+    "screen-margin": (re.compile(r"\.padding\(\s*\.(horizontal|leading|trailing)\s*,\s*"
+                                 r"(-?\d|platformValue\(\s*tv:[^,]*,\s*touch:\s*-?\d)"
+                                 r"|(safeAreaPadding|contentMargins)\([^)]*\b\d"),
+                      "literal side margin; use screenMargins() / readableFormColumn() / tvPadding (ScreenLayout.swift)"),
+    "row-list": (re.compile(r"\.listStyle\(\s*(\.plain|PlainListStyle)|\"chevron\.right\""),
+                 "plain list or hand-drawn chevron; use an inset-grouped list, RowCard and rowChevron()"),
 }
+# Rules with their own allow comment, and the folders they skip.
+RULE_ALLOW = {"screen-margin": "margin-ok:", "row-list": "row-ok:"}
+RULE_SKIP_DIRS = {"screen-margin": ("App/Sources/Reader/", "App/Sources/Shared/Design/ScreenLayout.swift"), "row-list": ("App/Sources/Shared/Design/",)}
 
 # (file, rule) -> problems allowed. Only for files open PRs are changing;
 # fix them once those PRs merge. Keep this list shrinking.
@@ -70,6 +91,8 @@ for path in sorted(p for root in ROOTS for p in root.rglob("*.swift")):
         code = line.split("//", 1)[0]
         for rule, (pattern, _) in RULES.items():
             if ios_only and rule in TVOS_ONLY:
+                continue
+            if rule in RULE_ALLOW and (RULE_ALLOW[rule] in line or rel.startswith(RULE_SKIP_DIRS[rule])):
                 continue
             if rule == "header-text":
                 prev = next((l for l in reversed(lines[:i]) if l.strip()), "")
