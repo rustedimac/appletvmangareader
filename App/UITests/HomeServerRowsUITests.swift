@@ -135,6 +135,7 @@ final class HomeServerRowsUITests: XCTestCase {
         openCustomizeHome()
         let row = app.buttons["homeLayout.serverRows"]
         moveFocus(to: row)
+        Thread.sleep(forTimeInterval: 0.6)   // the focus animation moves the row a few points
         let before = row.frame
         remote.press(.select)
         let panel = app.descendants(matching: .any)["choicePanel"]
@@ -153,6 +154,7 @@ final class HomeServerRowsUITests: XCTestCase {
         wait(panel, "exists == false")
         wait(row, "hasFocus == true")
         XCTAssertEqual(row.value as? String, "All in One Row", "Menu changed the value")
+        Thread.sleep(forTimeInterval: 0.6)
         XCTAssertEqual(row.frame.minY, before.minY, accuracy: 2, "the page moved")
     }
 
