@@ -177,8 +177,7 @@ Use a Suwayomi webtoon (KR category).
       Screen and focus the icon: the Top Shelf shows Continue Reading (and
       Favorites) with covers. Play on an item resumes the chapter, Select
       opens the series. A profile with "Ask for PIN to Open" shows only the
-      banner image. If nothing shows, check Settings > Apps > Top Shelf is
-      not turned off for the app (tvOS 17+ lists it under the app).
+      banner image.
 - [ ] Note: the icon and Top Shelf art are simple placeholders; replace the
       files under `App/Resources/Assets.xcassets` (or edit
       `tools/make_brand_assets.py`) with final artwork.
