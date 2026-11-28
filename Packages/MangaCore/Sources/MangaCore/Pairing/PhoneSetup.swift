@@ -82,9 +82,17 @@ public enum PhoneSetupHTTP {
                     draft.password = ""
                 }
             case .komga:
+                // An API key wins, as on Kavita.
                 draft.apiKey = clean(apiKey)
-                draft.username = clean(username)
-                draft.password = password ?? ""
+                if draft.apiKey.isEmpty, !clean(username).isEmpty {
+                    draft.komgaMethod = .password
+                    draft.username = clean(username)
+                    draft.password = password ?? ""
+                } else {
+                    draft.komgaMethod = .apiKey
+                    draft.username = ""
+                    draft.password = ""
+                }
             case .suwayomi, .opds, .calibre:
                 draft.apiKey = ""
                 draft.username = clean(username)
