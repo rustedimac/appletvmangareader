@@ -63,6 +63,15 @@ Home takes over if a server or backup arrived. The choice is per profile
 (so per Apple TV user) and syncs: the ticks as the Free Library's library
 choice, the "done" flag as its own `welcome` record.
 
+Saving a server from the welcome without pressing "Start Reading" is a "no
+thanks" to the Free Library. The app installs it at launch so the welcome has
+something to offer, so `AppModel.saveServer` calls
+`AppState.declineFreeLibraryFromWelcome`, which removes it again and sets
+`freeLibraryRemoved` (the next launch leaves it out; Settings still offers
+"Add the Free Library"). It stays when any profile already uses it
+(`freeLibraryInUse`: Start Reading, picked collections, favorites, progress or
+bookmarks there).
+
 The art is drawn in code. Never put catalog covers or any other book's art
 on it.
 

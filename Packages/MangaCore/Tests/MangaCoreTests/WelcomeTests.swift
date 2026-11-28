@@ -109,4 +109,64 @@ final class WelcomeTests: XCTestCase {
         XCTAssertEqual(other.profileData[p.uuidString]?.welcomeCompleted, true)
         XCTAssertFalse(Welcome.shouldShow(other, profile: p))
     }
+
+    // MARK: Saying no to the Free Library
+
+    /// The bug John hit: the app installs the Free Library at launch, so
+    /// adding a server from the welcome left it there. Adding a server
+    /// instead of pressing Start Reading takes it out for good.
+    func testAddingAServerFromTheWelcomeDeclinesTheFreeLibrary() {
+        var (state, p) = freshInstall()
+        XCTAssertTrue(state.declineFreeLibraryFromWelcome(profile: p))
+        state.addServer(ServerConfig(kind: .kavita, name: "K", baseURL: URL(string: "http://k.test")!))
+        XCTAssertFalse(state.hasFreeLibrary)
+        XCTAssertEqual(state.servers.map(\.kind), [.kavita])
+        XCTAssertEqual(state.freeLibraryRemoved, true)
+        XCTAssertFalse(state.installFreeLibraryIfNeeded(), "the next launch put it back")
+        XCTAssertFalse(state.hasFreeLibrary)
+        XCTAssertFalse(Welcome.shouldShow(state, profile: p))
+
+        // Settings can still bring it back.
+        state.restoreFreeLibrary()
+        XCTAssertTrue(state.hasFreeLibrary)
+    }
+
+    func testDeclineSurvivesSaveAndSync() throws {
+        var (state, p) = freshInstall()
+        state.declineFreeLibraryFromWelcome(profile: p)
+        state.addServer(ServerConfig(kind: .kavita, name: "K", baseURL: URL(string: "http://k.test")!))
+        var decoded = try JSONDecoder().decode(AppState.self, from: JSONEncoder().encode(state))
+        XCTAssertFalse(decoded.installFreeLibraryIfNeeded())
+        XCTAssertFalse(decoded.hasFreeLibrary)
+    }
+
+    func testDeclineKeepsItWhenAnotherProfileUsesIt() {
+        var (state, p) = freshInstall()
+        state.finishWelcome(collections: ["comics"], allCollections: allIDs, profile: p)
+        let kid = state.addProfile(name: "Kid").id
+        XCTAssertTrue(Welcome.shouldShow(state, profile: kid))
+        XCTAssertFalse(state.declineFreeLibraryFromWelcome(profile: kid))
+        XCTAssertTrue(state.hasFreeLibrary)
+        XCTAssertNil(state.freeLibraryRemoved)
+    }
+
+    func testDeclineKeepsItForProfilesThatAlreadyReadThere() {
+        var (state, p) = freshInstall()
+        state.recordProgress(SeriesRef(serverID: FreeLibrary.serverID, seriesID: "pepper-and-carrot"),
+                             chapterID: "1", page: 2, completed: false, profile: p)
+        XCTAssertTrue(state.freeLibraryInUse)
+        XCTAssertFalse(state.declineFreeLibraryFromWelcome(profile: p))
+        XCTAssertTrue(state.hasFreeLibrary)
+    }
+
+    func testDeclineDoesNothingOnceTheWelcomeIsDone() {
+        var (state, p) = freshInstall()
+        state.finishWelcome(collections: ["comics"], allCollections: allIDs, profile: p)
+        XCTAssertFalse(state.declineFreeLibraryFromWelcome(profile: p))
+        XCTAssertTrue(state.hasFreeLibrary)
+
+        var empty = AppState.initial()
+        XCTAssertFalse(empty.declineFreeLibraryFromWelcome(profile: empty.activeProfileID!))
+        XCTAssertNil(empty.freeLibraryRemoved)
+    }
 }

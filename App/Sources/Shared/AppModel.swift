@@ -264,7 +264,14 @@ final class AppModel {
         // Store the login first: a failed write leaves the server list as it was.
         try secrets.saveCredential(credential, profile: activeProfile.id, server: server.id)
         if state.server(server.id) == nil {
-            update { $0.addServer(server) }
+            // Added from the welcome instead of pressing Start Reading:
+            // the person said no to the Free Library, so it goes.
+            let declinesFreeLibrary = server.kind != .freeLibrary && (isBusyInWelcome || showsWelcome)
+            let profile = activeProfile.id
+            update {
+                if declinesFreeLibrary { $0.declineFreeLibraryFromWelcome(profile: profile) }
+                $0.addServer(server)
+            }
         } else {
             update { $0.updateServer(server) }
         }
