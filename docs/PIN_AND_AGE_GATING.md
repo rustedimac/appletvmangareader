@@ -1,63 +1,64 @@
 # PIN and age gating
 
-What a profile PIN does, what content can be hidden from a profile and how,
+What the parental PIN does, what content can be hidden from a profile and how,
 what is not covered, and why there is no admin user. Code: `ContentFilter`,
 `ContentFilteredServer`, `ProfilePIN`, `ProfileLocks`, `PINGate`
-(see also `docs/ARCHITECTURE.md`, "Content filters and profile PINs").
+(see also `docs/ARCHITECTURE.md`, "Content filters and profile PINs"). Code also: `ParentalPIN`..
 
 ## The model in one paragraph
 
-Every profile is equal. There is **no admin, owner or parent role**, and no
-"master" PIN. Any profile can have a four-digit PIN. A PIN protects that
-profile's settings, so whoever set it decides what the profile shows. A
-parent sets up a child's profile, hides what the child shouldn't see, and
-sets a PIN the child doesn't know. The child can still read; they just
-can't change anything. On the parent's own profile, a PIN plus **Ask for PIN
-to Open** keeps the child out of it.
+It's a **parental-control PIN**, not a privacy PIN. There's **one parental
+PIN for the whole Apple TV**, not one per profile or account, and **no
+admin, owner or parent profile**. Once it's set it applies to every profile
+and every Apple TV user. Whoever knows it (the guardian) decides, per
+profile, what's age gated and how: age limit, libraries and categories,
+hidden genres and tags, and whether the profile asks for the PIN to open.
+A child can still read on their own profile; they just can't change
+anything. On an adult's profile, **Ask for PIN to Open** keeps the child out.
 
-Things everyone shares (servers, adding profiles, Sync and Backup) ask for
-the PIN of **the profile in use**. So a child on their own protected profile
-can't change them, and a profile without a PIN can.
+The PIN hash lives in the user-independent keychain (the same place shared
+servers live), so every Apple TV user on the device has the same parental PIN.
 
-On an Apple TV with several Apple TV users, each Apple TV user is a profile
-and works the same way; the in-app profile picker is only the fallback for
-single-user Apple TVs and the simulator.
+**Why not Apple's age settings?** Apple's Declared Age Range API (the age a
+guardian sets in Family Sharing) exists only on iOS, iPadOS and macOS 26, not
+tvOS, and tvOS Screen Time doesn't expose its content limits to apps. On the
+iPhone/iPad port it can pick a starting age limit for a child's profile
+(follow-up).
 
 ## What the PIN protects
 
-With a PIN on the profile in use, the app asks for it **every time** one of
-these screens opens (entering it once doesn't unlock the next visit):
+With a parental PIN set, the app asks for it **every time** one of these
+screens opens, on any profile (entering it once doesn't unlock the next visit):
 
 | Screen | Why it's gated |
 | --- | --- |
-| Settings → Content & PIN | Age limit, hidden genres and tags, the PIN itself, Ask for PIN to Open |
+| Settings → Content & PIN | Age limit, hidden genres and tags, the parental PIN itself, Ask for PIN to Open |
 | Choosing libraries and categories (Content & PIN, and Library's picker) | Unticking a library is how whole libraries are hidden |
 | Settings → a server, Add Server | Servers are shared, and a different login could see more |
-| Settings → Manage Profiles → a profile | Editing or deleting that profile asks for **that** profile's PIN |
-| Manage Profiles → Add Profile | Asks for the PIN of the profile in use (new: it used to accept any profile's PIN) |
-| Settings → iCloud Sync and Backup | New: restoring a backup rewrites library choices and settings |
+| Settings → Manage Profiles → a profile, Add Profile | A new or edited profile could undo the limits |
+| Settings → iCloud Sync and Backup | Restoring a backup rewrites library choices and settings |
 
 Other behavior:
 
-- **Opening a profile** asks for the PIN only when "Ask for PIN to Open" is on.
-  Leave it off on a child's profile so they can read; turn it on for an
-  adult's profile.
+- **Opening a profile** asks for the PIN only when "Ask for PIN to Open" is on
+  for that profile. Opening one profile with it doesn't open the others.
 - **Wrong PINs**: five tries, then a wait of 30 seconds that doubles with
-  each miss, up to 15 minutes. One counter for all profiles, so guesses
-  can't be spread out.
-- **Locking**: every profile locks again when the app goes to the background
-  or the profile changes.
-- **Storage**: only a salted PBKDF2 hash, in this Apple TV's Keychain. PINs
-  are never synced to iCloud or included in backups.
-- **Guest**: a guest reads with the content filter of the profile that started
-  the session and can't open Content & PIN, servers, profiles or sync. The
-  Guest tile is hidden when the last-used profile asks for its PIN to open.
+  each miss, up to 15 minutes.
+- **Locking**: everything locks again when the app goes to the background or
+  the profile changes.
+- **Storage**: only a salted PBKDF2 hash, in this Apple TV's Keychain. Never
+  synced to iCloud or included in backups.
+- **Upgrading**: builds before this had one PIN per profile. The first one
+  found becomes the parental PIN (a profile with "Ask for PIN to Open" first,
+  then profile order) and the others stop working. On a multi-user Apple TV,
+  the first Apple TV user to open the new build sets it.
+- **Removing the parental PIN** turns "Ask for PIN to Open" off everywhere.
+- **Guest**: a guest reads with the filter of the profile that started the
+  session and can't open Content & PIN, servers, profiles or sync. The Guest
+  tile is hidden when the last-used profile asks for the PIN to open.
 - **Deep links and Top Shelf**: a Top Shelf item from a profile with "Ask for
   PIN to Open" asks for the PIN; such a profile publishes nothing to Top Shelf.
-- **Forgotten PIN**: with no admin there's no override. A profile whose PIN
-  is forgotten can't be edited or deleted in the app (that asks for its own
-  PIN); today the only way out is removing the app's data. A reset path is
-  listed under Gaps.
+- **Forgotten PIN**: no override yet (follow-up below).
 
 Not PIN-gated on purpose (they don't change what can be seen): Default
 Reader Settings, Customize Home, Library Defaults, Remote and Controller,
@@ -103,12 +104,8 @@ does. The app's filter sits on top.
 - **Komga and OPDS servers** get nothing but all-or-nothing (see table).
 - **Suwayomi NSFW sources**: Suwayomi marks some sources NSFW; the app doesn't
   read that flag yet.
-- **Other Apple TV users and shared servers**: servers are shared by every
-  profile and every Apple TV user. A profile or Apple TV user **without** a PIN
-  can edit or remove a server for everyone. Give every profile a child can open
-  a PIN.
-- **Profiles without a PIN** offer no protection: anyone using one can change
-  everything it shows.
+- **Before a parental PIN is set** nothing is protected: anyone can change
+  everything.
 - **Content already on screen** (an open reader, cached covers) is not torn
   down when a filter changes mid-session; it updates on the next load.
 - **iCloud**: filters and PINs never sync, but library choices do. A child
@@ -118,39 +115,27 @@ does. The app's filter sits on top.
 
 ## Admin user: what changed
 
-There was never an explicit admin role. Two things acted like one:
+There was never an explicit admin role. Things that acted like one, or like
+per-account PINs, are gone:
 
 | Before | Now |
 | --- | --- |
-| Adding a profile asked for *any* profile's PIN once one existed, so whoever had a PIN was effectively the gatekeeper. | Asks for the PIN of the profile in use, like every other gate. |
-| `PINGate(kind: .anyProtected)` | Removed. Every gate is `PINGate(kind: .profile(id))`. |
+| One PIN per profile; each guarded only its own profile. | One parental PIN for every profile and Apple TV user. |
+| Adding a profile asked for *any* profile's PIN, so whoever had a PIN was the gatekeeper. | Asks for the parental PIN like every other gate. |
+| A profile without a PIN could change or remove shared servers. | Every profile asks for the parental PIN once it's set. |
+| Sync and Backup wasn't gated. | Gated. |
+| `PINGate(kind: .profile / .anyProtected)` | `PINGate(reason:)`, always the parental PIN. |
 
 What stays and isn't a role: the last profile can't be deleted (something
 has to be active); the guest session borrows the active profile's logins
 and filter; a shared server uses the login of whoever added it until another
 user signs in with their own.
 
-Sync and Backup is now gated, so the change makes protection stricter, not
-weaker. The Add Profile change only matters when the profile in use has no
-PIN, and that profile could already change its own filters, servers and
-libraries, so it doesn't open a new hole.
-
-## Options considered for shared settings
-
-1. **Every profile equal, gates use the PIN of the profile in use** (chosen).
-   No roles, nothing to set up first, and each profile's PIN means one thing.
-   Weak spot: a profile without a PIN can change shared servers.
-2. **A device "household PIN"** for shared things only (servers, adding
-   profiles, backup), separate from profile PINs. Closes the weak spot, but is
-   an admin role in all but name and one more PIN to remember.
-3. **"Any PIN" for shared things** (the old Add Profile rule). Same effect as
-   option 2 with existing PINs; still a de facto admin.
-
 ## Gaps and follow-ups
 
 - Komga filters: genres, tags and age ratings via Komga's series search
   conditions, so a filtered profile isn't cut off from Komga.
 - Suwayomi: hide manga from NSFW sources as an option ("Hide NSFW sources").
-- Forgotten PIN: a reset path without an admin (for example, removing the
-  PIN by deleting and re-adding the profile, or an Apple TV passcode prompt).
+- Forgotten PIN: a reset path without an admin.
+- iPhone/iPad: use Declared Age Range to suggest a child profile's age limit.
 - Optional: gate Add the Free Library like Add Server for consistency.

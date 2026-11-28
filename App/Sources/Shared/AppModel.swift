@@ -85,7 +85,8 @@ final class AppModel {
         if let id = launch.profileID, id != state.activeProfileID { state.setActiveProfile(id) }
         self.isPickingProfile = launch.showsPicker
         adoptSharedServers()
-        // A profile that asks for its PIN never opens straight away.
+        adoptLegacyPINs()
+        // A profile that asks for the PIN never opens straight away.
         if needsPINToOpen(activeProfile.id) { isPickingProfile = true }
     }
 
@@ -215,8 +216,6 @@ final class AppModel {
     func removeProfile(_ id: UUID) {
         guard state.profiles.count > 1 else { return }
         for server in state.servers { secrets.setCredential(nil, profile: id, server: server.id) }
-        pins.setPIN(nil, profile: id)
-        pinRevision += 1
         locks.lock(id)
         update { $0.removeProfile(id) }
         resetClients()
@@ -736,14 +735,16 @@ final class AppModel {
         return bookmarks.filter { allowed.contains($0.series.ref) }
     }
 
-    // MARK: Profile PINs
+    // MARK: Parental PIN
 
-    func hasPIN(_ profile: UUID) -> Bool {
+    /// The one parental PIN for every profile on this Apple TV (`ParentalPIN`).
+    var hasParentalPIN: Bool {
         _ = pinRevision
-        return pins.hasPIN(profile: profile)
+        return pins.hasParentalPIN
     }
 
-    /// True when the profile has a PIN that hasn't been entered this session.
+    /// True when there's a parental PIN and the profile wasn't opened with it
+    /// this session.
     func isLocked(_ profile: UUID) -> Bool { !locks.isUnlocked(profile, store: pins) }
 
     /// Changes whenever profiles lock again; `PINVisit` compares against it.
@@ -751,7 +752,7 @@ final class AppModel {
 
     func requiresPINToOpen(_ profile: UUID) -> Bool { state.requiresPINToOpen(profile: profile) }
 
-    /// Opening this profile asks for its PIN first.
+    /// Opening this profile asks for the parental PIN first.
     func needsPINToOpen(_ profile: UUID) -> Bool {
         requiresPINToOpen(profile) && isLocked(profile)
     }
@@ -760,21 +761,33 @@ final class AppModel {
         update { $0.setRequiresPINToOpen(on, profile: profile) }
     }
 
-    /// Sets a new PIN (the profile stays unlocked) or removes it with nil.
-    func setPIN(_ pin: String?, for profile: UUID) {
-        pins.setPIN(pin, profile: profile)
+    /// Sets a new parental PIN (the active profile stays open) or removes it
+    /// with nil, which also turns "Ask for PIN to Open" off everywhere.
+    func setParentalPIN(_ pin: String?) {
+        pins.setParentalPIN(pin)
         pinRevision += 1
         if pin == nil {
-            setRequiresPINToOpen(false, profile: profile)
-            locks.lock(profile)
+            update { s in for p in s.profiles { s.setRequiresPINToOpen(false, profile: p.id) } }
+            locks.lockAll()
         } else {
-            locks.markUnlocked(profile)
+            locks.markUnlocked(activeProfile.id)
         }
     }
 
-    /// Checks a PIN against `candidates`, unlocking the one it matches.
-    func attemptPIN(_ pin: String, candidates: [UUID]) -> ProfileLocks.Result {
-        locks.attempt(pin, candidates: candidates, store: pins)
+    /// Checks a PIN against the parental PIN; on a match `profile` (if
+    /// given) counts as opened for this session.
+    func attemptPIN(_ pin: String, opening profile: UUID? = nil) -> ProfileLocks.Result {
+        locks.attempt(pin, opening: profile, store: pins)
+    }
+
+    /// Older builds had one PIN per profile: the first one (a profile that
+    /// asks for it to open first) becomes the parental PIN.
+    func adoptLegacyPINs() {
+        let profiles = state.profiles.map(\.id)
+        let preferred = profiles.filter { state.requiresPINToOpen(profile: $0) }
+        if ParentalPIN.adoptLegacyPINs(profiles: profiles, preferred: preferred, store: pins) != nil {
+            pinRevision += 1
+        }
     }
 
     /// Locks every profile again (the app went to the background). Shows

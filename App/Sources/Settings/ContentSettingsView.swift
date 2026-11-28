@@ -77,11 +77,11 @@ struct ContentSettingsView: View {
     @ViewBuilder
     private var pinSection: some View {
         Section {
-            if model.hasPIN(profile.id) {
+            if model.hasParentalPIN {
                 NavigationLink {
-                    PINSetupView(profileName: profile.name) { model.setPIN($0, for: profile.id) }
+                    PINSetupView { model.setParentalPIN($0) }
                 } label: {
-                    Label("Change PIN", systemImage: "lock.rotation")
+                    Label("Change Parental PIN", systemImage: "lock.rotation")
                 }
                 .accessibilityIdentifier("content.changePIN")
 
@@ -91,25 +91,25 @@ struct ContentSettingsView: View {
                 }
 
                 Button(role: .destructive) {
-                    model.setPIN(nil, for: profile.id)
+                    model.setParentalPIN(nil)
                 } label: {
-                    Label("Remove PIN", systemImage: "lock.open")
+                    Label("Remove Parental PIN", systemImage: "lock.open")
                 }
                 .accessibilityIdentifier("content.removePIN")
             } else {
                 NavigationLink {
-                    PINSetupView(profileName: profile.name) { model.setPIN($0, for: profile.id) }
+                    PINSetupView { model.setParentalPIN($0) }
                 } label: {
-                    Label("Set PIN", systemImage: "lock")
+                    Label("Set Parental PIN", systemImage: "lock")
                 }
                 .accessibilityIdentifier("content.setPIN")
             }
         } header: {
-            SettingsHeader("PIN for \(profile.name)")
+            SettingsHeader("Parental PIN")
         } footer: {
-            Text(model.hasPIN(profile.id)
-                 ? "The PIN is needed to change these settings, this profile, servers, or to add a profile. For a child's profile, leave \"Ask for PIN to Open\" off so they can still read."
-                 : "Without a PIN, anyone using this profile can change what it shows.")
+            Text(model.hasParentalPIN
+                 ? "One PIN for every profile on this \(Platform.deviceName). It's needed to change what any profile can see, its libraries, servers, profiles, or sync. Leave \"Ask for PIN to Open\" off on a child's profile so they can still read."
+                 : "Set a parental PIN to stop anyone else changing what profiles on this \(Platform.deviceName) can see. It applies to every profile.")
         }
     }
 

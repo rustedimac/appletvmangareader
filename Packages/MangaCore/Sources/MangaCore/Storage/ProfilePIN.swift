@@ -157,6 +157,46 @@ public extension PINStore {
     }
 }
 
+/// The one parental-control PIN for the whole Apple TV. It isn't a profile
+/// or account PIN and there's no admin: once set, every profile (and every
+/// Apple TV user) asks for this same PIN to change content settings,
+/// libraries, servers, profiles or sync, and to open a profile that has
+/// "Ask for PIN to Open" on. Stored in a `PINStore` under `id`.
+public enum ParentalPIN {
+    /// The store key for the parental PIN (never a real profile's id).
+    public static let id = UUID(uuidString: "0A4E4741-1000-4000-8000-504152454E54")!
+
+    /// Builds before the parental PIN kept one PIN per profile. When there's
+    /// no parental PIN yet, the first old one found becomes it (profiles in
+    /// `preferred` first, then `profiles` in order), and every old one is
+    /// removed so it can't open anything any more. Returns the profile whose
+    /// PIN was carried over, or nil when there was nothing to do.
+    @discardableResult
+    public static func adoptLegacyPINs(profiles: [UUID], preferred: [UUID] = [], store: PINStore) -> UUID? {
+        let order = preferred.filter(profiles.contains) + profiles.filter { !preferred.contains($0) }
+        let found = order.first { store.record(profile: $0) != nil }
+        if !store.hasParentalPIN, let found, let record = store.record(profile: found) {
+            store.setRecord(record, profile: id)
+        }
+        for profile in profiles where store.record(profile: profile) != nil {
+            store.setRecord(nil, profile: profile)
+        }
+        return found
+    }
+}
+
+public extension PINStore {
+    var hasParentalPIN: Bool { hasPIN(profile: ParentalPIN.id) }
+
+    /// Sets or (with nil) removes the parental PIN.
+    @discardableResult
+    func setParentalPIN(_ pin: String?, iterations: Int = ProfilePIN.defaultIterations) -> Bool {
+        setPIN(pin, profile: ParentalPIN.id, iterations: iterations)
+    }
+
+    func verifyParental(_ pin: String) -> Bool { verify(pin, profile: ParentalPIN.id) }
+}
+
 public final class InMemoryPINStore: PINStore, @unchecked Sendable {
     private var values: [UUID: PINRecord] = [:]
     private let lock = NSLock()
@@ -175,8 +215,10 @@ public final class InMemoryPINStore: PINStore, @unchecked Sendable {
 }
 
 #if canImport(Security)
-/// PIN hashes in the Keychain, one generic password per profile. They stay
-/// on this Apple TV (`ThisDeviceOnly`) and aren't synced.
+/// PIN hashes in the Keychain. They stay on this Apple TV (`ThisDeviceOnly`)
+/// and aren't synced. The parental PIN goes in the user-independent
+/// keychain (like shared servers), so every Apple TV user has the same one;
+/// old per-profile PINs were per user and are only read to carry them over.
 public final class KeychainPINStore: PINStore, @unchecked Sendable {
     let service: String
 
@@ -185,9 +227,13 @@ public final class KeychainPINStore: PINStore, @unchecked Sendable {
     }
 
     private func query(_ profile: UUID) -> [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: service,
-         kSecAttrAccount as String: profile.uuidString]
+        var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                kSecAttrService as String: service,
+                                kSecAttrAccount as String: profile.uuidString]
+        #if os(tvOS)
+        if profile == ParentalPIN.id { q[kSecUseUserIndependentKeychain as String] = true }
+        #endif
+        return q
     }
 
     public func record(profile: UUID) -> PINRecord? {

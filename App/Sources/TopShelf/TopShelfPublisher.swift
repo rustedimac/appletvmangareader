@@ -46,7 +46,7 @@ final class TopShelfPublisher {
         if model.contentFilter.isActive { await model.refreshHiddenSeries() }
         guard !Task.isCancelled else { return }
         let snapshot = TopShelfSnapshot.make(from: model.state, hidden: model.hiddenSeries,
-                                             isPrivate: model.requiresPINToOpen(profile) && model.hasPIN(profile))
+                                             isPrivate: model.requiresPINToOpen(profile) && model.hasParentalPIN)
         guard snapshot != published else { return }
         published = snapshot
         let changed = (try? store.save(snapshot)) ?? false

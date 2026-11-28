@@ -105,36 +105,30 @@ struct PINPadView: View {
     }
 }
 
-/// Shows `content` once the PIN for `kind` is entered here, or right away
-/// when there's no PIN.
+/// Shows `content` once the parental PIN is entered here, or right away
+/// when no parental PIN is set. There's one parental PIN for every profile
+/// (`ParentalPIN`) and no admin profile.
 ///
 /// Every gate is a settings screen (Content & PIN, choosing libraries,
-/// servers, a profile's details, adding a profile, sync and backup), so the PIN is asked each
-/// time one opens and again after the app was in the background
-/// (`PINVisit`). Unlocking a profile on the picker, entering the PIN on
+/// servers, a profile's details, adding a profile, sync and backup), so the
+/// PIN is asked each time one opens and again after the app was in the
+/// background (`PINVisit`). Opening a profile with the PIN, entering it on
 /// another screen, or having just set it doesn't open these, so whoever
-/// picks up the remote next can't change what the profile shows.
+/// picks up the remote next can't change what a profile shows.
 struct PINGate<Content: View>: View {
-    enum Kind: Equatable {
-        /// This profile's PIN. There's no admin or "any PIN" gate: every
-        /// gate asks for the PIN of one profile, normally the one in use.
-        case profile(UUID)
-    }
-
     @Environment(AppModel.self) private var model
-    let kind: Kind
-    var reason: String = "Enter the PIN to continue."
+    var reason: String = "Enter the parental PIN to continue."
     @ViewBuilder let content: () -> Content
 
     @State private var visit = PINVisit()
 
     var body: some View {
         Group {
-            if isUnlocked {
+            if visit.isOpen(hasPIN: model.hasParentalPIN, generation: model.lockGeneration) {
                 content()
             } else {
-                PINPadView(title: title, message: reason) { pin in
-                    let result = model.attemptPIN(pin, candidates: candidates)
+                PINPadView(title: "Enter the Parental PIN", message: reason) { pin in
+                    let result = model.attemptPIN(pin)
                     if case .unlocked = result { visit.open(generation: model.lockGeneration) }
                     return PINGate.feedback(result)
                 }
@@ -146,31 +140,7 @@ struct PINGate<Content: View>: View {
     }
 
     private func refreshVisit() {
-        visit.refresh(hasPIN: hasPIN, generation: model.lockGeneration)
-    }
-
-    private var candidates: [UUID] {
-        switch kind {
-        case .profile(let id): return [id]
-        }
-    }
-
-    private var hasPIN: Bool {
-        switch kind {
-        case .profile(let id): return model.hasPIN(id)
-        }
-    }
-
-    private var isUnlocked: Bool {
-        visit.isOpen(hasPIN: hasPIN, generation: model.lockGeneration)
-    }
-
-    private var title: String {
-        switch kind {
-        case .profile(let id):
-            let name = model.state.profiles.first { $0.id == id }?.name ?? "Profile"
-            return "Enter \(name)'s PIN"
-        }
+        visit.refresh(hasPIN: model.hasParentalPIN, generation: model.lockGeneration)
     }
 
     static func feedback(_ result: ProfileLocks.Result) -> PINPadFeedback {
@@ -191,7 +161,6 @@ struct PINGate<Content: View>: View {
 /// Choosing a new PIN: enter it, then enter it again.
 struct PINSetupView: View {
     @Environment(\.dismiss) private var dismiss
-    let profileName: String
     let onSet: (String) -> Void
 
     @State private var first: String?
@@ -200,7 +169,7 @@ struct PINSetupView: View {
     var body: some View {
         Group {
             if let first {
-                PINPadView(title: "Enter it again", message: "Confirm the new PIN for \(profileName).") { pin in
+                PINPadView(title: "Enter it again", message: "Confirm the new parental PIN.") { pin in
                     guard pin == first else {
                         notice = "The PINs didn't match. Choose a PIN again."
                         self.first = nil
@@ -212,8 +181,8 @@ struct PINSetupView: View {
                 }
                 .id("confirm")
             } else {
-                PINPadView(title: "Choose a PIN for \(profileName)",
-                           message: notice ?? "Four digits. You'll need it to change this profile's content settings.") { pin in
+                PINPadView(title: "Choose a Parental PIN",
+                           message: notice ?? "Four digits, for every profile on this \(Platform.deviceName). You'll need it to change what any profile can see.") { pin in
                     notice = nil
                     first = pin
                     return .accept
