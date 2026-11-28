@@ -196,7 +196,10 @@ final class ReaderFitZoomUITests: XCTestCase {
         launch(["-readerZoom", "3"])
         holdToZoom()
         expectViewport("zoom 3.00 x 0.50 y 0.50")
-        // Up to the top half, then left to the left edge.
+        // Up to the top (3x is 2160 pt of vertical travel; a press moves
+        // 0.8 of a screen, so two presses), then left to the left edge.
+        remote.press(.up)
+        expectViewport("y 0.10")
         remote.press(.up)
         expectViewport("y 0.00")
         remote.press(.left)
