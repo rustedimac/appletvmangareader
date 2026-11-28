@@ -56,10 +56,36 @@ final class ContentFilterUITests: XCTestCase {
         XCTAssertEqual(title.label, "Enter Kid's PIN")
         enter(3, in: app)
 
-        let horror = app.element("content.genre.Horror")
-        XCTAssertTrue(horror.waitForExistence(timeout: 10), "content settings didn't open")
-        XCTAssertEqual(horror.value as? String, "hidden")
-        XCTAssertTrue(app.element("content.changePIN").exists)
+        // Kid has no servers, so there are no genres to list (Horror stays
+        // hidden in the filter all the same).
+        XCTAssertTrue(app.element("content.changePIN").waitForExistence(timeout: 10), "content settings didn't open")
+        XCTAssertFalse(app.element("content.genre.Horror").exists)
+    }
+
+    /// Opening the profile with its PIN doesn't open Content & PIN: it asks
+    /// on every visit.
+    func testContentSettingsAskForThePINEveryVisit() {
+        let app = launch(["-uiTestingSeed", "pins", "-uiTestingTab", "settings"])
+        XCTAssertTrue(app.staticTexts["Who's reading?"].waitForExistence(timeout: 10))
+        select(app.element("profilePicker.Me"), .left)
+        XCTAssertTrue(app.element("pin.title").waitForExistence(timeout: 10))
+        enter(1, in: app)
+        XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 10), "right PIN didn't open the profile")
+
+        let row = app.element("settings.content")
+        select(row)
+        let title = app.element("pin.title")
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "Content & PIN opened without the PIN")
+        XCTAssertEqual(title.label, "Enter Me's PIN")
+        XCTAssertFalse(app.element("content.changePIN").exists)
+        enter(1, in: app)
+        XCTAssertTrue(app.element("content.changePIN").waitForExistence(timeout: 10), "content settings didn't open")
+
+        remote.press(.menu)
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        select(row)
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "the second visit didn't ask again")
+        XCTAssertFalse(app.element("content.changePIN").exists)
     }
 
     func testSetPINOnProfileWithoutOne() {
@@ -73,6 +99,15 @@ final class ContentFilterUITests: XCTestCase {
         XCTAssertTrue(app.element("content.changePIN").waitForExistence(timeout: 10), "PIN wasn't saved")
         XCTAssertTrue(app.element("content.requirePIN").exists)
         XCTAssertEqual(app.element("content.requirePIN").value as? String, "off")
+
+        // Having just set it doesn't leave the screen open for the next person.
+        remote.press(.menu)
+        let row = app.element("settings.content")
+        XCTAssertTrue(row.waitForExistence(timeout: 10))
+        select(row)
+        let title = app.element("pin.title")
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "Content & PIN opened without the new PIN")
+        XCTAssertEqual(title.label, "Enter Me's PIN")
     }
 
     func testHiddenGenreLeavesSearchResults() {
@@ -93,11 +128,59 @@ final class ContentFilterUITests: XCTestCase {
     func testHidingAGenreInSettings() {
         let app = launch(["-demoServers", "-uiTestingTab", "settings"])
         select(app.element("settings.content"))
+        XCTAssertTrue(app.element("content.age.none").waitForExistence(timeout: 15), "demo Kavita offers age limits")
+        // Genres are the last section, below Libraries and Categories.
         let horror = app.element("content.genre.Horror")
-        XCTAssertTrue(horror.waitForExistence(timeout: 15), "demo genres didn't load")
+        XCTAssertTrue(scrollTo(horror), "demo genres didn't load")
         XCTAssertEqual(horror.value as? String, "shown")
-        XCTAssertTrue(app.element("content.age.none").exists, "demo Kavita offers age limits")
         if focus(horror, .down, maxPresses: 30) { remote.press(.select) }
         XCTAssertTrue(waitUntil(horror, "value == 'hidden'"))
+    }
+
+    /// Hidden Genres sits below Libraries and Categories and lists only the
+    /// genres of ticked libraries. Demo "Every Third" (short) has only
+    /// Adventure series, so unticking "All Series" on both demo servers
+    /// takes Comedy and Mystery off the list.
+    func testHiddenGenresFollowTheTickedLibraries() {
+        let app = launch(["-demoServers", "-uiTestingTab", "settings"])
+        select(app.element("settings.content"))
+        let kavitaRow = app.element("content.categories.Demo Kavita")
+        XCTAssertTrue(focus(kavitaRow, .down, maxPresses: 30))
+        let comedy = app.element("content.genre.Comedy")
+        XCTAssertTrue(scrollTo(comedy), "demo genres didn't load")
+        XCTAssertLessThan(kavitaRow.frame.minY, app.element("content.genre.Adventure").frame.minY,
+                          "Hidden Genres must come after Libraries and Categories")
+
+        for name in ["Demo Kavita", "Demo Suwayomi"] {
+            let row = app.element("content.categories.\(name)")
+            XCTAssertTrue(focus(row, .down, maxPresses: 30))
+            remote.press(.select)
+            let all = app.element("categories.item.all")
+            XCTAssertTrue(all.waitForExistence(timeout: 10))
+            select(all)
+            XCTAssertTrue(waitUntil(all, "value == 'off'"))
+            remote.press(.menu)
+            XCTAssertTrue(row.waitForExistence(timeout: 10))
+        }
+
+        XCTAssertTrue(waitUntilGone(comedy), "Comedy is only in unticked libraries but is still listed")
+        XCTAssertFalse(app.element("content.genre.Mystery").exists)
+        XCTAssertTrue(app.element("content.genre.Adventure").exists)
+        XCTAssertTrue(app.element("content.genre.Horror").exists)
+    }
+
+    /// Moves focus down until `element` is on screen (rows below the fold
+    /// aren't in the hierarchy yet).
+    private func scrollTo(_ element: XCUIElement, maxPresses: Int = 30) -> Bool {
+        for _ in 0..<maxPresses {
+            if element.waitForExistence(timeout: 1) { return true }
+            remote.press(.down)
+        }
+        return element.waitForExistence(timeout: 5)
+    }
+
+    private func waitUntilGone(_ element: XCUIElement, timeout: TimeInterval = 15) -> Bool {
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
+        return XCTWaiter().wait(for: [gone], timeout: timeout) == .completed
     }
 }

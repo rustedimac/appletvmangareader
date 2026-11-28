@@ -9,20 +9,27 @@ extension SuwayomiClient {
     struct GenreNode: Decodable {
         var id: Int
         var genre: [String]?
+        var categories: Nodes<SuwayomiMangaDTO.CategoryRef>?
     }
 
-    /// Every library manga's genres. One small query; a library of a
-    /// thousand manga is a few tens of kilobytes.
+    /// Every library manga's genres and categories. One small query; a
+    /// library of a thousand manga is a few tens of kilobytes.
     func libraryGenres() async throws -> [GenreNode] {
         struct Response: Decodable { var mangas: Nodes<GenreNode> }
-        let r: Response = try await graphQL("query { mangas(condition: {inLibrary: true}) { nodes { id genre } } }")
+        let r: Response = try await graphQL(
+            "query { mangas(condition: {inLibrary: true}) { nodes { id genre categories { nodes { id } } } } }")
         return r.mangas.nodes
     }
 
+    /// Genres of the manga in the categories this profile imports, so the
+    /// checklist doesn't offer genres only found in categories that are
+    /// switched off. (Hiding still checks every manga, below.)
     public func contentFacets() async throws -> ContentFacets {
+        if case .nothing = scopeFilter { return ContentFacets(tags: [], supportsAgeRating: false) }
+        let settings = ProfileServerSettings(selectedCategoryIDs: categoryScope)
         var seen = Set<String>()
         var genres: [String] = []
-        for node in try await libraryGenres() {
+        for node in try await libraryGenres() where settings.includes(categories: Self.categoryIDs(node.categories)) {
             for g in node.genre ?? [] {
                 let name = g.trimmingCharacters(in: .whitespacesAndNewlines)
                 if !name.isEmpty, seen.insert(ContentFilter.normalize(name)).inserted { genres.append(name) }

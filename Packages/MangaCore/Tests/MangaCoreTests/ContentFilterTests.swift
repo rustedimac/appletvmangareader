@@ -94,6 +94,33 @@ final class ContentFilterTests: XCTestCase {
         XCTAssertTrue(merged.supportsAgeRating)
     }
 
+    /// A hidden genre no server lists any more (its library was switched
+    /// off) leaves the checklist, unless a server couldn't be reached.
+    func testFacetsForSettingsKeepHiddenOnlyWhileAServerIsMissing() {
+        let filter = ContentFilter(hiddenGenres: ["Gone"])
+        let a = ContentFacets(genres: ["Action"])
+        XCTAssertEqual(ContentFacets.merged(loaded: [a, ContentFacets(genres: ["Comedy"])], filter: filter).genres,
+                       ["Action", "Comedy"])
+        XCTAssertEqual(ContentFacets.merged(loaded: [a, nil], filter: filter).genres, ["Action", "Gone"])
+        XCTAssertEqual(ContentFacets.merged(loaded: [], filter: filter).genres, [])
+    }
+
+    func testDemoFacetsFollowTheLibrarySelection() async throws {
+        let config = ServerConfig(kind: .kavita, name: "Demo", baseURL: URL(string: "http://demo")!)
+        let server = SampleLibraryServer(config: config, latency: .zero)
+        let all = try await server.contentFacets()
+        XCTAssertEqual(all.genres, ["Adventure", "Comedy", "Demo", "Horror", "Mystery"])
+        XCTAssertEqual(all.tags, ["Cliffhanger"])
+        // "short" is every third series: all Adventure (n % 3 == 0).
+        let short = try await server.scoped(to: ["short"]).contentFacets()
+        XCTAssertEqual(short.genres, ["Adventure", "Demo", "Horror"])
+        XCTAssertEqual(short.tags, ["Cliffhanger"])
+        let none = try await server.scoped(to: []).contentFacets()
+        XCTAssertEqual(none.genres, [])
+        XCTAssertEqual(none.tags, [])
+        XCTAssertTrue(none.supportsAgeRating)
+    }
+
     func testVisibilityFailsClosed() {
         let s1 = UUID(), s2 = UUID()
         let series = [SeriesSummary(ref: SeriesRef(serverID: s1, seriesID: "1"), title: "A", coverURL: nil),
@@ -349,6 +376,26 @@ final class KavitaContentFilterTests: XCTestCase {
         XCTAssertTrue(facets.supportsAgeRating)
     }
 
+    func testFacetsOnlyFromImportedLibraries() async throws {
+        _ = try await client.contentFacets()
+        let all = try XCTUnwrap(mock.lastRequest(containing: "api/Metadata/genres")?.url?.absoluteString)
+        XCTAssertFalse(all.contains("libraryIds"), all)
+
+        let scoped = KavitaClient(config: config, apiKey: "KEY", categoryScope: ["3", "1"], transport: mock)
+        _ = try await scoped.contentFacets()
+        for path in ["api/Metadata/genres", "api/Metadata/tags"] {
+            let url = try XCTUnwrap(mock.lastRequest(containing: path)?.url?.absoluteString)
+            XCTAssertTrue(url.contains("libraryIds=1%2C3") || url.contains("libraryIds=1,3"), url)
+        }
+
+        let before = mock.requests.count
+        let nothing = KavitaClient(config: config, apiKey: "KEY", categoryScope: [], transport: mock)
+        let facets = try await nothing.contentFacets()
+        XCTAssertEqual(facets.genres, [])
+        XCTAssertEqual(facets.tags, [])
+        XCTAssertEqual(mock.requests.count, before, "no libraries, nothing to ask")
+    }
+
     func testHiddenIDsSendOneOrFilter() async throws {
         let filter = ContentFilter(hiddenGenres: ["HORROR"], hiddenTags: ["gore", "Missing"], maxAgeRating: .teen, hideUnrated: true)
         let ids = try await client.hiddenSeriesIDs(for: filter)
@@ -388,7 +435,7 @@ final class SuwayomiContentFilterTests: XCTestCase {
 
     func testFacetsAndHiddenIDsUseGenres() async throws {
         let mock = MockTransport()
-        mock.onGraphQL("nodes { id genre }", body: #"{"data":{"mangas":{"nodes":[{"id":1,"genre":["Action","Horror"]},{"id":2,"genre":["action"," Comedy"]},{"id":3,"genre":[]},{"id":4}]}}}"#)
+        mock.onGraphQL("nodes { id genre", body: #"{"data":{"mangas":{"nodes":[{"id":1,"genre":["Action","Horror"]},{"id":2,"genre":["action"," Comedy"]},{"id":3,"genre":[]},{"id":4}]}}}"#)
         let client = SuwayomiClient(config: config, username: nil, password: nil, transport: mock)
 
         let facets = try await client.contentFacets()
@@ -403,6 +450,39 @@ final class SuwayomiContentFilterTests: XCTestCase {
         let none = try await client.hiddenSeriesIDs(for: ContentFilter(hiddenTags: ["Gore"], maxAgeRating: .teen))
         XCTAssertTrue(none.isEmpty)
         XCTAssertEqual(mock.requests.count, before)
+    }
+
+    /// Only genres of manga in the ticked categories are offered; a manga in
+    /// no category is in Default (id 0). Hiding still covers every manga.
+    func testFacetsOnlyFromImportedCategories() async throws {
+        let mock = MockTransport()
+        mock.onGraphQL("nodes { id genre", body: #"""
+        {"data":{"mangas":{"nodes":[
+          {"id":1,"genre":["Action"],"categories":{"nodes":[{"id":2}]}},
+          {"id":2,"genre":["Horror"],"categories":{"nodes":[{"id":5}]}},
+          {"id":3,"genre":["Slice of Life"],"categories":{"nodes":[]}},
+          {"id":4,"genre":["Comedy"],"categories":{"nodes":[{"id":5},{"id":2}]}}
+        ]}}}
+        """#)
+        func facets(_ scope: Set<String>?) async throws -> [String] {
+            try await SuwayomiClient(config: config, username: nil, password: nil, categoryScope: scope, transport: mock)
+                .contentFacets().genres
+        }
+        let all = try await facets(nil)
+        XCTAssertEqual(all, ["Action", "Comedy", "Horror", "Slice of Life"])
+        let two = try await facets(["2"])
+        XCTAssertEqual(two, ["Action", "Comedy"])
+        let defaultOnly = try await facets(["0"])
+        XCTAssertEqual(defaultOnly, ["Slice of Life"])
+
+        let before = mock.requests.count
+        let none = try await facets([])
+        XCTAssertEqual(none, [])
+        XCTAssertEqual(mock.requests.count, before)
+
+        let scoped = SuwayomiClient(config: config, username: nil, password: nil, categoryScope: ["2"], transport: mock)
+        let hidden = try await scoped.hiddenSeriesIDs(for: ContentFilter(hiddenGenres: ["Horror"]))
+        XCTAssertEqual(hidden, ["2"], "hiding isn't limited to the ticked categories")
     }
 
     func testUnreadableAgeLimitBecomesTheStrictest() throws {

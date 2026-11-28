@@ -178,10 +178,11 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
 
     // MARK: Content filters (Calibre tags count as genres)
 
+    /// Tags of the libraries this profile imports.
     public func contentFacets() async throws -> ContentFacets {
         var seen = Set<String>()
         var tags: [String] = []
-        for library in try await allLibraries() {
+        for library in try await categories() {
             for book in try await index(library.id).books.values {
                 for tag in book.tags where seen.insert(tag.lowercased()).inserted { tags.append(tag) }
             }

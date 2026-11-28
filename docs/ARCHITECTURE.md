@@ -106,6 +106,15 @@ Content & PIN (`ContentSettingsView`).
   500 at a time. Genre and tag names match ignoring case and accents.
 - **Suwayomi** has genres only (`MangaType.genre`), read for the whole
   library in one query. Age limits and tags don't apply there.
+- **The genre and tag checklist** (`contentFacets()`) lists only what the
+  profile imports: Kavita passes `libraryIds` to `api/Metadata/genres` and
+  `tags`, Suwayomi keeps manga in the ticked categories (no category =
+  Default, id 0), Calibre and the Free Library read only ticked libraries or
+  collections, and nothing ticked means nothing listed. Hiding itself still
+  covers every series. `ContentFacets.merged(loaded:filter:)` drops hidden
+  names no server lists any more, unless a server couldn't be reached. The
+  screen order is PIN, Age Limit, Libraries and Categories, then Hidden
+  Genres and Hidden Tags at the bottom, reloading when a tick changes.
 - Backends that don't implement the two methods get defaults that offer
   no facets and fail closed when a filter is on.
 
@@ -120,6 +129,15 @@ exists. `AppState.requiresPINToOpen` also asks for it on the profile
 picker, so a parent can lock a child's settings without locking the child
 out. Views use `PINGate(kind:)` around a destination and `PINPadView` for
 the keypad (`pin.key.<n>`).
+
+Every `PINGate` asks on **every visit** (`PINVisit`): the session unlock
+from the profile picker, a deep link, another gate, or having just set the
+PIN never opens a settings screen, so whoever picks up the remote next
+can't change the age limit or other settings. A visit stays open while its
+screen shows (including setting or removing the PIN there) and closes when
+profiles lock again (`ProfileLocks.generation`, bumped by `lock`/`lockAll`,
+e.g. when the app goes to the background). The session unlock still
+decides whether a profile opens without asking again.
 
 ## Server API notes (verified against Kavita 0.9.1 and Suwayomi 2.4)
 

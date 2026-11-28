@@ -681,15 +681,17 @@ final class AppModel {
 
     /// Genres and tags across every server, for the filter checklist.
     /// Servers that can't be reached are skipped.
+    /// Genres and tags for Content & PIN, from the libraries and categories
+    /// this profile imports only (each client is scoped to them).
     func contentFacets() async -> ContentFacets {
         let clients = servers.map { client(for: $0) }
         let all = await withTaskGroup(of: ContentFacets?.self) { group in
             for c in clients { group.addTask { try? await c.contentFacets() } }
-            var out: [ContentFacets] = []
-            for await f in group { if let f { out.append(f) } }
+            var out: [ContentFacets?] = []
+            for await f in group { out.append(f) }
             return out
         }
-        return ContentFacets.merged(all, keeping: contentFilter)
+        return ContentFacets.merged(loaded: all, filter: contentFilter)
     }
 
     /// Loads which series each server hides for the active profile, for
@@ -736,6 +738,9 @@ final class AppModel {
 
     /// True when the profile has a PIN that hasn't been entered this session.
     func isLocked(_ profile: UUID) -> Bool { !locks.isUnlocked(profile, store: pins) }
+
+    /// Changes whenever profiles lock again; `PINVisit` compares against it.
+    var lockGeneration: Int { locks.generation }
 
     func requiresPINToOpen(_ profile: UUID) -> Bool { state.requiresPINToOpen(profile: profile) }
 

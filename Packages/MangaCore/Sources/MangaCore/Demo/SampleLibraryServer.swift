@@ -91,6 +91,11 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         [genreNames[n % genreNames.count], "Demo"] + (n % 5 == 0 ? ["Horror"] : [])
     }
 
+    /// Every series is in "all"; multiples of 3 are also in "short".
+    public static func categoryIDs(for n: Int) -> [String] {
+        n % 3 == 0 ? ["all", "short"] : ["all"]
+    }
+
     /// Multiples of 6 are tagged "Cliffhanger".
     public static func tags(for n: Int) -> [String] { n % 6 == 0 ? ["Cliffhanger"] : [] }
 
@@ -107,7 +112,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         return SeriesSummary(ref: SeriesRef(serverID: config.id, seriesID: String(n)),
                              title: Self.title(for: n), coverURL: nil,
                              unreadCount: Self.chapterCount(for: n) - read, libraryID: "all",
-                             categoryIDs: n % 3 == 0 ? ["all", "short"] : ["all"],
+                             categoryIDs: Self.categoryIDs(for: n),
                              pageCount: Self.chapterCount(for: n) * 20,
                              chapterCount: Self.chapterCount(for: n))
     }
@@ -264,11 +269,17 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
 
     public func authorize(_ request: URLRequest) -> URLRequest { request }
 
+    /// Genres and tags of the series in `categoryScope`, like the real
+    /// clients: with only "short" (every third series) there's no Comedy or
+    /// Mystery, and with nothing picked there's nothing.
     public func contentFacets() async throws -> ContentFacets {
         try await wait()
-        return ContentFacets(genres: ["Adventure", "Comedy", "Demo", "Horror", "Mystery"],
-                             tags: config.kind == .kavita ? ["Cliffhanger"] : [],
-                             supportsAgeRating: config.kind == .kavita)
+        let settings = ProfileServerSettings(selectedCategoryIDs: categoryScope)
+        let shown = (1...seriesCount).filter { settings.includes(categories: Self.categoryIDs(for: $0)) }
+        let kavita = config.kind == .kavita
+        return ContentFacets(genres: Array(Set(shown.flatMap(Self.genres(for:)))).sorted(),
+                             tags: kavita ? Array(Set(shown.flatMap(Self.tags(for:)))).sorted() : [],
+                             supportsAgeRating: kavita)
     }
 
     /// Like the real clients: Suwayomi matches genres only.
