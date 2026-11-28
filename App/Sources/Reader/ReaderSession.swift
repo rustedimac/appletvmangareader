@@ -104,6 +104,10 @@ final class ReaderSession {
     }
     /// Paged reader: the page-turn timer is running (Play/Pause).
     private(set) var isAutoTurning = false
+    /// Paged reader: where the page-turn timer is in its interval, for the
+    /// countdown ring (`ReaderPageTimerBadge`). Nil while it isn't running;
+    /// paused while the page is zoomed in.
+    private(set) var autoTurnCountdown: PageTurnCountdown?
     /// The page number and reading info are showing (a tap on the touch
     /// surface). They hide on their own after `hudDuration`.
     private(set) var isHUDVisible = false
@@ -359,6 +363,7 @@ final class ReaderSession {
         case .moved, .showTransition:
             note(.turnPage)
             progressChanged()
+            restartAutoTurnInterval()
         case .leaveChapter(let edge):
             guard chapter(across: edge) != nil else { return }
             Task {
@@ -436,6 +441,7 @@ final class ReaderSession {
         let level = WebtoonAutoScroll.nearestStep(level)
         guard level != autoScrollLevel else { return }
         autoScrollLevel = level
+        restartAutoTurnInterval()
         model.setAutoScrollLevel(level)
         note(.changeSpeed)
     }
@@ -482,29 +488,61 @@ final class ReaderSession {
 
     /// Paged reader: turns forward every `WebtoonAutoScroll.secondsPerPage`
     /// at the profile's speed, and stops at the end of the chapter (the
-    /// transition card), when the options open, or on Play/Pause.
+    /// transition card), when the options open, or on Play/Pause. Any page
+    /// turn starts a fresh interval; zooming in pauses it.
     func startAutoTurn() {
         guard settings.mode == .paged, loadState == .loaded, edge == nil, !isAutoTurning else { return }
         isAutoTurning = true
+        var countdown = PageTurnCountdown(duration: WebtoonAutoScroll.secondsPerPage(autoScrollLevel),
+                                          now: Self.clock)
+        if isZoomed { countdown.pause(at: Self.clock) }
+        autoTurnCountdown = countdown
         note(.startPlay)
-        autoTurnTask = Task { [weak self] in
-            while let self, self.isAutoTurning {
-                let seconds = WebtoonAutoScroll.secondsPerPage(self.autoScrollLevel)
-                try? await Task.sleep(for: .seconds(seconds))
-                guard !Task.isCancelled, self.isAutoTurning else { return }
-                self.forward()
-                if self.edge != nil { self.stopAutoTurn() }
-            }
-        }
+        scheduleAutoTurn()
     }
 
     func stopAutoTurn() {
         autoTurnTask?.cancel()
         autoTurnTask = nil
+        autoTurnCountdown = nil
         if isAutoTurning {
             isAutoTurning = false
             note(.stopPlay)
         }
+    }
+
+    /// The clock `PageTurnCountdown` runs on: the same one as a
+    /// `TimelineView` date, so the ring and the timer agree.
+    static var clock: Double { Date().timeIntervalSinceReferenceDate }
+
+    /// Sleeps until the countdown is due, then turns. Nothing is scheduled
+    /// while it's paused (zoomed in).
+    private func scheduleAutoTurn() {
+        autoTurnTask?.cancel()
+        autoTurnTask = nil
+        guard isAutoTurning, let countdown = autoTurnCountdown, !countdown.isPaused else { return }
+        let wait = countdown.remaining(at: Self.clock)
+        autoTurnTask = Task { [weak self] in
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            guard !Task.isCancelled, let self, self.isAutoTurning else { return }
+            self.forward()
+            if self.edge != nil {
+                self.stopAutoTurn()
+            } else if self.autoTurnCountdown?.isDue(at: Self.clock) == true {
+                // The turn didn't move (nothing restarted the interval).
+                self.restartAutoTurnInterval()
+            }
+        }
+    }
+
+    /// A page turned or the speed changed while the timer runs: a full
+    /// interval from now at the current speed.
+    private func restartAutoTurnInterval() {
+        guard isAutoTurning, autoTurnCountdown != nil else { return }
+        autoTurnCountdown?.restart(at: Self.clock,
+                                   duration: WebtoonAutoScroll.secondsPerPage(autoScrollLevel))
+        if isZoomed { autoTurnCountdown?.pause(at: Self.clock) }
+        scheduleAutoTurn()
     }
 
     /// A tap on the touch surface: shows the page number (or hides it).
@@ -587,6 +625,11 @@ final class ReaderSession {
     /// Paged reader: the page was zoomed in or out (the view owns zoom).
     func noteZoom(_ zoomed: Bool) {
         isZoomed = zoomed
+        // The page-turn timer holds still while the page is zoomed in.
+        if isAutoTurning {
+            if zoomed { autoTurnCountdown?.pause(at: Self.clock) } else { autoTurnCountdown?.resume(at: Self.clock) }
+            scheduleAutoTurn()
+        }
         note(zoomed ? .zoomIn : .zoomOut)
     }
 

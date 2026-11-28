@@ -246,30 +246,76 @@ private struct ReaderContent: View {
 }
 
 /// "Page timer · Slow" at the bottom while the page reader turns pages on
-/// its own (Play/Pause), so it's clear why pages move.
+/// its own (Play/Pause), so it's clear why pages move. A ring in front of
+/// the words fills up until the page turns (John, 2026-11-28: a circular
+/// timer, no numbers). Hidden while the options are open (the timer stops)
+/// and while the page is zoomed in (the timer holds still).
 struct ReaderPageTimerBadge: View {
     let session: ReaderSession
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
-            if session.isAutoTurning, !session.isMenuPresented {
+            if session.isAutoTurning, !session.isMenuPresented, !session.isZoomed,
+               let countdown = session.autoTurnCountdown {
                 let text = "Page timer · \(WebtoonAutoScroll.label(session.autoScrollLevel))"
-                Label(text, systemImage: "play.fill")
+                // Reduce Motion: the ring moves in small steps.
+                TimelineView(.animation(minimumInterval: reduceMotion ? 0.5 : nil,
+                                        paused: countdown.isPaused)) { context in
+                    let progress = countdown.progress(at: context.date.timeIntervalSinceReferenceDate)
+                    HStack(spacing: PageTimerRing.spacing) {
+                        PageTimerRing(progress: progress)
+                        Text(text)
+                    }
                     .font(.caption)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
                     .background(.black.opacity(0.45), in: Capsule())
                     .foregroundStyle(.white.opacity(0.85))
-                    .padding(.bottom, 80)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                    .transition(.opacity)
                     .accessibilityElement(children: .ignore)
                     .accessibilityIdentifier("reader.paged.pageTimer")
                     .accessibilityLabel(text)
+                    // How full the ring is, 0 to 100 (UI tests). Spoken as
+                    // a percentage; nothing on screen shows a number.
+                    .accessibilityValue("\(Int((progress * 100).rounded()))%")
+                }
+                .padding(.bottom, 80)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                .transition(.opacity)
             }
         }
         .allowsHitTesting(false)
         .ignoresSafeArea()
+    }
+}
+
+/// The page timer's countdown ring: a faint full circle with a brighter arc
+/// that grows clockwise from the top and closes as the page turns.
+struct PageTimerRing: View {
+    /// 0 just after a page turn, 1 at the next one.
+    let progress: Double
+
+    #if os(tvOS)
+    static let diameter: CGFloat = 26
+    static let lineWidth: CGFloat = 4
+    static let spacing: CGFloat = 12
+    #else
+    static let diameter: CGFloat = 15
+    static let lineWidth: CGFloat = 2.5
+    static let spacing: CGFloat = 7
+    #endif
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(.white.opacity(0.25), lineWidth: Self.lineWidth)
+            Circle()
+                .trim(from: 0, to: progress)
+                .stroke(.white.opacity(0.9),
+                        style: StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+        }
+        .frame(width: Self.diameter, height: Self.diameter)
     }
 }
 

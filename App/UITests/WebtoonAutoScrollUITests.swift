@@ -122,7 +122,7 @@ final class WebtoonAutoScrollUITests: XCTestCase {
         XCTAssertLessThan(offset - before, 700, "clicks while auto-scrolling should not jump a screen")
     }
 
-    func testMenuShowsAndChangesTheSpeedAndCanStartIt() {
+    func testMenuShowsAndChangesTheSpeedThenPlayPauseStartsIt() {
         remote.holdPlayPause()
         XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5))
         XCTAssertEqual(menuItem("autoScroll.value").label, "Slow")
@@ -133,10 +133,12 @@ final class WebtoonAutoScrollUITests: XCTestCase {
         choose("autoScroll.slower")
         wait(menuItem("autoScroll.value"), "label == 'Medium'")
 
-        let before = offset
-        choose("autoScroll.start")
+        XCTAssertFalse(menuItem("autoScroll.start").exists, "no Start button: Play/Pause starts it")
+        remote.press(.menu)
         wait(element("reader.menu"), "exists == false")
-        XCTAssertTrue(badge.waitForExistence(timeout: 5), "Start closes the menu and starts auto-scroll")
+        let before = offset
+        remote.press(.playPause)
+        XCTAssertTrue(badge.waitForExistence(timeout: 5), "Play/Pause starts auto-scroll")
         XCTAssertEqual(badge.label, "Auto-scroll · Medium", "the menu's speed is used")
         Thread.sleep(forTimeInterval: 1.5)
         XCTAssertGreaterThan(offset, before + 40)
