@@ -45,3 +45,26 @@ Use the maintainer's MacBook (with Xcode and a tvOS simulator) for quick checks 
 - Send back only the failures (failing assertions and the lines around them), not the whole log.
 - Only when the Mac is awake and reachable. If it isn't, fix from the CI log and push.
 - A local pass doesn't replace a green PR run.
+
+### Disk and simulators on the Mac
+
+The Mac's disk filled up on 2026-11-28 while several threads each kept their
+own DerivedData folders, result bundles and throwaway simulators, and two of
+them ran three simulators at once. On the Mac:
+
+- **One DerivedData per scheme**, shared by every clone:
+  `~/Developer/Agentic/_derived/<scheme>` (e.g. `_derived/MangaReaderiOS`,
+  `_derived/MangaReader`; device builds `_derived/<scheme>-device`). Pass it
+  as `-derivedDataPath`; the scripts in `tools/` use it (override with
+  `MR_DERIVED_DATA`). No per-thread `dd*` / `DD` / `build/DerivedData`
+  folders.
+- **One simulator test job at a time.** Boot one simulator, run, shut it
+  down, then the next. Check `pgrep -fl xcodebuild` before starting; a
+  running job owns the shared DerivedData.
+- **Clean up at the end of every run**: delete the `.xcresult` bundles once
+  the screenshots or failures are copied out, and delete the throwaway
+  simulators the run created (`xcrun simctl delete <udid>`). Keep the
+  standing UI-test simulators and never erase the maintainer's own.
+- Check free space first (`df -h /System/Volumes/Data`); don't start a
+  simulator run with less than 5 GB free.
+

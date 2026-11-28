@@ -12,7 +12,8 @@ TEAM="${1:?usage: $0 <TEAM_ID> [device]}"
 DEVICE="${2:-}"
 cd "$(dirname "$0")/.."
 xcodegen generate >/dev/null
-DD=build/dd-device
+# One shared DerivedData per scheme on the Mac (docs/CI.md "Disk and simulators").
+DD="${MR_DERIVED_DATA:-$HOME/Developer/Agentic/_derived}/MangaReaderiOS-device"
 xcodebuild build -project MangaReader.xcodeproj -scheme MangaReaderiOS -configuration Release \
   -destination 'generic/platform=iOS' -derivedDataPath "$DD" \
   DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates -quiet
