@@ -160,12 +160,12 @@ Posters (`SeriesPoster`):
   shows. Home, Library, Favorites, Search and collections all use
   `SeriesPoster`, so badge, bar and percentage are the same on every screen;
   don't draw posters any other way.
-- Badges on covers sit on a dark plate (black at 60 % on iOS, 70 % on tvOS)
-  with white bold text; the unread count adds a light rim so it shows on dark
-  covers too. Never put badge text on a translucent tint: it disappears on
-  light covers. The unread badge is as wide as its digits (one digit is a
-  circle), with phone-sized type and padding on iPhone/iPad, never the TV
-  sizes.
+- Badges on covers are flat tags: a dark rounded plate (black at 60 % on
+  iOS, 70 % on tvOS, `Radius.small`) with white bold text, or a white check
+  for Finished. No rim, stroke or lifting shadow: those read as a button.
+  Never put badge text on a translucent tint: it disappears on light covers.
+  The unread tag is as wide as its digits, with phone-sized type and padding
+  on iPhone/iPad (`PosterTagStyle`), never the TV sizes.
   `PosterLayoutUITests` checks the title rules.
 
 Every poster progress bar carries its percentage ("40%", from

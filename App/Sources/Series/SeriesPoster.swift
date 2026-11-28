@@ -239,62 +239,62 @@ struct SeriesPoster: View {
         case .unread(let n):
             UnreadBadge(count: n)
         case .finished:
+            // Same flat dark tag as the unread count, with a white check:
+            // about 6:1 even on a white cover (white on green was ~2.3:1,
+            // and green on the plate only ~2.7:1 there).
             Image(systemName: "checkmark")
-                .font(.caption2.bold())
-                .padding(platformValue(tv: 8, touch: 5))
-                .background(Color.green.opacity(0.9), in: Circle())
+                .font(PosterTagStyle.font)
                 .foregroundStyle(.white)
-                .padding(platformValue(tv: 10, touch: 6))
+                .frame(width: PosterTagStyle.height, height: PosterTagStyle.height)
+                .background(Color.black.opacity(PosterTagStyle.opacity), in: RoundedRectangle(cornerRadius: Radius.small))
+                .padding(PosterTagStyle.inset)
         case .none:
             EmptyView()
         }
     }
 }
 
-/// The unread-chapter count in a cover's top-right corner. White bold
-/// digits on a dark capsule (60 % on iOS, 70 % on tvOS) with a light rim:
-/// the plate keeps the digits readable on white covers (about 6:1 at 60 %),
-/// and the rim keeps the plate visible on dark ones. A translucent tint
-/// fill washed out on light covers.
+/// The unread-chapter count in a cover's top-right corner: a flat tag,
+/// white bold digits on a dark rounded plate (60 % black on iOS, 70 % on
+/// tvOS), the same family as `ServerTag` and `FormatBadge`. No rim and no
+/// shadow: a rimmed, lifted capsule reads as a button, and this isn't one
+/// (John, 2026-11-28). On a white cover the digits keep about 6:1. The
+/// width follows the digits (one digit is a square-ish tag), with
+/// phone-sized type and padding on iPhone/iPad.
 private struct UnreadBadge: View {
     let count: Int
 
-    // iPhone/iPad sizes are phone-scale: the TV values made a two-digit
-    // badge span a third of a phone poster (John, 2026-11-28). The width
-    // follows the digits; one digit is a circle.
-    private let height: CGFloat = platformValue(tv: 40, touch: 22)
-    private let side: CGFloat = platformValue(tv: 14, touch: 7)
-
     var body: some View {
         Text("\(count)")
-            .font(platformFont(tv: .caption.bold(), touch: .caption2.bold()))
+            .font(PosterTagStyle.font)
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
             .foregroundStyle(.white)
-            .padding(.horizontal, side)
-            .frame(minWidth: height, minHeight: height)
-            .background(Color.black.opacity(platformOpacity), in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.5), lineWidth: platformValue(tv: 2, touch: 1)))
-            .shadow(color: .black.opacity(0.3), radius: platformValue(tv: 4, touch: 2), y: 1)
-            .padding(platformValue(tv: 10, touch: 6))
+            .padding(.horizontal, PosterTagStyle.side)
+            .frame(minWidth: PosterTagStyle.height, minHeight: PosterTagStyle.height)
+            .background(Color.black.opacity(PosterTagStyle.opacity), in: RoundedRectangle(cornerRadius: Radius.small))
+            .padding(PosterTagStyle.inset)
     }
+}
 
-    /// See-through enough to show the cover; the white rim and shadow keep
-    /// it readable on light covers (PR #49).
-    private var platformOpacity: Double {
+/// Shared sizes for the flat tags on a cover's corners.
+enum PosterTagStyle {
+    static let height: CGFloat = platformValue(tv: 40, touch: 22)
+    static let side: CGFloat = platformValue(tv: 12, touch: 6)
+    static let inset: CGFloat = platformValue(tv: 10, touch: 6)
+    static var opacity: Double {
         #if os(tvOS)
         0.7
         #else
         0.6
         #endif
     }
-
-    private func platformFont(tv: Font, touch: Font) -> Font {
+    static var font: Font {
         #if os(tvOS)
-        tv
+        .caption.bold()
         #else
-        touch
+        .caption2.bold()
         #endif
     }
 }
