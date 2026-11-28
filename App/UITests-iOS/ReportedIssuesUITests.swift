@@ -57,4 +57,33 @@ final class ReportedIssuesUITests: XCTestCase {
         if knob.exists { knob.tap() } else { toggle.tap() }
         XCTAssertNotEqual(toggle.value as? String, before, "Switch didn't change")
     }
+
+    /// The A–Z index hugs the trailing screen edge inside the margin, the
+    /// grid keeps equal margins on both sides, and no poster sits under the
+    /// letters.
+    func testJumpBarHugsTheEdge() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers"]
+        app.launch()
+        let library = tabButton("Library", in: app)
+        XCTAssertTrue(library.waitForExistence(timeout: 15), "No Library tab:\n\(app.debugDescription)")
+        library.tap()
+        let server = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library.server.'")).firstMatch
+        if server.waitForExistence(timeout: 3) { server.tap() }
+        let letter = app.buttons["library.jump.A"]
+        XCTAssertTrue(letter.waitForExistence(timeout: 10), "No jump bar:\n\(app.debugDescription)")
+        sleep(1)
+        let window: CGRect = app.windows.firstMatch.frame
+        let bar: CGRect = letter.frame
+        XCTAssertLessThanOrEqual(window.maxX - bar.maxX, 2, "Jump bar not at the trailing edge: \(bar)")
+        let posters: [CGRect] = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+            .allElementsBoundByIndex.map { $0.frame }.filter { $0.width > 1 && window.intersects($0) }
+        XCTAssertFalse(posters.isEmpty, "No posters:\n\(app.debugDescription)")
+        let left: CGFloat = posters.map { $0.minX }.min() ?? 0
+        let right: CGFloat = posters.map { $0.maxX }.max() ?? 0
+        XCTAssertLessThanOrEqual(right, bar.minX + 1, "A poster runs under the jump bar: \(right) vs \(bar.minX)")
+        let leading: CGFloat = left - window.minX
+        let trailing: CGFloat = window.maxX - right
+        XCTAssertLessThanOrEqual(abs(leading - trailing), 6, "Grid leans to one side: \(leading) vs \(trailing)")
+    }
 }

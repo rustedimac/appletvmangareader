@@ -17,10 +17,12 @@ struct AlphabetJumpBar: View {
                         .font(.system(size: 23, weight: .semibold)) // design-ok: fixed 28 pt rows so 27 letters fit; 23 pt is the HIG minimum
                         .frame(width: 48, height: 28)
                     #else
-                    // Like the iOS section index: small letters in a narrow column.
+                    // Like the iOS section index: small letters in a column
+                    // as narrow as the 16 pt screen margin it sits in, so it
+                    // never covers the grid.
                     Text(letter)
                         .font(.caption2.weight(.semibold))
-                        .frame(width: 20, height: 16)
+                        .frame(width: Space.l, height: 16)
                     #endif
                 }
                 .buttonStyle(LetterButtonStyle())

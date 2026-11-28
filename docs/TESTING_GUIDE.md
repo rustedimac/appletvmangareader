@@ -234,6 +234,7 @@ real device before a release. iOS UI tests live in `App/UITests-iOS`.
 | IOS-10 | S | Welcome | Empty install: the title "Welcome to Manga Reader" sits on the page under the emblem, whole (wraps, never "…"), at least 16 pt from both edges; no navigation bar before or after scrolling; collection names read as normal text with only the check mark colored; Add Server: text fields and the server type picker sit in normal rows inside the form inset, field text lined up with the help text under it | iOS `WelcomeLayoutUITests` |
 | IOS-11 | A | Search field | Opening Search shows the search field under the title right away, with nothing tapped or pulled | iOS `ReportedIssuesUITests` |
 | IOS-12 | S | Customize Home | An inset-grouped form that fits the screen: each Home row is a switch (show/hide) and Edit reorders them by dragging; Reset Home Rows, Server Rows, poster pickers, Show Percentage Read switch and Library Defaults follow, with footers | iOS `ReportedIssuesUITests` |
+| IOS-13 | S | A–Z index | In a title-sorted library the letters hug the trailing screen edge inside the margin, like the system section index; the grid has equal margins on both sides with no poster under the letters; no scroll indicator over the category tabs | iOS `ReportedIssuesUITests` |
 
 ## 4. A test pass, step by step
 

@@ -81,42 +81,28 @@ struct ServerLibraryView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            HStack(alignment: .center, spacing: platformValue(tv: 10, touch: Space.xs)) {
-                ScrollView(.vertical) {
-                    VStack(alignment: .leading, spacing: platformValue(tv: 20, touch: Space.m)) {
-                        #if os(tvOS)
-                        Text(server.name)
-                            .font(.title3.bold())
-                        #endif
-                        if let errorMessage {
-                            BrowseMessage(title: "Couldn't reach \(server.name)", message: errorMessage,
-                                          systemImage: "wifi.exclamationmark") { Task { await load() } }
-                        } else if !loaded {
-                            ProgressView().frame(maxWidth: .infinity).padding(80)
-                        } else if categories.isEmpty {
-                            BrowseMessage(title: "Nothing to browse",
-                                          message: model.selectedCategories(for: server) == nil
-                                              ? "This server has no libraries or categories that your account can see."
-                                              : "None of the \(server.kind.categoryNoun.lowercased()) you picked are on this server anymore.")
-                            chooseLink.centeredFocusRow()
-                        } else {
-                            categoryBar
-                            if let selected {
-                                let options = model.resolvedLibraryOptions(server, selected)
-                                let filter = options.activeFilter.limited(to: model.client(for: server).libraryFilterSupport)
-                                CategoryGridView(server: server, category: selected, options: options, filter: filter,
-                                                 jump: jump, proxy: proxy)
-                                    // A new login or selection reloads the grid from page 1.
-                                    .id("\(selected.id)|\((options.sort ?? .default).rawValue)|\(filter.key)|\(loadedKey ?? "")")
-                            }
-                        }
-                    }
-                    .padding(.bottom, 60)
-                }
+            #if os(tvOS)
+            HStack(alignment: .center, spacing: 10) {
+                scrollContent(proxy)
                 if showsJumpBar {
                     AlphabetJumpBar { jump = LetterJump(letter: $0) }
                 }
             }
+            #else
+            // iPhone/iPad: like the system section index, the letters hug
+            // the screen's trailing edge over the margin, so the grid keeps
+            // equal margins on both sides; the scroll indicator is hidden
+            // while the index shows (it ran through the category tabs, John
+            // 2026-11-28).
+            scrollContent(proxy)
+                .scrollIndicators(showsJumpBar ? .hidden : .automatic)
+                .browseMargins()
+                .overlay(alignment: .trailing) {
+                    if showsJumpBar {
+                        AlphabetJumpBar { jump = LetterJump(letter: $0) }
+                    }
+                }
+            #endif
         }
         .task(id: model.contentKey(for: server)) {
             // After a change in Settings, show loading rather than the
@@ -127,11 +113,44 @@ struct ServerLibraryView: View {
             }
             await load()
         }
-        .browseMargins()
         .browseTitle(server.name)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+    }
+
+    private func scrollContent(_ proxy: ScrollViewProxy) -> some View {
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: platformValue(tv: 20, touch: Space.m)) {
+                #if os(tvOS)
+                Text(server.name)
+                    .font(.title3.bold())
+                #endif
+                if let errorMessage {
+                    BrowseMessage(title: "Couldn't reach \(server.name)", message: errorMessage,
+                                  systemImage: "wifi.exclamationmark") { Task { await load() } }
+                } else if !loaded {
+                    ProgressView().frame(maxWidth: .infinity).padding(80)
+                } else if categories.isEmpty {
+                    BrowseMessage(title: "Nothing to browse",
+                                  message: model.selectedCategories(for: server) == nil
+                                      ? "This server has no libraries or categories that your account can see."
+                                      : "None of the \(server.kind.categoryNoun.lowercased()) you picked are on this server anymore.")
+                    chooseLink.centeredFocusRow()
+                } else {
+                    categoryBar
+                    if let selected {
+                        let options = model.resolvedLibraryOptions(server, selected)
+                        let filter = options.activeFilter.limited(to: model.client(for: server).libraryFilterSupport)
+                        CategoryGridView(server: server, category: selected, options: options, filter: filter,
+                                         jump: jump, proxy: proxy)
+                            // A new login or selection reloads the grid from page 1.
+                            .id("\(selected.id)|\((options.sort ?? .default).rawValue)|\(filter.key)|\(loadedKey ?? "")")
+                    }
+                }
+            }
+            .padding(.bottom, 60)
+        }
     }
 
     /// The A–Z bar only makes sense when the grid is sorted by title.
