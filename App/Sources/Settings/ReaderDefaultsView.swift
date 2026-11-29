@@ -108,6 +108,10 @@ struct ReaderDefaultsView: View {
                     .accessibilityIdentifier("readerDefaults.webtoonScrollStep")
             }
 
+            if !model.isGuest {
+                PreloadSettingsSection()
+            }
+
             Section {
                 Button("Reset to Defaults") { model.setDefaultReaderSettings(.default) }
                     .accessibilityIdentifier("readerDefaults.reset")
@@ -126,5 +130,49 @@ struct ReaderDefaultsView: View {
 
     private static func percent(_ value: Double) -> String {
         "\(Int((value * 100).rounded()))%"
+    }
+}
+
+/// Chapter preloading (docs/PRELOADING.md). These belong to this device,
+/// not the profile, because the cache does; guests don't see them.
+private struct PreloadSettingsSection: View {
+    @State private var settings = ChapterPreloadSettings.load()
+    @State private var usage = 0
+
+    private var cache: ChapterPageCache? { ImagePipeline.shared.chapterCache }
+
+    var body: some View {
+        Section {
+            Toggle("Preload Chapters", isOn: Binding(get: { settings.enabled }, set: { on in
+                settings.enabled = on
+                settings.save()
+                // Off: nothing stays cached for it.
+                if !on { cache?.removeAll() }
+                refresh()
+            }))
+            .accessibilityIdentifier("readerDefaults.preload")
+            SettingsPicker("Preload Cache", selection: Binding(get: { settings.cacheLimitMB }, set: { mb in
+                settings.cacheLimitMB = mb
+                settings.save()
+                cache?.limit = settings.cacheLimitBytes
+                refresh()
+            }), options: Self.limits(current: settings.cacheLimitMB), systemImage: "internaldrive") {
+                ChapterPreloadSettings.label(forLimit: $0)
+            }
+            .disabled(!settings.enabled)
+            .accessibilityIdentifier("readerDefaults.preloadCache")
+        } header: {
+            SettingsHeader("Preloading")
+        } footer: {
+            Text("Opening a chapter loads all of its pages and thumbnails, and the next chapter starts loading when you're 70% through. Pages stay until you've opened three other chapters. In use: \(ByteCountFormatter.string(fromByteCount: Int64(usage), countStyle: .file)).")
+        }
+        .onAppear(perform: refresh)
+    }
+
+    private func refresh() { usage = cache?.usage ?? 0 }
+
+    private static func limits(current: Int) -> [Int] {
+        let presets = ChapterPreloadSettings.cacheLimits
+        return presets.contains(current) ? presets : (presets + [current]).sorted()
     }
 }

@@ -223,6 +223,11 @@ Images are decoded at that size, never upscaled, and capped at 16,384 px.
   Target sizes are rounded up to 64 px so small layout changes reuse a decode.
 - Disk: encoded bytes in `Caches/ImagePipeline`, 512 MB, oldest-first trim,
   SHA-256 file names. Only bytes ImageIO can read are stored.
+- Chapter cache: pages of the open chapter (and the two opened before it, and
+  the next one once 70% is read) live in `Caches/ChapterPages`, one folder per
+  chapter, with small decoded thumbnails in memory (`ChapterPageCache`, filled
+  by the reader's `ChapterPreloader`). The pipeline reads it before the disk
+  cache. See [PRELOADING.md](PRELOADING.md).
 - Cache keys drop Kavita's `apiKey`, so keys never reach disk and profiles share entries.
 - Requests for the same URL share one download, which is cancelled only when
   every waiter is gone. At most 6 downloads run at once, and on-screen `load`s

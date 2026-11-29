@@ -16,6 +16,8 @@ import MangaCore
 /// - `-readerStartChapter <n>` (1-based) and `-readerStartPage <n>` (0-based)
 /// - `-readerPageFaults "1.2=fail3,2.0=hang1"`: make pages fail (see
 ///   `DemoPageFaults`), with `-readerAttemptTimeout <seconds>` (default 1.5)
+/// - `-readerPreload` turns on chapter preloading (docs/PRELOADING.md),
+///   with `-preloadConditions constrained|limited` to fake a slow network
 /// - `-readerBook` opens the book reader on `DemoBookServer` instead
 /// - `-readerDemoCover` presents the reader in a full-screen cover, as the
 ///   app does, over an "Open Reader" button
@@ -33,7 +35,18 @@ enum ReaderDemo {
 
     /// The shared pipeline's code with a transport that draws demo pages,
     /// and no disk cache, so the demo exercises the real image path.
-    static let pipeline = ImagePipeline(transport: DemoImageTransport(), diskDirectory: nil, retryPolicy: retryPolicy)
+    /// Chapter preloading is on only with `-readerPreload` (so page-fault
+    /// tests keep their exact request counts); its cache starts empty.
+    static let pipeline = ImagePipeline(transport: DemoImageTransport(), diskDirectory: nil,
+                                        chapterCache: demoChapterCache(), retryPolicy: retryPolicy)
+
+    private static func demoChapterCache() -> ChapterPageCache? {
+        guard ProcessInfo.processInfo.arguments.contains("-readerPreload") else { return nil }
+        let cache = ChapterPageCache(directory: FileManager.default.temporaryDirectory
+            .appendingPathComponent("ReaderDemoChapterPages", isDirectory: true))
+        cache.removeAll()
+        return cache
+    }
 
     struct RootView: View {
         @Environment(AppModel.self) private var model
