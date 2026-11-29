@@ -113,6 +113,9 @@ struct ServerLibraryView: View {
     /// `model.contentKey(for:)` the categories were loaded for.
     @State private var loadedKey: String?
     @State private var jump: LetterJump?
+    /// iPhone/iPad: the bottom of the category strip in the page, so the
+    /// A–Z index starts below it instead of over its trailing chips.
+    @State private var stripBottom: CGFloat = 0
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -132,9 +135,17 @@ struct ServerLibraryView: View {
             scrollContent(proxy)
                 .scrollIndicators(showsJumpBar ? .hidden : .automatic)
                 .screenMargins()
+                .coordinateSpace(.named(LibraryLayout.page))
                 .overlay(alignment: .trailing) {
                     if showsJumpBar {
-                        AlphabetJumpBar { jump = LetterJump(letter: $0) }
+                        // Centered in the space below the category strip
+                        // (all of it once the strip scrolls away), so the
+                        // letters never sit on top of a chip.
+                        GeometryReader { space in
+                            AlphabetJumpBar(available: space.size.height) { jump = LetterJump(letter: $0) }
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                        }
+                        .padding(.top, max(0, stripBottom))
                     }
                 }
             #endif
@@ -249,6 +260,13 @@ struct ServerLibraryView: View {
         }
         .scrollClipDisabled()
         .edgeToEdgeStrip()
+        #if os(iOS)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.frame(in: .named(LibraryLayout.page)).maxY
+        } action: { bottom in
+            stripBottom = bottom
+        }
+        #endif
         .tvFocusSection()
     }
 
@@ -383,4 +401,9 @@ private struct CategoryGridView: View {
         try? await Task.sleep(for: .milliseconds(150))
         focused = ref
     }
+}
+
+enum LibraryLayout {
+    /// The coordinate space of a server's library page (iPhone/iPad).
+    static let page = "library.page"
 }

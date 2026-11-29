@@ -47,6 +47,24 @@ final class ScreenMarginsUITests: XCTestCase {
         })
     }
 
+    /// A server's library: the A–Z index starts below the chip strip, so
+    /// no letter covers a chip (it sat on "Sort & View" on an iPhone SE).
+    func testIndexStartsBelowTheChips() {
+        open("Library")
+        let server = app.buttons["library.server.Demo Kavita"]
+        XCTAssertTrue(server.waitForExistence(timeout: 10), "No server list")
+        server.tap()
+        let firstLetter = app.buttons["library.jump.#"]
+        XCTAssertTrue(firstLetter.waitForExistence(timeout: 10), "No A–Z index:\n\(app.debugDescription)")
+        let chip = app.buttons["library.options"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 5), "No Sort & View chip")
+        sleep(1)
+        let letterTop: CGFloat = firstLetter.frame.minY
+        let chipBottom: CGFloat = chip.frame.maxY
+        XCTAssertGreaterThanOrEqual(letterTop, chipBottom - Self.tolerance,
+                                    "The A–Z index starts at \(letterTop), over the chips ending at \(chipBottom)")
+    }
+
     // MARK: Forms: the card edge = large title edge, readable on wide iPads
 
     func testSettingsFormsLineUpWithTheTitle() {

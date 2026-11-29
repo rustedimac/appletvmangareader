@@ -4,7 +4,18 @@ import MangaCore
 /// A column of letters beside a title-sorted grid. Press right from the
 /// grid to reach it, move up and down, and click a letter to jump there.
 struct AlphabetJumpBar: View {
+    /// iPhone/iPad: the height the column may use. Rows shrink from 16 pt
+    /// (down to 11) so all 27 letters fit, like the system section index.
+    var available: CGFloat = .infinity
     let onPick: (String) -> Void
+
+    #if os(iOS)
+    private var rowHeight: CGFloat {
+        let rows = CGFloat(AlphabetIndex.letters.count)
+        let fit = ((available - 2 * Space.xs) / rows).rounded(.down)
+        return min(16, max(11, fit))
+    }
+    #endif
 
     var body: some View {
         VStack(spacing: platformValue(tv: 2, touch: 0)) {
@@ -22,7 +33,7 @@ struct AlphabetJumpBar: View {
                     // never covers the grid.
                     Text(letter)
                         .font(.caption2.weight(.semibold))
-                        .frame(width: Space.l, height: 16)
+                        .frame(width: Space.l, height: rowHeight)
                     #endif
                 }
                 .buttonStyle(LetterButtonStyle())

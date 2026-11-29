@@ -44,10 +44,21 @@ struct CategoryButtonLabel: View {
                 Text(LibraryStats.grouped(count))
                     .font(.caption)
                     .monospacedDigit()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(countStyle)
             }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(count.map { "\(name), \(LibraryStats.seriesLabel($0))" } ?? name)
+    }
+
+    /// Secondary beside the name; on iPhone/iPad's filled selected chip the
+    /// chip's own white, since a dimmed white count was hard to read on
+    /// the accent fill.
+    private var countStyle: HierarchicalShapeStyle {
+        #if os(tvOS)
+        .secondary
+        #else
+        isSelected ? .primary : .secondary
+        #endif
     }
 }
