@@ -184,7 +184,7 @@ final class BrowseLoaderTests: XCTestCase {
         XCTAssertEqual(filtered.kind, .hiddenByFilters)
         XCTAssertEqual(filtered.title, "Hidden by Content Filters")
         XCTAssertFalse(filtered.canRetry)
-        XCTAssertTrue(filtered.message.contains("Content & PIN"))
+        XCTAssertTrue(filtered.message.contains("content filters"))
         XCTAssertEqual(ServerIssue(error: MangaError.missingCredential).kind, .signIn)
         XCTAssertEqual(ServerIssue(error: MangaError.http(status: 403, body: "")).kind, .signIn)
         let down = ServerIssue(error: URLError(.cannotConnectToHost))
