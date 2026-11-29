@@ -68,7 +68,7 @@ enum UITestingSeed {
         case "servers":
             s.addServer(ServerConfig(kind: .kavita, name: "Test Kavita", baseURL: URL(string: "http://kavita.test")!))
             s.addServer(ServerConfig(kind: .suwayomi, name: "Test Suwayomi", baseURL: URL(string: "http://suwayomi.test")!))
-        case "pins":
+        case "pins", "buttonPIN":
             let kid = s.addProfile(name: "Kid", symbol: "star.fill", colorIndex: 3)
             s.setContentFilter(ContentFilter(hiddenGenres: ["Horror"]), profile: kid.id)
             if let me = s.profiles.first { s.setRequiresPINToOpen(true, profile: me.id) }
@@ -91,12 +91,20 @@ enum UITestingSeed {
         return s
     }
 
-    /// The parental PIN (1111) for the "pins" seed. Only the hash goes in
-    /// the store.
+    /// The parental PIN for the "pins" seed (1111 on the number pad) and the
+    /// "buttonPIN" seed (the remote presses `buttonPIN`). Only the hash goes
+    /// in the store.
     static func seedPINs(_ state: AppState, into pins: PINStore) {
-        guard isUITesting, value(after: "-uiTestingSeed") == "pins" else { return }
-        pins.setParentalPIN("1111")
+        guard isUITesting else { return }
+        switch value(after: "-uiTestingSeed") {
+        case "pins": pins.setParentalPIN("1111")
+        case "buttonPIN": pins.setParentalPIN(buttonPIN, kind: .buttons)
+        default: break
+        }
     }
+
+    /// Up, Left, Down, Right, center, center.
+    static let buttonPIN = "ULDRSS"
 }
 
 extension AppModel {

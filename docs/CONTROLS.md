@@ -120,6 +120,18 @@ it stay where they are.
 | Click a choice | Use it and close the panel; focus goes back to the same setting |
 | Menu (Back) | Close the panel without changing anything (in the reader, a second Menu closes the options) |
 
+## Button PIN entry
+
+Only when the parental PIN was set as **Remote Buttons**
+(docs/PIN_AND_AGE_GATING.md, "Button PIN"). The screen shows dots only.
+
+| Remote | Does |
+| --- | --- |
+| Up, Down, Left, Right, center click | One press of the PIN |
+| Play/Pause | Start over |
+| Menu / Back | Leave |
+| Swipes, taps | Nothing |
+
 ## Simulator
 
 In the tvOS Simulator, Return is a click and the arrow keys are the remote's

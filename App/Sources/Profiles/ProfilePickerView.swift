@@ -35,13 +35,9 @@ struct ProfilePickerView: View {
             .screenMargins()
             .onAppear { focused = model.activeProfile.id }
             .navigationDestination(item: $unlocking) { profile in
-                PINPadView(title: "Enter the Parental PIN", message: "\(profile.name) asks for the parental PIN to open.") { pin in
-                    let result = model.attemptPIN(pin, opening: profile.id)
-                    if case .unlocked = result {
-                        unlocking = nil
-                        open(profile)
-                    }
-                    return PINGate<EmptyView>.feedback(result)
+                ParentalPINEntry(message: "\(profile.name) asks for the parental PIN to open.", opening: profile.id) {
+                    unlocking = nil
+                    open(profile)
                 }
             }
         }
