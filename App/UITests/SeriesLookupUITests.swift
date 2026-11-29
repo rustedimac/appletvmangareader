@@ -103,16 +103,26 @@ final class SeriesLookupUITests: XCTestCase {
         XCTAssertFalse(meta.label.contains("Demo Author"))
     }
 
-    func testCoverEnlargesOverThePageAndMenuCloses() {
+    func testCoverEnlargesAndBackOrSelectCloses() {
         let cover = app.buttons["series.cover"]
-        select(cover, .left)
         let viewer = app.element("series.coverViewer")
-        XCTAssertTrue(viewer.waitForExistence(timeout: 5), "The cover didn't open full size")
-        // An enlarged view over the page, not a new screen.
-        XCTAssertTrue(title.exists, "The series page should stay behind the cover")
+        select(cover, .left)
+        XCTAssertTrue(viewer.waitForExistence(timeout: 5), "The cover didn't enlarge")
+        let image = app.element("series.coverViewer.image")
+        XCTAssertTrue(image.exists)
+        XCTAssertLessThan(image.frame.height, app.windows.firstMatch.frame.height * 0.95,
+                          "An enlarged view, not full screen")
+        // Back closes it and focus is on the cover again.
         remote.press(.menu)
         waitFor(viewer, "exists == false")
-        XCTAssertTrue(title.exists, "Menu left the series page")
+        XCTAssertTrue(title.exists, "Back left the series page")
         waitFor(cover, "hasFocus == true")
+        // The center button closes it too.
+        remote.press(.select)
+        XCTAssertTrue(viewer.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.5)
+        remote.press(.select)
+        waitFor(viewer, "exists == false")
+        XCTAssertTrue(title.exists)
     }
 }

@@ -44,18 +44,44 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     @Binding var optionsPresented: Bool
     @ViewBuilder let options: () -> Options
     @ViewBuilder let bottom: () -> Bottom
+    // Internal, not private: a private property would make the memberwise init private.
+    @State var showsFullTitle = false
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: Space.xs) {
                 barButton("xmark", label: "Close", id: "reader.chrome.close", action: onClose)
-                VStack(spacing: Space.xxs) {
-                    Text(title).font(.headline).lineLimit(1)
-                    if let subtitle {
-                        Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                // Tap for the whole title and chapter in a small popover
+                // under it (John, 2026-11-29: long titles end in "…").
+                Button { showsFullTitle = true } label: {
+                    VStack(spacing: Space.xxs) {
+                        Text(title).font(.headline).lineLimit(1)
+                        if let subtitle {
+                            Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        }
                     }
+                    .frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
                 }
-                .frame(maxWidth: .infinity)
+                .buttonStyle(.plain)
+                .accessibilityElement(children: .combine)
+                .accessibilityHint("Shows the full title")
+                .accessibilityIdentifier("reader.chrome.title")
+                .popover(isPresented: $showsFullTitle, arrowEdge: .top) {
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        Text(title).font(.headline)
+                        if let subtitle {
+                            Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 320, alignment: .leading)
+                    .padding(Space.l)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("reader.chrome.fullTitle")
+                    .presentationCompactAdaptation(.popover)
+                    .preferredColorScheme(.dark)
+                }
                 if let isBookmarked {
                     barButton(isBookmarked ? "bookmark.fill" : "bookmark",
                               label: isBookmarked ? "Remove Bookmark" : "Bookmark This Page",

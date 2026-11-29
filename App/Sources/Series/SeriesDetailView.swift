@@ -20,12 +20,10 @@ struct SeriesDetailView: View {
     @State private var placement: SeriesPlacement?
     /// A tapped title or author waiting for Search in App / Search the Web.
     @State private var lookup: Lookup?
-    #if os(tvOS)
-    /// The cover is open full size.
-    @State private var showsCover = false
-    #endif
     /// The results page a lookup or tag opened.
     @State private var query: SeriesQuery?
+    /// The cover enlarged over the page.
+    @State private var showsCover = false
     #if os(iOS)
     @Environment(\.openURL) private var openURL
     #endif
@@ -58,7 +56,6 @@ struct SeriesDetailView: View {
         case chip(String)
         case lookupApp
         case lookupWeb
-        case cover
         #endif
     }
 
@@ -97,19 +94,7 @@ struct SeriesDetailView: View {
         // Title and author lookups slide in on the choices panel; Menu
         // closes it first (docs/DESIGN_GUIDE.md "Choices panel").
         .choicePanel(isPresented: lookup != nil) { lookupPanel }
-        // The enlarged cover sits over the dimmed page; the page is locked
-        // while it shows.
-        .disabled(showsCover)
-        .overlay {
-            if showsCover {
-                CoverOverlay(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title) {
-                    closeCover()
-                }
-                .transition(.opacity)
-            }
-        }
-        .animation(ChoicePanelMetrics.slide, value: showsCover)
-        .onRemoteExit(perform: exitAction)
+        .onRemoteExit(perform: lookup == nil ? nil : closeLookup)
         #endif
         .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
         .task { await load() }
@@ -183,8 +168,9 @@ struct SeriesDetailView: View {
     }
 
     #if os(tvOS)
-    /// The cover takes focus like any poster; a click enlarges it
-    /// over the dimmed page (John, 2026-11-29). Menu or Select closes it.
+    /// The cover takes focus like any poster; a click shows it enlarged
+    /// over the dimmed page (`CoverViewer`, John, 2026-11-29). Menu or
+    /// Select closes it and focus comes back here.
     private func coverButton(width: CGFloat) -> some View {
         Button { showsCover = true } label: {
             PosterImage(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
@@ -193,29 +179,31 @@ struct SeriesDetailView: View {
         }
         .buttonStyle(.card)
         .accessibilityLabel("Cover of \(summary.title)")
-        .accessibilityHint("Shows the cover full size")
-        .focused($focus, equals: .cover)
+        .accessibilityHint("Shows the cover larger")
         .accessibilityIdentifier("series.cover")
-    }
-
-    /// Menu closes the lookup panel or the enlarged cover first.
-    private var exitAction: (() -> Void)? {
-        if lookup != nil { return { closeLookup() } }
-        if showsCover { return { closeCover() } }
-        return nil
-    }
-
-    private func closeCover() {
-        showsCover = false
-        DispatchQueue.main.async { focus = .cover }
+        .coverViewer(isPresented: $showsCover, url: summary.coverURL,
+                     server: model.client(for: series.ref), title: summary.title)
     }
     #endif
 
+    @ViewBuilder
     private func cover(width: CGFloat) -> some View {
-        PosterImage(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
+        let image = PosterImage(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
             .frame(width: width, height: width * 1.5)
             .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
             .shadow(radius: platformValue(tv: 20, touch: 8))
+        #if os(iOS)
+        // Tap for the cover enlarged over the page (John, 2026-11-29).
+        Button { showsCover = true } label: { image }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Cover")
+            .accessibilityHint("Shows the cover larger")
+            .accessibilityIdentifier("series.cover")
+            .coverViewer(isPresented: $showsCover, url: summary.coverURL,
+                         server: model.client(for: series.ref), title: summary.title)
+        #else
+        image
+        #endif
     }
 
     /// Title, authors and status, and where the series lives.
