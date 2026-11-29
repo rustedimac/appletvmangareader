@@ -49,7 +49,7 @@
           "series" : {
             "chapterCount" : 9,
             "countUnit" : "volume",
-            "coverURL" : "http:\/\/komga.local:25600\/api\/v1\/series\/k-55\/thumbnail",
+            "coverURL" : "http://komga.local:25600/api/v1/series/k-55/thumbnail",
             "feedDate" : 785000400,
             "format" : "epub",
             "libraryID" : "k1",
@@ -74,7 +74,7 @@
             "series" : {
               "chapterCount" : 9,
               "countUnit" : "volume",
-              "coverURL" : "http:\/\/komga.local:25600\/api\/v1\/series\/k-55\/thumbnail",
+              "coverURL" : "http://komga.local:25600/api/v1/series/k-55/thumbnail",
               "feedDate" : 785000400,
               "format" : "epub",
               "libraryID" : "k1",
@@ -145,6 +145,7 @@
         "direction" : "rightToLeft",
         "firstPageAlone" : true,
         "fit" : "screen",
+        "keepZoom" : false,
         "layout" : "double",
         "mode" : "paged",
         "orientationLock" : "landscape",
@@ -168,7 +169,7 @@
         {
           "addedAt" : 785000000,
           "series" : {
-            "coverURL" : "http:\/\/kavita.local:5000\/api\/image\/series-cover?seriesId=12",
+            "coverURL" : "http://kavita.local:5000/api/image/series-cover?seriesId=12",
             "libraryID" : "1",
             "ref" : {
               "seriesID" : "12",
@@ -199,7 +200,7 @@
           "series" : {
             "chapterCount" : 9,
             "countUnit" : "volume",
-            "coverURL" : "http:\/\/komga.local:25600\/api\/v1\/series\/k-55\/thumbnail",
+            "coverURL" : "http://komga.local:25600/api/v1/series/k-55/thumbnail",
             "feedDate" : 785000400,
             "format" : "epub",
             "libraryID" : "k1",
@@ -241,7 +242,7 @@
           "series" : {
             "chapterCount" : 9,
             "countUnit" : "volume",
-            "coverURL" : "http:\/\/komga.local:25600\/api\/v1\/series\/k-55\/thumbnail",
+            "coverURL" : "http://komga.local:25600/api/v1/series/k-55/thumbnail",
             "feedDate" : 785000400,
             "format" : "epub",
             "libraryID" : "k1",
@@ -265,6 +266,7 @@
           "direction" : "leftToRight",
           "firstPageAlone" : false,
           "fit" : "width",
+          "keepZoom" : true,
           "layout" : "automatic",
           "mode" : "webtoon",
           "orientationLock" : "auto",
@@ -289,7 +291,7 @@
         "5A1D2C3B-CCCC-4E5F-8A9B-00000000000C|k-55" : {
           "chapterCount" : 9,
           "countUnit" : "volume",
-          "coverURL" : "http:\/\/komga.local:25600\/api\/v1\/series\/k-55\/thumbnail",
+          "coverURL" : "http://komga.local:25600/api/v1/series/k-55/thumbnail",
           "feedDate" : 785000400,
           "format" : "epub",
           "libraryID" : "k1",
@@ -354,6 +356,7 @@
         "direction" : "leftToRight",
         "firstPageAlone" : true,
         "fit" : "screen",
+        "keepZoom" : false,
         "layout" : "double",
         "mode" : "paged",
         "orientationLock" : "auto",
@@ -452,28 +455,28 @@
   "servers" : [
     {
       "alternateURLs" : [
-        "https:\/\/manga.example.com\/kavita"
+        "https://manga.example.com/kavita"
       ],
-      "baseURL" : "http:\/\/kavita.local:5000",
+      "baseURL" : "http://kavita.local:5000",
       "id" : "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A",
       "kind" : "kavita",
       "name" : "Kavita"
     },
     {
-      "baseURL" : "http:\/\/suwayomi.local:4567",
+      "baseURL" : "http://suwayomi.local:4567",
       "id" : "5A1D2C3B-BBBB-4E5F-8A9B-00000000000B",
       "kind" : "suwayomi",
       "name" : "Suwayomi"
     },
     {
-      "baseURL" : "http:\/\/komga.local:25600",
+      "baseURL" : "http://komga.local:25600",
       "id" : "5A1D2C3B-CCCC-4E5F-8A9B-00000000000C",
       "kind" : "komga",
       "name" : "Komga",
       "onlyForProfileID" : "0E5B8C3A-1111-4A7B-9C3D-000000000001"
     },
     {
-      "baseURL" : "http:\/\/opds.local\/opds",
+      "baseURL" : "http://opds.local/opds",
       "id" : "5A1D2C3B-DDDD-4E5F-8A9B-00000000000D",
       "kind" : "opds",
       "name" : "Catalog"

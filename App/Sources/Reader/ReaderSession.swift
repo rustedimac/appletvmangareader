@@ -158,6 +158,10 @@ final class ReaderSession {
     /// (docs/PRELOADING.md). Nil when preloading is off, for the tutorial,
     /// or with an image loader that has no chapter cache.
     private(set) var preloader: ChapterPreloader?
+    /// Left or right is held and pages are flipping (`HoldFlip`), or were
+    /// a moment ago: the page number shows.
+    private(set) var isHoldFlipping = false
+    @ObservationIgnored private var holdFlipTask: Task<Void, Never>?
     /// The way back after a jump (`ReaderPageReturn.swift`).
     var pageReturn = PageReturn()
     /// Apple TV: "Click to go back to page 12" is on screen.
@@ -640,6 +644,24 @@ final class ReaderSession {
         scheduleAutoTurn()
     }
 
+    /// An arrow has been held long enough: pages flip and the page number
+    /// shows until a moment after it is let go.
+    func beginHoldFlip() {
+        holdFlipTask?.cancel()
+        holdFlipTask = nil
+        hideDirectionCue()
+        if !isHoldFlipping { isHoldFlipping = true }
+    }
+
+    func endHoldFlip() {
+        holdFlipTask?.cancel()
+        holdFlipTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(HoldFlip.pageNumberLinger))
+            guard !Task.isCancelled else { return }
+            self?.isHoldFlipping = false
+        }
+    }
+
     /// A tap on the touch surface: shows the page number (or hides it).
     func toggleHUD() {
         hideDirectionCue()
@@ -886,6 +908,7 @@ final class ReaderSession {
         preloader?.stop()
         stopAutoTurn()
         hudTask?.cancel()
+        holdFlipTask?.cancel()
         returnOfferTask?.cancel()
         directionCueTask?.cancel()
         // The view closes it on Menu and again on disappear.

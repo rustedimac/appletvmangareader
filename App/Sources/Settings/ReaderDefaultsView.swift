@@ -69,13 +69,18 @@ struct ReaderDefaultsView: View {
                                                      current: model.defaultReaderSettings.zoomScale),
                                systemImage: "plus.magnifyingglass") { ReaderMenuOptions.zoomLabel($0) }
                     .accessibilityIdentifier("readerDefaults.zoomScale")
+                // Apple TV for now: on touch screens a zoomed page doesn't turn.
+                if Platform.isTV {
+                    Toggle(ReaderMenuItem.keepZoom.title, isOn: settings.keepZoom)
+                        .accessibilityIdentifier("readerDefaults.keepZoom")
+                }
                 Toggle(ReaderMenuItem.splitWidePages.title, isOn: settings.splitWidePages)
                     .accessibilityIdentifier("readerDefaults.splitWidePages")
             } header: {
                 SettingsHeader("Paged")
             } footer: {
                 Text(Platform.isTV
-                     ? "The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Split wide pages shows a scanned two-page spread one half at a time in single-page layout."
+                     ? "The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Keep Zoom stays zoomed in when the page turns. Split wide pages shows a scanned two-page spread one half at a time in single-page layout."
                      : "The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls up and down. Double-tap a page to zoom, pinch for more, double-tap again to zoom out. Automatic layout shows one page when the screen is upright and two side by side when it's turned. Split wide pages shows a scanned two-page spread one half at a time in single-page layout.")
             }
 
