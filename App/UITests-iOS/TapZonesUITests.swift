@@ -60,8 +60,9 @@ final class TapZonesUITests: XCTestCase {
     func testLShapeBandsAndSides() {
         launch(["-readerTapZones", "lShape"])
         expectPage("1 / 6")
-        // Bottom band: forward.
-        point(0.5, 0.9).tap()
+        // Bottom band: forward (above the page bar, which is up with
+        // the controls).
+        point(0.5, 0.78).tap()
         expectPage("2 / 6")
         // Left middle (right to left): forward.
         point(0.08, 0.5).tap()
@@ -97,7 +98,7 @@ final class TapZonesUITests: XCTestCase {
         // Inverted, the top band goes forward and the bottom one back.
         point(0.5, 0.22).tap()
         expectPage("2 / 6")
-        point(0.5, 0.9).tap()
+        point(0.5, 0.78).tap()
         expectPage("1 / 6")
     }
 
@@ -106,7 +107,7 @@ final class TapZonesUITests: XCTestCase {
         expectPage("1 / 6")
         point(0.08, 0.5).tap()
         XCTAssertTrue(element("reader.chrome").waitForNonExistence(timeout: 3), "A tap should hide the controls")
-        point(0.92, 0.9).tap()
+        point(0.92, 0.78).tap()
         XCTAssertTrue(element("reader.chrome").waitForExistence(timeout: 3), "A tap should show the controls")
         expectPage("1 / 6")
     }
