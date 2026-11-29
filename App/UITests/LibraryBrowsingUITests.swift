@@ -287,6 +287,12 @@ final class LibraryBrowsingUITests: XCTestCase {
         XCTAssertTrue(letter.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(letter.frame.minX, right, "the A–Z bar overlaps the grid")
         XCTAssertLessThan(letter.frame.maxX, screen.maxX, "the A–Z bar runs off the screen")
+        // Centred in the margin, so neither a focused letter nor a focused
+        // edge poster runs into the other, and clear of the option icons.
+        XCTAssertEqual(letter.frame.midX, (right + screen.maxX) / 2, accuracy: 4,
+                       "the A–Z letters aren't centred in the margin: \(letter.frame)")
+        XCTAssertGreaterThan(letter.frame.minX, app.buttons["library.chooseCategories"].frame.maxX + 8,
+                             "the A–Z bar runs under the option icons")
     }
 
     /// Sort & View is a drawer on the right: the grid stays in view beside

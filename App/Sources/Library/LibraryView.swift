@@ -137,13 +137,16 @@ struct ServerLibraryView: View {
             #if os(tvOS)
             // The A–Z bar sits in the trailing screen margin, over nothing,
             // so the grid keeps the full width with equal margins on both
-            // sides (John, 2026-11-29: it pushed the posters left). Negative
-            // padding, not an offset, so focus finds it where it's drawn.
+            // sides (John, 2026-11-29: it pushed the posters left). An
+            // alignment guide, not an offset, so focus finds it where it's
+            // drawn (negative padding clamps at the bar's own width).
             scrollContent(proxy)
                 .overlay(alignment: .trailing) {
                     if showsJumpBar {
                         AlphabetJumpBar { jump = LetterJump(letter: $0) }
-                            .padding(.trailing, -LibraryLayout.jumpBarOutset)
+                            .alignmentGuide(HorizontalAlignment.trailing) {
+                                $0[HorizontalAlignment.trailing] - LibraryLayout.jumpBarOutset
+                            }
                     }
                 }
             #else
@@ -567,12 +570,13 @@ enum LibraryLayout {
     /// The coordinate space of a server's library page (iPhone/iPad).
     static let page = "library.page"
     #if os(tvOS)
-    /// How far the A–Z bar reaches into the trailing screen margin: its
-    /// letters sit centered in the 80 pt margin (the bar's own 10 pt
-    /// trailing padding included), so a focused letter keeps about 17 pt
-    /// from the grid and from the screen edge.
     /// The box every option icon on the server's row is drawn in.
     static let optionIcon: CGFloat = 36
+    /// How far the A–Z bar's trailing edge sits past the grid's: its
+    /// 36 pt letters (plus the bar's own 10 pt trailing padding) centred in
+    /// the 80 pt margin, at x 1880 of 1920, so a focused letter keeps about
+    /// 17 pt from the last poster column and from the screen edge. It
+    /// stays centred vertically, clear of the option icons sideways.
     static let jumpBarOutset: CGFloat = Layout.safeSide - (Layout.safeSide - AlphabetJumpBar.tvLetterWidth) / 2 + 10
     #endif
 }
