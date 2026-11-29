@@ -378,7 +378,8 @@ spacing.
 Every row with choices, on every screen, opens the same panel:
 
 - 720 pt wide (narrower than the 900 pt reader drawer, so it reads as a layer
-  on top of it), full height, `.regularMaterial`, sliding in from the
+  on top of it), full height, `.glassChromePanel()` (Liquid Glass on
+  tvOS 26, `.regularMaterial` before), sliding in from the
   trailing edge in 0.25 s (a fade under Reduce Motion). Content inset
   `Layout.safeTop` top and bottom, `Space.xl` leading, `Layout.safeSide`
   trailing; long lists scroll inside it.
@@ -559,7 +560,8 @@ Menu simply goes back.
 
 ### Reader menu drawer
 
-- Slides in from the trailing edge, 900 pt wide, full height, `.thickMaterial`.
+- Slides in from the trailing edge, 900 pt wide, full height,
+  `.glassChromePanel(fallback: .thickMaterial)` (Liquid Glass on tvOS 26).
 - Ignores the safe area for its background only; its content is inset
   `Layout.safeTop` from the top and `Layout.safeSide` from the trailing edge.
 - Settings are value rows (`PanelValueRow`); a row's choices slide in on the
@@ -646,6 +648,51 @@ Custom app themes (Settings > Theme, from Theme Lab) were removed on
 theme with system platters. Don't add app-wide color themes; section labels
 use `sectionLabelStyle()` or `SettingsHeader`, titles a system text style.
 
+### Glass and transparency (`Shared/Design/Glass.swift`)
+
+John (2026-11-29): use Apple's Liquid Glass, so the app follows the
+device's own settings for it. The system draws the glass, so it follows
+Clear / Tinted (iOS/iPadOS 26.1 Settings > Display & Brightness > Liquid
+Glass), Reduce Transparency (frosted, almost opaque), Increase Contrast
+(darker, with borders) and Reduce Motion. Never draw a hand-made blur or a
+fixed translucent fill for chrome; those ignore every one of those settings.
+
+- **System chrome is already glass** on iOS, iPadOS and tvOS 26 (tab bars,
+  sidebars, navigation bars, sheets, popovers, menus, alerts). Don't cover
+  it: no `toolbarBackground`, `UITabBarAppearance` or `presentationBackground`
+  fills, and no `UIDesignRequiresCompatibility` key.
+- **Custom chrome that holds controls** uses `glassChrome(in:)` (a shape)
+  or `glassChromePanel()` (a full-bleed drawer, scrubber or choices panel).
+  Below OS 26, or built with an SDK before Xcode 26 (CI's Xcode 16), they
+  draw a system material, which follows Reduce Transparency and Increase
+  Contrast too. Neighbouring glass shapes sit in `glassGroup()`.
+- **iPhone/iPad reader bars** (`readerBarSurface`, `ReaderBarMetrics`): on
+  26, floating glass capsules exactly one 44 pt button row tall plus 2 pt
+  (48 pt), their sides on the content margin line (16 / 20 pt). End buttons
+  sit 2 pt from the capsule's end, concentric with it; a bar that ends in
+  text keeps 16 pt. Buttons sit edge to edge (each target has its own
+  slack). The top bar starts 4 pt under the status bar; the bottom bar sits
+  just above the home indicator, not a whole safe area above it. Bottom
+  bar: Play, Pages, slider (small 14 pt thumb in a 44 pt touch strip; the
+  system thumb doesn't shrink with `controlSize`), page counter sized for
+  the chapter's widest value, all text primary (grey is faint on glass over
+  a white page). Glyphs stop growing at `.xxLarge` (Large Content Viewer
+  on long press). iPad: the bars are centered, at most 700 pt wide, clear
+  of the window controls and resize corner. The options sheet keeps the
+  system's own edges. The tap's page-number pill is Apple TV only (the
+  bar has the number). Before 26: edge-to-edge material bars.
+- **Information is never glass**: a glass capsule is what an iOS 26 button
+  looks like ("Not a button, no button look"). Page numbers, the page
+  timer, the reader's title and hint pills and the tags on covers use
+  `infoPlate(in:)`: a flat dark plate with white text that turns opaque
+  with Reduce Transparency and at least 80 % black with Increase Contrast.
+- Glass is for the layer above the content. Rows, cards, posters and pages
+  are content: no glass on them, and no glass on glass.
+- `.glassEffect(` is written only in Glass.swift (the button-chrome lint
+  flags it anywhere else).
+- Check a change with Reduce Transparency on and off, in light and dark,
+  over a white page and over a dark cover.
+
 ## 9. Checklist for a new or changed screen
 
 - [ ] No text or focusable control outside the 60/80 safe area.
@@ -666,6 +713,7 @@ use `sectionLabelStyle()` or `SettingsHeader`, titles a system text style.
 - [ ] Scrolling to the first item shows the title again.
 - [ ] Looks right with the largest Dynamic Type size and with Bold Text on.
 - [ ] On iPhone and iPad, looks right in both light and dark mode.
+- [ ] Floating chrome uses the Glass.swift helpers; reads with Reduce Transparency on and off.
 
 ## Layout tests
 

@@ -43,9 +43,11 @@ struct SeriesListRow: View {
         let style = model.posterCaption
         let shown = badgeSeries
         let badges = PosterBadges(series: shown, caption: style == .off ? .chapters : style)
+        let blurred = model.isBlurred(series)
         NavigationLink(value: series) {
             HStack(spacing: Space.m) {
-                PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title)
+                PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title,
+                            blurred: blurred)
                     .frame(width: Self.coverWidth, height: Self.coverWidth * 1.5)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                 VStack(alignment: .leading, spacing: Space.xxs) {
@@ -74,7 +76,9 @@ struct SeriesListRow: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(serverName.map { "\(series.title), \($0)" } ?? series.title)
-        .accessibilityValue(badges.accessibilityValue)
+        // Same as the poster: a Blurred cover says so (content levels).
+        .accessibilityValue(blurred ? ["blurred, needs the parental PIN", badges.accessibilityValue]
+            .filter { !$0.isEmpty }.joined(separator: ", ") : badges.accessibilityValue)
         .accessibilityIdentifier("poster.\(series.ref.seriesID)")
         .onAppear { requestCountIfNeeded(style) }
         .onDisappear { model.seriesCounts.cancel(series.ref) }
@@ -89,12 +93,11 @@ struct SeriesListRow: View {
     private func trailing(_ corner: PosterBadges.Corner) -> some View {
         switch corner {
         case .unread(let n):
+            // Information, not a control: plain secondary digits like a
+            // mail count, no tinted capsule (the row itself is the button).
             Text("\(n)")
-                .font(.caption.weight(.semibold).monospacedDigit())
-                .foregroundStyle(.white)
-                .padding(.horizontal, Space.s)
-                .frame(minWidth: 24, minHeight: 24)
-                .background(Color.accentColor, in: Capsule())
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
                 .accessibilityLabel("\(n) unread")
         case .finished:
             Image(systemName: "checkmark.circle.fill")

@@ -62,13 +62,13 @@ struct ReaderDirectionCue: View {
                         .lineLimit(1)
                         .fixedSize()
                 }
-                .foregroundStyle(.white.opacity(0.9))
                 .padding(.horizontal, Space.l)
                 .frame(minWidth: Self.platter, minHeight: Self.platter)
                 // The platter is see-through, so the page shows around the
                 // arrow; the arrow and words stay nearly solid, so the page's
-                // own lines never cut across them.
-                .background(.black.opacity(0.4), in: RoundedRectangle(cornerRadius: Radius.panel))
+                // own lines never cut across them. An info plate, so it turns
+                // opaque with Reduce Transparency (Glass.swift).
+                .infoPlate(in: RoundedRectangle(cornerRadius: Radius.panel), opacity: 0.4)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .transition(.opacity)
                 .accessibilityElement(children: .ignore)

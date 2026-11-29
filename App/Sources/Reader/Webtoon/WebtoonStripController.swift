@@ -432,9 +432,12 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         if let failed = failedFetch[chapter.id], Date().timeIntervalSince(failed) < 5 { return }
         fetchingChapters.insert(chapter.id)
         let server = session.server
+        // The chapter preloader may already have the list (next chapter).
+        let known = session.preloader?.pageList(for: chapter.id)
         Task { [weak self] in
             do {
-                let pages = try await server.pages(for: chapter)
+                let pages: [PageDescriptor]
+                if let known { pages = known } else { pages = try await server.pages(for: chapter) }
                 guard let self else { return }
                 self.fetchingChapters.remove(chapter.id)
                 guard !pages.isEmpty else { return }

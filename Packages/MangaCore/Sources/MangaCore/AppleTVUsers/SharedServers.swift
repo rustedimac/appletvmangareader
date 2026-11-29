@@ -17,15 +17,19 @@ public struct SharedServerDirectory: Codable, Hashable, Sendable {
     /// The login whoever added the server used, keyed by server id. Other
     /// users fall back to it until they enter their own.
     public var credentials: [String: ServerCredential]
+    /// The visibility levels every profile shares, so every Apple TV user
+    /// has the same ones (`ContentRules`). Nil until someone saves them.
+    public var contentRules: ContentRules?
 
     public init(servers: [ServerConfig] = [], removedServerIDs: Set<UUID> = [],
-                credentials: [String: ServerCredential] = [:]) {
+                credentials: [String: ServerCredential] = [:], contentRules: ContentRules? = nil) {
         self.servers = servers
         self.removedServerIDs = removedServerIDs
         self.credentials = credentials
+        self.contentRules = contentRules
     }
 
-    private enum CodingKeys: String, CodingKey { case servers, removedServerIDs, credentials }
+    private enum CodingKeys: String, CodingKey { case servers, removedServerIDs, credentials, contentRules }
 
     /// Every Apple TV user's servers live here: if it can't be read, the
     /// next launch writes a fresh one over it. So a missing field or one
@@ -35,6 +39,7 @@ public struct SharedServerDirectory: Codable, Hashable, Sendable {
         servers = c.tolerantArray(.servers)
         removedServerIDs = Set(c.tolerantArray(.removedServerIDs) as [UUID])
         credentials = c.tolerantDictionary(.credentials)
+        contentRules = c.tolerant(.contentRules)
     }
 
     public func credential(for server: UUID) -> ServerCredential? { credentials[server.uuidString] }
