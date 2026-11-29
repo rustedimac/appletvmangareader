@@ -54,9 +54,12 @@ struct PageScrubberView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                     Spacer(minLength: Space.l)
-                    Text("Up or down: 10 pages")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    // A remote hint; touch screens drag the strip instead.
+                    if Platform.isTV {
+                        Text("Up or down: 10 pages")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 ScrubberProgressBar(progress: PageScrubber.progress(page: shownPage, pageCount: pageCount),
                                     rightToLeft: direction == .rightToLeft)
@@ -76,6 +79,14 @@ struct PageScrubberView: View {
                     .padding(.horizontal, Layout.safeSide)
                 }
                 .scrollClipDisabled()
+                #if os(tvOS)
+                // A horizontal ScrollView takes all the height it's offered,
+                // which stretched the TV panel to full screen; keep it to
+                // its thumbnails so the panel sits at the bottom over the
+                // page. (iPhone/iPad keep the full-height grid: the reader's
+                // bottom bar stays on screen and would cover the thumbnails.)
+                .fixedSize(horizontal: false, vertical: true)
+                #endif
                 .padding(.horizontal, -Layout.safeSide)
             }
             .padding(.top, Space.l)

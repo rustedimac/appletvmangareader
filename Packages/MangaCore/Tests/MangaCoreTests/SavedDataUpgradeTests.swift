@@ -54,8 +54,13 @@ enum SavedFormats {
         // names are also in the Hidden lists, as the app writes them), and
         // the shared `contentRules` with library levels.
         "appstate-v1-2026-11-29-levels",
+        // Adds a library's `display` (list or grid size, per library); the
+        // old "compact" poster size reads as the list (2026-11-29). Built on
+        // the levels fixture, so the newest covers both.
+        "appstate-v1-2026-11-29-display",
         // A series set to the Automatic page layout (iPhone/iPad: one page
-        // upright, two when wide), a new value of `layout`.
+        // upright, two when wide), a new value of `layout`. Built on the
+        // display fixture.
         "appstate-v1-2026-11-29-layout-automatic",
     ]
     static var newestAppState: String { appStateFixtures.last! }

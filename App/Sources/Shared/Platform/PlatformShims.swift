@@ -121,8 +121,8 @@ extension GridDensity {
         #else
         let pad = UIDevice.current.userInterfaceIdiom == .pad
         switch self {
-        case .compact: return pad ? 120 : 80
-        case .standard: return pad ? 150 : 100
+        // The list has no grid; shelves on Home keep the standard size.
+        case .list, .standard: return pad ? 150 : 100
         case .large: return pad ? 190 : 150
         }
         #endif
@@ -134,8 +134,7 @@ extension GridDensity {
         CGFloat(spacing)
         #else
         switch self {
-        case .compact: return 10
-        case .standard: return 12
+        case .list, .standard: return 12
         case .large: return 16
         }
         #endif
@@ -153,14 +152,149 @@ func platformValue(tv: CGFloat, touch: CGFloat) -> CGFloat {
 }
 
 extension View {
-    /// The large navigation title a browse tab has on iPhone and iPad. tvOS
-    /// tabs have no title (the tab bar names the screen).
-    @ViewBuilder func browseTitle(_ title: String) -> some View {
+    /// The top bar of a browse screen on iPhone and iPad (Home, Library, a
+    /// server's library, Favorites, Bookmarks, Search): the title bold at
+    /// the leading edge of the bar row itself (next to the back button on
+    /// a pushed page) and the screen's actions as icon buttons on the same
+    /// row, trailing. No large title band above the content, the same bar
+    /// height on every tab, and it stays pinned while scrolling. When the
+    /// iPad top tab bar or sidebar already names the screen, a tab's own
+    /// title is left out (`titled` false); a server's library and pushed
+    /// pages pass `titled: true`, their title adds information. tvOS tabs
+    /// have no title (the tab bar names the screen) and no actions here.
+    @ViewBuilder func browseBar<Actions: View>(_ title: String, titled: Bool = false,
+                                               @ViewBuilder actions: () -> Actions) -> some View {
         #if os(tvOS)
         self
         #else
-        navigationTitle(title)
-            .navigationBarTitleDisplayMode(.large)
+        modifier(BrowseBar(title: title, alwaysTitled: titled, actions: actions()))
+        #endif
+    }
+
+    /// A browse bar without actions.
+    func browseBar(_ title: String, titled: Bool = false) -> some View {
+        browseBar(title, titled: titled) { EmptyView() }
+    }
+
+    /// A tab's root with a standard large title (Settings): no title when
+    /// the iPad top tab bar or sidebar already names the screen.
+    @ViewBuilder func tabRootTitle() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        modifier(TabRootTitle())
         #endif
     }
 }
+
+#if os(iOS)
+private struct BrowseBar<Actions: View>: ViewModifier {
+    @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
+    let title: String
+    let alwaysTitled: Bool
+    let actions: Actions
+
+    func body(content: Content) -> some View {
+        if tabBarNamesScreen && !alwaysTitled {
+            // The title stays the page's name (back buttons, VoiceOver)
+            // but isn't drawn: the highlighted tab already says it.
+            content
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(removing: .title)
+                .toolbar { ToolbarItemGroup(placement: .topBarTrailing) { actions } }
+        } else if alwaysTitled {
+            // A pushed page (a server's library): the title is drawn as the
+            // bar's leading item, after the back button, on the icons' row.
+            // `.inlineLarge` put it on a second row under the back button
+            // on iOS 18 (the band this bar removes).
+            content
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(removing: .title)
+                .toolbar {
+                    BarTitle(title: title, sharesRowWithTabBar: tabBarNamesScreen)
+                    ToolbarItemGroup(placement: .topBarTrailing) { actions }
+                }
+        } else {
+            content
+                .navigationTitle(title)
+                .toolbarTitleDisplayMode(.inlineLarge)
+                .toolbar { ToolbarItemGroup(placement: .topBarTrailing) { actions } }
+        }
+    }
+}
+
+/// Before iOS 26, `.toolbar(removing: .title)` left the system's centered
+/// inline title drawn on a pushed page, so the name showed twice (CI,
+/// iOS 18). An empty principal item takes the title's place in the bar;
+/// `navigationTitle` still names the page for Back and VoiceOver.
+private struct HiddenSystemTitle: View {
+    var body: some View {
+        Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
+    }
+}
+
+/// A page's title as the bar's leading item: bold, one line, truncated
+/// with "…" before the trailing icons give way. No glass platter behind
+/// it on iOS 26 and later (it's a title, not a button).
+private struct BarTitle: ToolbarContent {
+    let title: String
+    /// Beside the iPad top tab bar the toolbar offers a leading item next to
+    /// no width ("Demo Kavita" showed as "D…"); there it gets the width its
+    /// text needs, up to `maxSharedWidth`, and truncates past that (at 220
+    /// pt a long name no longer fit and the toolbar moved the title itself
+    /// into its overflow menu, iPad Pro portrait).
+    var sharesRowWithTabBar = false
+
+    static let maxSharedWidth: CGFloat = 150
+
+    var body: some ToolbarContent {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            ToolbarItem(placement: .topBarLeading) { label }
+                .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .topBarLeading) { label }
+            ToolbarItem(placement: .principal) { HiddenSystemTitle() }
+        }
+        #else
+        ToolbarItem(placement: .topBarLeading) { label }
+        ToolbarItem(placement: .principal) { HiddenSystemTitle() }
+        #endif
+    }
+
+    @ViewBuilder
+    private var label: some View {
+        let text = Text(title)
+            .font(.title3.bold())
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("browseBar.title")
+        if sharesRowWithTabBar {
+            text.frame(width: min(Self.textWidth(title), Self.maxSharedWidth), alignment: .leading)
+        } else {
+            text
+        }
+    }
+
+    /// The title's width in the bold `.title3` font, rounded up.
+    private static func textWidth(_ title: String) -> CGFloat {
+        let base = UIFont.preferredFont(forTextStyle: .title3)
+        let font = UIFont(descriptor: base.fontDescriptor.withSymbolicTraits(.traitBold) ?? base.fontDescriptor,
+                          size: base.pointSize)
+        return ceil((title as NSString).size(withAttributes: [.font: font]).width) + 1
+    }
+}
+
+private struct TabRootTitle: ViewModifier {
+    @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
+
+    func body(content: Content) -> some View {
+        // Read by `SettingsPage`, whose own title mode would win over one
+        // set here.
+        content.environment(\.hidesTabRootTitle, tabBarNamesScreen)
+    }
+}
+#endif

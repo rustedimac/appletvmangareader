@@ -443,12 +443,26 @@ struct SeriesGrid: View {
     /// Fill rows right to left (manga order).
     var rightToLeft = false
     var focus: FocusState<SeriesRef?>.Binding? = nil
+    /// The library's own layout; nil uses the profile's.
+    var display: GridDensity? = nil
     var onShow: (Int) -> Void = { _ in }
     /// The width the grid has, measured; 0 until the first layout.
     @State private var available: CGFloat = 0
 
     var body: some View {
-        let density = model.gridDensity
+        let density = display ?? model.gridDensity
+        #if os(iOS)
+        if density.isList {
+            SeriesList(series: series, showsServer: showsServer, onShow: onShow)
+        } else {
+            grid(density)
+        }
+        #else
+        grid(density)
+        #endif
+    }
+
+    @ViewBuilder private func grid(_ density: GridDensity) -> some View {
         let width = density.points
         LazyVGrid(columns: columns(width: width, spacing: density.spacingPoints),
                   alignment: .leading, spacing: density.spacingPoints + 8) {

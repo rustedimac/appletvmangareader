@@ -8,6 +8,9 @@ public enum LibrarySort: String, Codable, CaseIterable, Sendable, Identifiable {
     case recentlyAdded
     case recentlyUpdated
     case recentlyRead
+    /// A shuffled order (`RandomOrder`): the same seed gives the same order,
+    /// so paging and scrolling stay put; reshuffling picks a new seed.
+    case random
 
     public static let `default` = LibrarySort.titleAscending
 
@@ -20,6 +23,7 @@ public enum LibrarySort: String, Codable, CaseIterable, Sendable, Identifiable {
         case .recentlyAdded: return "Recently Added"
         case .recentlyUpdated: return "Recently Updated"
         case .recentlyRead: return "Recently Read"
+        case .random: return "Random"
         }
     }
 
@@ -27,10 +31,13 @@ public enum LibrarySort: String, Codable, CaseIterable, Sendable, Identifiable {
     public var isTitleOrder: Bool { self == .titleAscending || self == .titleDescending }
 }
 
-/// Poster size in grids (Library and Favorites).
+/// How Library and Favorites show series: a list of rows, or a poster grid
+/// in one of two sizes. Saved as `gridDensity` (global) and per library in
+/// `LibraryOptions.display`. "compact" (the old Small poster size) reads
+/// as `.list` (John 2026-11-29: Small became the list layout).
 public enum GridDensity: String, Codable, CaseIterable, Sendable, Identifiable {
-    /// More posters per row, for big libraries.
-    case compact
+    /// Rows with a small cover, title and a detail line.
+    case list
     case standard
     case large
 
@@ -40,17 +47,35 @@ public enum GridDensity: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public var title: String {
         switch self {
-        case .compact: return "Small"
-        case .standard: return "Medium"
-        case .large: return "Large"
+        case .list: return "List"
+        case .standard: return "Grid"
+        case .large: return "Large Grid"
         }
     }
 
-    /// Poster width in points. Height is 1.5×.
+    public var isList: Bool { self == .list }
+
+    /// Accepts the old "compact" value as `.list`; other unknown values
+    /// throw, so the tolerant decoders fall back to the default.
+    public init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        if raw == "compact" {
+            self = .list
+            return
+        }
+        guard let value = GridDensity(rawValue: raw) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath,
+                                                    debugDescription: "Unknown layout \(raw)"))
+        }
+        self = value
+    }
+
+    /// Poster width in points on the 1080p TV canvas. Height is 1.5×. The
+    /// list has no grid; where a platform doesn't draw a list yet it falls
+    /// back to the standard grid.
     public var posterWidth: Double {
         switch self {
-        case .compact: return 170
-        case .standard: return 230
+        case .list, .standard: return 230
         case .large: return 300
         }
     }
@@ -58,8 +83,7 @@ public enum GridDensity: String, Codable, CaseIterable, Sendable, Identifiable {
     /// Gap between posters in points.
     public var spacing: Double {
         switch self {
-        case .compact: return 36
-        case .standard: return 48
+        case .list, .standard: return 48
         case .large: return 56
         }
     }
@@ -127,18 +151,21 @@ public struct LibraryOptions: Codable, Hashable, Sendable {
     public var gridOrder: GridOrder?
     /// Nil uses the default filter (status and read progress).
     public var filter: LibraryFilter?
+    /// List or grid size. Nil uses the profile's `BrowsePreferences.gridDensity`.
+    public var display: GridDensity?
 
     public init(sort: LibrarySort? = nil, readingStyle: LibraryReadingStyle? = nil, gridOrder: GridOrder? = nil,
-                filter: LibraryFilter? = nil) {
+                filter: LibraryFilter? = nil, display: GridDensity? = nil) {
         self.sort = sort
         self.readingStyle = readingStyle
         self.gridOrder = gridOrder
         self.filter = filter
+        self.display = display
     }
 
-    public var isEmpty: Bool { sort == nil && readingStyle == nil && gridOrder == nil && filter == nil }
+    public var isEmpty: Bool { sort == nil && readingStyle == nil && gridOrder == nil && filter == nil && display == nil }
 
-    private enum CodingKeys: String, CodingKey { case sort, readingStyle, gridOrder, filter }
+    private enum CodingKeys: String, CodingKey { case sort, readingStyle, gridOrder, filter, display }
 
     /// A value this build doesn't know falls back to the profile's default
     /// for that one option; the library's other options are kept.
@@ -148,13 +175,15 @@ public struct LibraryOptions: Codable, Hashable, Sendable {
         readingStyle = c.tolerant(.readingStyle)
         gridOrder = c.tolerant(.gridOrder)
         filter = c.tolerant(.filter)
+        display = c.tolerant(.display)
     }
 
     /// These options with every unset sort, grid order and filter taken
     /// from `defaults`. The reading style stays as it is.
     public func resolved(with defaults: LibraryDefaults) -> LibraryOptions {
         LibraryOptions(sort: sort ?? defaults.sort, readingStyle: readingStyle,
-                       gridOrder: gridOrder ?? defaults.gridOrder, filter: filter ?? defaults.filter)
+                       gridOrder: gridOrder ?? defaults.gridOrder, filter: filter ?? defaults.filter,
+                       display: display)
     }
 
     /// The effective filter (`.empty` when unset and not resolved).
@@ -238,7 +267,8 @@ public extension Array where Element == SeriesSummary {
             a.title.localizedStandardCompare(b.title) == .orderedAscending
         }
         switch sort {
-        case .titleAscending:
+        case .titleAscending, .random:
+            // Random is shuffled from the title order (`RandomOrder`).
             return self.sorted(by: titleOrder)
         case .titleDescending:
             return self.sorted { titleOrder($1, $0) }

@@ -72,6 +72,8 @@ enum Size {
     /// Profile avatar and icon column inside a row. Small enough that a row
     /// with an avatar is no taller than a two-line text row.
     static let avatarRow: CGFloat = 52
+    /// Unused on tvOS (browse bars are iPhone/iPad only).
+    static let barAvatar: CGFloat = 52
 }
 
 /// The HIG seven-column grid: 217 pt items, 40 pt apart, across the
@@ -126,6 +128,9 @@ enum Size {
     static let messageText: CGFloat = 480
     static let icon: CGFloat = 28
     static let avatarRow: CGFloat = 32
+    /// The profile avatar in a browse bar (`browseBar`), the size of a bar
+    /// icon button's glyph area.
+    static let barAvatar: CGFloat = 28
 }
 
 /// Adaptive poster grid: `posterWidth` is the minimum column width
