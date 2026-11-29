@@ -137,6 +137,21 @@ final class ReaderControlsUITests: XCTestCase {
         XCTAssertTrue(hold.label.contains("Reader options"), hold.label)
     }
 
+    /// The legend is taller than the screen: moving down through it brings
+    /// its last row fully on screen.
+    func testTheWholeLegendCanBeReached() {
+        launchReader("paged")
+        remote.holdPlayPause()
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        for _ in 0..<40 { remote.press(.down) }
+        Thread.sleep(forTimeInterval: 1)
+        let last = element("controls.reader.remote.Menu (Back)")
+        XCTAssertTrue(last.waitForExistence(timeout: 5))
+        let screen = app.windows.firstMatch.frame
+        XCTAssertGreaterThanOrEqual(last.frame.minY, screen.minY, "\(last.frame)")
+        XCTAssertLessThanOrEqual(last.frame.maxY, screen.maxY, "the last legend row runs off the screen: \(last.frame)")
+    }
+
     // MARK: Back
 
     func testBackClosesOneLayerAtATimeInAFullScreenCover() {

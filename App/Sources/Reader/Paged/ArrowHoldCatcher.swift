@@ -16,15 +16,17 @@ import MangaCore
 ///
 /// From the hold time until the arrow comes up, `onFlip` runs on a timer
 /// that speeds up. Returning false from it stops the flipping (the end of
-/// the chapter, the options opening).
+/// the chapter, the options opening); move commands for the arrow stay
+/// ignored until it comes up.
 struct ArrowHoldCatcher: UIViewRepresentable {
     /// Checked when an arrow goes down.
     var isEnabled: () -> Bool
     /// The hold time passed with the arrow still down.
     var onBegin: () -> Void = {}
-    /// Flip one page that way. False stops the flipping.
+    /// Flip one page that way. False stops the flipping; the hold itself
+    /// lasts until the arrow comes up.
     var onFlip: (ScreenDirection) -> Bool
-    /// The arrow came up, or flipping stopped by itself.
+    /// The arrow came up.
     var onEnd: () -> Void = {}
 
     func makeUIView(context: Context) -> CatcherView {
@@ -126,7 +128,12 @@ struct ArrowHoldCatcher: UIViewRepresentable {
         private func flip(_ direction: ScreenDirection) {
             guard isFlipping else { return }
             guard handlers.onFlip(direction) else {
-                stop()
+                // Nothing more to flip (the end of the chapter). The arrow
+                // is still down, so the hold is not over: `onEnd` waits for
+                // it to come up. Ending here would let the system's repeats
+                // of the arrow turn one page more, onto the chapter card.
+                pending?.cancel()
+                pending = nil
                 return
             }
             flips += 1
