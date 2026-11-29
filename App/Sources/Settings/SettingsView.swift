@@ -21,9 +21,17 @@ struct SettingsView: View {
                         } label: {
                             HStack(spacing: Space.m) {
                                 ProfileAvatarView(profile: model.activeProfile, size: Size.avatarRow)
+                                // A row that opens a picker, not a link: primary
+                                // name, secondary subtitle (a Form button tints
+                                // its whole label accent blue otherwise).
                                 VStack(alignment: .leading, spacing: Space.xxs) {
+                                    #if os(tvOS)
                                     Text(model.activeProfile.name).lineLimit(1)
                                     Text("Switch Profile").font(.caption).foregroundStyle(.secondary)
+                                    #else
+                                    Text(model.activeProfile.name).lineLimit(1).foregroundStyle(Color(uiColor: .label))
+                                    Text("Switch Profile").font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
+                                    #endif
                                 }
                             }
                         }
@@ -65,6 +73,17 @@ struct SettingsView: View {
                             }
                         }
                         .accessibilityIdentifier("settings.content")
+
+                        // No admin to unlock it: an administrator login for a
+                        // Kavita or Komga server resets it (docs/PIN_AND_AGE_GATING.md).
+                        if model.hasParentalPIN {
+                            NavigationLink {
+                                ResetParentalPINView()
+                            } label: {
+                                Label("Forgot Parental PIN?", systemImage: "questionmark.circle")
+                            }
+                            .accessibilityIdentifier("settings.forgotPIN")
+                        }
                     }
 
                     NavigationLink {
@@ -111,6 +130,7 @@ struct SettingsView: View {
                 }
             }
             .settingsPage("Settings", systemImage: "gearshape")
+            .tabRootTitle()
         }
         .resetsNavigationWhenLeft()
     }
@@ -148,7 +168,7 @@ struct SettingsView: View {
                 Button {
                     model.restoreFreeLibrary()
                 } label: {
-                    Label("Add the Free Library", systemImage: FreeLibrarySymbol.name)
+                    RowActionLabel("Add the Free Library", systemImage: FreeLibrarySymbol.name)
                 }
                 .accessibilityIdentifier("settings.addFreeLibrary")
             }
@@ -240,3 +260,4 @@ private struct ServerRow: View {
         }
     }
 }
+

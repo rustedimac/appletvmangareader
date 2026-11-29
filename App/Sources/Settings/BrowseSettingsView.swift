@@ -64,7 +64,7 @@ struct BrowseSettingsView: View {
                                options: PosterServerLabel.allCases) { $0.title }
                     .accessibilityIdentifier("homeLayout.serverLabel")
                 SettingsPicker("Poster Size", selection: binding(\.gridDensity),
-                               options: GridDensity.allCases) { $0.title }
+                               options: GridDensity.offered) { $0.title }
                     .accessibilityIdentifier("browse.density")
                 SettingsPicker("Under Each Poster", selection: binding(\.posterCaption),
                                options: PosterCaption.allCases) { $0.title }
@@ -109,6 +109,8 @@ struct BrowseSettingsView: View {
                 Text("Click a row to show or hide it. Use the arrows to move it.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                    .padding(.horizontal, RowMetrics.textLeading)
+                    .accessibilityIdentifier("homeLayout.hint")
                 ForEach(layout.rows) { kind in
                     HomeRowEditor(kind: kind, layout: layout) { change in
                         model.updateBrowse { change(&$0.home) }
@@ -138,8 +140,8 @@ struct BrowseSettingsView: View {
                                footnote: "Shows which server a series is from in rows and grids that mix servers.") { $0.title }
                     .accessibilityIdentifier("homeLayout.serverLabel")
                 SettingsPicker("Poster Size", selection: binding(\.gridDensity),
-                               options: GridDensity.allCases, systemImage: "square.grid.3x2",
-                               footnote: "Small fits more series on screen.") { $0.title }
+                               options: GridDensity.offered, systemImage: "square.grid.3x2",
+                               footnote: Platform.isTV ? "Large Grid shows bigger posters." : "List fits more series on screen.") { $0.title }
                     .accessibilityIdentifier("browse.density")
                 SettingsPicker("Under Each Poster", selection: binding(\.posterCaption),
                                options: PosterCaption.allCases, systemImage: "text.below.photo",
@@ -205,7 +207,9 @@ private struct HomeRowEditor: View {
                         .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, RowMetrics.textInset)
-                .frame(width: 560)
+                // Fills the form column, so the arrows end on the same
+                // trailing line as every other row on the page.
+                .frame(maxWidth: .infinity)
             }
             .accessibilityIdentifier("homeLayout.toggle.\(kind.rawValue)")
             .accessibilityValue(hidden ? "hidden" : "shown")

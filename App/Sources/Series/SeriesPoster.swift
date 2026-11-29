@@ -433,6 +433,14 @@ enum PosterGridMetrics {
     static let cellAlignment: Alignment = Platform.isTV ? .top : .topLeading
 }
 
+extension GridDensity {
+    /// The layouts a picker offers here. Apple TV has no List layout yet,
+    /// so it offers the grids only (a saved List shows the grid there).
+    static var offered: [GridDensity] {
+        Platform.isTV ? allCases.filter { !$0.isList } : allCases
+    }
+}
+
 /// A vertical poster grid sized by the profile's poster size. `onShow`
 /// fires as each item appears, for infinite paging. Each poster has its
 /// `SeriesRef` as scroll id, so a `ScrollViewReader` can jump to it.
@@ -443,12 +451,26 @@ struct SeriesGrid: View {
     /// Fill rows right to left (manga order).
     var rightToLeft = false
     var focus: FocusState<SeriesRef?>.Binding? = nil
+    /// The library's own layout; nil uses the profile's.
+    var display: GridDensity? = nil
     var onShow: (Int) -> Void = { _ in }
     /// The width the grid has, measured; 0 until the first layout.
     @State private var available: CGFloat = 0
 
     var body: some View {
-        let density = model.gridDensity
+        let density = display ?? model.gridDensity
+        #if os(iOS)
+        if density.isList {
+            SeriesList(series: series, showsServer: showsServer, onShow: onShow)
+        } else {
+            grid(density)
+        }
+        #else
+        grid(density)
+        #endif
+    }
+
+    @ViewBuilder private func grid(_ density: GridDensity) -> some View {
         let width = density.points
         LazyVGrid(columns: columns(width: width, spacing: density.spacingPoints),
                   alignment: .leading, spacing: density.spacingPoints + 8) {

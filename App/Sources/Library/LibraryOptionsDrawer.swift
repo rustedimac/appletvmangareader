@@ -169,7 +169,7 @@ struct LibraryOptionsDrawer: View {
                     .lineLimit(2)
                     // In line with the row titles below; the button's
                     // trailing edge lines up with the rows' (John, 2026-11-29).
-                    .padding(.leading, RowMetrics.titleInset)
+                    .padding(.leading, RowMetrics.textLeading)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("libraryOptions.filter.scope")
                 Button("Use Defaults") { set(\.filter, nil) }
@@ -200,14 +200,14 @@ struct LibraryOptionsDrawer: View {
 
     @ViewBuilder
     private var displayPane: some View {
-        row(.density, title: "Poster Size", value: model.gridDensity.title)
+        row(.density, title: "Layout", value: options.display?.title ?? "Default (\(model.gridDensity.title))")
         row(.caption, title: "Under Each Poster", value: model.posterCaption.title)
         PanelValueRow(title: "Show Percentage Read", isOn: model.browsePreferences.showsProgressPercent) {
             model.updateBrowse { $0.showsProgressPercent.toggle() }
         }
         .focused($focus, equals: "row.showsPercent")
         .accessibilityIdentifier("libraryOptions.showsPercent")
-        PanelFootnote("Poster Size, Under Each Poster and Show Percentage Read apply everywhere posters appear.")
+        PanelFootnote("Under Each Poster and Show Percentage Read apply everywhere posters appear.")
         row(.readingStyle, title: "Reading Direction", value: options.readingStyle?.title ?? "My Default")
         PanelFootnote("Series in \(category.name) open this way, unless you change a series' settings in the reader.")
     }
@@ -247,10 +247,13 @@ struct LibraryOptionsDrawer: View {
                        + LibraryReadingStyle.allCases.map { PanelChoice(id: $0.rawValue, title: $0.title) },
                    selected: options.readingStyle?.rawValue ?? "default") { set(\.readingStyle, LibraryReadingStyle(rawValue: $0)) }
         case .density:
-            single(picker, "Poster Size", GridDensity.allCases.map { PanelChoice(id: $0.rawValue, title: $0.title) },
-                   selected: model.gridDensity.rawValue,
-                   footnote: "Applies to every library, Home and Favorites.") { raw in
-                if let density = GridDensity(rawValue: raw) { model.updateBrowse { $0.gridDensity = density } }
+            // This library's own layout, like the other rows here; the
+            // default is the Poster Size in Library Defaults.
+            single(picker, "Layout",
+                   [PanelChoice(id: "default", title: "Default (\(model.gridDensity.title))")]
+                       + GridDensity.offered.map { PanelChoice(id: $0.rawValue, title: $0.title) },
+                   selected: options.display.map { $0.isList && Platform.isTV ? GridDensity.standard : $0 }?.rawValue ?? "default") {
+                set(\.display, GridDensity(rawValue: $0))
             }
         case .caption:
             single(picker, "Under Each Poster", PosterCaption.allCases.map { PanelChoice(id: $0.rawValue, title: $0.title) },

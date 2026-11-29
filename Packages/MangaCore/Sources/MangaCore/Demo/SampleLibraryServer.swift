@@ -18,6 +18,9 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
 
     public let config: ServerConfig
     public let seriesCount: Int
+    /// Extra categories ("Shelf 1", "Shelf 2", …) holding every series, for
+    /// layouts with more categories than fit on one row.
+    public var extraCategories = 0
     /// Added before every response, to exercise loading states.
     public let latency: Duration
 
@@ -49,6 +52,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     private init(copying other: SampleLibraryServer, categoryScope: Set<String>?) {
         config = other.config
         seriesCount = other.seriesCount
+        extraCategories = other.extraCategories
         latency = other.latency
         failure = other.failure
         self.categoryScope = categoryScope
@@ -147,8 +151,9 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     public func categories() async throws -> [MangaCategory] {
         try await wait()
         let scope = categoryScope
-        return [MangaCategory(id: "all", name: "All Series", order: 0),
-                MangaCategory(id: "short", name: "Every Third", order: 1)]
+        let extras = (0..<extraCategories).map { MangaCategory(id: "shelf\($0 + 1)", name: "Shelf \($0 + 1)", order: 2 + $0) }
+        return ([MangaCategory(id: "all", name: "All Series", order: 0),
+                 MangaCategory(id: "short", name: "Every Third", order: 1)] + extras)
             .filter { scope?.contains($0.id) ?? true }
     }
 
@@ -177,7 +182,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         let byTitle = inCategory.sorted { Self.title(for: $0).localizedStandardCompare(Self.title(for: $1)) == .orderedAscending }
         let ids: [Int]
         switch sort {
-        case .titleAscending: ids = byTitle
+        case .titleAscending, .random: ids = byTitle
         case .titleDescending: ids = byTitle.reversed()
         case .recentlyAdded, .recentlyUpdated: ids = inCategory.sorted(by: >)
         case .recentlyRead:

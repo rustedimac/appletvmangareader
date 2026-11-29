@@ -410,9 +410,9 @@ final class LibraryBrowsingUITests: XCTestCase {
         XCTAssertTrue(second.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "first series at the top right")
 
-        pickOption("libraryOptions.density.compact")
+        pickOption("libraryOptions.density.large")
         XCTAssertTrue(first.waitForExistence(timeout: 10))
-        XCTAssertLessThan(first.frame.width, standardWidth * 0.9, "small posters")
+        XCTAssertGreaterThan(first.frame.width, standardWidth * 1.1, "large posters")
     }
 
     // MARK: Poster caption (one test per mode)
@@ -530,10 +530,9 @@ final class LibraryBrowsingUITests: XCTestCase {
         }
     }
 
-    func testPercentageFitsOnSmallPosters() {
+    func testPercentageFitsOnPosters() {
         launch()
         openKavitaLibrary()
-        pickOption("libraryOptions.density.compact")
         pickOption("libraryOptions.caption.progress")
         XCTAssertTrue(titlePercent.waitForExistence(timeout: 10))
         let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
@@ -620,6 +619,24 @@ final class LibraryBrowsingUITests: XCTestCase {
     }
 
     // MARK: Home
+
+    /// Customize Home: the Home Rows block (show/hide button and its two
+    /// arrows) spans the same leading and trailing lines as the value rows
+    /// below it. Measured on rows that aren't focused (a focused row grows).
+    func testHomeRowsSpanTheRowLines() {
+        launch()
+        openCustomizeHome()
+        let row = app.buttons["browse.showsPercent"]
+        XCTAssertTrue(row.exists)
+        XCTAssertEqual(app.staticTexts["homeLayout.hint"].frame.minX, row.frame.minX + 30, accuracy: 0.5,
+                       "the Home Rows hint starts on the rows' text line")
+        for kind in ["recentlyUpdated", "newlyAdded"] {
+            XCTAssertEqual(app.buttons["homeLayout.toggle.\(kind)"].frame.minX, row.frame.minX, accuracy: 0.5,
+                           "\(kind) starts on the rows' leading line")
+            XCTAssertEqual(app.buttons["homeLayout.down.\(kind)"].frame.maxX, row.frame.maxX, accuracy: 0.5,
+                           "\(kind)'s arrows end on the rows' trailing line")
+        }
+    }
 
     func testHideAndReorderHomeRows() {
         launch()

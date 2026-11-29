@@ -1,6 +1,6 @@
 import XCTest
 
-/// IOS-17: the series page's title, authors and tags look things up
+/// IOS-21: the series page's title, authors and tags look things up
 /// (John, 2026-11-29). Demo servers: every series is by "Demo Author" and
 /// tagged "Demo".
 final class SeriesLookupUITests: XCTestCase {
@@ -49,7 +49,7 @@ final class SeriesLookupUITests: XCTestCase {
         XCTAssertTrue(app.buttons["Search in App"].waitForExistence(timeout: 5), "No lookup choices for the author")
     }
 
-    /// IOS-20: the cover enlarges over the dimmed page; a tap outside it
+    /// IOS-24: the cover enlarges over the dimmed page; a tap outside it
     /// closes the overlay and the series page is still there.
     func testCoverEnlargesAndClosesOnTapOutside() {
         let cover = app.buttons["series.cover"]

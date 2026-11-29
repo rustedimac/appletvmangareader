@@ -223,7 +223,11 @@ private struct ReaderBottomBarPlacement: ViewModifier {
     func body(content: Content) -> some View {
         if Glass.isAvailable {
             content
-                .padding(.bottom, max(safeBottom - ReaderBarMetrics.homeIndicatorClearance, Space.s))
+                // With a home indicator (any bottom safe area): 8 pt above
+                // its 13 pt band, the same 21 pt on iPhone and iPad. The
+                // iPad's 20 pt safe area minus 13 left the bar under the
+                // indicator. No indicator (iPhone SE): 8 pt from the edge.
+                .padding(.bottom, safeBottom > 0 ? ReaderBarMetrics.homeIndicatorClearance + Space.s : Space.s)
                 .ignoresSafeArea(.container, edges: .bottom)
                 .background {
                     Color.clear

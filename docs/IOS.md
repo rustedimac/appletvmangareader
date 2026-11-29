@@ -83,10 +83,11 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 ### As built (step 3)
 
 - Poster sizes per device: `GridDensity.points` / `spacingPoints` (iPhone 80 / 100 / 150, iPad 120 / 150 / 190; tvOS unchanged). `PosterMetrics` and `Grid.posterWidth` follow them.
-- Browse tabs get side margins (`screenMargins()`, see below) and large titles (`browseTitle(_:)`); a server's library page shows its name in the bar instead of a heading.
+- Browse tabs get side margins (`screenMargins()`, see below) and a browse bar (`browseBar(_:actions:)`, 2026-11-29): the title at the leading edge of the bar row (inline-large), the screen's actions as icons on the same row, no large-title band (the first poster moved from 142 to 90 pt under the status bar on Home). A server's library shows its name in the bar with Random, Sort & View and "…" (reading lists, collections, Choose Libraries); the category chips are alone below. Settings keeps its large title.
+- Sort & View on iPhone and iPad is a half-height sheet (`LibraryOptionsSheet`) with Filter, Sort and Display tabs over the live grid; tvOS keeps the page (`LibraryOptionsView`). Random is a sort (`LibrarySort.random`, `RandomOrder`): the category is loaded in title order and shuffled with a seed, so the order holds while scrolling; the shuffle button or picking Random again reshuffles. The old Small poster size is now the List layout (`GridDensity.list`, `SeriesList`), per library or as the profile default; tvOS draws the standard grid for it until it has a list.
 - Series page: compact width puts a 120 pt cover beside the title and the rest below, with Continue as a full-width prominent button and bordered Favorite / sort / More under it; chapter rows put pages and date under the title. Regular width keeps the TV layout at 220 pt.
 - A–Z jump bar: a narrow iOS-style index.
-- iPhone: Bookmarks opens as a sheet from a button in Favorites.
+- Bookmarks opens as a sheet from a button in Favorites' bar on every device, never from a tab bar or the sidebar.
 - `platformValue(tv:touch:)` for one-off spacings; the tvOS numbers are the old ones.
 - Servers are listed in the iPad sidebar (polish, see §3 "As built").
 
@@ -99,7 +100,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 - A server's library and category strip is capsule chips (`chipStyle`) instead of plain blue text; the A–Z index sits over the trailing margin.
 - "Who's reading?" uses hand-held tile sizes (96 pt avatars) instead of the TV's 220 pt.
 - Edit Profile is an inset-grouped form on iPhone and iPad (name, avatar and color grids of 44 pt tiles, Add / Delete buttons); it used the TV's 88 pt tiles in six fixed columns, which ran past an iPhone's edge.
-- iPad tab bar: the top tab bar shows all six tabs only from about 1,000 pt (`IOSTabMetrics.topBarMinWidth`); on an iPad mini (744 pt) or 11-inch iPad in portrait it hid Bookmarks and Settings behind a "Next Page" arrow. Narrower regular-width windows now get the bottom tab bar (the tab view sees a compact size class; screens keep the real one), with Bookmarks in Favorites as on iPhone.
+- iPad tab bar: five tabs (Home, Library, Favorites, Settings, Search); Bookmarks is not a tab (Favorites' bar opens it), because iOS 27 fit just four tabs plus Search in the top bar at 1,032 pt (iPad Pro 13" portrait) and 1,133 pt (iPad mini landscape) and hid Settings behind the overflow arrow. The top bar needs about 1,000 pt (`IOSTabMetrics.topBarMinWidth`); narrower regular-width windows get the bottom tab bar (the tab view sees a compact size class; screens keep the real one).
 - Series page bookmarks are small cards (`cardButtonStyle()`) instead of accent-tinted text.
 - Poster grids reach both margins (fixed columns, spare width shared as spacing, from PR #106); the collections grid puts each cover at the leading edge of its adaptive column (`PosterGridMetrics.cellAlignment`).
 

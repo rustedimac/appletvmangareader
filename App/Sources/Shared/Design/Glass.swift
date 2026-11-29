@@ -124,3 +124,10 @@ enum InfoPlateOpacity {
         return base
     }
 }
+
+/// Where the page-number pills sit over the page.
+enum ReaderPill {
+    /// Apple TV: inside the 60 pt title-safe area (TVs may crop the edge).
+    /// Touch screens: 24 pt.
+    static let bottomInset: CGFloat = platformValue(tv: 60, touch: 24)
+}
