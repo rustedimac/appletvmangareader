@@ -110,6 +110,10 @@ final class ReaderControlsUITests: XCTestCase {
         let filled = ringPercent(timer)
         XCTAssertGreaterThan(filled, 5, "the ring fills while the timer runs (Slow is 20 s a page)")
         XCTAssertLessThan(filled, 100)
+        // The badge sits in the row above the page number, clear of it.
+        XCTAssertGreaterThanOrEqual(indicator.frame.minY - timer.frame.maxY, 12,
+                                    "page timer \(timer.frame) is on the page number \(indicator.frame)")
+        XCTAssertEqual(timer.frame.midX, indicator.frame.midX, accuracy: 40)
         // Turning the page yourself gives the new page a full interval.
         remote.press(.left) // right to left: left is the next page
         wait(indicator, "label == '2 / 6'")

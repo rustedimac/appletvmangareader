@@ -162,6 +162,11 @@ final class ReaderSession {
     /// a moment ago: the page number shows.
     private(set) var isHoldFlipping = false
     @ObservationIgnored private var holdFlipTask: Task<Void, Never>?
+    /// The way back after a jump (`ReaderPageReturn.swift`).
+    var pageReturn = PageReturn()
+    /// Apple TV: "Click to go back to page 12" is on screen.
+    var isReturnOffered = false
+    @ObservationIgnored var returnOfferTask: Task<Void, Never>?
     /// This profile's reading pace, for "6 min left" (`ReaderSession+Pace`).
     var paceBook = ReadingPaceBook()
     @ObservationIgnored var dwell = PageDwell()
@@ -344,6 +349,7 @@ final class ReaderSession {
         let resume = startPage ?? model.resumePage(for: chapter, sessionPage: visitedPages[chapter.id])
         let sizeList: [PageSize?] = (0..<ordered.count).map { known[$0] }
         navigator = ReaderNavigator(sizes: sizeList, settings: layoutSettings, startPage: resume)
+        clearPageReturn()
         loadState = .loaded
         preloader?.open(chapter, pages: ordered, at: navigator.currentPage)
         notePaceAfterMove()
@@ -395,6 +401,7 @@ final class ReaderSession {
         pageFailures = [:]
         let sizeList: [PageSize?] = (0..<ordered.count).map { known[$0] }
         navigator = ReaderNavigator(sizes: sizeList, settings: layoutSettings, startPage: page)
+        clearPageReturn()
         lastSaved = nil
         lastLocal = nil
         loadState = .loaded
@@ -446,6 +453,7 @@ final class ReaderSession {
     private func handle(_ result: PageTurnResult) {
         switch result {
         case .moved, .showTransition:
+            notePageTurnForReturn()
             note(.turnPage)
             progressChanged()
             restartAutoTurnInterval()
@@ -462,6 +470,8 @@ final class ReaderSession {
     /// Webtoon reader: the page now at the top of the screen.
     func reportVisiblePage(_ page: Int) {
         guard loadState == .loaded, page != navigator.currentPage || navigator.edge != nil else { return }
+        // Scrolling on, not the strip settling where a jump landed.
+        if abs(page - navigator.currentPage) == 1 { notePageTurnForReturn() }
         navigator.go(toPage: page)
         progressChanged()
     }
@@ -486,11 +496,13 @@ final class ReaderSession {
     func jump(toPage page: Int) {
         guard loadState == .loaded, pageCount > 0 else { return }
         let page = min(max(0, page), pageCount - 1)
+        let from = currentPage
         isMenuPresented = false
         go(toPage: page)
         if settings.mode == .webtoon {
             pageJump = PageJump(chapterID: chapter.id, page: page)
         }
+        noteJump(from: from)
     }
 
     /// Records a page's pixel size once its image is known.
@@ -660,6 +672,8 @@ final class ReaderSession {
     func showHUD() {
         guard !isMenuPresented else { return }
         isHUDVisible = true
+        // The tap that shows the page number also shows the way back.
+        refreshReturnOffer()
         note(.showPageNumber)
         hudTask?.cancel()
         guard !ReaderHUDPolicy.pinned else { return }
@@ -895,6 +909,7 @@ final class ReaderSession {
         stopAutoTurn()
         hudTask?.cancel()
         holdFlipTask?.cancel()
+        returnOfferTask?.cancel()
         directionCueTask?.cancel()
         // The view closes it on Menu and again on disappear.
         if !refreshedOnClose, !isTutorial {

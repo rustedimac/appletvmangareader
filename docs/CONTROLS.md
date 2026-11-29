@@ -36,6 +36,7 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Swipe while zoomed (or Fit Width / Fit Height) | The page follows your finger; it stops at the page's own edges, never showing the black bars beside it |
 | Hold Select | Zoom in, as soon as the hold time (0.5 s) passes, while still held. Letting go keeps the zoom |
 | Click | Zoom out, right away (retries a page that didn't load) |
+| Click after jumping pages | Go back to the page you were on, while "Click to go back to page 12" shows |
 | Menu (Back) | Close the options or thumbnails, hide the page number, zoom out, stop the timer, then close the reader |
 
 ## Vertical (webtoon) reader
@@ -49,6 +50,7 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Click up / down | Scroll a step; hold to keep scrolling. While auto-scrolling: faster / slower. |
 | Click left / right | Previous / next page |
 | Click | Retry a page that didn't load |
+| Click after jumping pages | Go back to the page you were on, while "Click to go back to page 12" shows |
 | Menu (Back) | Close the options, hide the page number, stop auto-scroll, then close the reader |
 
 The reader options set the speed for auto-scroll (vertical) and the page
@@ -63,6 +65,16 @@ you let go. The page number shows while they flip and for a moment after.
 Flipping stops on the first or last page of the chapter: the chapter card and
 the next chapter need a press of their own. It doesn't run while the page is
 zoomed or has more to pan to (there, the arrows pan). A swipe never flips.
+**Going back after a jump.** Opening a page 3 or more pages away with the
+page thumbnails (or the page slider or page grid on iPhone and iPad) remembers
+the page you were reading. On Apple TV "Click to go back to page 12" shows
+above the page number for 8 seconds, and again whenever a tap shows the page
+number; a click while it shows goes back. In the thumbnails that page is
+marked "Before". On iPhone and iPad a small ↩ button with the page number sits
+above the page bar while the controls are up. Going back swaps the two pages,
+so the same press returns to where you looked. Looking further ahead keeps the
+first page, the one you were reading. Reading on for 5 pages, or opening
+another chapter, forgets it.
 
 **Direction arrow.** When a book opens, a see-through arrow shows in the
 middle of the screen for about a second and a half, pointing the way the book
