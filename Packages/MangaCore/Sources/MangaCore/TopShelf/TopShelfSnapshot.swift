@@ -70,8 +70,9 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
     /// aren't repeated under Favorites. Empty sections are left out.
     ///
     /// Only series the profile may see are listed: in its imported
-    /// libraries/categories and not hidden by its content filter. `hidden`
-    /// is `AppModel.hiddenSeries` (server id to hidden series ids); with an
+    /// libraries/categories and Visible by the content levels (Blurred stays
+    /// off). `gates` is `AppModel.contentGates` (`hidden` the older form,
+    /// server id to hidden series ids); with an
     /// active filter, a server missing from it lists nothing (fails closed,
     /// see `ContentVisibility`). A `isPrivate` profile (one that asks for
     /// its PIN to open) shows nothing, since the Top Shelf is on screen for

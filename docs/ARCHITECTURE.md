@@ -147,7 +147,10 @@ library picks and Sync and Backup on every profile.
 picker, so a guardian can lock settings without locking a child out.
 `ParentalPIN.adoptLegacyPINs` turns an old per-profile PIN into the
 parental PIN at launch. Views use `PINGate(reason:)` around a destination
-and `PINPadView` for the keypad (`pin.key.<n>`). See
+and `ParentalPINEntry` for every other prompt. Both go through
+`PINEntryView`, which shows `PINPadView` (the keypad, `pin.key.<n>`) for a
+number PIN or `BlindPINPadView` (remote presses, nothing on screen to
+follow) for a button PIN, by the stored record's `PINKind`. See
 docs/PIN_AND_AGE_GATING.md.
 
 Every `PINGate` asks on **every visit** (`PINVisit`): the session unlock

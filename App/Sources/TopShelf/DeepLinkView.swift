@@ -50,14 +50,10 @@ struct DeepLinkHost: View {
     var body: some View {
         if let profile = route.unlocking, !unlocked {
             let name = model.state.profiles.first { $0.id == profile }?.name
-            PINPadView(title: "Enter the Parental PIN",
-                       message: name.map { "\($0) asks for the parental PIN to open." } ?? "This profile asks for the parental PIN to open.") { pin in
-                let result = model.attemptPIN(pin, opening: profile)
-                if case .unlocked = result {
-                    model.openForLink(profile)
-                    unlocked = true
-                }
-                return PINGate<EmptyView>.feedback(result)
+            ParentalPINEntry(message: name.map { "\($0) asks for the parental PIN to open." } ?? "This profile asks for the parental PIN to open.",
+                             opening: profile) {
+                model.openForLink(profile)
+                unlocked = true
             }
             .onRemoteExit { dismiss() }
         } else {
