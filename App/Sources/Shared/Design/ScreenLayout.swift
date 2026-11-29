@@ -49,6 +49,9 @@ extension EnvironmentValues {
     /// iPhone and iPad: Bookmarks has its own tab (a wide window); otherwise
     /// Favorites offers it from a toolbar button (`IOSMainTabs`).
     @Entry var bookmarksInTabBar = true
+    /// iPad with the top tab bar (or sidebar): the bar already names the
+    /// screen, so tab roots draw no title of their own (`browseBar`).
+    @Entry var tabBarNamesScreen = false
 }
 
 #if os(iOS)
@@ -350,27 +353,6 @@ extension View {
 #if os(iOS)
 /// See `edgeToEdgeStrip()`. Reads the margin where it's applied, inside the
 /// screen's `screenMargins()`.
-/// The content of an `edgeToEdgeStrip()` centered in the strip, with
-/// equal margins, when it fits; wider content still starts at the margin
-/// and scrolls.
-private struct CenteredInStrip: ViewModifier {
-    @Environment(\.contentMargin) private var margin
-    let width: CGFloat
-
-    func body(content: Content) -> some View {
-        content.frame(minWidth: max(0, width - 2 * margin), alignment: .center)
-    }
-}
-
-extension View {
-    /// Inside the scroll view of an `edgeToEdgeStrip()`, with the strip's
-    /// measured width (window edge to window edge): centers the strip's
-    /// content when it fits (a server's category chips).
-    func centeredInStrip(width: CGFloat) -> some View {
-        modifier(CenteredInStrip(width: width))
-    }
-}
-
 private struct EdgeToEdgeStrip: ViewModifier {
     @Environment(\.contentMargin) private var margin
 

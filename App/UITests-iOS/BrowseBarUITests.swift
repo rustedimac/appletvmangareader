@@ -33,6 +33,23 @@ final class BrowseBarUITests: XCTestCase {
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home")
         sleep(1)
+        if isTopTabBar {
+            // iPad top tab bar: it names the screen, so no tab root draws a
+            // title of its own, and the content starts right under the bar.
+            for name in ["Home", "Library", "Favorites", "Search", "Settings"] {
+                if name != "Home" { open(name); sleep(1) }
+                // The tab's own label may be a text too; a title is bigger.
+                let titles = app.staticTexts.matching(NSPredicate(format: "label == %@", name)).allElementsBoundByIndex
+                    .filter { $0.frame.height > 30 }
+                XCTAssertTrue(titles.isEmpty, "\(name) draws a title under the tab bar that already names it")
+            }
+            open("Home")
+            sleep(1)
+            let bar: CGRect = app.navigationBars.firstMatch.frame
+            XCTAssertLessThanOrEqual(poster.frame.minY - bar.minY, Self.maxContentGap,
+                                     "Home content starts \(poster.frame.minY - bar.minY) pt under the status bar")
+            return
+        }
         let home = titleRow("Home")
         if let home {
             let gap: CGFloat = poster.frame.minY - home.statusBottom
@@ -74,10 +91,24 @@ final class BrowseBarUITests: XCTestCase {
 
     // MARK: Server library
 
+    /// The bar's action icons: Random and Sort & View, then the server's
+    /// lists and Choose Libraries as icons on iPad, in "…" on iPhone.
+    private func barActionIDs() -> [String] {
+        var ids = ["library.random", "library.options"]
+        if app.buttons["library.more"].waitForExistence(timeout: 5) {
+            ids.append("library.more")
+        } else {
+            ids += app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library.collections.'"))
+                .allElementsBoundByIndex.map(\.identifier)
+            ids.append("library.chooseCategories")
+        }
+        return ids
+    }
+
     func testServerBarHoldsTheNameAndActionsChipsAloneBelow() {
         launch()
         openServer("Demo Kavita")
-        let ids = ["library.random", "library.options", "library.more"]
+        let ids = barActionIDs()
         for id in ids {
             let button = app.buttons[id]
             XCTAssertTrue(button.waitForExistence(timeout: 10), "No \(id) in the bar:\n\(app.debugDescription)")
@@ -102,7 +133,7 @@ final class BrowseBarUITests: XCTestCase {
         let long = "My Very Long Kavita Server Name At Home"
         launch(["-demoKavitaName", long])
         openServer(long)
-        let ids = ["library.random", "library.options", "library.more"]
+        let ids = barActionIDs()
         for id in ids {
             XCTAssertTrue(app.buttons[id].waitForExistence(timeout: 10), "No \(id):\n\(app.debugDescription)")
         }
@@ -178,10 +209,11 @@ final class BrowseBarUITests: XCTestCase {
 
     // MARK: Category chips and the A–Z index
 
-    /// Two categories fit: the chips are centered with equal margins, and
-    /// the A–Z index sits in the trailing margin without pushing the grid
+    /// The chips start at the content margin, on the title's and the
+    /// grid's leading edge, even when they all fit (never centered); the
+    /// A–Z index sits in the trailing margin without pushing the grid
     /// (equal space on both sides of the posters).
-    func testChipsCenterWhenTheyFitAndTheIndexKeepsToTheMargin() {
+    func testChipsStartAtTheMarginAndTheIndexKeepsToIt() {
         launch()
         openServer("Demo Kavita")
         sleep(1)
@@ -189,9 +221,10 @@ final class BrowseBarUITests: XCTestCase {
         let chips = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category.'")).allElementsBoundByIndex
         XCTAssertEqual(chips.count, 2, "Expected the demo's two categories")
         guard let first = chips.first?.frame, let last = chips.last?.frame else { return }
-        let leading: CGFloat = first.minX - window.minX
-        let trailing: CGFloat = window.maxX - last.maxX
-        XCTAssertEqual(leading, trailing, accuracy: 2, "Chips not centered: \(leading) pt before, \(trailing) pt after")
+        XCTAssertLessThan(last.maxX, window.maxX, "Two chips should fit")
+        let title = app.navigationBars.staticTexts["Demo Kavita"]
+        let margin: CGFloat = window.width >= 414 ? 20 : 16
+        XCTAssertEqual(first.minX - window.minX, margin, accuracy: 1, "The chips don't start at the margin: \(first)")
 
         let letter = app.buttons["library.jump.#"]
         XCTAssertTrue(letter.waitForExistence(timeout: 10), "No A–Z index")
@@ -206,6 +239,8 @@ final class BrowseBarUITests: XCTestCase {
         let gridTrailing: CGFloat = window.maxX - (row.map(\.maxX).max() ?? 0)
         XCTAssertEqual(gridLeading, gridTrailing, accuracy: 2,
                        "The index pushed the grid: \(gridLeading) pt before, \(gridTrailing) pt after")
+        XCTAssertEqual(gridLeading, first.minX - window.minX, accuracy: 1, "Grid and chips don't share an edge")
+        _ = title
         XCTAssertGreaterThanOrEqual(letter.frame.minX, (row.map(\.maxX).max() ?? 0) - Self.tolerance,
                                     "The index covers the grid")
         XCTAssertLessThanOrEqual(letter.frame.maxX, window.maxX + Self.tolerance)
@@ -228,6 +263,11 @@ final class BrowseBarUITests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    /// iPad window wide enough for the top tab bar (IOSMainTabs).
+    private var isTopTabBar: Bool {
+        UIDevice.current.userInterfaceIdiom == .pad && app.windows.firstMatch.frame.width >= 1000
+    }
 
     private func tab(_ title: String) -> XCUIElement {
         let inBar = app.tabBars.buttons[title]

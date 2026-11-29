@@ -41,7 +41,10 @@ struct FavoritesView: View {
                     .accessibilityIdentifier("favorites.bookmarks")
                 }
             }
-            .sheet(isPresented: $showsBookmarks) { BookmarksView() }
+            .sheet(isPresented: $showsBookmarks) {
+                // A sheet isn't named by the tab bar: keep its title.
+                BookmarksView().environment(\.tabBarNamesScreen, false)
+            }
             #else
             .browseBar("Favorites")
             #endif

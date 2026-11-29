@@ -156,6 +156,24 @@ final class ScreenMarginsUITests: XCTestCase {
 
     // MARK: Helpers
 
+    /// iPad window wide enough for the top tab bar (IOSMainTabs).
+    private func isTopTabBar(_ window: CGRect) -> Bool {
+        UIDevice.current.userInterfaceIdiom == .pad && window.width >= 1000
+    }
+
+    /// Where the content area starts: the sidebar's trailing edge when the
+    /// sidebar is shown (its Servers header sits at its leading side), else 0.
+    private func sidebarEdge(_ snap: XCUIElementSnapshot) -> CGFloat {
+        let headers = Self.all(in: snap) { $0.label == "Servers" && $0.frame.minX < 200 && $0.frame.width > 1 }
+        guard !headers.isEmpty else { return 0 }
+        let cells = Self.all(in: snap) { $0.elementType == .cell && $0.frame.minX < 200 && $0.frame.width > 1 }
+        return (cells.map(\.frame.maxX).max() ?? 0) + Self.sidebarGap
+    }
+
+    /// From a sidebar row's trailing edge to the content area (measured
+    /// iOS 27: rows end at 264, content area starts at 280).
+    private static let sidebarGap: CGFloat = 16
+
     private func tab(_ title: String) -> XCUIElement {
         let inBar = app.tabBars.buttons[title]
         if inBar.exists { return inBar }
@@ -207,7 +225,11 @@ final class ScreenMarginsUITests: XCTestCase {
                                   file: StaticString = #filePath, line: UInt = #line) {
         sleep(1)  // let the large title settle
         let snap = snapshot()
-        guard let titleX = Self.titleEdge(title, in: snap) else {
+        // iPad with the top tab bar: tab roots draw no title of their own
+        // (the tab bar names the screen); content starts at the margin.
+        let untitled = isTopTabBar(snap.frame) && Self.titleEdge(title, in: snap) == nil
+        guard let titleX = untitled ? Self.expectedMargin(snap.frame) + sidebarEdge(snap)
+                                    : Self.titleEdge(title, in: snap) else {
             XCTFail("No large title \(title):\n\(app.debugDescription)", file: file, line: line)
             return
         }
@@ -237,7 +259,9 @@ final class ScreenMarginsUITests: XCTestCase {
         sleep(1)
         let snap = snapshot()
         let window: CGRect = snap.frame
-        guard let titleX = Self.titleEdge(title, in: snap) else {
+        let untitled = isTopTabBar(window) && Self.titleEdge(title, in: snap) == nil
+        guard let titleX = untitled ? Self.expectedMargin(window) + sidebarEdge(snap)
+                                    : Self.titleEdge(title, in: snap) else {
             XCTFail("No large title \(title):\n\(app.debugDescription)", file: file, line: line)
             return
         }

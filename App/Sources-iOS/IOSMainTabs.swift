@@ -41,6 +41,9 @@ struct IOSMainTabs: View {
             // Bookmarks is never in a tab bar (iPad: sidebar only), so
             // Favorites always offers it from its bar.
             .environment(\.bookmarksInTabBar, false)
+            // The top tab bar highlights the screen's name: tab roots drop
+            // their own title there (John 2026-11-29).
+            .environment(\.tabBarNamesScreen, topBarFits)
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.width
             } action: { newWidth in

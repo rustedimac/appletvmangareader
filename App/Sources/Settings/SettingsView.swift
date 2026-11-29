@@ -21,8 +21,11 @@ struct SettingsView: View {
                         } label: {
                             HStack(spacing: Space.m) {
                                 ProfileAvatarView(profile: model.activeProfile, size: Size.avatarRow)
+                                // A row that opens a picker, not a link: primary
+                                // name, secondary subtitle (a Form button tints
+                                // its whole label accent blue otherwise).
                                 VStack(alignment: .leading, spacing: Space.xxs) {
-                                    Text(model.activeProfile.name)
+                                    Text(model.activeProfile.name).foregroundStyle(.primary)
                                     Text("Switch Profile").font(.caption).foregroundStyle(.secondary)
                                 }
                             }
@@ -93,6 +96,7 @@ struct SettingsView: View {
                 }
             }
             .settingsPage("Settings", systemImage: "gearshape")
+            .tabRootTitle()
         }
         .resetsNavigationWhenLeft()
     }

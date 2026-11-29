@@ -121,11 +121,14 @@ the screen's actions as icon buttons on the same row, trailing. No large
 title band, the same bar height on every tab, and the bar stays pinned
 while scrolling. Actions: Home has Customize Home and, with more than one
 profile, the profile avatar (switch profile); Favorites has Bookmarks; a
-server's library has Random (shuffle), Sort & View and a "…" menu with its
-reading lists, collections and Choose Libraries. Three icons at most, so a
-long server name truncates with "…" and the icons never wrap or clip
-(iPhone SE). Under the bar a server's library shows only its category
-chips. Settings keeps the standard large title (it's a settings list, like
+server's library has Random (shuffle) and Sort & View, then its reading
+lists, collections, smart filters and Choose Libraries: each its own icon in
+a regular-width window (iPad), in a "…" menu in a compact one (iPhone,
+Split View), so a long server name truncates with "…" and the icons never
+wrap or clip (iPhone SE). Icon-only buttons keep their names for VoiceOver
+and as a tooltip. Under the bar a server's library shows only its category
+chips, left-justified: they start at the content margin, on the title's and
+the grid's edge, even when they all fit, and scroll when they don't. Settings keeps the standard large title (it's a settings list, like
 the system Settings app). Pushed detail pages (a series) keep the standard
 back button and inline title.
 

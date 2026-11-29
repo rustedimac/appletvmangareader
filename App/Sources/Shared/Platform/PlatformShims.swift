@@ -157,23 +157,72 @@ extension View {
     /// the leading edge of the bar row itself (next to the back button on
     /// a pushed page) and the screen's actions as icon buttons on the same
     /// row, trailing. No large title band above the content, the same bar
-    /// height on every tab, and it stays pinned while scrolling. tvOS tabs
+    /// height on every tab, and it stays pinned while scrolling. When the
+    /// iPad top tab bar or sidebar already names the screen, a tab's own
+    /// title is left out (`titled` false); a server's library and pushed
+    /// pages pass `titled: true`, their title adds information. tvOS tabs
     /// have no title (the tab bar names the screen) and no actions here.
-    @ViewBuilder func browseBar<Actions: View>(_ title: String,
+    @ViewBuilder func browseBar<Actions: View>(_ title: String, titled: Bool = false,
                                                @ViewBuilder actions: () -> Actions) -> some View {
         #if os(tvOS)
         self
         #else
-        navigationTitle(title)
-            .toolbarTitleDisplayMode(.inlineLarge)
-            .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) { actions() }
-            }
+        modifier(BrowseBar(title: title, alwaysTitled: titled, actions: actions()))
         #endif
     }
 
     /// A browse bar without actions.
-    func browseBar(_ title: String) -> some View {
-        browseBar(title) { EmptyView() }
+    func browseBar(_ title: String, titled: Bool = false) -> some View {
+        browseBar(title, titled: titled) { EmptyView() }
+    }
+
+    /// A tab's root with a standard large title (Settings): no title when
+    /// the iPad top tab bar or sidebar already names the screen.
+    @ViewBuilder func tabRootTitle() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        modifier(TabRootTitle())
+        #endif
     }
 }
+
+#if os(iOS)
+private struct BrowseBar<Actions: View>: ViewModifier {
+    @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
+    let title: String
+    let alwaysTitled: Bool
+    let actions: Actions
+
+    func body(content: Content) -> some View {
+        if tabBarNamesScreen && !alwaysTitled {
+            // The title stays the page's name (back buttons, VoiceOver)
+            // but isn't drawn: the highlighted tab already says it.
+            content
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(removing: .title)
+                .toolbar { ToolbarItemGroup(placement: .topBarTrailing) { actions } }
+        } else {
+            content
+                .navigationTitle(title)
+                .toolbarTitleDisplayMode(.inlineLarge)
+                .toolbar { ToolbarItemGroup(placement: .topBarTrailing) { actions } }
+        }
+    }
+}
+
+private struct TabRootTitle: ViewModifier {
+    @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
+
+    func body(content: Content) -> some View {
+        if tabBarNamesScreen {
+            content
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(removing: .title)
+        } else {
+            content
+        }
+    }
+}
+#endif

@@ -122,9 +122,8 @@ struct ServerLibraryView: View {
     /// iPhone/iPad: the bottom of the category strip in the page, so the
     /// A–Z index starts below it instead of over its trailing chips.
     @State private var stripBottom: CGFloat = 0
-    /// iPhone/iPad: the strip's width, window edge to window edge.
-    @State private var stripWidth: CGFloat = 0
     #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
     /// The Sort & View sheet (Filter, Sort, Display).
     @State private var showsOptions = false
     /// A page opened from the bar's "…" menu.
@@ -174,7 +173,7 @@ struct ServerLibraryView: View {
             await load()
         }
         #if os(iOS)
-        .browseBar(server.name) { barActions }
+        .browseBar(server.name, titled: true) { barActions }
         .sheet(isPresented: $showsOptions) {
             if let selected {
                 LibraryOptionsSheet(server: server, category: selected)
@@ -191,14 +190,16 @@ struct ServerLibraryView: View {
             }
         }
         #else
-        .browseBar(server.name)
+        .browseBar(server.name, titled: true)
         #endif
     }
 
     #if os(iOS)
-    /// Random, Sort & View, and a "…" menu with the server's lists and the
-    /// library picker: three icons, so a long server name truncates
-    /// instead of pushing them out of the bar (iPhone SE).
+    /// Every library option as an icon in the bar, beside the title (John
+    /// 2026-11-29): Random and Sort & View always; on a regular-width
+    /// window (iPad) the server's lists and Choose Libraries too, and in a
+    /// compact one (iPhone, Split View) those go into a "…" menu, so a long
+    /// server name truncates instead of pushing icons out of the bar.
     @ViewBuilder
     private var barActions: some View {
         if loaded, errorMessage == nil, let selected {
@@ -209,6 +210,7 @@ struct ServerLibraryView: View {
             } label: {
                 Label(options.sort == .random ? "Shuffle Again" : "Random Order", systemImage: "shuffle")
             }
+            .help(options.sort == .random ? "Shuffle Again" : "Random Order")
             .accessibilityIdentifier("library.random")
             .accessibilityValue(options.sort == .random ? "on" : "")
             Button {
@@ -218,28 +220,42 @@ struct ServerLibraryView: View {
                       systemImage: filters == 0 ? "line.3.horizontal.decrease"
                                                 : "line.3.horizontal.decrease.circle.fill")
             }
+            .help("Sort & View")
             .accessibilityIdentifier("library.options")
             .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
         }
-        Menu {
-            ForEach(model.client(for: server).collectionSupport.kinds, id: \.self) { kind in
-                Button {
-                    menuRoute = .collections(kind)
-                } label: {
-                    Label(kind.title, systemImage: kind.symbolName)
-                }
-                .accessibilityIdentifier("library.collections.\(kind.rawValue)")
-            }
-            Button {
-                menuRoute = .chooseCategories
+        if sizeClass == .regular {
+            listButtons
+        } else {
+            Menu {
+                listButtons
             } label: {
-                Label("Choose \(server.kind.categoryNoun)", systemImage: "checklist")
+                Label("More", systemImage: "ellipsis")
             }
-            .accessibilityIdentifier("library.chooseCategories")
-        } label: {
-            Label("More", systemImage: "ellipsis")
+            .accessibilityIdentifier("library.more")
         }
-        .accessibilityIdentifier("library.more")
+    }
+
+    /// The server's reading lists, collections and smart filters, and the
+    /// library picker: icons in the bar, or the "…" menu's items.
+    @ViewBuilder
+    private var listButtons: some View {
+        ForEach(model.client(for: server).collectionSupport.kinds, id: \.self) { kind in
+            Button {
+                menuRoute = .collections(kind)
+            } label: {
+                Label(kind.title, systemImage: kind.symbolName)
+            }
+            .help(kind.title)
+            .accessibilityIdentifier("library.collections.\(kind.rawValue)")
+        }
+        Button {
+            menuRoute = .chooseCategories
+        } label: {
+            Label("Choose \(server.kind.categoryNoun)", systemImage: "checklist")
+        }
+        .help("Choose \(server.kind.categoryNoun)")
+        .accessibilityIdentifier("library.chooseCategories")
     }
     #endif
 
@@ -341,19 +357,8 @@ struct ServerLibraryView: View {
                 #endif
             }
             .padding(.vertical, platformValue(tv: 20, touch: 0))
-            #if os(iOS)
-            // Centered when the chips fit, like a segmented control; when
-            // they don't, they scroll from the margin as before.
-            .centeredInStrip(width: stripWidth)
-            #endif
         }
         .scrollClipDisabled()
-        #if os(iOS)
-        // The scroll view's own visible width, window edge to window edge.
-        .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.width } action: { _, width in
-            stripWidth = width
-        }
-        #endif
         .edgeToEdgeStrip()
         #if os(iOS)
         .onGeometryChange(for: CGFloat.self) { proxy in
