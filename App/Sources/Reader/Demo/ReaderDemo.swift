@@ -15,6 +15,8 @@ import MangaCore
 /// - `-readerSplitWide YES` splits wide pages (single-page layout)
 /// - `-readerTapZones lShape|kindle|edge|rightAndLeft|disabled|default` and
 ///   `-readerTapZoneInvert none|horizontal|vertical|both` (touch screens)
+/// - `-readerDirectionCueOff 1` turns the opening direction arrow off (the
+///   arrow itself only shows under `-uiTesting` with `-readerDirectionCue`)
 /// - `-readerStartChapter <n>` (1-based) and `-readerStartPage <n>` (0-based)
 /// - `-readerPageFaults "1.2=fail3,2.0=hang1"`: make pages fail (see
 ///   `DemoPageFaults`), with `-readerAttemptTimeout <seconds>` (default 1.5)
@@ -106,6 +108,7 @@ enum ReaderDemo {
                 if let i = defaults.string(forKey: "readerTapZoneInvert").flatMap(TapZoneInvert.init(rawValue:)) {
                     settings.tapZoneInvert = i
                 }
+                if defaults.string(forKey: "readerDirectionCueOff") == "1" { settings.showsDirectionCue = false }
                 model.setReaderSettings(settings, for: DemoMangaServer.series.ref)
                 ready = true
             }

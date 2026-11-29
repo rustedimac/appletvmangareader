@@ -81,7 +81,7 @@ final class ProgressSyncUITests: XCTestCase {
         openDemoKavitaEditor()
         enter("reader", into: app.element("serverEditor.username"))
         enter("nope", into: app.element("serverEditor.password"))
-        XCTAssertTrue(focus(app.element("serverEditor.save"), maxPresses: 16))
+        XCTAssertTrue(focus(app.element("serverEditor.save"), maxPresses: 22))
         XCUIRemote.shared.press(.select)
         XCTAssertTrue(app.element("serverEditor.error").waitForExistence(timeout: 10),
                       "a rejected sign-in stays on the form with an error")

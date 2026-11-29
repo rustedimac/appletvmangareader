@@ -117,6 +117,10 @@ final class ContentFilterUITests: XCTestCase {
         let app = launch(["-uiTestingTab", "settings"])
         select(app.element("settings.content"))
         select(app.element("content.setPIN"))
+        // The number pad is the default PIN type.
+        XCTAssertTrue(app.element("pinSetup.type").waitForExistence(timeout: 10))
+        XCTAssertEqual(app.element("pinSetup.type").value as? String, "Number Pad")
+        select(app.element("pinSetup.continue"))
         XCTAssertTrue(app.element("pin.title").waitForExistence(timeout: 10))
         enter(1, in: app)
         XCTAssertTrue(waitUntil(app.element("pin.title"), "label == 'Enter it again'"))

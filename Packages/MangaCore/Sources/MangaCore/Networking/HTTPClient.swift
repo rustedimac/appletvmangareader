@@ -31,7 +31,7 @@ public enum MangaError: Error, LocalizedError, Equatable, Sendable {
         case .unreachable(let server, let addresses):
             return "Couldn't reach \(server) at any of its \(addresses) addresses. Check that the server is running, and that the Apple TV is on the same network for a home address."
         case .contentFilterUnsupported:
-            return "This kind of server can't apply this profile's content filters, so its series stay hidden. Turn the filters off in Settings → Content & PIN to show it."
+            return "This kind of server can't apply this profile's content filters, so its series stay hidden while the filters are on."
         }
     }
 }

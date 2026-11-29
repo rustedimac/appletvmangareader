@@ -7,6 +7,15 @@ import MangaCore
 /// Opened through `PINGate`, so a profile with a PIN asks for it every time.
 /// Every change saves right away.
 struct ContentSettingsView: View {
+    /// "Content & PIN" on Apple TV; iPhone and iPad have no PIN settings.
+    #if os(tvOS)
+    static let title = "Content & PIN"
+    static let symbol = "lock.shield"
+    #else
+    static let title = "Content Filters"
+    static let symbol = "eye.slash"
+    #endif
+
     @Environment(AppModel.self) private var model
     @State private var facets: ContentFacets?
 
@@ -15,7 +24,11 @@ struct ContentSettingsView: View {
 
     var body: some View {
         Form {
+            // The parental PIN is Apple TV only (John 2026-11-29): iPhone
+            // and iPad keep the filters but have no PIN setup.
+            #if os(tvOS)
             pinSection
+            #endif
             ageSection
             librariesSection
             // Below the libraries: the genres listed come only from the
@@ -34,7 +47,7 @@ struct ContentSettingsView: View {
                 }
             }
         }
-        .settingsPage("Content & PIN", systemImage: "lock.shield")
+        .settingsPage(ContentSettingsView.title, systemImage: ContentSettingsView.symbol)
         // Reloads after a library or category is ticked or unticked.
         .task(id: scopeKey) { facets = await model.contentFacets() }
     }
@@ -79,7 +92,7 @@ struct ContentSettingsView: View {
         Section {
             if model.hasParentalPIN {
                 NavigationLink {
-                    PINSetupView { model.setParentalPIN($0) }
+                    PINSetupView { model.setParentalPIN($0, kind: $1) }
                 } label: {
                     Label("Change Parental PIN", systemImage: "lock.rotation")
                 }
@@ -98,7 +111,7 @@ struct ContentSettingsView: View {
                 .accessibilityIdentifier("content.removePIN")
             } else {
                 NavigationLink {
-                    PINSetupView { model.setParentalPIN($0) }
+                    PINSetupView { model.setParentalPIN($0, kind: $1) }
                 } label: {
                     Label("Set Parental PIN", systemImage: "lock")
                 }

@@ -162,6 +162,34 @@ public enum PageFit: String, Codable, CaseIterable, Sendable, Identifiable {
     }
 }
 
+/// The way a book reads, as the arrow shown for a moment when it opens.
+public enum ReadingDirectionCue: String, Sendable {
+    /// Paged, left to right: pages turn toward the right.
+    case right
+    /// Paged, right to left (manga): pages turn toward the left.
+    case left
+    /// Vertical scroll (webtoon): read downward.
+    case down
+
+    /// "Reads right to left", for VoiceOver and the words under the arrow.
+    public var label: String {
+        switch self {
+        case .right: return "Reads left to right"
+        case .left: return "Reads right to left"
+        case .down: return "Scroll down to read"
+        }
+    }
+
+    /// SF Symbol for the arrow.
+    public var systemImage: String {
+        switch self {
+        case .right: return "arrow.right"
+        case .left: return "arrow.left"
+        case .down: return "arrow.down"
+        }
+    }
+}
+
 /// Reader configuration. Profiles have a default; each series can override
 /// it (changes made from the in-reader menu are saved per series, the way
 /// Mihon and Kavita do it).
@@ -196,6 +224,9 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     public var tapZoneInvert: TapZoneInvert
     /// Touch screens: the reader's orientation. Ignored on Apple TV.
     public var orientationLock: OrientationLock
+    /// Show an arrow for a moment when a book opens, pointing the way it
+    /// reads (left, right, or down for vertical scroll). On by default.
+    public var showsDirectionCue: Bool
 
     public init(mode: ReadingMode = .paged,
                 direction: ReadingDirection = .rightToLeft,
@@ -212,7 +243,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 picture: PictureSettings = .default,
                 tapZones: TapZones = .default,
                 tapZoneInvert: TapZoneInvert = .none,
-                orientationLock: OrientationLock = .auto) {
+                orientationLock: OrientationLock = .auto,
+                showsDirectionCue: Bool = true) {
         self.mode = mode
         self.direction = direction
         self.layout = layout
@@ -229,12 +261,13 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.tapZones = tapZones
         self.tapZoneInvert = tapZoneInvert
         self.orientationLock = orientationLock
+        self.showsDirectionCue = showsDirectionCue
     }
 
     private enum CodingKeys: String, CodingKey {
         case mode, direction, layout, firstPageAlone, shiftPairing, background
         case webtoonWidth, webtoonScrollStep, cropBorders, fit, zoomScale, splitWidePages, picture
-        case tapZones, tapZoneInvert, orientationLock
+        case tapZones, tapZoneInvert, orientationLock, showsDirectionCue
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -262,6 +295,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         tapZones = value(.tapZones, d.tapZones)
         tapZoneInvert = value(.tapZoneInvert, d.tapZoneInvert)
         orientationLock = value(.orientationLock, d.orientationLock)
+        showsDirectionCue = value(.showsDirectionCue, d.showsDirectionCue)
     }
 
     public static let `default` = ReaderSettings()
@@ -273,6 +307,15 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     public var clampedZoomScale: Double { min(4.0, max(1.25, zoomScale)) }
 
     public var clampedWebtoonWidth: Double { min(1.0, max(0.3, webtoonWidth)) }
+
+    /// Which way the opening arrow points (`showsDirectionCue`).
+    public var directionCue: ReadingDirectionCue {
+        switch (mode, direction) {
+        case (.webtoon, _): return .down
+        case (.paged, .leftToRight): return .right
+        case (.paged, .rightToLeft): return .left
+        }
+    }
 
     /// Spreads for a chapter under these settings.
     public func layout(for sizes: [PageSize?]) -> SpreadLayout {

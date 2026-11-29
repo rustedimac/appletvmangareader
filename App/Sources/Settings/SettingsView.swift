@@ -52,7 +52,12 @@ struct SettingsView: View {
                             }
                         } label: {
                             HStack {
-                                Label("Content & PIN", systemImage: model.hasParentalPIN ? "lock.fill" : "lock.open")
+                                #if os(tvOS)
+                                Label(ContentSettingsView.title, systemImage: model.hasParentalPIN ? "lock.fill" : "lock.open")
+                                #else
+                                // No PIN settings on iPhone and iPad: the filters only.
+                                Label(ContentSettingsView.title, systemImage: "eye.slash")
+                                #endif
                                 Spacer()
                                 Text(model.contentFilter.isActive ? "Filtered" : "Everything shown")
                                     .font(.caption)
@@ -113,7 +118,8 @@ struct SettingsView: View {
     @ViewBuilder
     private var ownerSections: some View {
         Section {
-            ForEach(model.servers) { server in
+            // Every server this profile can use, turned off or not.
+            ForEach(model.settingsServers) { server in
                 NavigationLink {
                     PINGate(reason: "Enter the parental PIN to change servers.") {
                         if server.kind == .freeLibrary {
@@ -125,7 +131,8 @@ struct SettingsView: View {
                 } label: {
                     ServerRow(server: server, issue: model.serverIssue(for: server), syncs: model.syncsProgress(to: server.id),
                               credential: model.credential(for: server),
-                              pickedCount: model.selectedCategories(for: server)?.count)
+                              pickedCount: model.selectedCategories(for: server)?.count,
+                              turnedOff: model.isServerTurnedOff(server))
                 }
                 .accessibilityIdentifier("settings.server.\(server.name)")
             }
@@ -148,7 +155,7 @@ struct SettingsView: View {
         } header: {
             SettingsHeader("Servers")
         } footer: {
-            if model.servers.isEmpty {
+            if model.settingsServers.isEmpty {
                 Text("Add a Kavita or Suwayomi server to start reading.")
             } else {
                 Text("Logins are saved separately for each profile.")
@@ -198,13 +205,19 @@ private struct ServerRow: View {
     let credential: ServerCredential?
     /// How many libraries/categories are imported, or nil for all.
     let pickedCount: Int?
+    /// The active profile turned this server off.
+    var turnedOff = false
 
     var body: some View {
         HStack(spacing: Space.m) {
             Image(systemName: server.kind.symbolName)
                 .frame(width: Size.avatarRow)
             VStack(alignment: .leading, spacing: 4) {
-                Text(server.name).lineLimit(1)
+                HStack(spacing: Space.s) {
+                    Text(server.name).lineLimit(1)
+                    ServerScopeBadge(server: server)
+                    if turnedOff { ServerTurnedOffBadge() }
+                }
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)

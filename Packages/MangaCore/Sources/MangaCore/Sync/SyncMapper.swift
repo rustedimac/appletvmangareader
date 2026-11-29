@@ -75,15 +75,20 @@ public enum SyncMapper {
     struct SyncedServerSettings: Codable, Equatable {
         var syncProgressToServer: Bool
         var selectedCategoryIDs: [String]?
+        /// Whether the profile turned the server off. Optional, so records
+        /// from older builds still read.
+        var turnedOff: Bool?
 
         init(_ s: ProfileServerSettings) {
             syncProgressToServer = s.syncProgressToServer
             selectedCategoryIDs = s.selectedCategoryIDs.map { $0.sorted() }
+            turnedOff = s.turnedOff
         }
 
         func apply(to s: inout ProfileServerSettings) {
             s.syncProgressToServer = syncProgressToServer
             s.selectedCategoryIDs = selectedCategoryIDs.map(Set.init)
+            s.turnedOff = turnedOff
         }
     }
 

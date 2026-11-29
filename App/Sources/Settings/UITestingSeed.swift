@@ -11,6 +11,8 @@ import MangaCore
 /// - `-uiTestingSeed filtered`: one profile with the Horror genre hidden
 ///   (use with `-demoServers`; Horror is every fifth demo series).
 /// - `-uiTestingSeed multiAddress`: a Kavita server with a home and a remote address.
+/// - `-uiTestingSeed onlyMe`: "Test Kavita" for "Me" only, and "Test Suwayomi"
+///   for all users, turned off for "Me".
 /// - `-uiTestingTab settings`: start on the Settings tab.
 /// - `-uiTestingNavigationResetDelay 2`: tabs return to their top screen
 ///   after 2 s out of sight instead of 10 (`NavigationReset`).
@@ -66,12 +68,19 @@ enum UITestingSeed {
         case "servers":
             s.addServer(ServerConfig(kind: .kavita, name: "Test Kavita", baseURL: URL(string: "http://kavita.test")!))
             s.addServer(ServerConfig(kind: .suwayomi, name: "Test Suwayomi", baseURL: URL(string: "http://suwayomi.test")!))
-        case "pins":
+        case "pins", "buttonPIN":
             let kid = s.addProfile(name: "Kid", symbol: "star.fill", colorIndex: 3)
             s.setContentFilter(ContentFilter(hiddenGenres: ["Horror"]), profile: kid.id)
             if let me = s.profiles.first { s.setRequiresPINToOpen(true, profile: me.id) }
         case "filtered":
             if let me = s.profiles.first { s.setContentFilter(ContentFilter(hiddenGenres: ["Horror"]), profile: me.id) }
+        case "onlyMe":
+            guard let me = s.profiles.first?.id else { return nil }
+            s.addServer(ServerConfig(kind: .kavita, name: "Test Kavita", baseURL: URL(string: "http://kavita.test")!,
+                                     onlyForProfileID: me))
+            let suwayomi = ServerConfig(kind: .suwayomi, name: "Test Suwayomi", baseURL: URL(string: "http://suwayomi.test")!)
+            s.addServer(suwayomi)
+            s.setServerTurnedOff(true, profile: me, server: suwayomi.id)
         case "multiAddress":
             s.addServer(ServerConfig(kind: .kavita, name: "Home Kavita", baseURL: URL(string: "http://kavita.test")!,
                                      alternateURLs: [URL(string: "https://kavita-remote.test")!]))
@@ -82,12 +91,20 @@ enum UITestingSeed {
         return s
     }
 
-    /// The parental PIN (1111) for the "pins" seed. Only the hash goes in
-    /// the store.
+    /// The parental PIN for the "pins" seed (1111 on the number pad) and the
+    /// "buttonPIN" seed (the remote presses `buttonPIN`). Only the hash goes
+    /// in the store.
     static func seedPINs(_ state: AppState, into pins: PINStore) {
-        guard isUITesting, value(after: "-uiTestingSeed") == "pins" else { return }
-        pins.setParentalPIN("1111")
+        guard isUITesting else { return }
+        switch value(after: "-uiTestingSeed") {
+        case "pins": pins.setParentalPIN("1111")
+        case "buttonPIN": pins.setParentalPIN(buttonPIN, kind: .buttons)
+        default: break
+        }
     }
+
+    /// Up, Left, Down, Right, center, center.
+    static let buttonPIN = "ULDRSS"
 }
 
 extension AppModel {

@@ -3,7 +3,8 @@
 What the parental PIN does, what content can be hidden from a profile and how,
 what is not covered, and why there is no admin user. Code: `ContentFilter`,
 `ContentFilteredServer`, `ProfilePIN`, `ProfileLocks`, `PINGate`
-(see also `docs/ARCHITECTURE.md`, "Content filters and profile PINs"). Code also: `ParentalPIN`..
+(see also `docs/ARCHITECTURE.md`, "Content filters and profile PINs"). Code also: `ParentalPIN`,
+`PINKind`, `PINEntryView`, `BlindPINPadView`.
 
 ## The model in one paragraph
 
@@ -42,12 +43,19 @@ Other behavior:
 
 - **Opening a profile** asks for the PIN only when "Ask for PIN to Open" is on
   for that profile. Opening one profile with it doesn't open the others.
+- **Two ways to enter it**: the number pad (four digits, the default) or
+  a button PIN, a sequence of remote presses that doesn't show on screen
+  (next section). The choice is made when the PIN is set, and every prompt
+  below then uses that entry screen.
 - **Wrong PINs**: five tries, then a wait of 30 seconds that doubles with
   each miss, up to 15 minutes.
 - **Locking**: everything locks again when the app goes to the background or
   the profile changes.
-- **Storage**: only a salted PBKDF2 hash, in this Apple TV's Keychain. Never
-  synced to iCloud or included in backups.
+- **Storage**: only a salted PBKDF2 hash (of the digits or of the button
+  sequence), in this Apple TV's Keychain, together with which kind it is and,
+  for a button PIN, how many presses it has. Never synced to iCloud or
+  included in backups, so there's nothing about the PIN in the sync or
+  export formats.
 - **Upgrading**: builds before this had one PIN per profile. The first one
   found becomes the parental PIN (a profile with "Ask for PIN to Open" first,
   then profile order) and the others stop working. On a multi-user Apple TV,
@@ -65,6 +73,76 @@ Reader Settings, Customize Home, Library Defaults, Remote and Controller,
 switching to a profile that has no "Ask for PIN to Open", starting a guest
 session, adding back the Free Library (all-ages public-domain catalog).
 
+## Button PIN (blind entry on Apple TV)
+
+**The problem with the number pad on a TV**: the PIN is typed by moving a
+highlight from digit to digit, so anyone in the room who watches the screen
+reads it. A phone or other second device isn't an answer for a living room,
+so the fix is a PIN that never appears on the screen at all.
+
+**What it is**: when setting a parental PIN on Apple TV, **PIN Type** offers
+**Number Pad** (the default) or **Remote Buttons**. A button PIN is a
+sequence of presses on the remote: Up, Down, Left, Right and the center
+button. **Length** is 6 presses by default and can be 7 to 10.
+
+| Length | Possible sequences |
+| --- | --- |
+| 4 digits (number pad) | 10,000 |
+| 6 presses | 15,625 |
+| 8 presses | 390,625 |
+| 10 presses | 9,765,625 |
+
+**Entering it**: the screen shows a title, a fixed row of empty dots (one
+per press in the PIN) and a line of help. Each press fills the next dot.
+Nothing else changes: no keypad, no highlight, and the dot fills the same
+way whichever button it was. After the last press it checks by itself.
+
+| Remote | Does |
+| --- | --- |
+| Up, Down, Left, Right (clickpad ring or D-pad), center click | One press of the PIN |
+| Play/Pause | Start over (clears the dots; says nothing about what was entered) |
+| Menu / Back | Leave without entering |
+| Swipes and taps on the touch surface | Nothing |
+
+- **One click is one press.** Only the button going down counts, so holding
+  a direction counts once and never repeats; a second report within 80 ms is
+  treated as the same click.
+- **Focus can't move** while the screen is up (an arrow press that moved the
+  highlight to the tab bar would give that press away).
+- **Setting it**: choose the type and length, press the sequence, press it
+  again to confirm. A mismatch starts the choice over. Menu goes back to the
+  type and length.
+- **Everything else is the same PIN**: the same gates, "Ask for PIN to
+  Open", Top Shelf links, guest rules, five tries then a 30 second wait that
+  doubles up to 15 minutes, and locking when the app goes to the background.
+  Changing the PIN can switch type either way; removing it removes it.
+- **Upgrades**: a PIN saved before this is a number PIN and keeps working
+  unchanged. A number PIN is still saved in the old format.
+- **Game controllers**: the D-pad and A button arrive as the same presses.
+- **iPhone and iPad** have no remote and offer only the number pad.
+
+**VoiceOver**: nothing about a press is ever spoken. When the screen opens
+VoiceOver reads the title and that presses are not spoken; the dots carry
+only a count, and the result ("Wrong PIN", or the screen opening) is the
+feedback. The number pad stays available as the other PIN type; VoiceOver
+reads each digit aloud there, so for a VoiceOver user in a shared room the
+button PIN is the private one. Not yet checked on a real Apple TV with
+VoiceOver on (the simulator has no VoiceOver).
+
+**What it doesn't protect against** (be honest with yourself about this):
+
+- Someone who can see **the remote in your hand**. Shield it, the same way
+  you'd cover a keypad. Someone watching both the screen (to count presses)
+  and your thumb over several entries can learn the sequence.
+- **The length is visible**: the row of dots shows how many presses the PIN
+  has, and anyone can count presses as the dots fill.
+- **Sound**: the clickpad ring and the center button can sound slightly
+  different. A longer sequence helps; so does a remote in a case.
+- **Guessing**: 6 presses is only a little stronger than 4 digits against
+  guessing. The limit on tries is what stops guessing, as before.
+- A **forgotten** button PIN is as lost as a forgotten number PIN (see
+  follow-ups). Pick something you can replay by feel.
+
 ## What can be age gated, by server type
 
 Three tools, all per profile:
@@ -80,7 +158,7 @@ Three tools, all per profile:
 | Kavita | Yes | **Yes** (Kavita age ratings, from ComicInfo.xml) | Yes | Yes | One FilterV2 query, the same rules as Kavita's own filters. Most libraries have no ratings unless ComicInfo sets them, so "Also hide series without a rating" matters. |
 | Komga | Yes | **Yes** (Komga's age rating in years, mapped: 13 is Teen, 16 Mature 15+, 17 Mature 17+, 18+ Adults Only) | Yes | Yes (series and book tags) | Reads every series' metadata, 500 per request, cached five minutes. |
 | Suwayomi | Yes (categories) | **NSFW sources**: any age limit hides manga from sources Suwayomi marks NSFW | Yes (from the source) | No | Suwayomi rates nothing else, so "hide unrated" doesn't apply there. Categories are still the most reliable tool. |
-| OPDS (generic) | Yes | No | No | No | OPDS feeds carry no ratings, and reading a whole feed to check genres is too slow. Any age limit, genre or tag hides an OPDS server for that profile (fails closed). The app says so instead of showing an error: the Library tab gets a "!" badge and the server's Library and Settings rows read "Hidden by Content Filters". For Kavita and Komga, add them as their own type instead of OPDS. |
+| OPDS (generic) | Yes | No | No | No | OPDS feeds carry no ratings, and reading a whole feed to check genres is too slow. Any age limit, genre or tag hides an OPDS server for that profile (fails closed). The app says so instead of showing an error: the Library tab gets a "!" badge and the server's Library and Settings rows read "Hidden by Content Filters". The parental PIN is Apple TV only (John 2026-11-29): iPhone and iPad show the same page as "Content Filters" (age limit, libraries, hidden genres and tags) with no PIN section, so nothing there asks for a PIN. For Kavita and Komga, add them as their own type instead of OPDS. |
 | Calibre | Yes | No | Yes (Calibre tags count as genres) | No | |
 | Free Library | Yes (collections) | Not needed | Yes | No | Hand-picked, all-ages public-domain and CC works. |
 
@@ -133,6 +211,9 @@ user signs in with their own.
 
 ## Gaps and follow-ups
 
-- Forgotten PIN: a reset path without an admin.
+- Forgotten PIN: a reset path without an admin. Whatever it turns out to
+  be, it only has to delete the one stored PIN record, so it works the same
+  for a number PIN and a button PIN.
+- Check the button PIN with VoiceOver on a real Apple TV.
 - iPhone/iPad: use Declared Age Range to suggest a child profile's age limit.
 - Optional: gate Add the Free Library like Add Server for consistency.
