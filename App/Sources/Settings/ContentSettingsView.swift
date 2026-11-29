@@ -16,6 +16,10 @@ struct ContentSettingsView: View {
     @State private var pendingBlur: PendingBlur?
     @State private var setsPINForBlur = false
     @State private var target: Target = .everyone
+    #if os(tvOS)
+    /// The server whose libraries and categories page is open.
+    @State private var categoriesServer: ServerConfig?
+    #endif
 
     /// Blurred needs a parental PIN (it's what opening a Blurred series
     /// asks for), so without one the choice waits until a PIN is set.
@@ -75,6 +79,9 @@ struct ContentSettingsView: View {
             }
         }
         .onChange(of: setsPINForBlur) { _, showing in if !showing { pendingBlur = nil } }
+        #if os(tvOS)
+        .navigationDestination(item: $categoriesServer) { CategoryLevelsView(server: $0, change: changeRules) }
+        #endif
         // Reloads after a library is imported, Hidden or shown again.
         .task(id: facetKey) {
             facets = nil
@@ -152,17 +159,30 @@ struct ContentSettingsView: View {
         if !scopedServers.isEmpty {
             Section {
                 ForEach(scopedServers) { server in
+                    let summary = model.contentRules.categorySummary(server: server.id)
+                    #if os(tvOS)
+                    // The same value row as the genres below, so the value
+                    // sits the same distance from the chevron (the system
+                    // link's own chevron pushed it further in).
+                    Button {
+                        categoriesServer = server
+                    } label: {
+                        SettingsValueRow(title: server.name, value: summary)
+                    }
+                    .accessibilityIdentifier("content.categories.\(server.name)")
+                    #else
                     NavigationLink {
                         CategoryLevelsView(server: server, change: changeRules)
                     } label: {
                         HStack {
                             Text(server.name)
                             Spacer()
-                            Text(model.contentRules.categorySummary(server: server.id))
+                            Text(summary)
                                 .foregroundStyle(.secondary)
                         }
                     }
                     .accessibilityIdentifier("content.categories.\(server.name)")
+                    #endif
                 }
             } header: {
                 SettingsHeader("Libraries and Categories")
