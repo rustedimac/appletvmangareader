@@ -563,10 +563,10 @@ Single/Double, a sort order) is a choice.
 
 A server's library page has three bands (John, 2026-11-29): the server name
 and stats with its options (Sort & View, reading lists, collections, smart
-filters, Choose Libraries) on the same row at the trailing side, or on a row
-of their own under a name too long to share; then the libraries and
-categories alone on their row, centered with equal margins (scrolling from
-the leading margin when there are too many); then the grid, with equal left and right
+filters, Choose Libraries) as icon-only buttons at the trailing end of the
+same row, the focused one's name in secondary text beside them (a long
+server name shortens with "…" first); then the libraries and categories
+alone on their row, left-aligned under the name; then the grid, with equal left and right
 margins. The A–Z bar sits in the trailing screen margin
 (`LibraryLayout.jumpBarOutset`), never beside the grid taking its width.
 

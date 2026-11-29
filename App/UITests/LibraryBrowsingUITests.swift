@@ -246,8 +246,9 @@ final class LibraryBrowsingUITests: XCTestCase {
         XCTAssertFalse(app.buttons["library.jump.A"].exists, "no A–Z bar unless sorted by title")
     }
 
-    /// John, 2026-11-29: the options sit a row above the libraries (never
-    /// in the same row), the grid has equal margins on both sides, and the
+    /// John, 2026-11-29: the options are icons on the server name's row,
+    /// above the libraries (never in their row), the libraries start at the
+    /// leading margin, the grid has equal margins on both sides, and the
     /// A–Z bar sits in the trailing margin instead of pushing the grid left.
     func testLibraryRowsAndCenteredGrid() {
         launch()
@@ -256,12 +257,19 @@ final class LibraryBrowsingUITests: XCTestCase {
         let category = app.buttons["category.all"]
         XCTAssertTrue(options.waitForExistence(timeout: 10))
         XCTAssertLessThanOrEqual(options.frame.maxY, category.frame.minY, "options share the libraries' row")
-        // The libraries (two on Demo Kavita) are centered.
-        let chips = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category.'")).allElementsBoundByIndex.map(\.frame)
-        let chipsLeft = chips.map(\.minX).min() ?? 0, chipsRight = chips.map(\.maxX).max() ?? 0
-        let window = app.windows.firstMatch.frame
-        XCTAssertEqual(chipsLeft - window.minX, window.maxX - chipsRight, accuracy: 6,
-                       "library row margins: \(chipsLeft) left, \(window.maxX - chipsRight) right")
+        // The options are icons at the trailing end of the server's row.
+        let heading = app.staticTexts["Demo Kavita"]
+        XCTAssertTrue(heading.exists)
+        XCTAssertLessThan(abs(options.frame.midY - heading.frame.maxY), options.frame.height,
+                          "options aren't on the server name's row")
+        let choose = app.buttons["library.chooseCategories"]
+        XCTAssertTrue(choose.exists)
+        XCTAssertLessThan(options.frame.width, 200, "options should be icon-only")
+        // Focusing one names it beside the icons.
+        moveFocus(to: options)
+        wait(app.staticTexts["library.optionName"], "label == 'Sort & View'")
+        // The libraries start at the leading margin, under the server name.
+        XCTAssertEqual(category.frame.minX, heading.frame.minX, accuracy: 4, "library row isn't left-aligned")
 
         let first = app.buttons["poster.1"]
         XCTAssertTrue(first.waitForExistence(timeout: 10))

@@ -120,9 +120,9 @@ struct ServerLibraryView: View {
     /// Sort & View is open: a drawer over the right of the library, so
     /// the grid changes live beside it (`LibraryOptionsDrawer`).
     @State private var showsOptions = false
-    @FocusState private var optionsButtonFocused: Bool
-    /// The library row's width, so its chips can center in it.
-    @State private var categoryBarWidth: CGFloat = 0
+    /// Which icon button on the server's row has focus (its name shows
+    /// beside the icons).
+    @FocusState private var focusedOption: LibraryOption?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #endif
 
@@ -197,20 +197,14 @@ struct ServerLibraryView: View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: platformValue(tv: 20, touch: Space.m)) {
                 #if os(tvOS)
-                // The server's options sit beside its name, a row above the
-                // libraries, which get their row to themselves (John,
-                // 2026-11-29). Too long a name puts the options on their
-                // own row under it instead.
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .center, spacing: Space.l) {
-                        serverHeading
-                        Spacer(minLength: Space.l)
-                        optionButtons
-                    }
-                    VStack(alignment: .leading, spacing: Space.m) {
-                        serverHeading
-                        optionButtons
-                    }
+                // The server's options are icons on its name's row, at the
+                // trailing side, a row above the libraries, which get their
+                // row to themselves (John, 2026-11-29). A long name shortens
+                // with "…" before the icons move.
+                HStack(alignment: .center, spacing: Space.l) {
+                    serverHeading
+                    Spacer(minLength: 0)
+                    optionButtons
                 }
                 .tvFocusSection()
                 #else
@@ -283,17 +277,9 @@ struct ServerLibraryView: View {
                 #endif
             }
             .padding(.vertical, platformValue(tv: 20, touch: 0))
-            #if os(tvOS)
-            // Centered, with equal margins, when they fit; too many scroll
-            // from the leading margin (John, 2026-11-29).
-            .frame(minWidth: categoryBarWidth, alignment: .center)
-            #endif
         }
         .scrollClipDisabled()
         .edgeToEdgeStrip()
-        #if os(tvOS)
-        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { categoryBarWidth = $0 }
-        #endif
         #if os(iOS)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.frame(in: .named(LibraryLayout.page)).maxY
@@ -329,15 +315,55 @@ struct ServerLibraryView: View {
                 .lineLimit(1)
             ServerStatsLine(server: server)
         }
+        // The focused icon's name gives way first.
         .layoutPriority(1)
     }
 
-    /// The options row: shown only once the libraries have loaded.
+    /// Icon-only buttons (John, 2026-11-29: "use icon only to save
+    /// space"), with the focused one's name beside them so it's clear what
+    /// a click does. Shown once the libraries have loaded.
     @ViewBuilder
     private var optionButtons: some View {
-        if loaded, errorMessage == nil, !categories.isEmpty {
-            HStack(spacing: Space.l) { optionChips }
+        if loaded, errorMessage == nil, !categories.isEmpty, let selected {
+            let filters = model.resolvedLibraryOptions(server, selected).activeFilter
+                .limited(to: model.client(for: server).libraryFilterSupport).activeCount
+            let kinds = model.client(for: server).collectionSupport.kinds
+            HStack(spacing: Space.l) {
+                Text(focusedOption.map { optionTitle($0, filters: filters) } ?? "")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("library.optionName")
+                HStack(spacing: Space.l) {
+                    optionsButton(selected, filters: filters)
+                        .accessibilityIdentifier("library.options")
+                        .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
+                    ForEach(kinds, id: \.self) { kind in
+                        NavigationLink {
+                            ServerCollectionsView(server: server, kind: kind)
+                        } label: {
+                            Label(kind.title, systemImage: kind.symbolName)
+                        }
+                        .focused($focusedOption, equals: .collections(kind))
+                        .accessibilityIdentifier("library.collections.\(kind.rawValue)")
+                    }
+                    chooseLink
+                        .focused($focusedOption, equals: .chooseLibraries)
+                }
+                .labelStyle(.iconOnly)
                 .fixedSize()
+            }
+        }
+    }
+
+    private func optionTitle(_ option: LibraryOption, filters: Int) -> String {
+        switch option {
+        case .sortAndView:
+            return filters == 0 ? "Sort & View" : "Sort & View (\(filters == 1 ? "1 filter" : "\(filters) filters"))"
+        case .collections(let kind):
+            return kind.title
+        case .chooseLibraries:
+            return "Choose \(server.kind.categoryNoun)"
         }
     }
     #endif
@@ -350,7 +376,7 @@ struct ServerLibraryView: View {
                           systemImage: filters == 0 ? "slider.horizontal.3" : "line.3.horizontal.decrease.circle.fill")
         #if os(tvOS)
         Button { showsOptions = true } label: { label }
-            .focused($optionsButtonFocused)
+            .focused($focusedOption, equals: .sortAndView)
         #else
         NavigationLink {
             LibraryOptionsView(server: server, category: selected)
@@ -365,7 +391,7 @@ struct ServerLibraryView: View {
     /// Closes Sort & View and puts focus back on its button.
     private func closeOptions() {
         showsOptions = false
-        DispatchQueue.main.async { optionsButtonFocused = true }
+        DispatchQueue.main.async { focusedOption = .sortAndView }
     }
     #endif
 
@@ -501,6 +527,15 @@ private struct CategoryGridView: View {
         focused = ref
     }
 }
+
+#if os(tvOS)
+/// The icon buttons on a server's library row (tvOS).
+enum LibraryOption: Hashable {
+    case sortAndView
+    case collections(ServerCollectionKind)
+    case chooseLibraries
+}
+#endif
 
 enum LibraryLayout {
     /// The coordinate space of a server's library page (iPhone/iPad).
