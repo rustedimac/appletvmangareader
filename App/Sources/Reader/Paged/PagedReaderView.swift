@@ -19,7 +19,8 @@ import MangaCore
 /// is bigger than the screen and the remote pans over it before turning
 /// (`PagedRemote` has the rules). Holding Select zooms in to `zoomScale`
 /// around the middle of the screen; a click or Menu zooms out. Turning the
-/// page resets the zoom.
+/// page resets the zoom, unless Keep Zoom is on: then the next page opens
+/// at the same zoom, at its start (or its end, turning back).
 ///
 /// Crop Borders: each page's white or black margins are detected once
 /// (`BorderCropDetector`, cached in `PageCropCache`) and trimmed. In a
@@ -125,7 +126,9 @@ struct PagedReaderView: View {
             if !presented { focused = true }
         }
         .onChange(of: session.currentSpread) { _, _ in
-            viewport = arrivedForward ? .start(settings.direction) : .end(settings.direction)
+            // Keep Zoom (Apple TV): the new page opens at the same zoom.
+            viewport = .arriving(forward: arrivedForward, direction: settings.direction, from: viewport,
+                                 keepZoom: settings.keepZoom && Platform.isTV)
         }
         .onChange(of: settings.fit) { _, _ in viewport = .start(settings.direction) }
         .onChange(of: viewport.isZoomed) { _, zoomed in session.noteZoom(zoomed) }

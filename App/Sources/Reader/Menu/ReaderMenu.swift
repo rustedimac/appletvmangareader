@@ -294,6 +294,9 @@ struct ReaderMenu: View {
                 .accessibilityIdentifier("reader.menu.firstPageAlone.hint")
         case .cropBorders:
             toggleRow(item, isOn: settings.cropBorders) { set(\.cropBorders, !settings.cropBorders) }
+        case .keepZoom:
+            toggleRow(item, isOn: settings.keepZoom) { set(\.keepZoom, !settings.keepZoom) }
+            PanelFootnote("Stays zoomed in when the page turns.")
         case .splitWidePages:
             toggleRow(item, isOn: settings.splitWidePages) { set(\.splitWidePages, !settings.splitWidePages) }
             PanelFootnote("Shows a scanned two-page spread one half at a time, in reading order.")
@@ -395,7 +398,8 @@ struct ReaderMenu: View {
             case .orientationLock:
                 return spec(item, OrientationLock.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.orientationLock) { set(\.orientationLock, $0) }
-            case .firstPageAlone, .cropBorders, .splitWidePages, .directionCue, .webtoonWidth, .autoScroll:
+            case .firstPageAlone, .cropBorders, .keepZoom, .splitWidePages, .directionCue, .webtoonWidth,
+                 .autoScroll:
                 // Toggles and steppers never open a list.
                 return PickerSpec(key: item.rawValue, title: item.title, choices: [], selected: "", pick: { _ in })
             }

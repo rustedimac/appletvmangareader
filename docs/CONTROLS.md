@@ -54,6 +54,13 @@ The reader options set the speed for auto-scroll (vertical) and the page
 timer (page reader). There is no Start button there: Play/Pause in the reader
 starts and stops both (the ▶ button in the chrome on iPhone and iPad).
 
+**Keep Zoom.** A page turn normally zooms back out. With Keep Zoom on (reader
+options, under Click to Zoom; default in Default Reader Settings, off) the
+next page opens at the same zoom, at the corner reading starts from (top
+right for manga), and turning back opens the page before at its end. Menu or a
+click still zooms out. Apple TV only for now: on iPhone and iPad a zoomed page
+doesn't turn.
+
 **Direction arrow.** When a book opens, a see-through arrow shows in the
 middle of the screen for about a second and a half, pointing the way the book
 reads: left for right to left (manga), right for left to right, down for

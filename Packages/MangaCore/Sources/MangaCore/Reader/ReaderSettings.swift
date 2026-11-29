@@ -171,6 +171,10 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// Show an arrow for a moment when a book opens, pointing the way it
     /// reads (left, right, or down for vertical scroll). On by default.
     public var showsDirectionCue: Bool
+    /// Paged reader: a page turn keeps the zoom instead of zooming back
+    /// out; the next page opens zoomed at its start (`PagedViewport`
+    /// `arriving`). Off by default.
+    public var keepZoom: Bool
 
     public init(mode: ReadingMode = .paged,
                 direction: ReadingDirection = .rightToLeft,
@@ -187,7 +191,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 picture: PictureSettings = .default,
                 tapZones: TapZones = .edges,
                 orientationLock: OrientationLock = .auto,
-                showsDirectionCue: Bool = true) {
+                showsDirectionCue: Bool = true,
+                keepZoom: Bool = false) {
         self.mode = mode
         self.direction = direction
         self.layout = layout
@@ -204,12 +209,14 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.tapZones = tapZones
         self.orientationLock = orientationLock
         self.showsDirectionCue = showsDirectionCue
+        self.keepZoom = keepZoom
     }
 
     private enum CodingKeys: String, CodingKey {
         case mode, direction, layout, firstPageAlone, shiftPairing, background
         case webtoonWidth, webtoonScrollStep, cropBorders, fit, zoomScale, splitWidePages, picture
         case tapZones, orientationLock, showsDirectionCue
+        case keepZoom
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -237,6 +244,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         tapZones = value(.tapZones, d.tapZones)
         orientationLock = value(.orientationLock, d.orientationLock)
         showsDirectionCue = value(.showsDirectionCue, d.showsDirectionCue)
+        keepZoom = value(.keepZoom, d.keepZoom)
     }
 
     public static let `default` = ReaderSettings()

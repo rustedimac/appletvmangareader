@@ -58,6 +58,8 @@ enum SavedFormats {
         // old "compact" poster size reads as the list (2026-11-29). Built on
         // the levels fixture, so the newest covers both.
         "appstate-v1-2026-11-29-display",
+        // Adds `keepZoom` to reader settings (zoom kept across page turns).
+        "appstate-v1-2026-11-29-keep-zoom",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
