@@ -72,8 +72,8 @@ struct ContentSettingsView: View {
             Text("Blurred series ask for the parental PIN to open, so set one before blurring anything.")
         }
         .navigationDestination(isPresented: $setsPINForBlur) {
-            PINSetupView { pin in
-                model.setParentalPIN(pin)
+            PINSetupView { pin, kind in
+                model.setParentalPIN(pin, kind: kind)
                 pendingBlur?.write()
                 pendingBlur = nil
             }
