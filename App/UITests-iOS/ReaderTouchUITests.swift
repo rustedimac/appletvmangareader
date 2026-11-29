@@ -115,11 +115,11 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertTrue(tapZones.exists, "No Tap Zones row:\n\(app.debugDescription)")
         tapZones.tap()
         // The system pop-up menu: items are buttons named by their titles.
-        let off = app.buttons["Off"].firstMatch
+        let off = app.buttons["Disabled"].firstMatch
         XCTAssertTrue(off.waitForExistence(timeout: 3), "No pop-up menu:\n\(app.debugDescription)")
         off.tap()
         // Close the options (no Done button) once the pop-up menu has gone;
-        // with Tap Zones off a side tap only toggles.
+        // with Tap Zones disabled a side tap only toggles.
         sleep(1)
         closeOptions()
         XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Options didn't close")
