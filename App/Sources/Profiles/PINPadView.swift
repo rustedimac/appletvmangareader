@@ -8,8 +8,9 @@ enum PINPadFeedback {
     case reject(String)
 }
 
-/// A four-digit PIN keypad driven with the Siri Remote: four dots, a 3×4
-/// grid of digit buttons and delete. It submits as soon as the fourth digit
+/// A four-digit PIN keypad, driven with the Siri Remote on Apple TV and by
+/// touch on iPhone and iPad: four dots, a 3×4 grid of digit buttons and
+/// delete. It submits as soon as the fourth digit
 /// is in. Keys are `pin.key.<digit>` and `pin.delete`; the dots report how
 /// many digits are in as their value (`pin.dots`).
 struct PINPadView: View {
@@ -22,75 +23,142 @@ struct PINPadView: View {
     @FocusState private var focusedKey: String?
 
     var body: some View {
+        #if os(tvOS)
         VStack(spacing: 44) {
-            VStack(spacing: 14) {
-                Image(systemName: "lock.fill")
-                    .font(.system(size: 50))
-                    .foregroundStyle(.secondary)
-                Text(title)
-                    .font(.title2.weight(.semibold))
-                    .multilineTextAlignment(.center)
-                    .accessibilityIdentifier("pin.title")
-                if let message {
-                    Text(message)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: 900)
-                }
-            }
-
-            HStack(spacing: 30) {
-                ForEach(0..<ProfilePIN.length, id: \.self) { i in
-                    Circle()
-                        .strokeBorder(Color.primary.opacity(0.6), lineWidth: 3)
-                        .background(Circle().fill(i < entry.digits.count ? Color.primary : Color.clear))
-                        .frame(width: 34, height: 34)
-                }
-            }
-            .accessibilityElement()
-            .accessibilityIdentifier("pin.dots")
-            .accessibilityLabel("PIN")
-            .accessibilityValue("\(entry.digits.count)")
-
-            Text(error ?? " ")
-                .foregroundStyle(.red)
-                .accessibilityIdentifier("pin.message")
-                .opacity(error == nil ? 0 : 1)
-
-            SwiftUI.Grid(horizontalSpacing: 28, verticalSpacing: 28) {
-                GridRow { key(1); key(2); key(3) }
-                GridRow { key(4); key(5); key(6) }
-                GridRow { key(7); key(8); key(9) }
-                GridRow {
-                    Color.clear.frame(width: 140, height: 100)
-                    key(0)
-                    Button {
-                        entry.deleteLast()
-                    } label: {
-                        Image(systemName: "delete.left").font(.title2).frame(width: 140, height: 100)
-                    }
-                    .accessibilityIdentifier("pin.delete")
-                    .accessibilityLabel("Delete")
-                    .focused($focusedKey, equals: "delete")
-                }
-            }
-            .tvFocusSection()
+            heading(.tv)
+            dots(.tv)
+            errorLine
+            keypad(metrics: .tv)
+                .tvFocusSection()
         }
         .padding(60)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .onAppear { focusedKey = "1" }
+        #else
+        // iPhone and iPad: keys sized to the window, so all twelve fit on
+        // the smallest iPhone (the Apple TV sizes ran off both sides and put
+        // 0 and delete under the tab bar), and beside the heading when the
+        // window is short (an iPhone on its side).
+        GeometryReader { proxy in
+            let metrics = PINPadMetrics.touch(in: proxy.size)
+            Group {
+                if metrics.sideBySide {
+                    HStack(spacing: 24) {
+                        VStack(spacing: metrics.blockSpacing) {
+                            heading(metrics)
+                            dots(metrics)
+                            errorLine
+                        }
+                        .frame(maxWidth: .infinity)
+                        keypad(metrics: metrics)
+                            .frame(maxWidth: .infinity)
+                    }
+                } else {
+                    VStack(spacing: metrics.blockSpacing) {
+                        heading(metrics)
+                        dots(metrics)
+                        errorLine
+                        keypad(metrics: metrics)
+                    }
+                }
+            }
+            .padding(metrics.padding)
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+        #endif
     }
 
-    private func key(_ digit: Int) -> some View {
+    private func heading(_ metrics: PINPadMetrics) -> some View {
+        VStack(spacing: metrics.headingSpacing) {
+            if metrics.showsLock {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: metrics.lockSize))
+                    .foregroundStyle(.secondary)
+            }
+            Text(title)
+                .font(.title2.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .accessibilityIdentifier("pin.title")
+            if let message {
+                Text(message)
+                    .font(metrics.messageFont)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                    // Wraps instead of running off the sides.
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 900)
+            }
+        }
+    }
+
+    private func dots(_ metrics: PINPadMetrics) -> some View {
+        HStack(spacing: metrics.dotSpacing) {
+            ForEach(0..<ProfilePIN.length, id: \.self) { i in
+                Circle()
+                    .strokeBorder(Color.primary.opacity(0.6), lineWidth: metrics.dotLine)
+                    .background(Circle().fill(i < entry.digits.count ? Color.primary : Color.clear))
+                    .frame(width: metrics.dotSize, height: metrics.dotSize)
+            }
+        }
+        .accessibilityElement()
+        .accessibilityIdentifier("pin.dots")
+        .accessibilityLabel("PIN")
+        .accessibilityValue("\(entry.digits.count)")
+    }
+
+    private var errorLine: some View {
+        Text(error ?? " ")
+            .foregroundStyle(.red)
+            .multilineTextAlignment(.center)
+            .accessibilityIdentifier("pin.message")
+            .opacity(error == nil ? 0 : 1)
+    }
+
+    private func keypad(metrics: PINPadMetrics) -> some View {
+        SwiftUI.Grid(horizontalSpacing: metrics.keySpacing, verticalSpacing: metrics.keySpacing) {
+            GridRow { key(1, metrics); key(2, metrics); key(3, metrics) }
+            GridRow { key(4, metrics); key(5, metrics); key(6, metrics) }
+            GridRow { key(7, metrics); key(8, metrics); key(9, metrics) }
+            GridRow {
+                Color.clear.frame(width: metrics.key.width, height: metrics.key.height)
+                key(0, metrics)
+                Button {
+                    entry.deleteLast()
+                } label: {
+                    keyFace(metrics) { Image(systemName: "delete.left").font(.title2) }
+                }
+                .pinKeyStyle()
+                .accessibilityIdentifier("pin.delete")
+                .accessibilityLabel("Delete")
+                .focused($focusedKey, equals: "delete")
+            }
+        }
+    }
+
+    private func key(_ digit: Int, _ metrics: PINPadMetrics) -> some View {
         Button {
             press(digit)
         } label: {
-            Text("\(digit)")
-                .font(.title2.monospacedDigit())
-                .frame(width: 140, height: 100)
+            keyFace(metrics) { Text("\(digit)").font(.title2.monospacedDigit()) }
         }
+        .pinKeyStyle()
         .accessibilityIdentifier("pin.key.\(digit)")
         .focused($focusedKey, equals: "\(digit)")
+    }
+
+    /// One key's face. Apple TV buttons draw their own platter; on iPhone
+    /// and iPad the key gets one here, so it reads as a key, not as a link.
+    @ViewBuilder
+    private func keyFace(_ metrics: PINPadMetrics, @ViewBuilder _ symbol: () -> some View) -> some View {
+        #if os(tvOS)
+        symbol().frame(width: metrics.key.width, height: metrics.key.height)
+        #else
+        symbol()
+            .foregroundStyle(.primary)
+            .frame(width: metrics.key.width, height: metrics.key.height)
+            .background(Color.primary.opacity(0.1), in: RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.card, style: .continuous))
+        #endif
     }
 
     private func press(_ digit: Int) {
