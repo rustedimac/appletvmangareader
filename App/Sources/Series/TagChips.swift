@@ -42,7 +42,7 @@ struct TagChipStyle: ButtonStyle {
 
 /// Lays children out left to right, wrapping to a new line when the next
 /// one doesn't fit. A child wider than the line gets the line to itself.
-struct FlowLayout: Layout {
+struct FlowLayout: SwiftUI.Layout {
     var spacing: CGFloat
     var lineSpacing: CGFloat
 
