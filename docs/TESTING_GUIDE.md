@@ -88,7 +88,7 @@ server behaviour is worth a look.
 | PRF-04 | A | Guest session | Starts empty, saves and syncs nothing; ending it brings back the owner's favorites and progress unchanged | `GuestUITests`, `GuestSessionTests` |
 | PRF-05 | A | Profile PIN and content filters | PIN asked before a locked profile opens and on every visit to content settings (even after opening the profile with it or just setting it); Hidden Genres sits last and lists only ticked libraries' genres; a hidden genre disappears from Home, Library, Search and Top Shelf links | `ContentFilterUITests`, `ContentFilterTests`, `ProfilePINTests`, `TopShelfLinkUITests` |
 | PRF-07 | A | One parental PIN, no admin | One parental PIN covers every profile: Add Profile, servers and iCloud Sync and Backup ask for it on any profile, a wrong PIN doesn't open them; an old per-profile PIN becomes the parental PIN on upgrade; collections and reading lists stay available on a filtered profile, without hidden series (docs/PIN_AND_AGE_GATING.md) | `ContentFilterUITests`, `ContentFilterTests`, `ProfilePINTests` |
-| PRF-06 | S | Second profile against Kavita | Shows "<name> isn't signed in to Kavita" until that profile has a login; Suwayomi works without one; Favorites and Continue Reading differ between profiles | manual |
+| PRF-06 | S | Second profile against Kavita | Kavita's Library and Settings rows read "Sign-in needed" (and Library has a "!" badge) until that profile has a login; Suwayomi works without one; Favorites and Continue Reading differ between profiles | manual |
 
 ### 3.2 Servers and sources
 
@@ -126,6 +126,7 @@ server behaviour is worth a look.
 | LIB-05 | A | Kavita reading lists, collections, smart filters | Each lists its items; a reading list opens chapters in order | `ServerCollectionsUITests`, `KavitaCollectionsTests` |
 | LIB-06 | S | Big live category | A 700+ series Suwayomi category keeps loading while scrolling, no stall over 2 s | manual |
 | LIB-07 | A | Series counts | Server rows read "Kavita · 90 series · 2 libraries", the server page shows "90 series · 2 libraries", each category button shows its count; a content filter's hidden series never add to a count; servers that can't count show no number; the screen never waits for counts | `LibraryStatsUITests`, `LibraryStatsTests` |
+| LIB-08 | A | Server that can't load | Home shows no error block for it, only the working servers' rows; the Library tab shows a "!" badge; the server's Library and Settings rows read "Can't connect", "Sign-in needed" or "Hidden by Content Filters" (filters on and the server type can't apply them); its Library page explains and offers Try Again for connection problems | `TabBarVisibilityUITests`, `BrowseTests` |
 | SRC-01 | A | Search | Results group by server; dictation hint shows; hidden genres excluded | `BrowseUITests`, `LibraryBrowsingUITests`, `ContentFilterUITests` |
 | FAV-01 | A | Favorites | Favorite from the series page shows on Home and the Favorites tab; sorts (newest first by default) and direction survive a tab switch | `BrowseUITests`, `FavoritesSortUITests`, `FavoritesSortTests` |
 | NAV-01 | A | Coming back after a while | Home and Settings return to the top level after being away; a quick back keeps the sub-screen | `NavigationResetUITests` |

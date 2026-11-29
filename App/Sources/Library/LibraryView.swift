@@ -49,7 +49,8 @@ private struct ServerListView: View {
                         }
                         .listRowButtonStyle()
                         .accessibilityIdentifier("library.server.\(server.name)")
-                        .accessibilityValue(model.serverCaption(server))
+                        .accessibilityValue([model.serverIssue(for: server)?.title, model.serverCaption(server)]
+                            .compactMap { $0 }.joined(separator: ", "))
                         // Counts load behind the list (`LibraryStatsStore`).
                         .task(id: model.libraryStatsKey(for: server)) { model.refreshLibraryStats(for: server) }
                     }
@@ -75,6 +76,7 @@ private struct ServerListView: View {
                 Text(model.serverCaption(server))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
             }
             Spacer()
             Image(systemName: "chevron.right").foregroundStyle(.secondary) // row-ok: the TV layout
@@ -92,6 +94,7 @@ private struct ServerListView: View {
                 Text(model.serverCaption(server))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
             }
             .padding(.vertical, Space.s)
         }
@@ -174,6 +177,15 @@ struct ServerLibraryView: View {
                         .font(.title3.bold())
                     #endif
                     ServerStatsLine(server: server)
+                }
+                // Why Home left this server out (the "!" on the Library tab).
+                if errorMessage == nil, let issue = model.serverIssue(for: server) {
+                    ServerIssueNotice(issue: issue) {
+                        Task {
+                            await model.reloadHome()
+                            await load()
+                        }
+                    }
                 }
                 if let errorMessage {
                     BrowseMessage(title: "Couldn't reach \(server.name)", message: errorMessage,

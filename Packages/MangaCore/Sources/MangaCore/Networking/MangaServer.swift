@@ -124,7 +124,7 @@ public extension MangaServer {
     /// active filter it shows nothing rather than everything.
     func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
         guard filter.isActive else { return [] }
-        throw MangaError.decoding("This server can't apply content filters.")
+        throw MangaError.contentFilterUnsupported
     }
 
     func markRead(chapters: [Chapter], libraryID: String?) async throws {

@@ -13,6 +13,9 @@ public enum MangaError: Error, LocalizedError, Equatable, Sendable {
     case notFound
     /// None of a server's addresses answered (`FailoverTransport`).
     case unreachable(server: String, addresses: Int)
+    /// Content filters are on and this kind of server can't tell which
+    /// series they hide, so it shows nothing (fails closed).
+    case contentFilterUnsupported
 
     public var errorDescription: String? {
         switch self {
@@ -27,6 +30,8 @@ public enum MangaError: Error, LocalizedError, Equatable, Sendable {
         case .notFound: return "Not found."
         case .unreachable(let server, let addresses):
             return "Couldn't reach \(server) at any of its \(addresses) addresses. Check that the server is running, and that the Apple TV is on the same network for a home address."
+        case .contentFilterUnsupported:
+            return "This kind of server can't apply this profile's content filters, so its series stay hidden. Turn the filters off in Settings → Content & PIN to show it."
         }
     }
 }

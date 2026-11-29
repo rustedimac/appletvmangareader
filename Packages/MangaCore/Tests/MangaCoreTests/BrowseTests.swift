@@ -176,7 +176,31 @@ final class BrowseLoaderTests: XCTestCase {
         let bad = FailingServer(config: ServerConfig(kind: .suwayomi, name: "Down", baseURL: URL(string: "http://x")!))
         let section = await HomeLoader.load(HomeSource(server: bad))
         XCTAssertTrue(section.rows.isEmpty)
-        XCTAssertEqual(section.errorMessage, MangaError.unauthorized.errorDescription)
+        XCTAssertEqual(section.issue?.kind, .signIn)
+    }
+
+    func testServerIssuesSayWhatKindOfProblemItIs() {
+        let filtered = ServerIssue(error: MangaError.contentFilterUnsupported)
+        XCTAssertEqual(filtered.kind, .hiddenByFilters)
+        XCTAssertEqual(filtered.title, "Hidden by Content Filters")
+        XCTAssertFalse(filtered.canRetry)
+        XCTAssertTrue(filtered.message.contains("Content & PIN"))
+        XCTAssertEqual(ServerIssue(error: MangaError.missingCredential).kind, .signIn)
+        XCTAssertEqual(ServerIssue(error: MangaError.http(status: 403, body: "")).kind, .signIn)
+        let down = ServerIssue(error: URLError(.cannotConnectToHost))
+        XCTAssertEqual(down.kind, .connection)
+        XCTAssertTrue(down.canRetry)
+        XCTAssertEqual(ServerIssue(error: MangaError.unreachable(server: "A", addresses: 2)).title, "Can't connect")
+    }
+
+    func testDefaultContentFilterFailsClosedAsHiddenByFilters() async {
+        let server = FailingServer(config: ServerConfig(kind: .opds, name: "Books", baseURL: URL(string: "http://x")!))
+        do {
+            _ = try await server.hiddenSeriesIDs(for: ContentFilter(hiddenGenres: ["Horror"]))
+            XCTFail("An OPDS catalog can't apply filters, so it must fail closed")
+        } catch {
+            XCTAssertEqual(error as? MangaError, .contentFilterUnsupported)
+        }
     }
 
     func testSearchGroupsByServerAndKeepsErrors() async {
