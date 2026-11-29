@@ -419,9 +419,10 @@ final class LibraryBrowsingUITests: XCTestCase {
         let resume = app.buttons["series.continue"]
         XCTAssertTrue(resume.waitForExistence(timeout: 10))
         // The series page says how far along it is (John, 2026-11-26).
-        let percentRead = app.staticTexts["series.percentRead"]
-        XCTAssertTrue(percentRead.waitForExistence(timeout: 10))
-        XCTAssertEqual(percentRead.label, "50% read")
+        // On the detail line with the chapter count: "2 of 4 read (50%)".
+        let meta = app.staticTexts["series.meta"]
+        XCTAssertTrue(meta.waitForExistence(timeout: 10))
+        XCTAssertTrue(meta.label.hasSuffix("(50%)"), meta.label)
         moveFocus(to: resume)
         remote.press(.select)
         XCTAssertTrue(app.descendants(matching: .any)["reader.paged"].waitForExistence(timeout: 15))

@@ -241,6 +241,7 @@ real device before a release. iOS UI tests live in `App/UITests-iOS`.
 | IOS-14 | A | Reader taps | Paged reader: a tap in a side third turns at once (two quick side taps turn twice, never zoom); double-tap zooms in the centre third, and anywhere while zoomed | `ReaderTouchTests`, iOS `ReaderTouchUITests` |
 | IOS-15 | D | Reader swipe | Dragging a page shows the next one beside it; letting go past the threshold slides it fully in with no snap-back or reload; a short drag slides back; the last page slides in the chapter card | `ReaderNavigatorTests` (neighbor), then by hand on an iPhone |
 | IOS-16 | A | Series header | Series page on iPhone: the meta line wraps only after a "·" ("17 of 1242 read" stays whole) and the server line wraps up to three lines beside the cover instead of cutting off | `MetaLineTests`, then a look on an iPhone |
+| IOS-17 | A | Series lookups | Series page on iPhone: tags are small wrapping capsules, and a tag opens every series with it on that server; tapping the title or an author name offers Search in App (results from every server) or Search the Web; the synopsis shows 2 lines with the second fading and a chevron that expands it; "(42%)" follows "17 of 40 read" | `GenreSearchTests`, `MetaLineTests`, iOS `SeriesLookupUITests` |
 
 ## 4. A test pass, step by step
 

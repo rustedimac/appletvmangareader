@@ -6,11 +6,13 @@ import Foundation
 /// was left on one line and "1242 read" on the next).
 public enum MetaLine {
     static let noBreakSpace = "\u{00A0}"
+    /// What `join` puts between parts.
+    public static let separator = noBreakSpace + "· "
 
     /// The parts joined by " · ", with the dot kept on the end of the part
     /// before it so the next line starts with a part, not a dot.
     public static func join(_ parts: [String]) -> String {
-        parts.filter { !$0.isEmpty }.joined(separator: noBreakSpace + "· ")
+        parts.filter { !$0.isEmpty }.joined(separator: separator)
     }
 
     /// A phrase that wraps as one word, such as "17 of 1242 read".
