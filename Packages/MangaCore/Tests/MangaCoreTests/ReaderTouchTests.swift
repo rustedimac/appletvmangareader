@@ -170,10 +170,67 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(ReaderTouch.doubleTapTarget(currentZoom: 1, zoomScale: 3), 3)
     }
 
-    func testPortraitShowsSinglePages() {
-        XCTAssertEqual(ReaderTouch.effectiveLayout(.double, portrait: true), .single)
+    func testOnlyAutomaticFollowsTheWindow() {
+        // Two Pages and Single Page are drawn as set, upright or sideways.
+        XCTAssertEqual(ReaderTouch.effectiveLayout(.double, portrait: true), .double)
         XCTAssertEqual(ReaderTouch.effectiveLayout(.double, portrait: false), .double)
+        XCTAssertEqual(ReaderTouch.effectiveLayout(.single, portrait: true), .single)
         XCTAssertEqual(ReaderTouch.effectiveLayout(.single, portrait: false), .single)
+        // Automatic: one page upright, two side by side when wide.
+        XCTAssertEqual(ReaderTouch.effectiveLayout(.automatic, portrait: true), .single)
+        XCTAssertEqual(ReaderTouch.effectiveLayout(.automatic, portrait: false), .double)
+    }
+
+    func testAutomaticIsOfferedOnTouchOnly() {
+        XCTAssertEqual(PageLayout.options(touch: true), [.automatic, .single, .double])
+        XCTAssertEqual(PageLayout.options(touch: false), [.single, .double])
+        XCTAssertEqual(PageLayout.automatic.title, "Automatic")
+    }
+
+    func testAutomaticPairsLikeTwoPagesUntilResolved() {
+        let tall = PageSize(width: 800, height: 1200)
+        let sizes: [PageSize?] = [tall, tall, tall]
+        let auto = ReaderSettings(layout: .automatic, firstPageAlone: true)
+        XCTAssertEqual(auto.layout(for: sizes).spreads, [.single(0), .double(1, 2)])
+        let upright = auto.with(\.layout, ReaderTouch.effectiveLayout(auto.layout, portrait: true))
+        XCTAssertEqual(upright.layout(for: sizes).spreads, [.single(0), .single(1), .single(2)])
+    }
+
+    func testAutomaticMenuShowsPairingAndSplitRows() {
+        let auto = ReaderMenuOptions.items(for: ReaderSettings(layout: .automatic))
+        XCTAssertTrue(auto.contains(.firstPageAlone))
+        XCTAssertTrue(auto.contains(.splitWidePages))
+    }
+
+    func testLayoutDecodesTolerantly() throws {
+        func decode(_ json: String) throws -> ReaderSettings {
+            try JSONDecoder().decode(ReaderSettings.self, from: Data(json.utf8))
+        }
+        XCTAssertEqual(try decode(#"{"layout":"automatic"}"#).layout, .automatic)
+        // Saved by earlier builds: both values keep their meaning.
+        XCTAssertEqual(try decode(#"{"layout":"double"}"#).layout, .double)
+        XCTAssertEqual(try decode(#"{"layout":"single"}"#).layout, .single)
+        XCTAssertEqual(try decode(#"{"layout":"triple"}"#).layout, PageLayout.platformDefault)
+        XCTAssertEqual(try decode(#"{"mode":"paged"}"#).layout, PageLayout.platformDefault)
+        let saved = try JSONEncoder().encode(ReaderSettings(layout: .automatic))
+        XCTAssertEqual(try JSONDecoder().decode(ReaderSettings.self, from: saved).layout, .automatic)
+    }
+
+    func testReplacingSavedTwoPageLayouts() {
+        var state = AppState.initial()
+        let profile = state.profiles[0].id
+        let own = SeriesRef(serverID: UUID(), seriesID: "1")
+        let auto = SeriesRef(serverID: UUID(), seriesID: "2")
+        state.setDefaultReaderSettings(ReaderSettings(layout: .double), profile: profile)
+        state.setReaderSettings(ReaderSettings(direction: .leftToRight, layout: .double), for: own, profile: profile)
+        state.setReaderSettings(ReaderSettings(layout: .automatic), for: auto, profile: profile)
+        XCTAssertTrue(state.replaceTwoPageLayouts(with: .single))
+        XCTAssertEqual(state.readerSettings(for: SeriesRef(serverID: UUID(), seriesID: "9"), profile: profile).layout, .single)
+        let changed = state.readerSettings(for: own, profile: profile)
+        XCTAssertEqual(changed.layout, .single)
+        XCTAssertEqual(changed.direction, .leftToRight, "other settings are kept")
+        XCTAssertEqual(state.readerSettings(for: auto, profile: profile).layout, .automatic)
+        XCTAssertFalse(state.replaceTwoPageLayouts(with: .single), "nothing left to change")
     }
 
     func testPortraitColumnFillsTheWidth() {

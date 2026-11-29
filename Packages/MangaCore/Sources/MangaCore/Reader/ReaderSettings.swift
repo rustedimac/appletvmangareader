@@ -31,12 +31,42 @@ public enum ReadingDirection: String, Codable, CaseIterable, Sendable, Identifia
 public enum PageLayout: String, Codable, CaseIterable, Sendable, Identifiable {
     case single
     case double
+    /// Follows the screen's shape: one page when it's upright, two side by
+    /// side when it's wide. Offered on iPhone and iPad; an Apple TV is
+    /// always wide, so there it reads as `double`.
+    case automatic
 
     public var id: String { rawValue }
     public var title: String {
         switch self {
         case .single: return "Single Page"
         case .double: return "Two Pages"
+        case .automatic: return "Automatic"
+        }
+    }
+
+    /// What a new profile starts with: one page on iPhone and iPad (a
+    /// phone held upright has no room for two), two pages on Apple TV.
+    public static var platformDefault: PageLayout {
+        #if os(iOS)
+        return .single
+        #else
+        return .double
+        #endif
+    }
+
+    /// The choices a picker offers, in order. `touch` (iPhone, iPad) adds
+    /// Automatic, which needs a screen that rotates.
+    public static func options(touch: Bool) -> [PageLayout] {
+        touch ? [.automatic, .single, .double] : [.single, .double]
+    }
+
+    /// The layout actually drawn. Single Page and Two Pages are shown as
+    /// set, whichever way the screen is turned; Automatic picks by shape.
+    public func resolved(portrait: Bool) -> PageLayout {
+        switch self {
+        case .single, .double: return self
+        case .automatic: return portrait ? .single : .double
         }
     }
 }
@@ -230,7 +260,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
 
     public init(mode: ReadingMode = .paged,
                 direction: ReadingDirection = .rightToLeft,
-                layout: PageLayout = .double,
+                layout: PageLayout = .platformDefault,
                 firstPageAlone: Bool = true,
                 shiftPairing: Bool = false,
                 background: ReaderBackground = .black,
@@ -319,7 +349,9 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
 
     /// Spreads for a chapter under these settings.
     public func layout(for sizes: [PageSize?]) -> SpreadLayout {
-        switch (mode, layout) {
+        // Automatic is resolved by the reader before it gets here
+        // (`ReaderSession.layoutSettings`); unresolved, it's a wide screen.
+        switch (mode, layout.resolved(portrait: false)) {
         case (.paged, .double):
             return SpreadLayout(sizes: sizes, firstPageAlone: firstPageAlone, shift: shiftPairing)
         case (.paged, .single) where splitWidePages:

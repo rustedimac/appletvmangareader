@@ -58,6 +58,10 @@ enum SavedFormats {
         // old "compact" poster size reads as the list (2026-11-29). Built on
         // the levels fixture, so the newest covers both.
         "appstate-v1-2026-11-29-display",
+        // A series set to the Automatic page layout (iPhone/iPad: one page
+        // upright, two when wide), a new value of `layout`. Built on the
+        // display fixture.
+        "appstate-v1-2026-11-29-layout-automatic",
         // Mihon-style tap zone layouts (`tapZones` gets new values) and
         // adds `tapZoneInvert` to reader settings.
         "appstate-v1-2026-11-29-tapzone-layouts",
