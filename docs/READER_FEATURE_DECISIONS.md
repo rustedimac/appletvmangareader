@@ -166,9 +166,10 @@ text books become a bigger part of how the app is used.
 
 ### 13. Page turn style: Slide or None
 
-Already covered. Tap page turns are instant in #115, and the reader honours
-the system Reduce Motion setting, which removes the slide. A third way to say
-the same thing would only add a setting.
+Already covered. Page turns on Apple TV are instant today (there is no slide
+to turn off), and on iPhone and iPad a tap turns the page instantly in #115,
+while a swipe follows the finger. A setting would only choose between things
+each input already does.
 
 ## From the report's "not recommended" list
 
