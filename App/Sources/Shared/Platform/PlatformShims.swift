@@ -250,6 +250,7 @@ private struct BarTitle: ToolbarContent {
             .lineLimit(1)
             .truncationMode(.tail)
             .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("browseBar.title")
     }
 }
 

@@ -115,7 +115,7 @@ final class BrowseBarUITests: XCTestCase {
             let button = app.buttons[id]
             XCTAssertTrue(button.waitForExistence(timeout: 10), "No \(id) in the bar:\n\(app.debugDescription)")
         }
-        let title = app.navigationBars.staticTexts["Demo Kavita"]
+        let title = barTitle("Demo Kavita")
         XCTAssertTrue(title.exists, "The server name isn't in the bar:\n\(app.debugDescription)")
         checkBarRow(title: title, actions: ids)
         // The chips are the only thing below the bar: no Sort & View,
@@ -139,7 +139,7 @@ final class BrowseBarUITests: XCTestCase {
         for id in ids {
             XCTAssertTrue(app.buttons[id].waitForExistence(timeout: 10), "No \(id):\n\(app.debugDescription)")
         }
-        let title = app.navigationBars.staticTexts[long]
+        let title = barTitle(long)
         XCTAssertTrue(title.exists, "No title:\n\(app.debugDescription)")
         checkBarRow(title: title, actions: ids)
     }
@@ -224,7 +224,7 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertEqual(chips.count, 2, "Expected the demo's two categories")
         guard let first = chips.first?.frame, let last = chips.last?.frame else { return }
         XCTAssertLessThan(last.maxX, window.maxX, "Two chips should fit")
-        let title = app.navigationBars.staticTexts["Demo Kavita"]
+        let title = barTitle("Demo Kavita")
         let margin: CGFloat = window.width >= 414 ? 20 : 16
         XCTAssertEqual(first.minX - window.minX, margin, accuracy: 1, "The chips don't start at the margin: \(first)")
 
@@ -311,6 +311,21 @@ final class BrowseBarUITests: XCTestCase {
     private func navigationBar(containing element: XCUIElement) -> CGRect? {
         let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
         return bars.first { $0.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
+    }
+
+    /// A pushed page's title, drawn as the bar's leading item. iOS 18 also
+    /// keeps the system's (hidden) navigation title in the accessibility
+    /// tree under the same label, so query ours by identifier, and fail if
+    /// a second copy is actually drawn on screen.
+    private func barTitle(_ name: String) -> XCUIElement {
+        let title = app.navigationBars.staticTexts.matching(identifier: "browseBar.title").firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "No bar title:\n\(app.debugDescription)")
+        XCTAssertEqual(title.label, name)
+        let drawn = app.navigationBars.staticTexts.matching(NSPredicate(format: "label == %@", name))
+            .allElementsBoundByIndex
+            .filter { $0.identifier != "browseBar.title" && $0.frame.width > 1 && $0.isHittable }
+        XCTAssertTrue(drawn.isEmpty, "\(name) is drawn twice in the bar: \(drawn.map(\.frame))")
+        return title
     }
 
     /// Title and action icons on one row, nothing overlapping or clipped.
