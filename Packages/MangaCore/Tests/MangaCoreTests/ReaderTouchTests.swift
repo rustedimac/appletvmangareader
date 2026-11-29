@@ -150,7 +150,7 @@ final class ReaderTouchTests: XCTestCase {
 
     func testMenuShowsTapZonesOnlyOnTouch() {
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.tapZones))
-        XCTAssertEqual(ReaderMenuOptions.items(for: .default, touch: true).suffix(2), [.tapZones, .orientationLock])
+        XCTAssertEqual(ReaderMenuOptions.items(for: .default, touch: true).suffix(3), [.tapZones, .orientationLock, .lookUp])
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.orientationLock))
     }
 }

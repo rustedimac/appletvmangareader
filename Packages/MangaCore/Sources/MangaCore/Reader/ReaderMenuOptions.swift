@@ -22,6 +22,8 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     /// Touch screens only (`items(for:touch:)`).
     case tapZones
     case orientationLock
+    /// iPhone and iPad: Japanese word lookup (docs/LOOKUP.md).
+    case lookUp
 
     public var id: String { rawValue }
 
@@ -42,6 +44,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .directionCue: return "Direction Arrow"
         case .tapZones: return "Tap Zones"
         case .orientationLock: return "Orientation"
+        case .lookUp: return "Look Up"
         }
     }
 }
@@ -89,7 +92,7 @@ public enum ReaderMenuOptions {
             items = [.mode, .webtoonWidth, .autoScroll, .background]
         }
         items.append(.directionCue)
-        if touch { items += [.tapZones, .orientationLock] }
+        if touch { items += [.tapZones, .orientationLock, .lookUp] }
         return items
     }
 

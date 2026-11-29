@@ -65,6 +65,9 @@ enum SavedFormats {
         // Adds `keepZoom` to reader settings (zoom kept across page turns). Built
         // on the layout fixture.
         "appstate-v1-2026-11-29-keep-zoom",
+        // Adds `lookUp` to reader settings (Japanese Look Up on iPhone and iPad).
+        // Built on the keep-zoom fixture.
+        "appstate-v1-2026-11-29-look-up",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
