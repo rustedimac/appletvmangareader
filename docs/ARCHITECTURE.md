@@ -15,7 +15,7 @@
 | `MangaCore/OPDS` | `OPDSClient` (OPDS 1.2 Atom and 2.0 JSON), `OPDSParser`, `ZipArchive` and `LocalArchiveCache` for CBZ files. See `docs/SERVERS.md`. |
 | `MangaCore/FreeLibrary` | `FreeLibraryClient`, the built-in source of public-domain Internet Archive items (IIIF) and Pepper&Carrot, read from the curated `catalog.json`. See [FREE_LIBRARY.md](FREE_LIBRARY.md). |
 | `MangaCore/Storage` | `AppState` (profiles, servers, per-profile favorites / progress / reader settings / bookmarks), `StateStore` (UserDefaults JSON), `SecretStore` (Keychain), `ProgressSync` (queued pushes, latest-wins merge). `Bookmarks.swift`: `Bookmark`, the `BookmarkSyncing` server capability and `BookmarkSync` merge rules. |
-| `MangaCore/ContentFilter` | `ContentFilter` (per-profile hidden genres/tags and age limit), `ContentFilteredServer` (wraps a client so every list leaves hidden series out), `ContentVisibility` (the same rule for local lists). |
+| `MangaCore/ContentFilter` | `ContentFilter` (genre/tag levels, Visible / Blurred / Hidden, and age limit), `ContentRules` (the one set every profile shares, with library and category levels per server), `ContentFilteredServer` (wraps a client so every list leaves Hidden series out, marks Blurred ones `isBlurred` and keeps them off Home feeds), `SeriesGate` (a server's Hidden and Blurred ids), `ContentVisibility` (the same rules for local lists). |
 | `MangaCore/Images` | `ImagePipeline` (`ImageLoading`): authorized image fetch, ImageIO downsampling, memory + disk cache, shared downloads, prefetch with original pixel sizes. Views use `RemoteImage` in `App/Sources/Shared/Images`. |
 | `MangaCore/Sync` | iCloud sync and backup: `SyncMapper` (AppState ↔ `SyncRecord`), `SyncMerge`, `SyncEngine`, `SyncStore` (`CloudKitSyncStore`, `LocalOnlySyncStore`, `InMemoryCloudStore`), `MangaBackup`, `BackupWebServer`. See [ICLOUD.md](ICLOUD.md). |
 | `MangaCore/Reader` | `ReaderSettings`, `SpreadLayout` (two-page pairing), `ReaderNavigator` (page turns, chapter edges, re-layout anchoring, preload order) and `SpreadGeometry` (seamless spread frames). |
@@ -87,10 +87,21 @@ answers, as a safety net.
 
 ## Content filters and profile PINs
 
-Each profile can hide content three ways. Libraries and categories come
-from the import selection above. Genres, tags and an age limit live in
-`ProfileData.contentFilter` (`ContentFilter`), edited in Settings →
-Content & PIN (`ContentSettingsView`).
+Content is Visible, Blurred or Hidden by genre, tag, age rating, and by
+whole library or category. The levels are **one set for every profile**
+on the device: `AppState.contentRules` (`ContentRules`: a `ContentFilter`
+for genres, tags and age limit, plus `categoryLevels` per server), edited
+in Settings → Content & PIN (`ContentSettingsView`, and
+`CategoryLevelsView` for one server's libraries). The one exception is a
+server added for one profile only: its genres, tags and age limit come
+from that profile's `ProfileData.contentFilter` ("Applies To" in Content &
+PIN). `AppState.contentFilter(profile:server:)` joins the right filter with
+the server's library levels (`ContentFilter.withCategories`); everything
+not listed is Visible, so anything new on a server starts Visible. State
+saved before the shared set existed migrates to the strictest of the
+profiles' filters (`AppState.migratedRules`, `ContentFilter.strictest`).
+With Apple TV users the set travels in `SharedServerDirectory.contentRules`.
+Each profile's own import ticks (Library tab) still apply on top.
 
 - **Where it applies.** `AppModel.client(for:)` wraps every client in
   `ContentFilteredServer` when the filter is on. The wrapper asks the

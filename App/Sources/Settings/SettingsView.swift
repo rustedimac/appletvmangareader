@@ -59,7 +59,7 @@ struct SettingsView: View {
                                 Label(ContentSettingsView.title, systemImage: "eye.slash")
                                 #endif
                                 Spacer()
-                                Text(model.contentFilter.isActive ? "Filtered" : "Everything shown")
+                                Text(model.hasContentFilter ? "Filtered" : "Everything shown")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
