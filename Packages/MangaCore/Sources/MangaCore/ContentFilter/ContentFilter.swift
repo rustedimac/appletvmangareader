@@ -2,7 +2,7 @@ import Foundation
 
 /// Kavita's age ratings (`API/Entities/Enums/AgeRating.cs`). Raw values are
 /// Kavita's, so "at most Teen" is `rawValue <= 8`, the same comparison
-/// Kavita's own filters use. Suwayomi has no age ratings.
+/// Kavita's own filters use. Komga ages map onto it (`KomgaClient.ageRating(years:)`).
 public enum AgeRating: Int, Codable, CaseIterable, Comparable, Sendable, Identifiable {
     case notApplicable = -1
     case unknown = 0
@@ -65,9 +65,9 @@ public enum AgeRating: Int, Codable, CaseIterable, Comparable, Sendable, Identif
 public struct ContentFilter: Codable, Hashable, Sendable {
     /// Genres to hide, as their display names.
     public var hiddenGenres: Set<String>
-    /// Tags to hide (Kavita only; Suwayomi has genres only).
+    /// Tags to hide (Kavita and Komga; Suwayomi has genres only).
     public var hiddenTags: Set<String>
-    /// The highest age rating shown, or nil for no limit (Kavita only).
+    /// The highest age rating shown, or nil for no limit (Kavita and Komga).
     public var maxAgeRating: AgeRating?
     /// With an age limit, also hide series that have no rating. Most
     /// libraries have no ratings unless ComicInfo.xml sets them, so this is
@@ -182,7 +182,7 @@ public struct ContentFilter: Codable, Hashable, Sendable {
 public struct ContentFacets: Hashable, Sendable {
     public var genres: [String]
     public var tags: [String]
-    /// Whether series on this server carry age ratings (Kavita).
+    /// Whether series on this server carry age ratings (Kavita, Komga).
     public var supportsAgeRating: Bool
 
     public init(genres: [String] = [], tags: [String] = [], supportsAgeRating: Bool = false) {

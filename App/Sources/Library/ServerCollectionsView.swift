@@ -376,6 +376,6 @@ private extension View {
     /// Menu press to the tab bar instead of going back. The message takes
     /// focus without looking like a button.
     func emptyStateFocus() -> some View {
-        focusable().centeredFocusRow()
+        focusable().centeredFocusRow() // focus-ok: empty screen needs a focus target for Menu to go back; no highlight
     }
 }

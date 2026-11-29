@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Privacy manifest (App Store requirement since May 2024; docs/HIG_AUDIT.md A1).
+  No tracking and no data collected: reading progress, servers and settings
+  stay on the device, in the user's own iCloud, or go to the user's own
+  Kavita/Suwayomi/Komga servers, none of which the developer can access.
+  Required-reason APIs used:
+  - UserDefaults: reads the Top Shelf snapshot from the App Group suite the
+    app writes (1C8F.1); MangaCore's stores may touch standard defaults (CA92.1).
+  - File timestamps: MangaCore's image cache in the extension's container (C617.1).
+  Update this file when code starts using another required-reason API
+  (file timestamps, system boot time, disk space, active keyboards, user defaults).
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+				<string>1C8F.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

@@ -197,6 +197,7 @@ struct ReaderView: View {
 
 private struct ReaderContent: View {
     let session: ReaderSession
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -225,7 +226,7 @@ private struct ReaderContent: View {
                 case .menu:
                     #if os(tvOS)
                     ReaderMenu(session: session)
-                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                        .transition(.panelSlide(from: .trailing, reduceMotion: reduceMotion))
                     #else
                     // iPhone/iPad: the options open from the chrome's button
                     // as a popover (a sheet on iPhone), see ReaderTouchChrome.
@@ -233,7 +234,7 @@ private struct ReaderContent: View {
                     #endif
                 case .scrubber:
                     PageScrubberView(session: session)
-                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                        .transition(.panelSlide(from: .bottom, reduceMotion: reduceMotion))
                 }
             }
         }
@@ -382,6 +383,7 @@ struct ReaderHUD: View {
 /// "Bookmarked" notice after toggling one.
 struct ReaderBookmarkOverlay: View {
     let session: ReaderSession
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -404,7 +406,7 @@ struct ReaderBookmarkOverlay: View {
                     .background(.regularMaterial, in: Capsule())
                     .padding(.top, 40)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    .transition(.move(edge: .top).combined(with: .opacity))
+                    .transition(.panelSlide(from: .top, reduceMotion: reduceMotion))
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(notice.text)
                     .accessibilityIdentifier("reader.notice")

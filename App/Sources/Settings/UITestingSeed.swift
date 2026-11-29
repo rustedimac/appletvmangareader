@@ -6,8 +6,8 @@ import MangaCore
 ///
 /// - `-uiTestingSeed profiles`: two profiles, so the picker shows at launch.
 /// - `-uiTestingSeed servers`: one profile with a Kavita and a Suwayomi server.
-/// - `-uiTestingSeed pins`: "Me" with PIN 1111 that's asked for on open, and
-///   "Kid" with PIN 3333 (not asked on open) and Horror hidden.
+/// - `-uiTestingSeed pins`: parental PIN 1111; "Me" asks for it on open,
+///   "Kid" doesn't and has Horror hidden.
 /// - `-uiTestingSeed filtered`: one profile with the Horror genre hidden
 ///   (use with `-demoServers`; Horror is every fifth demo series).
 /// - `-uiTestingSeed multiAddress`: a Kavita server with a home and a remote address.
@@ -91,16 +91,11 @@ enum UITestingSeed {
         return s
     }
 
-    /// PINs for the "pins" seed. Only the hashes go in the store.
+    /// The parental PIN (1111) for the "pins" seed. Only the hash goes in
+    /// the store.
     static func seedPINs(_ state: AppState, into pins: PINStore) {
         guard isUITesting, value(after: "-uiTestingSeed") == "pins" else { return }
-        for profile in state.profiles {
-            switch profile.name {
-            case "Me": pins.setPIN("1111", profile: profile.id)
-            case "Kid": pins.setPIN("3333", profile: profile.id)
-            default: break
-            }
-        }
+        pins.setParentalPIN("1111")
     }
 }
 

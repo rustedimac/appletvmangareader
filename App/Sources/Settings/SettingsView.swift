@@ -47,13 +47,12 @@ struct SettingsView: View {
                     // A guest keeps the host's filter and can't change it.
                     if !model.isGuest {
                         NavigationLink {
-                            PINGate(kind: .profile(model.activeProfile.id),
-                                    reason: "Enter the PIN to change what this profile can see.") {
+                            PINGate(reason: "Enter the parental PIN to change what this profile can see.") {
                                 ContentSettingsView()
                             }
                         } label: {
                             HStack {
-                                Label("Content & PIN", systemImage: model.hasPIN(model.activeProfile.id) ? "lock.fill" : "lock.open")
+                                Label("Content & PIN", systemImage: model.hasParentalPIN ? "lock.fill" : "lock.open")
                                 Spacer()
                                 Text(model.contentFilter.isActive ? "Filtered" : "Everything shown")
                                     .font(.caption)
@@ -104,8 +103,7 @@ struct SettingsView: View {
             // Every server this profile can use, turned off or not.
             ForEach(model.settingsServers) { server in
                 NavigationLink {
-                    PINGate(kind: .profile(model.activeProfile.id),
-                            reason: "Enter the PIN to change servers.") {
+                    PINGate(reason: "Enter the parental PIN to change servers.") {
                         if server.kind == .freeLibrary {
                             FreeLibrarySettingsView(server: server)
                         } else {
@@ -121,8 +119,7 @@ struct SettingsView: View {
                 .accessibilityIdentifier("settings.server.\(server.name)")
             }
             NavigationLink {
-                PINGate(kind: .profile(model.activeProfile.id),
-                        reason: "Enter the PIN to add a server.") {
+                PINGate(reason: "Enter the parental PIN to add a server.") {
                     ServerEditorView(editing: nil)
                 }
             } label: {
@@ -149,7 +146,10 @@ struct SettingsView: View {
 
         Section(settingsHeader: "Sync and Backup") {
             NavigationLink {
-                ICloudSyncView()
+                // Restoring a backup rewrites library choices and settings.
+                PINGate(reason: "Enter the parental PIN to change sync or restore a backup.") {
+                    ICloudSyncView()
+                }
             } label: {
                 Label("iCloud Sync and Backup", systemImage: "icloud")
             }
