@@ -50,7 +50,8 @@ struct WiFiBackupView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            .frame(maxWidth: 1000, alignment: .leading)
+            .frame(maxWidth: Size.formColumn, alignment: .leading)
+            // focus-ok: only focus target, so Menu goes back; no highlight is drawn
             .focusable()
         }
         .padding(.top, 40)

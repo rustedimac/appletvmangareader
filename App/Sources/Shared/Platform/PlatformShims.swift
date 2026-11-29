@@ -93,13 +93,18 @@ extension View {
     }
 }
 
-/// Touch feedback for tiles: dims and shrinks slightly while pressed.
+/// Touch feedback for tiles: dims and shrinks slightly while pressed. On
+/// iPad the pointer lifts the tile, as system buttons react to it (HIG
+/// "Pointing devices"; docs/HIG_AUDIT.md I3).
 struct PressDimButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .opacity(configuration.isPressed ? 0.7 : 1)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            #if os(iOS)
+            .hoverEffect(.lift)
+            #endif
     }
 }
 

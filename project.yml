@@ -53,6 +53,9 @@ targets:
         GCSupportedGameControllers:
           - ProfileName: ExtendedGamepad
           - ProfileName: MicroGamepad
+        # Only HTTPS through URLSession (exempt), as on iOS: skips the export
+        # compliance question on every TestFlight upload (docs/HIG_AUDIT.md A3).
+        ITSAppUsesNonExemptEncryption: false
         # Top Shelf items open mangareader://series and mangareader://read links.
         CFBundleURLTypes:
           - CFBundleURLName: com.rustedimac.MangaReader
@@ -101,9 +104,10 @@ targets:
         UIApplicationSupportsIndirectInputEvents: true
         # Split View and Slide Over on iPad.
         UIRequiresFullScreen: false
+        # iPhone: no upside-down portrait (HIG; Face ID iPhones never rotate
+        # there, and the system turns it off on them anyway). iPad keeps all four.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         UISupportedInterfaceOrientations~ipad:
