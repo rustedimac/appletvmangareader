@@ -123,6 +123,7 @@ server behaviour is worth a look.
 | LIB-04 | A | Right-to-left library | RTL grid order and reading direction come from the library default | `LibraryBrowsingUITests` |
 | LIB-05 | A | Kavita reading lists, collections, smart filters | Each lists its items; a reading list opens chapters in order | `ServerCollectionsUITests`, `KavitaCollectionsTests` |
 | LIB-06 | S | Big live category | A 700+ series Suwayomi category keeps loading while scrolling, no stall over 2 s | manual |
+| LIB-07 | A | Series counts | Server rows read "Kavita · 90 series · 2 libraries", the server page shows "90 series · 2 libraries", each category button shows its count; a content filter's hidden series never add to a count; servers that can't count show no number; the screen never waits for counts | `LibraryStatsUITests`, `LibraryStatsTests` |
 | SRC-01 | A | Search | Results group by server; dictation hint shows; hidden genres excluded | `BrowseUITests`, `LibraryBrowsingUITests`, `ContentFilterUITests` |
 | FAV-01 | A | Favorites | Favorite from the series page shows on Home and the Favorites tab; sorts (newest first by default) and direction survive a tab switch | `BrowseUITests`, `FavoritesSortUITests`, `FavoritesSortTests` |
 | NAV-01 | A | Coming back after a while | Home and Settings return to the top level after being away; a quick back keeps the sub-screen | `NavigationResetUITests` |

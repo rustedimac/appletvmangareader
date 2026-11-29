@@ -53,6 +53,23 @@ public protocol MangaServer: Sendable {
     /// A reading list's chapters in list order.
     func readingListEntries(_ list: ServerCollection) async throws -> [ReadingListEntry]
 
+    /// How many series a category holds, for the counts under server
+    /// names and on category buttons (`LibraryStats.swift`). Nil when the
+    /// server can't tell without listing more than `SeriesListing.maxIDs`.
+    /// The default counts `seriesIDs(in:)`; Kavita and Komga ask for the
+    /// total instead. Wrapper servers must forward this and the two below.
+    func seriesCount(in category: MangaCategory) async throws -> Int?
+
+    /// Ids of every series in a category, or nil when there are more than
+    /// `SeriesListing.maxIDs`. `ContentFilteredServer` counts with these, so
+    /// hidden series never add to a count. The default pages through
+    /// `series(in:page:pageSize:)`.
+    func seriesIDs(in category: MangaCategory) async throws -> [String]?
+
+    /// True when one series can sit in several categories (Suwayomi,
+    /// OPDS sections), so a server total can't just add category counts.
+    var categoriesShareSeries: Bool { get }
+
     /// A home-screen row.
     func feed(_ feed: HomeFeed, limit: Int) async throws -> [SeriesSummary]
 
