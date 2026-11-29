@@ -101,6 +101,10 @@ struct ReaderView: View {
         .ignoresSafeArea()
         #endif
         .background {
+            if let session {
+                // Any press or touch takes the reading-direction arrow away.
+                ReaderInputWatcher(onInput: { session.hideDirectionCue() })
+            }
             #if os(tvOS)
             if let session {
                 // While the tutorial or its question is over this reader,
@@ -216,6 +220,7 @@ private struct ReaderContent: View {
             ReaderBookmarkOverlay(session: session)
             ReaderHUD(session: session)
             ReaderPageTimerBadge(session: session)
+            ReaderDirectionCue(session: session)
             if session.isTutorial {
                 ReaderTutorialOverlay(session: session)
             } else {
