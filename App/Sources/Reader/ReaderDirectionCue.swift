@@ -62,12 +62,13 @@ struct ReaderDirectionCue: View {
                         .lineLimit(1)
                         .fixedSize()
                 }
-                .foregroundStyle(.white)
+                .foregroundStyle(.white.opacity(0.9))
+                .padding(.horizontal, Space.l)
                 .frame(minWidth: Self.platter, minHeight: Self.platter)
-                .padding(.horizontal, Platform.isTV ? Space.m : Space.s)
-                .background(.black.opacity(0.55), in: RoundedRectangle(cornerRadius: Radius.panel))
-                // Medium see-through as a whole, so the page shows through.
-                .opacity(0.7)
+                // The platter is see-through, so the page shows around the
+                // arrow; the arrow and words stay nearly solid, so the page's
+                // own lines never cut across them.
+                .background(.black.opacity(0.4), in: RoundedRectangle(cornerRadius: Radius.panel))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .transition(.opacity)
                 .accessibilityElement(children: .ignore)
@@ -179,15 +180,16 @@ struct ReaderInputWatcher: UIViewRepresentable {
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive press: UIPress) -> Bool {
-            // Noting the press here as well covers presses the system hands
-            // to recognizers without calling pressesBegan.
+            // Noted here and declined, so the recognizer never takes part.
             onInput()
-            return true
+            return false
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             onInput()
-            return true
+            // Only noted: the recognizer never takes part in the touch, so
+            // nothing about how the reader handles it changes.
+            return false
         }
     }
 
