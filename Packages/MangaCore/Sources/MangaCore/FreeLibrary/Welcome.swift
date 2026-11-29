@@ -15,7 +15,7 @@ public enum Welcome {
     /// Whether `profile` should see the welcome instead of Home.
     public static func shouldShow(_ state: AppState, profile: UUID) -> Bool {
         // Someone with a server of their own is never stopped here.
-        if state.servers.contains(where: { $0.kind != .freeLibrary }) { return false }
+        if state.servers(availableTo: profile).contains(where: { $0.kind != .freeLibrary }) { return false }
         // Nothing at all to read (say, the Free Library was removed and no
         // server was added): always offer the way back.
         guard state.hasFreeLibrary else { return true }

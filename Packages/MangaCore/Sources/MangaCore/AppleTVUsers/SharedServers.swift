@@ -39,23 +39,32 @@ public struct SharedServerDirectory: Codable, Hashable, Sendable {
 
     public func credential(for server: UUID) -> ServerCredential? { credentials[server.uuidString] }
 
-    /// Records this user's server list after a change: servers that were in
-    /// `before` but not `after` are removed for everyone; everything in
-    /// `after` is added or updated.
+    /// Records this user's server list after a change: shared servers that
+    /// were in `before` but aren't shared in `after` (removed, or now just
+    /// this user's) are removed for everyone; every shared server in
+    /// `after` is added or updated. Servers for one user only never get here.
     public mutating func record(before: [ServerConfig], after: [ServerConfig]) {
-        let afterIDs = Set(after.map(\.id))
-        for gone in before where !afterIDs.contains(gone.id) && gone.kind != .freeLibrary {
+        let sharedAfter = Set(after.filter(\.isShared).map(\.id))
+        for gone in before where gone.isShared && !sharedAfter.contains(gone.id) && gone.kind != .freeLibrary {
             servers.removeAll { $0.id == gone.id }
             credentials[gone.id.uuidString] = nil
             removedServerIDs.insert(gone.id)
+        }
+        // A server this user made private and then shared again is shared
+        // again for everyone.
+        for server in after where server.isShared
+            && before.contains(where: { $0.id == server.id && !$0.isShared }) {
+            removedServerIDs.remove(server.id)
         }
         upsert(after)
     }
 
     /// Adds or updates servers without removing any. The built-in Free
     /// Library isn't shared: every user has it unless they remove it.
+    /// Neither are servers added for one user only.
     public mutating func upsert(_ list: [ServerConfig]) {
-        for server in list where !removedServerIDs.contains(server.id) && server.kind != .freeLibrary {
+        for server in list where server.isShared && !removedServerIDs.contains(server.id)
+            && server.kind != .freeLibrary {
             if let i = servers.firstIndex(where: { $0.id == server.id }) {
                 servers[i] = server
             } else {
@@ -82,16 +91,21 @@ public extension AppState {
     /// any profile here (they'd be using that user's login, and on Suwayomi
     /// its single progress). Each profile can turn sync on after entering
     /// its own login.
+    ///
+    /// This user's own servers (`onlyForProfileID` set) are never touched:
+    /// a server this user made private is in `removedServerIDs` for the
+    /// others, not for them.
     @discardableResult
     mutating func adopt(_ directory: SharedServerDirectory) -> [UUID] {
         var removed: [UUID] = []
-        for id in directory.removedServerIDs where server(id) != nil {
+        for id in directory.removedServerIDs {
+            guard let local = server(id), local.isShared else { continue }
             removeServer(id)
             removed.append(id)
         }
         for shared in directory.servers {
             if let local = server(shared.id) {
-                if local != shared { updateServer(shared) }
+                if local.isShared, local != shared { updateServer(shared) }
             } else {
                 servers.append(shared)
                 for profile in profiles {
