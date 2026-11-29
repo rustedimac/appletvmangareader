@@ -23,6 +23,13 @@ struct SeriesDetailView: View {
             SeriesDetailContent(series: series)
         }
     }
+
+    /// Kavita synopses can contain HTML.
+    static func plainText(_ s: String) -> String {
+        s.replacingOccurrences(of: "<br\\s*/?>", with: "\n", options: [.regularExpression, .caseInsensitive])
+            .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 }
 
 /// The series page itself, once `SeriesDetailView` lets it show.
@@ -180,7 +187,7 @@ private struct SeriesDetailContent: View {
                 .font(.callout)
                 .foregroundStyle(.secondary)
         }
-        if let synopsis = detail?.synopsis.map(Self.plainText), !synopsis.isEmpty {
+        if let synopsis = detail?.synopsis.map(SeriesDetailView.plainText), !synopsis.isEmpty {
             Text(synopsis)
                 .font(.callout)
                 .lineLimit(5)
@@ -392,13 +399,6 @@ private struct SeriesDetailContent: View {
                 errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             }
         }
-    }
-
-    /// Kavita synopses can contain HTML.
-    static func plainText(_ s: String) -> String {
-        s.replacingOccurrences(of: "<br\\s*/?>", with: "\n", options: [.regularExpression, .caseInsensitive])
-            .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 
