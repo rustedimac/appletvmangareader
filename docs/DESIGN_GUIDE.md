@@ -348,6 +348,27 @@ Every row with choices, on every screen, opens the same panel:
 - In a drawer: `.choicePanel(isPresented:) { PanelChoiceList(…) }` on the
   drawer. On a settings page: `SettingsPicker` does it for you.
 
+### Two leading lines (`RowMetrics.textLeading`)
+
+A drawer or settings page has two leading lines and no others (John,
+2026-11-29: "be extra nitpicky with proportions, margins lines"):
+
+- **The edge**: row platters, buttons, steppers and section headings.
+- **The text line**, `RowMetrics.textLeading` in from the edge (30 pt on
+  tvOS, the system button's content inset, so it is where a row's title
+  starts): help text under a row (`PanelFootnote`), captions between rows,
+  and plain-text blocks such as the reader's Controls legend. A text block
+  that takes focus draws its highlight as a platter on the edge, with the
+  text on the text line, like a row.
+
+Never use another inset (16, 24) for text between rows, and don't use a
+leading symbol on a caption (a `Label`, or an `Image` first): a symbol's
+ink starts about 3 pt inside its frame, so the caption looks indented. Put
+the symbol after the text. Rows in one column also share one trailing line: no
+fixed-width rows beside full-width ones. Checked by
+`ReaderMenuUITests.testSettingsTabLeadingLines` and
+`LibraryBrowsingUITests.testHomeRowsSpanTheRowLines`.
+
 ### Value rows outside a form (`PanelValueRow`, `PanelChoiceList`)
 
 Every setting is a row, wherever it lives: the setting's name on the left,

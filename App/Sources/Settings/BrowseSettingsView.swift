@@ -109,6 +109,8 @@ struct BrowseSettingsView: View {
                 Text("Click a row to show or hide it. Use the arrows to move it.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                    .padding(.horizontal, RowMetrics.textLeading)
+                    .accessibilityIdentifier("homeLayout.hint")
                 ForEach(layout.rows) { kind in
                     HomeRowEditor(kind: kind, layout: layout) { change in
                         model.updateBrowse { change(&$0.home) }
@@ -205,7 +207,9 @@ private struct HomeRowEditor: View {
                         .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, RowMetrics.textInset)
-                .frame(width: 560)
+                // Fills the form column, so the arrows end on the same
+                // trailing line as every other row on the page.
+                .frame(maxWidth: .infinity)
             }
             .accessibilityIdentifier("homeLayout.toggle.\(kind.rawValue)")
             .accessibilityValue(hidden ? "hidden" : "shown")

@@ -221,6 +221,7 @@ server behaviour is worth a look.
 | --- | --- | --- | --- | --- |
 | DES-01 | A | Layout rules | Every reachable screen: targets at least 60 pt, inside the safe area, form width, no overlaps, uniform row heights, value next to chevron | `DesignLayoutUITests`, `tools/check_design_tokens.py`, `tools/check_pinned_headers.py`, `tools/check_option_chips.py`, `tools/check_save_buttons.py`, `tools/check_secure_fields.py` |
 | DES-04 | A | Remote and Controller fits | Every tab: section tabs below the tab bar; legend, footnote, Learn the Controls and its caption inside the bottom safe area (tutorial tabs once the button has focus) | `DesignLayoutUITests.testControlsPageNeverClips` |
+| DES-05 | A | Two leading lines | Reader options (Settings tab): rows, buttons and headings start on the edge; captions, "Same as your default" and the Controls legend start 30 pt in, on the rows' text line. Customize Home: Home Rows start and end on the same lines as the value rows | `ReaderMenuUITests.testSettingsTabLeadingLines`, `LibraryBrowsingUITests.testHomeRowsSpanTheRowLines` |
 | DES-02 | A | Section tabs | Reader and book tabs look like the top bar | `ReaderMenuUITests`, `BookReaderUITests` |
 | A11Y-01 | S | Large text and Bold Text | Largest Dynamic Type and Bold Text: no clipped labels, nothing off screen | manual |
 | A11Y-02 | S | VoiceOver | Tabs, posters, rows and reader pages read a sensible label; reader page says "Page N of M" | manual |

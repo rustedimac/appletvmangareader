@@ -27,6 +27,13 @@ enum RowMetrics {
     /// Touch screens: every row is at least a 44 pt target. tvOS rows are
     /// sized by the system button.
     static let minHeight: CGFloat? = Platform.isTV ? nil : Size.minTarget
+    /// The text line of a row: how far a row's title sits in from the
+    /// leading edge of its platter. On tvOS that is the system button's
+    /// content inset (30 pt). Help text under a row, captions and plain-text
+    /// blocks between rows start on this line, so a page has two leading
+    /// lines only: platters and section headings on the edge, text on this
+    /// one. See docs/DESIGN_GUIDE.md, "Two leading lines".
+    static let textLeading: CGFloat = platformValue(tv: 30, touch: Space.m)
 }
 
 struct PanelValueRow: View {
@@ -234,7 +241,7 @@ struct PanelFootnote: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, Space.m)
+            .padding(.horizontal, RowMetrics.textLeading)
     }
 }
 
