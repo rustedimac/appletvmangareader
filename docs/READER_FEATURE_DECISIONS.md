@@ -66,9 +66,9 @@ It also gives us pace data that idea 8 can build on.
 
 ### 7. A clock, from "choose what the reading bar shows" (#132)
 
-On Apple TV the clock shows in the corner whenever the page number shows. The
-TV hides the system clock in a full-screen reader, and reading on a TV in the
-evening is exactly when you want it.
+On Apple TV the clock shows in the corner whenever the page number shows. A
+full-screen reader on a TV has no clock, and evening reading is exactly when
+you want one.
 
 Not built: the configurable bar itself (pick which of clock, battery, title,
 page, percent appear). Our reader shows almost nothing on screen by design
@@ -154,8 +154,8 @@ and iPad have Speak Screen built in.
 
 ### 11. More type choices in the book reader
 
-The book reader has font, size and spacing already. More fonts and
-hyphenation are polish on a secondary reader; not worth a PR ahead of manga
+The book reader has font, size and line spacing already. More
+choices are polish on a secondary reader; not worth a PR ahead of manga
 features.
 
 ### 12. Search, picture pop-up and footnote pop-up in books
