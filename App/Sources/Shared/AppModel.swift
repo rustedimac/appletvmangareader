@@ -157,6 +157,9 @@ final class AppModel {
     /// Starts or ends a guest session. Only `AppModel+Guest.swift` calls it.
     func setGuestSession(_ session: GuestSession?) {
         guestSession = session
+        // A guest's preloaded chapters go to a temporary folder that is
+        // emptied now and when the session ends (docs/PRELOADING.md).
+        ImagePipeline.shared.chapterCache?.setEphemeral(session != nil)
         // Every guest session starts fresh, though they share the guest id.
         progressOverrides = progressOverrides.filter { $0.key.profile != GuestSession.profileID }
     }

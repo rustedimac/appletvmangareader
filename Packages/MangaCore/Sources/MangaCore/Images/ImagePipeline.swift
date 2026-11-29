@@ -10,10 +10,13 @@ import UIKit
 /// Loads cover and page images for every screen. Use `ImagePipeline.shared`
 /// (the SwiftUI environment's `imagePipeline` defaults to it).
 public final class ImagePipeline: ImageLoading, @unchecked Sendable {
-    public static let shared = ImagePipeline()
+    public static let shared = ImagePipeline(chapterCache: ChapterPageCache(limit: ChapterPreloadSettings.load().cacheLimitBytes))
 
     let transport: HTTPTransport
     let disk: DiskImageCache?
+    /// Preloaded chapters (pages on disk, thumbnails in memory). `nil`
+    /// turns chapter preloading off.
+    public let chapterCache: ChapterPageCache?
     private let memory = NSCache<NSString, CachedImage>()
     private let coalescer = FetchCoalescer()
     private let limiter: DownloadLimiter
@@ -29,6 +32,7 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
     ///   - memoryLimit: bytes of decoded images kept in memory.
     ///   - diskDirectory: where encoded images are cached; `nil` disables the disk cache.
     ///   - diskLimit: bytes kept on disk before the oldest files are removed.
+    ///   - chapterCache: where preloaded chapters are kept (`nil`: none).
     ///   - maxConcurrentDownloads: parallel downloads across all servers.
     ///   - retryPolicy: time limit per download attempt and automatic
     ///     retries for timeouts, dropped connections and HTTP 5xx.
@@ -37,6 +41,7 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
                 memoryLimit: Int = 256 * 1024 * 1024,
                 diskDirectory: URL? = ImagePipeline.defaultDiskDirectory,
                 diskLimit: Int = 512 * 1024 * 1024,
+                chapterCache: ChapterPageCache? = nil,
                 maxConcurrentDownloads: Int = 6,
                 retryPolicy: RetryPolicy = .images,
                 sleep: @escaping @Sendable (TimeInterval) async throws -> Void = RetryPolicy.taskSleep) {
@@ -44,6 +49,7 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
         self.retryPolicy = retryPolicy
         self.retrySleep = sleep
         self.disk = diskDirectory.map { DiskImageCache(directory: $0, limit: diskLimit) }
+        self.chapterCache = chapterCache
         self.limiter = DownloadLimiter(limit: maxConcurrentDownloads)
         memory.totalCostLimit = memoryLimit
         #if canImport(UIKit) && !os(watchOS)
@@ -77,6 +83,7 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
         let target = Self.bucketed(targetSize)
         let key = Self.memoryKey(url, targetSize: target, scaling: scaling)
         if let hit = memory.object(forKey: key as NSString) { return hit.value }
+        if let thumb = preloadedThumbnail(url, targetSize: targetSize, scaling: scaling) { return thumb }
         let data = try await data(for: url, server: server, high: true)
         try Task.checkCancellation()
         let image = try ImageDecoder.decode(data, targetSize: target, scaling: scaling)
@@ -86,6 +93,51 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
 
     public func cachedImage(for url: URL, targetSize: CGSize?, scaling: ImageScaling) -> LoadedImage? {
         memory.object(forKey: Self.memoryKey(url, targetSize: Self.bucketed(targetSize), scaling: scaling) as NSString)?.value
+            ?? preloadedThumbnail(url, targetSize: targetSize, scaling: scaling)
+    }
+
+    // MARK: Chapter preloading
+
+    /// Loads one page of a chapter registered with `chapterCache` (opened or
+    /// upcoming) into it: bytes on disk and, with `thumbnailSize`, a decoded
+    /// thumbnail in memory. Uses a low-priority download slot, so pages on
+    /// screen go first. Returns the page's original pixel size.
+    @discardableResult
+    public func preloadPage(_ url: URL, server: MangaServer, thumbnailSize: CGSize?) async throws -> PageSize {
+        let key = Self.cacheKey(url)
+        // Already done (an earlier visit to this chapter): nothing to read.
+        if let chapterCache, chapterCache.contains(url) {
+            let thumb = chapterCache.thumbnail(for: key)
+            if thumbnailSize == nil || thumb != nil, let size = thumb?.pixelSize ?? cachedPixelSize(for: url) {
+                return size
+            }
+        }
+        var data = chapterCache?.data(for: key)
+        if data == nil {
+            let loaded = try await self.data(for: url, server: server, high: false)
+            // From the general disk cache, or a download that landed
+            // before the chapter was registered: keep it with the chapter.
+            if chapterCache?.contains(url) == false { chapterCache?.store(loaded, for: key) }
+            data = loaded
+        }
+        try Task.checkCancellation()
+        guard let data else { throw ImagePipelineError.undecodable }
+        if let thumbnailSize, let chapterCache, chapterCache.thumbnail(for: key) == nil {
+            let thumb = try ImageDecoder.decode(data, targetSize: thumbnailSize, scaling: .fit)
+            chapterCache.storeThumbnail(thumb, for: key)
+            recordSize(thumb.pixelSize, url: url)
+            return thumb.pixelSize
+        }
+        if let size = cachedPixelSize(for: url) { return size }
+        guard let size = ImageDecoder.pixelSize(of: data) else { throw ImagePipelineError.undecodable }
+        recordSize(size, url: url)
+        return size
+    }
+
+    private func preloadedThumbnail(_ url: URL, targetSize: CGSize?, scaling: ImageScaling) -> LoadedImage? {
+        guard let thumb = chapterCache?.thumbnail(for: Self.cacheKey(url)),
+              thumbnailCovers(thumb, target: targetSize, scaling: scaling) else { return nil }
+        return thumb
     }
 
     public func prefetch(_ urls: [URL], server: MangaServer, targetSize: CGSize?, onPixelSize: (@Sendable (URL, PageSize) -> Void)?) {
@@ -141,12 +193,14 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
     /// Sizes and the disk cache are kept.
     public func clearMemory() {
         memory.removeAllObjects()
+        chapterCache?.dropOlderThumbnails()
     }
 
     /// Empties the memory and disk caches (Settings → "Clear image cache").
     public func clearAll() {
         memory.removeAllObjects()
         disk?.removeAll()
+        chapterCache?.removeAll()
     }
 
     /// Bytes in the disk cache.
@@ -157,10 +211,10 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
     /// Encoded bytes from disk, or one shared, rate-limited download.
     func data(for url: URL, server: MangaServer, high: Bool) async throws -> Data {
         let key = Self.cacheKey(url)
-        if let cached = disk?.data(for: key) { return cached }
+        if let cached = chapterCache?.data(for: key) ?? disk?.data(for: key) { return cached }
         if high { await limiter.promote(key) }
         return try await coalescer.data(for: key) { [self] in
-            if let cached = disk?.data(for: key) { return cached }
+            if let cached = chapterCache?.data(for: key) ?? disk?.data(for: key) { return cached }
             // Each attempt holds a download slot only while it runs, and the
             // time limit starts once it has one, so waiting behind other
             // downloads never counts as a timeout.
@@ -182,7 +236,8 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
             // Only keep bytes ImageIO can read, so a login page or error
             // body never gets cached as an image.
             if let size = ImageDecoder.pixelSize(of: data) {
-                disk?.store(data, for: key)
+                // Pages of a preloaded chapter live with the chapter.
+                if chapterCache?.store(data, for: key) != true { disk?.store(data, for: key) }
                 recordSize(size, url: url)
             }
             return data
