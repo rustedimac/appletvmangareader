@@ -83,16 +83,37 @@ final class ScreenMarginsUITests: XCTestCase {
         add.tap()
         let name = app.textFields["serverEditor.name"]
         XCTAssertTrue(name.waitForExistence(timeout: 5), "Add Server didn't open")
-        // The fields sit inside their card, not at the screen edge.
+        // Rows sit inside their card, not at the screen edge. A text
+        // field's accessibility frame is its whole row cell on some iOS
+        // versions, so the row insets are checked on the segmented picker,
+        // which reports its own track; the field's cell must still sit
+        // inside the side margins.
         let snap = snapshot()
         let window = snap.frame
-        if let field = Self.first(in: snap, where: { $0.identifier == "serverEditor.name" }),
-           let card = Self.cell(containing: field, in: snap) {
-            XCTAssertGreaterThan(field.frame.minX, card.frame.minX + 8,
-                                 "Name field at \(field.frame.minX) isn't inset in its card at \(card.frame.minX)")
-            XCTAssertLessThanOrEqual(card.frame.maxX, window.maxX + Self.tolerance, "Add Server card past the window")
+        if let field = Self.first(in: snap, where: { $0.identifier == "serverEditor.name" }) {
+            let fieldFrame: CGRect = field.frame
+            XCTAssertGreaterThanOrEqual(fieldFrame.minX - window.minX, 16 - Self.tolerance,
+                                        "Name field at the screen edge: \(fieldFrame)")
+            XCTAssertLessThanOrEqual(fieldFrame.maxX, window.maxX - 16 + Self.tolerance,
+                                     "Name field runs to the trailing edge: \(fieldFrame)")
         } else {
-            XCTFail("No Name field cell:\n\(app.debugDescription)")
+            XCTFail("No Name field:\n\(app.debugDescription)")
+        }
+        guard let kind = Self.first(in: snap, where: { $0.identifier == "serverEditor.kind" }) else {
+            XCTFail("No server type picker:\n\(app.debugDescription)")
+            return
+        }
+        let kindFrame: CGRect = kind.frame
+        if let card = Self.cell(containing: kind, in: snap) {
+            let cardFrame: CGRect = card.frame
+            XCTAssertGreaterThan(kindFrame.minX, cardFrame.minX + 8,
+                                 "Server type picker at \(kindFrame.minX) isn't inset in its card at \(cardFrame.minX)")
+            XCTAssertLessThanOrEqual(cardFrame.maxX, window.maxX + Self.tolerance, "Add Server card past the window")
+        } else {
+            // No cell in the snapshot: the card edge is the side margin
+            // (16-20 pt), so an inset track starts past 28 pt.
+            XCTAssertGreaterThanOrEqual(kindFrame.minX - window.minX, 28,
+                                        "Server type picker at the screen edge: \(kindFrame)")
         }
     }
 
