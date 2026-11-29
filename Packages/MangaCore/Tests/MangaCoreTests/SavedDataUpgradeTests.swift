@@ -54,6 +54,9 @@ enum SavedFormats {
         // names are also in the Hidden lists, as the app writes them), and
         // the shared `contentRules` with library levels.
         "appstate-v1-2026-11-29-levels",
+        // A series set to the Automatic page layout (iPhone/iPad: one page
+        // upright, two when wide), a new value of `layout`.
+        "appstate-v1-2026-11-29-layout-automatic",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
