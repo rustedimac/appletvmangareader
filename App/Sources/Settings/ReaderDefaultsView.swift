@@ -58,7 +58,7 @@ struct ReaderDefaultsView: View {
             #endif
 
             Section {
-                SettingsPicker(ReaderMenuItem.layout.title, selection: settings.layout, options: PageLayout.allCases,
+                SettingsPicker(ReaderMenuItem.layout.title, selection: settings.layout, options: PageLayout.options(touch: !Platform.isTV),
                                systemImage: "book.pages") { $0.title }
                     .accessibilityIdentifier("readerDefaults.layout")
                 Toggle(ReaderMenuItem.firstPageAlone.title, isOn: settings.firstPageAlone)
@@ -80,7 +80,7 @@ struct ReaderDefaultsView: View {
             } footer: {
                 Text(Platform.isTV
                      ? "The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Split wide pages shows a scanned two-page spread one half at a time in single-page layout."
-                     : "The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls up and down. Double-tap a page to zoom, pinch for more, double-tap again to zoom out. Two pages show side by side in landscape. Split wide pages shows a scanned two-page spread one half at a time in single-page layout.")
+                     : "The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls up and down. Double-tap a page to zoom, pinch for more, double-tap again to zoom out. Automatic layout shows one page when the screen is upright and two side by side when it's turned. Split wide pages shows a scanned two-page spread one half at a time in single-page layout.")
             }
 
             Section {

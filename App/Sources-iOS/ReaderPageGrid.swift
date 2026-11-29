@@ -170,6 +170,9 @@ struct ReaderPagePanel: View {
         .modifier(ReaderBarSideInset())
         .offset(y: drag)
         .accessibilityAction(.escape) { close() }
+        // Contain, so the grid keeps its own "reader.scrubber" id and the
+        // panel id lands on one element only.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("reader.pagesPanel")
     }
 

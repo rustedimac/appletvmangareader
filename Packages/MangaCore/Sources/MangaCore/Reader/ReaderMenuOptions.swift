@@ -81,9 +81,9 @@ public enum ReaderMenuOptions {
         switch settings.mode {
         case .paged:
             items = [.mode, .layout, .direction]
-            if settings.layout == .double { items.append(.firstPageAlone) }
+            if settings.layout != .single { items.append(.firstPageAlone) }
             items += [.fit, .cropBorders, .zoom]
-            if settings.layout == .single { items.append(.splitWidePages) }
+            if settings.layout != .double { items.append(.splitWidePages) }
             items.append(.background)
         case .webtoon:
             items = [.mode, .webtoonWidth, .autoScroll, .background]

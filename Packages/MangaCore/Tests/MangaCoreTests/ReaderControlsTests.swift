@@ -25,6 +25,13 @@ final class ReaderControlsTests: XCTestCase {
         XCTAssertEqual(webtoon?.action, "Start or stop auto-scroll")
     }
 
+    func testBothImageReadersListTheWayBackAfterAJump() {
+        for mode in ReadingMode.allCases {
+            let entry = ReaderControls.remote(for: mode).first { $0.input == "Click after jumping pages" }
+            XCTAssertEqual(entry?.action, "Go back to the page you were on", "\(mode)")
+        }
+    }
+
     func testGamepadGuideMatchesTheMapping() {
         XCTAssertEqual(GamepadMapping.action(for: .menu, mode: .webtoon), .toggleMenu)
         XCTAssertTrue(ReaderControls.gamepad.contains { $0.input.hasPrefix("☰") && $0.action == "Reader options" })
