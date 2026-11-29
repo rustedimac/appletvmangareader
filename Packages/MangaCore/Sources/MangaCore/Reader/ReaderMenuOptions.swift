@@ -13,6 +13,9 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     case background
     case webtoonWidth
     case autoScroll
+    /// The arrow shown for a moment when a book opens. Last of the shared
+    /// rows, so the rows above keep their places.
+    case directionCue
     /// Touch screens only (`items(for:touch:)`).
     case tapZones
     case orientationLock
@@ -32,6 +35,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .background: return "Background"
         case .webtoonWidth: return "Column Width"
         case .autoScroll: return "Auto-Scroll"
+        case .directionCue: return "Direction Arrow"
         case .tapZones: return "Tap Zones"
         case .orientationLock: return "Orientation"
         }
@@ -79,6 +83,7 @@ public enum ReaderMenuOptions {
         case .webtoon:
             items = [.mode, .webtoonWidth, .autoScroll, .background]
         }
+        items.append(.directionCue)
         if touch { items += [.tapZones, .orientationLock] }
         return items
     }

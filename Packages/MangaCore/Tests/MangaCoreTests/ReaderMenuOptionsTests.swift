@@ -6,18 +6,19 @@ final class ReaderMenuOptionsTests: XCTestCase {
         let s = ReaderSettings(mode: .paged, layout: .double)
         XCTAssertEqual(ReaderMenuOptions.items(for: s),
                        [.mode, .layout, .direction, .firstPageAlone,
-                        .fit, .cropBorders, .zoom, .background])
+                        .fit, .cropBorders, .zoom, .background, .directionCue])
     }
 
     func testPagedSingleHidesPairingRows() {
         let s = ReaderSettings(mode: .paged, layout: .single)
         XCTAssertEqual(ReaderMenuOptions.items(for: s),
-                       [.mode, .layout, .direction, .fit, .cropBorders, .zoom, .splitWidePages, .background])
+                       [.mode, .layout, .direction, .fit, .cropBorders, .zoom, .splitWidePages, .background,
+                        .directionCue])
     }
 
     func testWebtoonShowsWidthAndHidesPagedRows() {
         let s = ReaderSettings(mode: .webtoon, layout: .double)
-        XCTAssertEqual(ReaderMenuOptions.items(for: s), [.mode, .webtoonWidth, .autoScroll, .background])
+        XCTAssertEqual(ReaderMenuOptions.items(for: s), [.mode, .webtoonWidth, .autoScroll, .background, .directionCue])
     }
 
     func testZoomLabel() {

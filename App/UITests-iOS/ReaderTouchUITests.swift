@@ -30,6 +30,28 @@ final class ReaderTouchUITests: XCTestCase {
                        "Expected \(text), got \(label.exists ? label.label : "<no page number>")", file: file, line: line)
     }
 
+    /// The arrow that shows which way the book reads (`ReaderDirectionCue`)
+    /// points left on the right-to-left demo, lets touches through, and any
+    /// touch takes it away at once. Vertical scroll points down.
+    func testDirectionArrowShowsAndAnyTouchHidesIt() {
+        launch(["-readerDirectionCue", "-readerDirectionCueSeconds", "30"])
+        let cue = element("reader.directionCue")
+        XCTAssertTrue(cue.waitForExistence(timeout: 10), "No direction arrow:\n\(app.debugDescription)")
+        XCTAssertEqual(cue.value as? String, "left")
+        expectPage("1 / 6")
+        // The tap reaches the page underneath (it turns) and hides the arrow.
+        point(0.1, 0.5).tap()
+        XCTAssertTrue(cue.waitForNonExistence(timeout: 2), "A touch should hide the arrow at once")
+        point(0.5, 0.5).tap()
+        XCTAssertTrue(element("reader.chrome").waitForExistence(timeout: 3))
+        expectPage("2 / 6")
+
+        app.terminate()
+        launch(["-readerMode", "webtoon", "-readerDirectionCue", "-readerDirectionCueSeconds", "30"])
+        XCTAssertTrue(cue.waitForExistence(timeout: 10))
+        XCTAssertEqual(cue.value as? String, "down")
+    }
+
     func testSwipeTurnsFollowingReadingDirection() {
         launch()
         expectPage("1 / 6")

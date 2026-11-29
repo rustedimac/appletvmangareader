@@ -54,6 +54,14 @@ The reader options set the speed for auto-scroll (vertical) and the page
 timer (page reader). There is no Start button there: Play/Pause in the reader
 starts and stops both (the ▶ button in the chrome on iPhone and iPad).
 
+**Direction arrow.** When a book opens, a see-through arrow shows in the
+middle of the screen for about a second and a half, pointing the way the book
+reads: left for right to left (manga), right for left to right, down for
+vertical scroll. It fades on its own; any press, swipe, tap or controller
+button takes it away at once and still does its usual job. Turn it off with
+Direction Arrow in Default Reader Settings, or for one series in the reader
+options (Reset to Default goes back to the default).
+
 **Page timer ring.** While the page timer runs, the "Page timer · Slow" badge
 at the bottom has a small ring that fills clockwise and closes as the page
 turns. It shows no numbers. Any page turn (the timer's or yours) starts a full
@@ -111,6 +119,18 @@ it stay where they are.
 | Up / Down | Move between the choices |
 | Click a choice | Use it and close the panel; focus goes back to the same setting |
 | Menu (Back) | Close the panel without changing anything (in the reader, a second Menu closes the options) |
+
+## Button PIN entry
+
+Only when the parental PIN was set as **Remote Buttons**
+(docs/PIN_AND_AGE_GATING.md, "Button PIN"). The screen shows dots only.
+
+| Remote | Does |
+| --- | --- |
+| Up, Down, Left, Right, center click | One press of the PIN |
+| Play/Pause | Start over |
+| Menu / Back | Leave |
+| Swipes, taps | Nothing |
 
 ## Simulator
 

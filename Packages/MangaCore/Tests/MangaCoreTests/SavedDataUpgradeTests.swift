@@ -47,6 +47,8 @@ enum SavedFormats {
         // Adds a server's `onlyForProfileID` (a server for one profile
         // only) and a profile's `turnedOff` per-server setting.
         "appstate-v1-2026-11-28-scope",
+        // Adds `showsDirectionCue` to reader settings (opening arrow).
+        "appstate-v1-2026-11-29-direction-cue",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
