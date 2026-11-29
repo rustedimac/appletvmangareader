@@ -80,8 +80,10 @@ private struct MarginRule: ViewModifier {
         ruled(content, margin: margin)
             .environment(\.contentMargin, margin)
             .onGeometryChange(for: Room.self) { proxy in
-                Room(available: proxy.size.width - proxy.safeAreaInsets.leading - proxy.safeAreaInsets.trailing,
-                      trailingSafeArea: proxy.safeAreaInsets.trailing)
+                // The proxy's size is already inside the safe area (beside
+                // an iPad sidebar: 853 pt wide with a 280 pt leading inset
+                // in a 1,133 pt window), so the insets aren't subtracted.
+                Room(available: proxy.size.width, trailingSafeArea: proxy.safeAreaInsets.trailing)
             } action: { newRoom in
                 room = newRoom
             }
