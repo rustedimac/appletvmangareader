@@ -64,8 +64,8 @@ narrow Split View gets the iPhone margin.
 | Screen | Modifier |
 | --- | --- |
 | Browse screens, poster grids, series page, collections, profile picker | `screenMargins()`: safe-area padding, so shelves and chip strips still scroll to the window edge |
-| `Form` (Settings and its pages via `SettingsPage`, Customize Home, Welcome, Back Up and Restore) | `readableFormColumn()`: the system inset on narrow windows; cards centered and at most `Size.formColumn` (700 pt) wide on wide ones, with content margins so the scroll indicator stays at the window edge |
-| Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same column for a non-form scroll view (use it instead of `screenMargins()`, not with it) |
+| `Form` (Settings and its pages via `SettingsPage`, Customize Home, Welcome, Back Up and Restore) | `readableFormColumn()`: cards always start at the system inset, under the large title (also beside the iPad sidebar); on wide windows they are at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side, never centered (a centered column leaves the title hanging at the edge). Content margins, so the scroll indicator stays at the window edge |
+| Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it) |
 
 The A–Z index is an overlay in the trailing margin, like the system section
 index, so a grid keeps equal margins on both sides; poster grids spread their
