@@ -92,7 +92,12 @@ struct ReaderReturnOffer: View {
                !session.isAutoTurning, !session.isAutoScrolling, session.edge == nil,
                let page = session.pageReturn.origin {
                 let text = PageReturn.remotePrompt(page: page)
-                Label(text, systemImage: "arrow.uturn.backward")
+                // The icon sits as close to the words as the page timer's
+                // ring does to its own (a Label's default gap is wider).
+                HStack(spacing: PageTimerRing.spacing) {
+                    Image(systemName: "arrow.uturn.backward")
+                    Text(text)
+                }
                     .font(.caption)
                     .monospacedDigit()
                     .padding(.horizontal, 16)
@@ -146,7 +151,9 @@ struct ReaderPageReturnRow: View {
             // The same side margins as the bars, so the button's leading
             // edge sits on the page bar's.
             .modifier(ReaderBarSideInset())
-            .padding(.bottom, Space.s)
+            // Clear of the page bar: glass shapes closer than the chrome's
+            // 20 pt group spacing melt into one blob.
+            .padding(.bottom, Space.xl)
             .transition(.opacity)
         }
     }

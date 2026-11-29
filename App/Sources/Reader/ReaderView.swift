@@ -296,7 +296,9 @@ struct ReaderPageTimerBadge: View {
                     // a percentage; nothing on screen shows a number.
                     .accessibilityValue("\(Int((progress * 100).rounded()))%")
                 }
-                .padding(.bottom, 80)
+                // Apple TV: the row above the page number, one gap over it
+                // (at 80 the badge sat on the page number when both showed).
+                .padding(.bottom, platformValue(tv: ReaderPill.secondRowInset, touch: 80))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .transition(.opacity)
             }
