@@ -7,6 +7,8 @@ final class ReaderTouchUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        // A test that failed sideways must not leave the next one sideways.
+        XCUIDevice.shared.orientation = .portrait
     }
 
     private func launch(_ extra: [String] = []) {
@@ -221,9 +223,10 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertTrue(element("demo.openReader").waitForExistence(timeout: 5), "Reader didn't close")
     }
 
-    func testPortraitShowsSinglePagesLandscapeSpreads() {
+    /// Automatic: one page upright, two side by side once the device turns.
+    func testAutomaticShowsOnePageUprightTwoSideways() {
         XCUIDevice.shared.orientation = .portrait
-        launch()
+        launch(["-readerLayout", "automatic"])
         point(0.1, 0.5).tap()  // to page 2 (the cover is always alone)
         XCTAssertTrue(element("reader.page.1").waitForExistence(timeout: 5))
         XCTAssertFalse(element("reader.page.2").exists, "Portrait should show one page")
@@ -232,6 +235,54 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertTrue(element("reader.page.2").waitForExistence(timeout: 5),
                       "Landscape should pair pages 2 and 3:\n\(app.debugDescription)")
         XCTAssertTrue(element("reader.page.1").exists)
+    }
+
+    /// Two Pages means two pages, upright too: side by side, each half the
+    /// width, the pair centred with nothing cut off.
+    func testTwoPagesShowsTwoPagesUpright() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-readerLayout", "double"])
+        point(0.1, 0.5).tap()  // past the cover, to pages 2 and 3
+        let first = element("reader.page.1")
+        let second = element("reader.page.2")
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(second.waitForExistence(timeout: 5), "Two Pages showed one page upright:\n\(app.debugDescription)")
+        let a: CGRect = first.frame
+        let b: CGRect = second.frame
+        let screen: CGRect = window.frame
+        XCTAssertEqual(a.minY, b.minY, accuracy: 0.5, "Pages aren't level")
+        XCTAssertEqual(a.height, b.height, accuracy: 0.5, "Pages differ in height")
+        // Right to left: page 2 on the right, page 3 on the left, touching.
+        XCTAssertEqual(b.maxX, a.minX, accuracy: 0.5, "Pages aren't side by side")
+        XCTAssertGreaterThanOrEqual(b.minX, screen.minX - 0.5, "Left page is cut off")
+        XCTAssertLessThanOrEqual(a.maxX, screen.maxX + 0.5, "Right page is cut off")
+        let leftGap: CGFloat = b.minX - screen.minX
+        let rightGap: CGFloat = screen.maxX - a.maxX
+        XCTAssertEqual(leftGap, rightGap, accuracy: 1, "The pair isn't centred")
+    }
+
+    /// One page is the default on iPhone and iPad, sideways as well.
+    func testDefaultIsOnePageInEitherOrientation() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        launch()
+        point(0.1, 0.5).tap()
+        XCTAssertTrue(element("reader.page.1").waitForExistence(timeout: 5))
+        XCTAssertFalse(element("reader.page.2").exists, "Landscape paired pages with Single Page set")
+        // The turn hid the controls; a centre tap brings them back.
+        point(0.5, 0.5).tap()
+        XCTAssertTrue(element("reader.chrome.options").waitForExistence(timeout: 3), "Controls didn't come back")
+        element("reader.chrome.options").tap()
+        let layout = app.buttons["reader.menu.layout"]
+        XCTAssertTrue(layout.waitForExistence(timeout: 5), "No Page Layout row:\n\(app.debugDescription)")
+        XCTAssertEqual(layout.value as? String, "Single Page")
+        layout.tap()
+        for title in ["Automatic", "Single Page", "Two Pages"] {
+            XCTAssertTrue(app.buttons[title].firstMatch.waitForExistence(timeout: 3), "No \(title) in the menu")
+        }
+        app.buttons["Automatic"].firstMatch.tap()
+        XCTAssertTrue(element("reader.page.2").waitForExistence(timeout: 5),
+                      "Automatic didn't pair pages in landscape:\n\(app.debugDescription)")
     }
 
     func testLongPressBookmarksThePage() {

@@ -30,11 +30,13 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Play/Pause | Turn pages on a timer (start or stop) |
 | Tap the touch surface | Show the page number |
 | Swipe or click left / right | Turn the page (follows the reading direction); pans first when zoomed |
+| Hold left / right | Flip through pages: after half a second about 3 pages a second, then 5, then 10. The page number shows while flipping. Stops on the chapter's first or last page |
 | Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). A swipe never bookmarks |
 | Click down | Page thumbnails (pans down first when zoomed). A swipe never opens them |
 | Swipe while zoomed (or Fit Width / Fit Height) | The page follows your finger; it stops at the page's own edges, never showing the black bars beside it |
 | Hold Select | Zoom in, as soon as the hold time (0.5 s) passes, while still held. Letting go keeps the zoom |
 | Click | Zoom out, right away (retries a page that didn't load) |
+| Click after jumping pages | Go back to the page you were on, while "Click to go back to page 12" shows |
 | Menu (Back) | Close the options or thumbnails, hide the page number, zoom out, stop the timer, then close the reader |
 
 ## Vertical (webtoon) reader
@@ -48,11 +50,38 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Click up / down | Scroll a step; hold to keep scrolling. While auto-scrolling: faster / slower. |
 | Click left / right | Previous / next page |
 | Click | Retry a page that didn't load |
+| Click after jumping pages | Go back to the page you were on, while "Click to go back to page 12" shows |
 | Menu (Back) | Close the options, hide the page number, stop auto-scroll, then close the reader |
 
 The reader options set the speed for auto-scroll (vertical) and the page
 timer (page reader). There is no Start button there: Play/Pause in the reader
 starts and stops both (the ▶ button in the chrome on iPhone and iPad).
+
+**Flipping fast.** In the page reader, keep left or right held (a click held
+on the edge of the touch surface, the ring of the click pad, or a controller's
+d-pad). The first press turns one page as usual; after half a second pages
+flip on their own, about 3 a second for the first few, then 5, then 10, until
+you let go. The page number shows while they flip and for a moment after.
+Flipping stops on the first or last page of the chapter: the chapter card and
+the next chapter need a press of their own. It doesn't run while the page is
+zoomed or has more to pan to (there, the arrows pan). A swipe never flips.
+**Going back after a jump.** Opening a page 3 or more pages away with the
+page thumbnails (or the page slider or page grid on iPhone and iPad) remembers
+the page you were reading. On Apple TV "Click to go back to page 12" shows
+above the page number for 8 seconds, and again whenever a tap shows the page
+number; a click while it shows goes back. In the thumbnails that page is
+marked "Before". On iPhone and iPad a small ↩ button with the page number sits
+above the page bar while the controls are up. Going back swaps the two pages,
+so the same press returns to where you looked. Looking further ahead keeps the
+first page, the one you were reading. Reading on for 5 pages, or opening
+another chapter, forgets it.
+
+**Keep Zoom.** A page turn normally zooms back out. With Keep Zoom on (reader
+options, under Click to Zoom; default in Default Reader Settings, off) the
+next page opens at the same zoom, at the corner reading starts from (top
+right for manga), and turning back opens the page before at its end. Menu or a
+click still zooms out. Apple TV only for now: on iPhone and iPad a zoomed page
+doesn't turn.
 
 **Direction arrow.** When a book opens, a see-through arrow shows in the
 middle of the screen for about a second and a half, pointing the way the book
@@ -61,6 +90,18 @@ vertical scroll. It fades on its own; any press, swipe, tap or controller
 button takes it away at once and still does its usual job. Turn it off with
 Direction Arrow in Default Reader Settings, or for one series in the reader
 options (Reset to Default goes back to the default).
+
+**Time left.** Next to the page number the reader says how long the rest of
+the chapter takes at your own pace: "12 / 40 · 6 min left" (on iPhone and
+iPad, after the chapter name in the top bar). It times each page until you
+turn it forward and uses the middle value of your last 30 pages in that
+series, so one long pause or a few quick flips don't move it. Pages flipped in
+under a second, pages left open for more than three minutes and time with the
+options open don't count. It shows after five timed pages in a series; before
+that it borrows your pace from other series read the same way (paged or
+vertical). The pace is kept per profile on the device only: it is not synced,
+never sent to a server, and nothing is kept from a guest. On Apple TV the same
+tap shows the time of day in the bottom left corner.
 
 **Page timer ring.** While the page timer runs, the "Page timer · Slow" badge
 at the bottom has a small ring that fills clockwise and closes as the page
@@ -85,7 +126,7 @@ own buttons. Nothing needs L2 / R2, so small controllers work fully.
 | Button | Does |
 | --- | --- |
 | ☰ Menu / Options / Start | Reader options (open and close) |
-| D-pad | Navigate: turn pages (page reader, left / right) or scroll (vertical reader, up / down) |
+| D-pad | Navigate: turn pages (page reader, left / right; hold to flip fast) or scroll (vertical reader, up / down) |
 | A | Same as a click; hold to zoom in, press again to zoom out |
 | B | Same as Menu (Back) |
 | Y | Bookmark the page |

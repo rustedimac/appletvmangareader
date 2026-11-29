@@ -176,6 +176,33 @@ final class PagedViewportTests: XCTestCase {
         XCTAssertEqual(action(.right, PagedViewport(zoom: 2, x: 1, y: 1), .leftToRight), .turn(.right))
     }
 
+    // MARK: Keep Zoom
+
+    func testAPageTurnResetsTheZoomByDefault() {
+        let zoomed = PagedViewport(zoom: 2, x: 0.3, y: 0.7)
+        XCTAssertEqual(PagedViewport.arriving(forward: true, direction: .rightToLeft, from: zoomed, keepZoom: false),
+                       .start(.rightToLeft))
+        XCTAssertEqual(PagedViewport.arriving(forward: false, direction: .rightToLeft, from: zoomed, keepZoom: false),
+                       .end(.rightToLeft))
+    }
+
+    func testKeepZoomOpensTheNextPageZoomedAtItsStart() {
+        let zoomed = PagedViewport(zoom: 2, x: 0, y: 1)
+        // Manga: reading starts top right, and ends bottom left.
+        XCTAssertEqual(PagedViewport.arriving(forward: true, direction: .rightToLeft, from: zoomed, keepZoom: true),
+                       PagedViewport(zoom: 2, x: 1, y: 0))
+        XCTAssertEqual(PagedViewport.arriving(forward: false, direction: .rightToLeft, from: zoomed, keepZoom: true),
+                       PagedViewport(zoom: 2, x: 0, y: 1))
+        XCTAssertEqual(PagedViewport.arriving(forward: true, direction: .leftToRight, from: zoomed, keepZoom: true),
+                       PagedViewport(zoom: 2, x: 0, y: 0))
+    }
+
+    func testKeepZoomDoesNothingWhenThePageWasNotZoomed() {
+        let fit = PagedViewport(zoom: 1, x: 0.5, y: 0.5)
+        XCTAssertEqual(PagedViewport.arriving(forward: true, direction: .rightToLeft, from: fit, keepZoom: true),
+                       .start(.rightToLeft))
+    }
+
     // MARK: Touch-surface drag
 
     func testDragFollowsTheFingerAndClamps() {

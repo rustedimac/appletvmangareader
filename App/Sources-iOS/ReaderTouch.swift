@@ -38,6 +38,8 @@ private struct ReaderTapRegionsModifier: ViewModifier {
 struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     let title: String
     let subtitle: String?
+    /// Shown after the subtitle and never cut off ("6 min left").
+    var subtitleDetail: String? = nil
     var isBookmarked: Bool? = nil
     var onBookmark: () -> Void = {}
     let onClose: () -> Void
@@ -56,7 +58,18 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                     if let subtitle {
                         // Primary, not secondary: grey was faint on glass
                         // over a white page; the smaller size sets it apart.
-                        Text(subtitle).font(.caption2).lineLimit(1)
+                        // A long chapter title truncates; the time left stays.
+                        HStack(spacing: 0) {
+                            Text(subtitle).lineLimit(1)
+                            if let subtitleDetail {
+                                Text(" · \(subtitleDetail)")
+                                    .lineLimit(1)
+                                    .fixedSize()
+                                    .layoutPriority(1)
+                                    .accessibilityIdentifier("reader.chrome.timeLeft")
+                            }
+                        }
+                        .font(.caption2)
                     }
                 }
                 // Two short lines fit the 44 pt row even at large text sizes.
@@ -213,7 +226,7 @@ private struct ReaderBottomBarPlacement: ViewModifier {
     }
 }
 
-private struct ReaderBarSideInset: ViewModifier {
+struct ReaderBarSideInset: ViewModifier {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var width: CGFloat = 0
 

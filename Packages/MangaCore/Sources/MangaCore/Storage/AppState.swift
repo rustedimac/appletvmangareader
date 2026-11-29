@@ -575,6 +575,35 @@ public struct AppState: Codable, Hashable, Sendable {
         mutateData(profile) { $0.defaultReaderSettings = settings.normalizedPairing }
     }
 
+    /// Changes every saved Two Pages layout (each profile's default and
+    /// each series' own settings) to `layout`. Returns whether anything
+    /// changed.
+    ///
+    /// iPhone and iPad run this once after updating to the build that made
+    /// Two Pages real there: until then Two Pages was the default nobody
+    /// chose, and it drew one page on an upright screen anyway, so it
+    /// becomes the new default (Single Page) instead of two slivers.
+    @discardableResult
+    public mutating func replaceTwoPageLayouts(with layout: PageLayout) -> Bool {
+        var changed = false
+        for (key, var data) in profileData {
+            var touched = false
+            if data.defaultReaderSettings.layout == .double {
+                data.defaultReaderSettings.layout = layout
+                touched = true
+            }
+            for (series, settings) in data.readerOverrides where settings.layout == .double {
+                data.readerOverrides[series]?.layout = layout
+                touched = true
+            }
+            if touched {
+                profileData[key] = data
+                changed = true
+            }
+        }
+        return changed
+    }
+
     // MARK: Content filter and PIN
 
     public func contentFilter(profile: UUID) -> ContentFilter {

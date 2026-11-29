@@ -37,11 +37,13 @@ public enum ReaderControls {
                 Entry("Play/Pause", "Turn pages on a timer (start or stop)"),
                 Entry("Tap the touch surface", "Show the page number"),
                 Entry("Swipe or click left or right", "Turn the page (follows the reading direction)"),
+                Entry("Hold left or right", "Flip through pages, faster the longer it's held"),
                 Entry("Click up", "Bookmark the page, or remove the bookmark"),
                 Entry("Click down", "Page thumbnails"),
                 Entry("Swipe while zoomed", "Move the page with your finger"),
                 Entry("Hold Select", "Zoom in (no need to let go)"),
                 Entry("Click", "Zoom out, or retry a page that didn't load"),
+                Entry("Click after jumping pages", "Go back to the page you were on"),
                 Entry("Menu (Back)", "Close what's open, zoom out, then close the reader"),
             ]
         case .webtoon:
@@ -53,6 +55,7 @@ public enum ReaderControls {
                 Entry("Click up or down", "Scroll a step (hold to keep scrolling); while auto-scrolling, faster or slower"),
                 Entry("Click left or right", "Previous or next page"),
                 Entry("Click", "Retry a page that didn't load"),
+                Entry("Click after jumping pages", "Go back to the page you were on"),
                 Entry("Menu (Back)", "Close what's open, stop auto-scroll, then close the reader"),
             ]
         }
@@ -69,7 +72,7 @@ public enum ReaderControls {
     /// small controllers). Matches `GamepadMapping`.
     public static let gamepad: [Entry] = [
         Entry("☰ Menu / Options / Start", "Reader options"),
-        Entry("D-pad", "Navigate: turn pages (page reader) or scroll (vertical reader)"),
+        Entry("D-pad", "Navigate: turn pages (page reader; hold to flip fast) or scroll (vertical reader)"),
         Entry("A", "Same as a click; hold to zoom in"),
         Entry("B", "Same as Menu (Back)"),
         Entry("Y", "Bookmark the page"),

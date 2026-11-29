@@ -87,11 +87,12 @@ public enum ReaderTouch {
         currentZoom > 1.001 ? 1 : clampedZoom(zoomScale)
     }
 
-    /// Two-page spreads need room: in a portrait window they'd shrink each
-    /// page to a sliver, so portrait shows single pages and landscape uses
-    /// the setting. The saved setting is never changed.
+    /// The layout drawn for the window's shape. Single Page and Two Pages
+    /// are shown as set in either orientation; only Automatic follows the
+    /// window (one page upright, two side by side when wide). The saved
+    /// setting is never changed.
     public static func effectiveLayout(_ layout: PageLayout, portrait: Bool) -> PageLayout {
-        portrait ? .single : layout
+        layout.resolved(portrait: portrait)
     }
 
     /// The vertical reader's column fills a portrait window (a phone held
