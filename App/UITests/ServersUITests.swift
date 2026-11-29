@@ -91,12 +91,46 @@ final class ServersUITests: XCTestCase {
         XCTAssertTrue(app.element("serverEditor.username").waitForExistence(timeout: 5))
         XCTAssertTrue(app.element("serverEditor.sync").exists)
         XCTAssertTrue(app.element("serverEditor.save").isEnabled)
-        XCTAssertTrue(focus(app.element("serverEditor.remove"), maxPresses: 16))
+        XCTAssertTrue(focus(app.element("serverEditor.remove"), maxPresses: 22))
         XCUIRemote.shared.press(.select)
         select(app.element("serverEditor.confirmRemove"), .right)
 
         XCTAssertTrue(app.element("settings.server.Test Kavita").waitForExistence(timeout: 5))
         XCTAssertFalse(app.element("settings.server.Test Suwayomi").exists)
+    }
+
+    /// Add Server asks who can use the server, All Users first.
+    func testAddServerAsksWhoCanUseIt() {
+        let app = XCUIApplication.launched(tab: "settings", extra: ["-serverEditorPrefill", "kavita|http://kavita.test:5000|fake-key"])
+        XCTAssertTrue(app.element("settings.addServer").waitForExistence(timeout: 10))
+        select(app.element("settings.addServer"))
+        let scope = app.element("serverEditor.scope")
+        XCTAssertTrue(scope.waitForExistence(timeout: 5))
+        XCTAssertEqual(scope.value as? String, "All Users")
+        XCTAssertFalse(app.element("serverEditor.turnedOn").exists, "a new server is on")
+        XCTAssertTrue(focus(scope, maxPresses: 22))
+        XCUIRemote.shared.press(.select)
+        let onlyMe = app.element("settingsPicker.option.Only Me")
+        XCTAssertTrue(onlyMe.waitForExistence(timeout: 5))
+        XCTAssertTrue(app.element("settingsPicker.option.All Users").exists)
+        select(onlyMe)
+        XCTAssertTrue(waitUntil(app.element("serverEditor.scope"), "value == 'Only Me'"))
+    }
+
+    /// A server for one profile says so in Settings and in its editor; a
+    /// server that profile turned off is still listed there, marked.
+    func testServerForOneProfileShowsItsBadge() {
+        let app = XCUIApplication.launched(seed: "onlyMe", tab: "settings")
+        XCTAssertTrue(app.element("settings.server.Test Kavita").waitForExistence(timeout: 10))
+        XCTAssertTrue(app.element("serverScope.Test Kavita").exists)
+        XCTAssertTrue(app.element("settings.server.Test Suwayomi").exists, "turned off, still in Settings")
+        XCTAssertFalse(app.element("serverScope.Test Suwayomi").exists)
+
+        select(app.element("settings.server.Test Kavita"))
+        let scope = app.element("serverEditor.scope")
+        XCTAssertTrue(scope.waitForExistence(timeout: 5))
+        XCTAssertEqual(scope.value as? String, "Only Me")
+        XCTAssertTrue(app.element("serverEditor.turnedOn").exists)
     }
 
     func testReaderDefaultsOpens() {

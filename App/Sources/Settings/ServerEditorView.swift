@@ -22,6 +22,9 @@ struct ServerEditorView: View {
     /// The id a new server gets, kept for the whole visit so connection
     /// tests and the save use the same one.
     @State private var newServerID = UUID()
+    /// "Available To": false = All Users (the default for a new server),
+    /// true = only the active profile. Saved with the server.
+    @State private var onlyForMe = false
 
     enum TestState: Equatable {
         case idle, running, success(String), failure(String)
@@ -187,6 +190,23 @@ struct ServerEditorView: View {
                 }
             }
 
+            Section {
+                SettingsPicker("Available To", selection: $onlyForMe, options: [false, true],
+                               systemImage: "person.2") { $0 ? "Only \(model.activeProfile.name)" : "All Users" }
+                    .accessibilityIdentifier("serverEditor.scope")
+                if let editing {
+                    // Applies right away for this profile only, like the
+                    // library checklist when editing.
+                    Toggle("Show for \(model.activeProfile.name)", isOn: Binding(
+                        get: { !model.isServerTurnedOff(editing) },
+                        set: { model.setServerTurnedOff(!$0, editing) }))
+                        .accessibilityIdentifier("serverEditor.turnedOn")
+                }
+            } footer: {
+                Text(scopeFooter)
+                    .accessibilityIdentifier("serverEditor.scopeFooter")
+            }
+
             if categories != .idle {
                 Section {
                     CategoryChecklist(kind: draft.kind, load: $categories, retry: { loadCategories() })
@@ -301,6 +321,23 @@ struct ServerEditorView: View {
         }
     }
 
+    private var scopeFooter: String {
+        let name = model.activeProfile.name
+        var text: String
+        if onlyForMe {
+            text = "Only \(name) sees this server. Nobody else on this \(Platform.deviceName) can open or remove it, and it's removed with \(name)'s profile."
+            if editing?.isShared == true {
+                text += " Everyone else loses it when you save."
+            }
+        } else {
+            text = "Everyone using this \(Platform.deviceName) sees this server and can sign in with their own login."
+        }
+        if editing != nil {
+            text += " Turn off \"Show for \(name)\" to hide it from \(name) only. Each user picks their own servers and \(draft.kind.categoryNoun.lowercased())."
+        }
+        return text
+    }
+
     private var syncFooter: String {
         switch draft.kind {
         case .kavita:
@@ -348,6 +385,8 @@ struct ServerEditorView: View {
             if prefill.kind == .kavita, !prefill.apiKey.isEmpty { draft.kavitaMethod = .apiKey }
         }
         if let editing {
+            // A server whose profile is gone counts as everyone's.
+            onlyForMe = model.onlyForName(editing) != nil
             draft = ServerDraft(editing: editing, credential: model.credential(for: editing),
                                 syncProgress: model.syncsProgress(to: editing.id))
             savedConnectionKey = connectionKey
@@ -484,7 +523,10 @@ struct ServerEditorView: View {
 
     private func save() {
         draft.absorbOPDS()
-        guard let config = draft.config(id: serverID) else { return }
+        guard var scoped = draft.config(id: serverID) else { return }
+        scoped.onlyForProfileID = onlyForMe ? model.activeProfile.id : nil
+        let config = scoped
+        let turnedOff = editing.map { model.isServerTurnedOff($0) } ?? false
         let draft = self.draft
         // Without a loaded checklist, keep what was saved (all, for a new server).
         let selected = categories.selection.map(\.storedValue)
@@ -509,7 +551,8 @@ struct ServerEditorView: View {
                 }
                 try model.saveServer(config, credential: credential)
                 model.setServerSettings(ProfileServerSettings(syncProgressToServer: draft.kind.canSyncProgress && sync,
-                                                              selectedCategoryIDs: selected), for: config)
+                                                              selectedCategoryIDs: selected,
+                                                              turnedOff: turnedOff ? true : nil), for: config)
                 dismiss()
             } catch {
                 saveError = ConnectionErrorMessage.describe(error, kind: config.kind, url: config.baseURL,

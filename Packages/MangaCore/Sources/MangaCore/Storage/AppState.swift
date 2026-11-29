@@ -306,6 +306,9 @@ public struct AppState: Codable, Hashable, Sendable {
         guard profiles.count > 1, let i = profiles.firstIndex(where: { $0.id == id }) else { return false }
         profiles.remove(at: i)
         profileData[id.uuidString] = nil
+        // Servers added for this profile only go with it. The caller
+        // deletes their logins (`serversOnlyFor(_:)` before removing).
+        for server in serversOnlyFor(id) { removeServer(server.id) }
         if activeProfileID == id { activeProfileID = profiles.first?.id }
         if rememberedProfileID == id { rememberedProfileID = nil }
         return true
@@ -359,6 +362,59 @@ public struct AppState: Codable, Hashable, Sendable {
 
     public func server(_ id: UUID) -> ServerConfig? { servers.first { $0.id == id } }
 
+    // MARK: Who can use a server
+
+    /// Whether a profile can use a server: it's for every user, or for
+    /// that profile only. A server whose profile is gone (say, state
+    /// restored without it) counts as everyone's, so it can't get stuck
+    /// where nobody can see or remove it.
+    public func isServer(_ server: ServerConfig, availableTo profile: UUID) -> Bool {
+        guard let owner = server.onlyForProfileID else { return true }
+        return owner == profile || !profiles.contains { $0.id == owner }
+    }
+
+    /// The servers a profile can use, turned off or not: what Settings
+    /// lists for it.
+    public func servers(availableTo profile: UUID) -> [ServerConfig] {
+        servers.filter { isServer($0, availableTo: profile) }
+    }
+
+    /// The servers a profile reads from: the ones it can use and hasn't
+    /// turned off. Every browse screen, search, Home and the Top Shelf use
+    /// these.
+    public func servers(shownTo profile: UUID) -> [ServerConfig] {
+        servers(availableTo: profile).filter { !serverSettings(profile: profile, server: $0.id).isTurnedOff }
+    }
+
+    /// True when a server the state knows is hidden from a profile (not
+    /// for it, or turned off), so nothing saved from it shows: favorites,
+    /// bookmarks, Continue Reading, the Top Shelf. Unknown ids are left to
+    /// the caller.
+    public func hidesServer(_ id: UUID, from profile: UUID) -> Bool {
+        guard let server = server(id) else { return false }
+        return !isServer(server, availableTo: profile)
+            || serverSettings(profile: profile, server: id).isTurnedOff
+    }
+
+    /// Servers added for one profile only.
+    public func serversOnlyFor(_ profile: UUID) -> [ServerConfig] {
+        servers.filter { $0.onlyForProfileID == profile }
+    }
+
+    /// Makes a server everyone's (nil) or one profile's only.
+    public mutating func setServerScope(_ server: UUID, onlyFor profile: UUID?) {
+        guard var config = self.server(server), config.onlyForProfileID != profile else { return }
+        config.onlyForProfileID = profile
+        updateServer(config)
+    }
+
+    /// Turns a server off or on for one profile.
+    public mutating func setServerTurnedOff(_ off: Bool, profile: UUID, server: UUID) {
+        var settings = serverSettings(profile: profile, server: server)
+        settings.turnedOff = off ? true : nil
+        setServerSettings(settings, profile: profile, server: server)
+    }
+
     public func serverSettings(profile: UUID, server: UUID) -> ProfileServerSettings {
         profileData[profile.uuidString]?.serverSettings[server.uuidString] ?? ProfileServerSettings()
     }
@@ -387,7 +443,8 @@ public struct AppState: Codable, Hashable, Sendable {
     /// Favorites from libraries/categories the profile imports, newest first.
     public func visibleFavorites(profile: UUID) -> [Favorite] {
         favorites(profile: profile).filter {
-            serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
+            !hidesServer($0.series.ref.serverID, from: profile)
+                && serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
         }
     }
 

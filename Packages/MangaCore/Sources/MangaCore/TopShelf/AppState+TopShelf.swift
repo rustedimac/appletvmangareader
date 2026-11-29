@@ -50,7 +50,7 @@ public extension AppState {
     /// was reset (no open chapter).
     func continueReading(profile: UUID, limit: Int = 10) -> [ContinueReadingEntry] {
         guard let data = profileData[profile.uuidString] else { return [] }
-        let serverIDs = Set(servers.map(\.id))
+        let serverIDs = Set(servers(shownTo: profile).map(\.id))
         return data.progress.compactMap { key, progress -> ContinueReadingEntry? in
             guard !progress.chapterID.isEmpty, let series = data.recentSeries?[key],
                   serverIDs.contains(series.ref.serverID) else { return nil }

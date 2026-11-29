@@ -43,14 +43,26 @@ public struct ServerConfig: Codable, Hashable, Identifiable, Sendable {
     /// order after `baseURL` (see `ServerAddressRouter`). Saved only when
     /// there are some, so older builds and backups read the same JSON.
     public var alternateURLs: [URL]
+    /// Who can use the server. Nil (the default, and every server saved
+    /// before this existed) means every user: every in-app profile, and
+    /// every Apple TV user through `SharedServerDirectory`. A profile id
+    /// means only that profile: no other profile sees it, it never joins
+    /// the shared directory, and it goes when that profile is removed.
+    /// Saved only when set. See docs/SERVERS.md, "All users or just you".
+    public var onlyForProfileID: UUID?
 
-    public init(id: UUID = UUID(), kind: ServerKind, name: String, baseURL: URL, alternateURLs: [URL] = []) {
+    public init(id: UUID = UUID(), kind: ServerKind, name: String, baseURL: URL, alternateURLs: [URL] = [],
+                onlyForProfileID: UUID? = nil) {
         self.id = id
         self.kind = kind
         self.name = name
         self.baseURL = baseURL
         self.alternateURLs = alternateURLs
+        self.onlyForProfileID = onlyForProfileID
     }
+
+    /// True when every user can use the server (`onlyForProfileID` is nil).
+    public var isShared: Bool { onlyForProfileID == nil }
 
     /// Every address in the order they're tried, main address first,
     /// without repeats.
@@ -63,7 +75,7 @@ public struct ServerConfig: Codable, Hashable, Identifiable, Sendable {
     public var hasAlternateAddresses: Bool { addresses.count > 1 }
 
     enum CodingKeys: String, CodingKey {
-        case id, kind, name, baseURL, alternateURLs
+        case id, kind, name, baseURL, alternateURLs, onlyForProfileID
     }
 
     // Decoding is in "Saved data" below (tolerant of missing fields).
@@ -75,6 +87,7 @@ public struct ServerConfig: Codable, Hashable, Identifiable, Sendable {
         try c.encode(name, forKey: .name)
         try c.encode(baseURL, forKey: .baseURL)
         if !alternateURLs.isEmpty { try c.encode(alternateURLs, forKey: .alternateURLs) }
+        try c.encodeIfPresent(onlyForProfileID, forKey: .onlyForProfileID)
     }
 }
 
@@ -140,11 +153,21 @@ public struct ProfileServerSettings: Codable, Hashable, Sendable {
     /// including ones added to the server later; that is the default for
     /// servers saved before this setting existed.
     public var selectedCategoryIDs: Set<String>?
+    /// True when this profile turned the whole server off: it stays in
+    /// Settings (to turn it back on) but nothing from it shows anywhere
+    /// else for this profile. Nil (the default) means on. Each profile
+    /// decides for itself; other profiles aren't affected.
+    public var turnedOff: Bool?
 
-    public init(syncProgressToServer: Bool = true, selectedCategoryIDs: Set<String>? = nil) {
+    public init(syncProgressToServer: Bool = true, selectedCategoryIDs: Set<String>? = nil,
+                turnedOff: Bool? = nil) {
         self.syncProgressToServer = syncProgressToServer
         self.selectedCategoryIDs = selectedCategoryIDs
+        self.turnedOff = turnedOff
     }
+
+    /// Whether the profile turned this server off.
+    public var isTurnedOff: Bool { turnedOff == true }
 
     /// Whether a series in these categories is shown. A series whose
     /// categories aren't known (e.g. a favorite saved by an older version)
@@ -395,6 +418,8 @@ extension ServerConfig {
         // `tolerantArray`: JSONDecoder reads a URL from a string only when
         // asked for `URL` directly, not through `Lossy<URL>`.
         alternateURLs = c.tolerant(.alternateURLs, default: [])
+        // Older builds and backups have no scope: the server is everyone's.
+        onlyForProfileID = c.tolerant(.onlyForProfileID)
     }
 }
 
@@ -424,6 +449,7 @@ extension ProfileServerSettings {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         syncProgressToServer = c.tolerant(.syncProgressToServer, default: true)
         selectedCategoryIDs = c.tolerant(.selectedCategoryIDs)
+        turnedOff = c.tolerant(.turnedOff)
     }
 }
 
