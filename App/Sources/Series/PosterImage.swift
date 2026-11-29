@@ -23,3 +23,34 @@ struct PosterImage: View {
         }
     }
 }
+
+#if os(tvOS)
+/// A series cover full size: the whole image, fitted to the screen on
+/// black, never cropped (John, 2026-11-29). Menu closes it.
+struct CoverViewer: View {
+    let url: URL?
+    let server: MangaServer?
+    let title: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            if url != nil {
+                RemoteImage(url: url, server: server, contentMode: .fit)
+                    .padding(.vertical, Layout.safeTop)
+            } else {
+                Text(title)
+                    .font(.title2)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        // Holds focus so Menu reaches this screen; draws nothing.
+        .focusable() // focus-ok: full-screen image with nothing to press
+        .onExitCommand { dismiss() }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Cover of \(title)")
+        .accessibilityIdentifier("series.coverViewer")
+    }
+}
+#endif

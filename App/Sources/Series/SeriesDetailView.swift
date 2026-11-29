@@ -20,6 +20,10 @@ struct SeriesDetailView: View {
     @State private var placement: SeriesPlacement?
     /// A tapped title or author waiting for Search in App / Search the Web.
     @State private var lookup: Lookup?
+    #if os(tvOS)
+    /// The cover is open full size.
+    @State private var showsCover = false
+    #endif
     /// The results page a lookup or tag opened.
     @State private var query: SeriesQuery?
     #if os(iOS)
@@ -130,7 +134,7 @@ struct SeriesDetailView: View {
     private var header: some View {
         #if os(tvOS)
         HStack(alignment: .top, spacing: 60) {
-            cover(width: 360)
+            coverButton(width: 360)
             VStack(alignment: .leading, spacing: 20) {
                 titleBlock
                 aboutBlock
@@ -164,6 +168,25 @@ struct SeriesDetailView: View {
         }
         #endif
     }
+
+    #if os(tvOS)
+    /// The cover takes focus like any poster; a click shows it full size
+    /// (John, 2026-11-29). Menu closes it.
+    private func coverButton(width: CGFloat) -> some View {
+        Button { showsCover = true } label: {
+            PosterImage(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
+                .frame(width: width, height: width * 1.5)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
+        }
+        .buttonStyle(.card)
+        .accessibilityLabel("Cover of \(summary.title)")
+        .accessibilityHint("Shows the cover full size")
+        .accessibilityIdentifier("series.cover")
+        .fullScreenCover(isPresented: $showsCover) {
+            CoverViewer(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
+        }
+    }
+    #endif
 
     private func cover(width: CGFloat) -> some View {
         PosterImage(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)

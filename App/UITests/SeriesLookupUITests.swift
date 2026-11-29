@@ -102,4 +102,16 @@ final class SeriesLookupUITests: XCTestCase {
         // Authors moved to chips, so they aren't repeated on the line.
         XCTAssertFalse(meta.label.contains("Demo Author"))
     }
+
+    func testCoverOpensFullSizeAndMenuCloses() {
+        let cover = app.buttons["series.cover"]
+        select(cover, .left)
+        let viewer = app.element("series.coverViewer")
+        XCTAssertTrue(viewer.waitForExistence(timeout: 5), "The cover didn't open full size")
+        XCTAssertGreaterThan(viewer.frame.height, app.windows.firstMatch.frame.height * 0.9)
+        remote.press(.menu)
+        waitFor(viewer, "exists == false")
+        XCTAssertTrue(title.exists, "Menu left the series page")
+        waitFor(cover, "hasFocus == true")
+    }
 }
