@@ -41,14 +41,19 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     var isBookmarked: Bool? = nil
     var onBookmark: () -> Void = {}
     let onClose: () -> Void
+    /// VoiceOver name of the X: "Close", or "Close Pages" while the page
+    /// grid is open (the X then closes only the grid).
+    var closeLabel = "Close"
     @Binding var optionsPresented: Bool
     @ViewBuilder let options: () -> Options
     @ViewBuilder let bottom: () -> Bottom
+    /// Shown between the bars (the page grid), instead of the page.
+    var middle: AnyView? = nil
 
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: Space.xs) {
-                barButton("xmark", label: "Close", id: "reader.chrome.close", action: onClose)
+                barButton("xmark", label: closeLabel, id: "reader.chrome.close", action: onClose)
                 VStack(spacing: Space.xxs) {
                     Text(title).font(.headline).lineLimit(1)
                     if let subtitle {
@@ -96,7 +101,11 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             .background(.ultraThinMaterial)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("reader.chrome")
-            Spacer(minLength: 0)
+            if let middle {
+                middle.frame(maxHeight: .infinity)
+            } else {
+                Spacer(minLength: 0)
+            }
             bottom()
         }
         .environment(\.colorScheme, .dark)

@@ -61,6 +61,36 @@ final class ReaderTouchUITests: XCTestCase {
         expectPage("3 / 6")
     }
 
+    /// IOS-18: Pages opens a thumbnail grid between the bars, starting
+    /// below the top bar; X closes only the grid (John, 2026-11-29: it
+    /// closed the reader, and the strip was cropped under the top bar).
+    func testPagesGridSitsBetweenTheBarsAndXClosesOnlyIt() {
+        launch()
+        expectPage("1 / 6")
+        element("reader.chrome.options").tap()
+        let pages = element("reader.menu.browsePages")
+        XCTAssertTrue(pages.waitForExistence(timeout: 5), "No Pages item")
+        pages.tap()
+        let grid = element("reader.scrubber")
+        XCTAssertTrue(grid.waitForExistence(timeout: 5), "Pages didn't open")
+        let first = element("reader.scrubber.page.0")
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        let bar: CGRect = element("reader.chrome").frame
+        XCTAssertGreaterThanOrEqual(first.frame.minY, bar.maxY - 1, "First thumbnail is under the top bar")
+        XCTAssertTrue(element("reader.scrubber.page.5").exists, "Six pages should all fit in the grid")
+        element("reader.chrome.close").tap()
+        XCTAssertTrue(grid.waitForNonExistence(timeout: 5), "X didn't close the grid")
+        XCTAssertTrue(element("reader.paged").exists, "X closed the reader instead of the grid")
+        // A thumbnail opens its page.
+        element("reader.chrome.options").tap()
+        XCTAssertTrue(pages.waitForExistence(timeout: 5))
+        pages.tap()
+        XCTAssertTrue(element("reader.scrubber.page.3").waitForExistence(timeout: 5))
+        element("reader.scrubber.page.3").tap()
+        XCTAssertTrue(grid.waitForNonExistence(timeout: 5))
+        expectPage("4 / 6")
+    }
+
     func testPinchZoomsAndDoubleTapResets() {
         launch()
         let reader = element("reader.paged")

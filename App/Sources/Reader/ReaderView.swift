@@ -78,14 +78,19 @@ struct ReaderView: View {
             }
             #if os(iOS)
             if let session, chromeVisible || session.isMenuPresented {
+                let showingPages = session.isMenuPresented && session.overlay == .scrubber
                 ReaderTouchChrome(title: session.series.title, subtitle: session.chapter.title,
                                   isBookmarked: session.isTutorial ? nil : session.isShowingBookmarkedPage,
                                   onBookmark: { session.toggleBookmark() },
-                                  onClose: closeReader,
+                                  // With the page grid open, X goes back to the
+                                  // page, never out of the reader (John, 2026-11-29).
+                                  onClose: { if showingPages { session.isMenuPresented = false } else { closeReader() } },
+                                  closeLabel: showingPages ? "Close Pages" : "Close",
                                   optionsPresented: Binding(get: { session.isMenuPresented && session.overlay == .menu },
                                                             set: { session.isMenuPresented = $0 }),
                                   options: { ReaderMenu(session: session).environment(model) },
-                                  bottom: { ReaderPageBar(session: session) })
+                                  bottom: { ReaderPageBar(session: session) },
+                                  middle: showingPages ? AnyView(ReaderPageGrid(session: session)) : nil)
             }
             #endif
         }
@@ -233,8 +238,14 @@ private struct ReaderContent: View {
                     EmptyView()
                     #endif
                 case .scrubber:
+                    #if os(tvOS)
                     PageScrubberView(session: session)
                         .transition(.panelSlide(from: .bottom, reduceMotion: reduceMotion))
+                    #else
+                    // iPhone/iPad: a grid between the chrome's bars
+                    // (`ReaderPageGrid` in ReaderTouchChrome).
+                    EmptyView()
+                    #endif
                 }
             }
         }
