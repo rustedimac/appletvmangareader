@@ -91,18 +91,14 @@ struct ReaderView: View {
                                   optionsPresented: Binding(get: { session.isMenuPresented && session.overlay == .menu },
                                                             set: { session.isMenuPresented = $0 }),
                                   options: { ReaderMenu(session: session).environment(model) },
-<<<<<<< HEAD
-                                  bottom: { ReaderPageBar(session: session) },
+                                  bottom: {
+                                      ReaderPageReturnRow(session: session)
+                                      ReaderPageBar(session: session)
+                                  },
                                   // Pages: a panel up to about the middle of the
                                   // screen, above the page bar (John, 2026-11-29).
                                   panel: session.isMenuPresented && session.overlay == .scrubber
                                       ? AnyView(ReaderPagePanel(session: session)) : nil)
-=======
-                                  bottom: {
-                                      ReaderPageReturnRow(session: session)
-                                      ReaderPageBar(session: session)
-                                  })
->>>>>>> origin/main
             }
             #endif
         }
