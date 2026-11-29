@@ -49,11 +49,13 @@ final class WelcomeLayoutUITests: XCTestCase {
         let address = app.textFields["serverEditor.address"]
         XCTAssertTrue(address.waitForExistence(timeout: 5), "No address field:\n\(app.debugDescription)")
         let window: CGRect = app.windows.firstMatch.frame
-        // A field in a normal row starts at the form inset plus the row's
-        // own padding (iPhone ~36 pt, iPad more); the bug put it at ~13 pt.
+        // A text field's accessibility frame is its whole row cell, so it
+        // only shows the field sits inside the form's margins. The
+        // segmented picker reports its own track, so it shows the row
+        // insets: with the old zero-inset rows it sat at the cell edge.
         for id in ["serverEditor.name", "serverEditor.address"] {
             let f: CGRect = app.textFields[id].frame
-            XCTAssertGreaterThanOrEqual(f.minX - window.minX, 28, "\(id) at the screen edge: \(f)")
+            XCTAssertGreaterThanOrEqual(f.minX - window.minX, 16, "\(id) at the screen edge: \(f)")
             XCTAssertGreaterThanOrEqual(window.maxX - f.maxX, 16, "\(id) runs to the trailing edge: \(f)")
         }
         let kind: CGRect = app.segmentedControls["serverEditor.kind"].frame
