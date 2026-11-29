@@ -258,6 +258,17 @@ real device before a release. iOS UI tests live in `App/UITests-iOS`.
 | IOS-16 | A | Sort & View sheet | Opens at half height with the grid visible above; Filter, Sort, Display tabs; each tab's first line says Library Defaults or the library's own, with Reset to Default; checkboxes for statuses, radio marks for sort and read progress, labels not tinted; changes apply live (Layout → List switches the library behind the sheet) | iOS `BrowseBarUITests` |
 | IOS-17 | A | Random and List | The shuffle button sorts the library randomly (A–Z index hides), again reshuffles, scrolling keeps the order; List shows rows with a small cover, title, detail line and unread count | iOS `BrowseBarUITests`, `RandomOrderTests` |
 
+### 3.13 Japanese Look Up (iPhone and iPad)
+
+How it works: [LOOKUP.md](LOOKUP.md). Tests use a small fixture dictionary
+(`Fixtures/LookupDictionary`, CC BY-SA 4.0), never the downloaded one.
+
+| ID | Lvl | Check | Pass when | Covered by |
+| --- | --- | --- | --- | --- |
+| LKP-01 | A | Conjugated forms resolve to the dictionary form | Every rule family (godan endings and rows, ichidan, する and する nouns, 来る, polite, て-form auxiliaries, colloquial contractions, slurred adjectives, い-adjectives) gives the right dictionary form and build-up steps; 必要な never becomes 必要ない; a bare 未然形 is not a word; 分かって keeps 分かる first and 分かつ second; nouns and adjectives are not conjugated as verbs; sound effects are not words | `DeinflectorTests` |
+| LKP-02 | A | Words, furigana and the card | Pepper&Carrot and textbook sentences split into the right words with no gap or overlap; a particle never swallows the next word; counters and context readings follow the tokenizer hint; furigana and readings are hiragana only (no romaji) and kana words get none; the card shows the dictionary form, how the printed form is built ("集めてる = 集める + て-form + progressive (てる)"), readable part-of-speech names (never tag codes), the unofficial JLPT level, pitch pattern and kanji | `WordFinderTests` |
+| LKP-03 | A | Dictionary file | Forms, entries, kanji, pitch and levels read back; a file from another schema version or a file that isn't a database is refused; lookups are safe from many threads | `LookupDictionaryTests` |
+
 ## 4. A test pass, step by step
 
 1. Note the commit (`git rev-parse --short HEAD`), the date, the Xcode and
