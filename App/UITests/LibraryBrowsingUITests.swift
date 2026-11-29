@@ -441,7 +441,7 @@ final class LibraryBrowsingUITests: XCTestCase {
         XCTAssertTrue(chapter3.waitForExistence(timeout: 10))
         wait(chapter3, "value == 'read'", timeout: 10)
         XCTAssertEqual(app.buttons["chapter.1-4"].value as? String, "unread")
-        wait(percentRead, "label == '75% read'")
+        wait(meta, "label ENDSWITH '(75%)'")
         remote.press(.menu) // back to the grid
         XCTAssertTrue(poster.waitForExistence(timeout: 10))
         wait(titlePercent, "label == '75%'", timeout: 15)
