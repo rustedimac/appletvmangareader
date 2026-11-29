@@ -130,8 +130,11 @@ extension View {
     func readerBarSurface() -> some View {
         if Glass.isAvailable {
             padding(.vertical, Space.xxs)
-                .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel + Space.s, style: .continuous))
-                .padding(.horizontal, Space.s)
+                .glassChrome(in: RoundedRectangle(cornerRadius: ReaderBarMetrics.cornerRadius, style: .continuous))
+                // The bars' edges line up with the app's content margin
+                // (16 / 20 pt, `Layout.contentMargin`), the same line the
+                // large titles and form cards start on.
+                .modifier(ReaderBarSideInset())
                 .padding(.vertical, Space.xs)
         } else {
             background(.ultraThinMaterial)
@@ -146,6 +149,23 @@ extension View {
         } else {
             presentationBackground(Color(uiColor: .systemGroupedBackground))
         }
+    }
+}
+
+enum ReaderBarMetrics {
+    /// Both floating bars share one corner radius, so their ends match
+    /// whatever their heights.
+    static let cornerRadius: CGFloat = Radius.panel + Space.s
+}
+
+private struct ReaderBarSideInset: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var width: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.horizontal, Layout.contentMargin(width: width, sizeClass: sizeClass))
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }
 
