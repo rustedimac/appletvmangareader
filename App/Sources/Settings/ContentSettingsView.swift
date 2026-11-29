@@ -56,7 +56,7 @@ struct ContentSettingsView: View {
                         CategorySelectionView(server: server)
                     } label: {
                         HStack {
-                            Text(server.name)
+                            Text(server.name).lineLimit(1)
                             Spacer()
                             Text(model.selectedCategories(for: server).map { "\($0.count) picked" } ?? "All")
                                 .foregroundStyle(.secondary)

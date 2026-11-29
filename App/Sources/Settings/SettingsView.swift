@@ -22,7 +22,7 @@ struct SettingsView: View {
                             HStack(spacing: Space.m) {
                                 ProfileAvatarView(profile: model.activeProfile, size: Size.avatarRow)
                                 VStack(alignment: .leading, spacing: Space.xxs) {
-                                    Text(model.activeProfile.name)
+                                    Text(model.activeProfile.name).lineLimit(1)
                                     Text("Switch Profile").font(.caption).foregroundStyle(.secondary)
                                 }
                             }
@@ -204,7 +204,7 @@ private struct ServerRow: View {
             Image(systemName: server.kind.symbolName)
                 .frame(width: Size.avatarRow)
             VStack(alignment: .leading, spacing: 4) {
-                Text(server.name)
+                Text(server.name).lineLimit(1)
                 Text(subtitle)
                     .font(.caption)
                     .foregroundStyle(.secondary)

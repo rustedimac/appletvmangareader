@@ -46,6 +46,7 @@ struct ServerEditorView: View {
                 TextField("Name (optional)", text: $draft.name)
                     .autocorrectionDisabled()
                     .accessibilityIdentifier("serverEditor.name")
+                    .characterLimit(.serverName, text: $draft.name, identifier: "serverEditor.name")
                     .settingsTextFieldRow()
                 TextField(addressPrompt,
                           text: $draft.address)
@@ -56,6 +57,7 @@ struct ServerEditorView: View {
                     // Tidy the address only when typing is done, never per keystroke.
                     .onSubmit { draft.absorbOPDS() }
                     .accessibilityIdentifier("serverEditor.address")
+                    .characterLimit(.address, text: $draft.address)
                     .settingsTextFieldRow()
             } header: {
                 SettingsHeader("\(draft.kind.displayName) Server")
@@ -79,11 +81,13 @@ struct ServerEditorView: View {
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .accessibilityIdentifier("serverEditor.username")
+                            .characterLimit(.username, text: $draft.username)
                             .settingsTextFieldRow()
                         SecureField(draft.existing?.username == nil ? "Password" : "Password (to sign in again)",
                                     text: $draft.password)
                             .textContentType(.password)
                             .accessibilityIdentifier("serverEditor.password")
+                            .characterLimit(.password, text: $draft.password)
                             .settingsTextFieldRow()
                     } else {
                         SecureField("API key", text: $draft.apiKey)
@@ -91,6 +95,7 @@ struct ServerEditorView: View {
                             .onSubmit { draft.absorbOPDS() }
                             .autocorrectionDisabled()
                             .accessibilityIdentifier("serverEditor.apiKey")
+                            .characterLimit(.apiKey, text: $draft.apiKey)
                             .settingsTextFieldRow()
                     }
                 case .komga:
@@ -103,6 +108,7 @@ struct ServerEditorView: View {
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .accessibilityIdentifier("serverEditor.apiKey")
+                            .characterLimit(.apiKey, text: $draft.apiKey)
                             .settingsTextFieldRow()
                     } else {
                         TextField("Email", text: $draft.username)
@@ -111,10 +117,12 @@ struct ServerEditorView: View {
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .accessibilityIdentifier("serverEditor.username")
+                            .characterLimit(.username, text: $draft.username)
                             .settingsTextFieldRow()
                         SecureField("Password", text: $draft.password)
                             .textContentType(.password)
                             .accessibilityIdentifier("serverEditor.password")
+                            .characterLimit(.password, text: $draft.password)
                             .settingsTextFieldRow()
                     }
                 case .suwayomi, .opds, .calibre:
@@ -123,10 +131,12 @@ struct ServerEditorView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .accessibilityIdentifier("serverEditor.username")
+                        .characterLimit(.username, text: $draft.username)
                         .settingsTextFieldRow()
                     SecureField("Password (optional)", text: $draft.password)
                         .textContentType(.password)
                         .accessibilityIdentifier("serverEditor.password")
+                        .characterLimit(.password, text: $draft.password)
                         .settingsTextFieldRow()
                 case .freeLibrary:
                     EmptyView()
@@ -162,6 +172,7 @@ struct ServerEditorView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .accessibilityIdentifier("serverEditor.altAddress.\(index)")
+                        .characterLimit(.address, text: alternateBinding(index))
                         .settingsTextFieldRow()
                 }
                 if draft.canAddAlternateAddress {

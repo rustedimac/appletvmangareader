@@ -26,6 +26,7 @@ struct SearchView: View {
             #else
             .searchable(text: $query, prompt: "Series title")
             #endif
+            .characterLimit(.search, text: $query)
             .screenMargins()
             .browseTitle("Search")
             .seriesNavigation()
