@@ -245,7 +245,7 @@ final class LibraryBrowsingUITests: XCTestCase {
         wait(options, "value == '1 filter'")
     }
 
-    func testRightToLeftGridAndSmallerPosters() {
+    func testRightToLeftGridAndLargePosters() {
         launch()
         openKavitaLibrary()
         let first = app.buttons["poster.1"], second = app.buttons["poster.9"]
@@ -257,9 +257,10 @@ final class LibraryBrowsingUITests: XCTestCase {
         XCTAssertTrue(second.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "first series at the top right")
 
-        pickOption("libraryOptions.density.compact")
+        // Grid is the smallest poster size now (Small became List).
+        pickOption("libraryOptions.density.large")
         XCTAssertTrue(first.waitForExistence(timeout: 10))
-        XCTAssertLessThan(first.frame.width, standardWidth * 0.9, "small posters")
+        XCTAssertGreaterThan(first.frame.width, standardWidth * 1.1, "large posters")
     }
 
     // MARK: Poster caption (one test per mode)
@@ -379,10 +380,10 @@ final class LibraryBrowsingUITests: XCTestCase {
         }
     }
 
-    func testPercentageFitsOnSmallPosters() {
+    func testPercentageFitsOnGridPosters() {
         launch()
         openKavitaLibrary()
-        pickOption("libraryOptions.density.compact")
+        // Grid (the default) is the smallest poster size.
         pickOption("libraryOptions.caption.progress")
         XCTAssertTrue(titlePercent.waitForExistence(timeout: 10))
         let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex

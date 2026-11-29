@@ -494,7 +494,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             // A click retries a failed page on screen; otherwise it does
             // nothing here (holding Play/Pause opens the options, and
             // Play/Pause stops auto-scroll).
-            if began { retryFailedPagesOnScreen() }
+            if began, !retryFailedPagesOnScreen() { _ = session.clickTakesReturnOffer() }
             return true
         default:
             // Play/Pause is caught by `ReaderRemoteCatcher`; Menu goes up

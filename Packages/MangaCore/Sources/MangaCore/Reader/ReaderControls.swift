@@ -42,6 +42,7 @@ public enum ReaderControls {
                 Entry("Swipe while zoomed", "Move the page with your finger"),
                 Entry("Hold Select", "Zoom in (no need to let go)"),
                 Entry("Click", "Zoom out, or retry a page that didn't load"),
+                Entry("Click after jumping pages", "Go back to the page you were on"),
                 Entry("Menu (Back)", "Close what's open, zoom out, then close the reader"),
             ]
         case .webtoon:
@@ -53,6 +54,7 @@ public enum ReaderControls {
                 Entry("Click up or down", "Scroll a step (hold to keep scrolling); while auto-scrolling, faster or slower"),
                 Entry("Click left or right", "Previous or next page"),
                 Entry("Click", "Retry a page that didn't load"),
+                Entry("Click after jumping pages", "Go back to the page you were on"),
                 Entry("Menu (Back)", "Close what's open, stop auto-scroll, then close the reader"),
             ]
         }

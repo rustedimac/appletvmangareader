@@ -106,6 +106,7 @@ struct PageScrubberView: View {
 
     private func thumbnail(_ page: Int, proxy: ScrollViewProxy) -> some View {
         let isCurrent = session.visiblePages.contains(page)
+        let isReturn = !isCurrent && session.pageReturn.origin == page
         let width = PageScrubber.thumbnailWidth(height: Double(Self.thumbnailHeight), size: session.size(ofPage: page))
         return VStack(spacing: Space.xs) {
             Button {
@@ -122,10 +123,12 @@ struct PageScrubberView: View {
             .accessibilityLabel("Page \(page + 1)")
             .accessibilityAddTraits(isCurrent ? .isSelected : [])
             .accessibilityIdentifier("reader.scrubber.page.\(page)")
-            Text(isCurrent ? "\(page + 1) · Now" : "\(page + 1)")
+            // "Before": the page a jump left, where one click goes back to.
+            Text(isCurrent ? "\(page + 1) · Now" : (isReturn ? "\(page + 1) · Before" : "\(page + 1)"))
                 .font(.caption)
                 .monospacedDigit()
-                .foregroundStyle(isCurrent ? .primary : .secondary)
+                .foregroundStyle(isCurrent || isReturn ? .primary : .secondary)
+                .accessibilityIdentifier(isReturn ? "reader.scrubber.before" : "reader.scrubber.caption.\(page)")
         }
     }
 

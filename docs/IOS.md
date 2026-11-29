@@ -49,7 +49,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 | Drag the bottom slider | scrub pages (the tvOS scrubber's thumbnails above it) | jump | jump |
 
 - Tap zones are a reader setting, `tapZones` (per series, with a global default in Default Reader Settings, per the rule that every per-series setting has a global default): **Edges** (default: left/right thirds turn, centre toggles chrome), **Left-handed** (both side zones go forward), **Off** (taps only toggle the chrome). Shown in the options on iOS only.
-- Two-page spreads: on by default in landscape, off in portrait on iPhone (`ReaderSettings.spreads` keeps its meaning; `SpreadLayout` is told whether the container is landscape). iPad portrait shows single pages unless the person turns spreads on.
+- Page Layout (`PageLayout`): Single Page is the default on iPhone and iPad (`PageLayout.platformDefault`; Apple TV keeps Two Pages). Two Pages shows two pages side by side in either orientation. Automatic (touch only, `PageLayout.options(touch:)`) shows one page upright and two when the device is turned. Per series, with its default in Default Reader Settings. Two Pages saved before this existed (it was the default and drew one page upright) becomes Single Page once on iPhone/iPad (`AppModel.adoptSinglePageDefault`); Apple TV data is untouched.
 - The options open as a sheet on iPhone (medium / large detents) and a popover from the options button on iPad, built from the same rows as the tvOS menu (`ReaderMenu` sections), touch sized.
 - Status bar and home indicator hide with the chrome (`.statusBarHidden`, `.persistentSystemOverlays(.hidden)`).
 - Idle timer stays off while the reader is open (already done for auto-scroll).
@@ -57,7 +57,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 
 ### As built (step 2)
 
-- Rules live in MangaCore `ReaderTouch` (unit tested): `tap(_:zones:mode:direction:zoomed:)`, `swipeTurn`, zoom clamp (1x to 4x), double-tap target, `effectiveLayout` (portrait = single pages; the saved layout is untouched, `ReaderSession.layoutSettings`).
+- Rules live in MangaCore `ReaderTouch` (unit tested): `tap(_:zones:mode:direction:zoomed:)`, `swipeTurn`, zoom clamp (1x to 4x), double-tap target, `effectiveLayout` (only the Automatic layout follows the window: one page upright, two side by side when wide; Single Page and Two Pages are drawn as set; the saved layout is untouched, `ReaderSession.layoutSettings`).
 - `ReaderSettings.tapZones` (`TapZones`: edges, leftHanded, off), saved per series with its row in Default Reader Settings (iOS only) and in the reader options (`ReaderMenuOptions.items(for:touch:)`). Snapshot `appstate-v1-2026-11-27-tapzones.json`.
 - While zoomed, side taps only toggle the chrome. Double-tap zooms only where a single tap doesn't turn (`ReaderTouch.doubleTapZooms`: the centre third, any side while zoomed, everywhere with Tap Zones off), so side taps that turn act at once instead of waiting out the double-tap interval (John, 2026-11-29).
 - A turned page shows on the turn's first frame when it was preloaded (`PageImageView` starts from the image cache; with Crop Borders only once the page's margins are known).
