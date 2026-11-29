@@ -433,6 +433,21 @@ progress ring), and `.focusable()` outside Shared (`// focus-ok: <reason>`
 when a screen needs a focus target that draws no highlight). The nightly
 consistency audit checks new screens for the rest (docs/HIG_AUDIT.md).
 
+### Text that acts, lookup chips (series page)
+
+On the Apple TV series page (John, 2026-11-29) the title and a long
+description are buttons drawn as plain text until they take focus, then a
+white platter like a focused system button (`LookupTextStyle`); the platter
+reaches past the text so the column still lines up. Authors (with a person
+symbol) and genres/tags sit under the title block as one wrapping row of
+66 pt chips (`TagChips`, `FlowLayout`, `Space.l` apart), so the remote moves
+across them like any row. A title or author opens the choices panel with
+Search in App and Search the Web on Phone (a QR code, since Apple TV has no
+browser); a tag opens every series with it on that server. A description
+longer than two lines fades its second line and shows More; a click opens
+it in place and Less closes it. Text that fits stays plain, unfocusable
+text.
+
 ### Motion
 
 Movement follows Reduce Motion (HIG "Motion"). Panels that slide in (reader

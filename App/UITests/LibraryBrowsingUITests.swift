@@ -434,7 +434,7 @@ final class LibraryBrowsingUITests: XCTestCase {
         }
         XCTAssertTrue(transition.waitForExistence(timeout: 5), "never reached the end of chapter 3")
         remote.press(.menu) // close the reader
-        XCTAssertTrue(app.staticTexts["series.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10))
         // The chapter list is current on the first return, not the next
         // one (John, 2026-11-26: it lagged one reader visit behind).
         let chapter3 = app.buttons["chapter.1-3"]

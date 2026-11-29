@@ -94,7 +94,7 @@ func openFocusedPoster(_ app: XCUIApplication, maxPresses: Int = 6,
     XCTAssertTrue(focused.exists, "no poster took focus", file: file, line: line)
     let id = String(focused.identifier.dropFirst("poster.".count))
     XCUIRemote.shared.press(.select)
-    XCTAssertTrue(app.staticTexts["series.title"].waitForExistence(timeout: 10), file: file, line: line)
+    XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10), file: file, line: line)
     return id
 }
 

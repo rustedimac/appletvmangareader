@@ -92,8 +92,8 @@ final class ServerCollectionsUITests: XCTestCase {
         XCTAssertTrue(press(.down, until: entries[1], max: 4))
         XCTAssertTrue(press(.right, until: series, max: 2))
         remote.press(.select)
-        XCTAssertTrue(app.staticTexts["series.title"].waitForExistence(timeout: 10))
-        XCTAssertEqual(app.staticTexts["series.title"].label, "Harbor Chronicles 2")
+        XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10))
+        XCTAssertEqual(app.element("series.title").label, "Harbor Chronicles 2")
     }
 
     func testCollectionAndSmartFilterShowTheirSeries() {

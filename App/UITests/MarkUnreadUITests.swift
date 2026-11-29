@@ -65,7 +65,7 @@ final class MarkUnreadUITests: XCTestCase {
     private func openFirstHomeSeries() -> String {
         let id = focusHomePoster()
         remote.press(.select)
-        XCTAssertTrue(app.staticTexts["series.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["chapter.\(id)-1"].waitForExistence(timeout: 10))
         return id
     }
@@ -141,7 +141,7 @@ final class MarkUnreadUITests: XCTestCase {
         if !poster.exists { press(.down, until: poster, max: 2) }
         XCTAssertTrue(poster.exists, "poster \(id) lost focus. \(screen)")
         remote.press(.select)
-        XCTAssertTrue(app.staticTexts["series.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10))
         for n in 1...3 {
             XCTAssertTrue(waitFor(chapter(id, n), "value == 'unread'"), "chapter \(n) still has progress")
         }

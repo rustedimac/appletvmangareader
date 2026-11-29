@@ -1,0 +1,105 @@
+import XCTest
+
+/// TV-SERIES-LOOKUP: on Apple TV the series page's title, authors and tags
+/// take focus and look things up, and the description shows two lines with
+/// More (John, 2026-11-29: the iPhone features on Apple TV too). Demo
+/// servers: every series is by "Demo Author", tagged "Demo", and has a
+/// description longer than two lines.
+final class SeriesLookupUITests: XCTestCase {
+    private var app: XCUIApplication!
+    private let remote = XCUIRemote.shared
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication.launched(extra: ["-demoServers"])
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+            .firstMatch.waitForExistence(timeout: 15), "No posters on Home")
+        openFocusedPoster(app)
+        XCTAssertTrue(app.buttons["series.continue"].waitForExistence(timeout: 10))
+    }
+
+    private var title: XCUIElement { app.buttons["series.title"] }
+    private var panel: XCUIElement { app.element("choicePanel") }
+    private var results: XCUIElement { app.element("seriesQuery") }
+    private var resultPosters: XCUIElementQuery {
+        results.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+    }
+
+    private func waitFor(_ element: XCUIElement, _ format: String, timeout: TimeInterval = 5,
+                         file: StaticString = #filePath, line: UInt = #line) {
+        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+                       "\(element) never matched \(format). Focus: \(focusedDescription())", file: file, line: line)
+    }
+
+    func testTitleOffersSearchInAppAndAPhoneCode() {
+        select(title, .up)
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), "Title didn't open the lookup panel")
+        let inApp = app.buttons["series.lookup.app"]
+        XCTAssertTrue(inApp.exists)
+        waitFor(inApp, "hasFocus == true")
+        // What's behind is locked while the panel is open.
+        XCTAssertFalse(app.buttons["series.continue"].exists)
+
+        // The web search is a QR code for the phone.
+        select(app.buttons["series.lookup.web"], .down)
+        XCTAssertTrue(app.element("series.lookup.qr").waitForExistence(timeout: 5), "No QR code")
+
+        // Menu closes the panel, not the page, and focus goes back.
+        remote.press(.menu)
+        waitFor(panel, "exists == false")
+        XCTAssertTrue(title.exists, "Menu left the series page")
+        waitFor(title, "hasFocus == true")
+
+        // Search in App runs the title as a search on every server.
+        remote.press(.select)
+        XCTAssertTrue(inApp.waitForExistence(timeout: 5))
+        waitFor(inApp, "hasFocus == true")
+        remote.press(.select)
+        XCTAssertTrue(results.waitForExistence(timeout: 10), "Search in App didn't open results")
+        XCTAssertTrue(app.element("seriesQuery.title").label.hasPrefix("Search · "))
+        XCTAssertTrue(resultPosters.firstMatch.waitForExistence(timeout: 10), "The title didn't find its own series")
+        remote.press(.menu)
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "Menu didn't come back to the series page")
+    }
+
+    func testAuthorChipOpensTheLookupPanel() {
+        let author = app.buttons["series.author.Demo Author"]
+        select(author, .up)
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), "Author didn't open the lookup panel")
+        XCTAssertEqual(app.element("series.lookup.title").label, "Demo Author")
+        remote.press(.menu)
+        waitFor(panel, "exists == false")
+        waitFor(author, "hasFocus == true")
+    }
+
+    func testTagChipShowsEverySeriesWithTheTag() {
+        select(app.buttons["series.tag.Demo"], .up)
+        XCTAssertTrue(results.waitForExistence(timeout: 10), "Tag didn't open results")
+        XCTAssertTrue(app.element("seriesQuery.title").label.hasPrefix("Demo · "))
+        XCTAssertTrue(resultPosters.firstMatch.waitForExistence(timeout: 10), "No series for the tag")
+    }
+
+    func testDescriptionShowsTwoLinesAndMoreOpensTheRest() {
+        let synopsis = app.buttons["series.synopsis"]
+        XCTAssertTrue(synopsis.waitForExistence(timeout: 10), "Long description isn't a More button")
+        XCTAssertEqual(synopsis.value as? String, "collapsed")
+        let collapsed = synopsis.frame.height
+        select(synopsis, .up)
+        waitFor(synopsis, "value == 'expanded'")
+        Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertGreaterThan(synopsis.frame.height, collapsed + 20, "More didn't open the description")
+        remote.press(.select)
+        waitFor(synopsis, "value == 'collapsed'")
+    }
+
+    func testReadCountStaysOnTheDetailLine() {
+        // "Ongoing · 0 of 4 read": the count is one phrase, never split.
+        let meta = app.staticTexts["series.meta"]
+        XCTAssertTrue(meta.waitForExistence(timeout: 10))
+        XCTAssertTrue(meta.label.range(of: #"\d+\u{00A0}of\u{00A0}\d+\u{00A0}read"#, options: .regularExpression) != nil
+                      || meta.label.range(of: #"\d+ of \d+ read"#, options: .regularExpression) != nil, meta.label)
+        // Authors moved to chips, so they aren't repeated on the line.
+        XCTAssertFalse(meta.label.contains("Demo Author"))
+    }
+}
