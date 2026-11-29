@@ -244,9 +244,8 @@ struct SeriesPoster: View {
             // and green on the plate only ~2.7:1 there).
             Image(systemName: "checkmark")
                 .font(PosterTagStyle.font)
-                .foregroundStyle(.white)
                 .frame(width: PosterTagStyle.height, height: PosterTagStyle.height)
-                .background(Color.black.opacity(PosterTagStyle.opacity), in: RoundedRectangle(cornerRadius: Radius.small))
+                .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: PosterTagStyle.opacity)
                 .padding(PosterTagStyle.inset)
         case .none:
             EmptyView()
@@ -270,10 +269,9 @@ private struct UnreadBadge: View {
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
-            .foregroundStyle(.white)
             .padding(.horizontal, PosterTagStyle.side)
             .frame(minWidth: PosterTagStyle.height, minHeight: PosterTagStyle.height)
-            .background(Color.black.opacity(PosterTagStyle.opacity), in: RoundedRectangle(cornerRadius: Radius.small))
+            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: PosterTagStyle.opacity)
             .padding(PosterTagStyle.inset)
     }
 }
@@ -312,8 +310,7 @@ private struct ServerTag: View {
             .truncationMode(.middle)
             .padding(.horizontal, 10) // margin-ok: inside a badge
             .padding(.vertical, 4)
-            .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: Radius.small))
-            .foregroundStyle(.white)
+            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: 0.75)
             .frame(maxWidth: maxWidth, alignment: .leading)
             .fixedSize(horizontal: false, vertical: true)
             .padding(10)
@@ -365,8 +362,7 @@ private struct CoverPercentBadge: View {
             .fixedSize()
             .padding(.horizontal, 10) // margin-ok: inside a badge
             .padding(.vertical, 4)
-            .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: Radius.small))
-            .foregroundStyle(.white)
+            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: 0.75)
     }
 }
 
@@ -541,8 +537,7 @@ struct FormatBadge: View {
             .font(.caption2.bold())
             .padding(.horizontal, 10) // margin-ok: inside a badge
             .padding(.vertical, 4)
-            .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: Radius.small))
-            .foregroundStyle(.white)
+            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: 0.75)
             .accessibilityIdentifier("format.badge")
             .accessibilityLabel(text)
     }
