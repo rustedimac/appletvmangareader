@@ -79,12 +79,25 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 ### As built (step 3)
 
 - Poster sizes per device: `GridDensity.points` / `spacingPoints` (iPhone 80 / 100 / 150, iPad 120 / 150 / 190; tvOS unchanged). `PosterMetrics` and `Grid.posterWidth` follow them.
-- Browse tabs get side margins (`browseMargins()`, safe-area padding so shelves still run to the screen edge) and large titles (`browseTitle(_:)`); a server's library page shows its name in the bar instead of a heading.
+- Browse tabs get side margins (`screenMargins()`, see below) and large titles (`browseTitle(_:)`); a server's library page shows its name in the bar instead of a heading.
 - Series page: compact width puts a 120 pt cover beside the title and the rest below, with Continue as a full-width prominent button and bordered Favorite / sort / More under it; chapter rows put pages and date under the title. Regular width keeps the TV layout at 220 pt.
 - A–Z jump bar: a narrow iOS-style index.
 - iPhone: Bookmarks opens as a sheet from a button in Favorites.
 - `platformValue(tv:touch:)` for one-off spacings; the tvOS numbers are the old ones.
 - Servers are listed in the iPad sidebar (polish, see §3 "As built").
+
+### As built (margins and rows, 2026-11-28)
+
+- One side margin for every screen (DESIGN_GUIDE §2 "iPhone and iPad layout"): `Layout.contentMargin(width:sizeClass:)` lines content up with the large title and the form cards (16 pt below 414 pt compact width, 20 pt on wider windows and iPad), from the window width and size class, not the idiom. `screenMargins()` replaced `browseMargins()`; Library no longer added it twice for a single server, and the collection, reading list and profile picker screens, which had no margin, now have it.
+- Wide windows: forms (`readableFormColumn()`) and the Library server list (`readableScrollColumn()`) are centered in a 700 pt column; the series page's text column stops at `Size.readableText`. Poster grids keep the full width.
+- iPad mini (744 × 1133 pt) is regular width: iPad poster sizes and the regular series layout; its forms are just over the readable column, so they are capped at 700 pt with 22 pt sides.
+- Rows: Library servers, a reading list, chapters and Bookmarks are inset-grouped cards (`RowCard`, `cardRow`) with separators, primary row text and chevrons instead of accent-tinted rows floating on the page.
+- A server's library and category strip is capsule chips (`chipStyle`) instead of plain blue text; the A–Z index sits over the trailing margin.
+- "Who's reading?" uses hand-held tile sizes (96 pt avatars) instead of the TV's 220 pt.
+- Edit Profile is an inset-grouped form on iPhone and iPad (name, avatar and color grids of 44 pt tiles, Add / Delete buttons); it used the TV's 88 pt tiles in six fixed columns, which ran past an iPhone's edge.
+- iPad tab bar: the top tab bar shows all six tabs only from about 1,000 pt (`IOSTabMetrics.topBarMinWidth`); on an iPad mini (744 pt) or 11-inch iPad in portrait it hid Bookmarks and Settings behind a "Next Page" arrow. Narrower regular-width windows now get the bottom tab bar (the tab view sees a compact size class; screens keep the real one), with Bookmarks in Favorites as on iPhone.
+- Series page bookmarks are small cards (`cardButtonStyle()`) instead of accent-tinted text.
+- Poster grids reach both margins (fixed columns, spare width shared as spacing, from PR #106); the collections grid puts each cover at the leading edge of its adaptive column (`PosterGridMetrics.cellAlignment`).
 
 ### As built (step 4)
 

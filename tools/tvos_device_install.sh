@@ -27,7 +27,8 @@ if [ "${PAID:-${FULL_ENTITLEMENTS:-0}}" = 1 ]; then
 else
   xcodegen generate >/dev/null
 fi
-DD=build/dd-tv-device
+# One shared DerivedData per scheme on the Mac (docs/CI.md "Disk and simulators").
+DD="${MR_DERIVED_DATA:-$HOME/Developer/Agentic/_derived}/MangaReader-device"
 set -- DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic
 xcodebuild build -project MangaReader.xcodeproj -scheme MangaReader -configuration Release \
   -destination 'generic/platform=tvOS' -derivedDataPath "$DD" -allowProvisioningUpdates -quiet "$@"

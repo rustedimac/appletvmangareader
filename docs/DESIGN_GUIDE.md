@@ -47,6 +47,86 @@ drawer.
 Full-bleed things (reader pages, backdrops) may ignore the safe area. Text and
 focusable controls never do.
 
+### iPhone and iPad layout
+
+One margin rule for every iPhone and iPad screen, in
+`App/Sources/Shared/Design/ScreenLayout.swift`. tvOS keeps the safe area
+above: every modifier below does nothing there.
+
+**Side margin.** Content starts where the large navigation title and the
+cards of an inset-grouped form start: `Layout.contentMargin(width:sizeClass:)`,
+the system's layout margin, 16 pt in compact windows narrower than 414 pt
+(iPhone SE to iPhone Pro) and 20 pt in wider ones (Plus and Pro Max phones)
+and in regular width (iPad, Split View, Stage Manager). It follows the
+window's width and size class, never the device idiom, so an iPad in a
+narrow Split View gets the iPhone margin.
+
+| Screen | Modifier |
+| --- | --- |
+| Browse screens, poster grids, series page, collections, profile picker | `screenMargins()`: safe-area padding, so shelves and chip strips still scroll to the window edge |
+| `Form` (Settings and its pages via `SettingsPage`, Customize Home, Welcome, Back Up and Restore) | `readableFormColumn()`: the system inset on narrow windows; cards centered and at most `Size.formColumn` (700 pt) wide on wide ones, with content margins so the scroll indicator stays at the window edge |
+| Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same column for a non-form scroll view (use it instead of `screenMargins()`, not with it) |
+
+The A–Z index is an overlay in the trailing margin, like the system section
+index, so a grid keeps equal margins on both sides; poster grids spread their
+spare width as column spacing so the first and last columns sit on the
+margins. Numbers only the TV layout has go through `tvPadding(_:_:)`.
+`check_design_tokens.py` rule `screen-margin` fails a literal side padding
+(`.padding(.horizontal, 20)`), `safeAreaPadding` or `contentMargins` in
+screen code; padding inside a small control (a badge) ends with
+`// margin-ok: <reason>`. The reader's own chrome (App/Sources/Reader) isn't
+checked.
+
+**Rows.** Lists of rows look like iOS Settings: inset-grouped cards on the
+grouped background, a separator between rows that starts at the row text,
+the system row inset inside the card.
+
+- In a `Form` the system does this. Elsewhere use `RowCard` (short lists),
+  `cardRow(first:last:)` (long lazy lists such as chapters), `RowCardHeader`
+  for the header above a card, and `groupedPageBackground()` for a page that
+  is only rows.
+- Rows aren't tinted wholesale. A row that opens something has a primary
+  title, a secondary subtitle, an accent-tinted icon in the `Size.icon`
+  column and a trailing chevron (`rowChevron()`; forms draw their own). Row
+  buttons use `listRowButtonStyle()`: primary label, full width, 44 pt tall.
+  Only buttons that act (Start Reading, Add Another Address) use the accent
+  color, on their label. Destructive actions are red (`role: .destructive`).
+- Never give something that isn't a button a button's look. Information
+  (counts, a server's type, descriptions, status text, read-only values) has
+  no tint, no chevron, no capsule or bordered look and no press highlight;
+  only real buttons, links and navigation rows look tappable. Put it in a
+  plain `Text` / `LabeledContent`, not in a `Button`, a `RowCard` row style
+  or a chip.
+- Rule `row-list` fails `.listStyle(.plain)` and a hand-drawn
+  `chevron.right` outside Shared/Design (`// row-ok: <reason>`, e.g. TV-only
+  code).
+
+Small tappable cards in a horizontal strip (a series page's bookmarks) use
+`cardButtonStyle()`: primary label on the card color.
+
+**Tab bar.** iPad shows the top tab bar only when the window fits all six
+tabs (`IOSTabMetrics.topBarMinWidth`, about 1,000 pt); narrower windows
+(iPad mini, 11-inch iPads in portrait) get the bottom tab bar, and Bookmarks
+moves into Favorites as on iPhone. Decide by the window width and size
+class, never by the device idiom.
+
+**Chips.** A strip that switches what a screen shows (a server's
+libraries and categories, with Sort & View and the list buttons after them)
+is a row of capsule chips (`chipStyle(selected:)`): the open one filled
+with the accent color and white text, the others on the secondary fill with
+primary text, 36 pt tall on screen and 44 pt to touch. Always chips, however
+few there are, so the strip looks the same on every server. Horizontal
+strips use `edgeToEdgeStrip()`: the strip scrolls from window edge to window
+edge, its first item starts at the content margin and the last ones run off
+the edge (that cut-off chip is the sign it scrolls), with no scroll
+indicator. Tabs inside a panel (the reader menu) stay `SectionTabBar`.
+
+`ScreenMarginsUITests` (App/UITests-iOS) checks that content starts at the
+large title, that nothing reaches past the window, and that forms on wide
+iPads stay in the readable column. It runs on whichever simulator the iOS
+scheme is tested on; run it on an iPhone SE, a Pro Max, an iPad mini and an
+iPad Pro after layout changes.
+
 ## 3. Spacing scale
 
 An 8 pt grid with a few named steps. Pick the step by relationship, not by eye.
@@ -160,9 +240,12 @@ Posters (`SeriesPoster`):
   shows. Home, Library, Favorites, Search and collections all use
   `SeriesPoster`, so badge, bar and percentage are the same on every screen;
   don't draw posters any other way.
-- Badges on covers sit on a near-opaque dark plate with white bold text (the
-  unread count adds a light rim so it shows on dark covers too). Never put
-  badge text on a translucent tint: it disappears on light covers.
+- Badges on covers are flat tags: a dark rounded plate (black at 60 % on
+  iOS, 70 % on tvOS, `Radius.small`) with white bold text, or a white check
+  for Finished. No rim, stroke or lifting shadow: those read as a button.
+  Never put badge text on a translucent tint: it disappears on light covers.
+  The unread tag is as wide as its digits, with phone-sized type and padding
+  on iPhone/iPad (`PosterTagStyle`), never the TV sizes.
   `PosterLayoutUITests` checks the title rules.
 
 Every poster progress bar carries its percentage ("40%", from

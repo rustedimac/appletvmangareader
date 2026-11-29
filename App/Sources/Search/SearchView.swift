@@ -18,8 +18,15 @@ struct SearchView: View {
                 }
                 .padding(.bottom, 60)
             }
+            #if os(iOS)
+            // Always shown under the title: the default drawer stays hidden
+            // until the content is pulled down, and an empty Search page
+            // has nothing to pull (John, 2026-11-28).
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Series title")
+            #else
             .searchable(text: $query, prompt: "Series title")
-            .browseMargins()
+            #endif
+            .screenMargins()
             .browseTitle("Search")
             .seriesNavigation()
         }

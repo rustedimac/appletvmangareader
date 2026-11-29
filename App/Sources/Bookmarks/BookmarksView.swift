@@ -22,7 +22,7 @@ struct BookmarksView: View {
                                       : "While reading, tap the middle of the page and then the bookmark at the top.",
                                   systemImage: "bookmark")
                 } else {
-                    LazyVStack(alignment: .leading, spacing: 50) {
+                    LazyVStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
                         if let errorMessage {
                             Text(errorMessage)
                                 .foregroundStyle(.secondary)
@@ -32,11 +32,12 @@ struct BookmarksView: View {
                             section(group)
                         }
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 30)
+                    .tvPadding(.horizontal, 20)
+                    .padding(.vertical, platformValue(tv: 30, touch: Space.l))
                 }
             }
-            .browseMargins()
+            .screenMargins()
+            .groupedPageBackground()
             .browseTitle("Bookmarks")
             .seriesNavigation()
         }
@@ -55,9 +56,14 @@ struct BookmarksView: View {
                     Text(server.name).font(.callout).foregroundStyle(.secondary)
                 }
             }
+            #if os(iOS)
+            .padding(.horizontal, RowCardMetrics.inset)
+            #endif
             .accessibilityIdentifier("bookmarks.series.\(group.series.ref.seriesID)")
-            ForEach(group.bookmarks) { bookmark in
-                row(bookmark)
+            RowCard(tvSpacing: 12, separatorLeading: 40 + 24) {
+                ForEach(group.bookmarks) { bookmark in
+                    row(bookmark)
+                }
             }
         }
         .tvFocusSection()
@@ -79,6 +85,7 @@ struct BookmarksView: View {
             }
             .frame(maxWidth: .infinity)
         }
+        .listRowButtonStyle()
         .accessibilityIdentifier("bookmark.\(bookmark.chapterID).\(bookmark.page)")
         .contextMenu {
             Button("Go to Series") { path.append(bookmark.series) }

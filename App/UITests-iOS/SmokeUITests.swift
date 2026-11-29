@@ -15,16 +15,23 @@ final class SmokeUITests: XCTestCase {
         return app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
     }
 
+    /// The window is wide enough for the iPad top tab bar with all six
+    /// tabs (`IOSTabMetrics.topBarMinWidth`).
+    private static func hasBookmarksTab(_ app: XCUIApplication) -> Bool {
+        let width: CGFloat = app.windows.firstMatch.frame.width
+        return UIDevice.current.userInterfaceIdiom == .pad && width >= 1000
+    }
+
     func testLaunchOpensEveryTab() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting"]
         app.launch()
         let home = tabButton("Home", in: app)
         XCTAssertTrue(home.waitForExistence(timeout: 15), "No Home tab:\n\(app.debugDescription)")
-        // Bookmarks is in the bar only in regular width (IOSMainTabs).
+        // Bookmarks is in the bar only in a wide window (IOSMainTabs).
         // Search goes last: on iPhone the bar collapses while it's open.
         var titles = ["Library", "Favorites", "Settings", "Home", "Search"]
-        if UIDevice.current.userInterfaceIdiom == .pad { titles.insert("Bookmarks", at: 2) }
+        if Self.hasBookmarksTab(app) { titles.insert("Bookmarks", at: 2) }
         for title in titles {
             let tab = tabButton(title, in: app)
             XCTAssertTrue(tab.waitForExistence(timeout: 5), "No \(title) tab:\n\(app.debugDescription)")
@@ -33,13 +40,16 @@ final class SmokeUITests: XCTestCase {
         }
     }
 
-    /// iPhone has no Bookmarks tab; Favorites opens it. iPad has the tab.
+    /// A wide iPad window has a Bookmarks tab; iPhone and narrower iPad
+    /// windows (iPad mini in portrait) open it from Favorites instead.
     func testBookmarksReachableOnEveryDevice() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-uiTestingTab", "favorites"]
         app.launch()
-        if UIDevice.current.userInterfaceIdiom == .pad {
+        XCTAssertTrue(tabButton("Home", in: app).waitForExistence(timeout: 15))
+        if Self.hasBookmarksTab(app) {
             XCTAssertTrue(tabButton("Bookmarks", in: app).waitForExistence(timeout: 10))
+            XCTAssertFalse(app.buttons["favorites.bookmarks"].exists, "Bookmarks both in the tab bar and in Favorites")
         } else {
             let button = app.buttons["favorites.bookmarks"]
             XCTAssertTrue(button.waitForExistence(timeout: 10), "No Bookmarks button in Favorites:\n\(app.debugDescription)")
@@ -55,6 +65,7 @@ final class SmokeUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-demoServers"]
         app.launch()
         XCTAssertTrue(tabButton("Home", in: app).waitForExistence(timeout: 15))
+        try XCTSkipUnless(Self.hasBookmarksTab(app), "Narrow iPad windows use the bottom tab bar, without the sidebar")
         // The servers aren't in the tab bar, only in the sidebar.
         XCTAssertFalse(app.buttons["Demo Kavita"].exists)
         let toggle = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).firstMatch

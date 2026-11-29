@@ -9,8 +9,100 @@ struct BrowseSettingsView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        #if os(iOS)
+        touchBody
+        #else
+        tvBody
+        #endif
+    }
+
+    #if os(iOS)
+    /// iPhone/iPad: a normal inset-grouped form (the tvOS layout below uses
+    /// fixed 560 pt rows and ran off both sides of an iPhone, John
+    /// 2026-11-28). Rows show/hide with a switch and reorder with Edit.
+    private var touchBody: some View {
         let layout = model.homeLayout
-        ScrollView(.vertical) {
+        return Form {
+            Section {
+                ForEach(layout.rows) { kind in
+                    Toggle(kind.title, isOn: Binding(
+                        get: { !model.homeLayout.isHidden(kind) },
+                        set: { shown in model.updateBrowse { $0.home.setHidden(kind, !shown) } }))
+                        .accessibilityIdentifier("homeLayout.toggle.\(kind.rawValue)")
+                }
+                .onMove { from, to in
+                    guard let i = from.first else { return }
+                    let kind = layout.rows[i]
+                    let offset = to > i ? to - i - 1 : to - i
+                    model.updateBrowse { $0.home.move(kind, by: offset) }
+                }
+                Button("Reset Home Rows") {
+                    model.updateBrowse { $0.home.resetRows() }
+                }
+                .disabled(layout.rowsAreDefault)
+                .accessibilityIdentifier("homeLayout.reset")
+            } header: {
+                SettingsHeader("Home Rows")
+            } footer: {
+                Text("Turn a row off to hide it. Tap Edit to change the order.")
+            }
+
+            Section {
+                SettingsPicker("Server Rows", selection: binding(\.home.serverRows),
+                               options: HomeServerRows.allCases, systemImage: "server.rack") { $0.title }
+                    .accessibilityIdentifier("homeLayout.serverRows")
+            } header: {
+                SettingsHeader("Servers on Home")
+            } footer: {
+                Text(layout.serverRows == .merged
+                     ? "Continue Reading, Recently Updated and Newly Added each show every server's series in one row, newest first."
+                     : "Continue Reading, Recently Updated and Newly Added get a row for each server.")
+            }
+
+            Section {
+                SettingsPicker("Server Name", selection: binding(\.home.serverLabel),
+                               options: PosterServerLabel.allCases) { $0.title }
+                    .accessibilityIdentifier("homeLayout.serverLabel")
+                SettingsPicker("Poster Size", selection: binding(\.gridDensity),
+                               options: GridDensity.allCases) { $0.title }
+                    .accessibilityIdentifier("browse.density")
+                SettingsPicker("Under Each Poster", selection: binding(\.posterCaption),
+                               options: PosterCaption.allCases) { $0.title }
+                    .accessibilityIdentifier("browse.caption")
+                Toggle("Show Percentage Read", isOn: binding(\.showsProgressPercent))
+                    .accessibilityIdentifier("browse.showsPercent")
+            } header: {
+                SettingsHeader("Posters")
+            } footer: {
+                Text("Server Name shows which server a series is from where servers mix. Poster Size and Under Each Poster apply everywhere posters appear. Show Percentage Read puts \"40%\" next to every poster progress bar, and \"40% read\" on series pages.")
+            }
+
+            Section {
+                NavigationLink {
+                    LibraryDefaultsView()
+                } label: {
+                    LabeledContent("Library Defaults",
+                                   value: "\(model.libraryDefaults.sort.title), \(model.libraryDefaults.filter.summary)")
+                }
+                .accessibilityIdentifier("browse.libraryDefaults")
+            } header: {
+                SettingsHeader("Libraries")
+            } footer: {
+                Text("The sort, filters and grid order for libraries that don't set their own in Sort & View.")
+            }
+        }
+        .formStyle(.grouped)
+        .readableFormColumn()
+        .navigationTitle("Customize Home") // pinned-header-ok: iOS large title collapses into the bar
+        .navigationBarTitleDisplayMode(.large)
+        .toolbar { EditButton() }
+        .accessibilityIdentifier("settingsPage.form")
+    }
+    #endif
+
+    private var tvBody: some View {
+        let layout = model.homeLayout
+        return ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 24) {
                 Text("Home Rows")
                     .sectionLabelStyle()

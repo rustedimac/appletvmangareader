@@ -15,6 +15,8 @@ struct WelcomeView: View {
 
     enum Route: Hashable { case addServer, backup }
 
+    static let title = "Welcome to Manga Reader"
+
     static let explanation = """
         Read from your own Kavita, Komga, Suwayomi or OPDS server, or start right away with the Free Library: \
         public-domain classics and the Pepper&Carrot webcomic, free to read with no setup.
@@ -24,16 +26,31 @@ struct WelcomeView: View {
         NavigationStack(path: $path) {
             Form {
                 Section {
-                    // Plain text on the page, not a row: no platter, so it
-                    // doesn't read as a button (DESIGN_GUIDE "Information
-                    // isn't focusable"). Default insets keep it lined up
-                    // with the header and row text below.
-                    Text(Self.explanation)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.bottom, Space.s)
-                        .listRowBackground(Color.clear)
-                        .focusable(false)
-                        .accessibilityIdentifier("welcome.explanation")
+                    #if os(iOS)
+                    // iPhone/iPad: the title is part of the page, centered
+                    // under the emblem and wrapping onto a second line, the
+                    // way system welcome screens look. No navigation title:
+                    // a large one was cut off ("Welcome to Manga Re…") and
+                    // then turned into a separate bar on scroll (John,
+                    // 2026-11-28).
+                    VStack(spacing: Space.m) {
+                        WelcomeEmblem()
+                            .accessibilityHidden(true)
+                        Text(Self.title)
+                            .font(.largeTitle.bold())
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("welcome.title")
+                        explanation
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, Space.l)
+                    .listRowBackground(Color.clear)
+                    #else
+                    explanation
+                    #endif
                 }
 
                 Section {
@@ -69,7 +86,13 @@ struct WelcomeView: View {
                     .accessibilityIdentifier("welcome.restore")
                 }
             }
-            .settingsPage("Welcome to Manga Reader") { WelcomeEmblem() }
+            #if os(iOS)
+            .formStyle(.grouped)
+            .readableFormColumn()
+            .toolbar(.hidden, for: .navigationBar)
+            #else
+            .settingsPage(Self.title) { WelcomeEmblem() }
+            #endif
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .addServer: ServerEditorView(editing: nil)
@@ -89,6 +112,18 @@ struct WelcomeView: View {
             guard !UITestingSeed.isUITesting else { return }
             catalog = await FreeLibraryStore.shared.catalog(transport: model.transport)
         }
+    }
+
+    /// Plain text on the page, not a row: no platter, so it doesn't read as
+    /// a button (DESIGN_GUIDE "Information isn't focusable"). Default insets
+    /// keep it lined up with the header and row text below.
+    private var explanation: some View {
+        Text(Self.explanation)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.bottom, Space.s)
+            .listRowBackground(Color.clear)
+            .focusable(false)
+            .accessibilityIdentifier("welcome.explanation")
     }
 
     private var choices: [Welcome.Choice] { Welcome.choices(from: catalog) }
@@ -128,6 +163,11 @@ struct WelcomeView: View {
             }
             .padding(.vertical, Space.xs)
         }
+        #if os(iOS)
+        // A Button in a form tints its whole label; this is a checklist row,
+        // so names read as normal text and only the check mark is colored.
+        .tint(Color.primary)
+        #endif
         .accessibilityIdentifier("welcome.collection.\(choice.id)")
         .accessibilityValue(isOn ? "on" : "off")
     }

@@ -13,18 +13,18 @@ struct SeriesBookmarksSection: View {
         let bookmarks = model.bookmarks(for: series)
         if !bookmarks.isEmpty {
             VStack(alignment: .leading, spacing: 12) {
-                Text("Bookmarks")
-                    .font(.headline).foregroundStyle(.secondary)
+                RowCardHeader("Bookmarks")
                     .accessibilityIdentifier("series.bookmarks")
                 ScrollView(.horizontal) {
-                    LazyHStack(spacing: 30) {
+                    LazyHStack(spacing: platformValue(tv: 30, touch: Space.m)) {
                         ForEach(bookmarks) { bookmark in
                             card(bookmark)
                         }
                     }
-                    .padding(.vertical, 20)
+                    .padding(.vertical, platformValue(tv: 20, touch: 0))
                 }
                 .scrollClipDisabled()
+                .edgeToEdgeStrip()
             }
             .tvFocusSection()
         }
@@ -36,15 +36,22 @@ struct SeriesBookmarksSection: View {
             if let chapter { open(chapter, bookmark.page) }
         } label: {
             VStack(alignment: .leading, spacing: 8) {
-                Label(chapter?.title ?? (bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle),
-                      systemImage: "bookmark.fill")
-                    .lineLimit(1)
+                Label {
+                    Text(chapter?.title ?? (bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle))
+                } icon: {
+                    Image(systemName: "bookmark.fill")
+                        #if os(iOS)
+                        .foregroundStyle(.red)
+                        #endif
+                }
+                .lineLimit(1)
                 Text(bookmark.pageLabel)
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
-            .frame(width: 380, alignment: .leading)
+            .frame(width: platformValue(tv: 380, touch: 180), alignment: .leading)
         }
+        .cardButtonStyle()
         .disabled(chapter == nil)
         .accessibilityIdentifier("series.bookmark.\(bookmark.chapterID).\(bookmark.page)")
         .contextMenu {
