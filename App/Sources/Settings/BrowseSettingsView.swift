@@ -205,7 +205,9 @@ private struct HomeRowEditor: View {
                         .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, RowMetrics.textInset)
-                .frame(width: 560)
+                // Fills the form column, so the arrows end on the same
+                // trailing line as every other row on the page.
+                .frame(maxWidth: .infinity)
             }
             .accessibilityIdentifier("homeLayout.toggle.\(kind.rawValue)")
             .accessibilityValue(hidden ? "hidden" : "shown")

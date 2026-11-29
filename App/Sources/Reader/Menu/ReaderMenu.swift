@@ -171,6 +171,10 @@ struct ReaderMenu: View {
         static let stepperButton = platformValue(tv: 50, touch: Size.minTarget)
         static let stepperValue = platformValue(tv: 110, touch: 64)
         static let speedValue = platformValue(tv: 180, touch: 72)
+        /// Captions between the drawer's rows start on the rows' text line
+        /// on the TV (`RowMetrics.textLeading`); the touch form keeps them
+        /// on its own margin.
+        static let captionLeading = platformValue(tv: RowMetrics.textLeading, touch: 0)
     }
 
     private var header: some View {
@@ -571,6 +575,8 @@ struct ReaderMenu: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, MenuMetrics.captionLeading)
+                .accessibilityIdentifier("reader.menu.autoScroll.hint")
         }
     }
 
@@ -581,6 +587,8 @@ struct ReaderMenu: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, MenuMetrics.captionLeading)
+                .accessibilityIdentifier("reader.menu.defaults.hint")
             HStack(spacing: 20) {
                 Button { model.setMenuDefaultReaderSettings(settings) } label: {
                     Text("Set as Default").lineLimit(1).padding(.vertical, RowMetrics.textInset)
@@ -595,9 +603,16 @@ struct ReaderMenu: View {
             }
             .font(.callout)
             if profileDefault == settings {
-                Label("Same as your default", systemImage: "checkmark")
+                // An HStack, not a Label: a Label's icon slot starts a few
+                // points in, which put this off the line of the captions.
+                HStack(spacing: Space.xs) {
+                    Image(systemName: "checkmark").accessibilityHidden(true)
+                    Text("Same as your default")
+                }
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                    .padding(.horizontal, MenuMetrics.captionLeading)
+                    .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("reader.menu.isDefault")
             }
         }
@@ -844,28 +859,35 @@ struct ReaderControlsLegend: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.m) {
+        // The heading sits on the drawer's leading edge like "Picture";
+        // the legend's highlight is a platter the width of a row, with its
+        // text on the rows' text line.
+        VStack(alignment: .leading, spacing: Space.xs) {
             Text("Controls")
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("reader.menu.controls")
-            if Platform.isTV {
-                Text("Siri Remote")
-                    .font(.callout.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                ControlsLegend(entries: ReaderControls.remote(for: mode), id: "reader.remote")
+            VStack(alignment: .leading, spacing: Space.m) {
+                if Platform.isTV {
+                    Text("Siri Remote")
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    ControlsLegend(entries: ReaderControls.remote(for: mode), id: "reader.remote")
+                }
+                if GameControllerHub.shared.hasExtendedGamepad {
+                    Text("Game Controller")
+                        .font(.callout.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    ControlsLegend(entries: ReaderControls.gamepad, id: "reader.gamepad")
+                }
             }
-            if GameControllerHub.shared.hasExtendedGamepad {
-                Text("Game Controller")
-                    .font(.callout.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                ControlsLegend(entries: ReaderControls.gamepad, id: "reader.gamepad")
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, RowMetrics.textLeading)
+            .padding(.vertical, Space.s)
+            .background(focused ? Color.white.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: Radius.card))
+            .tvFocusable()
+            .focused($focused)
         }
-        .padding(Space.s)
-        .background(focused ? Color.white.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: Radius.card))
-        .tvFocusable()
-        .focused($focused)
         .focusEffectDisabled()
     }
 }

@@ -230,6 +230,29 @@ final class ReaderMenuUITests: XCTestCase {
         expectIndicator("4 / 6")
     }
 
+    /// The Settings tab has two leading lines only (docs/DESIGN_GUIDE.md,
+    /// "Two leading lines"): row platters, buttons and headings on the
+    /// drawer's edge, and every caption and the Controls legend on the
+    /// rows' text line, 30 pt in. Measured against rows that aren't
+    /// focused (a focused row grows).
+    func testSettingsTabLeadingLines() {
+        launch()
+        openMenu()
+        let edge = menuItem("layout").frame.minX
+        let textLine = edge + 30
+        let trailing = menuItem("layout").frame.maxX
+        for id in ["direction", "picture", "picture.reset", "makeDefault", "controls"] {
+            XCTAssertEqual(menuItem(id).frame.minX, edge, accuracy: 0.5, "\(id) starts on the rows' edge")
+        }
+        for id in ["firstPageAlone.hint", "autoScroll.hint", "defaults.hint", "isDefault"] {
+            XCTAssertEqual(menuItem(id).frame.minX, textLine, accuracy: 0.5, "\(id) starts on the rows' text line")
+            XCTAssertLessThanOrEqual(menuItem(id).frame.maxX, trailing - 30 + 0.5, "\(id) ends inside the rows' text")
+        }
+        let legendRow = element("controls.reader.remote.Hold Play/Pause")
+        XCTAssertEqual(legendRow.frame.minX, textLine, accuracy: 0.5, "the Controls legend starts on the rows' text line")
+        XCTAssertEqual(legendRow.frame.maxX, trailing - 30, accuracy: 0.5, "the Controls legend ends on the rows' text line")
+    }
+
     func testSetAsDefaultAndReset() {
         launch()
         openMenu()

@@ -469,6 +469,22 @@ final class LibraryBrowsingUITests: XCTestCase {
 
     // MARK: Home
 
+    /// Customize Home: the Home Rows block (show/hide button and its two
+    /// arrows) spans the same leading and trailing lines as the value rows
+    /// below it. Measured on rows that aren't focused (a focused row grows).
+    func testHomeRowsSpanTheRowLines() {
+        launch()
+        openCustomizeHome()
+        let row = app.buttons["browse.showsPercent"]
+        XCTAssertTrue(row.exists)
+        for kind in ["recentlyUpdated", "newlyAdded"] {
+            XCTAssertEqual(app.buttons["homeLayout.toggle.\(kind)"].frame.minX, row.frame.minX, accuracy: 0.5,
+                           "\(kind) starts on the rows' leading line")
+            XCTAssertEqual(app.buttons["homeLayout.down.\(kind)"].frame.maxX, row.frame.maxX, accuracy: 0.5,
+                           "\(kind)'s arrows end on the rows' trailing line")
+        }
+    }
+
     func testHideAndReorderHomeRows() {
         launch()
         let updated = app.staticTexts["shelf.recentlyUpdated"]
