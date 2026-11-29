@@ -12,6 +12,9 @@ final class SyncCoverageTests: XCTestCase {
         "serverSettings", "favorites", "progress", "defaultReaderSettings", "readerOverrides", "browse",
         // Added by the first-run welcome PR (#43) with its own `welcome` kind.
         "welcomeCompleted",
+        // Own kinds since the paid-membership PR: bookmark, bookSettings,
+        // favoritesSort, autoScroll.
+        "bookmarks", "bookSettings", "favoritesSort", "webtoonAutoScrollLevel",
     ]
 
     /// `ProfileData` fields that stay on this device by design.
@@ -20,25 +23,27 @@ final class SyncCoverageTests: XCTestCase {
         "recentSeries",
         // Profile PIN settings stay out of iCloud (docs/ICLOUD.md, #19).
         "requiresPINToOpen",
+        // Content filters are a parental control set on this device behind
+        // its PIN, and PINs don't sync: a filter that synced could be
+        // loosened from a device that has no PIN. Kept local on purpose.
+        "contentFilter",
     ]
 
     /// `ProfileData` fields that should sync but have no domain yet.
     /// Remove a field from here when its domain lands.
-    static let profileSyncGaps: Set<String> = [
-        "bookSettings", "bookmarks", "favoritesSort", "webtoonAutoScrollLevel",
-        // Content filters (#19): decide when that PR lands.
-        "contentFilter",
-    ]
+    static let profileSyncGaps: Set<String> = []
 
     /// `AppState` top-level fields.
-    static let syncedStateFields: Set<String> = ["profiles", "servers", "profileData"]
+    static let syncedStateFields: Set<String> = ["profiles", "servers", "profileData",
+                                                 // `freeLibrary` kind.
+                                                 "freeLibraryRemoved"]
     static let localStateFields: Set<String> = [
         "version",
         // Which profile is open on this device, and the Apple TV user's
         // remembered profile, are per device.
         "activeProfileID", "rememberedProfileID",
     ]
-    static let stateSyncGaps: Set<String> = ["freeLibraryRemoved"]
+    static let stateSyncGaps: Set<String> = []
 
     func testEveryProfileFieldIsClassified() throws {
         let keys = try jsonKeys(of: Self.fullyPopulatedProfileData())
@@ -76,7 +81,8 @@ final class SyncCoverageTests: XCTestCase {
         let p = state.activeProfile!.id
         state.profileData[p.uuidString] = Self.fullyPopulatedProfileData()
         let kinds = Set(SyncMapper.payloads(from: state).values.map { $0.kind })
-        for kind in [SyncKind.serverSettings, .favorite, .progress, .readerDefaults, .readerOverride, .browse] {
+        for kind in [SyncKind.serverSettings, .favorite, .progress, .readerDefaults, .readerOverride, .browse,
+                     .bookmark, .bookSettings, .favoritesSort, .autoScroll] {
             XCTAssertTrue(kinds.contains(kind), "no \(kind) record")
         }
     }
