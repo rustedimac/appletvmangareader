@@ -173,8 +173,10 @@ struct SeriesPoster: View {
 
     @ViewBuilder
     private func link(_ badges: PosterBadges, showsPercent: Bool) -> some View {
+        let blurred = model.isBlurred(series)
         let base = NavigationLink(value: series) {
-            PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title)
+            PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title,
+                        blurred: blurred)
                 .frame(width: width, height: width * 1.5)
                 .clipped()
                 .overlay(alignment: .bottomLeading) {
@@ -204,7 +206,8 @@ struct SeriesPoster: View {
         .focused($isPosterFocused)
         // VoiceOver hears the server wherever the poster shows it.
         .accessibilityLabel(serverName.map { "\(series.title), \($0)" } ?? series.title)
-        .accessibilityValue(badges.accessibilityValue)
+        .accessibilityValue(blurred ? ["blurred, needs the parental PIN", badges.accessibilityValue]
+            .filter { !$0.isEmpty }.joined(separator: ", ") : badges.accessibilityValue)
         .accessibilityIdentifier("poster.\(series.ref.seriesID)")
         .contextMenu {
             if let onRemoveFromContinueReading {

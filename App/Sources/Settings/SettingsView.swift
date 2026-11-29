@@ -54,7 +54,7 @@ struct SettingsView: View {
                             HStack {
                                 Label("Content & PIN", systemImage: model.hasParentalPIN ? "lock.fill" : "lock.open")
                                 Spacer()
-                                Text(model.contentFilter.isActive ? "Filtered" : "Everything shown")
+                                Text(model.hasContentFilter ? "Filtered" : "Everything shown")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }

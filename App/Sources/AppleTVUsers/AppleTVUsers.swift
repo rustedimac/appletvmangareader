@@ -62,11 +62,20 @@ extension AppModel {
                                           for: server.id)
             }
         }
+        // The visibility levels are one set for every Apple TV user: the
+        // shared copy wins; the first user to get here provides it.
+        if let rules = directory.contentRules {
+            if state.contentRules != rules { update { $0.setContentRules(rules) } }
+        } else {
+            directory.contentRules = state.rules
+        }
         if directory != shared.load() { shared.save(directory) }
 
         stateObservers.append { old, new in
-            guard old.servers != new.servers, var d = shared.load() else { return }
-            d.record(before: old.servers, after: new.servers)
+            guard old.servers != new.servers || old.contentRules != new.contentRules,
+                  var d = shared.load() else { return }
+            if old.servers != new.servers { d.record(before: old.servers, after: new.servers) }
+            if old.contentRules != new.contentRules { d.contentRules = new.rules }
             shared.save(d)
         }
     }
