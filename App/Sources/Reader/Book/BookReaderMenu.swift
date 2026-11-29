@@ -76,7 +76,12 @@ struct BookReaderMenu: View {
             .onRemoteExit { session.back() }
             .onChange(of: session.menuPicker) { old, new in
                 guard new == nil, let old, tab == .settings else { return }
+                // Again once the panel has slid away, in case focus landed
+                // elsewhere while the rows were being enabled again.
                 DispatchQueue.main.async { focus = old }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                    if session.menuPicker == nil, tab == .settings, focus != old { focus = old }
+                }
             }
             .onChange(of: tab) { _, _ in openPicker = nil }
             .accessibilityElement(children: .contain)
@@ -191,9 +196,9 @@ struct BookReaderMenu: View {
     }
 
     private func closePicker() {
-        guard let key = openPicker else { return }
+        guard openPicker != nil else { return }
+        // onChange(of: menuPicker) puts focus back on the row.
         openPicker = nil
-        DispatchQueue.main.async { focus = key }
     }
 
     private func spec(for key: String) -> ChoiceSpec {

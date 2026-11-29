@@ -58,7 +58,7 @@ struct ReaderMenu: View {
             // their row. A tab switch closes them too; focus stays on the tab.
             .onChange(of: session.menuPicker) { old, new in
                 guard new == nil, let old, tab == .settings else { return }
-                setFocus(pickerSpec(old).key)
+                returnFocus(to: pickerSpec(old).key)
             }
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("reader.menu")
@@ -96,6 +96,17 @@ struct ReaderMenu: View {
     /// tvOS, so set it on the next turn of the run loop.
     private func setFocus(_ key: String) {
         DispatchQueue.main.async { focus = key }
+    }
+
+    /// Back to a row when its choices panel closes. The rows are enabled
+    /// again in the same pass, and a pick that swaps the reader (paged to
+    /// vertical) can have the new reader take focus first, so check again
+    /// once the panel has slid away.
+    private func returnFocus(to key: String) {
+        setFocus(key)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+            if session.menuPicker == nil, tab == .settings, focus != key { focus = key }
+        }
     }
 
     // MARK: Layout
@@ -325,9 +336,9 @@ struct ReaderMenu: View {
 
     /// Back to the rows, with focus on the row that was open.
     private func closePicker() {
-        guard let picker = session.menuPicker else { return }
+        guard session.menuPicker != nil else { return }
+        // onChange(of: menuPicker) puts focus back on the row.
         session.menuPicker = nil
-        setFocus(pickerSpec(picker).key)
     }
 
     private struct PickerSpec {
