@@ -109,11 +109,57 @@ final class ScreenMarginsUITests: XCTestCase {
                                     "Server type picker isn't inset in its card: \(firstSegment)")
     }
 
+    // MARK: Beside the iPad sidebar
+
+    /// iPad in landscape with the sidebar shown: forms start under the
+    /// title, clear of the sidebar, and keep to the readable column (the
+    /// column measured the window minus the sidebar twice and never capped).
+    func testFormsBesideTheSidebarKeepTheReadableColumn() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad only") }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        sleep(2)
+        // The sidebar's Servers section header (the top tab bar has a
+        // Servers tab too, further right).
+        let servers = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Servers'")).firstMatch
+        let sidebarShown = { servers.exists && servers.isHittable && servers.frame.minX < 200 }
+        if !sidebarShown() {
+            let toggle = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).firstMatch
+            guard toggle.waitForExistence(timeout: 5) else { throw XCTSkip("No sidebar toggle") }
+            toggle.tap()
+            sleep(1)
+        }
+        guard sidebarShown() else { throw XCTSkip("No sidebar in this window") }
+        defer {
+            // The sidebar stays open across launches; close it for the
+            // other tests.
+            let toggle = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).firstMatch
+            if sidebarShown() && toggle.exists { toggle.tap() }
+        }
+        let sidebarEdge: CGFloat = servers.frame.maxX
+
+        open("Library")
+        let server = app.buttons["library.server.Demo Kavita"]
+        XCTAssertTrue(server.waitForExistence(timeout: 10), "No server list")
+        checkLeadingEdge(title: "Library", content: { snap in
+            Self.first(in: snap) { $0.identifier == "library.server.Demo Kavita" }
+        }, inset: 16, readableColumn: true)
+        XCTAssertGreaterThan(server.frame.minX, sidebarEdge, "Library rows under the sidebar")
+
+        open("Settings")
+        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 10),
+                      "No Settings rows")
+        checkForm(title: "Settings")
+    }
+
     // MARK: Helpers
 
     private func tab(_ title: String) -> XCUIElement {
         let inBar = app.tabBars.buttons[title]
         if inBar.exists { return inBar }
+        // An iPad sidebar row is a cell.
+        let row = app.cells.matching(NSPredicate(format: "label == %@", title)).firstMatch
+        if row.exists && row.isHittable { return row }
         return app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
     }
 
@@ -141,10 +187,15 @@ final class ScreenMarginsUITests: XCTestCase {
     }
 
     /// The large title's leading edge: the title text in the navigation bar.
+    /// Beside an iPad sidebar the title text isn't inside the navigation
+    /// bar element, so it falls back to the tallest text with that label.
     private static func titleEdge(_ title: String, in snap: XCUIElementSnapshot) -> CGFloat? {
-        guard let bar = first(in: snap, where: { $0.elementType == .navigationBar }) else { return nil }
-        let text = first(in: bar) { $0.elementType == .staticText && $0.label == title }
-        return text?.frame.minX
+        if let bar = first(in: snap, where: { $0.elementType == .navigationBar }),
+           let text = first(in: bar, where: { $0.elementType == .staticText && $0.label == title }) {
+            return text.frame.minX
+        }
+        let texts = all(in: snap) { $0.elementType == .staticText && $0.label == title }
+        return texts.max { $0.frame.height < $1.frame.height }?.frame.minX
     }
 
     /// Content edge (minus `inset`, the gap a row card has to its text) =
@@ -164,25 +215,22 @@ final class ScreenMarginsUITests: XCTestCase {
         }
         let x: CGFloat = element.frame.minX - inset
         let window: CGRect = snap.frame
-        if readableColumn && Self.isWide(window, titleX: titleX) {
-            // Wide window: a centered column at most `readableColumn` wide.
+        XCTAssertEqual(x, titleX, accuracy: Self.tolerance,
+                       "\(title): content starts at \(x), the title at \(titleX)", file: file, line: line)
+        if readableColumn && Self.isWide(window, leading: titleX, margin: Self.expectedMargin(window)) {
+            // Wide window: the column starts under the title and is at most
+            // `readableColumn` wide; the spare width is on the trailing side.
             let width: CGFloat = element.frame.width + 2 * inset
             XCTAssertLessThanOrEqual(width, Self.readableColumn + Self.tolerance,
                                      "\(title): column is \(width) wide", file: file, line: line)
-            let leftGap: CGFloat = x - window.minX
-            let rightGap: CGFloat = window.maxX - (element.frame.maxX + inset)
-            XCTAssertEqual(leftGap, rightGap, accuracy: 2, "\(title): column isn't centered", file: file, line: line)
-        } else {
-            XCTAssertEqual(x, titleX, accuracy: Self.tolerance,
-                           "\(title): content starts at \(x), the title at \(titleX)", file: file, line: line)
         }
         XCTAssertLessThanOrEqual(element.frame.maxX, snap.frame.maxX + Self.tolerance,
                                  "\(title): content ends past the window", file: file, line: line)
     }
 
-    /// A form: its first card starts at the title edge (narrow windows) or
-    /// is centered at most `readableColumn` wide (wide windows), and no card
-    /// reaches past the window.
+    /// A form: its first card starts at the title edge, is at most
+    /// `readableColumn` wide on wide windows, and no card reaches past the
+    /// window.
     private func checkForm(title: String, file: StaticString = #filePath, line: UInt = #line) {
         sleep(1)
         let snap = snapshot()
@@ -191,7 +239,10 @@ final class ScreenMarginsUITests: XCTestCase {
             XCTFail("No large title \(title):\n\(app.debugDescription)", file: file, line: line)
             return
         }
-        let cells: [XCUIElementSnapshot] = Self.all(in: snap) { $0.elementType == .cell && $0.frame.width > 1 }
+        // Sidebar rows are cells too; they end before the title starts.
+        let cells: [XCUIElementSnapshot] = Self.all(in: snap) {
+            $0.elementType == .cell && $0.frame.width > 1 && $0.frame.maxX > titleX
+        }
         guard let first = cells.first else {
             XCTFail("No form rows on \(title)", file: file, line: line)
             return
@@ -205,16 +256,11 @@ final class ScreenMarginsUITests: XCTestCase {
             XCTAssertLessThanOrEqual(cell.frame.maxX, window.maxX + Self.tolerance,
                                      "\(title): a row ends past the window at \(cell.frame.maxX)", file: file, line: line)
         }
-        let wide: Bool = Self.isWide(window, titleX: margin)
-        if wide {
+        XCTAssertEqual(card.minX, margin, accuracy: Self.tolerance,
+                       "\(title): form card starts at \(card.minX), the title edge at \(margin)", file: file, line: line)
+        if Self.isWide(window, leading: margin, margin: Self.expectedMargin(window)) {
             XCTAssertLessThanOrEqual(card.width, Self.readableColumn + Self.tolerance,
                                      "\(title): form is \(card.width) wide on a \(window.width) window", file: file, line: line)
-            let leftGap: CGFloat = card.minX - window.minX
-            let rightGap: CGFloat = window.maxX - card.maxX
-            XCTAssertEqual(leftGap, rightGap, accuracy: 2, "\(title): form isn't centered", file: file, line: line)
-        } else {
-            XCTAssertEqual(card.minX, margin, accuracy: Self.tolerance,
-                           "\(title): form card starts at \(card.minX), the title edge at \(margin)", file: file, line: line)
         }
     }
 
@@ -224,12 +270,15 @@ final class ScreenMarginsUITests: XCTestCase {
         window.width >= 414 ? 20 : 16
     }
 
-    /// The window is wide enough that the readable column is centered
-    /// (`Layout.readableInset`: the centered inset is at least 24 pt more
-    /// than the margin).
-    private static func isWide(_ window: CGRect, titleX: CGFloat) -> Bool {
-        let centered: CGFloat = (window.width - readableColumn) / 2
-        return centered >= titleX + 24
+    /// The content area is wide enough that the readable column is capped
+    /// (`Layout.readableTrailingInset`: the spare width past the column is
+    /// at least 24 pt more than the margin). The area starts `margin`
+    /// before the content's `leading` edge: the window's edge, or the iPad
+    /// sidebar's.
+    private static func isWide(_ window: CGRect, leading: CGFloat, margin: CGFloat) -> Bool {
+        let available: CGFloat = window.maxX - (leading - margin)
+        let spare: CGFloat = available - margin - readableColumn
+        return spare >= margin + 24
     }
 
     private static func first(in snap: XCUIElementSnapshot,

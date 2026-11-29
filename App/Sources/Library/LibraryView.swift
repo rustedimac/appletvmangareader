@@ -72,7 +72,10 @@ private struct ServerListView: View {
             Image(systemName: server.kind.symbolName)
                 .frame(width: 50)
             VStack(alignment: .leading, spacing: 4) {
-                Text(server.name).lineLimit(1)
+                HStack(spacing: Space.s) {
+                    Text(server.name).lineLimit(1)
+                    ServerScopeBadge(server: server)
+                }
                 Text(model.serverCaption(server))
                     .font(.caption)
                     .foregroundStyle(.secondary)
@@ -90,7 +93,10 @@ private struct ServerListView: View {
                 .foregroundStyle(Color.accentColor)
                 .frame(width: Size.icon)
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text(server.name).lineLimit(1)
+                HStack(spacing: Space.s) {
+                    Text(server.name).lineLimit(1)
+                    ServerScopeBadge(server: server)
+                }
                 Text(model.serverCaption(server))
                     .font(.caption)
                     .foregroundStyle(.secondary)

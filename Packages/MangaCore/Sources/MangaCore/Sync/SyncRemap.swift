@@ -98,7 +98,11 @@ public struct SyncRemap: Sendable, Equatable {
     /// Rewrites every id in the state. Data under the old id is merged into
     /// what's already under the new one (newest progress wins).
     func apply(to state: inout AppState) {
-        for i in state.servers.indices { state.servers[i].id = server(state.servers[i].id) }
+        for i in state.servers.indices {
+            state.servers[i].id = server(state.servers[i].id)
+            // A server for one profile only follows that profile's new id.
+            state.servers[i].onlyForProfileID = state.servers[i].onlyForProfileID.map(profile)
+        }
         for i in state.profiles.indices { state.profiles[i].id = profile(state.profiles[i].id) }
         state.activeProfileID = state.activeProfileID.map(profile)
 
