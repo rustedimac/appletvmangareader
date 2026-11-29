@@ -216,6 +216,47 @@ public enum ReaderTouch {
         return dx > 0 ? .left : .right
     }
 
+    /// What a one-finger drag does in the paged reader. Decided once, when
+    /// the drag starts, and kept until the finger lifts, so a page turn
+    /// that wanders up or down never changes the brightness and a
+    /// brightness slide never turns the page.
+    public enum PagedDrag: Hashable, Sendable {
+        /// Move a spread that's bigger than the screen (zoomed, Fit Width).
+        case pan
+        /// Swipe sideways to turn.
+        case turn
+        /// Slide up or down for the screen's brightness.
+        case brightness
+    }
+
+    /// The job of a drag whose first movement was `dx`, `dy`. A spread that
+    /// can be moved is always panned (up and down scroll it there). At fit,
+    /// a drag that starts more up-and-down than sideways sets the
+    /// brightness; anything else, ties included, is a page-turn swipe.
+    public static func pagedDrag(dx: Double, dy: Double, canPan: Bool) -> PagedDrag {
+        if canPan { return .pan }
+        return abs(dy) > abs(dx) ? .brightness : .turn
+    }
+
+    /// Sliding this share of the reader's height covers the whole
+    /// brightness range, so one comfortable stroke goes from dim to full.
+    public static let brightnessTravel = 0.6
+
+    /// The screen brightness (0...1) for a slide that began at `start` and
+    /// has moved `dy` points (negative = up) in a reader `height` points
+    /// tall. Up is brighter, down is dimmer.
+    public static func brightness(start: Double, dy: Double, height: Double) -> Double {
+        let from = start.isFinite ? min(1, max(0, start)) : 0.5
+        guard height > 0, dy.isFinite else { return from }
+        return min(1, max(0, from - dy / (height * brightnessTravel)))
+    }
+
+    /// "45%" for the brightness indicator.
+    public static func brightnessLabel(_ level: Double) -> String {
+        let clamped = level.isFinite ? min(1, max(0, level)) : 0
+        return "\(Int((clamped * 100).rounded()))%"
+    }
+
     /// Pinch result kept in range.
     public static func clampedZoom(_ zoom: Double) -> Double {
         guard zoom.isFinite else { return 1 }

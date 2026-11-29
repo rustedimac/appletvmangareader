@@ -622,13 +622,21 @@ struct ReaderMenu: View {
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("reader.menu.picture")
-            ForEach(ReaderMenuOptions.pictureItems(for: settings)) { item in
+            // iPhone and iPad: no Brightness row; a slide up or down on
+            // the page sets the screen's brightness (ReaderBrightness.swift).
+            ForEach(ReaderMenuOptions.pictureItems(for: settings, brightness: Platform.isTV)) { item in
                 pictureRow(item)
             }
-            Button { set(\.picture, .default) } label: {
+            Button {
+                // iPhone and iPad have no Brightness row; the value saved
+                // for Apple TV stays as it is.
+                var reset = PictureSettings.default
+                if !Platform.isTV { reset.brightness = picture.brightness }
+                set(\.picture, reset)
+            } label: {
                 Text("Reset Picture").lineLimit(1).padding(.vertical, RowMetrics.textInset)
             }
-                .disabled(picture.isDefault)
+                .disabled(picture.onThisDevice.isDefault)
                 .font(.callout)
                 .focused($focus, equals: "picture.reset")
                 .accessibilityIdentifier("reader.menu.picture.reset")

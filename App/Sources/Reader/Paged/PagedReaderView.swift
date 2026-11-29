@@ -53,6 +53,9 @@ struct PagedReaderView: View {
     /// A one-finger drag is panning a zoomed (or bigger than the screen)
     /// spread rather than swiping to turn.
     @State private var touchPanning = false
+    /// A one-finger drag that began up or down at fit is setting the
+    /// screen's brightness (`ReaderTouch.pagedDrag`), not turning.
+    @State private var slidingBrightness = false
     /// A swiped page is sliding the rest of the way in.
     @State private var settling = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -385,13 +388,25 @@ struct PagedReaderView: View {
     /// otherwise swipes to turn: the spread follows the finger with the
     /// next one beside it, and a swipe that turns slides the next one all
     /// the way in (John, 2026-11-29: it snapped back showing the new page).
+    /// A drag that starts up or down on a page at fit sets the screen's
+    /// brightness instead (up brighter, down dimmer); which of the three a
+    /// drag is gets decided once, when it starts.
     private var touchDrag: some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
                 guard !session.isMenuPresented, pinchStart == nil, !settling else { return }
                 if dragStart == nil {
                     dragStart = viewport
-                    touchPanning = session.edge == nil && viewport.canDrag(canvas: currentCanvas, screen: screen)
+                    let kind = ReaderTouch.pagedDrag(
+                        dx: Double(value.translation.width), dy: Double(value.translation.height),
+                        canPan: session.edge == nil && viewport.canDrag(canvas: currentCanvas, screen: screen))
+                    touchPanning = kind == .pan
+                    slidingBrightness = kind == .brightness && !viewport.isZoomed
+                }
+                if slidingBrightness {
+                    ReaderScreenBrightness.shared.slide(dy: Double(value.translation.height),
+                                                        height: Double(container.height))
+                    return
                 }
                 if touchPanning, let start = dragStart {
                     viewport = start.dragged(dx: Double(value.translation.width),
@@ -406,6 +421,11 @@ struct PagedReaderView: View {
                 let panned = touchPanning
                 dragStart = nil
                 touchPanning = false
+                if slidingBrightness {
+                    slidingBrightness = false
+                    ReaderScreenBrightness.shared.slideEnded()
+                    return
+                }
                 guard !settling else { return }
                 guard !panned, !viewport.isZoomed, let direction = swipeTurn(value) else {
                     withAnimation(Self.slide) { swipeOffset = 0 }
@@ -678,7 +698,7 @@ private struct PageImageView: View {
     /// VoiceOver and UI tests.
     private var accessibilityText: (label: String, value: String, hint: String) {
         let name = half.map { "Page \(index + 1), \($0.rawValue) half" } ?? "Page \(index + 1)"
-        let adjusted = session.settings.picture.isDefault ? "" : ", adjusted"
+        let adjusted = session.settings.picture.onThisDevice.isDefault ? "" : ", adjusted"
         if loaded != nil { return (name, (crop.isZero ? "loaded" : "cropped") + adjusted, "") }
         if failure != nil { return ("Page \(index + 1) didn't load", "failed", Platform.retryHint) }
         return (name, "loading", "")

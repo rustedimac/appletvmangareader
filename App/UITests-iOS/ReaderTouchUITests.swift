@@ -168,6 +168,50 @@ final class ReaderTouchUITests: XCTestCase {
         expectPage(text)
     }
 
+    /// Sliding up or down on a paged page sets the screen's brightness (up
+    /// brighter, down dimmer) with a level indicator, and never turns the
+    /// page; a sideways swipe still turns and leaves the brightness alone.
+    /// The options have no Brightness row. (The simulator has no backlight;
+    /// a stored level stands in, starting at 50%.)
+    func testSlidingUpAndDownSetsBrightnessAndNeverTurns() {
+        launch(["-readerBrightnessSeconds", "30"])
+        expectPage("1 / 6")
+        let level = element("reader.brightness")
+        XCTAssertFalse(level.exists, "The indicator only shows while sliding")
+        func percent() -> Int { Int((level.value as? String ?? "").dropLast()) ?? -1 }
+
+        point(0.5, 0.6).press(forDuration: 0.05, thenDragTo: point(0.5, 0.45))
+        XCTAssertTrue(level.waitForExistence(timeout: 5), "No brightness indicator:\n\(app.debugDescription)")
+        let raised = percent()
+        XCTAssertGreaterThan(raised, 55, "Sliding up should brighten")
+        XCTAssertLessThan(raised, 100, "A short slide shouldn't jump to full")
+        expectPage("1 / 6")
+
+        // A long slide down reaches the bottom of the range and stops.
+        point(0.3, 0.2).press(forDuration: 0.05, thenDragTo: point(0.3, 0.85))
+        XCTAssertEqual(percent(), 0)
+        expectPage("1 / 6")
+
+        // The pill sits in the middle of the screen.
+        let pill: CGRect = level.frame
+        let screen: CGRect = window.frame
+        XCTAssertEqual(pill.midX, screen.midX, accuracy: 1)
+        XCTAssertEqual(pill.midY, screen.midY, accuracy: 1)
+
+        // Sideways still turns, and doesn't touch the brightness.
+        point(0.2, 0.5).press(forDuration: 0.05, thenDragTo: point(0.85, 0.5))
+        expectPage("2 / 6")
+        XCTAssertEqual(percent(), 0)
+
+        element("reader.chrome.options").tap()
+        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
+        let contrast = element("reader.menu.picture.contrast.value")
+        for _ in 0..<6 where !contrast.exists || !contrast.isHittable { element("reader.menu").swipeUp() }
+        XCTAssertTrue(contrast.exists, "No Contrast row:\n\(app.debugDescription)")
+        XCTAssertFalse(element("reader.menu.picture.brightness.value").exists,
+                       "iPhone and iPad have no Brightness row")
+    }
+
     func testOptionsOpenWithTapZones() {
         launch()
         element("reader.chrome.options").tap()

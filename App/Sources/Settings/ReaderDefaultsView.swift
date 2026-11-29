@@ -80,11 +80,15 @@ struct ReaderDefaultsView: View {
             }
 
             Section {
-                SettingsPicker(PictureMenuItem.brightness.title, selection: settings.picture.brightness,
-                               options: Self.options(PictureSettings.brightnessSteps,
-                                                     current: model.defaultReaderSettings.picture.brightness),
-                               systemImage: "sun.max") { PictureSettings.brightnessLabel($0) }
-                    .accessibilityIdentifier("readerDefaults.brightness")
+                // Apple TV only: iPhone and iPad use the screen's own
+                // brightness (a slide up or down on a paged page).
+                if Platform.isTV {
+                    SettingsPicker(PictureMenuItem.brightness.title, selection: settings.picture.brightness,
+                                   options: Self.options(PictureSettings.brightnessSteps,
+                                                         current: model.defaultReaderSettings.picture.brightness),
+                                   systemImage: "sun.max") { PictureSettings.brightnessLabel($0) }
+                        .accessibilityIdentifier("readerDefaults.brightness")
+                }
                 SettingsPicker(PictureMenuItem.contrast.title, selection: settings.picture.contrast,
                                options: Self.options(PictureSettings.contrastSteps,
                                                      current: model.defaultReaderSettings.picture.contrast),
@@ -103,7 +107,9 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Picture")
             } footer: {
-                Text("Sharpen and Upscaling apply in the paged reader. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
+                Text(Platform.isTV
+                     ? "Sharpen and Upscaling apply in the paged reader. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen."
+                     : "Sharpen and Upscaling apply in the paged reader. Sharp (Lanczos) enlarges low-resolution scans to fill the screen. For brightness, slide up or down on a page in the paged reader.")
             }
 
             Section(settingsHeader: "Vertical Scroll") {

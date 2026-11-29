@@ -217,6 +217,47 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertFalse(ReaderMenuOptions.items(for: ReaderSettings(tapZones: .disabled), touch: true).contains(.tapZoneInvert))
     }
 
+    func testPagedDragIsDecidedByItsFirstMovement() {
+        // A spread bigger than the screen is panned, whichever way.
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 0, dy: -14, canPan: true), .pan)
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 14, dy: 0, canPan: true), .pan)
+        // At fit: up or down is brightness, sideways turns.
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 3, dy: -14, canPan: false), .brightness)
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: -3, dy: 14, canPan: false), .brightness)
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: -14, dy: 3, canPan: false), .turn)
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 14, dy: -6, canPan: false), .turn)
+        // A dead diagonal stays a page turn.
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 10, dy: 10, canPan: false), .turn)
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: -10, dy: -10, canPan: false), .turn)
+    }
+
+    func testBrightnessSlide() {
+        let full = 800 * ReaderTouch.brightnessTravel
+        // Up is brighter, down is dimmer.
+        XCTAssertEqual(ReaderTouch.brightness(start: 0.5, dy: -full / 4, height: 800), 0.75, accuracy: 0.0001)
+        XCTAssertEqual(ReaderTouch.brightness(start: 0.5, dy: full / 4, height: 800), 0.25, accuracy: 0.0001)
+        XCTAssertEqual(ReaderTouch.brightness(start: 0.5, dy: 0, height: 800), 0.5)
+        // One stroke of `brightnessTravel` of the height covers the range.
+        XCTAssertEqual(ReaderTouch.brightness(start: 0, dy: -full, height: 800), 1, accuracy: 0.0001)
+        XCTAssertEqual(ReaderTouch.brightness(start: 1, dy: full, height: 800), 0, accuracy: 0.0001)
+        // Stops at the ends.
+        XCTAssertEqual(ReaderTouch.brightness(start: 0.9, dy: -2000, height: 800), 1)
+        XCTAssertEqual(ReaderTouch.brightness(start: 0.1, dy: 2000, height: 800), 0)
+        // Bad input leaves the level alone.
+        XCTAssertEqual(ReaderTouch.brightness(start: 0.4, dy: -100, height: 0), 0.4)
+        XCTAssertEqual(ReaderTouch.brightness(start: 0.4, dy: .nan, height: 800), 0.4)
+        XCTAssertEqual(ReaderTouch.brightness(start: .nan, dy: 0, height: 800), 0.5)
+        XCTAssertEqual(ReaderTouch.brightness(start: 3, dy: 0, height: 800), 1)
+    }
+
+    func testBrightnessLabel() {
+        XCTAssertEqual(ReaderTouch.brightnessLabel(0), "0%")
+        XCTAssertEqual(ReaderTouch.brightnessLabel(0.456), "46%")
+        XCTAssertEqual(ReaderTouch.brightnessLabel(1), "100%")
+        XCTAssertEqual(ReaderTouch.brightnessLabel(7), "100%")
+        XCTAssertEqual(ReaderTouch.brightnessLabel(.nan), "0%")
+    }
+
     func testDoubleTapOnlyWhereATapDoesNotTurn() {
         // Taps that turn act at once; no double-tap to wait for.
         XCTAssertFalse(ReaderTouch.doubleTapZooms(left, zones: .rightAndLeft))

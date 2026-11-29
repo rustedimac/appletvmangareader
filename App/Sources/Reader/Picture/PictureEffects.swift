@@ -7,13 +7,23 @@ extension View {
     /// Brightness, contrast and color mode from the reader's picture
     /// controls. These are GPU view effects, so they apply instantly and
     /// work on the paged reader's images and the webtoon strip alike.
-    func pictureAdjustments(_ picture: PictureSettings) -> some View {
-        self
+    /// iPhone and iPad leave the picture brightness out (`onThisDevice`).
+    func pictureAdjustments(_ saved: PictureSettings) -> some View {
+        let picture = saved.onThisDevice
+        return self
             .brightness(picture.clampedBrightness)
             .contrast(picture.clampedContrast)
             .grayscale(picture.color == .normal ? 0 : 1)
             .modifier(InvertIf(on: picture.color == .inverted))
     }
+}
+
+extension PictureSettings {
+    /// The picture settings that apply on this device. Apple TV: all of
+    /// them. iPhone and iPad: all but brightness, which the screen's own
+    /// brightness replaces there (`ReaderScreenBrightness`); the saved
+    /// value stays for Apple TV.
+    var onThisDevice: PictureSettings { Platform.isTV ? self : withoutBrightness }
 }
 
 private struct InvertIf: ViewModifier {

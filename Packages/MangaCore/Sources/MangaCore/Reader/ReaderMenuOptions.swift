@@ -107,11 +107,16 @@ public enum ReaderMenuOptions {
 
     /// Rows of the Picture tab. Sharpening and upscaling re-render page
     /// images, which only the paged reader does.
-    public static func pictureItems(for settings: ReaderSettings) -> [PictureMenuItem] {
+    /// `brightness: false` leaves out the Brightness row: on iPhone and
+    /// iPad the screen's own brightness does that job (a slide up or down
+    /// in the paged reader, Control Center anywhere).
+    public static func pictureItems(for settings: ReaderSettings, brightness: Bool = true) -> [PictureMenuItem] {
+        let items: [PictureMenuItem]
         switch settings.mode {
-        case .paged: return PictureMenuItem.allCases
-        case .webtoon: return [.brightness, .contrast, .color]
+        case .paged: items = PictureMenuItem.allCases
+        case .webtoon: items = [.brightness, .contrast, .color]
         }
+        return brightness ? items : items.filter { $0 != .brightness }
     }
 
     /// Column width steps for the webtoon reader, as a fraction of screen width.
