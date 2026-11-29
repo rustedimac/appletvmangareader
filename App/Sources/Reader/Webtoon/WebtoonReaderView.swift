@@ -115,22 +115,25 @@ private struct WebtoonStripRepresentable: UIViewRepresentable {
     }
 }
 
-/// "Chapter 3 · 12 / 40" at the bottom of the screen.
+/// "Chapter 3 · 12 / 40 · 6 min left" at the bottom of the screen.
 private struct WebtoonIndicator: View {
     let session: ReaderSession
 
     var body: some View {
         let text = "\(session.chapter.title) · \(session.currentPage + 1) / \(session.pageCount)"
-        Text(text)
-            .font(.caption)
-            .monospacedDigit()
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .infoPlate(in: Capsule())
-            .padding(.bottom, 24)
-            .allowsHitTesting(false)
-            .accessibilityIdentifier("reader.webtoon.indicator")
-            .accessibilityLabel(text)
+        HStack(spacing: 0) {
+            Text(text)
+                .accessibilityIdentifier("reader.webtoon.indicator")
+                .accessibilityLabel(text)
+            ReaderTimeLeft(session: session)
+        }
+        .font(.caption)
+        .monospacedDigit()
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .infoPlate(in: Capsule())
+        .padding(.bottom, ReaderPill.bottomInset)
+        .allowsHitTesting(false)
     }
 }
 

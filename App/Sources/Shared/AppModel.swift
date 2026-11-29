@@ -180,6 +180,13 @@ final class AppModel {
     /// saves (see `AppModel+HomeRefresh`).
     @ObservationIgnored var homeRefresh = HomeRefreshState()
 
+    /// Random library sort seeds by `LibraryKey.storageKey`, for this run
+    /// only: the order stays put while browsing and changes on the next
+    /// launch or a reshuffle (`AppModel.reshuffle`).
+    var shuffleSeeds: [String: UInt64] = [:]
+    /// The seed libraries use until they're reshuffled.
+    @ObservationIgnored let launchShuffleSeed = RandomOrder.newSeed()
+
     /// Changes whenever what the browse screens load from servers could:
     /// the active profile, a server added, removed or edited, the
     /// libraries/categories it imports, its progress sync setting, or a
@@ -905,6 +912,18 @@ final class AppModel {
         } else {
             locks.markUnlocked(activeProfile.id)
         }
+    }
+
+    /// Checks an administrator login for a forgotten-PIN reset. UI tests
+    /// accept "admin"/"admin" without a server (`-uiTesting`).
+    func verifyPINResetLogin(server: ServerConfig, username: String, password: String) async throws {
+        if UITestingSeed.isUITesting {
+            guard username == "admin" else { throw ParentalPINReset.Failure.notAdmin }
+            guard password == "admin" else { throw ParentalPINReset.Failure.wrongLogin }
+            return
+        }
+        try await ParentalPINReset.verifyAdmin(server: server, username: username, password: password,
+                                               transport: transport)
     }
 
     /// Which entry screen the parental PIN uses (`PINEntryView`).

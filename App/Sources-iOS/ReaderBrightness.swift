@@ -183,7 +183,9 @@ struct ReaderBrightnessIndicator: View {
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .padding(.horizontal, Space.l)
                 .frame(minHeight: Size.minTarget)
-                .infoPlate(in: Capsule())
+                // Darker than the default plate: the bar and number must
+                // read over black line art as well as over white paper.
+                .infoPlate(in: Capsule(), opacity: 0.75)
                 .transition(.opacity)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Brightness")

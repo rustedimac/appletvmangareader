@@ -110,6 +110,7 @@
         },
         "libraries" : {
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|1" : {
+            "display" : "list",
             "filter" : {
               "genres" : [
                 "Comedy"

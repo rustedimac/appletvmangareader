@@ -1,0 +1,355 @@
+import XCTest
+
+/// The browse bar (docs/DESIGN_GUIDE.md "Browse bar"): every browse screen
+/// has its title at the leading edge of the bar row right under the status
+/// bar, its actions as icons on the same row, the same bar on every tab,
+/// and no empty band above the content. A server's library: the server
+/// name and its actions (Random, Sort & View, "…") in the bar, the category
+/// chips alone below; Sort & View is a half-height sheet with the grid
+/// still visible above it; Random reorders the grid.
+final class BrowseBarUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    /// The first content must start within this of the status bar (it was
+    /// 142 pt on Home with the large title, on every iPhone and iPad).
+    private static let maxContentGap: CGFloat = 100
+    private static let tolerance: CGFloat = 1
+
+    override func setUp() {
+        continueAfterFailure = true
+    }
+
+    private func launch(_ extra: [String] = []) {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites"] + extra
+        app.launch()
+        XCTAssertTrue(tab("Home").waitForExistence(timeout: 15), "No Home tab:\n\(app.debugDescription)")
+    }
+
+    // MARK: Tab roots
+
+    func testTitlesSitInTheBarRowOnEveryTab() {
+        launch()
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home")
+        sleep(1)
+        if isTopTabBar {
+            // iPad top tab bar: it names the screen, so no tab root draws a
+            // title of its own, and the content starts right under the bar.
+            for name in ["Home", "Library", "Favorites", "Search", "Settings"] {
+                if name != "Home" { open(name); sleep(1) }
+                // The tab's own label may be a text too; a title is bigger.
+                let titles = app.staticTexts.matching(NSPredicate(format: "label == %@", name)).allElementsBoundByIndex
+                    .filter { $0.frame.height > 30 }
+                XCTAssertTrue(titles.isEmpty, "\(name) draws a title under the tab bar that already names it")
+            }
+            open("Home")
+            sleep(1)
+            let bar: CGRect = app.navigationBars.firstMatch.frame
+            XCTAssertLessThanOrEqual(poster.frame.minY - bar.minY, Self.maxContentGap,
+                                     "Home content starts \(poster.frame.minY - bar.minY) pt under the status bar")
+            return
+        }
+        let home = titleRow("Home")
+        if let home {
+            let gap: CGFloat = poster.frame.minY - home.statusBottom
+            XCTAssertLessThanOrEqual(gap, Self.maxContentGap, "Home content starts \(gap) pt under the status bar")
+        }
+        var rows: [String: (title: CGRect, statusBottom: CGFloat)] = [:]
+        rows["Home"] = home
+        for name in ["Library", "Favorites", "Search"] {
+            open(name)
+            sleep(1)
+            // iPad: Search's field takes the bar row instead of a title.
+            if name == "Search" && UIDevice.current.userInterfaceIdiom == .pad { continue }
+            rows[name] = titleRow(name)
+        }
+        guard let reference = rows["Home"] else { return }
+        for (name, row) in rows {
+            // Same row, same size on every tab: switching tabs doesn't jump.
+            XCTAssertEqual(row.title.minY, reference.title.minY, accuracy: Self.tolerance,
+                           "\(name)'s title is at \(row.title.minY), Home's at \(reference.title.minY)")
+            XCTAssertEqual(row.title.height, reference.title.height, accuracy: Self.tolerance,
+                           "\(name)'s title is \(row.title.height) tall, Home's \(reference.title.height)")
+            XCTAssertEqual(row.title.minX, reference.title.minX, accuracy: Self.tolerance,
+                           "\(name)'s title starts at \(row.title.minX)")
+        }
+        // Search: the field is there without scrolling or pulling down.
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.exists && field.isHittable, "No search field on Search:\n\(app.debugDescription)")
+    }
+
+    func testHomeActionsAreInTheBar() {
+        launch()
+        let customize = app.buttons["home.customize"]
+        XCTAssertTrue(customize.waitForExistence(timeout: 10), "No Customize Home button")
+        guard let bar = navigationBar(containing: customize) else {
+            XCTFail("Customize Home isn't in the bar: \(customize.frame)")
+            return
+        }
+        XCTAssertTrue(customize.isHittable)
+        XCTAssertLessThanOrEqual(customize.frame.maxY, bar.maxY + Self.tolerance)
+    }
+
+    // MARK: Server library
+
+    /// The bar's action icons: Random and Sort & View, then the server's
+    /// lists and Choose Libraries as icons on iPad, in "…" on iPhone.
+    private func barActionIDs() -> [String] {
+        var ids = ["library.random", "library.options"]
+        if app.buttons["library.more"].waitForExistence(timeout: 5) {
+            ids.append("library.more")
+        } else {
+            ids += app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library.collections.'"))
+                .allElementsBoundByIndex.map(\.identifier)
+            ids.append("library.chooseCategories")
+        }
+        return ids
+    }
+
+    func testServerBarHoldsTheNameAndActionsChipsAloneBelow() {
+        launch()
+        openServer("Demo Kavita")
+        let ids = barActionIDs()
+        for id in ids {
+            let button = app.buttons[id]
+            XCTAssertTrue(button.waitForExistence(timeout: 10), "No \(id) in the bar:\n\(app.debugDescription)")
+        }
+        let title = barTitle("Demo Kavita")
+        XCTAssertTrue(title.exists, "The server name isn't in the bar:\n\(app.debugDescription)")
+        checkBarRow(title: title, actions: ids)
+        // The chips are the only thing below the bar: no Sort & View,
+        // collections or library chips in the strip.
+        let chip = app.buttons["category.all"]
+        XCTAssertTrue(chip.waitForExistence(timeout: 5), "No category chip")
+        let bar: CGRect = app.navigationBars.firstMatch.frame
+        XCTAssertGreaterThanOrEqual(chip.frame.minY, bar.maxY - Self.tolerance, "The chips overlap the bar")
+        XCTAssertLessThanOrEqual(chip.frame.minY - bar.maxY, 24, "A band between the bar and the chips")
+        let stripRow = app.buttons.allElementsBoundByIndex.filter {
+            abs($0.frame.midY - chip.frame.midY) < 4 && !$0.identifier.hasPrefix("category.") && $0.frame.width > 1
+        }
+        XCTAssertTrue(stripRow.isEmpty, "Other buttons share the chips' row: \(stripRow.map(\.identifier))")
+    }
+
+    func testLongServerNamesTruncateAndKeepTheIcons() {
+        let long = "My Very Long Kavita Server Name At Home"
+        launch(["-demoKavitaName", long])
+        openServer(long)
+        let ids = barActionIDs()
+        for id in ids {
+            XCTAssertTrue(app.buttons[id].waitForExistence(timeout: 10), "No \(id):\n\(app.debugDescription)")
+        }
+        let title = barTitle(long)
+        XCTAssertTrue(title.exists, "No title:\n\(app.debugDescription)")
+        checkBarRow(title: title, actions: ids)
+    }
+
+    func testSortAndViewIsAHalfSheetOverALiveGrid() {
+        launch()
+        openServer("Demo Kavita")
+        let options = app.buttons["library.options"]
+        XCTAssertTrue(options.waitForExistence(timeout: 10))
+        options.tap()
+        let tabs = app.segmentedControls["libraryOptions.tabs"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 5), "Sort & View didn't open:\n\(app.debugDescription)")
+        sleep(1)
+        let window: CGRect = app.windows.firstMatch.frame
+        // Half height: the grid is still on screen above the sheet.
+        XCTAssertGreaterThan(tabs.frame.minY, window.height * 0.3, "The sheet opened full height: \(tabs.frame)")
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.exists && poster.frame.minY < tabs.frame.minY, "No grid visible above the sheet")
+
+        // Display → List: the library behind changes at once.
+        tabs.buttons["Display"].tap()
+        let layout = app.segmentedControls["libraryOptions.layout"]
+        XCTAssertTrue(layout.waitForExistence(timeout: 5), "No Layout picker:\n\(app.debugDescription)")
+        layout.buttons["List"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["series.list"].waitForExistence(timeout: 5),
+                      "The library didn't switch to the list while the sheet is open")
+        XCTAssertEqual(app.descendants(matching: .any)["libraryOptions.scope.display"].value as? String, "own")
+        let reset = app.buttons["libraryOptions.reset.display"]
+        XCTAssertTrue(reset.waitForExistence(timeout: 3), "No Reset to Default")
+        reset.tap()
+        XCTAssertTrue(waitForNonExistence(app.descendants(matching: .any)["series.list"], timeout: 5),
+                      "Reset didn't bring the grid back")
+
+        // Filter: options read as options, the scope line says whose they are.
+        tabs.buttons["Filter"].tap()
+        let scope = app.descendants(matching: .any)["libraryOptions.scope.filter"]
+        XCTAssertTrue(scope.waitForExistence(timeout: 5))
+        XCTAssertEqual(scope.value as? String, "defaults")
+        let ongoing = app.buttons["libraryFilter.status.ongoing"]
+        XCTAssertTrue(ongoing.waitForExistence(timeout: 5), "No status filter:\n\(app.debugDescription)")
+        ongoing.tap()
+        XCTAssertEqual(ongoing.value as? String, "selected")
+        XCTAssertEqual(scope.value as? String, "own")
+        app.buttons["libraryOptions.reset.filter"].tap()
+        XCTAssertEqual(scope.value as? String, "defaults")
+    }
+
+    func testRandomReordersTheLibrary() {
+        launch()
+        openServer("Demo Kavita")
+        let random = app.buttons["library.random"]
+        XCTAssertTrue(random.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.buttons["library.jump.#"].waitForExistence(timeout: 10), "No A–Z index in title order")
+        let titleOrder = posterIDs()
+        random.tap()
+        XCTAssertTrue(waitForNonExistence(app.buttons["library.jump.#"], timeout: 10),
+                      "The A–Z index stays in Random order")
+        sleep(2)
+        let shuffled = posterIDs()
+        XCTAssertFalse(shuffled.isEmpty)
+        XCTAssertNotEqual(shuffled, titleOrder, "Random didn't change the order")
+        // Toolbar buttons don't pass on an accessibility value; the label
+        // says what the next tap does.
+        XCTAssertEqual(random.label, "Shuffle Again")
+        random.tap()
+        sleep(2)
+        XCTAssertNotEqual(posterIDs(), shuffled, "Tapping Random again didn't reshuffle")
+    }
+
+    // MARK: Category chips and the A–Z index
+
+    /// The chips start at the content margin, on the title's and the
+    /// grid's leading edge, even when they all fit (never centered); the
+    /// A–Z index sits in the trailing margin without pushing the grid
+    /// (equal space on both sides of the posters).
+    func testChipsStartAtTheMarginAndTheIndexKeepsToIt() {
+        launch()
+        openServer("Demo Kavita")
+        sleep(1)
+        let window: CGRect = app.windows.firstMatch.frame
+        let chips = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category.'")).allElementsBoundByIndex
+        XCTAssertEqual(chips.count, 2, "Expected the demo's two categories")
+        guard let first = chips.first?.frame, let last = chips.last?.frame else { return }
+        XCTAssertLessThan(last.maxX, window.maxX, "Two chips should fit")
+        let title = barTitle("Demo Kavita")
+        let margin: CGFloat = window.width >= 414 ? 20 : 16
+        XCTAssertEqual(first.minX - window.minX, margin, accuracy: 1, "The chips don't start at the margin: \(first)")
+
+        let letter = app.buttons["library.jump.#"]
+        XCTAssertTrue(letter.waitForExistence(timeout: 10), "No A–Z index")
+        let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
+            .map(\.frame).filter { $0.width > 1 && $0.minY > first.maxY }
+        guard let top = posters.map(\.minY).min() else {
+            XCTFail("No posters")
+            return
+        }
+        let row = posters.filter { abs($0.minY - top) < 2 }
+        let gridLeading: CGFloat = (row.map(\.minX).min() ?? 0) - window.minX
+        let gridTrailing: CGFloat = window.maxX - (row.map(\.maxX).max() ?? 0)
+        XCTAssertEqual(gridLeading, gridTrailing, accuracy: 2,
+                       "The index pushed the grid: \(gridLeading) pt before, \(gridTrailing) pt after")
+        XCTAssertEqual(gridLeading, first.minX - window.minX, accuracy: 1, "Grid and chips don't share an edge")
+        _ = title
+        XCTAssertGreaterThanOrEqual(letter.frame.minX, (row.map(\.maxX).max() ?? 0) - Self.tolerance,
+                                    "The index covers the grid")
+        XCTAssertLessThanOrEqual(letter.frame.maxX, window.maxX + Self.tolerance)
+        XCTAssertGreaterThanOrEqual(letter.frame.minY, first.maxY - Self.tolerance, "The index covers the chips")
+    }
+
+    /// More categories than fit: they start at the margin, under the title,
+    /// and run off the trailing edge (the sign the strip scrolls).
+    func testManyChipsScrollFromTheMargin() {
+        launch(["-demoManyCategories"])
+        openServer("Demo Kavita")
+        sleep(1)
+        let window: CGRect = app.windows.firstMatch.frame
+        let chips = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category.'")).allElementsBoundByIndex
+        XCTAssertGreaterThan(chips.count, 5)
+        guard let first = chips.first?.frame else { return }
+        let margin: CGFloat = window.width >= 414 ? 20 : 16
+        XCTAssertEqual(first.minX - window.minX, margin, accuracy: 1, "The first chip isn't at the margin: \(first)")
+        XCTAssertGreaterThan(chips.map(\.frame.maxX).max() ?? 0, window.maxX, "Many chips but nothing to scroll")
+    }
+
+    // MARK: Helpers
+
+    /// iPad window wide enough for the top tab bar (IOSMainTabs).
+    private var isTopTabBar: Bool {
+        UIDevice.current.userInterfaceIdiom == .pad && app.windows.firstMatch.frame.width >= 1000
+    }
+
+    private func tab(_ title: String) -> XCUIElement {
+        let inBar = app.tabBars.buttons[title]
+        if inBar.exists { return inBar }
+        let row = app.cells.matching(NSPredicate(format: "label == %@", title)).firstMatch
+        if row.exists && row.isHittable { return row }
+        return app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
+    }
+
+    private func open(_ title: String) {
+        let button = tab(title)
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "No \(title) tab")
+        button.tap()
+    }
+
+    private func openServer(_ name: String) {
+        open("Library")
+        let server = app.buttons["library.server.\(name)"]
+        XCTAssertTrue(server.waitForExistence(timeout: 10), "No server list:\n\(app.debugDescription)")
+        server.tap()
+        XCTAssertTrue(app.buttons["category.all"].waitForExistence(timeout: 10), "Library didn't open")
+    }
+
+    /// The title text in the bar and the status bar's bottom (the bar's top).
+    private func titleRow(_ title: String) -> (title: CGRect, statusBottom: CGFloat)? {
+        let bar = app.navigationBars.firstMatch
+        let text = bar.staticTexts[title]
+        guard bar.exists, text.waitForExistence(timeout: 5) else {
+            XCTFail("No \(title) title in the bar:\n\(app.debugDescription)")
+            return nil
+        }
+        let frame: CGRect = text.frame
+        let barFrame: CGRect = bar.frame
+        XCTAssertLessThanOrEqual(frame.maxY, barFrame.minY + 60,
+                                 "\(title)'s title isn't in the bar row: \(frame), bar \(barFrame)")
+        return (frame, barFrame.minY)
+    }
+
+    private func navigationBar(containing element: XCUIElement) -> CGRect? {
+        let bars = app.navigationBars.allElementsBoundByIndex.map(\.frame)
+        return bars.first { $0.contains(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
+    }
+
+    /// A pushed page's title, drawn as the bar's leading item. iOS 18 also
+    /// keeps the system's (hidden) navigation title in the accessibility
+    /// tree under the same label, so query ours by identifier, and fail if
+    /// a second copy is actually drawn on screen.
+    private func barTitle(_ name: String) -> XCUIElement {
+        let title = app.navigationBars.staticTexts.matching(identifier: "browseBar.title").firstMatch
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "No bar title:\n\(app.debugDescription)")
+        XCTAssertEqual(title.label, name)
+        let drawn = app.navigationBars.staticTexts.matching(NSPredicate(format: "label == %@", name))
+            .allElementsBoundByIndex
+            .filter { $0.identifier != "browseBar.title" && $0.frame.width > 1 && $0.isHittable }
+        XCTAssertTrue(drawn.isEmpty, "\(name) is drawn twice in the bar: \(drawn.map(\.frame))")
+        return title
+    }
+
+    /// Title and action icons on one row, nothing overlapping or clipped.
+    private func checkBarRow(title: XCUIElement, actions: [String]) {
+        let window: CGRect = app.windows.firstMatch.frame
+        let titleFrame: CGRect = title.frame
+        var previous = titleFrame.maxX
+        for id in actions {
+            let frame: CGRect = app.buttons[id].frame
+            XCTAssertEqual(frame.midY, titleFrame.midY, accuracy: 12, "\(id) isn't on the title's row: \(frame)")
+            XCTAssertGreaterThanOrEqual(frame.minX, previous - Self.tolerance, "\(id) overlaps what's before it")
+            XCTAssertLessThanOrEqual(frame.maxX, window.maxX + Self.tolerance, "\(id) is clipped: \(frame)")
+            previous = frame.maxX
+        }
+        XCTAssertGreaterThanOrEqual(titleFrame.minX, window.minX, "Title off screen: \(titleFrame)")
+    }
+
+    private func posterIDs() -> [String] {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
+            .prefix(6).map(\.identifier)
+    }
+
+    private func waitForNonExistence(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
+        let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: element)
+        return XCTWaiter.wait(for: [gone], timeout: timeout) == .completed
+    }
+}

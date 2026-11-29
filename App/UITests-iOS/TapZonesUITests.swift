@@ -1,7 +1,7 @@
 import XCTest
 
-/// Tap zone layouts and the zone overlay on iPhone and iPad (IOS-21,
-/// IOS-22). The demo series reads right to left, so the paged reader's
+/// Tap zone layouts and the zone overlay on iPhone and iPad (IOS-25,
+/// IOS-26). The demo series reads right to left, so the paged reader's
 /// zones are mirrored: in L-shape the left middle goes forward and the
 /// right middle back; the top band always goes back, the bottom forward.
 final class TapZonesUITests: XCTestCase {

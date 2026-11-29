@@ -28,7 +28,7 @@ struct SearchView: View {
             #endif
             .characterLimit(.search, text: $query)
             .screenMargins()
-            .browseTitle("Search")
+            .browseBar("Search")
             .seriesNavigation()
         }
         .resetsNavigationWhenLeft()

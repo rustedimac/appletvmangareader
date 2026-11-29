@@ -113,6 +113,40 @@ final class ContentFilterUITests: XCTestCase {
         XCTAssertFalse(app.element("content.changePIN").exists)
     }
 
+    /// Forgot Parental PIN: a reader login doesn't reset it; an administrator
+    /// login for a Kavita server does, and the new PIN then opens settings.
+    /// (UI tests accept admin:admin as the administrator; `-pinResetLogin`
+    /// fills the form.)
+    func testForgottenPINNeedsAnAdministratorLogin() {
+        let kid = launch(["-demoServers", "-uiTestingSeed", "pins", "-uiTestingTab", "settings",
+                          "-pinResetLogin", "kid:pw"])
+        select(kid.element("profilePicker.Kid"), .right)
+        select(kid.element("settings.forgotPIN"))
+        select(kid.element("pinReset.signIn"))
+        XCTAssertTrue(waitUntil(kid.element("pinReset.error"), "label CONTAINS 'administrator'"),
+                      "a reader login reset the PIN")
+        kid.terminate()
+
+        let app = launch(["-demoServers", "-uiTestingSeed", "pins", "-uiTestingTab", "settings",
+                          "-pinResetLogin", "admin:admin"])
+        select(app.element("profilePicker.Kid"), .right)
+        select(app.element("settings.forgotPIN"))
+        select(app.element("pinReset.signIn"))
+        XCTAssertTrue(app.element("pinSetup.continue").waitForExistence(timeout: 10), "the admin login didn't open PIN setup")
+        select(app.element("pinSetup.continue"))
+        XCTAssertTrue(app.element("pin.title").waitForExistence(timeout: 10))
+        enter(2, in: app)
+        XCTAssertTrue(waitUntil(app.element("pin.title"), "label == 'Enter it again'"))
+        enter(2, in: app)
+
+        let row = app.element("settings.content")
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "setting the new PIN didn't return to Settings")
+        select(row)
+        XCTAssertTrue(app.element("pin.title").waitForExistence(timeout: 10))
+        enter(2, in: app)
+        XCTAssertTrue(app.element("content.changePIN").waitForExistence(timeout: 10), "the new PIN didn't open settings")
+    }
+
     func testSetPINOnProfileWithoutOne() {
         let app = launch(["-uiTestingTab", "settings"])
         select(app.element("settings.content"))
