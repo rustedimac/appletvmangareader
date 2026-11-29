@@ -60,6 +60,17 @@ struct SettingsView: View {
                             }
                         }
                         .accessibilityIdentifier("settings.content")
+
+                        // No admin to unlock it: an administrator login for a
+                        // Kavita or Komga server resets it (docs/PIN_AND_AGE_GATING.md).
+                        if model.hasParentalPIN {
+                            NavigationLink {
+                                ResetParentalPINView()
+                            } label: {
+                                Label("Forgot Parental PIN?", systemImage: "questionmark.circle")
+                            }
+                            .accessibilityIdentifier("settings.forgotPIN")
+                        }
                     }
 
                     NavigationLink {

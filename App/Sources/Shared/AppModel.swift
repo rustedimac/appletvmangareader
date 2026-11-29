@@ -907,6 +907,18 @@ final class AppModel {
         }
     }
 
+    /// Checks an administrator login for a forgotten-PIN reset. UI tests
+    /// accept "admin"/"admin" without a server (`-uiTesting`).
+    func verifyPINResetLogin(server: ServerConfig, username: String, password: String) async throws {
+        if UITestingSeed.isUITesting {
+            guard username == "admin" else { throw ParentalPINReset.Failure.notAdmin }
+            guard password == "admin" else { throw ParentalPINReset.Failure.wrongLogin }
+            return
+        }
+        try await ParentalPINReset.verifyAdmin(server: server, username: username, password: password,
+                                               transport: transport)
+    }
+
     /// Which entry screen the parental PIN uses (`PINEntryView`).
     var parentalPINKind: PINKind {
         _ = pinRevision
