@@ -44,6 +44,8 @@ enum SavedFormats {
         "appstate-v1-2026-11-27-tapzones",
         // Adds `orientationLock` to reader settings (touch reader).
         "appstate-v1-2026-11-27-orientation",
+        // Adds `showsDirectionCue` to reader settings (opening arrow).
+        "appstate-v1-2026-11-29-direction-cue",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
