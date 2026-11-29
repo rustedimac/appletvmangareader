@@ -738,7 +738,7 @@ struct PageFailureCard: View {
     }
 }
 
-/// Small "12–13 / 40" indicator at the bottom of the screen.
+/// Small "12–13 / 40 · 6 min left" indicator at the bottom of the screen.
 private struct PageIndicator: View {
     let session: ReaderSession
     let viewport: PagedViewport
@@ -757,11 +757,14 @@ private struct PageIndicator: View {
                         .accessibilityIdentifier("reader.zoom")
                 }
                 if showsPage {
-                    Text(text)
-                        .accessibilityIdentifier("reader.pageIndicator")
-                        .accessibilityLabel(text)
-                        // Read by UI tests: zoom and pan position.
-                        .accessibilityValue(String(format: "zoom %.2f x %.2f y %.2f", viewport.zoom, viewport.x, viewport.y))
+                    HStack(spacing: 0) {
+                        Text(text)
+                            .accessibilityIdentifier("reader.pageIndicator")
+                            .accessibilityLabel(text)
+                            // Read by UI tests: zoom and pan position.
+                            .accessibilityValue(String(format: "zoom %.2f x %.2f y %.2f", viewport.zoom, viewport.x, viewport.y))
+                        ReaderTimeLeft(session: session)
+                    }
                 }
             }
             .font(.caption)

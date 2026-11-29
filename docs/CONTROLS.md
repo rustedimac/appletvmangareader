@@ -75,6 +75,18 @@ button takes it away at once and still does its usual job. Turn it off with
 Direction Arrow in Default Reader Settings, or for one series in the reader
 options (Reset to Default goes back to the default).
 
+**Time left.** Next to the page number the reader says how long the rest of
+the chapter takes at your own pace: "12 / 40 · 6 min left" (on iPhone and
+iPad, after the chapter name in the top bar). It times each page until you
+turn it forward and uses the middle value of your last 30 pages in that
+series, so one long pause or a few quick flips don't move it. Pages flipped in
+under a second, pages left open for more than three minutes and time with the
+options open don't count. It shows after five timed pages in a series; before
+that it borrows your pace from other series read the same way (paged or
+vertical). The pace is kept per profile on the device only: it is not synced,
+never sent to a server, and nothing is kept from a guest. On Apple TV the same
+tap shows the time of day in the bottom left corner.
+
 **Page timer ring.** While the page timer runs, the "Page timer · Slow" badge
 at the bottom has a small ring that fills clockwise and closes as the page
 turns. It shows no numbers. Any page turn (the timer's or yours) starts a full

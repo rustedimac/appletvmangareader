@@ -75,6 +75,7 @@ final class ReaderSession {
     /// (`overlay` says which). Either one takes focus from the page.
     var isMenuPresented = false {
         didSet {
+            if isMenuPresented != oldValue { paceCoverChanged(covered: isMenuPresented) }
             if isMenuPresented {
                 hideDirectionCue()
                 if isAutoScrolling { isAutoScrolling = false }
@@ -162,6 +163,11 @@ final class ReaderSession {
     /// Apple TV: "Click to go back to page 12" is on screen.
     var isReturnOffered = false
     @ObservationIgnored var returnOfferTask: Task<Void, Never>?
+    /// This profile's reading pace, for "6 min left" (`ReaderSession+Pace`).
+    var paceBook = ReadingPaceBook()
+    @ObservationIgnored var dwell = PageDwell()
+    @ObservationIgnored var paceAnchor: PaceAnchor?
+    @ObservationIgnored var paceNeedsSave = false
     @ObservationIgnored private let initialPage: Int?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -196,6 +202,7 @@ final class ReaderSession {
         self.settings = settings
         self.navigator = ReaderNavigator(pageCount: 0, settings: settings)
         self.autoScrollLevel = WebtoonAutoScroll.nearestStep(model.autoScrollLevel)
+        self.paceBook = ReaderPace.book(for: model, tutorial: tutorial != nil)
         if tutorial == nil, ChapterPreloadSettings.load().enabled,
            let pipeline = pipeline as? ImagePipeline, let cache = pipeline.chapterCache {
             let preloader = ChapterPreloader(pipeline: pipeline, cache: cache, server: server,
@@ -341,6 +348,8 @@ final class ReaderSession {
         clearPageReturn()
         loadState = .loaded
         preloader?.open(chapter, pages: ordered, at: navigator.currentPage)
+        notePaceAfterMove()
+        if ReaderHUDPolicy.pinned { showHUD() }
         showDirectionCueOnOpen()
     }
 
@@ -645,6 +654,7 @@ final class ReaderSession {
         refreshReturnOffer()
         note(.showPageNumber)
         hudTask?.cancel()
+        guard !ReaderHUDPolicy.pinned else { return }
         let duration = hudDuration
         hudTask = Task { [weak self] in
             try? await Task.sleep(for: duration)
@@ -824,6 +834,7 @@ final class ReaderSession {
     /// Saves the position locally right away and schedules the server push.
     private func progressChanged() {
         preloader?.moved(to: navigator.currentPage)
+        notePaceAfterMove()
         writeLocalProgress()
         scheduleSave()
     }
@@ -852,6 +863,7 @@ final class ReaderSession {
     func flushProgress() {
         saveTask?.cancel()
         saveTask = nil
+        savePace()
         writeLocalProgress()
         guard !isTutorial, let progress = pendingProgress, progress != lastSaved else { return }
         // Never move a finished chapter back to unread.
