@@ -33,6 +33,7 @@ struct LibraryView: View {
 }
 
 private struct ServerListView: View {
+    @Environment(AppModel.self) private var model
     let servers: [ServerConfig]
 
     var body: some View {
@@ -47,7 +48,7 @@ private struct ServerListView: View {
                                 .frame(width: 50)
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(server.name)
-                                Text(server.kind.displayName)
+                                Text(model.serverCaption(server))
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -57,6 +58,9 @@ private struct ServerListView: View {
                         .frame(maxWidth: 1000)
                     }
                     .accessibilityIdentifier("library.server.\(server.name)")
+                    .accessibilityValue(model.serverCaption(server))
+                    // Counts load behind the list (`LibraryStatsStore`).
+                    .task(id: model.libraryStatsKey(for: server)) { model.refreshLibraryStats(for: server) }
                 }
             }
             .padding(40)
@@ -84,10 +88,13 @@ struct ServerLibraryView: View {
             HStack(alignment: .center, spacing: platformValue(tv: 10, touch: Space.xs)) {
                 ScrollView(.vertical) {
                     VStack(alignment: .leading, spacing: platformValue(tv: 20, touch: Space.m)) {
-                        #if os(tvOS)
-                        Text(server.name)
-                            .font(.title3.bold())
-                        #endif
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            #if os(tvOS)
+                            Text(server.name)
+                                .font(.title3.bold())
+                            #endif
+                            ServerStatsLine(server: server)
+                        }
                         if let errorMessage {
                             BrowseMessage(title: "Couldn't reach \(server.name)", message: errorMessage,
                                           systemImage: "wifi.exclamationmark") { Task { await load() } }
@@ -160,8 +167,9 @@ struct ServerLibraryView: View {
                     Button {
                         selected = category
                     } label: {
-                        Text(category.name)
-                            .fontWeight(isSelected ? .bold : .regular)
+                        CategoryButtonLabel(name: category.name,
+                                            count: model.libraryStats(for: server)?.seriesCount(in: category.id),
+                                            isSelected: isSelected)
                     }
                     .controlSelected(isSelected)
                     .accessibilityIdentifier("category.\(category.id)")
@@ -196,6 +204,7 @@ struct ServerLibraryView: View {
             guard !Task.isCancelled else { return }
             categories = list
             loadedKey = key
+            model.refreshLibraryStats(for: server, categories: list)
             if selected == nil || !list.contains(where: { $0.id == selected?.id }) { selected = list.first }
             errorMessage = nil
         } catch {

@@ -237,9 +237,32 @@ SwiftUI can't change that.
 SettingsPicker("Mode", selection: $settings.mode, options: ReadingMode.allCases) { $0.title }
 ```
 
-The choices open on their own `SettingsPage` with a checkmark on the current
-one and focus starting there; picking one goes back. A custom row that opens
-another page with a value uses `SettingsValueRow` for the same spacing.
+On tvOS the choices slide in on a **choices panel** from the right edge
+(`SettingsChoicesPanel`, presented by the page): the row's symbol and name,
+one row per choice with a checkmark on the current one, focus starting
+there. Picking one applies it and closes the panel; Menu closes it without
+changing anything. The page behind stays where it is (dimmed), so focus
+goes straight back to the same row and nothing scrolls (John, 2026-11-28:
+the old pushed page and the in-place list lost his place). iPhone and iPad
+use the system pop-up menu in the row instead (`MenuValueRow`). A custom row
+that opens another page with a value uses `SettingsValueRow` for the same
+spacing.
+
+### Choices panel (`.choicePanel`, `ChoicePanelSurface`)
+
+Every row with choices, on every screen, opens the same panel:
+
+- 720 pt wide (narrower than the 900 pt reader drawer, so it reads as a layer
+  on top of it), full height, `.regularMaterial`, sliding in from the
+  trailing edge in 0.25 s (a fade under Reduce Motion). Content inset
+  `Layout.safeTop` top and bottom, `Space.xl` leading, `Layout.safeSide`
+  trailing; long lists scroll inside it.
+- What's behind it is dimmed (black at 35 %), locked (it can't take focus)
+  and hidden from VoiceOver, but never collapsed, rebuilt or scrolled.
+- Focus starts on the current choice and comes back to the row it opened
+  from. Menu closes the panel first, before anything else on the screen.
+- In a drawer: `.choicePanel(isPresented:) { PanelChoiceList(…) }` on the
+  drawer. On a settings page: `SettingsPicker` does it for you.
 
 ### Value rows outside a form (`PanelValueRow`, `PanelChoiceList`)
 
@@ -249,9 +272,10 @@ That holds outside a `Form` too: the reader menu drawers and custom settings
 pages built from a `ScrollView` (Customize Home).
 
 - A setting with choices: `PanelValueRow(title:value:)`, value and chevron.
-  In a drawer (no navigation stack) a click shows the choices in place of the
-  rows with `PanelChoiceList`; picking one applies it and goes back, Menu goes
-  back without changing anything, a second Menu closes the drawer. On a
+  In a drawer a click slides the choices in on the choices panel
+  (`PanelChoiceList` on `.choicePanel`); picking one applies it and closes
+  the panel, Menu closes it without changing anything, a second Menu closes
+  the drawer. Never swap the rows for the choices in place. On a
   settings page use `SettingsPicker` and add `.settingsRowsOutsideForm()` to
   the scroll view so its rows fill the width and get the row inset.
 - An On/Off setting: `PanelValueRow(title:isOn:toggle:)`, "On"/"Off" where
@@ -377,9 +401,9 @@ Menu simply goes back.
 - Slides in from the trailing edge, 900 pt wide, full height, `.thickMaterial`.
 - Ignores the safe area for its background only; its content is inset
   `Layout.safeTop` from the top and `Layout.safeSide` from the trailing edge.
-- Settings are value rows (`PanelValueRow`); a row's choices open in place
-  (`PanelChoiceList`) and Menu goes back to the rows before it closes the
-  drawer. No option chips. Steppers keep − value +.
+- Settings are value rows (`PanelValueRow`); a row's choices slide in on the
+  choices panel over the drawer (`.choicePanel`) and Menu closes the panel
+  before it closes the drawer. No option chips. Steppers keep − value +.
 - Its section switcher is a `SectionTabBar`, not option chips (see Section tabs).
 
 ### Section tabs (`SectionTabBar`)

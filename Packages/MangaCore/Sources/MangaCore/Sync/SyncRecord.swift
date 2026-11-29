@@ -30,6 +30,16 @@ public struct SyncKind: RawRepresentable, Hashable, Codable, Sendable, CustomStr
     public static let browse = SyncKind("browse")
     /// The profile finished the first-run welcome.
     public static let welcome = SyncKind("welcome")
+    /// One bookmarked page.
+    public static let bookmark = SyncKind("bookmark")
+    /// Book (EPUB/text) reader settings.
+    public static let bookSettings = SyncKind("bookSettings")
+    /// How the Favorites tab is sorted.
+    public static let favoritesSort = SyncKind("favoritesSort")
+    /// Webtoon auto-scroll speed.
+    public static let autoScroll = SyncKind("autoScroll")
+    /// The built-in Free Library was removed (so it isn't added back).
+    public static let freeLibrary = SyncKind("freeLibrary")
 }
 
 /// One synced piece of state, e.g. one favorite or one series' progress.

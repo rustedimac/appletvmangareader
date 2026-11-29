@@ -8,8 +8,10 @@ import Foundation
 /// - per profile: per-server settings (library selection, progress sync
 ///   toggle), favorites, reading progress, default reader settings and
 ///   per-series reader settings, and browse preferences (Home rows, poster
-///   size, per-library sort and reading style), and whether the profile
-///   finished the first-run welcome.
+///   size, per-library sort and reading style), whether the profile
+///   finished the first-run welcome, bookmarks, book reader settings, the
+///   Favorites sort and the webtoon auto-scroll speed,
+/// - whether the built-in Free Library was removed.
 ///
 /// Secrets stay in the device's Keychain. New features add a `Domain` to
 /// `domains` with their own kind; nothing else in sync has to change.
@@ -120,6 +122,9 @@ public enum SyncMapper {
                    } else if state.server(uuid) != nil {
                        state.removeServer(uuid)
                        effects.removedServerIDs.insert(uuid)
+                       // Otherwise the next launch adds it back and the
+                       // re-added copy wins over the removal everywhere.
+                       if uuid == FreeLibrary.serverID { state.freeLibraryRemoved = true }
                    }
                }),
         domain(.profile, order: 1, Profile.self,
@@ -222,6 +227,56 @@ public enum SyncMapper {
                apply: { state, id, value, _ in
                    guard let profile = UUID(uuidString: id) else { return }
                    data(&state, profile) { $0.welcomeCompleted = value == true ? true : nil }
+               }),
+        // One record per bookmarked page. `needsUpload` is about this
+        // device's server and stays out of the payload: a bookmark that
+        // arrives from iCloud is offered to this device's server too (the
+        // server calls are idempotent) until the server confirms it.
+        domain(.bookmark, order: 9, Bookmark.self, natural: { $0.createdAt },
+               values: { perProfile($0) { d in
+                   Dictionary(d.bookmarks.map { b -> (String, Bookmark) in
+                       var b = b
+                       b.needsUpload = false
+                       return (b.id, b)
+                   }, uniquingKeysWith: { a, _ in a })
+               } },
+               apply: { state, id, value, _ in
+                   guard let (profile, key) = split(id) else { return }
+                   data(&state, profile) { d in
+                       let local = d.bookmarks.first { $0.id == key }
+                       d.bookmarks.removeAll { $0.id == key }
+                       guard var value, value.id == key else { return }
+                       value.needsUpload = local?.needsUpload ?? true
+                       d.bookmarks.append(value)
+                   }
+               }),
+        domain(.bookSettings, order: 10, BookSettings.self,
+               values: { state in state.profileData.compactMapValues { $0.bookSettings } },
+               apply: { state, id, value, _ in
+                   guard let profile = UUID(uuidString: id) else { return }
+                   data(&state, profile) { $0.bookSettings = value }
+               }),
+        // Only a changed sort travels, like reader defaults' "custom" values:
+        // a fresh install's default doesn't overwrite another device's choice.
+        domain(.favoritesSort, order: 11, FavoritesSort.self,
+               values: { state in
+                   state.profileData.compactMapValues { $0.favoritesSort == .default ? nil : $0.favoritesSort }
+               },
+               apply: { state, id, value, _ in
+                   guard let profile = UUID(uuidString: id) else { return }
+                   data(&state, profile) { $0.favoritesSort = value ?? .default }
+               }),
+        domain(.autoScroll, order: 12, Int.self,
+               values: { state in state.profileData.compactMapValues { $0.webtoonAutoScrollLevel } },
+               apply: { state, id, value, _ in
+                   guard let profile = UUID(uuidString: id) else { return }
+                   data(&state, profile) { $0.webtoonAutoScrollLevel = value }
+               }),
+        domain(.freeLibrary, order: 13, Bool.self,
+               values: { state in state.freeLibraryRemoved == true ? ["removed": true] : [:] },
+               apply: { state, id, value, _ in
+                   guard id == "removed" else { return }
+                   state.freeLibraryRemoved = value == true ? true : nil
                }),
     ]
 

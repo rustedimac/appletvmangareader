@@ -571,3 +571,9 @@ actor OPDSState {
         feeds[url] = (feed, Date())
     }
 }
+
+extension OPDSClient {
+    /// Sections are views of one catalog ("All", "By author", ...), so a
+    /// book can be in several; the server total is the union of their ids.
+    public var categoriesShareSeries: Bool { true }
+}

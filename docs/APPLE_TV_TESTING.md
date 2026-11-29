@@ -38,8 +38,7 @@ Build and install (from the repo):
    If it fails with "No Accounts" although Xcode is signed in, or with "Your
    team has no devices", do the first install from Xcode instead: open
    `MangaReader.xcodeproj`, set your team on the **MangaReader** and
-   **MangaReaderTopShelf** targets (Signing & Capabilities), remove the
-   **User Management** capability on both if you're on the free team, pick
+   **MangaReaderTopShelf** targets (Signing & Capabilities), pick
    the **MangaReader** scheme with the Apple TV itself (not "Any tvOS
    Device") as the destination, and press Run. That registers the TV and
    makes the profile; the script can reuse it afterwards.
@@ -51,8 +50,9 @@ Build and install (from the repo):
 
 Free Personal Team limits (same as iPhone): the install stops opening after
 **7 days**; run the script again with the TV on and nothing is lost. The free
-team can't sign tvOS **User Management**, so the script signs with App Groups
-only (`FULL_ENTITLEMENTS=1` keeps User Management on a paid team). The app
+team can't sign tvOS **User Management**, so `project.yml` has App Groups
+only. With the paid membership, `PAID=1 tools/tvos_device_install.sh <TEAM_ID>`
+adds User Management and iCloud (docs/PAID_MEMBERSHIP.md). The app
 runs normally; profiles are kept in the app ("Who's reading?") instead of
 following each Apple TV user. Top Shelf still works: App Groups sign on
 the free team (checked on the device build: both the app and the Top Shelf

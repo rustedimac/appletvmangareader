@@ -97,6 +97,20 @@ Mapping code: `GamepadMapping` and `GamepadStick` in
 | Hold Select on a chapter | The same items |
 | **More** (top of the page) | Mark Series as Read / Unread |
 
+## Settings with choices (everywhere)
+
+A setting that shows a value and a chevron (Mode, Page Layout, Poster Size
+and so on, in the reader options, the book options and every settings page)
+opens its choices on a panel that slides in from the right. The rows behind
+it stay where they are.
+
+| Siri Remote | Does |
+| --- | --- |
+| Click the setting | Open its choices (focus starts on the current one, with a checkmark) |
+| Up / Down | Move between the choices |
+| Click a choice | Use it and close the panel; focus goes back to the same setting |
+| Menu (Back) | Close the panel without changing anything (in the reader, a second Menu closes the options) |
+
 ## Simulator
 
 In the tvOS Simulator, Return is a click and the arrow keys are the remote's
