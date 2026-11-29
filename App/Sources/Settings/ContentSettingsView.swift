@@ -79,7 +79,7 @@ struct ContentSettingsView: View {
         Section {
             if model.hasParentalPIN {
                 NavigationLink {
-                    PINSetupView { model.setParentalPIN($0) }
+                    PINSetupView { model.setParentalPIN($0, kind: $1) }
                 } label: {
                     Label("Change Parental PIN", systemImage: "lock.rotation")
                 }
@@ -98,7 +98,7 @@ struct ContentSettingsView: View {
                 .accessibilityIdentifier("content.removePIN")
             } else {
                 NavigationLink {
-                    PINSetupView { model.setParentalPIN($0) }
+                    PINSetupView { model.setParentalPIN($0, kind: $1) }
                 } label: {
                     Label("Set Parental PIN", systemImage: "lock")
                 }

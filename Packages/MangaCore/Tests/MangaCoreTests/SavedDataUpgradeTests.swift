@@ -47,6 +47,8 @@ enum SavedFormats {
         // Adds a server's `onlyForProfileID` (a server for one profile
         // only) and a profile's `turnedOff` per-server setting.
         "appstate-v1-2026-11-28-scope",
+        // Adds `showsDirectionCue` to reader settings (opening arrow).
+        "appstate-v1-2026-11-29-direction-cue",
         // Adds a library's `display` (list or grid size, per library); the
         // old "compact" poster size reads as the list (2026-11-29).
         "appstate-v1-2026-11-29-display",

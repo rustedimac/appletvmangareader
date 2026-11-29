@@ -129,6 +129,7 @@
           "upscaling" : "standard"
         },
         "shiftPairing" : false,
+        "showsDirectionCue" : false,
         "splitWidePages" : false,
         "tapZones" : "leftHanded",
         "webtoonScrollStep" : 0.75,
@@ -247,6 +248,7 @@
             "upscaling" : "lanczos"
           },
           "shiftPairing" : true,
+          "showsDirectionCue" : true,
           "splitWidePages" : true,
           "tapZones" : "edges",
           "webtoonScrollStep" : 0.5,
@@ -325,6 +327,7 @@
           "upscaling" : "standard"
         },
         "shiftPairing" : false,
+        "showsDirectionCue" : true,
         "splitWidePages" : false,
         "tapZones" : "edges",
         "webtoonScrollStep" : 0.75,

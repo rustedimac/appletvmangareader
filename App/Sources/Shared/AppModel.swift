@@ -812,8 +812,10 @@ final class AppModel {
 
     /// Sets a new parental PIN (the active profile stays open) or removes it
     /// with nil, which also turns "Ask for PIN to Open" off everywhere.
-    func setParentalPIN(_ pin: String?) {
-        pins.setParentalPIN(pin)
+    /// `kind` is how it will be entered from now on: the number pad, or a
+    /// blind sequence of remote presses (`PINKind.buttons`).
+    func setParentalPIN(_ pin: String?, kind: PINKind = .digits) {
+        pins.setParentalPIN(pin, kind: kind)
         pinRevision += 1
         if pin == nil {
             update { s in for p in s.profiles { s.setRequiresPINToOpen(false, profile: p.id) } }
@@ -821,6 +823,18 @@ final class AppModel {
         } else {
             locks.markUnlocked(activeProfile.id)
         }
+    }
+
+    /// Which entry screen the parental PIN uses (`PINEntryView`).
+    var parentalPINKind: PINKind {
+        _ = pinRevision
+        return pins.parentalPINKind
+    }
+
+    /// Digits or presses in the parental PIN.
+    var parentalPINLength: Int {
+        _ = pinRevision
+        return pins.parentalPINLength
     }
 
     /// Checks a PIN against the parental PIN; on a match `profile` (if
