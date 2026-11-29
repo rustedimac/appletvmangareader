@@ -623,9 +623,17 @@ fixed translucent fill for chrome; those ignore every one of those settings.
   or `glassChromePanel()` (a full-bleed drawer, scrubber or choices panel).
   Below OS 26, or built with an SDK before Xcode 26 (CI's Xcode 16), they
   draw a system material, which follows Reduce Transparency and Increase
-  Contrast too. Neighbouring glass shapes sit in `glassGroup()`. The
-  iPhone/iPad reader bars are floating glass capsules on 26
-  (`readerBarSurface()`), edge-to-edge material before.
+  Contrast too. Neighbouring glass shapes sit in `glassGroup()`.
+- **iPhone/iPad reader bars** (`readerBarSurface`, `ReaderBarMetrics`): on
+  26, floating glass capsules exactly one 44 pt button row tall plus 2 pt
+  (48 pt), their sides on the content margin line (16 / 20 pt). End buttons
+  sit 2 pt from the capsule's end, concentric with it; a bar that ends in
+  text keeps 16 pt. Buttons sit edge to edge (each target has its own
+  slack). The top bar starts 4 pt under the status bar; the bottom bar sits
+  just above the home indicator, not a whole safe area above it. Bottom
+  bar: Play, Pages, slider (small thumb), page counter sized for the
+  chapter's widest value. The tap's page-number pill is Apple TV only (the
+  bar has the number). Before 26: edge-to-edge material bars.
 - **Information is never glass**: a glass capsule is what an iOS 26 button
   looks like ("Not a button, no button look"). Page numbers, the page
   timer, the reader's title and hint pills and the tags on covers use

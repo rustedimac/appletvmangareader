@@ -47,14 +47,19 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: Space.xs) {
+            // Buttons sit edge to edge (each is a 44 pt target with its own
+            // slack), so the bar is no wider or taller than they need.
+            HStack(spacing: 0) {
                 barButton("xmark", label: "Close", id: "reader.chrome.close", action: onClose)
-                VStack(spacing: Space.xxs) {
-                    Text(title).font(.headline).lineLimit(1)
+                VStack(spacing: 0) {
+                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
                     if let subtitle {
-                        Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                        Text(subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                     }
                 }
+                // Two short lines fit the 44 pt row even at large text sizes.
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .padding(.horizontal, Space.xs)
                 .frame(maxWidth: .infinity)
                 if let isBookmarked {
                     barButton(isBookmarked ? "bookmark.fill" : "bookmark",
@@ -93,14 +98,14 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                         .presentationCompactAdaptation(.sheet)
                 }
             }
-            .padding(.horizontal, Space.s)
-            .padding(.bottom, Space.xs)
-            .readerBarSurface()
+            .readerBarSurface(fallback: EdgeInsets(top: 0, leading: Space.s, bottom: Space.xs, trailing: Space.s))
+            .padding(.top, Glass.isAvailable ? Space.xs : 0)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("reader.chrome")
             Spacer(minLength: 0)
             bottom()
         }
+        .modifier(ReaderBottomBarPlacement())
         .glassGroup()
         .environment(\.colorScheme, .dark)
         // On glass the system picks the label's vibrancy over the page.
@@ -126,18 +131,27 @@ extension View {
     /// Glass capsule inset from the edges, as the system's own bars are,
     /// following the device's Liquid Glass and transparency settings.
     /// Older: an edge-to-edge system material.
+    ///
+    /// On glass both bars are capsules exactly `ReaderBarMetrics.height`
+    /// tall: a 44 pt button at either end sits `inset` from the edge,
+    /// concentric with the capsule's end. `trailing` is wider where the bar
+    /// ends in text (the page counter) rather than a button.
     @ViewBuilder
-    func readerBarSurface() -> some View {
+    func readerBarSurface(trailing: CGFloat = ReaderBarMetrics.inset,
+                          fallback: EdgeInsets) -> some View {
         if Glass.isAvailable {
-            padding(.vertical, Space.xxs)
-                .glassChrome(in: RoundedRectangle(cornerRadius: ReaderBarMetrics.cornerRadius, style: .continuous))
+            padding(.vertical, ReaderBarMetrics.inset)
+                .padding(.leading, ReaderBarMetrics.inset)
+                .padding(.trailing, trailing)
+                .frame(minHeight: ReaderBarMetrics.height)
+                .glassChrome(in: Capsule())
                 // The bars' edges line up with the app's content margin
                 // (16 / 20 pt, `Layout.contentMargin`), the same line the
                 // large titles and form cards start on.
                 .modifier(ReaderBarSideInset())
-                .padding(.vertical, Space.xs)
         } else {
-            background(.ultraThinMaterial)
+            padding(fallback)
+                .background(.ultraThinMaterial)
         }
     }
 
@@ -153,9 +167,37 @@ extension View {
 }
 
 enum ReaderBarMetrics {
-    /// Both floating bars share one corner radius, so their ends match
-    /// whatever their heights.
-    static let cornerRadius: CGFloat = Radius.panel + Space.s
+    /// Space between a bar's edge and the 44 pt button at its end.
+    static let inset: CGFloat = Space.xxs
+    /// Both glass bars: one button row plus the inset above and below.
+    static let height: CGFloat = Size.minTarget + 2 * inset
+    /// Bottom bar: from the last glyph or text to the capsule's end.
+    static let textTrailing: CGFloat = Space.l
+    /// The bottom bar's lower edge sits this far above the home indicator
+    /// (which is about 13 pt tall from the screen edge), not a whole safe
+    /// area (34 pt) above it.
+    static let homeIndicatorClearance: CGFloat = 13
+}
+
+/// iOS 26 glass: the bottom bar sits just above the home indicator instead
+/// of a full safe-area inset above it (John, 2026-11-29: too much empty
+/// space under the bar). Screens without a home indicator keep `Space.s`.
+private struct ReaderBottomBarPlacement: ViewModifier {
+    @State private var safeBottom: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        if Glass.isAvailable {
+            content
+                .padding(.bottom, max(safeBottom - ReaderBarMetrics.homeIndicatorClearance, Space.s))
+                .ignoresSafeArea(.container, edges: .bottom)
+                .background {
+                    Color.clear
+                        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { safeBottom = $0 }
+                }
+        } else {
+            content
+        }
+    }
 }
 
 private struct ReaderBarSideInset: ViewModifier {
@@ -178,16 +220,32 @@ struct ReaderPageBar: View {
     var body: some View {
         let count = max(1, session.pageCount)
         let page = dragging.map { Int($0.rounded()) } ?? min(session.currentPage, count - 1)
-        HStack(spacing: Space.m) {
-            Button {
-                session.togglePlay()
-            } label: {
-                Image(systemName: playing ? "pause.fill" : "play.fill")
-                    .frame(width: Size.minTarget, height: Size.minTarget)
-                    .contentShape(Rectangle())
+        HStack(spacing: Space.s) {
+            // Play and Pages touch: each 44 pt target has its own slack.
+            HStack(spacing: 0) {
+                Button {
+                    session.togglePlay()
+                } label: {
+                    Image(systemName: playing ? "pause.fill" : "play.fill")
+                        .frame(width: Size.minTarget, height: Size.minTarget)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(playing ? "Pause" : (session.settings.mode == .webtoon ? "Auto-Scroll" : "Page Timer"))
+                .accessibilityIdentifier("reader.chrome.play")
+                // The page grid, here instead of in the options (John,
+                // 2026-11-29).
+                Button {
+                    session.openScrubber(fromMenu: false)
+                } label: {
+                    Image(systemName: "square.grid.2x2")
+                        .frame(width: Size.minTarget, height: Size.minTarget)
+                        .contentShape(Rectangle())
+                }
+                .disabled(session.pageCount == 0)
+                .accessibilityLabel("Pages")
+                .accessibilityIdentifier("reader.chrome.pages")
             }
-            .accessibilityLabel(playing ? "Pause" : (session.settings.mode == .webtoon ? "Auto-Scroll" : "Page Timer"))
-            .accessibilityIdentifier("reader.chrome.play")
+            .font(.body.weight(.semibold))
             if count > 1 {
                 Slider(value: Binding(get: { dragging ?? Double(page) }, set: { dragging = $0 }),
                        in: 0...Double(count - 1), step: 1) { editing in
@@ -196,6 +254,8 @@ struct ReaderPageBar: View {
                         dragging = nil
                     }
                 }
+                // A smaller thumb (John, 2026-11-29: the blob was too big).
+                .controlSize(.mini)
                 // Right-to-left manga: page 1 sits on the right.
                 .environment(\.layoutDirection,
                              session.settings.mode == .paged && session.settings.direction == .rightToLeft
@@ -205,14 +265,11 @@ struct ReaderPageBar: View {
             } else {
                 Spacer()
             }
-            Text("\(page + 1) / \(count)")
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("reader.chrome.pageNumber")
+            PageCounter(page: page + 1, count: count)
+                .padding(.leading, Space.xs)
         }
-        .padding(.horizontal, Space.l)
-        .padding(.vertical, Space.s)
-        .readerBarSurface()
+        .readerBarSurface(trailing: ReaderBarMetrics.textTrailing,
+                          fallback: EdgeInsets(top: Space.s, leading: Space.l, bottom: Space.s, trailing: Space.l))
         // While the slider moves, the page it would open.
         .overlay(alignment: .top) {
             if let dragging {
@@ -226,6 +283,29 @@ struct ReaderPageBar: View {
     }
 
     private var playing: Bool { session.isAutoScrolling || session.isAutoTurning }
+}
+
+/// "123 / 456" at the end of the page bar. Its width is set by the widest
+/// value this chapter can show (every digit an 8), so the slider doesn't
+/// move as pages turn and four-digit chapters still fit.
+struct PageCounter: View {
+    let page: Int
+    let count: Int
+
+    var body: some View {
+        let widest = String(repeating: "8", count: String(count).count)
+        ZStack(alignment: .trailing) {
+            Text("\(widest) / \(widest)").hidden()
+            Text("\(page) / \(count)")
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("reader.chrome.pageNumber")
+        }
+        .font(.footnote.monospacedDigit())
+        .lineLimit(1)
+        .fixedSize()
+        // Large text sizes would squeeze the slider to nothing.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
 }
 
 /// A small preview of one page, above the page slider.

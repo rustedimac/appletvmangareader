@@ -331,7 +331,9 @@ enum ReaderHUDPolicy {
 
     @MainActor
     static func showsPageNumber(_ session: ReaderSession) -> Bool {
-        alwaysShowPageNumber || session.isHUDVisible
+        // iPhone/iPad: the tap shows the page bar, which has the page
+        // number; a second one under it only crowded the home indicator.
+        alwaysShowPageNumber || (session.isHUDVisible && Platform.isTV)
     }
 }
 

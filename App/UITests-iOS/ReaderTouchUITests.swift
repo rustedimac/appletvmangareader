@@ -261,4 +261,29 @@ final class ReaderTouchUITests: XCTestCase {
         let moved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != '1 / 6'"), object: label)
         XCTAssertEqual(XCTWaiter().wait(for: [moved], timeout: 5), .completed, "Right tap didn't scroll down")
     }
+
+    /// A four-digit chapter: the page counter keeps one line and its width,
+    /// the slider keeps room, and Play, Pages, slider and counter sit in
+    /// order inside the page bar without overlapping (John, 2026-11-29).
+    func testPageBarFitsFourDigitChapters() {
+        launch(["-readerDemoLongChapter", "1234", "-readerStartPage", "1000"])
+        expectPage("1001 / 1234")
+        let play = element("reader.chrome.play").frame
+        let pages = element("reader.chrome.pages").frame
+        let slider = element("reader.chrome.slider").frame
+        let counter = element("reader.chrome.pageNumber").frame
+        let screen = window.frame
+        XCTAssertGreaterThanOrEqual(pages.width, 44, "Pages target too small")
+        XCTAssertGreaterThanOrEqual(pages.height, 44, "Pages target too small")
+        XCTAssertLessThanOrEqual(play.maxX, pages.minX + 0.5, "Play and Pages overlap")
+        XCTAssertLessThanOrEqual(pages.maxX, slider.minX + 0.5, "Pages and the slider overlap")
+        XCTAssertLessThanOrEqual(slider.maxX, counter.minX + 0.5, "The slider runs into the counter")
+        XCTAssertGreaterThanOrEqual(slider.width, 100, "The slider was squeezed: \(slider)")
+        XCTAssertLessThan(counter.height, 30, "The counter wrapped onto two lines: \(counter)")
+        XCTAssertLessThanOrEqual(counter.maxX, screen.maxX - 16, "The counter runs past the bar")
+        XCTAssertGreaterThanOrEqual(play.minX, screen.minX + 16, "Play sits outside the content margin")
+        // Pages opens the page grid.
+        element("reader.chrome.pages").tap()
+        XCTAssertTrue(element("reader.scrubber").waitForExistence(timeout: 5), "Pages didn't open the page grid")
+    }
 }

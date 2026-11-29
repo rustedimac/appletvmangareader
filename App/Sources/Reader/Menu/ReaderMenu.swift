@@ -191,11 +191,15 @@ struct ReaderMenu: View {
             .font(.callout)
             .foregroundStyle(.secondary)
             .lineLimit(1)
+            // iPhone/iPad: the top bar has Bookmark and the page bar has
+            // Pages (John, 2026-11-29), so the options don't repeat them.
+            #if os(tvOS)
             HStack(spacing: Space.l) {
                 bookmarkButton
                 browsePagesButton
             }
             .padding(.top, 12)
+            #endif
         }
         // Full width and its own focus section, so pressing up from any tab
         // (even the right-most) reaches the bookmark button.
