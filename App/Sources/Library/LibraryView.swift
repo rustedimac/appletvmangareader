@@ -140,16 +140,18 @@ struct ServerLibraryView: View {
             #if os(tvOS)
             // The A–Z bar sits in the trailing screen margin, over nothing,
             // so the grid keeps the full width with equal margins on both
-            // sides (John, 2026-11-29: it pushed the posters left). An
-            // alignment guide, not an offset, so focus finds it where it's
-            // drawn (negative padding clamps at the bar's own width).
+            // sides (John, 2026-11-29: it pushed the posters left). Layout,
+            // not an offset, so focus finds it where it's drawn.
             scrollContent(proxy)
                 .overlay(alignment: .trailing) {
                     if showsJumpBar {
                         AlphabetJumpBar { jump = LetterJump(letter: $0) }
-                            .alignmentGuide(HorizontalAlignment.trailing) {
-                                $0[HorizontalAlignment.trailing] - LibraryLayout.jumpBarOutset
-                            }
+                            // Centred in a margin-wide box that starts at
+                            // the grid's edge: padding by the box's whole
+                            // width leaves a 0 pt view, so the box lies
+                            // entirely in the margin (measured, 2026-11-29).
+                            .frame(width: LibraryLayout.jumpBarBox)
+                            .padding(.trailing, -LibraryLayout.jumpBarBox)
                     }
                 }
             #else
@@ -584,11 +586,11 @@ enum LibraryLayout {
     #if os(tvOS)
     /// The box every option icon on the server's row is drawn in.
     static let optionIcon: CGFloat = 36
-    /// How far the A–Z bar's trailing edge sits past the grid's: its
-    /// 36 pt letters (plus the bar's own 10 pt trailing padding) centred in
-    /// the 80 pt margin, at x 1880 of 1920, so a focused letter keeps about
-    /// 17 pt from the last poster column and from the screen edge. It
-    /// stays centred vertically, clear of the option icons sideways.
-    static let jumpBarOutset: CGFloat = Layout.safeSide - (Layout.safeSide - AlphabetJumpBar.tvLetterWidth) / 2 + 10
+    /// The box the A–Z bar is centred in, from the grid's trailing edge
+    /// (x 1840) to past the screen's: 36 pt letters plus the bar's own
+    /// 10 pt trailing padding centred in 90 pt puts the letters' centre at
+    /// x 1880, the middle of the 80 pt margin, so a focused letter keeps
+    /// about 17 pt from the last poster column and from the screen edge.
+    static let jumpBarBox: CGFloat = Layout.safeSide + 10
     #endif
 }
