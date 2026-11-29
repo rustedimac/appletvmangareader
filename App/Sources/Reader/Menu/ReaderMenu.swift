@@ -853,8 +853,8 @@ extension AppModel {
 /// for the reader on screen, plus the game controller's when one is
 /// connected, as the same plain-text legend as Settings > Remote and
 /// Controller (`ControlsLegend`), so it always matches the readers. The
-/// whole legend is one focus stop with no action, only so the drawer can
-/// scroll down to it.
+/// legend is cut into focus stops with no action, only so the drawer can
+/// scroll down through it.
 struct ReaderControlsLegend: View {
     let mode: ReadingMode
 
@@ -906,7 +906,9 @@ private struct ReaderControlsLegendStop: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Space.m) {
+        // A section's name sits nearer its own rows (one row gap) than the
+        // rows above it (a row gap and a half).
+        VStack(alignment: .leading, spacing: Space.s) {
             if let title {
                 Text(title)
                     .font(.callout.weight(.semibold))
@@ -916,7 +918,8 @@ private struct ReaderControlsLegendStop: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, RowMetrics.textLeading)
-        .padding(.vertical, Space.s / 2)
+        .padding(.top, title == nil ? Space.s / 2 : Space.s)
+        .padding(.bottom, Space.s / 2)
         .background(focused ? Color.white.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: Radius.card))
         .tvFocusable()
         .focused($focused)

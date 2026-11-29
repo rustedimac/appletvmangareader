@@ -143,13 +143,17 @@ final class ReaderControlsUITests: XCTestCase {
         launchReader("paged")
         remote.holdPlayPause()
         XCTAssertTrue(menu.waitForExistence(timeout: 5))
-        for _ in 0..<40 { remote.press(.down) }
-        Thread.sleep(forTimeInterval: 1)
         let last = element("controls.reader.remote.Menu (Back)")
         XCTAssertTrue(last.waitForExistence(timeout: 5))
         let screen = app.windows.firstMatch.frame
-        XCTAssertGreaterThanOrEqual(last.frame.minY, screen.minY, "\(last.frame)")
-        XCTAssertLessThanOrEqual(last.frame.maxY, screen.maxY, "the last legend row runs off the screen: \(last.frame)")
+        // One stop at a time (a game controller adds stops after this row).
+        var presses = 0
+        while presses < 40, !screen.contains(last.frame) {
+            remote.press(.down)
+            presses += 1
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        XCTAssertTrue(screen.contains(last.frame), "the last legend row never came fully on screen: \(last.frame)")
     }
 
     // MARK: Back
