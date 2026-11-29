@@ -80,6 +80,7 @@ server behaviour is worth a look.
 | LCH-01 | A | Launch the app | Tab bar shows Home, Library, Search, Favorites, Settings; no crash | `SmokeUITests`, `TabBarVisibilityUITests` |
 | LCH-02 | A | Empty install | Welcome offers Free Library collections, Add a server, Restore a backup; picking collections lands on Home with them; removing every source brings Welcome back; the intro at the top is plain text (no platter, never focused) | `WelcomeUITests`, `WelcomeTests` |
 | LCH-03 | A | Install with servers | Welcome never shows | `WelcomeUITests` |
+| LCH-04 | A | Welcome, Add a server instead of Start Reading | Only that server is added; the Free Library is left out (also when it was installed at launch), stays out after relaunch, and Settings offers Add the Free Library | `WelcomeUITests`, `WelcomeTests` |
 | PRF-01 | A | One profile | Opens straight to Home, no picker | `ProfilesUITests` |
 | PRF-02 | A | Two or more profiles | "Who's reading?" picker shows, centered; add, switch and delete work | `ProfilesUITests`, `AppStateTests` |
 | PRF-03 | A | Apple TV users | Each Apple TV user opens straight into their own profile; servers added by one user show for another with that user's login | `AppleTVUserUITests`, `AppleTVUserTests` |
@@ -99,11 +100,13 @@ server behaviour is worth a look.
 | SRV-06 | A | Pick libraries/categories | Editor lists them; ticks save without Save; nothing ticked can't be saved; unticked ones leave Home and Library | `CategorySelectionUITests`, `CategorySelectionTests`, `CategoryScopeClientTests` |
 | SRV-07 | A | Kavita username/password sign-in | Right password signs in; wrong one says so | `ProgressSyncUITests`, `KavitaClientTests` |
 | SRV-08 | A | Komga and OPDS | Komga signs in and shows rows; OPDS editor finds the catalog from a bare host; series open | `KomgaUITests`, `KomgaClientTests`, `OPDSUITests`, `OPDSTests`; live: `KomgaLiveTests`, `OPDSLiveTests` (skip without `KOMGA_LIVE_URL` / `OPDS_LIVE_URL`) |
-| SRV-09 | A | Free Library | Home shows it with no setup; series show the credit and open the reader; Settings can remove and restore it | `FreeLibraryUITests`, `FreeLibraryTests` |
+| SRV-09 | A | Free Library | Home shows it with no setup; series show the credit and open the reader; Settings can remove and restore it; in its Settings page About and the title count are plain text (no platter, never focused), Choose Collections is the only row, and Credits sit at the very bottom, reachable with Down | `FreeLibraryUITests`, `FreeLibraryTests` |
 | SRV-10 | S | Live Kavita and Suwayomi | Test Connection shows a green check; a wrong host says "Couldn't reach", a wrong key says "rejected the API key"; both servers' rows load on Home within a few seconds | manual |
 | SRV-11 | A | Client parsing | Kavita, Suwayomi, Komga, OPDS responses (fixtures) map to series, chapters and pages; natural sort for "Ch 2" before "Ch 10", brackets and CJK names | `KavitaClientTests`, `KavitaBookTests`, `SuwayomiClientTests`, `KomgaClientTests`, `OPDSTests`, `NaturalSortTests`, `SortingClientTests`, `SeriesPlacementClientTests` |
 | SRV-12 | A | Calibre and downloaded books | Calibre lists its libraries, groups books by Calibre series, sorts and searches; CBZ, EPUB, PDF and TXT books from Calibre, OPDS (Calibre-Web) and Komga open (EPUB/TXT in the book reader even when the server also offers a page stream, as Stump does; picture-only EPUBs and PDFs as pages, including PDF pages a server sends as one-page PDFs, as Codex does); Digest logins work | `CalibreClientTests`, `ImageDecoderTests`, `DownloadedBookTests`, `PasswordAuthTests`, `OPDSTests`, `OPDSUITests`; live: `CalibreLiveTests` (skips without `CALIBRE_LIVE_URL`) |
 | SRV-13 | S | Every server type live | `KavitaLiveTests`, `SuwayomiLiveTests`, `KomgaLiveTests`, `OPDSLiveTests` (Komga, Stump, Codex, Calibre-Web, Calibre OPDS) and `CalibreLiveTests` pass against the test servers in `tools/test-servers/`; each server added in the simulator shows its rows and opens a book of each format it has | live tests + manual |
+| SRV-14 | A | Sign-in choices per server type | Kavita and Komga show a "Sign In With" row (Kavita: Username & Password or API Key; Komga: API Key or Email & Password) that opens its list of choices, never a blank page, and shows only the chosen method's fields; Suwayomi, OPDS and Calibre show an optional username and password | `ServersUITests`, `KomgaUITests`, `KomgaClientTests` |
+| SRV-15 | A | Changing the server type | Picking another type in Add Server empties the form; a prefill, phone setup or editing a saved server keeps its fields | `ServersUITests`, `ServerDraftTests` |
 
 ### 3.3 Home, Library, Search, Favorites
 
@@ -180,6 +183,7 @@ server behaviour is worth a look.
 | CTL-02 | A | Game controller mapping | Each button does what READER_CONTROLS.md section 10 says | `ReaderInputTests`, `ReaderControlsTests` |
 | CTL-04 | A | Controls tutorial | Offered once on the first reader open (Not Now keeps reading, Show Me runs it); each step waits for its input and other buttons don't break it; Menu leaves it; Settings > Remote and Controller replays it and shows the CC BY credit; nothing is saved | `ReaderTutorialUITests`, `ReaderTutorialTests` |
 | CTL-05 | A | Back with the options open | In a full-screen cover (as the app presents the reader) and from series detail, Menu closes open choices, then the scrubber or options, and the reader stays open: Settings, Chapters and Bookmarks tabs, after Set as Default / Reset, scrolled to the Controls legend, after switching paged to vertical, while zoomed (the next Menu zooms out), with the page timer or auto-scroll running, and in the book reader. Only the Menu after that closes the reader | `ReaderBackUITests`, `ReaderControlsUITests` |
+| CTL-06 | A | Page timer ring | Play/Pause in the page reader shows the "Page timer · Slow" badge with a ring (no numbers) that fills until the page turns; a page turn restarts it; zooming in pauses it and hides the badge, zooming out resumes; the options stop it and have no Start button (speed only) | `ReaderControlsUITests`, `WebtoonAutoScrollUITests`, `PageTurnCountdownTests` |
 | CTL-03 | D | Real remote and controller | Siri Remote click, hold, swipe and Back behave as documented; a paired controller does too | manual |
 
 ### 3.9 Progress, sync, backup, saved data
@@ -199,7 +203,7 @@ server behaviour is worth a look.
 | ID | Lvl | Check | Pass when | Covered by |
 | --- | --- | --- | --- | --- |
 | TOP-01 | A | Top Shelf links | Series link opens the series; Read link opens the reader and Menu returns; skips Who's reading; asks a PIN where set; hidden series don't open | `TopShelfLinkUITests`, `TopShelfTests` |
-| TOP-02 | D | Top Shelf and icon | Top Shelf shows continue reading with the app in the top row; icon parallax | manual |
+| TOP-02 | D | Top Shelf and icon | Top Shelf shows Continue Reading (same series as Home's row, covers) with the app in the top row; nothing for a profile that asks for its PIN to open; icon parallax | manual, `TopShelfTests` |
 
 ### 3.11 Design and accessibility
 

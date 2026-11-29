@@ -314,6 +314,14 @@ the information doesn't fit on screen, split it with `SectionTabBar` so each
 part fits without scrolling (Settings > Remote and Controller:
 `ControlsLegend`, two columns, only the tabs take focus).
 
+In a settings form, informational text uses `.settingsInfoText()`: no row
+platter, no focus, default insets so it lines up with the header. Text that
+belongs below the last control (credits, licenses) uses
+`.settingsTrailingInfoText()`: the same look, but on tvOS it takes focus with
+no platter or highlight, only so Down from the last control scrolls it into
+view (a form scrolls only by moving focus). Settings > Free Library: About
+and the title count at the top, Credits at the very bottom.
+
 ### Buttons
 
 - Default: system `Button` in its default (bordered) style. On tvOS that is a

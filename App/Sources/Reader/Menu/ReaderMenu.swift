@@ -470,10 +470,11 @@ struct ReaderMenu: View {
     }
 
     /// Auto-scroll (vertical) or page-timer (paged) speed, as a named step
-    /// (saved for the profile, not the series), and a button that closes the
-    /// menu and starts it. The same speed drives both.
-    /// tvOS: Start plus slower/faster. iPhone/iPad: the same − value +
-    /// stepper as Column Width (playing is the chrome's Play button).
+    /// (saved for the profile, not the series). The same speed drives both.
+    /// No Start button (John, 2026-11-28): Play/Pause in the reader starts
+    /// and stops it, and the paged reader shows a countdown ring while it
+    /// runs. tvOS: slower/faster. iPhone/iPad: the same − value + stepper as
+    /// Column Width (playing is the chrome's Play button).
     @ViewBuilder
     private var playControls: some View {
         #if os(tvOS)
@@ -527,17 +528,6 @@ struct ReaderMenu: View {
         let webtoon = settings.mode == .webtoon
         return VStack(alignment: .leading, spacing: MenuMetrics.titleToControl) {
             HStack(spacing: MenuMetrics.stepperSpacing) {
-                Button {
-                    session.isMenuPresented = false
-                    session.togglePlay()
-                } label: {
-                    Label("Start", systemImage: "play.fill")
-                        .lineLimit(1)
-                        .padding(.vertical, RowMetrics.textInset)
-                }
-                .focused($focus, equals: "autoScroll.start")
-                .accessibilityIdentifier("reader.menu.autoScroll.start")
-
                 Button {
                     session.setAutoScrollLevel(WebtoonAutoScroll.stepped(level, by: -1))
                 } label: {

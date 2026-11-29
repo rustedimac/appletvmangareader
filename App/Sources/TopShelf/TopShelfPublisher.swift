@@ -3,6 +3,7 @@ import Foundation
 import TVServices
 #endif
 import UIKit
+import os
 import MangaCore
 
 // The Top Shelf is tvOS only (docs/IOS.md §1); `noteReading` is shared.
@@ -22,6 +23,7 @@ final class TopShelfPublisher {
     static let coverPixelSize = CGSize(width: 800, height: 1200)
     /// Progress saves come every couple of seconds while reading.
     var delay: Duration = .seconds(3)
+    static let log = Logger(subsystem: "com.rustedimac.MangaReader", category: "TopShelf")
 
     init(store: TopShelfStore, model: AppModel) {
         self.store = store
@@ -46,10 +48,22 @@ final class TopShelfPublisher {
         if model.contentFilter.isActive { await model.refreshHiddenSeries() }
         guard !Task.isCancelled else { return }
         let snapshot = TopShelfSnapshot.make(from: model.state, hidden: model.hiddenSeries,
-                                             isPrivate: model.requiresPINToOpen(profile) && model.hasPIN(profile))
+                                             isPrivate: model.requiresPINToOpen(profile) && model.hasPIN(profile),
+                                             homeContinueReading: model.homeContinueReading)
         guard snapshot != published else { return }
         published = snapshot
-        let changed = (try? store.save(snapshot)) ?? false
+        let changed: Bool
+        do {
+            changed = try store.save(snapshot)
+        } catch {
+            // Logged, not swallowed: a silent write failure is how the first
+            // Top Shelf stayed empty on a real Apple TV.
+            Self.log.error("Top Shelf snapshot not saved: \(error.localizedDescription, privacy: .public)")
+            published = nil
+            return
+        }
+        let count = snapshot.sections.reduce(0) { $0 + $1.items.count }
+        Self.log.info("Top Shelf snapshot saved: \(count) items, changed \(changed)")
         if changed { TVTopShelfContentProvider.topShelfContentDidChange() }
 
         var added = false
@@ -60,8 +74,12 @@ final class TopShelfPublisher {
             guard let image = try? await ImagePipeline.shared.image(for: cover.url, server: client,
                                                                     targetSize: Self.coverPixelSize),
                   let data = image.jpegData(compressionQuality: 0.8) else { continue }
-            try? store.saveCover(data, file: cover.file)
-            added = true
+            do {
+                try store.saveCover(data, file: cover.file)
+                added = true
+            } catch {
+                Self.log.error("Top Shelf cover not saved: \(error.localizedDescription, privacy: .public)")
+            }
         }
         store.pruneCovers(keeping: Set(snapshot.covers.map(\.file)))
         if added { TVTopShelfContentProvider.topShelfContentDidChange() }
@@ -75,15 +93,39 @@ extension AppModel {
         guard !Self.topShelfStarted, !UITestingSeed.isUITesting, let store = TopShelfStore.shared else { return }
         Self.topShelfStarted = true
         let publisher = TopShelfPublisher(store: store, model: self)
+        Self.topShelfPublisher = publisher
         stateObservers.append { old, new in
             if old != new { publisher.schedule() }
         }
         publisher.schedule()
     }
 
+    /// Rebuilds the Top Shelf soon. Home calls it after loading its rows,
+    /// which aren't part of `state` (a server's Continue Reading feed).
+    func scheduleTopShelf() {
+        Self.topShelfPublisher?.schedule()
+    }
+
     private static var topShelfStarted = false
+    private static var topShelfPublisher: TopShelfPublisher?
+}
+#else
+extension AppModel {
+    func scheduleTopShelf() {}
 }
 #endif
+
+extension AppModel {
+    /// Home's merged Continue Reading row as last loaded for the current
+    /// profile, servers and logins, before Home's own dismiss filter (the
+    /// snapshot applies it). Empty until Home has loaded.
+    var homeContinueReading: [SeriesSummary] {
+        let sections = home.sections(for: contentKey)
+        return HomeMerge.merge(sections.map { section in
+            section.rows.first { $0.feed == .continueReading }?.series ?? []
+        })
+    }
+}
 
 extension AppModel {
     /// Remembers the series being read, for Continue Reading.
