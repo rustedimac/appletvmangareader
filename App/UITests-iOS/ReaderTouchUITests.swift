@@ -50,6 +50,17 @@ final class ReaderTouchUITests: XCTestCase {
         expectPage("2 / 6")
     }
 
+    /// IOS-14: side thirds have no double-tap, so a tap there turns at once
+    /// and two quick taps turn twice instead of zooming.
+    func testQuickSideTapsTurnTwiceAndDontZoom() {
+        launch()
+        expectPage("1 / 6")
+        point(0.1, 0.5).doubleTap()
+        XCTAssertFalse(element("reader.zoom").waitForExistence(timeout: 1), "A side double-tap zoomed")
+        point(0.5, 0.5).tap()
+        expectPage("3 / 6")
+    }
+
     func testPinchZoomsAndDoubleTapResets() {
         launch()
         let reader = element("reader.paged")

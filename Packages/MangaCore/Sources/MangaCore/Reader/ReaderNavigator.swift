@@ -19,6 +19,13 @@ public enum PageTurnResult: Hashable, Sendable {
     case none
 }
 
+/// What sits next to the current spread in one screen direction.
+public enum PageNeighbor: Hashable, Sendable {
+    case spread(Spread)
+    /// The chapter transition card at that end.
+    case transition(ChapterEdge)
+}
+
 /// A press on the Siri Remote, in screen terms.
 public enum ScreenDirection: Hashable, Sendable {
     case left
@@ -134,6 +141,24 @@ public struct ReaderNavigator: Hashable, Sendable {
     /// A remote press in screen terms, mapped through the reading direction.
     public mutating func turn(_ screen: ScreenDirection) -> PageTurnResult {
         settings.direction.isForward(screen) ? forward() : backward()
+    }
+
+    /// What a turn toward `screen` would bring on screen, without turning:
+    /// the touch reader draws it beside the current spread so a swipe
+    /// slides it in. Nil when that turn would leave the chapter.
+    public func neighbor(toward screen: ScreenDirection) -> PageNeighbor? {
+        guard !layout.spreads.isEmpty else { return nil }
+        let forward = settings.direction.isForward(screen)
+        switch (edge, forward) {
+        case (.end, true), (.start, false):
+            return nil
+        case (.start, true), (.end, false):
+            return currentSpread.map { .spread($0) }
+        case (nil, true):
+            return isOnLastSpread ? .transition(.end) : .spread(layout.spreads[spreadIndex + 1])
+        case (nil, false):
+            return isOnFirstSpread ? .transition(.start) : .spread(layout.spreads[spreadIndex - 1])
+        }
     }
 
     /// Jumps to the spread containing `page` and hides any transition card.

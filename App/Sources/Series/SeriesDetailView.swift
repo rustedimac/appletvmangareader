@@ -144,9 +144,11 @@ struct SeriesDetailView: View {
            let location = SeriesPlacement.line(server: server.name, placement: placement) {
             // "kavita-en.home · Manga": the server and the library or
             // categories the series is in there.
-            Label(location, systemImage: server.kind.symbolName)
+            // Wraps (only after a dot) into the room beside the cover
+            // instead of cutting off (John, 2026-11-29).
+            Label(MetaLine.wrapping(location), systemImage: server.kind.symbolName)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .lineLimit(Int(platformValue(tv: 1, touch: 3)))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(location)
                 .accessibilityIdentifier("series.location")
@@ -185,10 +187,10 @@ struct SeriesDetailView: View {
         guard let detail else { return nil }
         var parts: [String] = []
         if !detail.authors.isEmpty { parts.append(detail.authors.joined(separator: ", ")) }
-        if let status = detail.status, !status.isEmpty { parts.append(status) }
-        if let format = (detail.summary.format ?? series.format), format != .images { parts.append(format.displayName) }
-        parts.append("\(detail.readCount) of \(detail.chapters.count) read")
-        return parts.joined(separator: " · ")
+        if let status = detail.status, !status.isEmpty { parts.append(MetaLine.whole(status)) }
+        if let format = (detail.summary.format ?? series.format), format != .images { parts.append(MetaLine.whole(format.displayName)) }
+        parts.append(MetaLine.whole("\(detail.readCount) of \(detail.chapters.count) read"))
+        return MetaLine.join(parts)
     }
 
     @ViewBuilder

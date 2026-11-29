@@ -238,6 +238,9 @@ real device before a release. iOS UI tests live in `App/UITests-iOS`.
 | IOS-11 | A | Search field | Opening Search shows the search field under the title right away, with nothing tapped or pulled | iOS `ReportedIssuesUITests` |
 | IOS-12 | S | Customize Home | An inset-grouped form that fits the screen: each Home row is a switch (show/hide) and Edit reorders them by dragging; Reset Home Rows, Server Rows, poster pickers, Show Percentage Read switch and Library Defaults follow, with footers | iOS `ReportedIssuesUITests` |
 | IOS-13 | S | A–Z index | In a title-sorted library the letters hug the trailing screen edge inside the margin, like the system section index; the grid has equal margins on both sides with no poster under the letters; no scroll indicator over the category tabs | iOS `ReportedIssuesUITests` |
+| IOS-14 | A | Reader taps | Paged reader: a tap in a side third turns at once (two quick side taps turn twice, never zoom); double-tap zooms in the centre third, and anywhere while zoomed | `ReaderTouchTests`, iOS `ReaderTouchUITests` |
+| IOS-15 | D | Reader swipe | Dragging a page shows the next one beside it; letting go past the threshold slides it fully in with no snap-back or reload; a short drag slides back; the last page slides in the chapter card | `ReaderNavigatorTests` (neighbor), then by hand on an iPhone |
+| IOS-16 | A | Series header | Series page on iPhone: the meta line wraps only after a "·" ("17 of 1242 read" stays whole) and the server line wraps up to three lines beside the cover instead of cutting off | `MetaLineTests`, then a look on an iPhone |
 
 ## 4. A test pass, step by step
 
