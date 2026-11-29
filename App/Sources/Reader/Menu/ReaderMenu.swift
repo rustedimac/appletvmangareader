@@ -74,7 +74,7 @@ struct ReaderMenu: View {
             panel
                 .frame(width: 900)
                 .frame(maxHeight: .infinity, alignment: .top)
-                .background(.thickMaterial)
+                .glassChromePanel(fallback: .thickMaterial)
                 // A row's choices slide in over the drawer; the rows behind
                 // keep their place, so focus returns to the same row.
                 .choicePanel(isPresented: session.menuPicker != nil) {

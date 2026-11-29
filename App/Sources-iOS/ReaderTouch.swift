@@ -80,8 +80,10 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                         // minimum wider than an iPhone sheet pushed the
                         // rows past its left edge.
                         .frame(idealWidth: 420, idealHeight: 640)
-                        // Solid, so the page behind doesn't show through the rows.
-                        .presentationBackground(Color(uiColor: .systemGroupedBackground))
+                        // iOS 26: the system's Liquid Glass sheet/popover,
+                        // which follows Clear/Tinted and Reduce Transparency.
+                        // Older: solid, so the page doesn't show through.
+                        .readerOptionsBackground()
                         // The reader is dark-backed whatever the system
                         // setting; a popover doesn't inherit the chrome's
                         // scheme, so set it on the presentation.
@@ -93,14 +95,16 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             }
             .padding(.horizontal, Space.s)
             .padding(.bottom, Space.xs)
-            .background(.ultraThinMaterial)
+            .readerBarSurface()
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("reader.chrome")
             Spacer(minLength: 0)
             bottom()
         }
+        .glassGroup()
         .environment(\.colorScheme, .dark)
-        .foregroundStyle(.white)
+        // On glass the system picks the label's vibrancy over the page.
+        .foregroundStyle(Glass.isAvailable ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
         .transition(.opacity)
     }
 
@@ -114,6 +118,34 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         }
         .accessibilityLabel(label)
         .accessibilityIdentifier(id)
+    }
+}
+
+extension View {
+    /// The reader's top and bottom bars. iOS/iPadOS 26: a floating Liquid
+    /// Glass capsule inset from the edges, as the system's own bars are,
+    /// following the device's Liquid Glass and transparency settings.
+    /// Older: an edge-to-edge system material.
+    @ViewBuilder
+    func readerBarSurface() -> some View {
+        if Glass.isAvailable {
+            padding(.vertical, Space.xxs)
+                .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel + Space.s, style: .continuous))
+                .padding(.horizontal, Space.s)
+                .padding(.vertical, Space.xs)
+        } else {
+            background(.ultraThinMaterial)
+        }
+    }
+
+    /// The options popover / sheet: the system's glass on iOS 26, else solid.
+    @ViewBuilder
+    func readerOptionsBackground() -> some View {
+        if Glass.isAvailable {
+            self
+        } else {
+            presentationBackground(Color(uiColor: .systemGroupedBackground))
+        }
     }
 }
 
@@ -160,7 +192,7 @@ struct ReaderPageBar: View {
         }
         .padding(.horizontal, Space.l)
         .padding(.vertical, Space.s)
-        .background(.ultraThinMaterial)
+        .readerBarSurface()
         // While the slider moves, the page it would open.
         .overlay(alignment: .top) {
             if let dragging {
