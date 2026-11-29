@@ -48,14 +48,12 @@ final class ServerCollectionsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["category.all"].waitForExistence(timeout: 10))
     }
 
-    /// Focuses a button in the category bar (it sits right of the
-    /// categories) and opens it.
+    /// Focuses an icon button on the server-name row (above the
+    /// categories, at the top right) and opens it.
     private func openBarButton(_ id: String) {
         let button = app.buttons[id]
         XCTAssertTrue(button.waitForExistence(timeout: 10), "\(id) missing")
-        if !press(.right, until: button, max: 10) {
-            XCTAssertTrue(press(.left, until: button, max: 10), "couldn't focus \(id). Focus: \(focusedDescription())")
-        }
+        XCTAssertTrue(focusLibraryOption(button), "couldn't focus \(id). Focus: \(focusedDescription())")
         remote.press(.select)
     }
 

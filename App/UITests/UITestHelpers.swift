@@ -79,6 +79,32 @@ func select(_ element: XCUIElement, _ direction: XCUIRemote.Button = .down,
     }
 }
 
+/// Focuses one of the icon buttons on a library's server-name row (Sort &
+/// View, collections, Choose Libraries). They sit above the category
+/// chips at the top right, so Up reaches the row and Right/Left the icon.
+@discardableResult
+func focusLibraryOption(_ element: XCUIElement,
+                        file: StaticString = #filePath, line: UInt = #line) -> Bool {
+    XCTAssertTrue(element.waitForExistence(timeout: 10), "\(element) doesn't exist", file: file, line: line)
+    for _ in 0..<6 {
+        Thread.sleep(forTimeInterval: 0.4)
+        if isFocused(element) { return true }
+        let focused = XCUIApplication().descendants(matching: .any)
+            .matching(NSPredicate(format: "hasFocus == true")).firstMatch
+        // On the icon row once the focused element shares its line.
+        if focused.exists, abs(focused.frame.midY - element.frame.midY) < 20 { break }
+        XCUIRemote.shared.press(.up)
+    }
+    return focus(element, .right, maxPresses: 6, file: file, line: line)
+}
+
+/// Focuses a library row icon button and clicks it.
+func selectLibraryOption(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+    if focusLibraryOption(element, file: file, line: line) {
+        XCUIRemote.shared.press(.select)
+    }
+}
+
 /// Moves focus down onto the first poster that takes it, opens it, waits
 /// for the series screen and returns the series id (without "poster.").
 @discardableResult
