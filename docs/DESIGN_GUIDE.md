@@ -631,8 +631,13 @@ fixed translucent fill for chrome; those ignore every one of those settings.
   text keeps 16 pt. Buttons sit edge to edge (each target has its own
   slack). The top bar starts 4 pt under the status bar; the bottom bar sits
   just above the home indicator, not a whole safe area above it. Bottom
-  bar: Play, Pages, slider (small thumb), page counter sized for the
-  chapter's widest value. The tap's page-number pill is Apple TV only (the
+  bar: Play, Pages, slider (small 14 pt thumb in a 44 pt touch strip; the
+  system thumb doesn't shrink with `controlSize`), page counter sized for
+  the chapter's widest value, all text primary (grey is faint on glass over
+  a white page). Glyphs stop growing at `.xxLarge` (Large Content Viewer
+  on long press). iPad: the bars are centered, at most 700 pt wide, clear
+  of the window controls and resize corner. The options sheet keeps the
+  system's own edges. The tap's page-number pill is Apple TV only (the
   bar has the number). Before 26: edge-to-edge material bars.
 - **Information is never glass**: a glass capsule is what an iOS 26 button
   looks like ("Not a button, no button look"). Page numbers, the page

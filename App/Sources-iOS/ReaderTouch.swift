@@ -54,7 +54,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 VStack(spacing: 0) {
                     Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
                     if let subtitle {
-                        Text(subtitle).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                        // Primary, not secondary: grey was faint on glass
+                        // over a white page; the smaller size sets it apart.
+                        Text(subtitle).font(.caption2).lineLimit(1)
                     }
                 }
                 // Two short lines fit the 44 pt row even at large text sizes.
@@ -118,9 +120,11 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.body.weight(.semibold))
+                .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
                 .frame(width: Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
         }
+        .accessibilityShowsLargeContentViewer()
         .accessibilityLabel(label)
         .accessibilityIdentifier(id)
     }
@@ -177,6 +181,11 @@ enum ReaderBarMetrics {
     /// (which is about 13 pt tall from the screen edge), not a whole safe
     /// area (34 pt) above it.
     static let homeIndicatorClearance: CGFloat = 13
+    /// iPad (regular width): the bars are centered and no wider than this.
+    static let regularMaxWidth: CGFloat = Size.formColumn
+    /// Bar glyphs grow with Dynamic Type up to here, then stay inside
+    /// their 44 pt targets.
+    static let largestGlyphSize: DynamicTypeSize = .xxLarge
 }
 
 /// iOS 26 glass: the bottom bar sits just above the home indicator instead
@@ -206,6 +215,9 @@ private struct ReaderBarSideInset: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // iPad: a centered bar at most the readable column wide, clear
+            // of the window controls and the resize corner.
+            .frame(maxWidth: sizeClass == .regular ? ReaderBarMetrics.regularMaxWidth : .infinity)
             .padding(.horizontal, Layout.contentMargin(width: width, sizeClass: sizeClass))
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
@@ -246,6 +258,10 @@ struct ReaderPageBar: View {
                 .accessibilityIdentifier("reader.chrome.pages")
             }
             .font(.body.weight(.semibold))
+            // Glyphs stop growing so they keep clear of the capsule and of
+            // each other; a long press shows them large (Large Content Viewer).
+            .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
+            .accessibilityShowsLargeContentViewer()
             if count > 1 {
                 // A small thumb (John, 2026-11-29: the blob was too big).
                 // The system slider ignores .controlSize on iOS 26.
@@ -298,7 +314,6 @@ struct PageCounter: View {
             // Verbatim: no "1,234" grouping, so the template's width holds.
             Text(verbatim: "\(widest) / \(widest)").hidden()
             Text(verbatim: "\(page) / \(count)")
-                .foregroundStyle(.secondary)
                 .accessibilityIdentifier("reader.chrome.pageNumber")
         }
         .font(.footnote.monospacedDigit())
