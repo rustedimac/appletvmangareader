@@ -125,6 +125,39 @@ final class HomeServerRowsUITests: XCTestCase {
                       "the server shares the caption's line: \(caption.label)")
     }
 
+    /// Settings pages: a row's choices slide in on a panel from the right
+    /// over the page (John, 2026-11-28), with a checkmark on the current
+    /// one. Menu closes it without changing anything and focus is back on
+    /// the same row, which hasn't moved.
+    func testSettingsChoicesPanelMenuKeepsValueAndFocus() {
+        launch()
+        XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))
+        openCustomizeHome()
+        let row = app.buttons["homeLayout.serverRows"]
+        moveFocus(to: row)
+        Thread.sleep(forTimeInterval: 0.6)   // the focus animation moves the row a few points
+        let before = row.frame
+        remote.press(.select)
+        let panel = app.descendants(matching: .any)["choicePanel"]
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), "no choices panel")
+        let current = app.buttons["settingsPicker.option.All in One Row"]
+        XCTAssertTrue(current.waitForExistence(timeout: 5))
+        wait(current, "hasFocus == true")
+        XCTAssertTrue(current.isSelected, "the current value isn't checked")
+        XCTAssertTrue(app.staticTexts["settingsPicker.option.title"].exists)
+        Thread.sleep(forTimeInterval: 0.5)   // slide-in
+        let screen = app.windows.firstMatch.frame
+        XCTAssertEqual(panel.frame.maxX, screen.maxX, accuracy: 2, "the panel isn't on the right edge")
+        XCTAssertLessThan(panel.frame.width, screen.width / 2, "the panel covers the page")
+        remote.press(.down)
+        remote.press(.menu)
+        wait(panel, "exists == false")
+        wait(row, "hasFocus == true")
+        XCTAssertEqual(row.value as? String, "All in One Row", "Menu changed the value")
+        Thread.sleep(forTimeInterval: 0.6)
+        XCTAssertEqual(row.frame.minY, before.minY, accuracy: 2, "the page moved")
+    }
+
     func testRowPerServerOption() {
         launch()
         XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))

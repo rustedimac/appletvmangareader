@@ -2,8 +2,8 @@ import XCTest
 
 /// Drives the value rows of a reader drawer (`ReaderMenu`, `BookReaderMenu`)
 /// with the remote, the way a person would. Rows are `<prefix>.<row>` with
-/// the current value as their accessibility value; a row with choices opens
-/// them in place, as `<prefix>.<row>.<option>`.
+/// the current value as their accessibility value; a row with choices slides
+/// them in on the choices panel, as `<prefix>.<row>.<option>`.
 ///
 /// ```swift
 /// let menu = MenuRowDriver(app: app, prefix: "reader.menu")
