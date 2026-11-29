@@ -82,6 +82,7 @@ or changes, on tvOS, iPhone and iPad (including iPad mini).
 | B2 | Rule written: "Not a button, no button look" in DESIGN_GUIDE §7, checklist line, and this file's checks. | — | — | docs/DESIGN_GUIDE.md | — | **Fixed** |
 | B3 | Lint: empty-action buttons, constant `.disabled(true)`, outlined/glass shapes outside a `ButtonStyle`, `.focusable()` outside Shared without a reason. Existing focus targets on Phone Setup, Wi-Fi Backup and the empty collections screen are marked `focus-ok` (they draw no highlight). | — | — | `tools/check_button_chrome.py`, CI ui-lint | — | **Guarded** |
 | B4 | The finished checkmark badge is a white glyph on a 90 % green circle (about 2.3:1), under the 3:1 glyph minimum. | HIG Color / Accessibility (contrast) | Medium | `Series/SeriesPoster.swift` | Same dark plate as the other tags with a green or white check. After #106 (same file). | Open (after #106) |
+| B5 | Reader page-failure cards draw "Try Again" by hand: a white capsule `Text` in the paged reader, a white rounded `UILabel` (`Radius.poster`, not a capsule) in the vertical reader. They do act (Select, or a tap on iOS, retries), so they aren't fake buttons, but they skip the system button and the two readers disagree on its shape. Found by the nightly audit 2026-11-29. | HIG Buttons (system buttons first); consistency | Low | `Reader/Paged/PagedReaderView.swift` `PageFailureCard`, `Reader/Webtoon/WebtoonStripView.swift` `retryLabel` | Keep the reader's focus model (the page keeps focus so left/right still turn), but give both the same capsule shape and a button trait for VoiceOver (`.accessibilityAddTraits(.isButton)` / `accessibilityTraits = .button`). A real focusable `Button` only if the reader focus is reworked. | Open |
 
 ## C. tvOS HIG
 
@@ -119,3 +120,4 @@ or changes, on tvOS, iPhone and iPad (including iPad mini).
 - 2026-11-28: first run (this file). Fixed A1, A3, B2, B3, C1, D1, D2. Open
   for after #106: B1, B4, E1. Open: D3, D5. For John: A2, A4, A6, A7, A8,
   A11, A12, D4. Device checks: C2, C4, C5, E2.
+- 2026-11-29: #109 merged (squash 456fd2c). Nightly audit found B5. #106 makes the poster badges flat tags (B1, B4); drop the `check_button_chrome.py` baseline when it merges.
