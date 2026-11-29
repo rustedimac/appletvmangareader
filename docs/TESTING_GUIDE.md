@@ -244,6 +244,7 @@ real device before a release. iOS UI tests live in `App/UITests-iOS`.
 | IOS-17 | A | Series lookups | Series page on iPhone: tags are small wrapping capsules, and a tag opens every series with it on that server; tapping the title or an author name offers Search in App (results from every server) or Search the Web; the synopsis shows 2 lines with the second fading and a chevron that expands it; "(42%)" follows "17 of 40 read" | `GenreSearchTests`, `MetaLineTests`, iOS `SeriesLookupUITests` |
 | IOS-18 | A | Reader Pages sheet | Pages (reader options) opens a half-height sheet (drag up for full height) of thumbnails in reading order, opened at the current page (outlined, "· Now"), bookmarked pages marked; the header's bookmark shows bookmarked pages only; a thumbnail opens its page; closing the sheet (drag, tap outside, X) never closes the reader; iPhone, iPad and iPad mini | iOS `ReaderTouchUITests` |
 | IOS-19 | A | Reader title popover | Tapping the reader's top-bar title shows the full series title and chapter in a popover under it; tap outside closes it; long titles and large text wrap | iOS `ReaderTouchUITests` |
+| IOS-20 | A | Cover popup | Tapping the series cover shows it enlarged over the dimmed page (not a new page, not full screen); pinch zooms and pans, double-tap toggles 2x; a tap outside closes it and resets the zoom; Reduce Motion fades only | iOS `SeriesLookupUITests` |
 
 ## 4. A test pass, step by step
 

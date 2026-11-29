@@ -48,4 +48,20 @@ final class SeriesLookupUITests: XCTestCase {
         meta.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 12, dy: 0)).tap()
         XCTAssertTrue(app.buttons["Search in App"].waitForExistence(timeout: 5), "No lookup choices for the author")
     }
+
+    /// IOS-20: the cover enlarges over the dimmed page; a tap outside it
+    /// closes the overlay and the series page is still there.
+    func testCoverEnlargesAndClosesOnTapOutside() {
+        let cover = app.buttons["series.cover"]
+        XCTAssertTrue(cover.waitForExistence(timeout: 10), "No cover button")
+        cover.tap()
+        let enlarged = app.descendants(matching: .any)["series.coverViewer.image"]
+        XCTAssertTrue(enlarged.waitForExistence(timeout: 5), "Cover didn't enlarge")
+        let window: CGRect = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(enlarged.frame.width, window.width * 0.6, "Enlarged cover is too small")
+        XCTAssertLessThan(enlarged.frame.height, window.height, "The cover should be a popup, not full screen")
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.97)).tap()
+        XCTAssertTrue(enlarged.waitForNonExistence(timeout: 5), "Tap outside didn't close it")
+        XCTAssertTrue(app.buttons["series.title"].exists)
+    }
 }

@@ -23,6 +23,8 @@ struct SeriesDetailView: View {
     @State private var lookup: Lookup?
     /// The results page a lookup or tag opened.
     @State private var query: SeriesQuery?
+    /// The cover enlarged over the page.
+    @State private var showsCover = false
     @Environment(\.openURL) private var openURL
 
     private struct Lookup: Identifiable {
@@ -145,11 +147,24 @@ struct SeriesDetailView: View {
         #endif
     }
 
+    @ViewBuilder
     private func cover(width: CGFloat) -> some View {
-        PosterImage(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
+        let image = PosterImage(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
             .frame(width: width, height: width * 1.5)
             .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
             .shadow(radius: platformValue(tv: 20, touch: 8))
+        #if os(iOS)
+        // Tap for the cover enlarged over the page (John, 2026-11-29).
+        Button { showsCover = true } label: { image }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Cover")
+            .accessibilityHint("Shows the cover larger")
+            .accessibilityIdentifier("series.cover")
+            .coverViewer(isPresented: $showsCover, url: summary.coverURL,
+                         server: model.client(for: series.ref), title: summary.title)
+        #else
+        image
+        #endif
     }
 
     /// Title, authors and status, and where the series lives.
