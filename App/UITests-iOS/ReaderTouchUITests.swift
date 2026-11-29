@@ -7,6 +7,8 @@ final class ReaderTouchUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        // A test that failed sideways must not leave the next one sideways.
+        XCUIDevice.shared.orientation = .portrait
     }
 
     private func launch(_ extra: [String] = []) {
@@ -267,6 +269,9 @@ final class ReaderTouchUITests: XCTestCase {
         point(0.1, 0.5).tap()
         XCTAssertTrue(element("reader.page.1").waitForExistence(timeout: 5))
         XCTAssertFalse(element("reader.page.2").exists, "Landscape paired pages with Single Page set")
+        // The turn hid the controls; a centre tap brings them back.
+        point(0.5, 0.5).tap()
+        XCTAssertTrue(element("reader.chrome.options").waitForExistence(timeout: 3), "Controls didn't come back")
         element("reader.chrome.options").tap()
         let layout = app.buttons["reader.menu.layout"]
         XCTAssertTrue(layout.waitForExistence(timeout: 5), "No Page Layout row:\n\(app.debugDescription)")
