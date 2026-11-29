@@ -398,7 +398,7 @@ final class LibraryBrowsingUITests: XCTestCase {
         wait(options, "value == '1 filter'")
     }
 
-    func testRightToLeftGridAndSmallerPosters() {
+    func testRightToLeftGridAndLargerPosters() {
         launch()
         openKavitaLibrary()
         let first = app.buttons["poster.1"], second = app.buttons["poster.9"]
