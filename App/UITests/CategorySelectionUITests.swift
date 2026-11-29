@@ -35,12 +35,12 @@ final class CategorySelectionUITests: XCTestCase {
         XCTAssertTrue(waitUntil(short, "value == 'off'"))
 
         // A connection test keeps the ticks.
-        XCTAssertTrue(focus(app.element("serverEditor.test"), maxPresses: 16))
+        XCTAssertTrue(focus(app.element("serverEditor.test"), maxPresses: 22))
         XCUIRemote.shared.press(.select)
         XCTAssertTrue(short.waitForExistence(timeout: 10))
         XCTAssertTrue(waitUntil(short, "value == 'off'"))
 
-        XCTAssertTrue(focus(app.element("serverEditor.save"), maxPresses: 16))
+        XCTAssertTrue(focus(app.element("serverEditor.save"), maxPresses: 22))
         XCUIRemote.shared.press(.select)
         let row = app.element("settings.server.Demo Suwayomi")
         XCTAssertTrue(row.waitForExistence(timeout: 10))

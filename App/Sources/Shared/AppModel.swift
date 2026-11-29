@@ -193,7 +193,13 @@ final class AppModel {
     }
 
     var activeProfile: Profile { state.activeProfile ?? Profile(name: "Me") }
-    var servers: [ServerConfig] { state.servers }
+    /// The servers the active profile reads from: everyone's servers and
+    /// its own, minus any it turned off. Every browse screen uses these.
+    var servers: [ServerConfig] { state.servers(shownTo: activeProfile.id) }
+
+    /// The servers Settings lists for the active profile: the ones it can
+    /// use, including any it turned off (so it can turn them back on).
+    var settingsServers: [ServerConfig] { state.servers(availableTo: activeProfile.id) }
 
     func switchProfile(_ id: UUID) {
         let previous = activeProfile.id
@@ -219,6 +225,11 @@ final class AppModel {
     func removeProfile(_ id: UUID) {
         guard state.profiles.count > 1 else { return }
         for server in state.servers { secrets.setCredential(nil, profile: id, server: server.id) }
+        // Servers added for this profile only go with it (`removeProfile`).
+        for server in state.serversOnlyFor(id) {
+            ServerAddressRouter.shared.forget(server.id)
+            secrets.removeCredentials(server: server.id, profiles: state.profiles.map(\.id))
+        }
         locks.lock(id)
         update { $0.removeProfile(id) }
         resetClients()
@@ -352,6 +363,32 @@ final class AppModel {
     func setServerSettings(_ settings: ProfileServerSettings, for server: ServerConfig) {
         let profile = activeProfile.id
         update { $0.setServerSettings(settings, profile: profile, server: server.id) }
+    }
+
+    /// Makes a server everyone's or the active profile's only
+    /// (docs/SERVERS.md, "All users or just you").
+    func setServerOnlyForMe(_ onlyForMe: Bool, _ server: ServerConfig) {
+        let owner = onlyForMe ? activeProfile.id : nil
+        update { $0.setServerScope(server.id, onlyFor: owner) }
+        resetClients()
+    }
+
+    /// Turns a server off or on for the active profile only.
+    func setServerTurnedOff(_ off: Bool, _ server: ServerConfig) {
+        let profile = activeProfile.id
+        update { $0.setServerTurnedOff(off, profile: profile, server: server.id) }
+        resetClients()
+    }
+
+    func isServerTurnedOff(_ server: ServerConfig) -> Bool {
+        state.serverSettings(profile: activeProfile.id, server: server.id).isTurnedOff
+    }
+
+    /// The name on a server's "Only …" badge, or nil for a server every
+    /// user has (or one whose profile is gone, which counts as everyone's).
+    func onlyForName(_ server: ServerConfig) -> String? {
+        guard let owner = server.onlyForProfileID else { return nil }
+        return state.profiles.first { $0.id == owner }?.name
     }
 
     func removeServer(_ server: ServerConfig) {
@@ -730,7 +767,10 @@ final class AppModel {
     /// Series from local data that the active profile may see. Anything
     /// built from saved series (Favorites, Top Shelf) goes through this.
     func visibleSeries(_ series: [SeriesSummary]) -> [SeriesSummary] {
-        ContentVisibility.visible(series, filter: contentFilter, hidden: hiddenSeries)
+        // Nothing from a server that isn't this profile's, or that it turned off.
+        let profile = activeProfile.id
+        let shown = series.filter { !state.hidesServer($0.ref.serverID, from: profile) }
+        return ContentVisibility.visible(shown, filter: contentFilter, hidden: hiddenSeries)
     }
 
     /// The active profile's bookmarks, leaving out series its content

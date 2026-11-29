@@ -15,7 +15,7 @@ struct ReaderDefaultsView: View {
 
     var body: some View {
         Form {
-            Section(settingsHeader: "Reading") {
+            Section {
                 SettingsPicker(ReaderMenuItem.mode.title, selection: settings.mode, options: ReadingMode.allCases,
                                systemImage: "book") { $0.title }
                     .accessibilityIdentifier("readerDefaults.mode")
@@ -25,6 +25,12 @@ struct ReaderDefaultsView: View {
                 SettingsPicker(ReaderMenuItem.background.title, selection: settings.background, options: ReaderBackground.allCases,
                                systemImage: "circle.lefthalf.filled") { $0.title }
                     .accessibilityIdentifier("readerDefaults.background")
+                Toggle(ReaderMenuItem.directionCue.title, isOn: settings.showsDirectionCue)
+                    .accessibilityIdentifier("readerDefaults.directionCue")
+            } header: {
+                SettingsHeader("Reading")
+            } footer: {
+                Text("Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
             }
 
             #if os(iOS)
