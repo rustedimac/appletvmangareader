@@ -39,9 +39,8 @@ FOCUSABLE = re.compile(r"(^|[\s.])focusable\(\s*(true)?\s*\)")
 
 # Existing cases waiting on another change: path -> how many outline hits
 # are allowed. Lower the number when you fix one; never raise it.
-# SeriesPoster: the unread badge's rim (docs/HIG_AUDIT.md B1); PR #106
-# edits that badge, the fix follows it.
-BASELINE = {"App/Sources/Series/SeriesPoster.swift": 1}
+# Empty since 2026-11-29 (#106 made the poster badges flat tags).
+BASELINE = {}
 
 errors = []
 

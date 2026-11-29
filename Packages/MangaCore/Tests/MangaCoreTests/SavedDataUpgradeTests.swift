@@ -44,6 +44,9 @@ enum SavedFormats {
         "appstate-v1-2026-11-27-tapzones",
         // Adds `orientationLock` to reader settings (touch reader).
         "appstate-v1-2026-11-27-orientation",
+        // Adds a server's `onlyForProfileID` (a server for one profile
+        // only) and a profile's `turnedOff` per-server setting.
+        "appstate-v1-2026-11-28-scope",
         // Adds a library's `display` (list or grid size, per library); the
         // old "compact" poster size reads as the list (2026-11-29).
         "appstate-v1-2026-11-29-display",
@@ -279,7 +282,9 @@ final class SavedDataUpgradeTests: XCTestCase {
         for name in ["shared-servers-v1", "shared-servers-v2"] {
             try checkFormat(name, as: SharedServerDirectory.self,
                             required: ["servers[].id", "servers[].kind", "servers[].baseURL"],
-                            unknownLosses: ["servers[].kind"], coversEveryField: name == "shared-servers-v2")
+                            unknownLosses: ["servers[].kind"], coversEveryField: name == "shared-servers-v2",
+                            // Servers for one profile only never join the directory.
+                            neverWritten: ["ServerConfig.onlyForProfileID"])
             let dir = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load(name))
             XCTAssertEqual(dir.servers.map(\.kind), [.kavita, .suwayomi, .komga], name)
         }
@@ -376,6 +381,7 @@ final class SavedDataUpgradeTests: XCTestCase {
     private func checkFormat<T: Codable>(_ name: String, as type: T.Type, required: Set<String>,
                                          unknownLosses: Set<String>,
                                          coversEveryField: Bool = true,
+                                         neverWritten: Set<String> = [],
                                          via decode: ((Data) -> T?)? = nil,
                                          file: StaticString = #filePath, line: UInt = #line) throws {
         let decodeValue: (Data) -> T? = decode ?? { try? JSONDecoder().decode(T.self, from: $0) }
@@ -388,7 +394,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         let baseline = try reencode(value)
         XCTAssertEqual(SavedJSON.losses(before: original, after: baseline), [], name, file: file, line: line)
         if coversEveryField {
-            let unset = FieldPresence.unsetFields(in: value)
+            let unset = FieldPresence.unsetFields(in: value).subtracting(neverWritten)
             XCTAssertEqual(unset, [], "\(name) doesn't set \(unset.sorted()): add a newer fixture", file: file, line: line)
         }
 

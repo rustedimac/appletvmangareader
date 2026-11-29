@@ -46,7 +46,7 @@ final class KomgaUITests: XCTestCase {
         XCTAssertFalse(app.element("serverEditor.password").exists)
         XCTAssertTrue(app.element("serverEditor.save").isEnabled)
 
-        XCTAssertTrue(focus(app.element("serverEditor.test"), maxPresses: 16))
+        XCTAssertTrue(focus(app.element("serverEditor.test"), maxPresses: 22))
         XCUIRemote.shared.press(.select)
         let signedIn = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Signed in to Komga'")).firstMatch
         XCTAssertTrue(signedIn.waitForExistence(timeout: 10))

@@ -84,7 +84,9 @@ struct IOSMainTabs: View {
             if topBarFits, !model.servers.isEmpty {
                 TabSection("Servers") {
                     ForEach(model.servers) { server in
-                        Tab(server.name, systemImage: server.kind.symbolName, value: "server.\(server.id)") {
+                        // A server for this profile only says so in the sidebar.
+                        Tab(model.onlyForName(server).map { "\(server.name) · \(ServerScopeBadge.text($0))" } ?? server.name,
+                            systemImage: server.kind.symbolName, value: "server.\(server.id)") {
                             NavigationStack {
                                 ServerLibraryView(server: server)
                                     .seriesNavigation()
