@@ -7,6 +7,8 @@ final class ReaderTouchUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
+        // A test that failed sideways must not leave the next one sideways.
+        XCUIDevice.shared.orientation = .portrait
     }
 
     private func launch(_ extra: [String] = []) {
@@ -83,10 +85,10 @@ final class ReaderTouchUITests: XCTestCase {
         expectPage("3 / 6")
     }
 
-    /// IOS-22: Pages opens a half-height sheet of thumbnails over the page;
-    /// closing it never closes the reader, and a thumbnail opens its page
-    /// (John, 2026-11-29).
-    func testPagesSheetOpensPagesAndClosesWithoutLeavingTheReader() {
+    /// IOS-22: Pages slides a panel up above the page bar to about the
+    /// middle of the screen; the Pages button closes it again, so does a
+    /// drag down; a thumbnail opens its page (John, 2026-11-29).
+    func testPagesPanelRisesHalfwayAndTheButtonClosesIt() {
         launch()
         expectPage("1 / 6")
         // The Pages button sits on the bottom bar (not in the options).
@@ -97,16 +99,32 @@ final class ReaderTouchUITests: XCTestCase {
             pages.tap()
         }
         openPages()
+        let panel = element("reader.pagesPanel")
         let grid = element("reader.scrubber")
         XCTAssertTrue(grid.waitForExistence(timeout: 5), "Pages didn't open")
         let first = element("reader.scrubber.page.0")
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         XCTAssertTrue(first.isHittable, "First thumbnail isn't on screen")
-        XCTAssertGreaterThan(grid.frame.minY, window.frame.height * 0.25, "Pages should open as a partial sheet")
-        // Tap above the sheet (the X sits there too): closes only the sheet.
-        point(0.1, 0.06).tap()
-        XCTAssertTrue(grid.waitForNonExistence(timeout: 5), "Pages didn't close")
+        let height = window.frame.height
+        XCTAssertGreaterThan(panel.frame.minY, height * 0.35, "Pages rises too high: \(panel.frame)")
+        XCTAssertLessThan(panel.frame.minY, height * 0.65, "Pages panel is too short: \(panel.frame)")
+        // Sits above the page bar, which stays usable.
+        XCTAssertLessThanOrEqual(panel.frame.maxY, pages.frame.minY, "The panel covers the page bar")
+        XCTAssertTrue(pages.isHittable, "The Pages button is covered")
+        let shot = XCTAttachment(screenshot: XCUIApplication().screenshot())
+        shot.name = "pages panel"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        pages.tap()
+        XCTAssertTrue(grid.waitForNonExistence(timeout: 5), "The Pages button didn't close the panel")
         XCTAssertTrue(element("reader.paged").exists, "Closing Pages closed the reader")
+
+        openPages()
+        XCTAssertTrue(grid.waitForExistence(timeout: 5))
+        let top = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
+        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 300)))
+        XCTAssertTrue(grid.waitForNonExistence(timeout: 5), "Dragging down didn't close the panel")
 
         openPages()
         XCTAssertTrue(element("reader.scrubber.page.3").waitForExistence(timeout: 5))
@@ -261,9 +279,16 @@ final class ReaderTouchUITests: XCTestCase {
     func testTapOutsideClosesOptions() {
         launch()
         element("reader.chrome.options").tap()
-        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5))
-        point(0.5, 0.1).tap()
-        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Tap outside didn't close the options")
+        let menu = element("reader.menu")
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        // Above the sheet on iPhone; left of the popover on iPad, where
+        // the top middle of the screen can be inside the popover.
+        let frame = window.frame
+        let outside = menu.frame.minX > frame.width * 0.25
+            ? point(menu.frame.minX / 2 / frame.width, 0.5)
+            : point(0.5, 0.1)
+        outside.tap()
+        XCTAssertTrue(menu.waitForNonExistence(timeout: 5), "Tap outside didn't close the options")
     }
 
     func testCloseButtonClosesTheReader() {
@@ -273,9 +298,10 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertTrue(element("demo.openReader").waitForExistence(timeout: 5), "Reader didn't close")
     }
 
-    func testPortraitShowsSinglePagesLandscapeSpreads() {
+    /// Automatic: one page upright, two side by side once the device turns.
+    func testAutomaticShowsOnePageUprightTwoSideways() {
         XCUIDevice.shared.orientation = .portrait
-        launch()
+        launch(["-readerLayout", "automatic"])
         point(0.1, 0.5).tap()  // to page 2 (the cover is always alone)
         XCTAssertTrue(element("reader.page.1").waitForExistence(timeout: 5))
         XCTAssertFalse(element("reader.page.2").exists, "Portrait should show one page")
@@ -284,6 +310,54 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertTrue(element("reader.page.2").waitForExistence(timeout: 5),
                       "Landscape should pair pages 2 and 3:\n\(app.debugDescription)")
         XCTAssertTrue(element("reader.page.1").exists)
+    }
+
+    /// Two Pages means two pages, upright too: side by side, each half the
+    /// width, the pair centred with nothing cut off.
+    func testTwoPagesShowsTwoPagesUpright() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-readerLayout", "double"])
+        point(0.1, 0.5).tap()  // past the cover, to pages 2 and 3
+        let first = element("reader.page.1")
+        let second = element("reader.page.2")
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(second.waitForExistence(timeout: 5), "Two Pages showed one page upright:\n\(app.debugDescription)")
+        let a: CGRect = first.frame
+        let b: CGRect = second.frame
+        let screen: CGRect = window.frame
+        XCTAssertEqual(a.minY, b.minY, accuracy: 0.5, "Pages aren't level")
+        XCTAssertEqual(a.height, b.height, accuracy: 0.5, "Pages differ in height")
+        // Right to left: page 2 on the right, page 3 on the left, touching.
+        XCTAssertEqual(b.maxX, a.minX, accuracy: 0.5, "Pages aren't side by side")
+        XCTAssertGreaterThanOrEqual(b.minX, screen.minX - 0.5, "Left page is cut off")
+        XCTAssertLessThanOrEqual(a.maxX, screen.maxX + 0.5, "Right page is cut off")
+        let leftGap: CGFloat = b.minX - screen.minX
+        let rightGap: CGFloat = screen.maxX - a.maxX
+        XCTAssertEqual(leftGap, rightGap, accuracy: 1, "The pair isn't centred")
+    }
+
+    /// One page is the default on iPhone and iPad, sideways as well.
+    func testDefaultIsOnePageInEitherOrientation() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        launch()
+        point(0.1, 0.5).tap()
+        XCTAssertTrue(element("reader.page.1").waitForExistence(timeout: 5))
+        XCTAssertFalse(element("reader.page.2").exists, "Landscape paired pages with Single Page set")
+        // The turn hid the controls; a centre tap brings them back.
+        point(0.5, 0.5).tap()
+        XCTAssertTrue(element("reader.chrome.options").waitForExistence(timeout: 3), "Controls didn't come back")
+        element("reader.chrome.options").tap()
+        let layout = app.buttons["reader.menu.layout"]
+        XCTAssertTrue(layout.waitForExistence(timeout: 5), "No Page Layout row:\n\(app.debugDescription)")
+        XCTAssertEqual(layout.value as? String, "Single Page")
+        layout.tap()
+        for title in ["Automatic", "Single Page", "Two Pages"] {
+            XCTAssertTrue(app.buttons[title].firstMatch.waitForExistence(timeout: 3), "No \(title) in the menu")
+        }
+        app.buttons["Automatic"].firstMatch.tap()
+        XCTAssertTrue(element("reader.page.2").waitForExistence(timeout: 5),
+                      "Automatic didn't pair pages in landscape:\n\(app.debugDescription)")
     }
 
     func testLongPressBookmarksThePage() {

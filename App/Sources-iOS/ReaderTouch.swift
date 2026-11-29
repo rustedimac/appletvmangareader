@@ -38,12 +38,19 @@ private struct ReaderTapRegionsModifier: ViewModifier {
 struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     let title: String
     let subtitle: String?
+    /// Shown after the subtitle and never cut off ("6 min left").
+    var subtitleDetail: String? = nil
     var isBookmarked: Bool? = nil
     var onBookmark: () -> Void = {}
     let onClose: () -> Void
     @Binding var optionsPresented: Bool
     @ViewBuilder let options: () -> Options
     @ViewBuilder let bottom: () -> Bottom
+    /// A panel that slides up above the bottom bar (the Pages panel), or
+    /// nil. The bars stay, so the button that opened it can close it.
+    var panel: AnyView? = nil
+    // Internal, not private (see below).
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
     // Internal, not private: a private property would make the memberwise init private.
     @State var showsFullTitle = false
 
@@ -55,21 +62,34 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 barButton("xmark", label: "Close", id: "reader.chrome.close", action: onClose)
                 // Tap for the whole title and chapter in a small popover
                 // under it (John, 2026-11-29: long titles end in "…").
-                Button { showsFullTitle = true } label: {
-                    VStack(spacing: 0) {
-                        Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
-                        if let subtitle {
-                            // Primary, not secondary: grey was faint on glass
-                            // over a white page; the smaller size sets it apart.
-                            Text(subtitle).font(.caption2).lineLimit(1)
+                // Not a Button: a button merges its label for accessibility,
+                // and the time left needs to stay its own element.
+                VStack(spacing: 0) {
+                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityHint("Shows the full title")
+                        .accessibilityAction { showsFullTitle = true }
+                    if let subtitle {
+                        // Primary, not secondary: grey was faint on glass
+                        // over a white page; the smaller size sets it apart.
+                        // A long chapter title truncates; the time left stays.
+                        HStack(spacing: 0) {
+                            Text(subtitle).lineLimit(1)
+                            if let subtitleDetail {
+                                Text(" · \(subtitleDetail)")
+                                    .lineLimit(1)
+                                    .fixedSize()
+                                    .layoutPriority(1)
+                                    .accessibilityIdentifier("reader.chrome.timeLeft")
+                            }
                         }
+                        .font(.caption2)
                     }
-                    .frame(maxWidth: .infinity)
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
-                .accessibilityElement(children: .combine)
-                .accessibilityHint("Shows the full title")
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+                .onTapGesture { showsFullTitle = true }
+                .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("reader.chrome.title")
                 .popover(isPresented: $showsFullTitle, arrowEdge: .top) {
                     VStack(alignment: .leading, spacing: Space.xs) {
@@ -131,8 +151,14 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("reader.chrome")
             Spacer(minLength: 0)
+            if let panel {
+                panel
+                    .padding(.bottom, Space.s)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            }
             bottom()
         }
+        .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0), value: panel != nil)
         .modifier(ReaderBottomBarPlacement())
         .glassGroup()
         .environment(\.colorScheme, .dark)
@@ -239,7 +265,7 @@ private struct ReaderBottomBarPlacement: ViewModifier {
     }
 }
 
-private struct ReaderBarSideInset: ViewModifier {
+struct ReaderBarSideInset: ViewModifier {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var width: CGFloat = 0
 
@@ -259,6 +285,8 @@ struct ReaderPageBar: View {
     /// The slider's value while a finger is on it; the page jumps on release.
     @State private var dragging: Double?
 
+    private var pagesOpen: Bool { session.isMenuPresented && session.overlay == .scrubber }
+
     var body: some View {
         let count = max(1, session.pageCount)
         let page = dragging.map { Int($0.rounded()) } ?? min(session.currentPage, count - 1)
@@ -276,8 +304,13 @@ struct ReaderPageBar: View {
                 .accessibilityIdentifier("reader.chrome.play")
                 // The page grid, here instead of in the options (John,
                 // 2026-11-29).
+                // Tapping it again slides the panel back down (John, 2026-11-29).
                 Button {
-                    session.openScrubber(fromMenu: false)
+                    if pagesOpen {
+                        session.isMenuPresented = false
+                    } else {
+                        session.openScrubber(fromMenu: false)
+                    }
                 } label: {
                     Image(systemName: "square.grid.2x2")
                         .frame(width: Size.minTarget, height: Size.minTarget)
@@ -285,6 +318,7 @@ struct ReaderPageBar: View {
                 }
                 .disabled(session.pageCount == 0)
                 .accessibilityLabel("Pages")
+                .accessibilityAddTraits(pagesOpen ? .isSelected : [])
                 .accessibilityIdentifier("reader.chrome.pages")
             }
             .font(.body.weight(.semibold))

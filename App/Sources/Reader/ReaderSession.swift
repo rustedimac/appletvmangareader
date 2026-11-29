@@ -75,6 +75,7 @@ final class ReaderSession {
     /// (`overlay` says which). Either one takes focus from the page.
     var isMenuPresented = false {
         didSet {
+            if isMenuPresented != oldValue { paceCoverChanged(covered: isMenuPresented) }
             if isMenuPresented {
                 hideDirectionCue()
                 if isAutoScrolling { isAutoScrolling = false }
@@ -157,6 +158,16 @@ final class ReaderSession {
     /// (docs/PRELOADING.md). Nil when preloading is off, for the tutorial,
     /// or with an image loader that has no chapter cache.
     private(set) var preloader: ChapterPreloader?
+    /// The way back after a jump (`ReaderPageReturn.swift`).
+    var pageReturn = PageReturn()
+    /// Apple TV: "Click to go back to page 12" is on screen.
+    var isReturnOffered = false
+    @ObservationIgnored var returnOfferTask: Task<Void, Never>?
+    /// This profile's reading pace, for "6 min left" (`ReaderSession+Pace`).
+    var paceBook = ReadingPaceBook()
+    @ObservationIgnored var dwell = PageDwell()
+    @ObservationIgnored var paceAnchor: PaceAnchor?
+    @ObservationIgnored var paceNeedsSave = false
     @ObservationIgnored private let initialPage: Int?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -191,6 +202,7 @@ final class ReaderSession {
         self.settings = settings
         self.navigator = ReaderNavigator(pageCount: 0, settings: settings)
         self.autoScrollLevel = WebtoonAutoScroll.nearestStep(model.autoScrollLevel)
+        self.paceBook = ReaderPace.book(for: model, tutorial: tutorial != nil)
         if tutorial == nil, ChapterPreloadSettings.load().enabled,
            let pipeline = pipeline as? ImagePipeline, let cache = pipeline.chapterCache {
             let preloader = ChapterPreloader(pipeline: pipeline, cache: cache, server: server,
@@ -333,8 +345,11 @@ final class ReaderSession {
         let resume = startPage ?? model.resumePage(for: chapter, sessionPage: visitedPages[chapter.id])
         let sizeList: [PageSize?] = (0..<ordered.count).map { known[$0] }
         navigator = ReaderNavigator(sizes: sizeList, settings: layoutSettings, startPage: resume)
+        clearPageReturn()
         loadState = .loaded
         preloader?.open(chapter, pages: ordered, at: navigator.currentPage)
+        notePaceAfterMove()
+        if ReaderHUDPolicy.pinned { showHUD() }
         showDirectionCueOnOpen()
     }
 
@@ -382,6 +397,7 @@ final class ReaderSession {
         pageFailures = [:]
         let sizeList: [PageSize?] = (0..<ordered.count).map { known[$0] }
         navigator = ReaderNavigator(sizes: sizeList, settings: layoutSettings, startPage: page)
+        clearPageReturn()
         lastSaved = nil
         lastLocal = nil
         loadState = .loaded
@@ -433,6 +449,7 @@ final class ReaderSession {
     private func handle(_ result: PageTurnResult) {
         switch result {
         case .moved, .showTransition:
+            notePageTurnForReturn()
             note(.turnPage)
             progressChanged()
             restartAutoTurnInterval()
@@ -449,6 +466,8 @@ final class ReaderSession {
     /// Webtoon reader: the page now at the top of the screen.
     func reportVisiblePage(_ page: Int) {
         guard loadState == .loaded, page != navigator.currentPage || navigator.edge != nil else { return }
+        // Scrolling on, not the strip settling where a jump landed.
+        if abs(page - navigator.currentPage) == 1 { notePageTurnForReturn() }
         navigator.go(toPage: page)
         progressChanged()
     }
@@ -473,11 +492,13 @@ final class ReaderSession {
     func jump(toPage page: Int) {
         guard loadState == .loaded, pageCount > 0 else { return }
         let page = min(max(0, page), pageCount - 1)
+        let from = currentPage
         isMenuPresented = false
         go(toPage: page)
         if settings.mode == .webtoon {
             pageJump = PageJump(chapterID: chapter.id, page: page)
         }
+        noteJump(from: from)
     }
 
     /// Records a page's pixel size once its image is known.
@@ -629,8 +650,11 @@ final class ReaderSession {
     func showHUD() {
         guard !isMenuPresented else { return }
         isHUDVisible = true
+        // The tap that shows the page number also shows the way back.
+        refreshReturnOffer()
         note(.showPageNumber)
         hudTask?.cancel()
+        guard !ReaderHUDPolicy.pinned else { return }
         let duration = hudDuration
         hudTask = Task { [weak self] in
             try? await Task.sleep(for: duration)
@@ -810,6 +834,7 @@ final class ReaderSession {
     /// Saves the position locally right away and schedules the server push.
     private func progressChanged() {
         preloader?.moved(to: navigator.currentPage)
+        notePaceAfterMove()
         writeLocalProgress()
         scheduleSave()
     }
@@ -838,6 +863,7 @@ final class ReaderSession {
     func flushProgress() {
         saveTask?.cancel()
         saveTask = nil
+        savePace()
         writeLocalProgress()
         guard !isTutorial, let progress = pendingProgress, progress != lastSaved else { return }
         // Never move a finished chapter back to unread.
@@ -860,6 +886,7 @@ final class ReaderSession {
         preloader?.stop()
         stopAutoTurn()
         hudTask?.cancel()
+        returnOfferTask?.cancel()
         directionCueTask?.cancel()
         // The view closes it on Menu and again on disappear.
         if !refreshedOnClose, !isTutorial {

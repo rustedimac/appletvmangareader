@@ -84,21 +84,21 @@ struct ReaderView: View {
             #if os(iOS)
             if let session, chromeVisible || session.isMenuPresented {
                 ReaderTouchChrome(title: session.series.title, subtitle: session.chapter.title,
+                                  subtitleDetail: session.timeLeftLabel,
                                   isBookmarked: session.isTutorial ? nil : session.isShowingBookmarkedPage,
                                   onBookmark: { session.toggleBookmark() },
-                                  // With the Pages sheet up, X only closes it, never
-                                  // the reader (John, 2026-11-29).
-                                  onClose: {
-                                      if session.isMenuPresented, session.overlay == .scrubber {
-                                          session.isMenuPresented = false
-                                      } else {
-                                          closeReader()
-                                      }
-                                  },
+                                  onClose: closeReader,
                                   optionsPresented: Binding(get: { session.isMenuPresented && session.overlay == .menu },
                                                             set: { session.isMenuPresented = $0 }),
                                   options: { ReaderMenu(session: session).environment(model) },
-                                  bottom: { ReaderPageBar(session: session) })
+                                  bottom: {
+                                      ReaderPageReturnRow(session: session)
+                                      ReaderPageBar(session: session)
+                                  },
+                                  // Pages: a panel up to about the middle of the
+                                  // screen, above the page bar (John, 2026-11-29).
+                                  panel: session.isMenuPresented && session.overlay == .scrubber
+                                      ? AnyView(ReaderPagePanel(session: session)) : nil)
             }
             #endif
         }
@@ -106,19 +106,6 @@ struct ReaderView: View {
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .readerSystemOverlays(visible: chromeVisible)
         .readerKeyboardShortcuts(session: session, onClose: closeReader)
-        // Pages: a sheet over the reader (medium, drag up for more), not a
-        // full screen (John, 2026-11-29).
-        .sheet(isPresented: Binding(get: { session?.isMenuPresented == true && session?.overlay == .scrubber },
-                                    set: { if !$0 { session?.isMenuPresented = false } })) {
-            if let session {
-                ReaderPageGrid(session: session)
-                    .presentationDetents([.medium, .large])
-                    .presentationDragIndicator(.visible)
-                    .presentationBackground(.regularMaterial)
-                    .presentationContentInteraction(.scrolls)
-                    .preferredColorScheme(.dark)
-            }
-        }
         .readerOrientationLock(session?.settings.orientationLock)
         // Reading shouldn't dim and lock the screen.
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
@@ -248,6 +235,7 @@ private struct ReaderContent: View {
             ReaderBookmarkOverlay(session: session)
             ReaderHUD(session: session)
             ReaderPageTimerBadge(session: session)
+            ReaderReturnOffer(session: session)
             ReaderDirectionCue(session: session)
             if session.isTutorial {
                 ReaderTutorialOverlay(session: session)
@@ -270,8 +258,8 @@ private struct ReaderContent: View {
                     PageScrubberView(session: session)
                         .transition(.panelSlide(from: .bottom, reduceMotion: reduceMotion))
                     #else
-                    // iPhone/iPad: a grid between the chrome's bars
-                    // (`ReaderPageGrid` in ReaderTouchChrome).
+                    // iPhone/iPad: a panel above the page bar
+                    // (`ReaderPagePanel` in ReaderTouchChrome).
                     EmptyView()
                     #endif
                 }
@@ -318,7 +306,9 @@ struct ReaderPageTimerBadge: View {
                     // a percentage; nothing on screen shows a number.
                     .accessibilityValue("\(Int((progress * 100).rounded()))%")
                 }
-                .padding(.bottom, 80)
+                // Apple TV: the row above the page number, one gap over it
+                // (at 80 the badge sat on the page number when both showed).
+                .padding(.bottom, platformValue(tv: ReaderPill.secondRowInset, touch: 80))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .transition(.opacity)
             }
@@ -368,6 +358,11 @@ enum ReaderHUDPolicy {
         return args.contains("-uiTesting") && !args.contains("-readerHUDOnTap")
     }()
 
+    /// `-readerHUDPinned`: what a tap shows (title, clock, hint) is up from
+    /// the start and stays, for UI tests and screenshots; XCUITest can't tap
+    /// the touch surface without clicking.
+    static let pinned = ProcessInfo.processInfo.arguments.contains("-readerHUDPinned")
+
     @MainActor
     static func showsPageNumber(_ session: ReaderSession) -> Bool {
         // iPhone/iPad: the tap shows the page bar, which has the page
@@ -378,7 +373,8 @@ enum ReaderHUDPolicy {
 
 /// What a tap shows besides the page number: the series and chapter at the
 /// top, and in the corner a Play/Pause icon with "Hold for options", so the
-/// route to the options is always one glance away.
+/// route to the options is always one glance away. On Apple TV the other
+/// corner has the time of day (`ReaderClock`).
 struct ReaderHUD: View {
     let session: ReaderSession
 
@@ -395,6 +391,7 @@ struct ReaderHUD: View {
                     .padding(.horizontal, 200)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .accessibilityIdentifier("reader.hud.title")
+                ReaderClock()
                 HStack(spacing: 12) {
                     Image(systemName: "playpause.fill")
                     Text(ReaderControls.hudHint)
@@ -403,17 +400,58 @@ struct ReaderHUD: View {
                 .padding(.horizontal, 22)
                 .padding(.vertical, 12)
                 .infoPlate(in: Capsule())
-                .padding(.bottom, 24)
-                .padding(.trailing, 60)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                // On the pill itself, so its frame is the pill's.
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel("Hold Play/Pause for options")
                 .accessibilityIdentifier("reader.hud.hint")
+                .padding(.bottom, 24)
+                .padding(.trailing, 60)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
             }
         }
         .transition(.opacity)
         .allowsHitTesting(false)
         .ignoresSafeArea()
+    }
+}
+
+/// " · 6 min left" after the page number: how long the rest of the chapter
+/// takes at the reader's own pace (`ReaderSession.timeLeftMinutes`). Nothing
+/// until there is a pace, and nothing on the last page.
+struct ReaderTimeLeft: View {
+    let session: ReaderSession
+
+    var body: some View {
+        if let minutes = session.timeLeftMinutes {
+            Text(" · \(TimeLeft.label(minutes: minutes))")
+                .accessibilityLabel(TimeLeft.spokenLabel(minutes: minutes))
+                .accessibilityIdentifier("reader.timeLeft")
+        }
+    }
+}
+
+/// The time of day in the bottom left corner while the page number shows,
+/// mirroring the "Hold for options" hint on the right. Apple TV only: a TV
+/// has no status bar, and on iPhone and iPad the status bar's clock comes
+/// back with the reader's controls.
+struct ReaderClock: View {
+    var body: some View {
+        if Platform.isTV {
+            TimelineView(.everyMinute) { context in
+                Text(context.date, format: .dateTime.hour().minute())
+                    .monospacedDigit()
+                    .font(.callout)
+                    .padding(.horizontal, 22)
+                    .padding(.vertical, 12)
+                    .infoPlate(in: Capsule())
+                    .accessibilityLabel("Time")
+                    .accessibilityValue(context.date.formatted(.dateTime.hour().minute()))
+                    .accessibilityIdentifier("reader.hud.clock")
+            }
+            .padding(.bottom, 24)
+            .padding(.leading, 60)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+        }
     }
 }
 

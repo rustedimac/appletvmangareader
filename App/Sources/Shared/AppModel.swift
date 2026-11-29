@@ -119,6 +119,9 @@ final class AppModel {
                              identity: Self.deviceIdentity,
                              sharedServers: KeychainSharedServerStore())
         model.installFreeLibraryIfNeeded()
+        #if os(iOS)
+        model.adoptSinglePageDefault(flags: .standard)
+        #endif
         #if DEBUG
         model.addServersFromLaunchEnvironment()
         #endif
@@ -952,6 +955,20 @@ final class AppModel {
         if ParentalPIN.adoptLegacyPINs(profiles: profiles, preferred: preferred, store: pins) != nil {
             pinRevision += 1
         }
+    }
+
+    /// iPhone and iPad, once: Two Pages saved by a build where it was the
+    /// default (and drew one page upright) becomes Single Page, the default
+    /// now that Two Pages really shows two. Later choices are left alone.
+    func adoptSinglePageDefault(flags: UserDefaults) {
+        let key = "mangareader.layout.singlePageDefaultAdopted"
+        guard !flags.bool(forKey: key) else { return }
+        if state.profileData.values.contains(where: { data in
+            data.defaultReaderSettings.layout == .double || data.readerOverrides.values.contains { $0.layout == .double }
+        }) {
+            update { $0.replaceTwoPageLayouts(with: .single) }
+        }
+        flags.set(true, forKey: key)
     }
 
     /// Locks every profile again (the app went to the background). Shows

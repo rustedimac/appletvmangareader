@@ -367,9 +367,12 @@ struct PagedReaderView: View {
         focused && !session.isMenuPresented && session.edge == nil && session.currentSpread != nil
     }
 
-    /// A click retries failed pages on screen first, otherwise zooms out.
+    /// A click retries failed pages on screen first, otherwise zooms out;
+    /// with nothing to zoom out of, it takes "Click to go back to page 12"
+    /// while that shows (`ReaderPageReturn`).
     private func click() {
-        if !session.retryVisibleFailedPages(), viewport.isZoomed { setZoom(1) }
+        if session.retryVisibleFailedPages() { return }
+        if viewport.isZoomed { setZoom(1) } else { _ = session.clickTakesReturnOffer() }
     }
     #endif
 
@@ -855,7 +858,7 @@ struct PageFailureCard: View {
     }
 }
 
-/// Small "12–13 / 40" indicator at the bottom of the screen.
+/// Small "12–13 / 40 · 6 min left" indicator at the bottom of the screen.
 private struct PageIndicator: View {
     let session: ReaderSession
     let viewport: PagedViewport
@@ -874,11 +877,14 @@ private struct PageIndicator: View {
                         .accessibilityIdentifier("reader.zoom")
                 }
                 if showsPage {
-                    Text(text)
-                        .accessibilityIdentifier("reader.pageIndicator")
-                        .accessibilityLabel(text)
-                        // Read by UI tests: zoom and pan position.
-                        .accessibilityValue(String(format: "zoom %.2f x %.2f y %.2f", viewport.zoom, viewport.x, viewport.y))
+                    HStack(spacing: 0) {
+                        Text(text)
+                            .accessibilityIdentifier("reader.pageIndicator")
+                            .accessibilityLabel(text)
+                            // Read by UI tests: zoom and pan position.
+                            .accessibilityValue(String(format: "zoom %.2f x %.2f y %.2f", viewport.zoom, viewport.x, viewport.y))
+                        ReaderTimeLeft(session: session)
+                    }
                 }
             }
             .font(.caption)
