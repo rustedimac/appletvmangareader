@@ -154,6 +154,10 @@ final class ReaderSession {
     var pageJump: PageJump?
 
     @ObservationIgnored let model: AppModel
+    #if os(iOS)
+    /// Japanese Look Up for this reader (docs/LOOKUP.md). iPhone and iPad only.
+    @ObservationIgnored private(set) lazy var lookup = LookupSession(isGuest: model.isGuest)
+    #endif
     /// Loads the whole open chapter and, near its end, the next one
     /// (docs/PRELOADING.md). Nil when preloading is off, for the tutorial,
     /// or with an image loader that has no chapter cache.

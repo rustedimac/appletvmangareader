@@ -1,0 +1,200 @@
+import Foundation
+import Observation
+import MangaCore
+
+/// App-wide state for Japanese Look Up (docs/LOOKUP.md): the dictionary on
+/// this device (download, delete, monthly check) and the page text scanner.
+@MainActor
+@Observable
+final class LookupModel {
+    static let shared = LookupModel()
+
+    private(set) var state: LookupDictionaryState = .notInstalled
+    /// A newer dictionary than the installed one has been published.
+    private(set) var update: LookupDictionaryManifest?
+    /// What the next download will fetch, once known (for the size in the button's row).
+    private(set) var available: LookupDictionaryManifest?
+    @ObservationIgnored private(set) var finder: WordFinder?
+    @ObservationIgnored private var downloadTask: Task<Void, Never>?
+    @ObservationIgnored private let files: LookupDictionaryFiles
+    @ObservationIgnored private let session: URLSession
+    @ObservationIgnored private let defaults: UserDefaults
+    /// A dictionary file named on the command line (Debug builds: simulator runs and UI tests).
+    @ObservationIgnored private let overridePath: String?
+
+    @ObservationIgnored private let recognizer: PageTextRecognizer
+    /// A guest's page text stays in memory only.
+    @ObservationIgnored private let guestRecognizer = PageTextRecognizer(cache: PageTextCache(directory: nil))
+
+    private static let lastCheckKey = "lookup.dictionary.lastCheck"
+
+    init(defaults: UserDefaults = .standard, session: URLSession = .shared) {
+        self.defaults = defaults
+        self.session = session
+        let fm = FileManager.default
+        let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? fm.temporaryDirectory
+        files = LookupDictionaryFiles(directory: support.appendingPathComponent("LookUp", isDirectory: true))
+        let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first ?? fm.temporaryDirectory
+        let pageText = PageTextCache(directory: caches.appendingPathComponent("LookUpPageText", isDirectory: true))
+        recognizer = PageTextRecognizer(cache: pageText)
+        Task.detached(priority: .utility) { pageText.trimDisk() }
+        #if DEBUG
+        overridePath = defaults.string(forKey: "lookupDictionary")
+        #else
+        overridePath = nil
+        #endif
+        open()
+    }
+
+    var isReady: Bool { finder != nil }
+
+    /// True for a dictionary given on the command line: nothing to download or delete.
+    var usesLocalFile: Bool { overridePath != nil }
+
+    func recognizer(guest: Bool) -> PageTextRecognizer { guest ? guestRecognizer : recognizer }
+
+    private func open() {
+        if let overridePath {
+            if let dictionary = try? LookupDictionary(path: overridePath) {
+                finder = WordFinder(dictionary: dictionary)
+                let size = (try? FileManager.default.attributesOfItem(atPath: overridePath)[.size] as? Int) ?? 0
+                state = .installed(LookupDictionaryManifest(schema: LookupDictionarySchema.version,
+                                                            version: dictionary.meta("built") ?? "local file",
+                                                            file: "local", compressedBytes: size, bytes: size, sha256: "",
+                                                            entries: dictionary.meta("entries").flatMap(Int.init)))
+            } else {
+                state = .failed(.notADictionary)
+            }
+            return
+        }
+        guard let manifest = files.installed, let dictionary = try? LookupDictionary(path: files.database.path) else {
+            finder = nil
+            if !state.isBusy, !isFailed { state = .notInstalled }
+            return
+        }
+        finder = WordFinder(dictionary: dictionary)
+        state = .installed(manifest)
+    }
+
+    private var isFailed: Bool { if case .failed = state { return true }; return false }
+
+    // MARK: Download
+
+    /// Downloads and installs the dictionary (or the newer one).
+    func download() {
+        guard overridePath == nil, !state.isBusy else { return }
+        state = .downloading(0)
+        downloadTask = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let manifest = try await self.fetchManifest()
+                self.available = manifest
+                guard let url = LookupDictionaryRelease.fileURL(for: manifest) else { throw LookupDictionaryInstallError.badManifest }
+                let file = try await self.downloadFile(url) { fraction in
+                    Task { @MainActor in
+                        if case .downloading = self.state { self.state = .downloading(fraction) }
+                    }
+                }
+                defer { try? FileManager.default.removeItem(at: file) }
+                try Task.checkCancellation()
+                self.state = .installing
+                let files = self.files
+                try await Task.detached(priority: .userInitiated) { try files.install(compressed: file, manifest: manifest) }.value
+                self.update = nil
+                self.defaults.set(Date(), forKey: Self.lastCheckKey)
+                self.open()
+            } catch is CancellationError {
+                self.open()
+                if !self.state.isInstalled { self.state = .notInstalled }
+            } catch let error as LookupDictionaryInstallError {
+                self.failed(error)
+            } catch {
+                self.failed((error as? URLError)?.code == .cancelled ? nil : .badDownload)
+            }
+        }
+    }
+
+    /// A failed update keeps the installed dictionary working.
+    private func failed(_ error: LookupDictionaryInstallError?) {
+        open()
+        guard let error else { if !state.isInstalled { state = .notInstalled }; return }
+        if !state.isInstalled { state = .failed(error) } else { lastUpdateError = error }
+    }
+
+    /// Why the last update didn't install (the installed dictionary still works).
+    private(set) var lastUpdateError: LookupDictionaryInstallError?
+
+    func cancelDownload() {
+        downloadTask?.cancel()
+        downloadTask = nil
+    }
+
+    func delete() {
+        guard overridePath == nil else { return }
+        cancelDownload()
+        finder = nil
+        files.remove()
+        update = nil
+        lastUpdateError = nil
+        state = .notInstalled
+    }
+
+    /// Once a month, while Look Up is in use: is there a newer dictionary?
+    func checkForUpdateIfDue(now: Date = Date()) {
+        guard overridePath == nil, case .installed(let installed) = state,
+              LookupDictionaryRelease.isCheckDue(lastCheck: defaults.object(forKey: Self.lastCheckKey) as? Date, now: now) else { return }
+        defaults.set(now, forKey: Self.lastCheckKey)
+        Task { [weak self] in
+            guard let self, let manifest = try? await self.fetchManifest() else { return }
+            self.available = manifest
+            if manifest.isNewer(than: installed) { self.update = manifest }
+        }
+    }
+
+    /// Looks up the size of the download for the Settings row. Quiet on failure.
+    func refreshAvailable() {
+        guard overridePath == nil, available == nil else { return }
+        Task { [weak self] in
+            guard let self, let manifest = try? await self.fetchManifest() else { return }
+            self.available = manifest
+            if case .installed(let installed) = self.state, manifest.isNewer(than: installed) { self.update = manifest }
+        }
+    }
+
+    private func fetchManifest() async throws -> LookupDictionaryManifest {
+        var request = URLRequest(url: LookupDictionaryRelease.manifestURL)
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        request.timeoutInterval = 30
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else { throw LookupDictionaryInstallError.badDownload }
+        if http.statusCode == 404 { throw LookupDictionaryInstallError.notPublished }
+        guard http.statusCode == 200 else { throw LookupDictionaryInstallError.badDownload }
+        return try LookupDictionaryFiles.decodeManifest(data)
+    }
+
+    private func downloadFile(_ url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {
+        let delegate = DownloadProgress(progress)
+        let (file, response) = try await session.download(from: url, delegate: delegate)
+        guard let http = response as? HTTPURLResponse else { throw LookupDictionaryInstallError.badDownload }
+        if http.statusCode == 404 { throw LookupDictionaryInstallError.notPublished }
+        guard http.statusCode == 200 else { throw LookupDictionaryInstallError.badDownload }
+        // The system removes the file when this call returns its caller's scope; keep our own copy.
+        let kept = FileManager.default.temporaryDirectory.appendingPathComponent("learner-dict-\(UUID().uuidString).gz")
+        try FileManager.default.moveItem(at: file, to: kept)
+        return kept
+    }
+}
+
+private final class DownloadProgress: NSObject, URLSessionDownloadDelegate, @unchecked Sendable {
+    private let report: @Sendable (Double) -> Void
+
+    init(_ report: @escaping @Sendable (Double) -> Void) { self.report = report }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didWriteData bytesWritten: Int64,
+                    totalBytesWritten: Int64, totalBytesExpectedToWrite: Int64) {
+        guard totalBytesExpectedToWrite > 0 else { return }
+        report(min(1, Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)))
+    }
+
+    func urlSession(_ session: URLSession, downloadTask: URLSessionDownloadTask, didFinishDownloadingTo location: URL) {}
+}

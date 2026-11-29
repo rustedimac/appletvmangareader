@@ -1,0 +1,92 @@
+import SwiftUI
+import MangaCore
+
+extension View {
+    /// Shows the Look Up panel for a reader (docs/LOOKUP.md): a bottom sheet
+    /// on iPhone and on an upright iPad, a side panel on a wide iPad window.
+    func readerLookup(session: ReaderSession?) -> some View {
+        modifier(ReaderLookupPresentation(session: session))
+    }
+}
+
+enum LookupPanelMetrics {
+    /// The side panel's width on iPad.
+    static let sideWidth: CGFloat = 380
+    /// The bottom sheet's resting height, as a fraction of the screen.
+    static let sheetFraction: CGFloat = 0.45
+    /// Clear space kept between the tapped bubble and the sheet.
+    static let bubbleGap: CGFloat = 16
+
+    /// A side panel needs a wide, regular-width window; everything else gets the sheet.
+    static func usesSidePanel(size: CGSize, regularWidth: Bool) -> Bool {
+        regularWidth && size.width > size.height && size.width >= 900
+    }
+
+    /// How far the page moves up so the tapped bubble clears the sheet.
+    static func shift(bubble: CGRect?, screenHeight: CGFloat) -> CGFloat {
+        guard let bubble, screenHeight > 0 else { return 0 }
+        let sheetTop = screenHeight * (1 - sheetFraction)
+        let overlap = bubble.maxY + bubbleGap - sheetTop
+        // Never push the bubble's top off the screen.
+        return max(0, min(overlap, max(0, bubble.minY - bubbleGap)))
+    }
+}
+
+private struct ReaderLookupPresentation: ViewModifier {
+    let session: ReaderSession?
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var size: CGSize = .zero
+    @State private var detent: PresentationDetent = .fraction(LookupPanelMetrics.sheetFraction)
+    /// The shift applied when the bubble was tapped; later taps on the moved page keep it.
+    @State private var shift: CGFloat = 0
+
+    private var lookup: LookupSession? { session?.lookup }
+    private var presented: Bool { lookup?.isPanelPresented ?? false }
+    private var side: Bool { LookupPanelMetrics.usesSidePanel(size: size, regularWidth: sizeClass == .regular) }
+
+    func body(content: Content) -> some View {
+        HStack(spacing: 0) {
+            content
+                .offset(y: side ? 0 : -shift)
+            if side, presented, let lookup {
+                LookupPanel(lookup: lookup, onClose: { lookup.dismiss() })
+                    .frame(width: LookupPanelMetrics.sideWidth)
+                    .background(Color(.systemGroupedBackground).ignoresSafeArea())
+                    .transition(.move(edge: .trailing))
+            }
+        }
+        .onGeometryChange(for: CGSize.self, of: { $0.size }) { size = $0 }
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: presented)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: shift)
+        .sheet(isPresented: Binding(get: { presented && !side }, set: { if !$0 { lookup?.dismiss() } })) {
+            if let lookup {
+                LookupPanel(lookup: lookup)
+                    .presentationDetents([.fraction(LookupPanelMetrics.sheetFraction), .large], selection: $detent)
+                    // The page stays live above the sheet: tap another bubble, or turn the page.
+                    .presentationBackgroundInteraction(.enabled(upThrough: .fraction(LookupPanelMetrics.sheetFraction)))
+                    .presentationDragIndicator(.visible)
+                    .presentationBackground(Color(.systemGroupedBackground))
+            }
+        }
+        .onChange(of: lookup?.selection?.bubble) { old, new in
+            guard new != nil else { shift = 0; return }
+            // The frame was measured on the page as shifted at the time of the tap.
+            let frame = lookup?.selectionFrame.map { $0.offsetBy(dx: 0, dy: old == nil ? 0 : shift) }
+            shift = side ? 0 : LookupPanelMetrics.shift(bubble: frame, screenHeight: size.height)
+        }
+        .onChange(of: presented) { _, shown in
+            if !shown { shift = 0; detent = .fraction(LookupPanelMetrics.sheetFraction) }
+        }
+        .onChange(of: session?.visiblePages) { _, _ in pagesChanged() }
+        .onChange(of: session?.chapter.id) { _, _ in lookup?.dismiss() }
+    }
+
+    /// The reader moved on: the panel for a page no longer on screen closes.
+    private func pagesChanged() {
+        guard let session, let lookup else { return }
+        let visible = session.visiblePages.compactMap { session.page($0)?.url.absoluteString }
+        lookup.disarm(keeping: visible)
+        if session.settings.mode == .paged, let page = lookup.selection?.page, !visible.contains(page) { lookup.dismiss() }
+    }
+}

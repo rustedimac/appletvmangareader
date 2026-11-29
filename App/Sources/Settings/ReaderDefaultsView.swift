@@ -48,6 +48,22 @@ struct ReaderDefaultsView: View {
             } footer: {
                 Text("A tap in the middle of the page shows or hides the controls. Left and Right turns back and forward with the sides; Both Sides Forward turns forward with either side. Orientation keeps the reader upright or sideways while it's open.")
             }
+
+            // Japanese word lookup (docs/LOOKUP.md): iPhone and iPad only.
+            Section {
+                Toggle(ReaderMenuItem.lookUp.title, isOn: settings.lookUp)
+                    .accessibilityIdentifier("readerDefaults.lookUp")
+                NavigationLink {
+                    LookupSettingsView()
+                } label: {
+                    Label("Dictionary", systemImage: "character.book.closed")
+                }
+                .accessibilityIdentifier("readerDefaults.lookUpDictionary")
+            } header: {
+                SettingsHeader("Japanese Look Up")
+            } footer: {
+                Text("With Look Up on, a tap on Japanese text in a page shows the words of that speech bubble with their readings and meanings, instead of turning the page. Taps anywhere else work as before. It needs a dictionary, downloaded once.")
+            }
             #endif
 
             Section {

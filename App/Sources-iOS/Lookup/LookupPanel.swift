@@ -1,0 +1,478 @@
+import SwiftUI
+import MangaCore
+
+/// The Look Up panel (docs/LOOKUP.md): the tapped bubble's sentence with
+/// furigana, its words, and the selected word's dictionary card. Written for
+/// readers who know kana: readings are hiragana, never romaji.
+struct LookupPanel: View {
+    let lookup: LookupSession
+    var onClose: (() -> Void)? = nil
+    @State private var canTranslate = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.l) {
+                if lookup.needsDictionary {
+                    LookupDictionaryPrompt(lookup: lookup)
+                } else if let selection = lookup.selection {
+                    sentence(selection)
+                    words(selection)
+                    if let card = lookup.card {
+                        LookupCardView(card: card, lookup: lookup, candidates: selection.candidates, candidate: selection.candidate)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Self.margin)
+            .padding(.top, onClose == nil ? Space.xl : Space.l)
+            .padding(.bottom, Space.xl)
+        }
+        .overlay(alignment: .topTrailing) {
+            if let onClose {
+                Button(action: onClose) {
+                    Image(systemName: "xmark")
+                        .font(.body.weight(.semibold))
+                        .frame(width: Size.minTarget, height: Size.minTarget)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Close Look Up")
+                .accessibilityIdentifier("lookup.close")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("lookup.panel")
+        .modifier(LookupTranslationTask(lookup: lookup))
+        .task { canTranslate = await LookupTranslation.isSupported() }
+    }
+
+    /// The panel's side margin: the screen margin of a compact window.
+    static let margin: CGFloat = 16
+
+    // MARK: Sentence
+
+    @ViewBuilder
+    private func sentence(_ selection: LookupSession.Selection) -> some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            FuriganaText(spans: selection.furigana)
+                .padding(.trailing, onClose == nil ? 0 : Size.minTarget - Self.margin)
+                .contextMenu {
+                    Button {
+                        UIPasteboard.general.string = selection.bubble.text
+                    } label: {
+                        Label("Copy Sentence", systemImage: "doc.on.doc")
+                    }
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(selection.bubble.text)
+                .accessibilityIdentifier("lookup.sentence")
+            HStack(spacing: Space.m) {
+                if LookupSession.canSpeak {
+                    Button {
+                        lookup.speak(selection.bubble.text)
+                    } label: {
+                        Label("Speak", systemImage: "speaker.wave.2")
+                    }
+                    .accessibilityIdentifier("lookup.speakSentence")
+                }
+                if canTranslate {
+                    Button {
+                        lookup.requestTranslation()
+                    } label: {
+                        Label("Translate Sentence", systemImage: "translate")
+                    }
+                    .accessibilityIdentifier("lookup.translate")
+                }
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+            translation
+        }
+    }
+
+    @ViewBuilder
+    private var translation: some View {
+        switch lookup.translation {
+        case .none:
+            EmptyView()
+        case .working:
+            ProgressView()
+                .accessibilityIdentifier("lookup.translation.working")
+        case .done(let text):
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text(text)
+                    .font(.body)
+                    .textSelection(.enabled)
+                    .accessibilityIdentifier("lookup.translation")
+                Text("Machine translation")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        case .failed:
+            Text("Couldn't translate this sentence.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("lookup.translation.failed")
+        }
+    }
+
+    // MARK: Words
+
+    /// The sentence's words in order. Words open their card; anything the
+    /// dictionary doesn't know (sound effects, names) is plain text.
+    private func words(_ selection: LookupSession.Selection) -> some View {
+        FlowLayout(spacing: Space.s, lineSpacing: Space.s) {
+            ForEach(Array(selection.tokens.enumerated()), id: \.offset) { index, token in
+                if token.isWord {
+                    Button(token.surface) { lookup.selectToken(index) }
+                        .chipStyle(selected: selection.tokenIndex == index)
+                        .accessibilityIdentifier("lookup.word.\(index)")
+                        .accessibilityAddTraits(selection.tokenIndex == index ? .isSelected : [])
+                } else if JapaneseText.hasJapanese(token.surface) {
+                    Text(token.surface)
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                        .frame(minHeight: ChipMetrics.height)
+                        .accessibilityIdentifier("lookup.plain.\(index)")
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("lookup.words")
+    }
+}
+
+/// Text with small hiragana over the kanji, wrapping like a paragraph.
+struct FuriganaText: View {
+    let spans: [RubySpan]
+
+    var body: some View {
+        FlowLayout(spacing: 0, lineSpacing: Space.xs) {
+            ForEach(Array(pieces.enumerated()), id: \.offset) { _, piece in
+                VStack(spacing: 0) {
+                    Text(piece.ruby ?? " ")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .fixedSize()
+                    Text(piece.text)
+                        .font(.title3)
+                        .lineLimit(1)
+                        .fixedSize()
+                }
+            }
+        }
+    }
+
+    /// Kana and punctuation are split into single characters so lines can
+    /// break anywhere; a kanji run stays whole under its reading.
+    private var pieces: [RubySpan] {
+        spans.flatMap { span -> [RubySpan] in
+            span.ruby == nil ? span.text.map { RubySpan(text: String($0)) } : [span]
+        }
+    }
+}
+
+/// Lays children out left to right, wrapping to new lines.
+struct FlowLayout: SwiftUI.Layout {
+    var spacing: CGFloat
+    var lineSpacing: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let rows = rows(width: proposal.width ?? .infinity, subviews)
+        let width = rows.map(\.width).max() ?? 0
+        let height = rows.map(\.height).reduce(0, +) + lineSpacing * CGFloat(max(0, rows.count - 1))
+        return CGSize(width: proposal.width.map { min($0, width) } ?? width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for row in rows(width: bounds.width, subviews) {
+            var x = bounds.minX
+            for index in row.items {
+                let size = subviews[index].sizeThatFits(.unspecified)
+                // Bottom-aligned, so text of different heights shares a baseline row.
+                subviews[index].place(at: CGPoint(x: x, y: y + row.height - size.height), proposal: ProposedViewSize(size))
+                x += size.width + spacing
+            }
+            y += row.height + lineSpacing
+        }
+    }
+
+    private struct Row {
+        var items: [Int] = []
+        var width: CGFloat = 0
+        var height: CGFloat = 0
+    }
+
+    private func rows(width: CGFloat, _ subviews: Subviews) -> [Row] {
+        var rows: [Row] = [Row()]
+        for index in subviews.indices {
+            let size = subviews[index].sizeThatFits(.unspecified)
+            let needed = rows[rows.count - 1].items.isEmpty ? size.width : rows[rows.count - 1].width + spacing + size.width
+            if needed > width, !rows[rows.count - 1].items.isEmpty {
+                rows.append(Row(items: [index], width: size.width, height: size.height))
+            } else {
+                rows[rows.count - 1].items.append(index)
+                rows[rows.count - 1].width = needed
+                rows[rows.count - 1].height = max(rows[rows.count - 1].height, size.height)
+            }
+        }
+        return rows.filter { !$0.items.isEmpty }
+    }
+}
+
+/// One word's dictionary card.
+struct LookupCardView: View {
+    let card: LookupCard
+    let lookup: LookupSession
+    let candidates: [WordMatch]
+    let candidate: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            header
+            if let form = card.formDescription {
+                Text(form)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("lookup.card.form")
+            }
+            senses
+            if !card.kanji.isEmpty { kanji }
+            if candidates.count > 1 { others }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Space.l)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Radius.card))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("lookup.card")
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: Space.xs) {
+            HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+                Text(card.word)
+                    .font(.title.weight(.semibold))
+                    .textSelection(.enabled)
+                    .accessibilityIdentifier("lookup.card.word")
+                if let reading = card.reading {
+                    Text(reading)
+                        .font(.title3)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("lookup.card.reading")
+                }
+                Spacer(minLength: 0)
+                if LookupSession.canSpeak {
+                    Button {
+                        lookup.speak(card.word)
+                    } label: {
+                        Image(systemName: "speaker.wave.2")
+                            .frame(width: Size.minTarget, height: Size.minTarget)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Speak")
+                    .accessibilityIdentifier("lookup.card.speak")
+                    // The 44 pt target reaches into the card's padding; the glyph lines up with the text.
+                    .padding(.vertical, -Space.m)
+                    .padding(.trailing, -Space.m)
+                }
+            }
+            if let pitch = card.pitch.first {
+                PitchAccentView(pitch: pitch)
+            }
+            if let tags = tagLine {
+                Text(tags)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("lookup.card.tags")
+            }
+        }
+    }
+
+    /// "Common word · JLPT N4 (unofficial)": plain text, not badges.
+    private var tagLine: String? {
+        var parts: [String] = []
+        if card.isCommon { parts.append("Common word") }
+        if let level = card.jlpt { parts.append("JLPT N\(level) (unofficial)") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    private var senses: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            ForEach(Array(card.senses.enumerated()), id: \.offset) { index, sense in
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    let labels = sense.partsOfSpeech + sense.notes
+                    if !labels.isEmpty, index == 0 || labels != card.senses[index - 1].partsOfSpeech + card.senses[index - 1].notes {
+                        Text(labels.joined(separator: ", "))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    Text("\(index + 1). " + sense.glosses.joined(separator: "; "))
+                        .font(.body)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("lookup.card.senses")
+    }
+
+    private var kanji: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Divider()
+            ForEach(card.kanji, id: \.literal) { info in
+                HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+                    Text(info.literal)
+                        .font(.title2)
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        Text(info.meanings.prefix(4).joined(separator: ", "))
+                            .font(.subheadline)
+                        Text(Self.readings(info))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        if let detail = Self.detail(info) {
+                            Text(detail)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .accessibilityIdentifier("lookup.card.kanji")
+    }
+
+    static func readings(_ info: KanjiInfo) -> String {
+        (info.on.prefix(3) + info.kun.prefix(4)).joined(separator: "・")
+    }
+
+    static func detail(_ info: KanjiInfo) -> String? {
+        var parts: [String] = []
+        if let strokes = info.strokes { parts.append("\(strokes) strokes") }
+        if let grade = info.grade { parts.append(grade <= 6 ? "taught in grade \(grade)" : "taught in secondary school") }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    /// 分かって could be 分かる or 分かつ: the other candidates, one tap away.
+    private var others: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Divider()
+            Text("Could also be")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+            FlowLayout(spacing: Space.s, lineSpacing: Space.s) {
+                ForEach(Array(candidates.enumerated()), id: \.offset) { index, match in
+                    Button(match.entry.kanji.contains { $0.text == match.lemma } ? match.lemma : match.entry.headword) {
+                        lookup.selectCandidate(index)
+                    }
+                    .chipStyle(selected: index == candidate)
+                    .accessibilityIdentifier("lookup.card.candidate.\(index)")
+                }
+            }
+        }
+    }
+}
+
+/// The reading with a line over the high morae: the Tokyo pitch pattern.
+struct PitchAccentView: View {
+    let pitch: LookupCard.Pitch
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+            HStack(spacing: 0) {
+                ForEach(Array(pitch.morae.enumerated()), id: \.offset) { index, mora in
+                    Text(mora)
+                        .font(.subheadline)
+                        .padding(.vertical, Space.xxs)
+                        .overlay(alignment: pitch.pattern[index] ? .top : .bottom) {
+                            Rectangle().fill(Color.orange).frame(height: 1.5)
+                        }
+                        .overlay(alignment: .trailing) {
+                            // The step between a high and a low mora.
+                            if index + 1 < pitch.pattern.count, pitch.pattern[index] != pitch.pattern[index + 1] {
+                                Rectangle().fill(Color.orange).frame(width: 1.5)
+                            }
+                        }
+                }
+            }
+            Text(pitch.name)
+                .font(.caption)
+                .foregroundStyle(.secondary)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Pitch accent \(pitch.name)")
+        .accessibilityIdentifier("lookup.card.pitch")
+    }
+}
+
+/// Shown in the panel when the dictionary isn't on this device yet.
+struct LookupDictionaryPrompt: View {
+    let lookup: LookupSession
+    @State private var model = LookupModel.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            Text("Look Up needs its dictionary")
+                .font(.headline)
+            Text("The Japanese dictionary is downloaded once and kept on this \(Platform.deviceName). After that Look Up works without a connection.")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            LookupDictionaryStatus(model: model)
+        }
+        .onChange(of: model.isReady) { _, _ in lookup.dictionaryBecameReady() }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("lookup.needsDictionary")
+    }
+}
+
+/// The dictionary's download button, progress and messages. Used by the
+/// panel and by Settings.
+struct LookupDictionaryStatus: View {
+    let model: LookupModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            switch model.state {
+            case .notInstalled, .failed:
+                Button(downloadTitle) { model.download() }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("lookup.dictionary.download")
+                if case .failed(let error) = model.state {
+                    Text(LookupDictionaryState.message(for: error))
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("lookup.dictionary.message")
+                }
+            case .downloading(let fraction):
+                ProgressView(value: fraction) {
+                    Text("Downloading… \(Int((fraction * 100).rounded()))%")
+                        .font(.subheadline)
+                }
+                .accessibilityIdentifier("lookup.dictionary.progress")
+                Button("Cancel", role: .cancel) { model.cancelDownload() }
+                    .accessibilityIdentifier("lookup.dictionary.cancel")
+            case .installing:
+                ProgressView {
+                    Text("Installing…").font(.subheadline)
+                }
+                .accessibilityIdentifier("lookup.dictionary.installing")
+            case .installed:
+                Label("Dictionary installed", systemImage: "checkmark.circle")
+                    .font(.subheadline)
+                    .accessibilityIdentifier("lookup.dictionary.installed")
+            }
+        }
+        .task { model.refreshAvailable() }
+    }
+
+    private var downloadTitle: String {
+        if let size = model.available?.compressedBytes {
+            return "Download Dictionary (\(LookupDictionaryFiles.sizeLabel(bytes: size)))"
+        }
+        return "Download Dictionary"
+    }
+}

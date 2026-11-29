@@ -615,6 +615,16 @@ private struct PageImageView: View {
             .accessibilityHint(accessibilityText.hint)
             .accessibilityIdentifier(half.map { "reader.page.\(index).\($0.rawValue)" } ?? "reader.page.\(index)")
             .overlay(alignment: .topLeading) { content.accessibilityHidden(true) }
+            #if os(iOS)
+            .overlay(alignment: .topLeading) {
+                if let lookupPage {
+                    LookupPageOverlay(lookup: session.lookup, page: lookupPage, size: size, crop: crop, half: half)
+                }
+            }
+            .task(id: LookupKey(page: lookupPage, loaded: loaded != nil)) {
+                if let lookupPage, let loaded { await session.lookup.recognize(page: lookupPage, image: loaded.cgImage) }
+            }
+            #endif
             .clipped()
             .task(id: LoadKey(url: session.page(index)?.url, target: images.targetSize,
                               crop: session.settings.cropBorders,
@@ -623,6 +633,21 @@ private struct PageImageView: View {
                 await process()
             }
     }
+
+    #if os(iOS)
+    /// The page's identity while Look Up reads this page (the setting, or
+    /// "Look Up" from the page menu); nil otherwise.
+    private var lookupPage: String? {
+        guard !session.isTutorial, let id = session.page(index)?.url.absoluteString,
+              session.lookup.isActive(page: id, setting: session.settings.lookUp) else { return nil }
+        return id
+    }
+
+    private struct LookupKey: Hashable {
+        var page: String?
+        var loaded: Bool
+    }
+    #endif
 
     /// The size of what this view shows before cropping (the half, for a
     /// split page).

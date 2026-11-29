@@ -103,6 +103,7 @@ struct ReaderView: View {
         .readerSystemOverlays(visible: chromeVisible)
         .readerKeyboardShortcuts(session: session, onClose: closeReader)
         .readerOrientationLock(session?.settings.orientationLock)
+        .readerLookup(session: session)
         // Reading shouldn't dim and lock the screen.
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
