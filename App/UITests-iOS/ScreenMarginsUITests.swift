@@ -166,11 +166,15 @@ final class ScreenMarginsUITests: XCTestCase {
             return
         }
         let card: CGRect = first.frame
+        // A page whose title is inline (centered in the bar) has no large
+        // title edge; use the margin the rule gives this window instead.
+        let largeTitle: Bool = titleX < window.midX / 2
+        let margin: CGFloat = largeTitle ? titleX : Self.expectedMargin(window)
         for cell in cells {
             XCTAssertLessThanOrEqual(cell.frame.maxX, window.maxX + Self.tolerance,
                                      "\(title): a row ends past the window at \(cell.frame.maxX)", file: file, line: line)
         }
-        let wide: Bool = Self.isWide(window, titleX: titleX)
+        let wide: Bool = Self.isWide(window, titleX: margin)
         if wide {
             XCTAssertLessThanOrEqual(card.width, Self.readableColumn + Self.tolerance,
                                      "\(title): form is \(card.width) wide on a \(window.width) window", file: file, line: line)
@@ -178,9 +182,15 @@ final class ScreenMarginsUITests: XCTestCase {
             let rightGap: CGFloat = window.maxX - card.maxX
             XCTAssertEqual(leftGap, rightGap, accuracy: 2, "\(title): form isn't centered", file: file, line: line)
         } else {
-            XCTAssertEqual(card.minX, titleX, accuracy: Self.tolerance,
-                           "\(title): form card starts at \(card.minX), the title at \(titleX)", file: file, line: line)
+            XCTAssertEqual(card.minX, margin, accuracy: Self.tolerance,
+                           "\(title): form card starts at \(card.minX), the title edge at \(margin)", file: file, line: line)
         }
+    }
+
+    /// `Layout.contentMargin`: 20 pt from 414 pt wide (and on every iPad
+    /// window that wide), 16 pt below.
+    private static func expectedMargin(_ window: CGRect) -> CGFloat {
+        window.width >= 414 ? 20 : 16
     }
 
     /// The window is wide enough that the readable column is centered

@@ -460,7 +460,10 @@ struct SeriesGrid: View {
             }
         }
         #if os(iOS)
-        .frame(maxWidth: .infinity, alignment: .leading)
+        // minWidth 0: the frame takes the width it's offered, never the
+        // grid's own. Otherwise a grid laid out for a wider first pass (the
+        // screen margin settles a frame later) kept that width forever.
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
         #endif
         // Lazy grids can keep cells at their old size; rebuild on a new one.
