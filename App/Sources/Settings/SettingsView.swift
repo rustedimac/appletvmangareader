@@ -52,7 +52,12 @@ struct SettingsView: View {
                             }
                         } label: {
                             HStack {
-                                Label("Content & PIN", systemImage: model.hasParentalPIN ? "lock.fill" : "lock.open")
+                                #if os(tvOS)
+                                Label(ContentSettingsView.title, systemImage: model.hasParentalPIN ? "lock.fill" : "lock.open")
+                                #else
+                                // No PIN settings on iPhone and iPad: the filters only.
+                                Label(ContentSettingsView.title, systemImage: "eye.slash")
+                                #endif
                                 Spacer()
                                 Text(model.contentFilter.isActive ? "Filtered" : "Everything shown")
                                     .font(.caption)
