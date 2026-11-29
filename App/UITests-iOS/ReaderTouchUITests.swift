@@ -83,10 +83,10 @@ final class ReaderTouchUITests: XCTestCase {
         expectPage("3 / 6")
     }
 
-    /// IOS-18: Pages opens a half-height sheet of thumbnails over the page;
-    /// closing it never closes the reader, and a thumbnail opens its page
-    /// (John, 2026-11-29).
-    func testPagesSheetOpensPagesAndClosesWithoutLeavingTheReader() {
+    /// IOS-18: Pages slides a panel up above the page bar to about the
+    /// middle of the screen; the Pages button closes it again, so does a
+    /// drag down; a thumbnail opens its page (John, 2026-11-29).
+    func testPagesPanelRisesHalfwayAndTheButtonClosesIt() {
         launch()
         expectPage("1 / 6")
         // The Pages button sits on the bottom bar (not in the options).
@@ -97,16 +97,32 @@ final class ReaderTouchUITests: XCTestCase {
             pages.tap()
         }
         openPages()
+        let panel = element("reader.pagesPanel")
         let grid = element("reader.scrubber")
         XCTAssertTrue(grid.waitForExistence(timeout: 5), "Pages didn't open")
         let first = element("reader.scrubber.page.0")
         XCTAssertTrue(first.waitForExistence(timeout: 5))
         XCTAssertTrue(first.isHittable, "First thumbnail isn't on screen")
-        XCTAssertGreaterThan(grid.frame.minY, window.frame.height * 0.25, "Pages should open as a partial sheet")
-        // Tap above the sheet (the X sits there too): closes only the sheet.
-        point(0.1, 0.06).tap()
-        XCTAssertTrue(grid.waitForNonExistence(timeout: 5), "Pages didn't close")
+        let height = window.frame.height
+        XCTAssertGreaterThan(panel.frame.minY, height * 0.35, "Pages rises too high: \(panel.frame)")
+        XCTAssertLessThan(panel.frame.minY, height * 0.65, "Pages panel is too short: \(panel.frame)")
+        // Sits above the page bar, which stays usable.
+        XCTAssertLessThanOrEqual(panel.frame.maxY, pages.frame.minY, "The panel covers the page bar")
+        XCTAssertTrue(pages.isHittable, "The Pages button is covered")
+        let shot = XCTAttachment(screenshot: XCUIApplication().screenshot())
+        shot.name = "pages panel"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        pages.tap()
+        XCTAssertTrue(grid.waitForNonExistence(timeout: 5), "The Pages button didn't close the panel")
         XCTAssertTrue(element("reader.paged").exists, "Closing Pages closed the reader")
+
+        openPages()
+        XCTAssertTrue(grid.waitForExistence(timeout: 5))
+        let top = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
+        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 300)))
+        XCTAssertTrue(grid.waitForNonExistence(timeout: 5), "Dragging down didn't close the panel")
 
         openPages()
         XCTAssertTrue(element("reader.scrubber.page.3").waitForExistence(timeout: 5))
