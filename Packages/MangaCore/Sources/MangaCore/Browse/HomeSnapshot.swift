@@ -61,6 +61,64 @@ public struct HomeSnapshot: Sendable {
         guard isCurrent(reload) else { return }
         loadedKey = reload.key
     }
+
+    /// Puts the series being read at the front of its server's Continue
+    /// Reading row, dated `date`, without asking the server: Home is then
+    /// already current when the reader closes. The next reload replaces it
+    /// with what the server says. Nothing happens when that server has no
+    /// rows on Home yet. Returns whether the rows changed.
+    @discardableResult
+    public mutating func noteReading(_ series: SeriesSummary, at date: Date, limit: Int = 20) -> Bool {
+        guard let s = sections.firstIndex(where: { $0.id == series.ref.serverID }) else { return false }
+        var entry = series
+        entry.feedDate = date
+        guard let r = sections[s].rows.firstIndex(where: { $0.feed == .continueReading }) else {
+            sections[s].rows.insert(HomeRow(feed: .continueReading, series: [entry]), at: 0)
+            return true
+        }
+        var list = sections[s].rows[r].series
+        if let first = list.first, first.ref == series.ref {
+            // Already in front: only the date may need to move, so rows
+            // merged across servers put it first too. Page turns within a
+            // minute change nothing.
+            if let old = first.feedDate, date.timeIntervalSince(old) < 60 { return false }
+            list[0].feedDate = date
+        } else {
+            list.removeAll { $0.ref == series.ref }
+            list.insert(entry, at: 0)
+            if list.count > limit { list.removeLast(list.count - limit) }
+        }
+        sections[s].rows[r].series = list
+        return true
+    }
+}
+
+/// When Home reloads on its own, besides when it appears or a setting
+/// changes: after reading, when the app comes back to the foreground, and
+/// every so often while Home is on screen (reading on another device, or
+/// on the server itself, shows up without leaving Home).
+public enum HomeRefreshPolicy {
+    /// Seconds between reloads while Home is on screen.
+    public static let pollInterval: TimeInterval = 90
+    /// The slowest it polls while a server keeps failing.
+    public static let maxPollInterval: TimeInterval = 600
+    /// Back in the foreground, rows younger than this aren't reloaded.
+    public static let foregroundMinimumAge: TimeInterval = 30
+
+    /// The wait before the next poll: twice as long after a reload in
+    /// which a server couldn't be reached (up to `maxPollInterval`), back
+    /// to `base` once every server answers.
+    public static func nextPollInterval(after current: TimeInterval, failed: Bool,
+                                        base: TimeInterval = pollInterval) -> TimeInterval {
+        failed ? min(max(current, base) * 2, max(maxPollInterval, base)) : base
+    }
+
+    /// Whether rows whose last reload started at `lastStarted` are due for
+    /// another one. Never before Home has loaded once.
+    public static func isDue(lastStarted: Date?, now: Date, minimumAge: TimeInterval) -> Bool {
+        guard let lastStarted else { return false }
+        return now.timeIntervalSince(lastStarted) >= minimumAge
+    }
 }
 
 /// One Home reload in progress (see `HomeSnapshot.beginReload`).

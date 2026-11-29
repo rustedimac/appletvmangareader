@@ -120,6 +120,7 @@ server behaviour is worth a look.
 | HOM-03 | A | Changes show without a relaunch | New server, unticked library, poster size change update Home at once | `ContentRefreshUITests` |
 | HOM-04 | A | Caught Up shelf | Finished series show there | `LibraryBrowsingUITests` |
 | HOM-05 | A | Rebuilt Home keeps its rows | When Home is rebuilt, every server's rows show at once from `AppModel.home`, not only Free Library while the servers load again | `HomeSnapshotTests` |
+| HOM-06 | A | Home keeps up with reading | A series being read goes to the front of Continue Reading without a relaunch, from any tab or the Top Shelf; Home reloads after the reader closes, when the app comes back to the foreground, and every 90 seconds while it is on screen (reading on another device shows up; slower while a server is unreachable) | `HomeSnapshotTests` |
 | LIB-01 | A | Library grid | Categories as tabs, pages load as you scroll; jump bar loads later pages and focuses the letter | `BrowseUITests`, `LibraryBrowsingUITests`, `BrowseTests` |
 | LIB-02 | A | Sort, filter, defaults | Title A-Z/Z-A, recently added; status/read/genre filters; Library Defaults apply to every library | `LibraryBrowsingUITests`, `LibraryFilterTests`, `LibraryBrowsingTests` |
 | LIB-03 | A | Posters | Title moves clear of the focused cover; long titles wrap to two lines; captions (chapters, pages, progress bar, %, off) line up across a row; progress updates after reading | `PosterLayoutUITests`, `LibraryBrowsingUITests`, `ProgressPercentTests` |

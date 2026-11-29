@@ -33,6 +33,8 @@ struct RootView: View {
                 if phase == .active {
                     Task { await model.refreshStaleFavorites() }
                     Task { await model.retryPendingProgressNow() }
+                    // Reading may have happened elsewhere while the app was away.
+                    Task { await model.reloadHomeIfDue(minimumAge: HomeRefreshPolicy.foregroundMinimumAge) }
                 }
             }
             #if os(tvOS)

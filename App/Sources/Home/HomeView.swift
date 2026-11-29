@@ -10,6 +10,7 @@ import MangaCore
 /// removes it from that row.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
     @State private var path = NavigationPath()
 
     enum Route: Hashable { case customize }
@@ -38,6 +39,11 @@ struct HomeView: View {
         // Runs on every appear too, so coming back from another tab (after
         // reading from Library, or changing servers in Settings) reloads.
         .task(id: model.contentKey) { await reload() }
+        // Stops when Home leaves the screen (another tab, a pushed series,
+        // the app in the background).
+        .task(id: HomePollKey(contentKey: model.contentKey, isActive: scenePhase == .active, isAtRoot: path.isEmpty)) {
+            if scenePhase == .active, path.isEmpty { await poll() }
+        }
         .onChange(of: path.isEmpty) { _, isEmpty in
             // Back on Home after reading: progress and rows may have changed.
             if isEmpty { Task { await reload() } }
@@ -148,34 +154,28 @@ struct HomeView: View {
         }
     }
 
-    /// Loads every server in parallel and shows each one's rows as soon
-    /// as they arrive, so a slow or offline server doesn't hold up the
-    /// others. Until a server answers, its rows from the last load stay
-    /// (same servers, libraries and logins only).
-    private func reload() async {
-        let key = model.contentKey
-        let servers = model.servers
-        var reload = model.home.beginReload(key: key, order: servers.map(\.id))
-        // Queued progress goes up first so Continue Reading is current.
-        await model.syncPendingProgress()
-        guard !Task.isCancelled, model.home.isCurrent(reload) else { return }
-        // Filtered clients cache the hidden ids, so the feeds reuse them.
-        await model.refreshHiddenSeries()
-        guard !Task.isCancelled, model.home.isCurrent(reload) else { return }
-        let sources = servers.map { server in
-            let syncs = model.syncsProgress(to: server.id)
-            return HomeSource(server: model.client(for: server), includeContinueReading: syncs,
-                              localContinueReading: syncs ? [] : model.localContinueReading(for: server))
+    private func reload() async { await model.reloadHome() }
+
+    /// While Home is on screen: reloads every so often, so reading on
+    /// another device (or on the server itself) shows up here too. Slower
+    /// while a server can't be reached.
+    private func poll() async {
+        let base = model.homePollInterval
+        var interval = base
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(interval))
+            guard !Task.isCancelled else { return }
+            // Not right after a reload something else just did.
+            let failed = await model.reloadHomeIfDue(minimumAge: base / 2) ?? false
+            interval = HomeRefreshPolicy.nextPollInterval(after: interval, failed: failed, base: base)
         }
-        for await (_, section) in HomeLoader.each(sources) {
-            guard !Task.isCancelled, model.home.isCurrent(reload) else { return }
-            model.home.receive(section, in: &reload)
-        }
-        guard !Task.isCancelled, model.home.isCurrent(reload) else { return }
-        model.home.finish(reload)
-        // The Top Shelf's Continue Reading includes the servers' rows.
-        model.scheduleTopShelf()
-        // A Caught Up series that shows up with unread chapters isn't anymore.
-        model.pruneCaughtUp(seenIn: model.home.sections.flatMap { $0.rows.flatMap(\.series) })
     }
+}
+
+/// When Home polls: only in the foreground, at its root, for the rows on
+/// screen. Any change restarts the wait.
+private struct HomePollKey: Hashable {
+    var contentKey: String
+    var isActive: Bool
+    var isAtRoot: Bool
 }
