@@ -81,6 +81,7 @@ server behaviour is worth a look.
 | LCH-02 | A | Empty install | Welcome offers Free Library collections, Add a server, Restore a backup; picking collections lands on Home with them; removing every source brings Welcome back; the intro at the top is plain text (no platter, never focused) | `WelcomeUITests`, `WelcomeTests` |
 | LCH-03 | A | Install with servers | Welcome never shows | `WelcomeUITests` |
 | LCH-04 | A | Welcome, Add a server instead of Start Reading | Only that server is added; the Free Library is left out (also when it was installed at launch), stays out after relaunch, and Settings offers Add the Free Library | `WelcomeUITests`, `WelcomeTests` |
+| LCH-05 | A | Version line | The bottom of Settings (Apple TV, iPhone, iPad) reads "Version 0.1.0 (build) · commit": the real bundle version and build, and the short git commit stamped by the "Stamp git commit" build phase ("+" when built with uncommitted changes); plain text, selectable on iPhone/iPad | `AppVersionLabelTests`, then a look on each device |
 | PRF-01 | A | One profile | Opens straight to Home, no picker | `ProfilesUITests` |
 | PRF-02 | A | Two or more profiles | "Who's reading?" picker shows, centered; add, switch and delete work | `ProfilesUITests`, `AppStateTests` |
 | PRF-03 | A | Apple TV users | Each Apple TV user opens straight into their own profile; servers added by one user show for another with that user's login | `AppleTVUserUITests`, `AppleTVUserTests` |

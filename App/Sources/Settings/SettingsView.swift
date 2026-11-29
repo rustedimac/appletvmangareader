@@ -91,6 +91,19 @@ struct SettingsView: View {
                 if !model.isGuest {
                     ownerSections
                 }
+
+                // Which build this is, last on the page (John, 2026-11-29).
+                Section {} footer: {
+                    Text(AppVersionLabel.text(info: Bundle.main.infoDictionary))
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        #if os(iOS)
+                        .textSelection(.enabled)
+                        #endif
+                        .accessibilityIdentifier("settings.version")
+                }
             }
             .settingsPage("Settings", systemImage: "gearshape")
         }
