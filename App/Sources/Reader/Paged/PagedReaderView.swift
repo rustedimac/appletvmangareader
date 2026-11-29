@@ -44,6 +44,9 @@ struct PagedReaderView: View {
     #if os(tvOS)
     /// Tells a swipe's move command from an arrow press (`handleMove`).
     @State private var touchActivity = TouchSurfaceActivity()
+    /// Left or right is held down and pages are flipping
+    /// (`ArrowHoldCatcher`); move commands for that arrow are ignored.
+    @State private var holdFlipping = false
     #endif
     #if os(iOS)
     /// How far the spread follows a finger swiping to turn.
@@ -94,6 +97,17 @@ struct PagedReaderView: View {
                 // without letting go (SwiftUI's long press waits for the
                 // release on tvOS).
                 SelectHoldCatcher(isEnabled: { selectHoldZooms }, onHold: zoomIn, onClick: click)
+                // Holding left or right flips through pages (`HoldFlip`).
+                ArrowHoldCatcher(isEnabled: { arrowHoldFlips },
+                                 onBegin: {
+                                     holdFlipping = true
+                                     session.beginHoldFlip()
+                                 },
+                                 onFlip: holdFlip,
+                                 onEnd: {
+                                     holdFlipping = false
+                                     session.endHoldFlip()
+                                 })
                 #endif
             }
             .onChange(of: geo.size, initial: true) { _, size in
@@ -257,6 +271,9 @@ struct PagedReaderView: View {
         @unknown default: return
         }
         #if os(tvOS)
+        // While an arrow is held and pages flip on the timer, the system's
+        // own repeats of that arrow's move command are not extra turns.
+        if holdFlipping, press == .left || press == .right { return }
         let isSwipe = touchActivity.moveIsSwipe()
         // A swipe along an axis the page can be dragged on only drags it
         // (the finger moves the page, `drag`): its move command would pan
@@ -313,6 +330,27 @@ struct PagedReaderView: View {
     /// focus, and no options, scrubber or chapter card is showing.
     private var selectHoldZooms: Bool {
         focused && !session.isMenuPresented && session.edge == nil && session.currentSpread != nil
+    }
+
+    /// Whether an arrow hold starting now may flip pages: the page has
+    /// focus and nothing is over it.
+    private var arrowHoldFlips: Bool {
+        focused && !session.isMenuPresented && session.loadState == .loaded && session.currentSpread != nil
+    }
+
+    /// One flip of a held arrow. Only where a press would turn the page
+    /// (not while zoomed or with more of the page to pan to), and never
+    /// past the chapter's first or last page: the chapter card and the next
+    /// chapter take a press of their own.
+    private func holdFlip(_ direction: ScreenDirection) -> Bool {
+        guard arrowHoldFlips, session.edge == nil else { return false }
+        let press: PanDirection = direction == .left ? .left : .right
+        guard case .turn = PagedRemote.action(for: press, viewport: viewport, canvas: currentCanvas,
+                                              screen: screen, direction: settings.direction) else { return false }
+        let forward = settings.direction.isForward(direction)
+        if forward ? session.navigator.isOnLastSpread : session.navigator.isOnFirstSpread { return false }
+        turn(direction)
+        return true
     }
 
     /// A click retries failed pages on screen first, otherwise zooms out;

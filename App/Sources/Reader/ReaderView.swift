@@ -259,6 +259,7 @@ private struct ReaderContent: View {
         .animation(.easeInOut(duration: 0.2), value: session.overlay)
         .animation(.easeInOut(duration: 0.2), value: session.notice)
         .animation(.easeInOut(duration: 0.2), value: session.isHUDVisible)
+        .animation(.easeInOut(duration: 0.2), value: session.isHoldFlipping)
         .animation(.easeInOut(duration: 0.2), value: session.isAutoTurning)
     }
 }
@@ -357,7 +358,8 @@ enum ReaderHUDPolicy {
     static func showsPageNumber(_ session: ReaderSession) -> Bool {
         // iPhone/iPad: the tap shows the page bar, which has the page
         // number; a second one under it only crowded the home indicator.
-        alwaysShowPageNumber || (session.isHUDVisible && Platform.isTV)
+        // Also while a held arrow flips pages, so it's clear where you are.
+        alwaysShowPageNumber || ((session.isHUDVisible || session.isHoldFlipping) && Platform.isTV)
     }
 }
 

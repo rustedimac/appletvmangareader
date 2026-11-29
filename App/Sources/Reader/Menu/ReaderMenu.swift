@@ -853,11 +853,15 @@ extension AppModel {
 /// for the reader on screen, plus the game controller's when one is
 /// connected, as the same plain-text legend as Settings > Remote and
 /// Controller (`ControlsLegend`), so it always matches the readers. The
-/// whole legend is one focus stop with no action, only so the drawer can
-/// scroll down to it.
+/// legend is cut into focus stops with no action, only so the drawer can
+/// scroll down through it.
 struct ReaderControlsLegend: View {
     let mode: ReadingMode
-    @FocusState private var focused: Bool
+
+    /// Rows per focus stop. The legend is taller than the screen, and the
+    /// drawer scrolls by focus, so it is cut into stops short enough to be
+    /// on screen whole (six two-line rows are about 770 pt).
+    static let rowsPerStop = 6
 
     var body: some View {
         // The heading sits on the drawer's leading edge like "Picture";
@@ -868,27 +872,56 @@ struct ReaderControlsLegend: View {
                 .font(.headline)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("reader.menu.controls")
-            VStack(alignment: .leading, spacing: Space.m) {
+            // No spacing: each stop pads itself by half a row gap, so the
+            // rows keep one even rhythm across stops.
+            VStack(alignment: .leading, spacing: 0) {
                 if Platform.isTV {
-                    Text("Siri Remote")
-                        .font(.callout.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    ControlsLegend(entries: ReaderControls.remote(for: mode), id: "reader.remote")
+                    stops(title: "Siri Remote", entries: ReaderControls.remote(for: mode), id: "reader.remote")
                 }
                 if GameControllerHub.shared.hasExtendedGamepad {
-                    Text("Game Controller")
-                        .font(.callout.weight(.semibold))
-                        .foregroundStyle(.secondary)
-                    ControlsLegend(entries: ReaderControls.gamepad, id: "reader.gamepad")
+                    stops(title: "Game Controller", entries: ReaderControls.gamepad, id: "reader.gamepad")
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, RowMetrics.textLeading)
-            .padding(.vertical, Space.s)
-            .background(focused ? Color.white.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: Radius.card))
-            .tvFocusable()
-            .focused($focused)
         }
         .focusEffectDisabled()
+    }
+
+    @ViewBuilder
+    private func stops(title: String, entries: [ReaderControls.Entry], id: String) -> some View {
+        let chunks = stride(from: 0, to: entries.count, by: Self.rowsPerStop).map {
+            Array(entries[$0..<min($0 + Self.rowsPerStop, entries.count)])
+        }
+        ForEach(Array(chunks.enumerated()), id: \.offset) { index, chunk in
+            ReaderControlsLegendStop(title: index == 0 ? title : nil, entries: chunk, id: id)
+        }
+    }
+}
+
+/// One focus stop of the legend: a run of rows, the first with its
+/// section's name over it.
+private struct ReaderControlsLegendStop: View {
+    let title: String?
+    let entries: [ReaderControls.Entry]
+    let id: String
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        // A section's name sits nearer its own rows (one row gap) than the
+        // rows above it (a row gap and a half).
+        VStack(alignment: .leading, spacing: Space.s) {
+            if let title {
+                Text(title)
+                    .font(.callout.weight(.semibold))
+                    .foregroundStyle(.secondary)
+            }
+            ControlsLegend(entries: entries, id: id)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, RowMetrics.textLeading)
+        .padding(.top, title == nil ? Space.s / 2 : Space.s)
+        .padding(.bottom, Space.s / 2)
+        .background(focused ? Color.white.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: Radius.card))
+        .tvFocusable()
+        .focused($focused)
     }
 }
