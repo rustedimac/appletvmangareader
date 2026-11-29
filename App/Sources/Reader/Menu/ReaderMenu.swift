@@ -293,6 +293,11 @@ struct ReaderMenu: View {
         case .splitWidePages:
             toggleRow(item, isOn: settings.splitWidePages) { set(\.splitWidePages, !settings.splitWidePages) }
             PanelFootnote("Shows a scanned two-page spread one half at a time, in reading order.")
+        case .directionCue:
+            toggleRow(item, isOn: settings.showsDirectionCue) {
+                set(\.showsDirectionCue, !settings.showsDirectionCue)
+            }
+            PanelFootnote("Shows which way the book reads for a moment when it opens.")
         case .webtoonWidth:
             stepperSection(item.title) { widthStepper }
         case .autoScroll:
@@ -386,7 +391,7 @@ struct ReaderMenu: View {
             case .orientationLock:
                 return spec(item, OrientationLock.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.orientationLock) { set(\.orientationLock, $0) }
-            case .firstPageAlone, .cropBorders, .splitWidePages, .webtoonWidth, .autoScroll:
+            case .firstPageAlone, .cropBorders, .splitWidePages, .directionCue, .webtoonWidth, .autoScroll:
                 // Toggles and steppers never open a list.
                 return PickerSpec(key: item.rawValue, title: item.title, choices: [], selected: "", pick: { _ in })
             }

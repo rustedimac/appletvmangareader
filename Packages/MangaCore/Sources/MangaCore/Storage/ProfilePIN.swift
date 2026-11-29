@@ -6,17 +6,78 @@ import CommonCrypto
 import Security
 #endif
 
-/// A salted PBKDF2-SHA256 hash of a profile's PIN. The PIN itself is never
-/// stored. Kept in the Keychain (`KeychainPINStore`), never in `AppState`.
+/// How a PIN is entered.
+///
+/// - `digits`: four digits on the on-screen number pad (the default).
+/// - `buttons`: a "blind" sequence of 6 to 10 remote presses (Up, Down,
+///   Left, Right, center click). Nothing on screen shows which button was
+///   pressed, so someone watching the TV can't read it the way they can
+///   follow the highlight across the number pad.
+public enum PINKind: String, Codable, Hashable, Sendable, CaseIterable {
+    case digits
+    case buttons
+
+    /// Anything unreadable (a value from a newer build) is a number PIN,
+    /// like every record saved before there was a choice.
+    public init(from decoder: Decoder) throws {
+        let raw = try? decoder.singleValueContainer().decode(String.self)
+        self = raw.flatMap(PINKind.init(rawValue:)) ?? .digits
+    }
+}
+
+/// One press of a button PIN. The raw value is its letter in the sequence
+/// string that gets hashed ("ULSDDR"); the string itself is never stored.
+public enum PINButton: Character, Hashable, Sendable, CaseIterable {
+    case up = "U"
+    case down = "D"
+    case left = "L"
+    case right = "R"
+    case select = "S"
+}
+
+/// A salted PBKDF2-SHA256 hash of the PIN. The PIN itself (digits or button
+/// sequence) is never stored. Kept in the Keychain (`KeychainPINStore`),
+/// never in `AppState`, iCloud or a backup.
 public struct PINRecord: Codable, Hashable, Sendable {
     public var salt: Data
     public var hash: Data
     public var iterations: Int
+    /// Which entry screen to show. Records from before button PINs have no
+    /// `kind` and decode as `.digits`.
+    public var kind: PINKind
+    /// How many presses a button PIN has, so entry can finish by itself
+    /// after the last one. Nil for a number PIN (always four digits).
+    public var length: Int?
 
-    public init(salt: Data, hash: Data, iterations: Int) {
+    public init(salt: Data, hash: Data, iterations: Int, kind: PINKind = .digits, length: Int? = nil) {
         self.salt = salt
         self.hash = hash
         self.iterations = iterations
+        self.kind = kind
+        self.length = length
+    }
+
+    enum CodingKeys: String, CodingKey { case salt, hash, iterations, kind, length }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        salt = try c.decode(Data.self, forKey: .salt)
+        hash = try c.decode(Data.self, forKey: .hash)
+        iterations = try c.decode(Int.self, forKey: .iterations)
+        kind = (try? c.decodeIfPresent(PINKind.self, forKey: .kind)) ?? .digits
+        length = kind == .buttons ? try? c.decodeIfPresent(Int.self, forKey: .length) : nil
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(salt, forKey: .salt)
+        try c.encode(hash, forKey: .hash)
+        try c.encode(iterations, forKey: .iterations)
+        // A number PIN keeps the exact shape older builds wrote and read.
+        if kind != .digits {
+            try c.encode(kind, forKey: .kind)
+            try c.encodeIfPresent(length, forKey: .length)
+        }
     }
 }
 
@@ -28,26 +89,51 @@ public enum ProfilePIN {
     /// backups and logs.
     public static let defaultIterations = 100_000
 
-    /// Exactly four ASCII digits.
-    public static func isValid(_ pin: String) -> Bool {
-        pin.count == length && pin.allSatisfy { $0.isASCII && $0.isNumber }
+    /// A button PIN is 6 to 10 presses: five buttons give 15,625 sequences
+    /// at 6 presses (a 4-digit PIN has 10,000) and 9,765,625 at 10.
+    public static let buttonLengths = 6...10
+    public static let defaultButtonLength = 6
+
+    /// How many different button PINs there are at this length.
+    public static func buttonCombinations(length: Int) -> Int {
+        (0..<max(0, length)).reduce(1) { n, _ in n * PINButton.allCases.count }
     }
 
-    public static func makeRecord(_ pin: String, iterations: Int = defaultIterations,
+    /// Digits: exactly four ASCII digits. Buttons: 6 to 10 of U, D, L, R, S.
+    public static func isValid(_ pin: String, kind: PINKind = .digits) -> Bool {
+        switch kind {
+        case .digits:
+            return pin.count == length && pin.allSatisfy { $0.isASCII && $0.isNumber }
+        case .buttons:
+            return buttonLengths.contains(pin.count) && pin.allSatisfy { PINButton(rawValue: $0) != nil }
+        }
+    }
+
+    public static func makeRecord(_ pin: String, kind: PINKind = .digits, iterations: Int = defaultIterations,
                                   salt: Data? = nil) -> PINRecord? {
-        guard isValid(pin) else { return nil }
+        guard isValid(pin, kind: kind) else { return nil }
         let salt = salt ?? randomSalt()
-        guard let hash = derive(pin, salt: salt, iterations: iterations) else { return nil }
-        return PINRecord(salt: salt, hash: hash, iterations: iterations)
+        guard let hash = derive(hashInput(pin, kind: kind), salt: salt, iterations: iterations) else { return nil }
+        return PINRecord(salt: salt, hash: hash, iterations: iterations, kind: kind,
+                         length: kind == .buttons ? pin.count : nil)
     }
 
+    /// Checks `pin` against a record of either kind. An entry of the other
+    /// kind (digits against a button PIN) never matches.
     public static func verify(_ pin: String, against record: PINRecord) -> Bool {
-        guard isValid(pin), let hash = derive(pin, salt: record.salt, iterations: record.iterations),
+        guard isValid(pin, kind: record.kind),
+              let hash = derive(hashInput(pin, kind: record.kind), salt: record.salt, iterations: record.iterations),
               hash.count == record.hash.count else { return false }
         // Constant-time comparison.
         var diff: UInt8 = 0
         for (a, b) in zip(hash, record.hash) { diff |= a ^ b }
         return diff == 0
+    }
+
+    /// What goes into the hash. Digits hash as they always did, so PINs set
+    /// by older builds keep working; a button sequence gets its own prefix.
+    static func hashInput(_ pin: String, kind: PINKind) -> String {
+        kind == .buttons ? "buttons:" + pin : pin
     }
 
     static func randomSalt() -> Data {
@@ -129,6 +215,45 @@ public struct PINEntry: Hashable, Sendable {
     public mutating func clear() { digits = "" }
 }
 
+/// The entry behind the blind button PIN screen: how many presses are in,
+/// never shown as anything but a count. It is full after `slots` presses
+/// (the stored PIN's length, or the length picked when choosing one).
+///
+/// One click must be one press: a press that arrives within `debounce` of
+/// the one before is a bounce (or the same click reported twice) and is
+/// dropped. Holding a button counts once, because only the press going
+/// down is fed in, never the repeat.
+public struct ButtonPINEntry: Hashable, Sendable {
+    public static let debounce: TimeInterval = 0.08
+
+    public let slots: Int
+    public private(set) var sequence = ""
+    private var lastPressAt: TimeInterval?
+
+    public init(slots: Int) {
+        self.slots = min(max(slots, 1), ProfilePIN.buttonLengths.upperBound)
+    }
+
+    public var count: Int { sequence.count }
+    public var isComplete: Bool { count >= slots }
+
+    /// Adds a press made at `time` (any steady clock, in seconds). Returns
+    /// false when it was dropped as a bounce or the entry is already full.
+    @discardableResult
+    public mutating func append(_ button: PINButton, at time: TimeInterval) -> Bool {
+        if let last = lastPressAt, time - last < Self.debounce, time >= last { return false }
+        guard !isComplete else { return false }
+        lastPressAt = time
+        sequence.append(button.rawValue)
+        return true
+    }
+
+    public mutating func clear() {
+        sequence = ""
+        lastPressAt = nil
+    }
+}
+
 /// Stores each profile's `PINRecord`.
 public protocol PINStore: AnyObject, Sendable {
     func record(profile: UUID) -> PINRecord?
@@ -139,14 +264,15 @@ public extension PINStore {
     func hasPIN(profile: UUID) -> Bool { record(profile: profile) != nil }
 
     /// Sets or (with nil) removes a profile's PIN. Returns false for a PIN
-    /// that isn't four digits.
+    /// that isn't valid for its kind (four digits, or 6 to 10 presses).
     @discardableResult
-    func setPIN(_ pin: String?, profile: UUID, iterations: Int = ProfilePIN.defaultIterations) -> Bool {
+    func setPIN(_ pin: String?, kind: PINKind = .digits, profile: UUID,
+                iterations: Int = ProfilePIN.defaultIterations) -> Bool {
         guard let pin else {
             setRecord(nil, profile: profile)
             return true
         }
-        guard let record = ProfilePIN.makeRecord(pin, iterations: iterations) else { return false }
+        guard let record = ProfilePIN.makeRecord(pin, kind: kind, iterations: iterations) else { return false }
         setRecord(record, profile: profile)
         return true
     }
@@ -188,10 +314,22 @@ public enum ParentalPIN {
 public extension PINStore {
     var hasParentalPIN: Bool { hasPIN(profile: ParentalPIN.id) }
 
+    /// How the parental PIN is entered: the number pad unless a button PIN
+    /// was chosen when it was set. `.digits` when there's no PIN.
+    var parentalPINKind: PINKind { record(profile: ParentalPIN.id)?.kind ?? .digits }
+
+    /// How many presses (or digits) the parental PIN has.
+    var parentalPINLength: Int {
+        guard let record = record(profile: ParentalPIN.id), record.kind == .buttons else { return ProfilePIN.length }
+        return record.length.map { min(max($0, ProfilePIN.buttonLengths.lowerBound), ProfilePIN.buttonLengths.upperBound) }
+            ?? ProfilePIN.buttonLengths.upperBound
+    }
+
     /// Sets or (with nil) removes the parental PIN.
     @discardableResult
-    func setParentalPIN(_ pin: String?, iterations: Int = ProfilePIN.defaultIterations) -> Bool {
-        setPIN(pin, profile: ParentalPIN.id, iterations: iterations)
+    func setParentalPIN(_ pin: String?, kind: PINKind = .digits,
+                        iterations: Int = ProfilePIN.defaultIterations) -> Bool {
+        setPIN(pin, kind: kind, profile: ParentalPIN.id, iterations: iterations)
     }
 
     func verifyParental(_ pin: String) -> Bool { verify(pin, profile: ParentalPIN.id) }
