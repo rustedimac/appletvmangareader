@@ -103,12 +103,13 @@ final class SeriesLookupUITests: XCTestCase {
         XCTAssertFalse(meta.label.contains("Demo Author"))
     }
 
-    func testCoverOpensFullSizeAndMenuCloses() {
+    func testCoverEnlargesOverThePageAndMenuCloses() {
         let cover = app.buttons["series.cover"]
         select(cover, .left)
         let viewer = app.element("series.coverViewer")
         XCTAssertTrue(viewer.waitForExistence(timeout: 5), "The cover didn't open full size")
-        XCTAssertGreaterThan(viewer.frame.height, app.windows.firstMatch.frame.height * 0.9)
+        // An enlarged view over the page, not a new screen.
+        XCTAssertTrue(title.exists, "The series page should stay behind the cover")
         remote.press(.menu)
         waitFor(viewer, "exists == false")
         XCTAssertTrue(title.exists, "Menu left the series page")

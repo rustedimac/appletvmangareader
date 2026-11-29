@@ -25,32 +25,48 @@ struct PosterImage: View {
 }
 
 #if os(tvOS)
-/// A series cover full size: the whole image, fitted to the screen on
-/// black, never cropped (John, 2026-11-29). Menu closes it.
-struct CoverViewer: View {
+/// A series cover enlarged over the series page (John, 2026-11-29: "not its
+/// own page or fullscreen, enlarged view only"): the whole cover, never
+/// cropped, as tall as the safe area allows, on a dimmed page. The caller
+/// closes it on Menu or Select.
+struct CoverOverlay: View {
     let url: URL?
     let server: MangaServer?
     let title: String
-    @Environment(\.dismiss) private var dismiss
+    let close: () -> Void
+    @FocusState private var focused: Bool
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
-            if url != nil {
-                RemoteImage(url: url, server: server, contentMode: .fit)
-                    .padding(.vertical, Layout.safeTop)
-            } else {
-                Text(title)
-                    .font(.title2)
-                    .foregroundStyle(.secondary)
+            Color.black.opacity(CoverOverlayMetrics.scrimOpacity)
+                .ignoresSafeArea()
+            Group {
+                if url != nil {
+                    RemoteImage(url: url, server: server, contentMode: .fit)
+                } else {
+                    PosterImage(url: nil, server: server, title: title)
+                        .aspectRatio(2 / 3, contentMode: .fit)
+                }
             }
+            .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
+            .shadow(color: .black.opacity(0.5), radius: Space.l)
+            .padding(.vertical, Layout.safeTop)
+            .padding(.horizontal, Layout.safeSide)
         }
-        // Holds focus so Menu reaches this screen; draws nothing.
-        .focusable() // focus-ok: full-screen image with nothing to press
-        .onExitCommand { dismiss() }
+        // Holds focus so Menu and Select reach it; draws no highlight.
+        .focusable() // focus-ok: an enlarged image with nothing to press but close
+        .focused($focused)
+        .onTapGesture { close() }
+        .onAppear { DispatchQueue.main.async { focused = true } }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("Cover of \(title)")
+        .accessibilityHint("Press Menu to close")
         .accessibilityIdentifier("series.coverViewer")
     }
+}
+
+enum CoverOverlayMetrics {
+    /// Dims the series page behind the enlarged cover.
+    static let scrimOpacity: Double = 0.7
 }
 #endif

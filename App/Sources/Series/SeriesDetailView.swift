@@ -58,6 +58,7 @@ struct SeriesDetailView: View {
         case chip(String)
         case lookupApp
         case lookupWeb
+        case cover
         #endif
     }
 
@@ -96,7 +97,19 @@ struct SeriesDetailView: View {
         // Title and author lookups slide in on the choices panel; Menu
         // closes it first (docs/DESIGN_GUIDE.md "Choices panel").
         .choicePanel(isPresented: lookup != nil) { lookupPanel }
-        .onRemoteExit(perform: lookup == nil ? nil : closeLookup)
+        // The enlarged cover sits over the dimmed page; the page is locked
+        // while it shows.
+        .disabled(showsCover)
+        .overlay {
+            if showsCover {
+                CoverOverlay(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title) {
+                    closeCover()
+                }
+                .transition(.opacity)
+            }
+        }
+        .animation(ChoicePanelMetrics.slide, value: showsCover)
+        .onRemoteExit(perform: exitAction)
         #endif
         .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
         .task { await load() }
@@ -170,8 +183,8 @@ struct SeriesDetailView: View {
     }
 
     #if os(tvOS)
-    /// The cover takes focus like any poster; a click shows it full size
-    /// (John, 2026-11-29). Menu closes it.
+    /// The cover takes focus like any poster; a click enlarges it
+    /// over the dimmed page (John, 2026-11-29). Menu or Select closes it.
     private func coverButton(width: CGFloat) -> some View {
         Button { showsCover = true } label: {
             PosterImage(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
@@ -181,10 +194,20 @@ struct SeriesDetailView: View {
         .buttonStyle(.card)
         .accessibilityLabel("Cover of \(summary.title)")
         .accessibilityHint("Shows the cover full size")
+        .focused($focus, equals: .cover)
         .accessibilityIdentifier("series.cover")
-        .fullScreenCover(isPresented: $showsCover) {
-            CoverViewer(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
-        }
+    }
+
+    /// Menu closes the lookup panel or the enlarged cover first.
+    private var exitAction: (() -> Void)? {
+        if lookup != nil { return { closeLookup() } }
+        if showsCover { return { closeCover() } }
+        return nil
+    }
+
+    private func closeCover() {
+        showsCover = false
+        DispatchQueue.main.async { focus = .cover }
     }
     #endif
 
