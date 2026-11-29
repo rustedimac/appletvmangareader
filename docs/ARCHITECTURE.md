@@ -586,6 +586,17 @@ hold the accessors.
   bar and "N pages" (its `unreadCount` is pages, too big for a badge);
   Suwayomi grids get unread chapters, a progress bar and "N chapters"; a
   check when finished. Unread chapters in series detail show their page count.
+- **Home stays current** (`AppModel+HomeRefresh`). While reading, the
+  series goes to the front of Continue Reading in `AppModel.home` from
+  local state (`HomeSnapshot.noteReading`, no server call). Home reloads
+  (`AppModel.reloadHome`) when it appears, once the saves land after the
+  reader closes or chapters are marked (from any tab, Bookmarks or a Top
+  Shelf link), when the app returns to the foreground with rows older than
+  30 s, and every 90 s while Home is on screen at its root
+  (`HomeRefreshPolicy`; doubles up to 10 min while a server is
+  unreachable), which picks up reading on other devices or on the server.
+  Nothing polls in the background, on other tabs or in the reader.
+  `-homePollSeconds <n>` shortens the poll for tests.
 - **Home.** `HomeLayout` orders `HomeRowKind`s and hides some (Settings →
   Customize Home, or the button at the bottom of Home). Server feeds
   (Continue Reading, Recently Updated, Newly Added) are merged into one row
