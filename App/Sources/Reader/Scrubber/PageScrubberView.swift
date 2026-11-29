@@ -76,6 +76,14 @@ struct PageScrubberView: View {
                     .padding(.horizontal, Layout.safeSide)
                 }
                 .scrollClipDisabled()
+                #if os(tvOS)
+                // A horizontal ScrollView takes all the height it's offered,
+                // which stretched the TV panel to full screen; keep it to
+                // its thumbnails so the panel sits at the bottom over the
+                // page. (iPhone/iPad keep the full-height grid: the reader's
+                // bottom bar stays on screen and would cover the thumbnails.)
+                .fixedSize(horizontal: false, vertical: true)
+                #endif
                 .padding(.horizontal, -Layout.safeSide)
             }
             .padding(.top, Space.l)
