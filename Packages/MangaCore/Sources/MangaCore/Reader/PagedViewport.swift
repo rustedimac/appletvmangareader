@@ -119,6 +119,18 @@ public struct PagedViewport: Hashable, Sendable {
 
     public var isZoomed: Bool { zoom > 1.001 }
 
+    /// Where the next spread opens after a page turn. Normally at fit, at
+    /// its start (reading forward) or its end (reading backward). With
+    /// Keep Zoom on and the page left zoomed in, at the same magnification,
+    /// still at the start or the end, so reading carries on from the first
+    /// corner without zooming in again on every page.
+    public static func arriving(forward: Bool, direction: ReadingDirection,
+                                from previous: PagedViewport, keepZoom: Bool) -> PagedViewport {
+        var next = forward ? start(direction) : end(direction)
+        if keepZoom, previous.isZoomed { next.zoom = previous.zoom }
+        return next
+    }
+
     /// How far the view can travel on each axis, in points.
     public func travel(canvas: Extent, screen: Extent) -> Extent {
         Extent(width: max(0, canvas.width * zoom - screen.width),
