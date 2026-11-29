@@ -148,6 +148,7 @@ server behaviour is worth a look.
 | ID | Lvl | Check | Pass when | Covered by |
 | --- | --- | --- | --- | --- |
 | PGR-01 | A | Right-to-left | Forward goes left; pairs read right then left; turns through the chapter into the next via a card that can be backed out of | `PagedReaderUITests`, `ReaderNavigatorTests` |
+| PGR-20 | A | Hold to flip fast | Apple TV page reader: a press of left or right turns one page; held past 0.5 s pages flip (about 3 a second, then 5, then 10) until the arrow comes up, following the reading direction; the page number shows while flipping and about 1.5 s after; flipping stops on the chapter's last (or first) page without showing the chapter card; one more press shows the card; nothing flips with the options or thumbnails open, while zoomed, or from a swipe | `ReaderHoldFlipUITests`, `HoldFlipTests` |
 | PGR-02 | A | Previous chapter | Going back from page 1 opens the previous chapter on its **last** spread | `PagedReaderUITests`, `ResumePositionTests` |
 | PGR-03 | A | Left-to-right and single page | LTR turns the right way; single layout hides pairing options | `PagedReaderUITests`, `ReaderMenuUITests` |
 | PGR-04 | A | Spreads | Two halves of a spread join with no gap; a wide page shows alone; sizes learned while reading fix pairing; First Page Alone repairs pairs both ways and stays on the same page | `PagedReaderUITests`, `ReaderMenuUITests`, `SpreadLayoutTests`, `PagePairingTests` |

@@ -30,6 +30,7 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Play/Pause | Turn pages on a timer (start or stop) |
 | Tap the touch surface | Show the page number |
 | Swipe or click left / right | Turn the page (follows the reading direction); pans first when zoomed |
+| Hold left / right | Flip through pages: after half a second about 3 pages a second, then 5, then 10. The page number shows while flipping. Stops on the chapter's first or last page |
 | Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). A swipe never bookmarks |
 | Click down | Page thumbnails (pans down first when zoomed). A swipe never opens them |
 | Swipe while zoomed (or Fit Width / Fit Height) | The page follows your finger; it stops at the page's own edges, never showing the black bars beside it |
@@ -53,6 +54,15 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 The reader options set the speed for auto-scroll (vertical) and the page
 timer (page reader). There is no Start button there: Play/Pause in the reader
 starts and stops both (the ▶ button in the chrome on iPhone and iPad).
+
+**Flipping fast.** In the page reader, keep left or right held (a click held
+on the edge of the touch surface, the ring of the click pad, or a controller's
+d-pad). The first press turns one page as usual; after half a second pages
+flip on their own, about 3 a second for the first few, then 5, then 10, until
+you let go. The page number shows while they flip and for a moment after.
+Flipping stops on the first or last page of the chapter: the chapter card and
+the next chapter need a press of their own. It doesn't run while the page is
+zoomed or has more to pan to (there, the arrows pan). A swipe never flips.
 
 **Direction arrow.** When a book opens, a see-through arrow shows in the
 middle of the screen for about a second and a half, pointing the way the book
@@ -85,7 +95,7 @@ own buttons. Nothing needs L2 / R2, so small controllers work fully.
 | Button | Does |
 | --- | --- |
 | ☰ Menu / Options / Start | Reader options (open and close) |
-| D-pad | Navigate: turn pages (page reader, left / right) or scroll (vertical reader, up / down) |
+| D-pad | Navigate: turn pages (page reader, left / right; hold to flip fast) or scroll (vertical reader, up / down) |
 | A | Same as a click; hold to zoom in, press again to zoom out |
 | B | Same as Menu (Back) |
 | Y | Bookmark the page |

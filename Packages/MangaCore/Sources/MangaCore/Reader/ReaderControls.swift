@@ -37,6 +37,7 @@ public enum ReaderControls {
                 Entry("Play/Pause", "Turn pages on a timer (start or stop)"),
                 Entry("Tap the touch surface", "Show the page number"),
                 Entry("Swipe or click left or right", "Turn the page (follows the reading direction)"),
+                Entry("Hold left or right", "Flip through pages, faster the longer it's held"),
                 Entry("Click up", "Bookmark the page, or remove the bookmark"),
                 Entry("Click down", "Page thumbnails"),
                 Entry("Swipe while zoomed", "Move the page with your finger"),
@@ -69,7 +70,7 @@ public enum ReaderControls {
     /// small controllers). Matches `GamepadMapping`.
     public static let gamepad: [Entry] = [
         Entry("☰ Menu / Options / Start", "Reader options"),
-        Entry("D-pad", "Navigate: turn pages (page reader) or scroll (vertical reader)"),
+        Entry("D-pad", "Navigate: turn pages (page reader; hold to flip fast) or scroll (vertical reader)"),
         Entry("A", "Same as a click; hold to zoom in"),
         Entry("B", "Same as Menu (Back)"),
         Entry("Y", "Bookmark the page"),
