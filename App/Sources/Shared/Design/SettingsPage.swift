@@ -33,6 +33,7 @@ struct SettingsPage<Hero: View, Content: View>: View {
         // that collapses into the bar (docs/IOS.md §1). No hero column.
         content
             .formStyle(.grouped)
+            .readableFormColumn()
             .navigationTitle(title)
             .navigationBarTitleDisplayMode(.large)
             .accessibilityIdentifier("settingsPage.form")
@@ -182,10 +183,20 @@ extension View {
     /// with it, placeholder, typed text and password dots match Settings in
     /// every state; `.body` drew them about 0.76x Apple's size, and no font
     /// let typed text grow 1.7x past its own placeholder.
+    ///
+    /// iOS keeps the normal row (platter and insets): there a cleared,
+    /// zero-inset field sat on the page background at the screen edge while
+    /// headers, separators and footers kept the form inset (John,
+    /// 2026-11-28, Add Server).
+    @ViewBuilder
     func settingsTextFieldRow() -> some View {
+        #if os(tvOS)
         font(SettingsFieldFont.text)
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
+        #else
+        font(SettingsFieldFont.text)
+        #endif
     }
 
     /// A segmented picker row in a settings form. Like
@@ -193,9 +204,16 @@ extension View {
     /// draws the row's rounded platter behind the picker's own track, a third
     /// layer whose corners don't match the track or the selected segment.
     /// The track then spans the row, lined up with the text fields below.
+    /// iOS keeps the normal row, so the track sits inside the form inset
+    /// like every other row.
+    @ViewBuilder
     func settingsSegmentedRow() -> some View {
+        #if os(tvOS)
         listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
+        #else
+        self
+        #endif
     }
 
     /// Text that only informs (what a source is, how much is in it) in a

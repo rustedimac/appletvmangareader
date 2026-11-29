@@ -239,38 +239,63 @@ struct SeriesPoster: View {
         case .unread(let n):
             UnreadBadge(count: n)
         case .finished:
+            // Same flat dark tag as the unread count, with a white check:
+            // about 6:1 even on a white cover (white on green was ~2.3:1,
+            // and green on the plate only ~2.7:1 there).
             Image(systemName: "checkmark")
-                .font(.caption2.bold())
-                .padding(8)
-                .background(Color.green.opacity(0.9), in: Circle())
+                .font(PosterTagStyle.font)
                 .foregroundStyle(.white)
-                .padding(10)
+                .frame(width: PosterTagStyle.height, height: PosterTagStyle.height)
+                .background(Color.black.opacity(PosterTagStyle.opacity), in: RoundedRectangle(cornerRadius: Radius.small))
+                .padding(PosterTagStyle.inset)
         case .none:
             EmptyView()
         }
     }
 }
 
-/// The unread-chapter count in a cover's top-right corner. White bold
-/// digits on a near-opaque dark capsule with a light rim: the plate keeps
-/// the digits readable on white covers (about 13:1), and the rim keeps the
-/// plate visible on dark ones. A translucent tint fill washed out on light
-/// covers.
+/// The unread-chapter count in a cover's top-right corner: a flat tag,
+/// white bold digits on a dark rounded plate (60 % black on iOS, 70 % on
+/// tvOS), the same family as `ServerTag` and `FormatBadge`. No rim and no
+/// shadow: a rimmed, lifted capsule reads as a button, and this isn't one
+/// (John, 2026-11-28). On a white cover the digits keep about 6:1. The
+/// width follows the digits (one digit is a square-ish tag), with
+/// phone-sized type and padding on iPhone/iPad.
 private struct UnreadBadge: View {
     let count: Int
 
     var body: some View {
         Text("\(count)")
-            .font(.caption.bold())
+            .font(PosterTagStyle.font)
             .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize()
             .foregroundStyle(.white)
-            .padding(.horizontal, 14)
-            .padding(.vertical, 4)
-            .frame(minWidth: 52)
-            .background(Color.black.opacity(0.82), in: Capsule())
-            .overlay(Capsule().strokeBorder(Color.white.opacity(0.55), lineWidth: 2))
-            .shadow(color: .black.opacity(0.4), radius: 4, y: 2)
-            .padding(10)
+            .padding(.horizontal, PosterTagStyle.side)
+            .frame(minWidth: PosterTagStyle.height, minHeight: PosterTagStyle.height)
+            .background(Color.black.opacity(PosterTagStyle.opacity), in: RoundedRectangle(cornerRadius: Radius.small))
+            .padding(PosterTagStyle.inset)
+    }
+}
+
+/// Shared sizes for the flat tags on a cover's corners.
+enum PosterTagStyle {
+    static let height: CGFloat = platformValue(tv: 40, touch: 22)
+    static let side: CGFloat = platformValue(tv: 12, touch: 6)
+    static let inset: CGFloat = platformValue(tv: 10, touch: 6)
+    static var opacity: Double {
+        #if os(tvOS)
+        0.7
+        #else
+        0.6
+        #endif
+    }
+    static var font: Font {
+        #if os(tvOS)
+        .caption.bold()
+        #else
+        .caption2.bold()
+        #endif
     }
 }
 
@@ -285,7 +310,7 @@ private struct ServerTag: View {
             .font(.caption2.bold())
             .lineLimit(1)
             .truncationMode(.middle)
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 10) // margin-ok: inside a badge
             .padding(.vertical, 4)
             .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: Radius.small))
             .foregroundStyle(.white)
@@ -338,7 +363,7 @@ private struct CoverPercentBadge: View {
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 10) // margin-ok: inside a badge
             .padding(.vertical, 4)
             .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: Radius.small))
             .foregroundStyle(.white)
@@ -402,6 +427,13 @@ struct SeriesShelf: View {
     }
 }
 
+enum PosterGridMetrics {
+    /// Where a poster sits in its adaptive column (columns can be up to
+    /// 20 pt wider than the poster). iPhone and iPad: leading, so the first
+    /// column starts at the content margin like the title above it.
+    static let cellAlignment: Alignment = Platform.isTV ? .top : .topLeading
+}
+
 /// A vertical poster grid sized by the profile's poster size. `onShow`
 /// fires as each item appears, for infinite paging. Each poster has its
 /// `SeriesRef` as scroll id, so a `ScrollViewReader` can jump to it.
@@ -413,25 +445,52 @@ struct SeriesGrid: View {
     var rightToLeft = false
     var focus: FocusState<SeriesRef?>.Binding? = nil
     var onShow: (Int) -> Void = { _ in }
+    /// The width the grid has, measured; 0 until the first layout.
+    @State private var available: CGFloat = 0
 
     var body: some View {
         let density = model.gridDensity
         let width = density.points
-        let columns = [GridItem(.adaptive(minimum: width, maximum: width + 20),
-                                spacing: density.spacingPoints, alignment: .top)]
-        LazyVGrid(columns: columns, alignment: .leading, spacing: density.spacingPoints + 8) {
+        LazyVGrid(columns: columns(width: width, spacing: density.spacingPoints),
+                  alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
                 SeriesPoster(series: item, showsServer: showsServer, focus: focus)
                     .id(item.ref)
                     .onAppear { onShow(index) }
             }
         }
+        #if os(iOS)
+        // minWidth 0: the frame takes the width it's offered, never the
+        // grid's own. Otherwise a grid laid out for a wider first pass (the
+        // screen margin settles a frame later) kept that width forever.
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
+        #endif
         // Lazy grids can keep cells at their old size; rebuild on a new one.
         .id(density)
         .environment(\.posterWidth, width)
         .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
         .padding(.vertical, platformValue(tv: 30, touch: Space.s))
         .tvFocusSection()
+    }
+}
+
+extension SeriesGrid {
+    /// tvOS: adaptive columns (the 7-column 217 pt grid fills the canvas).
+    /// iPhone/iPad: as many fixed poster columns as fit, with the leftover
+    /// width shared out as spacing, so the first and last columns sit on
+    /// both margins. Adaptive columns capped at poster width + 20 left the
+    /// spare width on the trailing side (85 pt on an iPad Air in portrait,
+    /// so the grid leaned left).
+    fileprivate func columns(width: CGFloat, spacing: CGFloat) -> [GridItem] {
+        #if os(iOS)
+        if available > 0 {
+            let count = max(1, Int((available + spacing) / (width + spacing)))
+            let gap = count > 1 ? max(spacing, (available - CGFloat(count) * width) / CGFloat(count - 1)) : 0
+            return Array(repeating: GridItem(.fixed(width), spacing: gap, alignment: .top), count: count)
+        }
+        #endif
+        return [GridItem(.adaptive(minimum: width, maximum: width + 20), spacing: spacing, alignment: .top)]
     }
 }
 
@@ -480,7 +539,7 @@ struct FormatBadge: View {
     var body: some View {
         Text(text)
             .font(.caption2.bold())
-            .padding(.horizontal, 10)
+            .padding(.horizontal, 10) // margin-ok: inside a badge
             .padding(.vertical, 4)
             .background(.black.opacity(0.75), in: RoundedRectangle(cornerRadius: Radius.small))
             .foregroundStyle(.white)

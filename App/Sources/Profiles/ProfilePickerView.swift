@@ -12,7 +12,7 @@ struct ProfilePickerView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 70) {
+            VStack(spacing: platformValue(tv: 70, touch: Space.xxl)) {
                 Text("Who's reading?")
                     .font(.largeTitle.weight(.semibold))
 
@@ -32,6 +32,7 @@ struct ProfilePickerView: View {
                 .accessibilityIdentifier("profilePicker.manage")
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .screenMargins()
             .onAppear { focused = model.activeProfile.id }
             .navigationDestination(item: $unlocking) { profile in
                 PINPadView(title: "Enter the Parental PIN", message: "\(profile.name) asks for the parental PIN to open.") { pin in
@@ -47,7 +48,7 @@ struct ProfilePickerView: View {
     }
 
     private var profileRow: some View {
-        HStack(spacing: 60) {
+        HStack(spacing: platformValue(tv: 60, touch: Space.xl)) {
             ForEach(model.state.profiles) { profile in
                 Button {
                     if model.needsPINToOpen(profile.id) {
@@ -56,8 +57,8 @@ struct ProfilePickerView: View {
                         open(profile)
                     }
                 } label: {
-                    VStack(spacing: 24) {
-                        ProfileAvatarView(profile: profile, size: 220)
+                    VStack(spacing: ProfileTileMetrics.labelSpacing) {
+                        ProfileAvatarView(profile: profile, size: ProfileTileMetrics.avatar)
                             .overlay(alignment: .bottomTrailing) {
                                 if model.requiresPINToOpen(profile.id) && model.hasParentalPIN {
                                     Image(systemName: "lock.fill")
@@ -70,7 +71,7 @@ struct ProfilePickerView: View {
                         Text(profile.name)
                             .font(.headline)
                             .lineLimit(1)
-                            .frame(maxWidth: 260)
+                            .frame(maxWidth: ProfileTileMetrics.nameWidth)
                     }
                 }
                 .buttonStyle(ProfileTileButtonStyle())
@@ -83,23 +84,31 @@ struct ProfilePickerView: View {
                 Button {
                     model.startGuestSession()
                 } label: {
-                    VStack(spacing: 24) {
-                        ProfileAvatarView(profile: GuestSession.profile, size: 220)
+                    VStack(spacing: ProfileTileMetrics.labelSpacing) {
+                        ProfileAvatarView(profile: GuestSession.profile, size: ProfileTileMetrics.avatar)
                         Text(GuestSession.profile.name)
                             .font(.headline)
                             .lineLimit(1)
-                            .frame(maxWidth: 260)
+                            .frame(maxWidth: ProfileTileMetrics.nameWidth)
                     }
                 }
                 .buttonStyle(ProfileTileButtonStyle())
                 .accessibilityIdentifier("profilePicker.guest")
             }
         }
-        .padding(.horizontal, 80)
-        .padding(.vertical, 40)
+        .tvPadding(.horizontal, 80)
+        .padding(.vertical, platformValue(tv: 40, touch: Space.l))
     }
 
     private func open(_ profile: Profile) {
         model.pickProfile(profile.id)
     }
+}
+
+/// Tile sizes on "Who's reading?": the TV's 220 pt avatars, a hand-held
+/// size on iPhone and iPad (three tiles fit an iPhone SE).
+enum ProfileTileMetrics {
+    static let avatar: CGFloat = platformValue(tv: 220, touch: 96)
+    static let nameWidth: CGFloat = platformValue(tv: 260, touch: 112)
+    static let labelSpacing: CGFloat = platformValue(tv: 24, touch: Space.s)
 }

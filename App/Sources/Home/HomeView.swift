@@ -29,7 +29,7 @@ struct HomeView: View {
                 }
                 .padding(.bottom, 60)
             }
-            .browseMargins()
+            .screenMargins()
             .browseTitle("Home")
             .seriesNavigation()
             .navigationDestination(for: Route.self) { _ in BrowseSettingsView() }

@@ -19,7 +19,8 @@ if [ "${PAID:-0}" = 1 ]; then
 else
   xcodegen generate >/dev/null
 fi
-DD=build/dd-device
+# One shared DerivedData per scheme on the Mac (docs/CI.md "Disk and simulators").
+DD="${MR_DERIVED_DATA:-$HOME/Developer/Agentic/_derived}/MangaReaderiOS-device"
 xcodebuild build -project MangaReader.xcodeproj -scheme MangaReaderiOS -configuration Release \
   -destination 'generic/platform=iOS' -derivedDataPath "$DD" \
   DEVELOPMENT_TEAM="$TEAM" CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates -quiet

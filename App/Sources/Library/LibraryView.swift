@@ -15,16 +15,18 @@ struct LibraryView: View {
                     BrowseMessage(title: "No servers yet",
                                   message: "Add a Kavita or Suwayomi server in Settings to browse its library.",
                                   systemImage: "server.rack")
+                        .screenMargins()
                 } else if model.servers.count == 1, let server = model.servers.first {
+                    // Has its own margins (it's also pushed on its own).
                     ServerLibraryView(server: server)
                 } else {
+                    // Margins from its readable column.
                     ServerListView(servers: model.servers)
                 }
             }
             // The pushed value is a snapshot; show the server as it is now,
             // so an edit in Settings (address, login) applies right away.
             .navigationDestination(for: ServerConfig.self) { ServerLibraryView(server: model.state.server($0.id) ?? $0) }
-            .browseMargins()
             .browseTitle("Library")
             .seriesNavigation()
         }
@@ -38,34 +40,63 @@ private struct ServerListView: View {
 
     var body: some View {
         ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: 20) {
-                Text("Servers")
-                    .font(.headline).foregroundStyle(.secondary)
-                ForEach(servers) { server in
-                    NavigationLink(value: server) {
-                        HStack(spacing: 24) {
-                            Image(systemName: server.kind.symbolName)
-                                .frame(width: 50)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(server.name)
-                                Text(model.serverCaption(server))
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: platformValue(tv: 20, touch: Space.s)) {
+                RowCardHeader("Servers")
+                RowCard(tvSpacing: 20, separatorLeading: Size.icon + Space.m) {
+                    ForEach(servers) { server in
+                        NavigationLink(value: server) {
+                            row(server)
                         }
-                        .frame(maxWidth: 1000)
+                        .listRowButtonStyle()
+                        .accessibilityIdentifier("library.server.\(server.name)")
+                        .accessibilityValue(model.serverCaption(server))
+                        // Counts load behind the list (`LibraryStatsStore`).
+                        .task(id: model.libraryStatsKey(for: server)) { model.refreshLibraryStats(for: server) }
                     }
-                    .accessibilityIdentifier("library.server.\(server.name)")
-                    .accessibilityValue(model.serverCaption(server))
-                    // Counts load behind the list (`LibraryStatsStore`).
-                    .task(id: model.libraryStatsKey(for: server)) { model.refreshLibraryStats(for: server) }
                 }
             }
-            .padding(40)
+            .tvPadding(.all, 40)
+            #if os(iOS)
+            .padding(.vertical, Space.l)
+            #endif
             .frame(maxWidth: .infinity)
         }
+        .readableScrollColumn()
+        .groupedPageBackground()
+    }
+
+    private func row(_ server: ServerConfig) -> some View {
+        #if os(tvOS)
+        HStack(spacing: 24) {
+            Image(systemName: server.kind.symbolName)
+                .frame(width: 50)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(server.name)
+                Text(model.serverCaption(server))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").foregroundStyle(.secondary) // row-ok: the TV layout
+        }
+        .frame(maxWidth: 1000)
+        #else
+        // Like a Settings row: tinted icon, primary title, secondary
+        // subtitle, chevron.
+        HStack(spacing: Space.m) {
+            Image(systemName: server.kind.symbolName)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: Size.icon)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(server.name)
+                Text(model.serverCaption(server))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .padding(.vertical, Space.s)
+        }
+        .rowChevron()
+        #endif
     }
 }
 
@@ -82,48 +113,42 @@ struct ServerLibraryView: View {
     /// `model.contentKey(for:)` the categories were loaded for.
     @State private var loadedKey: String?
     @State private var jump: LetterJump?
+    /// iPhone/iPad: the bottom of the category strip in the page, so the
+    /// A–Z index starts below it instead of over its trailing chips.
+    @State private var stripBottom: CGFloat = 0
 
     var body: some View {
         ScrollViewReader { proxy in
-            HStack(alignment: .center, spacing: platformValue(tv: 10, touch: Space.xs)) {
-                ScrollView(.vertical) {
-                    VStack(alignment: .leading, spacing: platformValue(tv: 20, touch: Space.m)) {
-                        VStack(alignment: .leading, spacing: Space.xxs) {
-                            #if os(tvOS)
-                            Text(server.name)
-                                .font(.title3.bold())
-                            #endif
-                            ServerStatsLine(server: server)
-                        }
-                        if let errorMessage {
-                            BrowseMessage(title: "Couldn't reach \(server.name)", message: errorMessage,
-                                          systemImage: "wifi.exclamationmark") { Task { await load() } }
-                        } else if !loaded {
-                            ProgressView().frame(maxWidth: .infinity).padding(80)
-                        } else if categories.isEmpty {
-                            BrowseMessage(title: "Nothing to browse",
-                                          message: model.selectedCategories(for: server) == nil
-                                              ? "This server has no libraries or categories that your account can see."
-                                              : "None of the \(server.kind.categoryNoun.lowercased()) you picked are on this server anymore.")
-                            chooseLink.centeredFocusRow()
-                        } else {
-                            categoryBar
-                            if let selected {
-                                let options = model.resolvedLibraryOptions(server, selected)
-                                let filter = options.activeFilter.limited(to: model.client(for: server).libraryFilterSupport)
-                                CategoryGridView(server: server, category: selected, options: options, filter: filter,
-                                                 jump: jump, proxy: proxy)
-                                    // A new login or selection reloads the grid from page 1.
-                                    .id("\(selected.id)|\((options.sort ?? .default).rawValue)|\(filter.key)|\(loadedKey ?? "")")
-                            }
-                        }
-                    }
-                    .padding(.bottom, 60)
-                }
+            #if os(tvOS)
+            HStack(alignment: .center, spacing: 10) {
+                scrollContent(proxy)
                 if showsJumpBar {
                     AlphabetJumpBar { jump = LetterJump(letter: $0) }
                 }
             }
+            #else
+            // iPhone/iPad: like the system section index, the letters hug
+            // the screen's trailing edge over the margin, so the grid keeps
+            // equal margins on both sides; the scroll indicator is hidden
+            // while the index shows (it ran through the category tabs, John
+            // 2026-11-28).
+            scrollContent(proxy)
+                .scrollIndicators(showsJumpBar ? .hidden : .automatic)
+                .screenMargins()
+                .coordinateSpace(.named(LibraryLayout.page))
+                .overlay(alignment: .trailing) {
+                    if showsJumpBar {
+                        // Centered in the space below the category strip
+                        // (all of it once the strip scrolls away), so the
+                        // letters never sit on top of a chip.
+                        GeometryReader { space in
+                            AlphabetJumpBar(available: space.size.height) { jump = LetterJump(letter: $0) }
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                        }
+                        .padding(.top, max(0, stripBottom))
+                    }
+                }
+            #endif
         }
         .task(id: model.contentKey(for: server)) {
             // After a change in Settings, show loading rather than the
@@ -134,11 +159,47 @@ struct ServerLibraryView: View {
             }
             await load()
         }
-        .browseMargins()
         .browseTitle(server.name)
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
+    }
+
+    private func scrollContent(_ proxy: ScrollViewProxy) -> some View {
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: platformValue(tv: 20, touch: Space.m)) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    #if os(tvOS)
+                    Text(server.name)
+                        .font(.title3.bold())
+                    #endif
+                    ServerStatsLine(server: server)
+                }
+                if let errorMessage {
+                    BrowseMessage(title: "Couldn't reach \(server.name)", message: errorMessage,
+                                  systemImage: "wifi.exclamationmark") { Task { await load() } }
+                } else if !loaded {
+                    ProgressView().frame(maxWidth: .infinity).padding(80)
+                } else if categories.isEmpty {
+                    BrowseMessage(title: "Nothing to browse",
+                                  message: model.selectedCategories(for: server) == nil
+                                      ? "This server has no libraries or categories that your account can see."
+                                      : "None of the \(server.kind.categoryNoun.lowercased()) you picked are on this server anymore.")
+                    chooseLink.centeredFocusRow()
+                } else {
+                    categoryBar
+                    if let selected {
+                        let options = model.resolvedLibraryOptions(server, selected)
+                        let filter = options.activeFilter.limited(to: model.client(for: server).libraryFilterSupport)
+                        CategoryGridView(server: server, category: selected, options: options, filter: filter,
+                                         jump: jump, proxy: proxy)
+                            // A new login or selection reloads the grid from page 1.
+                            .id("\(selected.id)|\((options.sort ?? .default).rawValue)|\(filter.key)|\(loadedKey ?? "")")
+                    }
+                }
+            }
+            .padding(.bottom, 60)
+        }
     }
 
     /// The A–Z bar only makes sense when the grid is sorted by title.
@@ -161,7 +222,7 @@ struct ServerLibraryView: View {
 
     private var categoryBar: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 24) {
+            HStack(spacing: platformValue(tv: 24, touch: Space.s)) {
                 ForEach(categories) { category in
                     let isSelected = category.id == selected?.id
                     Button {
@@ -172,6 +233,7 @@ struct ServerLibraryView: View {
                                             isSelected: isSelected)
                     }
                     .controlSelected(isSelected)
+                    .chipStyle(selected: isSelected)
                     .accessibilityIdentifier("category.\(category.id)")
                     .accessibilityValue(isSelected ? "selected" : "")
                 }
@@ -184,16 +246,27 @@ struct ServerLibraryView: View {
                         Label(filters == 0 ? "Sort & View" : "Sort & View (\(filters == 1 ? "1 filter" : "\(filters) filters"))",
                               systemImage: filters == 0 ? "slider.horizontal.3" : "line.3.horizontal.decrease.circle.fill")
                     }
+                    .chipStyle()
                     .accessibilityIdentifier("library.options")
                     .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
                 }
                 // Reading lists, collections and smart filters (Kavita).
                 ServerCollectionLinks(server: server)
+                    .chipStyle()
                 chooseLink
+                    .chipStyle()
             }
-            .padding(.vertical, 20)
+            .padding(.vertical, platformValue(tv: 20, touch: 0))
         }
         .scrollClipDisabled()
+        .edgeToEdgeStrip()
+        #if os(iOS)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.frame(in: .named(LibraryLayout.page)).maxY
+        } action: { bottom in
+            stripBottom = bottom
+        }
+        #endif
         .tvFocusSection()
     }
 
@@ -328,4 +401,9 @@ private struct CategoryGridView: View {
         try? await Task.sleep(for: .milliseconds(150))
         focused = ref
     }
+}
+
+enum LibraryLayout {
+    /// The coordinate space of a server's library page (iPhone/iPad).
+    static let page = "library.page"
 }

@@ -45,9 +45,10 @@ struct SeriesDetailView: View {
                     ProgressView().frame(maxWidth: .infinity)
                 }
             }
-            .padding(.horizontal, platformValue(tv: 20, touch: Space.l))
+            .tvPadding(.horizontal, 20)
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
         }
+        .screenMargins()
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -115,6 +116,8 @@ struct SeriesDetailView: View {
                     aboutBlock
                     actions.padding(.top, Space.s)
                 }
+                // Lines stay readable on a wide iPad.
+                .frame(maxWidth: Size.readableText, alignment: .leading)
             }
         }
         #endif
@@ -289,10 +292,13 @@ struct SeriesDetailView: View {
             BrowseMessage(title: "No chapters", message: "This series has no chapters on the server yet.",
                           systemImage: "doc")
         } else {
-            LazyVStack(alignment: .leading, spacing: 12) {
-                Text("Chapters")
-                    .font(.headline).foregroundStyle(.secondary)
-                ForEach(detail.displayChapters(newestFirst: newestFirst)) { chapter in
+            let chapters = detail.displayChapters(newestFirst: newestFirst)
+            LazyVStack(alignment: .leading, spacing: platformValue(tv: 12, touch: 0)) {
+                RowCardHeader("Chapters")
+                    #if os(iOS)
+                    .padding(.bottom, Space.s)
+                    #endif
+                ForEach(chapters) { chapter in
                     let earlier = detail.chapters(before: chapter)
                     ChapterRow(chapter: chapter, seriesHasProgress: detail.hasProgress,
                                hasUnreadBefore: earlier.contains { !$0.isRead },
@@ -301,6 +307,8 @@ struct SeriesDetailView: View {
                                markUnread: { markUnread([chapter]) },
                                markPreviousRead: { markRead(earlier.filter { !$0.isRead }) },
                                markSeriesUnread: { markUnread(nil) })
+                        .cardRow(first: chapter.id == chapters.first?.id, last: chapter.id == chapters.last?.id,
+                                 separatorLeading: Size.icon + Space.m)
                 }
             }
             .tvFocusSection()

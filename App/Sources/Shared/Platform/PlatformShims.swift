@@ -142,19 +142,6 @@ extension GridDensity {
     }
 }
 
-extension View {
-    /// Side margins for browse screens (Home, Library, Favorites, …). On
-    /// tvOS the safe area already gives 80 pt; an iPhone in portrait has
-    /// none, so posters would touch the glass.
-    @ViewBuilder func browseMargins() -> some View {
-        #if os(tvOS)
-        self
-        #else
-        safeAreaPadding(.horizontal, Space.l)
-        #endif
-    }
-}
-
 /// A spacing that differs between the 1080p TV canvas and a hand-held
 /// screen, for places that don't use a design token.
 func platformValue(tv: CGFloat, touch: CGFloat) -> CGFloat {
