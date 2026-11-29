@@ -137,14 +137,14 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
         }
         // Sections to look into: the root's folders, then OPDS 2 groups.
         var candidates: [(title: String, url: URL)] = rootFeed.topLevel
-            .filter { !$0.isPublication }
+            .filter { !$0.isPublication && !$0.isCatalogUtility }
             .compactMap { entry in entry.navigationURL.map { (entry.title, $0) } }
         for group in rootFeed.groups {
             if let url = group.url, url != rootURL {
                 candidates.append((group.title, url))
             } else {
                 // A group without its own feed: its folders are sections.
-                for entry in group.entries where !entry.isPublication {
+                for entry in group.entries where !entry.isPublication && !entry.isCatalogUtility {
                     if let url = entry.navigationURL { candidates.append(("\(group.title) › \(entry.title)", url)) }
                 }
             }
@@ -394,6 +394,7 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
 
     func summary(_ entry: OPDSEntry, category: String?) -> SeriesSummary? {
         let id: String
+        if entry.isCatalogUtility { return nil }
         if entry.isPublication {
             id = OPDSSeriesID.book(OPDSBook(entry)).rawValue
         } else if let url = entry.navigationURL {

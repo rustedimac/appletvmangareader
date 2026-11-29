@@ -1,7 +1,7 @@
 import XCTest
 
-/// Tap zone layouts and the zone overlay on iPhone and iPad (IOS-18,
-/// IOS-19). The demo series reads right to left, so the paged reader's
+/// Tap zone layouts and the zone overlay on iPhone and iPad (IOS-21,
+/// IOS-22). The demo series reads right to left, so the paged reader's
 /// zones are mirrored: in L-shape the left middle goes forward and the
 /// right middle back; the top band always goes back, the bottom forward.
 final class TapZonesUITests: XCTestCase {
@@ -36,6 +36,25 @@ final class TapZonesUITests: XCTestCase {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", text), object: label)
         XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
                        "Expected \(text), got \(label.exists ? label.label : "<no page number>")", file: file, line: line)
+    }
+
+    /// Closes the options like a person: drags the iPhone sheet down by its
+    /// top edge, taps outside the iPad popover (as in ReaderTouchUITests).
+    private func closeOptions() {
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            point(0.3, 0.6).tap()
+            return
+        }
+        let panel: CGRect = element("reader.options.panel").frame
+        let screen: CGRect = window.frame
+        let origin: XCUICoordinate = window.coordinate(withNormalizedOffset: .zero)
+        let grab = origin.withOffset(CGVector(dx: panel.midX, dy: max(screen.minY + 2, panel.minY - 6)))
+        let drop = origin.withOffset(CGVector(dx: panel.midX, dy: screen.maxY - 10))
+        grab.press(forDuration: 0.1, thenDragTo: drop)
+        for _ in 0..<4 where element("reader.menu").exists {
+            sleep(1)
+            if element("reader.menu").exists { element("reader.menu").swipeDown(velocity: .fast) }
+        }
     }
 
     func testLShapeBandsAndSides() {
@@ -102,7 +121,7 @@ final class TapZonesUITests: XCTestCase {
         let labels = (0..<5).map { element("reader.tapZones.area.\($0)").label }
         XCTAssertEqual(labels, ["Previous", "Next", "Menu", "Previous", "Next"], "\(app.debugDescription)")
         XCTAssertFalse(element("reader.tapZones.area.5").exists)
-        XCTAssertTrue(overlay.waitForNonExistence(timeout: 6), "The overlay didn't go away")
+        XCTAssertTrue(overlay.waitForNonExistence(timeout: 12), "The overlay didn't go away")
 
         // Change the layout from the options: the overlay shows Kindle.
         element("reader.chrome.options").tap()
@@ -113,6 +132,11 @@ final class TapZonesUITests: XCTestCase {
         let kindle = app.buttons["Kindle"].firstMatch
         XCTAssertTrue(kindle.waitForExistence(timeout: 3), "No pop-up menu:\n\(app.debugDescription)")
         kindle.tap()
+        // The options sheet hides the page from accessibility; the overlay
+        // shows again once it closes.
+        sleep(1)
+        closeOptions()
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Options didn't close")
         XCTAssertTrue(overlay.waitForExistence(timeout: 5), "No overlay after changing the layout")
         XCTAssertEqual(element("reader.tapZones.area.0").label, "Menu")
     }

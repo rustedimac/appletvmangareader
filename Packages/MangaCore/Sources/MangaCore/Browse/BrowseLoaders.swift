@@ -16,14 +16,17 @@ public struct HomeRow: Identifiable, Sendable {
 public struct HomeServerSection: Identifiable, Sendable {
     public var server: ServerConfig
     public var rows: [HomeRow]
-    /// Set when every feed failed, e.g. the server is offline.
-    public var errorMessage: String?
+    /// Set when every feed failed, e.g. the server is offline. Home
+    /// doesn't show it; the Library tab gets a badge and the server's rows
+    /// say what's wrong (`ServerIssue`).
+    public var issue: ServerIssue?
+    public var errorMessage: String? { issue?.message }
     public var id: UUID { server.id }
 
-    public init(server: ServerConfig, rows: [HomeRow], errorMessage: String? = nil) {
+    public init(server: ServerConfig, rows: [HomeRow], issue: ServerIssue? = nil) {
         self.server = server
         self.rows = rows
-        self.errorMessage = errorMessage
+        self.issue = issue
     }
 }
 
@@ -106,7 +109,7 @@ public enum HomeLoader {
         }
         let allFailed = !feeds.isEmpty && feeds.allSatisfy { if case .failure? = results[$0] { return true } else { return false } }
         return HomeServerSection(server: server.config, rows: rows,
-                                 errorMessage: allFailed ? firstError.map(userMessage) : nil)
+                                 issue: allFailed ? firstError.map(ServerIssue.init(error:)) : nil)
     }
 }
 

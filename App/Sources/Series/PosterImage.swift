@@ -8,6 +8,8 @@ struct PosterImage: View {
     let url: URL?
     let server: MangaServer?
     var title: String = ""
+    /// `.fill` for posters; `.fit` shows the whole cover (CoverViewer).
+    var contentMode: ContentMode = .fill
 
     var body: some View {
         ZStack {
@@ -18,7 +20,7 @@ struct PosterImage: View {
                 .foregroundStyle(.white.opacity(0.7))
                 .padding(16)
             if url != nil {
-                RemoteImage(url: url, server: server, contentMode: .fill)
+                RemoteImage(url: url, server: server, contentMode: contentMode)
             }
         }
     }

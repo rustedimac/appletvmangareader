@@ -67,8 +67,11 @@ struct TapZoneOverlayModifier: ViewModifier {
     /// much of the page), so show them again once it closes.
     @State private var pendingAfterMenu = false
 
-    /// How long the zones stay up.
-    static let duration: Duration = .seconds(2.5)
+    /// How long the zones stay up. UI tests that look for the overlay
+    /// (`-tapZoneOverlay`) get longer: launching and finding the reader can
+    /// take more than 2.5 s on a CI simulator.
+    static let duration: Duration = ProcessInfo.processInfo.arguments.contains("-tapZoneOverlay")
+        ? .seconds(8) : .seconds(2.5)
 
     func body(content: Content) -> some View {
         content

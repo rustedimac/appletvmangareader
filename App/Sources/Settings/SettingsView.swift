@@ -91,6 +91,19 @@ struct SettingsView: View {
                 if !model.isGuest {
                     ownerSections
                 }
+
+                // Which build this is, last on the page (John, 2026-11-29).
+                Section {} footer: {
+                    Text(AppVersionLabel.text(info: Bundle.main.infoDictionary))
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        #if os(iOS)
+                        .textSelection(.enabled)
+                        #endif
+                        .accessibilityIdentifier("settings.version")
+                }
             }
             .settingsPage("Settings", systemImage: "gearshape")
         }
@@ -110,7 +123,7 @@ struct SettingsView: View {
                         }
                     }
                 } label: {
-                    ServerRow(server: server, syncs: model.syncsProgress(to: server.id),
+                    ServerRow(server: server, issue: model.serverIssue(for: server), syncs: model.syncsProgress(to: server.id),
                               credential: model.credential(for: server),
                               pickedCount: model.selectedCategories(for: server)?.count)
                 }
@@ -179,6 +192,8 @@ private struct ServerRow: View {
     }
 
     let server: ServerConfig
+    /// Why its series aren't showing (Home leaves it out).
+    let issue: ServerIssue?
     let syncs: Bool
     let credential: ServerCredential?
     /// How many libraries/categories are imported, or nil for all.
@@ -196,7 +211,9 @@ private struct ServerRow: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
-                if server.kind.requiresLogin && credential == nil {
+                if let issue {
+                    ServerIssueLabel(issue: issue)
+                } else if server.kind.requiresLogin && credential == nil {
                     Text(server.kind == .kavita ? "Not signed in" : "No login").font(.caption).foregroundStyle(.orange)
                 } else if let user = credential?.username {
                     Text(user).font(.caption).foregroundStyle(.secondary)

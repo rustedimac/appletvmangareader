@@ -87,7 +87,15 @@ struct ReaderView: View {
                 ReaderTouchChrome(title: session.series.title, subtitle: session.chapter.title,
                                   isBookmarked: session.isTutorial ? nil : session.isShowingBookmarkedPage,
                                   onBookmark: { session.toggleBookmark() },
-                                  onClose: closeReader,
+                                  // With the Pages sheet up, X only closes it, never
+                                  // the reader (John, 2026-11-29).
+                                  onClose: {
+                                      if session.isMenuPresented, session.overlay == .scrubber {
+                                          session.isMenuPresented = false
+                                      } else {
+                                          closeReader()
+                                      }
+                                  },
                                   optionsPresented: Binding(get: { session.isMenuPresented && session.overlay == .menu },
                                                             set: { session.isMenuPresented = $0 }),
                                   options: { ReaderMenu(session: session).environment(model) },
@@ -99,6 +107,19 @@ struct ReaderView: View {
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .readerSystemOverlays(visible: chromeVisible)
         .readerKeyboardShortcuts(session: session, onClose: closeReader)
+        // Pages: a sheet over the reader (medium, drag up for more), not a
+        // full screen (John, 2026-11-29).
+        .sheet(isPresented: Binding(get: { session?.isMenuPresented == true && session?.overlay == .scrubber },
+                                    set: { if !$0 { session?.isMenuPresented = false } })) {
+            if let session {
+                ReaderPageGrid(session: session)
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+                    .presentationBackground(.regularMaterial)
+                    .presentationContentInteraction(.scrolls)
+                    .preferredColorScheme(.dark)
+            }
+        }
         .readerOrientationLock(session?.settings.orientationLock)
         // Reading shouldn't dim and lock the screen.
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
@@ -239,8 +260,14 @@ private struct ReaderContent: View {
                     EmptyView()
                     #endif
                 case .scrubber:
+                    #if os(tvOS)
                     PageScrubberView(session: session)
                         .transition(.panelSlide(from: .bottom, reduceMotion: reduceMotion))
+                    #else
+                    // iPhone/iPad: a grid between the chrome's bars
+                    // (`ReaderPageGrid` in ReaderTouchChrome).
+                    EmptyView()
+                    #endif
                 }
             }
         }

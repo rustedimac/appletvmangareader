@@ -37,10 +37,10 @@ struct HomeView: View {
         .resetsNavigationWhenLeft(path: $path)
         // Runs on every appear too, so coming back from another tab (after
         // reading from Library, or changing servers in Settings) reloads.
-        .task(id: model.contentKey) { await reload() }
+        .task(id: model.contentKey) { await model.reloadHome() }
         .onChange(of: path.isEmpty) { _, isEmpty in
             // Back on Home after reading: progress and rows may have changed.
-            if isEmpty { Task { await reload() } }
+            if isEmpty { Task { await model.reloadHome() } }
         }
     }
 
@@ -65,17 +65,8 @@ struct HomeView: View {
                           message: "Add a Kavita or Suwayomi server in Settings to start reading.",
                           systemImage: "server.rack")
         }
-        ForEach(currentSections.filter { $0.errorMessage != nil }) { section in
-            if section.errorMessage == MangaError.missingCredential.errorDescription {
-                // Not a network problem: this profile hasn't signed in here yet.
-                BrowseMessage(title: "\(model.activeProfile.name) isn't signed in to \(section.server.name)",
-                              message: "Add a login for this profile in Settings → Servers → \(section.server.name).",
-                              systemImage: "person.crop.circle.badge.exclamationmark")
-            } else {
-                BrowseMessage(title: "Couldn't reach \(section.server.name)", message: section.errorMessage ?? "",
-                              systemImage: "wifi.exclamationmark") { Task { await reload() } }
-            }
-        }
+        // A server that can't load shows nothing here: the Library tab
+        // gets a "!" badge and its rows say what's wrong (`ServerIssue`).
         ForEach(model.homeLayout.visibleRows) { kind in
             rows(for: kind)
         }
@@ -85,7 +76,9 @@ struct HomeView: View {
             BrowseMessage(title: "Nothing here yet",
                           message: model.homeLayout.visibleRows.isEmpty
                               ? "Every Home row is hidden. Choose Customize Home to bring them back."
-                              : "Series you read, favorite or add to your servers show up here.",
+                              : model.serversWithIssues.isEmpty
+                                  ? "Series you read, favorite or add to your servers show up here."
+                                  : "Your servers' series show up here once they load. Library shows which servers have a problem.",
                           systemImage: "house")
         }
     }
@@ -146,36 +139,5 @@ struct HomeView: View {
                 return currentSections.contains { !series(feed, in: $0).isEmpty }
             }
         }
-    }
-
-    /// Loads every server in parallel and shows each one's rows as soon
-    /// as they arrive, so a slow or offline server doesn't hold up the
-    /// others. Until a server answers, its rows from the last load stay
-    /// (same servers, libraries and logins only).
-    private func reload() async {
-        let key = model.contentKey
-        let servers = model.servers
-        var reload = model.home.beginReload(key: key, order: servers.map(\.id))
-        // Queued progress goes up first so Continue Reading is current.
-        await model.syncPendingProgress()
-        guard !Task.isCancelled, model.home.isCurrent(reload) else { return }
-        // Filtered clients cache the hidden ids, so the feeds reuse them.
-        await model.refreshHiddenSeries()
-        guard !Task.isCancelled, model.home.isCurrent(reload) else { return }
-        let sources = servers.map { server in
-            let syncs = model.syncsProgress(to: server.id)
-            return HomeSource(server: model.client(for: server), includeContinueReading: syncs,
-                              localContinueReading: syncs ? [] : model.localContinueReading(for: server))
-        }
-        for await (_, section) in HomeLoader.each(sources) {
-            guard !Task.isCancelled, model.home.isCurrent(reload) else { return }
-            model.home.receive(section, in: &reload)
-        }
-        guard !Task.isCancelled, model.home.isCurrent(reload) else { return }
-        model.home.finish(reload)
-        // The Top Shelf's Continue Reading includes the servers' rows.
-        model.scheduleTopShelf()
-        // A Caught Up series that shows up with unread chapters isn't anymore.
-        model.pruneCaughtUp(seenIn: model.home.sections.flatMap { $0.rows.flatMap(\.series) })
     }
 }

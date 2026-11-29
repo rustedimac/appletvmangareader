@@ -76,6 +76,8 @@ struct RootView: View {
                     .navigationResetTab("home")
                 LibraryView()
                     .tabItem { Text("Library") }
+                    // A server that can't load (Home leaves it out).
+                    .badge(model.serversWithIssues.isEmpty ? nil : Text("!"))
                     .tag("library")
                     .navigationResetTab("library")
                 FavoritesView()

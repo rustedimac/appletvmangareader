@@ -61,6 +61,46 @@ final class ReaderTouchUITests: XCTestCase {
         expectPage("3 / 6")
     }
 
+    /// IOS-18: Pages opens a half-height sheet of thumbnails over the page;
+    /// closing it never closes the reader, and a thumbnail opens its page
+    /// (John, 2026-11-29).
+    func testPagesSheetOpensPagesAndClosesWithoutLeavingTheReader() {
+        launch()
+        expectPage("1 / 6")
+        let pages = element("reader.menu.browsePages")
+        func openPages() {
+            element("reader.chrome.options").tap()
+            XCTAssertTrue(pages.waitForExistence(timeout: 5), "No Pages item")
+            pages.tap()
+        }
+        openPages()
+        let grid = element("reader.scrubber")
+        XCTAssertTrue(grid.waitForExistence(timeout: 5), "Pages didn't open")
+        let first = element("reader.scrubber.page.0")
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(first.isHittable, "First thumbnail isn't on screen")
+        XCTAssertGreaterThan(grid.frame.minY, window.frame.height * 0.25, "Pages should open as a partial sheet")
+        // Tap above the sheet (the X sits there too): closes only the sheet.
+        point(0.1, 0.06).tap()
+        XCTAssertTrue(grid.waitForNonExistence(timeout: 5), "Pages didn't close")
+        XCTAssertTrue(element("reader.paged").exists, "Closing Pages closed the reader")
+
+        openPages()
+        XCTAssertTrue(element("reader.scrubber.page.3").waitForExistence(timeout: 5))
+        element("reader.scrubber.page.3").tap()
+        XCTAssertTrue(grid.waitForNonExistence(timeout: 5))
+        expectPage("4 / 6")
+    }
+
+    /// IOS-19: the top bar's title opens the full series and chapter title.
+    func testTitleShowsFullTitlePopover() {
+        launch()
+        let title = element("reader.chrome.title")
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.tap()
+        XCTAssertTrue(element("reader.chrome.fullTitle").waitForExistence(timeout: 5), "No full-title popover")
+    }
+
     func testPinchZoomsAndDoubleTapResets() {
         launch()
         let reader = element("reader.paged")

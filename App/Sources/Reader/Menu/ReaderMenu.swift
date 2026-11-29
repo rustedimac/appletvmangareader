@@ -192,7 +192,11 @@ struct ReaderMenu: View {
             .foregroundStyle(.secondary)
             .lineLimit(1)
             HStack(spacing: Space.l) {
+                #if os(tvOS)
                 bookmarkButton
+                #endif
+                // iPhone/iPad: the top bar's bookmark button already does
+                // this; one more in the options was noise (John, 2026-11-29).
                 browsePagesButton
             }
             .padding(.top, 12)
