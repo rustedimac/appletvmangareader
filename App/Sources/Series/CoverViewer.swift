@@ -42,6 +42,14 @@ struct CoverViewer: View {
                     .shadow(color: .black.opacity(0.5), radius: 24, y: 8)
                     .scaleEffect(zoom)
                     .offset(offset)
+                    #if os(tvOS)
+                    // Back closes it, and so does the center button (John,
+                    // 2026-11-29): the cover holds focus so Select reaches
+                    // it. On the image, not the viewer, so the image stays
+                    // its own accessibility element. No zoom on the TV.
+                    .focusable() // focus-ok: an enlarged cover whose only action is closing
+                    .onTapGesture(perform: close)
+                    #endif
                     #if os(iOS)
                     .gesture(pan)
                     .simultaneousGesture(pinch)
@@ -63,10 +71,7 @@ struct CoverViewer: View {
             withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0.1)) { shown = true }
         }
         #if os(tvOS)
-        // Back closes it, and so does the center button (John, 2026-11-29):
-        // the viewer holds focus so Select reaches it. No zoom on the TV.
-        .focusable() // focus-ok: an enlarged cover whose only action is closing
-        .onTapGesture(perform: close)
+        .accessibilityElement(children: .contain)
         .onExitCommand(perform: close)
         #endif
     }

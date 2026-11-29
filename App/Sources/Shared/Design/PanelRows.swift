@@ -27,6 +27,11 @@ enum RowMetrics {
     /// Touch screens: every row is at least a 44 pt target. tvOS rows are
     /// sized by the system button.
     static let minHeight: CGFloat? = Platform.isTV ? nil : Size.minTarget
+    /// Where a row's title starts inside its platter: the system button's
+    /// content inset on tvOS (measured, 30 pt). Footnotes and lines of text
+    /// between rows start here too, so their text lines up with the row
+    /// titles above and below (John, 2026-11-29: be nitpicky).
+    static let titleInset: CGFloat = platformValue(tv: 30, touch: Space.m)
 }
 
 struct PanelValueRow: View {
@@ -234,7 +239,7 @@ struct PanelFootnote: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, Space.m)
+            .padding(.horizontal, RowMetrics.titleInset)
     }
 }
 

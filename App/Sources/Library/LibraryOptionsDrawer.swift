@@ -169,7 +169,7 @@ struct LibraryOptionsDrawer: View {
                     .lineLimit(2)
                     // In line with the row titles below; the button's
                     // trailing edge lines up with the rows' (John, 2026-11-29).
-                    .padding(.leading, Space.m)
+                    .padding(.leading, RowMetrics.titleInset)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("libraryOptions.filter.scope")
                 Button("Use Defaults") { set(\.filter, nil) }

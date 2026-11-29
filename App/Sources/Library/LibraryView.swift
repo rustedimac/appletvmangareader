@@ -335,25 +335,45 @@ struct ServerLibraryView: View {
                     .lineLimit(1)
                     .accessibilityIdentifier("library.optionName")
                 HStack(spacing: Space.l) {
-                    optionsButton(selected, filters: filters)
-                        .accessibilityIdentifier("library.options")
-                        .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
+                    Button { showsOptions = true } label: {
+                        optionIcon(filters == 0 ? "slider.horizontal.3" : "line.3.horizontal.decrease.circle.fill")
+                    }
+                    .focused($focusedOption, equals: .sortAndView)
+                    .accessibilityLabel(optionTitle(.sortAndView, filters: filters))
+                    .accessibilityIdentifier("library.options")
+                    .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
                     ForEach(kinds, id: \.self) { kind in
                         NavigationLink {
                             ServerCollectionsView(server: server, kind: kind)
                         } label: {
-                            Label(kind.title, systemImage: kind.symbolName)
+                            optionIcon(kind.symbolName)
                         }
                         .focused($focusedOption, equals: .collections(kind))
+                        .accessibilityLabel(kind.title)
                         .accessibilityIdentifier("library.collections.\(kind.rawValue)")
                     }
-                    chooseLink
-                        .focused($focusedOption, equals: .chooseLibraries)
+                    NavigationLink {
+                        PINGate(reason: "Enter the parental PIN to change what this profile imports.") {
+                            CategorySelectionView(server: server)
+                        }
+                    } label: {
+                        optionIcon("checklist")
+                    }
+                    .focused($focusedOption, equals: .chooseLibraries)
+                    .accessibilityLabel(optionTitle(.chooseLibraries, filters: filters))
+                    .accessibilityIdentifier("library.chooseCategories")
                 }
-                .labelStyle(.iconOnly)
                 .fixedSize()
             }
         }
+    }
+
+    /// Every icon in the same box, so the buttons share one size whatever
+    /// the symbol's own proportions (Collections' symbol is taller).
+    private func optionIcon(_ systemName: String) -> some View {
+        Image(systemName: systemName)
+            .font(.body.weight(.semibold))
+            .frame(width: LibraryLayout.optionIcon, height: LibraryLayout.optionIcon)
     }
 
     private func optionTitle(_ option: LibraryOption, filters: Int) -> String {
@@ -542,8 +562,11 @@ enum LibraryLayout {
     static let page = "library.page"
     #if os(tvOS)
     /// How far the A–Z bar reaches into the trailing screen margin: its
-    /// 48 pt letters sit centered in the 80 pt margin (the bar's own 10 pt
-    /// trailing padding included), clear of the grid.
-    static let jumpBarOutset: CGFloat = Layout.safeSide - (Layout.safeSide - 48) / 2 + 10
+    /// letters sit centered in the 80 pt margin (the bar's own 10 pt
+    /// trailing padding included), so a focused letter keeps about 17 pt
+    /// from the grid and from the screen edge.
+    /// The box every option icon on the server's row is drawn in.
+    static let optionIcon: CGFloat = 36
+    static let jumpBarOutset: CGFloat = Layout.safeSide - (Layout.safeSide - AlphabetJumpBar.tvLetterWidth) / 2 + 10
     #endif
 }
