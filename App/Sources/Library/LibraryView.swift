@@ -124,6 +124,7 @@ struct ServerLibraryView: View {
     @State private var stripBottom: CGFloat = 0
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
     /// The Sort & View sheet (Filter, Sort, Display).
     @State private var showsOptions = false
     /// A page opened from the bar's "…" menu.
@@ -224,7 +225,10 @@ struct ServerLibraryView: View {
             .accessibilityIdentifier("library.options")
             .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
         }
-        if sizeClass == .regular {
+        // The iPad top tab bar shares this row with the title and icons
+        // (the title truncated to "D…" on an iPad Pro in portrait with six
+        // icons): there the extras go into "…" too.
+        if sizeClass == .regular && !tabBarNamesScreen {
             listButtons
         } else {
             Menu {

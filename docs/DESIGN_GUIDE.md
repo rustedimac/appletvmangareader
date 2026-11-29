@@ -106,8 +106,10 @@ Small tappable cards in a horizontal strip (a series page's bookmarks) use
 
 **Tab bar.** Five tabs everywhere: Home, Library, Favorites, Settings and
 Search. Bookmarks is never a tab: it opens from Favorites' bar on every
-device and is in the iPad sidebar (as a sixth tab, iOS 27 hid Settings
-behind the iPad top bar's overflow arrow at 1,032-1,133 pt). iPad shows the
+device (as a sixth tab, iOS 27 hid Settings behind the iPad top bar's
+overflow arrow at 1,032-1,133 pt). When the iPad top tab bar (or sidebar)
+names the screen, tab roots draw no title of their own; the bar row then
+holds the tab bar and the screen's icons. iPad shows the
 top tab bar only from about 1,000 pt (`IOSTabMetrics.topBarMinWidth`);
 narrower windows (iPad mini, 11-inch iPads in portrait, Split View) get the
 bottom tab bar. Decide by the window width and size class, never by the
@@ -123,8 +125,9 @@ while scrolling. Actions: Home has Customize Home and, with more than one
 profile, the profile avatar (switch profile); Favorites has Bookmarks; a
 server's library has Random (shuffle) and Sort & View, then its reading
 lists, collections, smart filters and Choose Libraries: each its own icon in
-a regular-width window (iPad), in a "…" menu in a compact one (iPhone,
-Split View), so a long server name truncates with "…" and the icons never
+a regular-width window without the top tab bar (iPad mini in portrait), in
+a "…" menu otherwise (iPhone, Split View, and beside the iPad top tab bar,
+which shares the row), so a long server name truncates with "…" and the icons never
 wrap or clip (iPhone SE). Icon-only buttons keep their names for VoiceOver
 and as a tooltip. Under the bar a server's library shows only its category
 chips, left-justified: they start at the content margin, on the title's and

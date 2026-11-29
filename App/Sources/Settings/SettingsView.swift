@@ -25,8 +25,13 @@ struct SettingsView: View {
                                 // name, secondary subtitle (a Form button tints
                                 // its whole label accent blue otherwise).
                                 VStack(alignment: .leading, spacing: Space.xxs) {
-                                    Text(model.activeProfile.name).foregroundStyle(.primary)
+                                    #if os(tvOS)
+                                    Text(model.activeProfile.name)
                                     Text("Switch Profile").font(.caption).foregroundStyle(.secondary)
+                                    #else
+                                    Text(model.activeProfile.name).foregroundStyle(Color(uiColor: .label))
+                                    Text("Switch Profile").font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
+                                    #endif
                                 }
                             }
                         }
@@ -134,7 +139,7 @@ struct SettingsView: View {
                 Button {
                     model.restoreFreeLibrary()
                 } label: {
-                    Label("Add the Free Library", systemImage: FreeLibrarySymbol.name)
+                    RowActionLabel("Add the Free Library", systemImage: FreeLibrarySymbol.name)
                 }
                 .accessibilityIdentifier("settings.addFreeLibrary")
             }
@@ -222,3 +227,4 @@ private struct ServerRow: View {
         }
     }
 }
+

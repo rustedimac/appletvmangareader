@@ -52,6 +52,9 @@ extension EnvironmentValues {
     /// iPad with the top tab bar (or sidebar): the bar already names the
     /// screen, so tab roots draw no title of their own (`browseBar`).
     @Entry var tabBarNamesScreen = false
+    /// Set by `tabRootTitle()` on a tab's root page only (pushed pages
+    /// don't inherit it): `SettingsPage` then draws no title.
+    @Entry var hidesTabRootTitle = false
 }
 
 #if os(iOS)

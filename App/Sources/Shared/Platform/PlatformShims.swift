@@ -213,7 +213,7 @@ private struct BrowseBar<Actions: View>: ViewModifier {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
                 .toolbar {
-                    BarTitle(title: title)
+                    BarTitle(title: title, sharesRowWithTabBar: tabBarNamesScreen)
                     ToolbarItemGroup(placement: .topBarTrailing) { actions }
                 }
         } else {
@@ -230,6 +230,14 @@ private struct BrowseBar<Actions: View>: ViewModifier {
 /// it on iOS 26 and later (it's a title, not a button).
 private struct BarTitle: ToolbarContent {
     let title: String
+    /// Beside the iPad top tab bar the toolbar offers a leading item next to
+    /// no width ("Demo Kavita" showed as "D…"); there it gets the width its
+    /// text needs, up to `maxSharedWidth`, and truncates past that (at 220
+    /// pt a long name no longer fit and the toolbar moved the title itself
+    /// into its overflow menu, iPad Pro portrait).
+    var sharesRowWithTabBar = false
+
+    static let maxSharedWidth: CGFloat = 150
 
     var body: some ToolbarContent {
         #if compiler(>=6.2)
@@ -244,13 +252,27 @@ private struct BarTitle: ToolbarContent {
         #endif
     }
 
+    @ViewBuilder
     private var label: some View {
-        Text(title)
+        let text = Text(title)
             .font(.title3.bold())
             .lineLimit(1)
             .truncationMode(.tail)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("browseBar.title")
+        if sharesRowWithTabBar {
+            text.frame(width: min(Self.textWidth(title), Self.maxSharedWidth), alignment: .leading)
+        } else {
+            text
+        }
+    }
+
+    /// The title's width in the bold `.title3` font, rounded up.
+    private static func textWidth(_ title: String) -> CGFloat {
+        let base = UIFont.preferredFont(forTextStyle: .title3)
+        let font = UIFont(descriptor: base.fontDescriptor.withSymbolicTraits(.traitBold) ?? base.fontDescriptor,
+                          size: base.pointSize)
+        return ceil((title as NSString).size(withAttributes: [.font: font]).width) + 1
     }
 }
 
@@ -258,13 +280,9 @@ private struct TabRootTitle: ViewModifier {
     @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
 
     func body(content: Content) -> some View {
-        if tabBarNamesScreen {
-            content
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar(removing: .title)
-        } else {
-            content
-        }
+        // Read by `SettingsPage`, whose own title mode would win over one
+        // set here.
+        content.environment(\.hidesTabRootTitle, tabBarNamesScreen)
     }
 }
 #endif
