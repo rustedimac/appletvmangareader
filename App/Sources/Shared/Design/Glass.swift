@@ -130,4 +130,11 @@ enum ReaderPill {
     /// Apple TV: inside the 60 pt title-safe area (TVs may crop the edge).
     /// Touch screens: 24 pt.
     static let bottomInset: CGFloat = platformValue(tv: 60, touch: 24)
+    /// A second pill in the row above the page number: the page number's
+    /// inset, its height (caption text plus 6 pt above and below) and
+    /// `gap` between the two.
+    static let secondRowInset: CGFloat = bottomInset + rowHeight + gap
+    /// Height of a caption pill with 6 pt vertical padding.
+    static let rowHeight: CGFloat = platformValue(tv: 42, touch: 28)
+    static let gap: CGFloat = platformValue(tv: 12, touch: 8)
 }
