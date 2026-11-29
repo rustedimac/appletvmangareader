@@ -247,15 +247,15 @@ struct ReaderPageBar: View {
             }
             .font(.body.weight(.semibold))
             if count > 1 {
-                Slider(value: Binding(get: { dragging ?? Double(page) }, set: { dragging = $0 }),
-                       in: 0...Double(count - 1), step: 1) { editing in
+                // A small thumb (John, 2026-11-29: the blob was too big).
+                // The system slider ignores .controlSize on iOS 26.
+                ReaderPageSlider(value: Binding(get: { dragging ?? Double(page) }, set: { dragging = $0 }),
+                                 maximum: Double(count - 1)) { editing in
                     if !editing, let value = dragging {
                         session.jump(toPage: Int(value.rounded()))
                         dragging = nil
                     }
                 }
-                // A smaller thumb (John, 2026-11-29: the blob was too big).
-                .controlSize(.mini)
                 // Right-to-left manga: page 1 sits on the right.
                 .environment(\.layoutDirection,
                              session.settings.mode == .paged && session.settings.direction == .rightToLeft
@@ -305,6 +305,66 @@ struct PageCounter: View {
         .fixedSize()
         // Large text sizes would squeeze the slider to nothing.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+}
+
+/// The page slider: a thin track and a small round thumb, in a 44 pt tall
+/// touch strip. Whole pages only. Draws left to right and flips the value
+/// itself for right-to-left reading, so the drag maths stays simple.
+/// VoiceOver and UI tests see a system `Slider`.
+struct ReaderPageSlider: View {
+    @Binding var value: Double
+    let maximum: Double
+    var onEditingChanged: (Bool) -> Void = { _ in }
+    @Environment(\.layoutDirection) private var direction
+    @State private var editing = false
+
+    static let thumb: CGFloat = 14
+    static let thumbDragging: CGFloat = 20
+    static let track: CGFloat = 4
+
+    var body: some View {
+        let rtl = direction == .rightToLeft
+        GeometryReader { geo in
+            let inset = Self.thumbDragging / 2
+            let width = max(1, geo.size.width - inset * 2)
+            let fraction = maximum > 0 ? min(max(value / maximum, 0), 1) : 0
+            let x = inset + width * (rtl ? 1 - fraction : fraction)
+            let size = editing ? Self.thumbDragging : Self.thumb
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.25))
+                    .frame(height: Self.track)
+                    .padding(.horizontal, inset)
+                Capsule().fill(.tint)
+                    .frame(width: rtl ? geo.size.width - inset - x : x - inset, height: Self.track)
+                    .offset(x: rtl ? x : inset)
+                Circle().fill(.white)
+                    .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
+                    .frame(width: size, height: size)
+                    .offset(x: x - size / 2)
+            }
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                if !editing { editing = true; onEditingChanged(true) }
+                let f = min(max((drag.location.x - inset) / width, 0), 1)
+                value = ((rtl ? 1 - f : f) * maximum).rounded()
+            }.onEnded { _ in
+                editing = false
+                onEditingChanged(false)
+            })
+            .environment(\.layoutDirection, .leftToRight)
+            .animation(.easeOut(duration: 0.12), value: editing)
+        }
+        .frame(height: Size.minTarget)
+        .accessibilityRepresentation {
+            // Each VoiceOver step is a whole edit, so the page jumps.
+            Slider(value: Binding(get: { value }, set: { new in
+                onEditingChanged(true)
+                value = new
+                onEditingChanged(false)
+            }), in: 0...max(maximum, 1), step: 1)
+        }
     }
 }
 
