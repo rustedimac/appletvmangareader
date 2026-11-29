@@ -60,6 +60,8 @@ final class BrowseBarUITests: XCTestCase {
         for name in ["Library", "Favorites", "Search"] {
             open(name)
             sleep(1)
+            // iPad: Search's field takes the bar row instead of a title.
+            if name == "Search" && UIDevice.current.userInterfaceIdiom == .pad { continue }
             rows[name] = titleRow(name)
         }
         guard let reference = rows["Home"] else { return }

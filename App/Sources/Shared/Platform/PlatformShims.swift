@@ -203,12 +203,53 @@ private struct BrowseBar<Actions: View>: ViewModifier {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
                 .toolbar { ToolbarItemGroup(placement: .topBarTrailing) { actions } }
+        } else if alwaysTitled {
+            // A pushed page (a server's library): the title is drawn as the
+            // bar's leading item, after the back button, on the icons' row.
+            // `.inlineLarge` put it on a second row under the back button
+            // on iOS 18 (the band this bar removes).
+            content
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(removing: .title)
+                .toolbar {
+                    BarTitle(title: title)
+                    ToolbarItemGroup(placement: .topBarTrailing) { actions }
+                }
         } else {
             content
                 .navigationTitle(title)
                 .toolbarTitleDisplayMode(.inlineLarge)
                 .toolbar { ToolbarItemGroup(placement: .topBarTrailing) { actions } }
         }
+    }
+}
+
+/// A page's title as the bar's leading item: bold, one line, truncated
+/// with "…" before the trailing icons give way. No glass platter behind
+/// it on iOS 26 and later (it's a title, not a button).
+private struct BarTitle: ToolbarContent {
+    let title: String
+
+    var body: some ToolbarContent {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            ToolbarItem(placement: .topBarLeading) { label }
+                .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .topBarLeading) { label }
+        }
+        #else
+        ToolbarItem(placement: .topBarLeading) { label }
+        #endif
+    }
+
+    private var label: some View {
+        Text(title)
+            .font(.title3.bold())
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .accessibilityAddTraits(.isHeader)
     }
 }
 
