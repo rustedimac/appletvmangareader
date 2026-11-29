@@ -231,7 +231,9 @@ final class ContentFilterUITests: XCTestCase {
     /// genres of ticked libraries. Demo "Every Third" (short) has only
     /// Adventure series, so unticking "All Series" on both demo servers
     /// takes Comedy and Mystery off the list.
-    func testHiddenGenresFollowTheTickedLibraries() {
+    /// A whole library or category is Visible, Blurred or Hidden too, for
+    /// every profile; a Hidden one's genres leave the genre list.
+    func testHidingALibraryDropsItsGenres() {
         let app = launch(["-demoServers", "-uiTestingTab", "settings"])
         select(app.element("settings.content"))
         let kavitaRow = app.element("content.categories.Demo Kavita")
@@ -239,21 +241,26 @@ final class ContentFilterUITests: XCTestCase {
         let comedy = app.element("content.genre.Comedy")
         XCTAssertTrue(scrollTo(comedy), "demo genres didn't load")
         XCTAssertLessThan(kavitaRow.frame.minY, app.element("content.genre.Adventure").frame.minY,
-                          "Hidden Genres must come after Libraries and Categories")
+                          "Genres must come after Libraries and Categories")
 
         for name in ["Demo Kavita", "Demo Suwayomi"] {
             let row = app.element("content.categories.\(name)")
             XCTAssertTrue(focus(row, .down, maxPresses: 30))
             remote.press(.select)
-            let all = app.element("categories.item.all")
+            let all = app.element("content.category.all")
             XCTAssertTrue(all.waitForExistence(timeout: 10))
-            select(all)
-            XCTAssertTrue(waitUntil(all, "value == 'off'"))
+            XCTAssertEqual(all.value as? String, "Visible")
+            XCTAssertTrue(focus(all, .down, maxPresses: 10))
+            remote.press(.select)
+            let hidden = app.element("settingsPicker.option.Hidden")
+            XCTAssertTrue(hidden.waitForExistence(timeout: 10))
+            select(hidden, .down)
+            XCTAssertTrue(waitUntil(all, "value == 'Hidden'"))
             remote.press(.menu)
             XCTAssertTrue(row.waitForExistence(timeout: 10))
         }
 
-        XCTAssertTrue(waitUntilGone(comedy), "Comedy is only in unticked libraries but is still listed")
+        XCTAssertTrue(waitUntilGone(comedy), "Comedy is only in Hidden libraries but is still listed")
         XCTAssertFalse(app.element("content.genre.Mystery").exists)
         XCTAssertTrue(app.element("content.genre.Adventure").exists)
         XCTAssertTrue(app.element("content.genre.Horror").exists)

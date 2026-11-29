@@ -181,7 +181,7 @@ final class ContentLevelTests: XCTestCase {
             s.setFavorite(SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: id), title: id, coverURL: nil),
                           true, profile: me)
         }
-        s.setContentFilter(ContentFilter(hiddenGenres: ["Horror"], blurredGenres: ["Romance"]), profile: me)
+        s.setContentRules(ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"], blurredGenres: ["Romance"])))
         let gates = [server.id: SeriesGate(hidden: ["1"], blurred: ["2"])]
         XCTAssertEqual(Set(s.visibleFavorites(profile: me, gates: gates).map(\.series.ref.seriesID)), ["2", "3"])
         XCTAssertTrue(s.visibleFavorites(profile: me, gates: [:]).isEmpty, "fails closed until gates load")
@@ -285,3 +285,213 @@ final class ContentLevelTests: XCTestCase {
         XCTAssertTrue(suwayomi.blurred.isEmpty, "Suwayomi has no age ratings")
     }
 }
+
+/// One set of levels for every profile (`ContentRules`), servers for one
+/// profile only, library and category levels, and moving each profile's
+/// own choices into the shared set.
+final class ContentRulesTests: XCTestCase {
+    private func state() -> (AppState, me: UUID, kid: UUID, shared: ServerConfig, mine: ServerConfig) {
+        var s = AppState.initial()
+        let me = s.activeProfile!.id
+        let kid = s.addProfile(name: "Kid").id
+        let shared = ServerConfig(kind: .kavita, name: "Shared", baseURL: URL(string: "http://k")!)
+        let mine = ServerConfig(kind: .kavita, name: "Mine", baseURL: URL(string: "http://m")!, onlyForProfileID: me)
+        s.addServer(shared)
+        s.addServer(mine)
+        return (s, me, kid, shared, mine)
+    }
+
+    func testSharedLevelsApplyToEveryProfile() {
+        var (s, me, kid, shared, _) = state()
+        s.setContentRules(ContentRules(filter: ContentFilter(blurredGenres: ["Romance"])))
+        XCTAssertEqual(s.contentFilter(profile: me, server: shared.id).level(ofGenre: "Romance"), .blurred)
+        XCTAssertEqual(s.contentFilter(profile: kid, server: shared.id).level(ofGenre: "Romance"), .blurred)
+    }
+
+    func testAServerForOneProfileFollowsThatProfilesOwnLevels() {
+        var (s, me, kid, shared, mine) = state()
+        s.setContentRules(ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"])))
+        s.setContentFilter(ContentFilter(blurredGenres: ["Gore"]), profile: me)
+        let onMine = s.contentFilter(profile: me, server: mine.id)
+        XCTAssertEqual(onMine.level(ofGenre: "Horror"), .visible, "the shared set doesn't reach Me's own server")
+        XCTAssertEqual(onMine.level(ofGenre: "Gore"), .blurred)
+        XCTAssertEqual(s.contentFilter(profile: me, server: shared.id).level(ofGenre: "Gore"), .visible,
+                       "Me's own levels stay on Me's own server")
+        // Kid can't use Me's server; if it ever asks, it gets the shared set.
+        XCTAssertEqual(s.contentFilter(profile: kid, server: mine.id).level(ofGenre: "Horror"), .hidden)
+        // A server whose profile is gone counts as everyone's.
+        s.removeProfile(me)
+        XCTAssertFalse(s.isPrivate(mine.id, to: me))
+    }
+
+    func testLibraryLevelsAreKeptPerServerAndNewOnesAreVisible() {
+        var (s, me, _, shared, mine) = state()
+        var rules = ContentRules()
+        rules.setLevel(.hidden, category: "1", server: shared.id)
+        rules.setLevel(.blurred, category: "2", server: shared.id)
+        rules.setLevel(.blurred, category: "1", server: mine.id)
+        s.setContentRules(rules)
+        let f = s.contentFilter(profile: me, server: shared.id)
+        XCTAssertEqual(f.hiddenCategoryIDs, ["1"])
+        XCTAssertEqual(f.blurredCategoryIDs, ["2"])
+        XCTAssertEqual(s.rules.level(ofCategory: "99", server: shared.id), .visible, "a library added later is Visible")
+        XCTAssertEqual(s.contentFilter(profile: me, server: mine.id).blurredCategoryIDs, ["1"])
+        XCTAssertFalse(f.needsGate, "library levels need no server call")
+
+        func series(_ library: String?) -> SeriesSummary {
+            SeriesSummary(ref: SeriesRef(serverID: shared.id, seriesID: "x"), title: "x", coverURL: nil, libraryID: library)
+        }
+        XCTAssertEqual(f.categoryLevel(of: series("1")), .hidden)
+        XCTAssertEqual(f.categoryLevel(of: series("2")), .blurred)
+        XCTAssertEqual(f.categoryLevel(of: series("3")), .visible)
+        XCTAssertEqual(f.categoryLevel(of: series(nil)), .visible, "an unknown library shows, like the import choice")
+        var both = series(nil)
+        both.categoryIDs = ["2", "1"]
+        XCTAssertEqual(f.categoryLevel(of: both), .hidden, "the strictest category wins")
+
+        rules.setLevel(.visible, category: "1", server: shared.id)
+        XCTAssertEqual(rules.levels(server: shared.id), ["2": .blurred], "Visible isn't stored")
+        s.removeServer(shared.id)
+        XCTAssertTrue(s.rules.levels(server: shared.id).isEmpty)
+    }
+
+    func testFreshGenresTagsAndLibrariesStartVisible() {
+        let rules = ContentRules.none
+        XCTAssertEqual(rules.filter.level(ofGenre: "Brand New Genre"), .visible)
+        XCTAssertEqual(rules.filter.level(ofTag: "Brand New Tag"), .visible)
+        XCTAssertEqual(rules.level(ofCategory: "new", server: UUID()), .visible)
+        XCTAssertFalse(rules.isActive)
+    }
+
+    func testStrictestMergesItemByItem() {
+        let merged = ContentFilter.strictest([
+            ContentFilter(hiddenGenres: ["Horror"], maxAgeRating: .mature17Plus, blurredGenres: ["Romance"],
+                          ageLimitLevel: .blurred),
+            ContentFilter(hiddenTags: ["Gore"], maxAgeRating: .teen, hideUnrated: true, blurredGenres: ["horror", "Ecchi"],
+                          ageLimitLevel: .blurred),
+            ContentFilter(hiddenGenres: ["Romance"]),
+        ])
+        XCTAssertEqual(merged.level(ofGenre: "Horror"), .hidden, "Hidden beats Blurred")
+        XCTAssertEqual(merged.level(ofGenre: "Romance"), .hidden)
+        XCTAssertEqual(merged.level(ofGenre: "Ecchi"), .blurred)
+        XCTAssertEqual(merged.level(ofTag: "Gore"), .hidden)
+        XCTAssertEqual(merged.maxAgeRating, .teen, "the lowest limit")
+        XCTAssertTrue(merged.hideUnrated)
+        XCTAssertEqual(merged.ageLimitLevel, .blurred, "every limit blurred")
+        let mixed = ContentFilter.strictest([ContentFilter(maxAgeRating: .teen, ageLimitLevel: .blurred),
+                                             ContentFilter(maxAgeRating: .adultsOnly)])
+        XCTAssertEqual(mixed.maxAgeRating, .teen)
+        XCTAssertEqual(mixed.ageLimitLevel, .hidden, "one Hidden limit makes it Hidden")
+        XCTAssertFalse(ContentFilter.strictest([]).isActive)
+
+        let a = ContentRules(categoryLevels: ["s": ["1": .blurred, "2": .hidden]])
+        let b = ContentRules(categoryLevels: ["s": ["1": .hidden], "t": ["9": .blurred]])
+        XCTAssertEqual(ContentRules.strictest([a, b]).categoryLevels, ["s": ["1": .hidden, "2": .hidden], "t": ["9": .blurred]])
+    }
+
+    /// Saved before the levels were shared: Kid hid Horror, Me blurred
+    /// Romance with an age limit. Every profile now gets the strictest of
+    /// both; the profiles keep their own, for their own servers.
+    func testOldPerProfileFiltersMoveIntoTheSharedSet() throws {
+        var (s, me, kid, shared, _) = state()
+        s.setContentFilter(ContentFilter(hiddenGenres: ["Horror"]), profile: kid)
+        s.setContentFilter(ContentFilter(maxAgeRating: .teen, blurredGenres: ["Romance", "horror"]), profile: me)
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(s)) as! [String: Any]
+        json["contentRules"] = nil
+        let back = try JSONDecoder().decode(AppState.self, from: JSONSerialization.data(withJSONObject: json))
+        let rules = try XCTUnwrap(back.contentRules)
+        XCTAssertEqual(rules.filter.level(ofGenre: "Horror"), .hidden)
+        XCTAssertEqual(rules.filter.level(ofGenre: "Romance"), .blurred)
+        XCTAssertEqual(rules.filter.maxAgeRating, .teen)
+        XCTAssertEqual(back.contentFilter(profile: me, server: shared.id).level(ofGenre: "Horror"), .hidden)
+        XCTAssertEqual(back.contentFilter(profile: kid, server: shared.id).level(ofGenre: "Romance"), .blurred)
+        XCTAssertEqual(back.contentFilter(profile: me), s.contentFilter(profile: me), "Me's own stay, for Me's own servers")
+
+        // Saved with the shared set: it's read as is, not merged again.
+        let again = try JSONDecoder().decode(AppState.self, from: JSONEncoder().encode(back))
+        XCTAssertEqual(again.contentRules, back.contentRules)
+        var loosened = back
+        loosened.setContentRules(.none)
+        XCTAssertEqual(try JSONDecoder().decode(AppState.self, from: JSONEncoder().encode(loosened)).contentRules, ContentRules.none,
+                       "loosening the shared set sticks")
+    }
+
+    func testRulesRoundTripAndUnknownLevelsFailClosed() throws {
+        var rules = ContentRules(filter: ContentFilter(blurredGenres: ["Romance"]))
+        rules.setLevel(.blurred, category: "2", server: UUID(uuidString: "0E5B8C3A-0000-4A7B-9C3D-000000000009")!)
+        XCTAssertEqual(try JSONDecoder().decode(ContentRules.self, from: JSONEncoder().encode(rules)), rules)
+        let json = #"{"filter":{"hiddenGenres":[],"hiddenTags":[],"hideUnrated":false},"categoryLevels":{"s":{"1":"sparkly","2":"visible"}}}"#
+        let decoded = try JSONDecoder().decode(ContentRules.self, from: Data(json.utf8))
+        XCTAssertEqual(decoded.categoryLevels, ["s": ["1": .hidden]])
+    }
+
+    func testGuestGetsTheSharedLevels() {
+        var (s, me, _, _, _) = state()
+        s.setContentRules(ContentRules(filter: ContentFilter(blurredGenres: ["Romance"])))
+        let guest = GuestSession(hostProfileID: me).makeState(from: s)
+        XCTAssertEqual(guest.rules, s.rules)
+    }
+
+    func testAppleTVUsersShareTheLevels() throws {
+        let rules = ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"]))
+        let directory = SharedServerDirectory(contentRules: rules)
+        let back = try JSONDecoder().decode(SharedServerDirectory.self, from: JSONEncoder().encode(directory))
+        XCTAssertEqual(back.contentRules, rules)
+        let old = try JSONDecoder().decode(SharedServerDirectory.self, from: Data(#"{"servers":[]}"#.utf8))
+        XCTAssertNil(old.contentRules)
+    }
+
+    // MARK: Library levels on the server
+
+    private func demo() -> SampleLibraryServer {
+        SampleLibraryServer(config: ServerConfig(kind: .suwayomi, name: "Demo", baseURL: URL(string: "https://demo.invalid")!),
+                            latency: .zero)
+    }
+
+    /// Demo categories: every series is in "all"; multiples of 3 are also
+    /// in "short".
+    func testBlurredCategoryOnTheServer() async throws {
+        let filter = ContentFilter().withCategories(["short": .blurred])
+        let server = ContentFilteredServer(base: demo(), filter: filter)
+        let page = try await server.series(in: MangaCategory(id: "all", name: "All"), page: 1, pageSize: 12)
+        XCTAssertEqual(page.items.count, 12)
+        let blurred = page.items.filter(\.isBlurred).map { Int($0.ref.seriesID)! }
+        XCTAssertFalse(blurred.isEmpty)
+        XCTAssertEqual(blurred.filter { $0 % 3 == 0 }, blurred, "only the Short category's series are blurred")
+        XCTAssertEqual(page.items.filter { Int($0.ref.seriesID)! % 3 == 0 }.count, blurred.count)
+        let feed = try await server.feed(.recentlyUpdated, limit: 6)
+        XCTAssertEqual(feed.count, 6)
+        XCTAssertFalse(feed.contains { Int($0.ref.seriesID)! % 3 == 0 }, "Blurred categories stay off Home")
+        let detail = try await server.seriesDetail("3")
+        XCTAssertTrue(detail.summary.isBlurred)
+        let categories = try await server.categories()
+        XCTAssertTrue(categories.contains { $0.id == "short" }, "a Blurred category is still listed")
+    }
+
+    func testHiddenCategoryOnTheServer() async throws {
+        let filter = ContentFilter().withCategories(["short": .hidden])
+        let server = ContentFilteredServer(base: demo(), filter: filter)
+        let categories = try await server.categories()
+        XCTAssertFalse(categories.contains { $0.id == "short" })
+        let page = try await server.series(in: MangaCategory(id: "all", name: "All"), page: 1, pageSize: 12)
+        XCTAssertFalse(page.items.contains { Int($0.ref.seriesID)! % 3 == 0 },
+                       "a series in a Hidden category is hidden, even if it's also in a Visible one")
+        do {
+            _ = try await server.seriesDetail("3")
+            XCTFail("a series in a Hidden category opened")
+        } catch {
+            XCTAssertEqual(error as? MangaError, .notFound)
+        }
+        let count = try await server.seriesCount(in: MangaCategory(id: "short", name: "Short"))
+        XCTAssertEqual(count, 0)
+    }
+
+    func testCategoryLevelsAloneDontNeedTheServersGenres() async throws {
+        // OPDS-like servers can't report genres; library levels still work.
+        let filter = ContentFilter().withCategories(["short": .blurred])
+        XCTAssertTrue(filter.isActive)
+        let gate = try await demo().seriesGate(for: filter)
+        XCTAssertEqual(gate, .open)
+    }
+}
+

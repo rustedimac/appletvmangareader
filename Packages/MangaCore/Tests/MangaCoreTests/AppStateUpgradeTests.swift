@@ -183,6 +183,8 @@ final class AppStateUpgradeTests: XCTestCase {
         s.setReaderSettings(.webtoonDefault, for: ref, profile: p)
         s.setSelectedCategories(["1"], profile: p, server: server.id)
         s.setContentFilter(ContentFilter(hiddenGenres: ["Horror"], maxAgeRating: .teen), profile: p)
+        s.setContentRules(ContentRules(filter: ContentFilter(blurredGenres: ["Romance"]),
+                                   categoryLevels: [server.id.uuidString: ["2": .blurred]]))
         s.setRequiresPINToOpen(true, profile: p)
         let backing = InMemoryKeyValueStore()
         StateStore(backing: backing).save(s)

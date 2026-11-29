@@ -235,9 +235,14 @@ public struct AppState: Codable, Hashable, Sendable {
     /// True once the user removed the built-in Free Library, so it isn't
     /// added back on the next launch. Nil in state saved before it existed.
     public var freeLibraryRemoved: Bool?
+    /// The visibility levels every profile shares (`ContentRules`). Nil
+    /// only in states made in code; reading a state saved before it
+    /// existed fills it from the profiles' own filters (`migratedRules`).
+    public var contentRules: ContentRules?
 
     private enum CodingKeys: String, CodingKey {
-        case version, profiles, activeProfileID, servers, profileData, rememberedProfileID, freeLibraryRemoved
+        case version, profiles, activeProfileID, servers, profileData, rememberedProfileID, freeLibraryRemoved,
+             contentRules
     }
 
     /// Missing fields get defaults. Only the profile list is required:
@@ -253,6 +258,25 @@ public struct AppState: Codable, Hashable, Sendable {
         profileData = try c.decodeIfPresent([String: ProfileData].self, forKey: .profileData) ?? [:]
         rememberedProfileID = c.tolerant(.rememberedProfileID)
         freeLibraryRemoved = c.tolerant(.freeLibraryRemoved)
+        if c.contains(.contentRules) {
+            // Damaged rules fall back to the strictest of the profiles'
+            // own filters rather than to "everything shown".
+            contentRules = c.tolerant(.contentRules) ?? Self.migratedRules(profileData)
+        } else {
+            // Nothing to migrate stays nil, so an untouched state saves
+            // exactly as it loaded.
+            let migrated = Self.migratedRules(profileData)
+            contentRules = migrated == .none ? nil : migrated
+        }
+    }
+
+    /// Saved before the levels were shared: each profile had its own
+    /// genres, tags and age limit. The shared set starts as the strictest
+    /// of them, item by item, so nothing a profile hid shows for it now
+    /// (it may hide more on other profiles: change it in Content & PIN).
+    /// The profiles' own filters stay, for servers added for them only.
+    static func migratedRules(_ data: [String: ProfileData]) -> ContentRules {
+        ContentRules(filter: .strictest(data.keys.sorted().compactMap { data[$0]?.contentFilter }))
     }
 
     public init(version: Int = AppState.currentVersion, profiles: [Profile] = [], activeProfileID: UUID? = nil,
@@ -346,6 +370,7 @@ public struct AppState: Codable, Hashable, Sendable {
     /// The caller also deletes its credentials from the `SecretStore`.
     public mutating func removeServer(_ id: UUID) {
         servers.removeAll { $0.id == id }
+        contentRules?.removeServer(id)
         let prefix = id.uuidString + "|"
         for key in Array(profileData.keys) {
             guard var data = profileData[key] else { continue }
@@ -557,7 +582,33 @@ public struct AppState: Codable, Hashable, Sendable {
     }
 
     public mutating func setContentFilter(_ filter: ContentFilter, profile: UUID) {
+        // Saves the shared set too (empty if none yet), so the next load
+        // doesn't take this profile's own filter for one saved before the
+        // set was shared (`migratedRules`).
+        if contentRules == nil { contentRules = .none }
         mutateData(profile) { $0.contentFilter = filter.isActive ? filter : nil }
+    }
+
+    /// The levels every profile shares (empty when none are set).
+    public var rules: ContentRules { contentRules ?? .none }
+
+    public mutating func setContentRules(_ rules: ContentRules) {
+        contentRules = rules
+    }
+
+    /// Whether a server was added for this profile only (and the profile
+    /// still exists): its genres, tags and age limit are the profile's own.
+    public func isPrivate(_ server: UUID, to profile: UUID) -> Bool {
+        guard let config = self.server(server), config.onlyForProfileID == profile else { return false }
+        return profiles.contains { $0.id == profile }
+    }
+
+    /// What a profile may see on one server: the shared genre, tag and
+    /// age-limit levels (or, on a server added for this profile only, the
+    /// profile's own), plus that server's library and category levels.
+    public func contentFilter(profile: UUID, server: UUID) -> ContentFilter {
+        let base = isPrivate(server, to: profile) ? contentFilter(profile: profile) : rules.filter
+        return base.withCategories(rules.levels(server: server))
     }
 
     public func requiresPINToOpen(profile: UUID) -> Bool {
@@ -568,26 +619,15 @@ public struct AppState: Codable, Hashable, Sendable {
         mutateData(profile) { $0.requiresPINToOpen = on ? true : nil }
     }
 
-    /// Favorites the profile may see: in its imported libraries/categories
-    /// and not hidden by its content filter. `hidden` maps server ids to
-    /// the ids its filter hides (see `ContentVisibility`); with an active
-    /// filter, servers missing from it show none of their favorites.
-    public func visibleFavorites(profile: UUID, hidden: [UUID: Set<String>]) -> [Favorite] {
-        let filter = contentFilter(profile: profile)
-        let favorites = visibleFavorites(profile: profile)
-        let allowed = Set(ContentVisibility.visible(favorites.map(\.series), filter: filter, hidden: hidden).map(\.ref))
-        return favorites.filter { allowed.contains($0.series.ref) }
-    }
-
     /// Favorites the profile may see, Blurred ones included (Favorites is a
     /// Library-style list: they show blurred and ask for the PIN to open).
     /// `gates` maps server ids to `MangaServer.seriesGate(for:)`; with an
     /// active filter, servers missing from it show none of their favorites.
     public func visibleFavorites(profile: UUID, gates: [UUID: SeriesGate]) -> [Favorite] {
-        let filter = contentFilter(profile: profile)
         let favorites = visibleFavorites(profile: profile)
-        let allowed = Set(ContentVisibility.visible(favorites.map(\.series), filter: filter, gates: gates,
-                                                    upTo: .blurred).map(\.ref))
+        let allowed = Set(ContentVisibility.visible(favorites.map(\.series),
+                                                    filter: { contentFilter(profile: profile, server: $0) },
+                                                    gates: gates, upTo: .blurred).map(\.ref))
         return favorites.filter { allowed.contains($0.series.ref) }
     }
 

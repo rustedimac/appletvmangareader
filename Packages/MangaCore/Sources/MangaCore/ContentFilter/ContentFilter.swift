@@ -121,6 +121,13 @@ public struct ContentFilter: Codable, Hashable, Sendable {
     /// What happens to series over the age limit (and unrated ones, with
     /// `hideUnrated`): `.hidden` (the default) or `.blurred`.
     public var ageLimitLevel: ContentLevel
+    /// One server's libraries or categories set to Hidden or Blurred
+    /// (`ContentRules.categoryLevels`), by `MangaCategory.id`. Only in the
+    /// filter a client is made with (`AppState.contentFilter(profile:server:)`),
+    /// never saved with it: the levels are saved per server in
+    /// `ContentRules`. Matched against `SeriesSummary.memberCategoryIDs`.
+    public var hiddenCategoryIDs: Set<String> = []
+    public var blurredCategoryIDs: Set<String> = []
 
     public init(hiddenGenres: Set<String> = [], hiddenTags: Set<String> = [], maxAgeRating: AgeRating? = nil,
                 hideUnrated: Bool = false, blurredGenres: Set<String> = [], blurredTags: Set<String> = [],
@@ -190,13 +197,66 @@ public struct ContentFilter: Codable, Hashable, Sendable {
     public var isActive: Bool { hidesAnything || blursAnything }
 
     /// True when some series can be Hidden.
-    public var hidesAnything: Bool {
+    public var hidesAnything: Bool { hidesByMetadata || !hiddenCategoryIDs.isEmpty }
+
+    /// True when some series can be Blurred.
+    public var blursAnything: Bool { blursByMetadata || !blurredCategoryIDs.isEmpty }
+
+    /// Genres, tags or the age limit hide something: the server has to be
+    /// asked which series (`MangaServer.seriesGate(for:)`).
+    public var hidesByMetadata: Bool {
         !hiddenGenres.isEmpty || !hiddenTags.isEmpty || (maxAgeRating != nil && ageLimitLevel == .hidden)
     }
 
-    /// True when some series can be Blurred.
-    public var blursAnything: Bool {
+    /// Genres, tags or the age limit blur something.
+    public var blursByMetadata: Bool {
         !blurredGenres.isEmpty || !blurredTags.isEmpty || (maxAgeRating != nil && ageLimitLevel == .blurred)
+    }
+
+    /// Whether a server must report a `SeriesGate` for this filter. Library
+    /// and category levels don't need one: series carry their library.
+    public var needsGate: Bool { hidesByMetadata || blursByMetadata }
+
+    /// The level a series gets from its libraries or categories alone: the
+    /// strictest among them. A series whose library isn't known shows, the
+    /// same as with a profile's library choices.
+    public func categoryLevel(of series: SeriesSummary) -> ContentLevel {
+        guard !hiddenCategoryIDs.isEmpty || !blurredCategoryIDs.isEmpty,
+              let ids = series.memberCategoryIDs else { return .visible }
+        if ids.contains(where: hiddenCategoryIDs.contains) { return .hidden }
+        return ids.contains(where: blurredCategoryIDs.contains) ? .blurred : .visible
+    }
+
+    /// The same filter with one server's library and category levels.
+    public func withCategories(_ levels: [String: ContentLevel]) -> ContentFilter {
+        var f = self
+        f.hiddenCategoryIDs = Set(levels.filter { $0.value == .hidden }.keys)
+        f.blurredCategoryIDs = Set(levels.filter { $0.value == .blurred }.keys)
+        return f
+    }
+
+    /// The strictest of several filters, item by item: a genre Hidden in one
+    /// and Blurred in another is Hidden; the lowest age limit wins, Hidden
+    /// over Blurred, and unrated series are left out if any filter did.
+    /// Used to move each profile's own choices into the one set every
+    /// profile shares (`ContentRules`).
+    public static func strictest(_ filters: [ContentFilter]) -> ContentFilter {
+        var out = ContentFilter()
+        for f in filters {
+            for g in f.blurredGenres where out.level(ofGenre: g) < .blurred { out.setGenre(g, level: .blurred) }
+            for g in f.hiddenGenres { out.setGenre(g, level: .hidden) }
+            for t in f.blurredTags where out.level(ofTag: t) < .blurred { out.setTag(t, level: .blurred) }
+            for t in f.hiddenTags { out.setTag(t, level: .hidden) }
+            if let limit = f.maxAgeRating {
+                out.maxAgeRating = out.maxAgeRating.map { min($0, limit) } ?? limit
+                if f.hideUnrated { out.hideUnrated = true }
+                if f.ageLimitLevel == .hidden { out.ageLimitLevel = .hidden }
+            }
+        }
+        // Blurred only when every limit that was set blurred.
+        let limits = filters.filter { $0.maxAgeRating != nil }
+        if !limits.isEmpty { out.ageLimitLevel = limits.allSatisfy { $0.ageLimitLevel == .blurred } ? .blurred : .hidden }
+        return out
     }
 
     /// Only what this filter hides, as a filter of its own (no Blurred).
@@ -316,6 +376,9 @@ public struct ContentFilter: Codable, Hashable, Sendable {
         if !blurredGenres.isEmpty || !blurredTags.isEmpty {
             key += "|bg:\(blurredGenreKeys.sorted().joined(separator: ","))|bt:\(blurredTagKeys.sorted().joined(separator: ","))"
         }
+        if !hiddenCategoryIDs.isEmpty || !blurredCategoryIDs.isEmpty {
+            key += "|hc:\(hiddenCategoryIDs.sorted().joined(separator: ","))|bc:\(blurredCategoryIDs.sorted().joined(separator: ","))"
+        }
         return key
     }
 
@@ -431,8 +494,10 @@ public enum ContentVisibility {
     public static func level(of series: SeriesSummary, filter: ContentFilter,
                              gates: [UUID: SeriesGate]) -> ContentLevel {
         guard filter.isActive else { return .visible }
+        let byCategory = filter.categoryLevel(of: series)
+        guard filter.needsGate else { return byCategory }
         guard let gate = gates[series.ref.serverID] else { return .hidden }
-        return gate.level(of: series.ref.seriesID)
+        return max(gate.level(of: series.ref.seriesID), byCategory)
     }
 
     /// Series at or below `maxLevel`: `.visible` for Home-style lists
@@ -440,7 +505,12 @@ public enum ContentVisibility {
     /// Library-style lists (Favorites) that show Blurred series blurred.
     public static func visible(_ series: [SeriesSummary], filter: ContentFilter, gates: [UUID: SeriesGate],
                                upTo maxLevel: ContentLevel) -> [SeriesSummary] {
-        guard filter.isActive else { return series }
-        return series.filter { level(of: $0, filter: filter, gates: gates) <= maxLevel }
+        visible(series, filter: { _ in filter }, gates: gates, upTo: maxLevel)
+    }
+
+    /// The same with each server's own filter (`AppState.contentFilter(profile:server:)`).
+    public static func visible(_ series: [SeriesSummary], filter: (UUID) -> ContentFilter,
+                               gates: [UUID: SeriesGate], upTo maxLevel: ContentLevel) -> [SeriesSummary] {
+        series.filter { level(of: $0, filter: filter($0.ref.serverID), gates: gates) <= maxLevel }
     }
 }

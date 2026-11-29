@@ -53,6 +53,8 @@ public struct GuestSession: Equatable, Sendable {
         var state = AppState(profiles: [Self.profile], activeProfileID: Self.profileID,
                              servers: servers, profileData: [Self.profileID.uuidString: data])
         state.freeLibraryRemoved = owner.freeLibraryRemoved
+        // The shared levels apply to the guest like to every profile.
+        state.contentRules = owner.rules
         return state
     }
 

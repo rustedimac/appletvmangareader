@@ -58,7 +58,7 @@ struct RootView: View {
                 .id(model.activeProfile.id)
                 // Which series the filter hides and blurs, for lists built
                 // from local data (Favorites, Home's local rows, Bookmarks).
-                .task(id: "\(model.activeProfile.id)|\(model.contentFilter.cacheKey)") {
+                .task(id: "\(model.activeProfile.id)|\(model.contentFilterKey)") {
                     await model.refreshHiddenSeries()
                 }
         }

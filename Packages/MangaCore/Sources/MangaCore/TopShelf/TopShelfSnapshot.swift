@@ -93,11 +93,11 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
         guard let profile = state.activeProfile?.id else { return .empty }
         guard !isPrivate else { return TopShelfSnapshot(profileID: profile, sections: []) }
         let serverIDs = Set(state.servers(shownTo: profile).map(\.id))
-        let filter = state.contentFilter(profile: profile)
         let gates = gates ?? hidden.mapValues { SeriesGate(hidden: $0) }
         func mayShow(_ s: SeriesSummary) -> Bool {
             state.serverSettings(profile: profile, server: s.ref.serverID).includes(s)
-                && ContentVisibility.level(of: s, filter: filter, gates: gates) == .visible
+                && ContentVisibility.level(of: s, filter: state.contentFilter(profile: profile, server: s.ref.serverID),
+                                           gates: gates) == .visible
         }
 
         // Local entries carry their last-read time as the feed date, so the

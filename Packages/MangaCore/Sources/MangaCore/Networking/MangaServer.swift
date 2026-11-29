@@ -133,9 +133,11 @@ public extension MangaServer {
     }
 
     func seriesGate(for filter: ContentFilter) async throws -> SeriesGate {
-        guard filter.isActive else { return .open }
-        let hidden: Set<String> = filter.hidesAnything ? try await hiddenSeriesIDs(for: filter.hidingPart) : []
-        let blurred: Set<String> = filter.blursAnything ? try await hiddenSeriesIDs(for: filter.blurringPart) : []
+        // Library and category levels need no server call: series carry
+        // their library (`ContentFilter.categoryLevel(of:)`).
+        guard filter.needsGate else { return .open }
+        let hidden: Set<String> = filter.hidesByMetadata ? try await hiddenSeriesIDs(for: filter.hidingPart) : []
+        let blurred: Set<String> = filter.blursByMetadata ? try await hiddenSeriesIDs(for: filter.blurringPart) : []
         return SeriesGate(hidden: hidden, blurred: blurred)
     }
 
