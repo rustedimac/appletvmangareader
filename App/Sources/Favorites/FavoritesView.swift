@@ -5,7 +5,7 @@ extension AppModel {
     /// The active profile's favorites across every server, newest first,
     /// leaving out libraries/categories the profile doesn't import and
     /// anything its content filter hides.
-    var favorites: [Favorite] { state.visibleFavorites(profile: activeProfile.id, hidden: hiddenSeries) }
+    var favorites: [Favorite] { state.visibleFavorites(profile: activeProfile.id, gates: contentGates) }
 }
 
 struct FavoritesView: View {

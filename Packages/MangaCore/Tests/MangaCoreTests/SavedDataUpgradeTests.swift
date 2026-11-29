@@ -47,6 +47,10 @@ enum SavedFormats {
         // Adds a server's `onlyForProfileID` (a server for one profile
         // only) and a profile's `turnedOff` per-server setting.
         "appstate-v1-2026-11-28-scope",
+        // Adds Blurred genres and tags and the age limit's level to a
+        // profile's `contentFilter` (Visible / Blurred / Hidden). Blurred
+        // names are also in the Hidden lists, as the app writes them.
+        "appstate-v1-2026-11-29-blurred",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

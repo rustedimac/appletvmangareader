@@ -11,6 +11,25 @@ struct SeriesDetailView: View {
     @Environment(AppModel.self) private var model
     let series: SeriesSummary
 
+    var body: some View {
+        // A series the profile's filter blurs asks for the parental PIN on
+        // every visit before any of it (cover, chapters, pages) loads. With
+        // no parental PIN set there's nothing to ask for, so it opens.
+        if model.isBlurred(series) && model.hasParentalPIN {
+            PINGate(reason: "Enter the parental PIN to open \(series.title).") {
+                SeriesDetailContent(series: series)
+            }
+        } else {
+            SeriesDetailContent(series: series)
+        }
+    }
+}
+
+/// The series page itself, once `SeriesDetailView` lets it show.
+private struct SeriesDetailContent: View {
+    @Environment(AppModel.self) private var model
+    let series: SeriesSummary
+
     @State private var detail: SeriesDetail?
     @State private var errorMessage: String?
     @State private var newestFirst = false

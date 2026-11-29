@@ -579,6 +579,18 @@ public struct AppState: Codable, Hashable, Sendable {
         return favorites.filter { allowed.contains($0.series.ref) }
     }
 
+    /// Favorites the profile may see, Blurred ones included (Favorites is a
+    /// Library-style list: they show blurred and ask for the PIN to open).
+    /// `gates` maps server ids to `MangaServer.seriesGate(for:)`; with an
+    /// active filter, servers missing from it show none of their favorites.
+    public func visibleFavorites(profile: UUID, gates: [UUID: SeriesGate]) -> [Favorite] {
+        let filter = contentFilter(profile: profile)
+        let favorites = visibleFavorites(profile: profile)
+        let allowed = Set(ContentVisibility.visible(favorites.map(\.series), filter: filter, gates: gates,
+                                                    upTo: .blurred).map(\.ref))
+        return favorites.filter { allowed.contains($0.series.ref) }
+    }
+
     // MARK: Book settings
 
     public func bookSettings(profile: UUID) -> BookSettings {

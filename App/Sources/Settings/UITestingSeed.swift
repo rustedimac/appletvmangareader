@@ -8,6 +8,8 @@ import MangaCore
 /// - `-uiTestingSeed servers`: one profile with a Kavita and a Suwayomi server.
 /// - `-uiTestingSeed pins`: parental PIN 1111; "Me" asks for it on open,
 ///   "Kid" doesn't and has Horror hidden.
+/// - `-uiTestingSeed blurred`: parental PIN 1111, one profile with the
+///   Horror genre Blurred (every fifth demo series)
 /// - `-uiTestingSeed filtered`: one profile with the Horror genre hidden
 ///   (use with `-demoServers`; Horror is every fifth demo series).
 /// - `-uiTestingSeed multiAddress`: a Kavita server with a home and a remote address.
@@ -72,6 +74,8 @@ enum UITestingSeed {
             let kid = s.addProfile(name: "Kid", symbol: "star.fill", colorIndex: 3)
             s.setContentFilter(ContentFilter(hiddenGenres: ["Horror"]), profile: kid.id)
             if let me = s.profiles.first { s.setRequiresPINToOpen(true, profile: me.id) }
+        case "blurred":
+            if let me = s.profiles.first { s.setContentFilter(ContentFilter(blurredGenres: ["Horror"]), profile: me.id) }
         case "filtered":
             if let me = s.profiles.first { s.setContentFilter(ContentFilter(hiddenGenres: ["Horror"]), profile: me.id) }
         case "onlyMe":
@@ -94,7 +98,7 @@ enum UITestingSeed {
     /// The parental PIN (1111) for the "pins" seed. Only the hash goes in
     /// the store.
     static func seedPINs(_ state: AppState, into pins: PINStore) {
-        guard isUITesting, value(after: "-uiTestingSeed") == "pins" else { return }
+        guard isUITesting, ["pins", "blurred"].contains(value(after: "-uiTestingSeed") ?? "") else { return }
         pins.setParentalPIN("1111")
     }
 }

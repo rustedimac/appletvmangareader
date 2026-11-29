@@ -106,14 +106,29 @@ struct DeepLinkView: View {
             }
         case .read(_, let chapterID, let page, _):
             if let chapter = detail.chapters.first(where: { $0.id == chapterID }) ?? detail.continueChapter {
-                ReaderView(series: summary(detail), chapters: detail.chapters, start: chapter,
-                           startPage: chapter.id == chapterID ? page : nil)
-                    // Always dark, like ReaderHost.
-                    .preferredColorScheme(.dark)
+                let series = summary(detail)
+                // Top Shelf leaves Blurred series out, but an older shelf
+                // can still link to one: ask for the PIN like its page does.
+                if model.isBlurred(series) && model.hasParentalPIN {
+                    PINGate(reason: "Enter the parental PIN to open \(series.title).") {
+                        reader(series, detail: detail, chapter: chapter, chapterID: chapterID, page: page)
+                    }
+                    .onRemoteExit { dismiss() }
+                } else {
+                    reader(series, detail: detail, chapter: chapter, chapterID: chapterID, page: page)
+                }
             } else {
                 NavigationStack { SeriesDetailView(series: summary(detail)) }
             }
         }
+    }
+
+    private func reader(_ series: SeriesSummary, detail: SeriesDetail, chapter: Chapter, chapterID: String,
+                        page: Int?) -> some View {
+        ReaderView(series: series, chapters: detail.chapters, start: chapter,
+                   startPage: chapter.id == chapterID ? page : nil)
+            // Always dark, like ReaderHost.
+            .preferredColorScheme(.dark)
     }
 
     /// The server's summary, with the library id and cover the profile

@@ -19,10 +19,11 @@ final class AppModel {
     /// observable, so views that read `hasPIN` depend on this instead.
     private(set) var pinRevision = 0
     /// For each server, the series the active profile's content filter
-    /// hides there. Used for lists built from local data (Favorites, Top
-    /// Shelf). A server missing here hides all of its favorites while a
-    /// filter is on. Refreshed by `refreshHiddenSeries()`.
-    private(set) var hiddenSeries: [UUID: Set<String>] = [:]
+    /// hides and blurs there. Used for lists built from local data
+    /// (Favorites, Continue Reading kept here, Bookmarks, Top Shelf). A
+    /// server missing here hides all of its series while a filter is on.
+    /// Refreshed by `refreshHiddenSeries()`.
+    private(set) var contentGates: [UUID: SeriesGate] = [:]
     @ObservationIgnored let transport: HTTPTransport
     @ObservationIgnored private var clientCache: [String: MangaServer] = [:]
     /// True while the "Who's reading?" picker is showing. Set at launch when
@@ -202,7 +203,7 @@ final class AppModel {
         let previous = activeProfile.id
         update { $0.setActiveProfile(id) }
         resetClients()
-        hiddenSeries = [:]
+        contentGates = [:]
         if previous != id { locks.lock(previous) }
     }
 
@@ -721,7 +722,7 @@ final class AppModel {
         let profile = activeProfile.id
         update { $0.setContentFilter(filter, profile: profile) }
         clientCache.removeAll()
-        hiddenSeries = [:]
+        contentGates = [:]
     }
 
     /// Genres and tags across every server, for the filter checklist.
@@ -739,35 +740,64 @@ final class AppModel {
         return ContentFacets.merged(loaded: all, filter: contentFilter)
     }
 
-    /// Loads which series each server hides for the active profile, for
-    /// `favorites` and Top Shelf. Servers that fail stay missing, so their
-    /// favorites stay hidden.
+    /// Loads which series each server hides and blurs for the active
+    /// profile, for lists built from local data and Top Shelf. Servers that
+    /// fail stay missing, so their series stay hidden.
     func refreshHiddenSeries() async {
         let filter = contentFilter
         guard filter.isActive else {
-            hiddenSeries = [:]
+            contentGates = [:]
             return
         }
         let clients = servers.map { client(for: $0) }
-        let loaded = await withTaskGroup(of: (UUID, Set<String>?).self) { group in
+        let loaded = await withTaskGroup(of: (UUID, SeriesGate?).self) { group in
             for c in clients {
-                group.addTask { (c.config.id, try? await c.hiddenSeriesIDs(for: filter)) }
+                group.addTask { (c.config.id, try? await c.seriesGate(for: filter)) }
             }
-            var out: [UUID: Set<String>] = [:]
-            for await (id, ids) in group { if let ids { out[id] = ids } }
+            var out: [UUID: SeriesGate] = [:]
+            for await (id, gate) in group { if let gate { out[id] = gate } }
             return out
         }
         guard filter == contentFilter else { return }
-        hiddenSeries = loaded
+        contentGates = loaded
     }
 
-    /// Series from local data that the active profile may see. Anything
-    /// built from saved series (Favorites, Top Shelf) goes through this.
+    /// Series from local data that may show where the reader opens straight
+    /// away (Continue Reading kept here, Caught Up, Bookmarks): neither
+    /// Hidden nor Blurred.
     func visibleSeries(_ series: [SeriesSummary]) -> [SeriesSummary] {
+        visibleSeries(series, upTo: .visible)
+    }
+
+    /// Series from local data the active profile may see, up to `level`:
+    /// `.blurred` for Library-style lists (Favorites), which show Blurred
+    /// series blurred.
+    func visibleSeries(_ series: [SeriesSummary], upTo level: ContentLevel) -> [SeriesSummary] {
         // Nothing from a server that isn't this profile's, or that it turned off.
         let profile = activeProfile.id
         let shown = series.filter { !state.hidesServer($0.ref.serverID, from: profile) }
-        return ContentVisibility.visible(shown, filter: contentFilter, hidden: hiddenSeries)
+        return ContentVisibility.visible(shown, filter: contentFilter, gates: contentGates, upTo: level)
+    }
+
+    /// Visible, Blurred or Hidden for the active profile. A series a
+    /// filtered client marked `isBlurred` is Blurred; otherwise the loaded
+    /// gates decide (a server not loaded yet counts as Hidden, so callers
+    /// treat anything but `.visible` as gated).
+    func contentLevel(of series: SeriesSummary) -> ContentLevel {
+        guard contentFilter.isActive else { return .visible }
+        let local = ContentVisibility.level(of: series, filter: contentFilter, gates: contentGates)
+        return series.isBlurred ? max(local, .blurred) : local
+    }
+
+    /// Whether a poster or page preview of this series is blurred and
+    /// opening it asks for the parental PIN.
+    /// Server lists mark their Blurred series themselves (`isBlurred`);
+    /// series from local data are only listed once their server's gate
+    /// has loaded, so a missing gate doesn't blur a whole server's posters.
+    func isBlurred(_ series: SeriesSummary) -> Bool {
+        guard contentFilter.blursAnything else { return false }
+        if series.isBlurred { return true }
+        return (contentGates[series.ref.serverID]?.level(of: series.ref.seriesID) ?? .visible) != .visible
     }
 
     /// The active profile's bookmarks, leaving out series its content

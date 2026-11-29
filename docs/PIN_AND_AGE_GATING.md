@@ -12,7 +12,7 @@ PIN for the whole Apple TV**, not one per profile or account, and **no
 admin, owner or parent profile**. Once it's set it applies to every profile
 and every Apple TV user. Whoever knows it (the guardian) decides, per
 profile, what's age gated and how: age limit, libraries and categories,
-hidden genres and tags, and whether the profile asks for the PIN to open.
+genre and tag levels (Visible, Blurred, Hidden), and whether the profile asks for the PIN to open.
 A child can still read on their own profile; they just can't change
 anything. On an adult's profile, **Ask for PIN to Open** keeps the child out.
 
@@ -32,7 +32,8 @@ screens opens, on any profile (entering it once doesn't unlock the next visit):
 
 | Screen | Why it's gated |
 | --- | --- |
-| Settings → Content & PIN | Age limit, hidden genres and tags, the parental PIN itself, Ask for PIN to Open |
+| Settings → Content & PIN | Age limit, genre and tag levels, the parental PIN itself, Ask for PIN to Open |
+| A Blurred series' page | The series is Blurred for this profile |
 | Choosing libraries and categories (Content & PIN, and Library's picker) | Unticking a library is how whole libraries are hidden |
 | Settings → a server, Add Server | Servers are shared, and a different login could see more |
 | Settings → Manage Profiles → a profile, Add Profile | A new or edited profile could undo the limits |
@@ -73,7 +74,7 @@ Three tools, all per profile:
    Calibre, OPDS catalogs) or category (Suwayomi). Strongest and works on
    every server type.
 2. **Age limit**: "Up to <rating>", optionally also hiding unrated series.
-3. **Hidden genres and tags**: any series with one of them disappears.
+3. **Genres and tags**: each one is Visible, Blurred or Hidden (below).
 
 | Server | Libraries / categories | Age limit | Genres | Tags | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -83,6 +84,57 @@ Three tools, all per profile:
 | OPDS (generic) | Yes | No | No | No | OPDS feeds carry no ratings, and reading a whole feed to check genres is too slow. Any age limit, genre or tag hides an OPDS server for that profile (fails closed). For Kavita and Komga, add them as their own type instead of OPDS. |
 | Calibre | Yes | No | Yes (Calibre tags count as genres) | No | |
 | Free Library | Yes (collections) | Not needed | Yes | No | Hand-picked, all-ages public-domain and CC works. |
+
+## Visible, Blurred, Hidden
+
+Every genre and tag in Content & PIN is a value row with three choices, and
+so is what's over the age limit ("Over the Limit": Blurred or Hidden):
+
+| Level | What the profile sees |
+| --- | --- |
+| **Visible** | Everything, as usual. |
+| **Blurred** | The series is listed with its title and a blurred cover (with a lock). Opening it asks for the parental PIN **every time**. It never shows on Home or Top Shelf. |
+| **Hidden** | Gone everywhere (below), as if the server didn't have it. |
+
+**Several genres or tags**: a series takes the strictest level among its
+genres, tags and age rating. Horror Hidden plus Romance Blurred: a horror
+romance is Hidden.
+
+**Where a Blurred series shows**, by screen. The rule: lists that open the
+series page show it blurred (the page asks for the PIN); anything that opens
+the reader or shows pages straight away leaves it out, since there's no
+series page to ask on.
+
+| Screen | Blurred series |
+| --- | --- |
+| Library grids, A to Z, server counts | Listed, blurred |
+| Search | Listed, blurred |
+| Favorites tab | Listed, blurred |
+| Collections and smart filters | Listed, blurred |
+| Series page | Asks for the PIN on every visit before anything loads (cover, chapters, bookmarks) |
+| Home: Continue Reading, Recently Updated, Newly Added, Favorites, Caught Up | Left out |
+| Top Shelf | Left out (and a stale shelf link asks for the PIN) |
+| Bookmarks tab | Left out (they open the reader on a page); its bookmarks show on its series page after the PIN |
+| Reading lists | Its entries are left out (each opens the reader) |
+
+**No parental PIN**: choosing Blurred asks to set one first (Set Parental
+PIN or Cancel). If the PIN is removed later, Blurred series stay blurred
+and off Home, but open without asking: there's nothing to ask for, the same
+as every other gate before a PIN is set.
+
+**Caches and preloading**: nothing new is fetched for a Blurred series until
+its page is open, so chapter preloading (which starts in the reader) never
+runs before the PIN. Top Shelf never gets its cover. Covers already in the
+image cache stay in the app's private cache and only ever show blurred.
+
+**Saved data**: Blurred names are also written into the Hidden lists, so an
+older build hides those series instead of showing them (fails closed). Hidden
+genres from before this change stay Hidden. Like the rest of the filter it
+stays on this device and never syncs.
+
+**Not covered**: Suwayomi categories and whole libraries are still on or
+off (unticking hides; there is no blurred library). A collection's own cover
+on Kavita can be a Blurred series' cover.
 
 **Where hidden content disappears**: Home rows, Library pages, Search,
 series pages (a hidden series reads as not found), Favorites, page
