@@ -95,6 +95,8 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 - A server's library and category strip is capsule chips (`chipStyle`) instead of plain blue text; the A–Z bar sits in the trailing margin.
 - "Who's reading?" uses hand-held tile sizes (96 pt avatars) instead of the TV's 220 pt.
 - Edit Profile is an inset-grouped form on iPhone and iPad (name, avatar and color grids of 44 pt tiles, Add / Delete buttons); it used the TV's 88 pt tiles in six fixed columns, which ran past an iPhone's edge.
+- iPad tab bar: the top tab bar shows all six tabs only from about 1,000 pt (`IOSTabMetrics.topBarMinWidth`); on an iPad mini (744 pt) or 11-inch iPad in portrait it hid Bookmarks and Settings behind a "Next Page" arrow. Narrower regular-width windows now get the bottom tab bar (the tab view sees a compact size class; screens keep the real one), with Bookmarks in Favorites as on iPhone.
+- Series page bookmarks are small cards (`cardButtonStyle()`) instead of accent-tinted text.
 - Poster grids put each poster at the leading edge of its adaptive column (`PosterGridMetrics.cellAlignment`), so the first column starts at the margin.
 
 ### As built (step 4)
