@@ -225,6 +225,16 @@ private struct BrowseBar<Actions: View>: ViewModifier {
     }
 }
 
+/// Before iOS 26, `.toolbar(removing: .title)` left the system's centered
+/// inline title drawn on a pushed page, so the name showed twice (CI,
+/// iOS 18). An empty principal item takes the title's place in the bar;
+/// `navigationTitle` still names the page for Back and VoiceOver.
+private struct HiddenSystemTitle: View {
+    var body: some View {
+        Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
+    }
+}
+
 /// A page's title as the bar's leading item: bold, one line, truncated
 /// with "…" before the trailing icons give way. No glass platter behind
 /// it on iOS 26 and later (it's a title, not a button).
@@ -246,9 +256,11 @@ private struct BarTitle: ToolbarContent {
                 .sharedBackgroundVisibility(.hidden)
         } else {
             ToolbarItem(placement: .topBarLeading) { label }
+            ToolbarItem(placement: .principal) { HiddenSystemTitle() }
         }
         #else
         ToolbarItem(placement: .topBarLeading) { label }
+        ToolbarItem(placement: .principal) { HiddenSystemTitle() }
         #endif
     }
 
