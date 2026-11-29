@@ -603,11 +603,12 @@ struct ReaderMenu: View {
             }
             .font(.callout)
             if profileDefault == settings {
-                // An HStack, not a Label: a Label's icon slot starts a few
-                // points in, which put this off the line of the captions.
+                // Text first, checkmark after it: a symbol's ink starts 3 pt
+                // inside its frame, so a leading checkmark (or a Label) sat
+                // 3 pt off the line of the captions above.
                 HStack(spacing: Space.xs) {
-                    Image(systemName: "checkmark").accessibilityHidden(true)
                     Text("Same as your default")
+                    Image(systemName: "checkmark").accessibilityHidden(true)
                 }
                     .font(.caption)
                     .foregroundStyle(.secondary)

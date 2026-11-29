@@ -250,7 +250,8 @@ final class ReaderMenuUITests: XCTestCase {
         }
         let legendRow = element("controls.reader.remote.Hold Play/Pause")
         XCTAssertEqual(legendRow.frame.minX, textLine, accuracy: 0.5, "the Controls legend starts on the rows' text line")
-        XCTAssertEqual(legendRow.frame.maxX, trailing - 30, accuracy: 0.5, "the Controls legend ends on the rows' text line")
+        // A legend row's frame hugs its text, so only its upper bound is fixed.
+        XCTAssertLessThanOrEqual(legendRow.frame.maxX, trailing - 30 + 0.5, "the Controls legend ends inside the rows' text")
     }
 
     func testSetAsDefaultAndReset() {

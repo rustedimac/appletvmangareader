@@ -362,8 +362,9 @@ A drawer or settings page has two leading lines and no others (John,
   text on the text line, like a row.
 
 Never use another inset (16, 24) for text between rows, and don't use a
-`Label` for a caption with a symbol (its icon slot starts a few points in);
-use an `HStack`. Rows in one column also share one trailing line: no
+leading symbol on a caption (a `Label`, or an `Image` first): a symbol's
+ink starts about 3 pt inside its frame, so the caption looks indented. Put
+the symbol after the text. Rows in one column also share one trailing line: no
 fixed-width rows beside full-width ones. Checked by
 `ReaderMenuUITests.testSettingsTabLeadingLines` and
 `LibraryBrowsingUITests.testHomeRowsSpanTheRowLines`.

@@ -477,6 +477,8 @@ final class LibraryBrowsingUITests: XCTestCase {
         openCustomizeHome()
         let row = app.buttons["browse.showsPercent"]
         XCTAssertTrue(row.exists)
+        XCTAssertEqual(app.staticTexts["homeLayout.hint"].frame.minX, row.frame.minX + 30, accuracy: 0.5,
+                       "the Home Rows hint starts on the rows' text line")
         for kind in ["recentlyUpdated", "newlyAdded"] {
             XCTAssertEqual(app.buttons["homeLayout.toggle.\(kind)"].frame.minX, row.frame.minX, accuracy: 0.5,
                            "\(kind) starts on the rows' leading line")

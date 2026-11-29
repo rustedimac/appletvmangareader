@@ -109,6 +109,8 @@ struct BrowseSettingsView: View {
                 Text("Click a row to show or hide it. Use the arrows to move it.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                    .padding(.horizontal, RowMetrics.textLeading)
+                    .accessibilityIdentifier("homeLayout.hint")
                 ForEach(layout.rows) { kind in
                     HomeRowEditor(kind: kind, layout: layout) { change in
                         model.updateBrowse { change(&$0.home) }
