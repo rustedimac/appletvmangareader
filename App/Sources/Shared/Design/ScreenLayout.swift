@@ -21,13 +21,20 @@ extension Layout {
     static let wideCompactWidth: CGFloat = 414
 
     /// The side inset that centers a column of at most `column` points
-    /// (`Size.formColumn` for forms), never less than `contentMargin`.
+    /// (`Size.formColumn` for forms). A window that is only a little wider
+    /// than the column (iPad mini in portrait, 744 pt) keeps the plain
+    /// `contentMargin`, so its content doesn't sit a few points off the
+    /// title.
     static func readableInset(width: CGFloat, sizeClass: UserInterfaceSizeClass?,
                               column: CGFloat = Size.formColumn) -> CGFloat {
         let margin = contentMargin(width: width, sizeClass: sizeClass)
         let centered = ((width - column) / 2).rounded(.down)
-        return max(margin, centered)
+        return centered >= margin + readableSlack ? centered : margin
     }
+
+    /// How much wider than the margin the centered inset must be before the
+    /// column is centered.
+    static let readableSlack: CGFloat = Space.xl
 }
 #endif
 
@@ -38,6 +45,9 @@ extension EnvironmentValues {
     /// True on a page with the grouped background, where row cards use the
     /// grouped card color.
     @Entry var isGroupedPage = false
+    /// iPhone and iPad: Bookmarks has its own tab (a wide window); otherwise
+    /// Favorites offers it from a toolbar button (`IOSMainTabs`).
+    @Entry var bookmarksInTabBar = true
 }
 
 #if os(iOS)
@@ -266,7 +276,35 @@ struct ListRowButtonStyle: ButtonStyle {
 }
 #endif
 
+#if os(iOS)
+/// A small tappable card (a bookmark on the series page): the label in the
+/// primary color on the card color, dimmed while pressed.
+struct CardButtonStyle: ButtonStyle {
+    @Environment(\.isGroupedPage) private var isGroupedPage
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .foregroundStyle(.primary)
+            .padding(Space.m)
+            .frame(minHeight: Size.minTarget)
+            .background(Color(uiColor: isGroupedPage ? .secondarySystemGroupedBackground : .secondarySystemBackground),
+                        in: RoundedRectangle(cornerRadius: Radius.card))
+            .contentShape(RoundedRectangle(cornerRadius: Radius.card))
+            .opacity(configuration.isPressed ? 0.55 : 1)
+    }
+}
+#endif
+
 extension View {
+    /// `CardButtonStyle` on iPhone and iPad; the TV's own button style.
+    @ViewBuilder func cardButtonStyle() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        buttonStyle(CardButtonStyle())
+        #endif
+    }
+
     /// `ListRowButtonStyle` on iPhone and iPad; the TV's own button style.
     @ViewBuilder func listRowButtonStyle() -> some View {
         #if os(tvOS)

@@ -100,6 +100,15 @@ the system row inset inside the card.
   `chevron.right` outside Shared/Design (`// row-ok: <reason>`, e.g. TV-only
   code).
 
+Small tappable cards in a horizontal strip (a series page's bookmarks) use
+`cardButtonStyle()`: primary label on the card color.
+
+**Tab bar.** iPad shows the top tab bar only when the window fits all six
+tabs (`IOSTabMetrics.topBarMinWidth`, about 1,000 pt); narrower windows
+(iPad mini, 11-inch iPads in portrait) get the bottom tab bar, and Bookmarks
+moves into Favorites as on iPhone. Decide by the window width and size
+class, never by the device idiom.
+
 **Chips.** A strip that switches what a screen shows (a server's
 libraries and categories, with Sort & View and the list buttons after them)
 is a row of capsule chips (`chipStyle(selected:)`): the open one filled

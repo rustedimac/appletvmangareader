@@ -11,7 +11,7 @@ extension AppModel {
 struct FavoritesView: View {
     @Environment(AppModel.self) private var model
     #if os(iOS)
-    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.bookmarksInTabBar) private var bookmarksInTabBar
     /// iPhone: Bookmarks has no tab of its own (IOSMainTabs), so it opens
     /// from here.
     @State private var showsBookmarks = false
@@ -35,7 +35,7 @@ struct FavoritesView: View {
             .browseTitle("Favorites")
             #if os(iOS)
             .toolbar {
-                if sizeClass == .compact {
+                if !bookmarksInTabBar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button { showsBookmarks = true } label: {
                             Label("Bookmarks", systemImage: "bookmark")

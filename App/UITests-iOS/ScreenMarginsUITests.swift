@@ -35,10 +35,10 @@ final class ScreenMarginsUITests: XCTestCase {
         open("Library")
         let server = app.buttons["library.server.Demo Kavita"]
         XCTAssertTrue(server.waitForExistence(timeout: 10), "No server list")
+        // The server rows are in a card; the row starts 16 pt inside it.
         checkLeadingEdge(title: "Library", content: { snap in
-            // The row card's edge: the server row reaches across the card.
             Self.first(in: snap) { $0.identifier == "library.server.Demo Kavita" }
-        }, inset: 16)
+        }, inset: 16, readableColumn: true)
 
         open("Favorites")
         XCTAssertTrue(poster.waitForExistence(timeout: 10), "No favorites")
@@ -119,7 +119,8 @@ final class ScreenMarginsUITests: XCTestCase {
     /// Content edge (minus `inset`, the gap a row card has to its text) =
     /// title edge, within 1 pt.
     private func checkLeadingEdge(title: String, content: (XCUIElementSnapshot) -> XCUIElementSnapshot?,
-                                  inset: CGFloat = 0, file: StaticString = #filePath, line: UInt = #line) {
+                                  inset: CGFloat = 0, readableColumn: Bool = false,
+                                  file: StaticString = #filePath, line: UInt = #line) {
         sleep(1)  // let the large title settle
         let snap = snapshot()
         guard let titleX = Self.titleEdge(title, in: snap) else {
@@ -131,8 +132,19 @@ final class ScreenMarginsUITests: XCTestCase {
             return
         }
         let x: CGFloat = element.frame.minX - inset
-        XCTAssertEqual(x, titleX, accuracy: Self.tolerance,
-                       "\(title): content starts at \(x), the title at \(titleX)", file: file, line: line)
+        let window: CGRect = snap.frame
+        if readableColumn && Self.isWide(window, titleX: titleX) {
+            // Wide window: a centered column at most `readableColumn` wide.
+            let width: CGFloat = element.frame.width + 2 * inset
+            XCTAssertLessThanOrEqual(width, Self.readableColumn + Self.tolerance,
+                                     "\(title): column is \(width) wide", file: file, line: line)
+            let leftGap: CGFloat = x - window.minX
+            let rightGap: CGFloat = window.maxX - (element.frame.maxX + inset)
+            XCTAssertEqual(leftGap, rightGap, accuracy: 2, "\(title): column isn't centered", file: file, line: line)
+        } else {
+            XCTAssertEqual(x, titleX, accuracy: Self.tolerance,
+                           "\(title): content starts at \(x), the title at \(titleX)", file: file, line: line)
+        }
         XCTAssertLessThanOrEqual(element.frame.maxX, snap.frame.maxX + Self.tolerance,
                                  "\(title): content ends past the window", file: file, line: line)
     }
@@ -158,7 +170,7 @@ final class ScreenMarginsUITests: XCTestCase {
             XCTAssertLessThanOrEqual(cell.frame.maxX, window.maxX + Self.tolerance,
                                      "\(title): a row ends past the window at \(cell.frame.maxX)", file: file, line: line)
         }
-        let wide: Bool = window.width - 2 * titleX > Self.readableColumn
+        let wide: Bool = Self.isWide(window, titleX: titleX)
         if wide {
             XCTAssertLessThanOrEqual(card.width, Self.readableColumn + Self.tolerance,
                                      "\(title): form is \(card.width) wide on a \(window.width) window", file: file, line: line)
@@ -169,6 +181,14 @@ final class ScreenMarginsUITests: XCTestCase {
             XCTAssertEqual(card.minX, titleX, accuracy: Self.tolerance,
                            "\(title): form card starts at \(card.minX), the title at \(titleX)", file: file, line: line)
         }
+    }
+
+    /// The window is wide enough that the readable column is centered
+    /// (`Layout.readableInset`: the centered inset is at least 24 pt more
+    /// than the margin).
+    private static func isWide(_ window: CGRect, titleX: CGFloat) -> Bool {
+        let centered: CGFloat = (window.width - readableColumn) / 2
+        return centered >= titleX + 24
     }
 
     private static func first(in snap: XCUIElementSnapshot,
