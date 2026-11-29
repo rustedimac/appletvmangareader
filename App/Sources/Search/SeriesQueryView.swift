@@ -42,7 +42,7 @@ struct SeriesQueryView: View {
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
         }
         .screenMargins()
-        .browseTitle(query.title)
+        .browseBar(query.title, titled: true)
         .accessibilityIdentifier("seriesQuery")
         .task(id: "\(model.contentKey)|\(query.title)") { await run() }
     }
