@@ -252,6 +252,7 @@ real device before a release. iOS UI tests live in `App/UITests-iOS`.
 | IOS-15 | A | Server library bar | The server name in the bar next to Back with Random, Sort & View and "…" on the same row; only the category chips below; a long name ("My Very Long Kavita Server Name At Home") truncates with "…" on an iPhone SE and the icons stay whole | iOS `BrowseBarUITests` |
 | IOS-16 | A | Sort & View sheet | Opens at half height with the grid visible above; Filter, Sort, Display tabs; each tab's first line says Library Defaults or the library's own, with Reset to Default; checkboxes for statuses, radio marks for sort and read progress, labels not tinted; changes apply live (Layout → List switches the library behind the sheet) | iOS `BrowseBarUITests` |
 | IOS-17 | A | Random and List | The shuffle button sorts the library randomly (A–Z index hides), again reshuffles, scrolling keeps the order; List shows rows with a small cover, title, detail line and unread count | iOS `BrowseBarUITests`, `RandomOrderTests` |
+| IOS-18 | A | Settings rows | In a settings form every toggle row and value row has the same height, and the up/down chevrons end on the same vertical line as the switches (Default Reader Settings, Customize Home; iPad in landscape too) | iOS `SettingsRowLayoutUITests` |
 
 ## 4. A test pass, step by step
 
