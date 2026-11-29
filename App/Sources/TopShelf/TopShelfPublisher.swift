@@ -45,9 +45,9 @@ final class TopShelfPublisher {
         // The Top Shelf follows the profile's content filter, and shows
         // nothing for a profile that asks for its PIN to open.
         let profile = model.activeProfile.id
-        if model.contentFilter.isActive { await model.refreshHiddenSeries() }
+        if model.hasContentFilter { await model.refreshHiddenSeries() }
         guard !Task.isCancelled else { return }
-        let snapshot = TopShelfSnapshot.make(from: model.state, hidden: model.hiddenSeries,
+        let snapshot = TopShelfSnapshot.make(from: model.state, gates: model.contentGates,
                                              isPrivate: model.requiresPINToOpen(profile) && model.hasParentalPIN,
                                              homeContinueReading: model.homeContinueReading)
         guard snapshot != published else { return }

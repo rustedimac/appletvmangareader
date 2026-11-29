@@ -110,10 +110,11 @@ or changes, on tvOS, iPhone and iPad (including iPad mini).
 
 | # | Finding | Guideline | Severity | Where | Fix | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| E1 | Nothing reads `colorSchemeContrast`. Badges and tags on covers use translucent plates (#106 lowers the unread plate to 60 %), which Increase Contrast should make opaque. | HIG Accessibility (Increase Contrast) | Medium | `Series/SeriesPoster.swift`, reader HUD/notice capsules | `@Environment(\.colorSchemeContrast)`: plates fully opaque when `.increased`. After #106. | Open |
+| E1 | Nothing reads `colorSchemeContrast`. Badges and tags on covers use translucent plates (#106 lowers the unread plate to 60 %), which Increase Contrast should make opaque. | HIG Accessibility (Increase Contrast) | Medium | `Series/SeriesPoster.swift`, reader HUD/notice capsules | `InfoPlate` (`Shared/Design/Glass.swift`): opaque with Reduce Transparency, at least 80 % black with Increase Contrast; cover tags and reader pills use it. | **Fixed** 2026-11-29 (Liquid Glass PR) |
 | E2 | Dynamic Type on iPhone/iPad: text styles only (lint), but a few fixed frames around text (poster captions reserve two lines, value rows) may clip at the largest accessibility sizes. | HIG Typography; Accessibility | Medium | iOS screens | Device/simulator pass at AX5 on iPhone SE size and iPad mini; fix clipping with `ViewThatFits` or wrapping. | **Device** |
 | E3 | VoiceOver basics are good: posters have title + server labels and badge values, section tabs and choice lists carry `.isSelected`, icon-only reader buttons have labels, reader pages have accessibility values (#17). | HIG VoiceOver | — | — | Keep; the per-screen checks cover new controls. | OK |
 | E4 | Repeating animation: the page-timer ring steps every 0.5 s with Reduce Motion instead of animating smoothly. | HIG Motion | — | `ReaderView.swift` | — | OK |
+| E5 | Floating chrome drew its own fills (black 45–55 % capsules, `.ultraThinMaterial` reader bars, materials on the tvOS drawers), so it ignored the Liquid Glass Clear/Tinted setting and, for the fixed fills, Reduce Transparency. | HIG Materials (Liquid Glass), Accessibility (Reduce Transparency, Increase Contrast); John 2026-11-29 | Medium | Reader bars, drawers, scrubber, choices panel, error cards | Native Liquid Glass on iOS/iPadOS/tvOS 26 through `Glass.swift` helpers, system materials before; information pills are `InfoPlate`. DESIGN_GUIDE "Glass and transparency". | **Fixed** 2026-11-29 |
 
 ## Run log
 

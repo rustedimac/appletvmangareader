@@ -238,6 +238,17 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
     /// Updated). Set by feeds when the server says, so rows from several
     /// servers can be merged in one order (`HomeMerge`).
     public var feedDate: Date? = nil
+    /// Set by `ContentFilteredServer` on series the profile's filter blurs
+    /// (`ContentLevel.blurred`): the poster is blurred and opening the
+    /// series asks for the parental PIN. Never saved (not in `CodingKeys`),
+    /// so a favorite or Continue Reading entry can't keep a stale level;
+    /// local lists ask `AppModel.contentLevel(of:)` instead.
+    public var isBlurred: Bool = false
+
+    enum CodingKeys: String, CodingKey {
+        case ref, title, coverURL, unreadCount, libraryID, format, categoryIDs, pageCount, pagesRead,
+             chapterCount, countUnit, unreadChapters, feedDate
+    }
 
     public var id: SeriesRef { ref }
 

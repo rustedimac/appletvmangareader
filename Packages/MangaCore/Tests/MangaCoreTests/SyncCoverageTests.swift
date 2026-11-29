@@ -42,6 +42,9 @@ final class SyncCoverageTests: XCTestCase {
         // Which profile is open on this device, and the Apple TV user's
         // remembered profile, are per device.
         "activeProfileID", "rememberedProfileID",
+        // The visibility levels every profile shares: a parental control
+        // behind this device's PIN, so local like profiles' filters.
+        "contentRules",
     ]
     static let stateSyncGaps: Set<String> = []
 
@@ -58,6 +61,7 @@ final class SyncCoverageTests: XCTestCase {
         var state = AppState.initial()
         state.rememberedProfileID = state.activeProfileID
         state.freeLibraryRemoved = true
+        state.contentRules = ContentRules(filter: ContentFilter(blurredGenres: ["Romance"]))
         let keys = try jsonKeys(of: state)
         let classified = Self.syncedStateFields.union(Self.localStateFields).union(Self.stateSyncGaps)
         let unclassified = keys.subtracting(classified)

@@ -70,8 +70,9 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
     /// aren't repeated under Favorites. Empty sections are left out.
     ///
     /// Only series the profile may see are listed: in its imported
-    /// libraries/categories and not hidden by its content filter. `hidden`
-    /// is `AppModel.hiddenSeries` (server id to hidden series ids); with an
+    /// libraries/categories and Visible by the content levels (Blurred stays
+    /// off). `gates` is `AppModel.contentGates` (`hidden` the older form,
+    /// server id to hidden series ids); with an
     /// active filter, a server missing from it lists nothing (fails closed,
     /// see `ContentVisibility`). A `isPrivate` profile (one that asks for
     /// its PIN to open) shows nothing, since the Top Shelf is on screen for
@@ -82,16 +83,22 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
     /// lists (read on another device or in the server's web UI) show too,
     /// not only those read in this app. It's merged with the local list by
     /// date, and series removed from Continue Reading on Home stay out.
-    public static func make(from state: AppState, hidden: [UUID: Set<String>] = [:], isPrivate: Bool = false,
+    ///
+    /// `gates` (`AppModel.contentGates`), when given, replaces `hidden`:
+    /// Blurred series stay off the Top Shelf like Hidden ones, since it's on
+    /// screen for anyone and opens series without asking for the PIN.
+    public static func make(from state: AppState, hidden: [UUID: Set<String>] = [:],
+                            gates: [UUID: SeriesGate]? = nil, isPrivate: Bool = false,
                             homeContinueReading: [SeriesSummary] = [],
                             continueLimit: Int = 10, favoritesLimit: Int = 12) -> TopShelfSnapshot {
         guard let profile = state.activeProfile?.id else { return .empty }
         guard !isPrivate else { return TopShelfSnapshot(profileID: profile, sections: []) }
         let serverIDs = Set(state.servers(shownTo: profile).map(\.id))
-        let filter = state.contentFilter(profile: profile)
+        let gates = gates ?? hidden.mapValues { SeriesGate(hidden: $0) }
         func mayShow(_ s: SeriesSummary) -> Bool {
             state.serverSettings(profile: profile, server: s.ref.serverID).includes(s)
-                && !ContentVisibility.visible([s], filter: filter, hidden: hidden).isEmpty
+                && ContentVisibility.level(of: s, filter: state.contentFilter(profile: profile, server: s.ref.serverID),
+                                           gates: gates) == .visible
         }
 
         // Local entries carry their last-read time as the feed date, so the

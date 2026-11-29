@@ -171,10 +171,11 @@ final class AppStateContentFilterTests: XCTestCase {
             s.setFavorite(SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: id), title: id, coverURL: nil),
                           true, profile: me)
         }
-        XCTAssertEqual(s.visibleFavorites(profile: me, hidden: [:]).count, 3, "no filter, nothing hidden")
-        s.setContentFilter(ContentFilter(hiddenGenres: ["Horror"]), profile: me)
-        XCTAssertEqual(s.visibleFavorites(profile: me, hidden: [:]).count, 0, "fails closed until ids load")
-        XCTAssertEqual(Set(s.visibleFavorites(profile: me, hidden: [server.id: ["2"]]).map(\.series.ref.seriesID)), ["1", "3"])
+        XCTAssertEqual(s.visibleFavorites(profile: me, gates: [:]).count, 3, "no filter, nothing hidden")
+        s.setContentRules(ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"])))
+        XCTAssertEqual(s.visibleFavorites(profile: me, gates: [:]).count, 0, "fails closed until ids load")
+        XCTAssertEqual(Set(s.visibleFavorites(profile: me, gates: [server.id: SeriesGate(hidden: ["2"])])
+            .map(\.series.ref.seriesID)), ["1", "3"])
     }
 }
 

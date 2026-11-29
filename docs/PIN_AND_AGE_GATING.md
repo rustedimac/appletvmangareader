@@ -11,9 +11,11 @@ what is not covered, and why there is no admin user. Code: `ContentFilter`,
 It's a **parental-control PIN**, not a privacy PIN. There's **one parental
 PIN for the whole Apple TV**, not one per profile or account, and **no
 admin, owner or parent profile**. Once it's set it applies to every profile
-and every Apple TV user. Whoever knows it (the guardian) decides, per
-profile, what's age gated and how: age limit, libraries and categories,
-hidden genres and tags, and whether the profile asks for the PIN to open.
+and every Apple TV user. Whoever knows it (the guardian) decides
+what's age gated and how: age limit, library and category levels, genre
+and tag levels (Visible, Blurred, Hidden), one set for every profile (a
+server added for one profile only has that profile's own genres, tags and
+age limit), and per profile whether it asks for the PIN to open.
 A child can still read on their own profile; they just can't change
 anything. On an adult's profile, **Ask for PIN to Open** keeps the child out.
 
@@ -33,8 +35,9 @@ screens opens, on any profile (entering it once doesn't unlock the next visit):
 
 | Screen | Why it's gated |
 | --- | --- |
-| Settings → Content & PIN | Age limit, hidden genres and tags, the parental PIN itself, Ask for PIN to Open |
-| Choosing libraries and categories (Content & PIN, and Library's picker) | Unticking a library is how whole libraries are hidden |
+| Settings → Content & PIN | Age limit, genre and tag levels, the parental PIN itself, Ask for PIN to Open |
+| A Blurred series' page | The series is Blurred for this profile |
+| Choosing libraries and categories (Content & PIN → a server, and Library's picker) | Library and category levels, and what each profile imports |
 | Settings → a server, Add Server | Servers are shared, and a different login could see more |
 | Settings → Manage Profiles → a profile, Add Profile | A new or edited profile could undo the limits |
 | Settings → iCloud Sync and Backup | Restoring a backup rewrites library choices and settings |
@@ -151,7 +154,7 @@ Three tools, all per profile:
    Calibre, OPDS catalogs) or category (Suwayomi). Strongest and works on
    every server type.
 2. **Age limit**: "Up to <rating>", optionally also hiding unrated series.
-3. **Hidden genres and tags**: any series with one of them disappears.
+3. **Genres and tags**: each one is Visible, Blurred or Hidden (below).
 
 | Server | Libraries / categories | Age limit | Genres | Tags | Notes |
 | --- | --- | --- | --- | --- | --- |
@@ -161,6 +164,91 @@ Three tools, all per profile:
 | OPDS (generic) | Yes | No | No | No | OPDS feeds carry no ratings, and reading a whole feed to check genres is too slow. Any age limit, genre or tag hides an OPDS server for that profile (fails closed). The app says so instead of showing an error: the Library tab gets a "!" badge and the server's Library and Settings rows read "Hidden by Content Filters". The parental PIN is Apple TV only (John 2026-11-29): iPhone and iPad show the same page as "Content Filters" (age limit, libraries, hidden genres and tags) with no PIN section, so nothing there asks for a PIN. For Kavita and Komga, add them as their own type instead of OPDS. |
 | Calibre | Yes | No | Yes (Calibre tags count as genres) | No | |
 | Free Library | Yes (collections) | Not needed | Yes | No | Hand-picked, all-ages public-domain and CC works. |
+
+## Visible, Blurred, Hidden
+
+Every genre and tag in Content & PIN is a value row with three choices, and
+so is what's over the age limit ("Over the Limit": Blurred or Hidden):
+
+| Level | What the profile sees |
+| --- | --- |
+| **Visible** | Everything, as usual. |
+| **Blurred** | The series is listed with its title and a blurred cover, with no lock or other mark on it. Opening it asks for the parental PIN **every time**. It never shows on Home or Top Shelf. |
+| **Hidden** | Gone everywhere (below), as if the server didn't have it. |
+
+**Several genres or tags**: a series takes the strictest level among its
+genres, tags and age rating. Horror Hidden plus Romance Blurred: a horror
+romance is Hidden.
+
+**Where a Blurred series shows**, by screen. The rule: lists that open the
+series page show it blurred (the page asks for the PIN); anything that opens
+the reader or shows pages straight away leaves it out, since there's no
+series page to ask on.
+
+| Screen | Blurred series |
+| --- | --- |
+| Library grids, A to Z, server counts | Listed, blurred |
+| Search | Listed, blurred |
+| Favorites tab | Listed, blurred |
+| Collections and smart filters | Listed, blurred |
+| Series page | Asks for the PIN on every visit before anything loads (cover, chapters, bookmarks) |
+| Home: Continue Reading, Recently Updated, Newly Added, Favorites, Caught Up | Left out |
+| Top Shelf | Left out (and a stale shelf link asks for the PIN) |
+| Bookmarks tab | Left out (they open the reader on a page); its bookmarks show on its series page after the PIN |
+| Reading lists | Its entries are left out (each opens the reader) |
+
+**No parental PIN**: choosing Blurred asks to set one first (Set Parental
+PIN or Cancel). If the PIN is removed later, Blurred series stay blurred
+and off Home, but open without asking: there's nothing to ask for, the same
+as every other gate before a PIN is set.
+
+**Caches and preloading**: nothing new is fetched for a Blurred series until
+its page is open, so chapter preloading (which starts in the reader) never
+runs before the PIN. Top Shelf never gets its cover. Covers already in the
+image cache stay in the app's private cache and only ever show blurred.
+
+**Saved data**: Blurred names are also written into the Hidden lists, so an
+older build hides those series instead of showing them (fails closed). Hidden
+genres from before this change stay Hidden. Like the rest of the filter it
+stays on this device and never syncs.
+
+**Collection and reading-list covers**: the server makes them from a
+member series or chapter, so with anything Blurred or Hidden they're left
+out and the neutral placeholder shows (the lists themselves stay). No
+other screen composes a cover from several series: Home, Top Shelf and
+Search show each series' own cover, blurred or left out as above.
+
+**Not covered**: a series whose library the app can't tell (a server that
+doesn't report it) follows only its genres, tags and age rating.
+
+## One set for every profile
+
+The levels are shared by every profile on the Apple TV, like the parental
+PIN: genres, tags and the age limit apply the same on every server all
+users share, and each server's libraries (Kavita, Komga, Calibre, OPDS,
+Free Library collections) and Suwayomi categories have their own Visible,
+Blurred or Hidden in Content & PIN → the server.
+
+- **Servers for one profile only** ("Only <name>" when the server was
+  added): their genres, tags and age limit are that profile's own. Content
+  & PIN shows "Applies To: Every Profile / Only <name>'s Servers" when the
+  active profile has such a server. Their library levels sit with every
+  other server's (nobody else sees that server anyway).
+- **New ones start Visible**: a genre, tag, library or category that
+  appears on a server later is Visible until someone changes it.
+- **A series in several libraries or categories** takes the strictest.
+  A Hidden library's genres and tags leave the lists in Content & PIN.
+- **Import ticks stay per profile**: the Library tab's choice of what to
+  import is still each profile's own; a library shows only if it's
+  imported and not Hidden.
+- **Upgrading**: per-profile genres, tags and age limits saved before this
+  become one shared set, the strictest of them item by item (a genre one
+  profile hid is Hidden for everyone; the lowest age limit wins). Change
+  any of it to Blurred if adults should still reach it with the PIN. Each
+  profile's old filter stays for its own servers.
+- **Apple TV users** share the set through the user-independent keychain
+  with the servers; the set already there wins over a new user's.
+
 
 **Where hidden content disappears**: Home rows, Library pages, Search,
 series pages (a hidden series reads as not found), Favorites, page

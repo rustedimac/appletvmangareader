@@ -891,8 +891,7 @@ private struct PageIndicator: View {
             .monospacedDigit()
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
-            .background(.black.opacity(0.45), in: Capsule())
-            .foregroundStyle(.white.opacity(0.85))
+            .infoPlate(in: Capsule())
             .padding(.bottom, 24)
         }
     }

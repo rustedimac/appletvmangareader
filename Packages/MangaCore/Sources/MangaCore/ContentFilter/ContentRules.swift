@@ -1,0 +1,113 @@
+import Foundation
+
+/// The visibility levels every profile shares: one set for the whole
+/// Apple TV, like the parental PIN. Genre, tag and age-limit levels
+/// (`filter`) apply the same on every shared server; each server's
+/// libraries and categories have levels of their own (`categoryLevels`).
+///
+/// The exception is a server added for one profile only
+/// (`ServerConfig.onlyForProfileID`): the genres, tags and age limit there
+/// are that profile's own (`ProfileData.contentFilter`), since nobody else
+/// sees that server. Its libraries' levels live here with every other
+/// server's (they're keyed by server, so nothing is shared by accident).
+/// `AppState.contentFilter(profile:server:)` puts the two together.
+///
+/// Anything not listed is Visible, so a genre, tag, library or category
+/// that appears on a server later starts out Visible.
+///
+/// Stays on this device (not iCloud, like the PIN); with tvOS user
+/// management it's kept with the shared servers so every Apple TV user has
+/// the same set (`SharedServerDirectory.contentRules`).
+public struct ContentRules: Codable, Hashable, Sendable {
+    /// Genre, tag and age-limit levels for every shared server.
+    public var filter: ContentFilter
+    /// Server id (uuidString) to library or category id to level. Visible
+    /// entries aren't stored.
+    public var categoryLevels: [String: [String: ContentLevel]]
+
+    public init(filter: ContentFilter = .none, categoryLevels: [String: [String: ContentLevel]] = [:]) {
+        self.filter = filter
+        self.categoryLevels = categoryLevels.mapValues { $0.filter { $0.value != .visible } }.filter { !$0.value.isEmpty }
+    }
+
+    public static let none = ContentRules()
+
+    private enum CodingKeys: String, CodingKey { case filter, categoryLevels }
+
+    /// Tolerant: an unreadable filter becomes "nothing hidden" only if
+    /// it's missing; one that's there but damaged keeps what it can (see
+    /// `ContentFilter.init(from:)`). An unreadable library level becomes
+    /// Hidden, never Visible.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        filter = c.tolerant(.filter) ?? .none
+        let raw: [String: [String: String]] = c.tolerant(.categoryLevels) ?? [:]
+        var levels: [String: [String: ContentLevel]] = [:]
+        for (server, categories) in raw {
+            var out: [String: ContentLevel] = [:]
+            for (id, value) in categories {
+                let level = ContentLevel(rawValue: value) ?? .hidden
+                if level != .visible { out[id] = level }
+            }
+            if !out.isEmpty { levels[server] = out }
+        }
+        categoryLevels = levels
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(filter, forKey: .filter)
+        if !categoryLevels.isEmpty {
+            try c.encode(categoryLevels.mapValues { $0.mapValues(\.rawValue) }, forKey: .categoryLevels)
+        }
+    }
+
+    public var isActive: Bool { filter.isActive || !categoryLevels.isEmpty }
+
+    /// One server's library and category levels (only the non-Visible ones).
+    public func levels(server: UUID) -> [String: ContentLevel] {
+        categoryLevels[server.uuidString] ?? [:]
+    }
+
+    /// A library's or category's level; Visible unless set.
+    public func level(ofCategory id: String, server: UUID) -> ContentLevel {
+        levels(server: server)[id] ?? .visible
+    }
+
+    public mutating func setLevel(_ level: ContentLevel, category id: String, server: UUID) {
+        var levels = self.levels(server: server)
+        levels[id] = level == .visible ? nil : level
+        categoryLevels[server.uuidString] = levels.isEmpty ? nil : levels
+    }
+
+    /// Drops a removed server's levels.
+    public mutating func removeServer(_ id: UUID) {
+        categoryLevels[id.uuidString] = nil
+    }
+
+    /// The strictest of several sets, item by item (see
+    /// `ContentFilter.strictest`). Used when two Apple TV users' sets meet.
+    public static func strictest(_ all: [ContentRules]) -> ContentRules {
+        var out = ContentRules(filter: .strictest(all.map(\.filter)))
+        for rules in all {
+            for (server, categories) in rules.categoryLevels {
+                var merged = out.categoryLevels[server] ?? [:]
+                for (id, level) in categories { merged[id] = max(merged[id] ?? .visible, level) }
+                out.categoryLevels[server] = merged
+            }
+        }
+        return out
+    }
+
+    /// One line for Settings: "Hides 2 genres · Blurs 1 library".
+    public var summary: String {
+        let libraries = categoryLevels.values.flatMap(\.values)
+        guard filter.isActive || !libraries.isEmpty else { return "Everything is shown" }
+        var parts = filter.isActive ? [filter.summary] : []
+        func count(_ n: Int, _ noun: String) -> String { "\(n) \(n == 1 ? noun : "libraries")" }
+        let hidden = libraries.filter { $0 == .hidden }.count, blurred = libraries.filter { $0 == .blurred }.count
+        if hidden > 0 { parts.append("Hides " + count(hidden, "library")) }
+        if blurred > 0 { parts.append("Blurs " + count(blurred, "library")) }
+        return parts.joined(separator: " · ")
+    }
+}

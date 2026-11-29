@@ -19,10 +19,11 @@ final class AppModel {
     /// observable, so views that read `hasPIN` depend on this instead.
     private(set) var pinRevision = 0
     /// For each server, the series the active profile's content filter
-    /// hides there. Used for lists built from local data (Favorites, Top
-    /// Shelf). A server missing here hides all of its favorites while a
-    /// filter is on. Refreshed by `refreshHiddenSeries()`.
-    private(set) var hiddenSeries: [UUID: Set<String>] = [:]
+    /// hides and blurs there. Used for lists built from local data
+    /// (Favorites, Continue Reading kept here, Bookmarks, Top Shelf). A
+    /// server missing here hides all of its series while a filter is on.
+    /// Refreshed by `refreshHiddenSeries()`.
+    private(set) var contentGates: [UUID: SeriesGate] = [:]
     @ObservationIgnored let transport: HTTPTransport
     @ObservationIgnored private var clientCache: [String: MangaServer] = [:]
     /// True while the "Who's reading?" picker is showing. Set at launch when
@@ -208,7 +209,7 @@ final class AppModel {
         let previous = activeProfile.id
         update { $0.setActiveProfile(id) }
         resetClients()
-        hiddenSeries = [:]
+        contentGates = [:]
         if previous != id { locks.lock(previous) }
     }
 
@@ -244,11 +245,12 @@ final class AppModel {
     /// the libraries/categories that profile imports.
     func client(for server: ServerConfig) -> MangaServer {
         let scope = selectedCategories(for: server)
-        let filter = contentFilter
+        let filter = contentFilter(for: server.id)
         let key = "\(activeProfile.id.uuidString)|\(server.id.uuidString)|\(server.addresses.map(\.absoluteString).joined(separator: ","))|\(Self.scopeKey(scope))|\(filter.cacheKey)"
         if let cached = clientCache[key] { return cached }
         let credential = secrets.credential(profile: loginProfileID, server: server.id)
-        // Every screen gets the profile's content filter through the client.
+        // Every screen gets the content filter through the client: the
+        // shared levels, or this profile's own on a server only for it.
         let client = ContentFilteredServer.wrapping(makeClient(server, credential, scope, transport), filter: filter)
         clientCache[key] = client
         return client
@@ -262,7 +264,7 @@ final class AppModel {
     /// Changes whenever the active profile's selection for `server` or its
     /// content filter does.
     func scopeKey(for server: ServerConfig) -> String {
-        Self.scopeKey(selectedCategories(for: server)) + "|" + contentFilter.cacheKey
+        Self.scopeKey(selectedCategories(for: server)) + "|" + contentFilter(for: server.id).cacheKey
     }
 
     func client(for ref: SeriesRef) -> MangaServer? {
@@ -722,60 +724,139 @@ final class AppModel {
 
     // MARK: Content filter
 
-    /// What the active profile hides (genres, tags, age limit).
-    var contentFilter: ContentFilter { state.contentFilter(profile: activeProfile.id) }
-
-    func setContentFilter(_ filter: ContentFilter) {
-        let profile = activeProfile.id
-        update { $0.setContentFilter(filter, profile: profile) }
-        clientCache.removeAll()
-        hiddenSeries = [:]
+    /// What the active profile may see on a server (`AppState.contentFilter(profile:server:)`):
+    /// the levels every profile shares, or on a server added for this
+    /// profile only, its own; plus that server's library levels.
+    func contentFilter(for server: UUID) -> ContentFilter {
+        state.contentFilter(profile: activeProfile.id, server: server)
     }
 
-    /// Genres and tags across every server, for the filter checklist.
-    /// Servers that can't be reached are skipped.
-    /// Genres and tags for Content & PIN, from the libraries and categories
-    /// this profile imports only (each client is scoped to them).
-    func contentFacets() async -> ContentFacets {
-        let clients = servers.map { client(for: $0) }
+    /// The levels every profile on this Apple TV shares.
+    var contentRules: ContentRules { state.rules }
+
+    func setContentRules(_ rules: ContentRules) {
+        update { $0.setContentRules(rules) }
+        contentChanged()
+    }
+
+    /// The active profile's own genre, tag and age-limit levels, for the
+    /// servers added for it only.
+    var ownContentFilter: ContentFilter { state.contentFilter(profile: activeProfile.id) }
+
+    func setOwnContentFilter(_ filter: ContentFilter) {
+        let profile = activeProfile.id
+        update { $0.setContentFilter(filter, profile: profile) }
+        contentChanged()
+    }
+
+    private func contentChanged() {
+        clientCache.removeAll()
+        contentGates = [:]
+    }
+
+    /// Servers added for the active profile only, which follow its own
+    /// genre, tag and age-limit levels.
+    var ownServers: [ServerConfig] { servers.filter { state.isPrivate($0.id, to: activeProfile.id) } }
+
+    /// Changes whenever any level that applies to the active profile does,
+    /// for `.task(id:)`.
+    var contentFilterKey: String {
+        servers.map { "\($0.id.uuidString)=\(contentFilter(for: $0.id).cacheKey)" }.joined(separator: ";")
+    }
+
+    /// Whether anything is hidden or blurred for the active profile.
+    var hasContentFilter: Bool { servers.contains { contentFilter(for: $0.id).isActive } }
+
+    /// Genres and tags for Content & PIN, from `servers` only (the shared
+    /// ones, or this profile's own), from the libraries and categories this
+    /// profile imports that aren't Hidden. Servers that can't be reached
+    /// are skipped. `filter` is the set being edited: its hidden names stay
+    /// listed while a server is unreachable.
+    func contentFacets(of servers: [ServerConfig], keeping filter: ContentFilter) async -> ContentFacets {
+        var sources: [MangaServer] = []
+        for server in servers { sources.append(await facetClient(for: server)) }
         let all = await withTaskGroup(of: ContentFacets?.self) { group in
-            for c in clients { group.addTask { try? await c.contentFacets() } }
+            for c in sources { group.addTask { try? await c.contentFacets() } }
             var out: [ContentFacets?] = []
             for await f in group { out.append(f) }
             return out
         }
-        return ContentFacets.merged(loaded: all, filter: contentFilter)
+        return ContentFacets.merged(loaded: all, filter: filter)
     }
 
-    /// Loads which series each server hides for the active profile, for
-    /// `favorites` and Top Shelf. Servers that fail stay missing, so their
-    /// favorites stay hidden.
+    /// The client to list a server's genres with: its libraries set to
+    /// Hidden left out of the scope, so their genres aren't offered.
+    private func facetClient(for server: ServerConfig) async -> MangaServer {
+        let filtered = client(for: server)
+        let hidden = contentFilter(for: server.id).hiddenCategoryIDs
+        guard !hidden.isEmpty, let visible = try? await filtered.categories() else { return filtered.unfiltered }
+        var scope = Set(visible.map(\.id))
+        if let ticked = selectedCategories(for: server) { scope.formIntersection(ticked) }
+        let credential = secrets.credential(profile: loginProfileID, server: server.id)
+        return makeClient(server, credential, scope, transport)
+    }
+
+    /// Loads which series each server hides and blurs for the active
+    /// profile, for lists built from local data and Top Shelf. Servers that
+    /// fail stay missing, so their series stay hidden.
     func refreshHiddenSeries() async {
-        let filter = contentFilter
-        guard filter.isActive else {
-            hiddenSeries = [:]
+        let key = contentFilterKey
+        let targets = servers.map { (client(for: $0), contentFilter(for: $0.id)) }
+        guard targets.contains(where: { $0.1.needsGate }) else {
+            contentGates = [:]
             return
         }
-        let clients = servers.map { client(for: $0) }
-        let loaded = await withTaskGroup(of: (UUID, Set<String>?).self) { group in
-            for c in clients {
-                group.addTask { (c.config.id, try? await c.hiddenSeriesIDs(for: filter)) }
+        let loaded = await withTaskGroup(of: (UUID, SeriesGate?).self) { group in
+            for (c, filter) in targets where filter.needsGate {
+                group.addTask { (c.config.id, try? await c.seriesGate(for: filter)) }
             }
-            var out: [UUID: Set<String>] = [:]
-            for await (id, ids) in group { if let ids { out[id] = ids } }
+            var out: [UUID: SeriesGate] = [:]
+            for await (id, gate) in group { if let gate { out[id] = gate } }
             return out
         }
-        guard filter == contentFilter else { return }
-        hiddenSeries = loaded
+        guard key == contentFilterKey else { return }
+        contentGates = loaded
     }
 
-    /// Series from local data that the active profile may see. Anything
-    /// built from saved series (Favorites, Top Shelf) goes through this.
+    /// Series from local data that may show where the reader opens straight
+    /// away (Continue Reading kept here, Caught Up, Bookmarks): neither
+    /// Hidden nor Blurred.
     func visibleSeries(_ series: [SeriesSummary]) -> [SeriesSummary] {
+        visibleSeries(series, upTo: .visible)
+    }
+
+    /// Series from local data the active profile may see, up to `level`:
+    /// `.blurred` for Library-style lists (Favorites), which show Blurred
+    /// series blurred.
+    func visibleSeries(_ series: [SeriesSummary], upTo level: ContentLevel) -> [SeriesSummary] {
         // Nothing from a server that isn't this profile's, or that it turned off.
         let profile = activeProfile.id
         let shown = series.filter { !state.hidesServer($0.ref.serverID, from: profile) }
-        return ContentVisibility.visible(shown, filter: contentFilter, hidden: hiddenSeries)
+        return ContentVisibility.visible(shown, filter: { self.contentFilter(for: $0) }, gates: contentGates,
+                                         upTo: level)
+    }
+
+    /// Visible, Blurred or Hidden for the active profile. A series a
+    /// filtered client marked `isBlurred` is Blurred; otherwise the loaded
+    /// gates decide (a server not loaded yet counts as Hidden, so callers
+    /// treat anything but `.visible` as gated).
+    func contentLevel(of series: SeriesSummary) -> ContentLevel {
+        let filter = contentFilter(for: series.ref.serverID)
+        guard filter.isActive else { return .visible }
+        let local = ContentVisibility.level(of: series, filter: filter, gates: contentGates)
+        return series.isBlurred ? max(local, .blurred) : local
+    }
+
+    /// Whether a poster or page preview of this series is blurred and
+    /// opening it asks for the parental PIN.
+    /// Server lists mark their Blurred series themselves (`isBlurred`);
+    /// series from local data are only listed once their server's gate
+    /// has loaded, so a missing gate doesn't blur a whole server's posters.
+    func isBlurred(_ series: SeriesSummary) -> Bool {
+        let filter = contentFilter(for: series.ref.serverID)
+        guard filter.blursAnything else { return false }
+        if series.isBlurred || filter.categoryLevel(of: series) != .visible { return true }
+        return (contentGates[series.ref.serverID]?.level(of: series.ref.seriesID) ?? .visible) != .visible
     }
 
     /// The active profile's bookmarks, leaving out series its content

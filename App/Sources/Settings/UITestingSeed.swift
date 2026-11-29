@@ -7,8 +7,10 @@ import MangaCore
 /// - `-uiTestingSeed profiles`: two profiles, so the picker shows at launch.
 /// - `-uiTestingSeed servers`: one profile with a Kavita and a Suwayomi server.
 /// - `-uiTestingSeed pins`: parental PIN 1111; "Me" asks for it on open,
-///   "Kid" doesn't and has Horror hidden.
-/// - `-uiTestingSeed filtered`: one profile with the Horror genre hidden
+///   "Kid" doesn't; Horror is hidden (for every profile).
+/// - `-uiTestingSeed blurred`: parental PIN 1111, the Horror genre Blurred
+///   (every fifth demo series) for every profile
+/// - `-uiTestingSeed filtered`: the Horror genre hidden for every profile
 ///   (use with `-demoServers`; Horror is every fifth demo series).
 /// - `-uiTestingSeed multiAddress`: a Kavita server with a home and a remote address.
 /// - `-uiTestingSeed onlyMe`: "Test Kavita" for "Me" only, and "Test Suwayomi"
@@ -69,11 +71,14 @@ enum UITestingSeed {
             s.addServer(ServerConfig(kind: .kavita, name: "Test Kavita", baseURL: URL(string: "http://kavita.test")!))
             s.addServer(ServerConfig(kind: .suwayomi, name: "Test Suwayomi", baseURL: URL(string: "http://suwayomi.test")!))
         case "pins", "buttonPIN":
-            let kid = s.addProfile(name: "Kid", symbol: "star.fill", colorIndex: 3)
-            s.setContentFilter(ContentFilter(hiddenGenres: ["Horror"]), profile: kid.id)
+            s.addProfile(name: "Kid", symbol: "star.fill", colorIndex: 3)
+            // One set of levels for every profile on this Apple TV.
+            s.setContentRules(ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"])))
             if let me = s.profiles.first { s.setRequiresPINToOpen(true, profile: me.id) }
+        case "blurred":
+            s.setContentRules(ContentRules(filter: ContentFilter(blurredGenres: ["Horror"])))
         case "filtered":
-            if let me = s.profiles.first { s.setContentFilter(ContentFilter(hiddenGenres: ["Horror"]), profile: me.id) }
+            s.setContentRules(ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"])))
         case "onlyMe":
             guard let me = s.profiles.first?.id else { return nil }
             s.addServer(ServerConfig(kind: .kavita, name: "Test Kavita", baseURL: URL(string: "http://kavita.test")!,
@@ -97,7 +102,7 @@ enum UITestingSeed {
     static func seedPINs(_ state: AppState, into pins: PINStore) {
         guard isUITesting else { return }
         switch value(after: "-uiTestingSeed") {
-        case "pins": pins.setParentalPIN("1111")
+        case "pins", "blurred": pins.setParentalPIN("1111")
         case "buttonPIN": pins.setParentalPIN(buttonPIN, kind: .buttons)
         default: break
         }

@@ -296,7 +296,7 @@ private struct BookLoadStateView: View {
                 Button("Try Again") { Task { await session.retry() } }
             }
             .padding(60)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.panel))
+            .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel))
             .accessibilityIdentifier("book.error")
         case .loaded:
             EmptyView()

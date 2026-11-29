@@ -15,6 +15,7 @@ import MangaCore
 /// - `-readerSplitWide YES` splits wide pages (single-page layout)
 /// - `-readerTapZones lShape|kindle|edge|rightAndLeft|disabled|default` and
 ///   `-readerTapZoneInvert none|horizontal|vertical|both` (touch screens)
+/// - `-readerDemoLongChapter <n>`: chapter 1 has n pages
 /// - `-readerDirectionCueOff 1` turns the opening direction arrow off (the
 ///   arrow itself only shows under `-uiTesting` with `-readerDirectionCue`)
 /// - `-readerStartChapter <n>` (1-based) and `-readerStartPage <n>` (0-based)
@@ -144,12 +145,15 @@ struct DemoMangaServer: MangaServer {
     static let series = SeriesSummary(ref: seriesRef, title: "Demo Series", coverURL: nil)
 
     /// (pixel sizes, whether the server reports them) per chapter.
+    /// `-readerDemoLongChapter <n>`: chapter 1 has n pages instead (page
+    /// counter and page bar with three- and four-digit counts).
     static let layouts: [(sizes: [PageSize], known: Bool)] = [
-        ([tall, tall, tall, wide, tall, tall], true),
+        (longChapter > 0 ? Array(repeating: tall, count: longChapter) : [tall, tall, tall, wide, tall, tall], true),
         ([tall, tall, wide, tall, tall], false),
         ([tall, tall, tall, tall], true),
     ]
     static let tall = PageSize(width: 400, height: 600)
+    static let longChapter = UserDefaults.standard.integer(forKey: "readerDemoLongChapter")
     static let wide = PageSize(width: 800, height: 600)
 
     static let chapters: [Chapter] = layouts.indices.map { i in
