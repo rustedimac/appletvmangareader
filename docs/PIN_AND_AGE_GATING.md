@@ -134,8 +134,13 @@ older build hides those series instead of showing them (fails closed). Hidden
 genres from before this change stay Hidden. Like the rest of the filter it
 stays on this device and never syncs.
 
-**Not covered**: a collection's own cover on Kavita can be a Blurred
-series' cover. A series whose library the app can't tell (a server that
+**Collection and reading-list covers**: the server makes them from a
+member series or chapter, so with anything Blurred or Hidden they're left
+out and the neutral placeholder shows (the lists themselves stay). No
+other screen composes a cover from several series: Home, Top Shelf and
+Search show each series' own cover, blurred or left out as above.
+
+**Not covered**: a series whose library the app can't tell (a server that
 doesn't report it) follows only its genres, tags and age rating.
 
 ## One set for every profile

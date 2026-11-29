@@ -136,8 +136,14 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
     /// collections; what's in them is filtered like any other list.
     public var collectionSupport: ServerCollectionSupport { base.collectionSupport }
 
+    /// The server composes a collection's or reading list's cover from its
+    /// members (Kavita uses a series' or chapter's cover), so it could be a
+    /// Blurred or Hidden series' cover, unblurred. With anything blurred
+    /// or hidden, covers are left out and the neutral placeholder shows.
     public func collections(_ kind: ServerCollectionKind) async throws -> [ServerCollection] {
-        try await base.collections(kind)
+        let lists = try await base.collections(kind)
+        guard filter.isActive else { return lists }
+        return lists.map { var list = $0; list.coverURL = nil; return list }
     }
 
     public func series(in collection: ServerCollection, page: Int, pageSize: Int) async throws -> Paged<SeriesSummary> {

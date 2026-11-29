@@ -495,3 +495,53 @@ final class ContentRulesTests: XCTestCase {
     }
 }
 
+
+/// Collection and reading-list covers are made from member series, so a
+/// filter that hides or blurs anything leaves them out.
+final class CollectionCoverTests: XCTestCase {
+    func testCollectionCoversNeverShowWithAFilter() async throws {
+        let base = CoveredCollectionsServer()
+        for filter in [ContentFilter(blurredGenres: ["Horror"]), ContentFilter(hiddenGenres: ["Horror"]),
+                       ContentFilter().withCategories(["short": .blurred])] {
+            let server = ContentFilteredServer(base: base, filter: filter)
+            for kind in [ServerCollectionKind.collection, .readingList] {
+                let lists = try await server.collections(kind)
+                XCTAssertFalse(lists.isEmpty)
+                XCTAssertTrue(lists.allSatisfy { $0.coverURL == nil }, "\(kind) kept its cover with \(filter.summary)")
+                let all = try await base.collections(kind)
+                XCTAssertEqual(lists.map(\.title), all.map(\.title), "every list is still there")
+            }
+        }
+        let unfiltered = try await ContentFilteredServer.wrapping(base, filter: .none).collections(.collection)
+        XCTAssertNotNil(unfiltered.first?.coverURL, "covers show when nothing is filtered")
+    }
+}
+
+private struct CoveredCollectionsServer: MangaServer {
+    let inner = SampleLibraryServer(config: ServerConfig(kind: .kavita, name: "Demo", baseURL: URL(string: "https://demo.invalid")!),
+                                    seriesCount: 30, latency: .zero)
+    var config: ServerConfig { inner.config }
+    var collectionSupport: ServerCollectionSupport { inner.collectionSupport }
+    func collections(_ kind: ServerCollectionKind) async throws -> [ServerCollection] {
+        try await inner.collections(kind).map {
+            var list = $0
+            list.coverURL = URL(string: "https://demo.invalid/cover/\(list.collectionID).png")
+            return list
+        }
+    }
+    func validate() async throws -> String { try await inner.validate() }
+    func categories() async throws -> [MangaCategory] { try await inner.categories() }
+    func series(in category: MangaCategory, page: Int, pageSize: Int) async throws -> Paged<SeriesSummary> {
+        try await inner.series(in: category, page: page, pageSize: pageSize)
+    }
+    func feed(_ feed: HomeFeed, limit: Int) async throws -> [SeriesSummary] { try await inner.feed(feed, limit: limit) }
+    func search(_ query: String) async throws -> [SeriesSummary] { try await inner.search(query) }
+    func seriesDetail(_ seriesID: String) async throws -> SeriesDetail { try await inner.seriesDetail(seriesID) }
+    func pages(for chapter: Chapter) async throws -> [PageDescriptor] { try await inner.pages(for: chapter) }
+    func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {}
+    func markUnread(chapters: [Chapter]) async throws {}
+    func markSeriesUnread(_ seriesID: String) async throws {}
+    func authorize(_ request: URLRequest) -> URLRequest { request }
+    func contentFacets() async throws -> ContentFacets { try await inner.contentFacets() }
+    func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> { try await inner.hiddenSeriesIDs(for: filter) }
+}
