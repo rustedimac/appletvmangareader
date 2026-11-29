@@ -41,9 +41,11 @@ final class SeriesLookupUITests: XCTestCase {
     }
 
     func testAuthorIsALink() {
-        let author = app.links["Demo Author"]
-        XCTAssertTrue(author.waitForExistence(timeout: 10), "Author name isn't a link")
-        author.tap()
+        // The author leads the meta line ("Demo Author · …"); XCUI doesn't
+        // always expose links inside Text, so tap where the name is.
+        let meta = app.staticTexts["series.meta"]
+        XCTAssertTrue(meta.waitForExistence(timeout: 10), "No meta line")
+        meta.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 12, dy: 0)).tap()
         XCTAssertTrue(app.buttons["Search in App"].waitForExistence(timeout: 5), "No lookup choices for the author")
     }
 }
