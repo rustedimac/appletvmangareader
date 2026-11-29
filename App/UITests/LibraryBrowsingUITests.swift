@@ -89,18 +89,65 @@ final class LibraryBrowsingUITests: XCTestCase {
         XCTAssertTrue(app.buttons["poster.1"].waitForExistence(timeout: 10))
     }
 
-    /// Opens "Sort & View" for the selected category and picks an option.
-    private func pickOption(_ id: String) {
+    /// Opens the Sort & View drawer for the selected category.
+    private func openOptions() {
         let options = app.buttons["library.options"]
         moveFocus(to: options)
         remote.press(.select)
+        XCTAssertTrue(app.element("libraryOptions").waitForExistence(timeout: 10), "Sort & View didn't open")
+    }
+
+    /// Opens a tab of the Sort & View drawer.
+    private func openOptionsTab(_ tab: String) {
+        let button = app.buttons["libraryOptions.tab.\(tab)"]
+        moveFocus(to: button)
+        remote.press(.select)
+        wait(button, "selected == true")
+    }
+
+    /// Menu closes the drawer; the library is back.
+    private func closeOptions() {
+        remote.press(.menu)
+        wait(app.element("libraryOptions"), "exists == false")
+        XCTAssertTrue(app.buttons["category.all"].waitForExistence(timeout: 10))
+    }
+
+    /// The drawer tab a row is on.
+    private func optionsTab(for row: String) -> String {
+        if row.hasPrefix("libraryFilter.") || row.hasPrefix("genreFilter") || row == "libraryOptions.filter" { return "filter" }
+        if row == "libraryOptions.sort" || row == "libraryOptions.gridOrder" { return "sort" }
+        return "display"
+    }
+
+    /// Opens "Sort & View" for the selected category, opens the row's
+    /// choices and picks `id` (`<row>.<choice>`), then closes the drawer.
+    /// Filters are any-of-many: their list stays open until Menu.
+    private func pickOption(_ id: String) {
+        openOptions()
+        let row = String(id[..<id.lastIndex(of: ".")!])
+        openOptionsTab(optionsTab(for: row))
+        if id == "libraryOptions.filter.default" {
+            let button = app.buttons[id]
+            moveFocus(to: button)
+            remote.press(.select)
+            wait(button, "enabled == false")
+            closeOptions()
+            return
+        }
+        let rowButton = app.buttons[row]
+        moveFocus(to: rowButton)
+        remote.press(.select)
         let choice = app.buttons[id]
-        XCTAssertTrue(choice.waitForExistence(timeout: 10))
+        XCTAssertTrue(choice.waitForExistence(timeout: 10), "\(id) isn't among the choices")
         moveFocus(to: choice)
         remote.press(.select)
-        wait(choice, "value == 'selected'")
-        remote.press(.menu)
-        XCTAssertTrue(app.buttons["category.all"].waitForExistence(timeout: 10))
+        if row == "libraryFilter.status" {
+            wait(choice, "value == 'selected'")
+            remote.press(.menu) // closes the list, the drawer stays
+        }
+        wait(choice, "exists == false")
+        wait(rowButton, "hasFocus == true")
+        closeOptions()
     }
 
     /// From the grid, presses right until a letter of the jump bar has
@@ -199,6 +246,61 @@ final class LibraryBrowsingUITests: XCTestCase {
         XCTAssertFalse(app.buttons["library.jump.A"].exists, "no A–Z bar unless sorted by title")
     }
 
+    /// Sort & View is a drawer on the right: the grid stays in view beside
+    /// it and changes as options are picked (John, 2026-11-29). The
+    /// filters have their own tab, say once where they come from, and
+    /// show a circle per status (any-of-many).
+    func testSortAndViewDrawerUpdatesTheGridLive() {
+        launch()
+        openKavitaLibrary()
+        openOptions()
+        let drawer = app.element("libraryOptions")
+        let poster = app.buttons["poster.1"]
+        XCTAssertTrue(poster.exists)
+        XCTAssertLessThan(poster.frame.maxX, drawer.frame.maxX - 800, "the grid stays visible beside the drawer")
+
+        // Filter tab first, with where the filters come from on its own line.
+        XCTAssertTrue(app.buttons["libraryOptions.tab.filter"].isSelected)
+        let scope = app.element("libraryOptions.filter.scope")
+        XCTAssertTrue(scope.waitForExistence(timeout: 5))
+        XCTAssertTrue(scope.label.hasPrefix("Filters: Library Defaults"), scope.label)
+        XCTAssertFalse(app.buttons["libraryOptions.filter.default"].isEnabled)
+
+        // Sort while the drawer is open: the grid behind reorders.
+        openOptionsTab("sort")
+        let sortRow = app.buttons["libraryOptions.sort"]
+        moveFocus(to: sortRow)
+        remote.press(.select)
+        let zToA = app.buttons["libraryOptions.sort.titleDescending"]
+        XCTAssertTrue(zToA.waitForExistence(timeout: 5))
+        moveFocus(to: zToA)
+        remote.press(.select)
+        wait(zToA, "exists == false")
+        XCTAssertTrue(drawer.exists, "picking a sort keeps the drawer open")
+        XCTAssertTrue(app.buttons["poster.88"].waitForExistence(timeout: 10), "the grid re-sorted behind the drawer")
+        wait(sortRow, "value == 'Title Z–A'")
+        XCTAssertTrue(app.buttons["libraryOptions.reset"].isEnabled)
+
+        // A status filter is a circle that fills; the list stays open.
+        openOptionsTab("filter")
+        let statusRow = app.buttons["libraryFilter.status"]
+        moveFocus(to: statusRow)
+        remote.press(.select)
+        let hiatus = app.buttons["libraryFilter.status.hiatus"]
+        XCTAssertTrue(hiatus.waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["libraryFilter.status.any"].value as? String, "selected")
+        moveFocus(to: hiatus)
+        remote.press(.select)
+        wait(hiatus, "value == 'selected'")
+        XCTAssertNotEqual(app.buttons["libraryFilter.status.any"].value as? String, "selected")
+        remote.press(.menu) // the list closes, the drawer stays
+        wait(hiatus, "exists == false")
+        XCTAssertTrue(drawer.exists)
+        wait(scope, "label == \"Filters: this library's own\"")
+        closeOptions()
+        wait(app.buttons["library.options"], "value == '1 filter'")
+    }
+
     /// Status and read-progress filters narrow the grid, the Sort & View
     /// button shows how many are on, an empty result offers Show
     /// Everything, and Library Defaults applies to libraries without their
@@ -226,8 +328,7 @@ final class LibraryBrowsingUITests: XCTestCase {
 
         // Back to the default, then set the default to Ongoing in Library Defaults.
         pickOption("libraryOptions.filter.default")
-        moveFocus(to: options)
-        remote.press(.select)
+        openOptions()
         let defaultsLink = app.buttons["libraryOptions.defaults"]
         XCTAssertTrue(defaultsLink.waitForExistence(timeout: 10))
         moveFocus(to: defaultsLink)
@@ -238,8 +339,8 @@ final class LibraryBrowsingUITests: XCTestCase {
         remote.press(.select)
         wait(ongoing, "value == 'selected'")
         remote.press(.menu)
-        XCTAssertTrue(app.buttons["libraryOptions.filter.default"].waitForExistence(timeout: 10))
-        remote.press(.menu)
+        XCTAssertTrue(app.buttons["libraryOptions.defaults"].waitForExistence(timeout: 10), "back in the drawer")
+        closeOptions()
         XCTAssertTrue(app.buttons["poster.2"].waitForExistence(timeout: 10), "the default filter shows ongoing series")
         XCTAssertFalse(app.buttons["poster.1"].exists)
         wait(options, "value == '1 filter'")
@@ -313,17 +414,15 @@ final class LibraryBrowsingUITests: XCTestCase {
 
     /// Flips "Show Percentage Read" in Sort & View.
     private func toggleShowsPercent() {
-        let options = app.buttons["library.options"]
-        moveFocus(to: options)
-        remote.press(.select)
-        let toggle = app.descendants(matching: .any)["libraryOptions.showsPercent"]
+        openOptions()
+        openOptionsTab("display")
+        let toggle = app.buttons["libraryOptions.showsPercent"]
         XCTAssertTrue(toggle.waitForExistence(timeout: 10))
         moveFocus(to: toggle)
         let before = "\(toggle.value ?? "")"
         remote.press(.select)
         wait(toggle, "value != '\(before)'")
-        remote.press(.menu)
-        XCTAssertTrue(app.buttons["category.all"].waitForExistence(timeout: 10))
+        closeOptions()
     }
 
     func testPercentageNextToProgressBar() {

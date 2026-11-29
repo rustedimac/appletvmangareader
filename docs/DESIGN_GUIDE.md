@@ -559,6 +559,22 @@ Single/Double, a sort order) is a choice.
 - Identifiers: `<screen>.tab.<name>` for each tab (with the `.isSelected`
   trait when open) and `<screen>.tabs` for the track.
 
+### Sort & View drawer (Apple TV)
+
+A library's Sort & View is a 900 pt drawer on the right over the library
+(`LibraryOptionsDrawer`), not a pushed page, so about half the grid stays in
+view and changes live while the user adjusts it (John, 2026-11-29, like the
+iPhone's slide-up sheet). The grid is locked, not dimmed, while it's open.
+Tabs (`SectionTabBar`): Filter, Sort, Display. Every setting is a
+`PanelValueRow` whose choices slide in on the choices panel. The top says
+once whether the library uses Library Defaults or its own settings, with
+Reset to Default and Library Defaults beside it; the Filter tab says on its
+own line where the filters come from, with Use Defaults, and never shows a
+"Default" row among the filters. Filters you can combine (status, genres)
+use `PanelMultiChoiceList`: a circle per row that fills with a check, an
+"Any …" row first, and the list stays open until Menu. Menu closes the list,
+then the drawer, and focus goes back to Sort & View.
+
 ### Setting scopes
 
 - Every setting a series (or a library) can override also has a global

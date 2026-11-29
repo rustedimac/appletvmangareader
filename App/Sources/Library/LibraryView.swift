@@ -116,6 +116,13 @@ struct ServerLibraryView: View {
     /// iPhone/iPad: the bottom of the category strip in the page, so the
     /// A–Z index starts below it instead of over its trailing chips.
     @State private var stripBottom: CGFloat = 0
+    #if os(tvOS)
+    /// Sort & View is open: a drawer over the right of the library, so
+    /// the grid changes live beside it (`LibraryOptionsDrawer`).
+    @State private var showsOptions = false
+    @FocusState private var optionsButtonFocused: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #endif
 
     var body: some View {
         ScrollViewReader { proxy in
@@ -150,6 +157,18 @@ struct ServerLibraryView: View {
                 }
             #endif
         }
+        #if os(tvOS)
+        // The library stays in view, but locked, while Sort & View is open.
+        .disabled(showsOptions)
+        .overlay {
+            if showsOptions, let selected {
+                LibraryOptionsDrawer(server: server, category: selected) { closeOptions() }
+                    .transition(.panelSlide(from: .trailing, reduceMotion: reduceMotion))
+            }
+        }
+        .animation(ChoicePanelMetrics.slide, value: showsOptions)
+        .onChange(of: selected?.id) { _, _ in showsOptions = false }
+        #endif
         .task(id: model.contentKey(for: server)) {
             // After a change in Settings, show loading rather than the
             // libraries from before it.
@@ -240,15 +259,9 @@ struct ServerLibraryView: View {
                 if let selected {
                     let filters = model.resolvedLibraryOptions(server, selected).activeFilter
                         .limited(to: model.client(for: server).libraryFilterSupport).activeCount
-                    NavigationLink {
-                        LibraryOptionsView(server: server, category: selected)
-                    } label: {
-                        Label(filters == 0 ? "Sort & View" : "Sort & View (\(filters == 1 ? "1 filter" : "\(filters) filters"))",
-                              systemImage: filters == 0 ? "slider.horizontal.3" : "line.3.horizontal.decrease.circle.fill")
-                    }
-                    .chipStyle()
-                    .accessibilityIdentifier("library.options")
-                    .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
+                    optionsButton(selected, filters: filters)
+                        .accessibilityIdentifier("library.options")
+                        .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
                 }
                 // Reading lists, collections and smart filters (Kavita).
                 ServerCollectionLinks(server: server)
@@ -269,6 +282,33 @@ struct ServerLibraryView: View {
         #endif
         .tvFocusSection()
     }
+
+    /// Sort & View: a drawer beside the live grid on tvOS, a page on
+    /// iPhone and iPad.
+    @ViewBuilder
+    private func optionsButton(_ selected: MangaCategory, filters: Int) -> some View {
+        let label = Label(filters == 0 ? "Sort & View" : "Sort & View (\(filters == 1 ? "1 filter" : "\(filters) filters"))",
+                          systemImage: filters == 0 ? "slider.horizontal.3" : "line.3.horizontal.decrease.circle.fill")
+        #if os(tvOS)
+        Button { showsOptions = true } label: { label }
+            .focused($optionsButtonFocused)
+        #else
+        NavigationLink {
+            LibraryOptionsView(server: server, category: selected)
+        } label: {
+            label
+        }
+        .chipStyle()
+        #endif
+    }
+
+    #if os(tvOS)
+    /// Closes Sort & View and puts focus back on its button.
+    private func closeOptions() {
+        showsOptions = false
+        DispatchQueue.main.async { optionsButtonFocused = true }
+    }
+    #endif
 
     private func load() async {
         let key = model.contentKey(for: server)
