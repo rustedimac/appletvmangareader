@@ -58,8 +58,13 @@ final class WelcomeLayoutUITests: XCTestCase {
             XCTAssertGreaterThanOrEqual(f.minX - window.minX, 16, "\(id) at the screen edge: \(f)")
             XCTAssertGreaterThanOrEqual(window.maxX - f.maxX, 16, "\(id) runs to the trailing edge: \(f)")
         }
-        let kind: CGRect = app.segmentedControls["serverEditor.kind"].frame
-        XCTAssertGreaterThanOrEqual(kind.minX - window.minX, 28, "Server type picker at the screen edge: \(kind)")
-        XCTAssertGreaterThanOrEqual(window.maxX - kind.maxX, 28, "Server type picker at the screen edge: \(kind)")
+        // On iOS 18 the picker's own frame is its whole row cell too, so
+        // measure its first and last segments, which sit on the track.
+        let segments = app.segmentedControls["serverEditor.kind"].buttons
+        XCTAssertGreaterThan(segments.count, 1, "No segments:\n\(app.debugDescription)")
+        let first: CGRect = segments.element(boundBy: 0).frame
+        let last: CGRect = segments.element(boundBy: segments.count - 1).frame
+        XCTAssertGreaterThanOrEqual(first.minX - window.minX, 28, "Server type picker at the screen edge: \(first)")
+        XCTAssertGreaterThanOrEqual(window.maxX - last.maxX, 28, "Server type picker at the screen edge: \(last)")
     }
 }
