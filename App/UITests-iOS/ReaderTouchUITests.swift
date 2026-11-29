@@ -277,9 +277,16 @@ final class ReaderTouchUITests: XCTestCase {
     func testTapOutsideClosesOptions() {
         launch()
         element("reader.chrome.options").tap()
-        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5))
-        point(0.5, 0.1).tap()
-        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Tap outside didn't close the options")
+        let menu = element("reader.menu")
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        // Above the sheet on iPhone; left of the popover on iPad, where
+        // the top middle of the screen can be inside the popover.
+        let frame = window.frame
+        let outside = menu.frame.minX > frame.width * 0.25
+            ? point(menu.frame.minX / 2 / frame.width, 0.5)
+            : point(0.5, 0.1)
+        outside.tap()
+        XCTAssertTrue(menu.waitForNonExistence(timeout: 5), "Tap outside didn't close the options")
     }
 
     func testCloseButtonClosesTheReader() {
