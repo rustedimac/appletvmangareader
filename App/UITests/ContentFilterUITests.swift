@@ -228,9 +228,15 @@ final class ContentFilterUITests: XCTestCase {
         let app = launch(["-demoServers", "-uiTestingSeed", "blurred", "-uiTestingTab", "search"])
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout: 10))
-        remote.press(.down)
-        usleep(500_000)
-        field.typeText("Lantern")
+        // The field can take a moment to accept text on a slow simulator:
+        // type until it holds the query, so a lost keystroke fails here.
+        for _ in 0..<3 where !((field.value as? String) ?? "").contains("Lantern") {
+            remote.press(.down)
+            usleep(800_000)
+            field.typeText("Lantern")
+            usleep(500_000)
+        }
+        XCTAssertTrue(((field.value as? String) ?? "").contains("Lantern"), "the search field never took the query")
         // 11 demo series match "Lantern"; 35 and 75 are Horror, now blurred.
         let kavita = app.staticTexts["shelf.search.Demo Kavita"]
         XCTAssertTrue(kavita.waitForExistence(timeout: 15))
