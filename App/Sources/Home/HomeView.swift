@@ -173,6 +173,8 @@ struct HomeView: View {
         }
         guard !Task.isCancelled, model.home.isCurrent(reload) else { return }
         model.home.finish(reload)
+        // The Top Shelf's Continue Reading includes the servers' rows.
+        model.scheduleTopShelf()
         // A Caught Up series that shows up with unread chapters isn't anymore.
         model.pruneCaughtUp(seenIn: model.home.sections.flatMap { $0.rows.flatMap(\.series) })
     }

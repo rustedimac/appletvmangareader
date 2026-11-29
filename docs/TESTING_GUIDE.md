@@ -193,7 +193,7 @@ server behaviour is worth a look.
 | SYN-01 | A | Progress sync logic | Kavita page progress and Suwayomi chapter progress are sent, queued on failure and retried; a profile that doesn't sync keeps local Continue Reading | `ProgressSyncTests`, `ProgressSyncUITests`, `RetryPolicyTests` |
 | SYN-02 | S | Live progress | Read a few pages of a Kavita chapter, leave: Kavita's web UI shows the same page. Finish it: Kavita marks it read and Home updates. Same in Suwayomi for the syncing profile | manual |
 | SYN-03 | S | Quit mid-chapter | Quit from the app switcher, reopen: same page | manual |
-| SYN-04 | A | iCloud and Wi-Fi backup | Sync is off with an explanation without iCloud; Wi-Fi backup shows an address; sync engine, mapper and merge rules hold | `ICloudSyncUITests`, `CloudSyncAvailabilityTests`, `SyncEngineTests`, `SyncMapperTests`, `SyncMergeTests`, `SyncCoverageTests`, `BackupWebServerTests` |
+| SYN-04 | A | iCloud and Wi-Fi backup | Sync is off with an explanation without iCloud; Wi-Fi backup shows an address; sync engine, mapper and merge rules hold; bookmarks, book settings, Favorites sort, auto-scroll and Free Library removal sync | `ICloudSyncUITests`, `CloudSyncAvailabilityTests`, `SyncEngineTests`, `SyncMapperTests`, `SyncMergeTests`, `SyncCoverageTests`, `SyncDomainsTests`, `BackupWebServerTests` |
 | SYN-05 | A | Backup files | Export, then restore into a fresh install, brings everything back | `MangaBackupTests` |
 | DAT-01 | A | Upgrade safety | Every saved-data fixture loads; missing or unknown fields lose nothing; the newest fixture covers every field | `SavedDataUpgradeTests`, `AppStateUpgradeTests`, `AppStateTests` |
 | DAT-02 | S | Install over the old build | Installing the new build over the maintainer's app keeps servers, logins, profiles, progress, favorites, bookmarks | manual |
@@ -203,7 +203,7 @@ server behaviour is worth a look.
 | ID | Lvl | Check | Pass when | Covered by |
 | --- | --- | --- | --- | --- |
 | TOP-01 | A | Top Shelf links | Series link opens the series; Read link opens the reader and Menu returns; skips Who's reading; asks a PIN where set; hidden series don't open | `TopShelfLinkUITests`, `TopShelfTests` |
-| TOP-02 | D | Top Shelf and icon | Top Shelf shows continue reading with the app in the top row; icon parallax | manual |
+| TOP-02 | D | Top Shelf and icon | Top Shelf shows Continue Reading (same series as Home's row, covers) with the app in the top row; nothing for a profile that asks for its PIN to open; icon parallax | manual, `TopShelfTests` |
 
 ### 3.11 Design and accessibility
 
