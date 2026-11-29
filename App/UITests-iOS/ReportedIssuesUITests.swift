@@ -88,4 +88,33 @@ final class ReportedIssuesUITests: XCTestCase {
         let trailing: CGFloat = window.maxX - right
         XCTAssertLessThanOrEqual(abs(leading - trailing), 6, "Grid leans to one side: \(leading) vs \(trailing)")
     }
+
+    /// The server alias stops at 32 characters, with a counter beside the
+    /// field near the limit (John 2026-11-29).
+    func testServerNameStopsAtItsLimit() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-uiTestingSeed", "servers", "-uiTestingTab", "settings"]
+        app.launch()
+        let addServer = app.descendants(matching: .any)["settings.addServer"]
+        XCTAssertTrue(addServer.waitForExistence(timeout: 15), "No Add Server row:\n\(app.debugDescription)")
+        for _ in 0..<6 where !addServer.isHittable { app.swipeUp() }
+        addServer.tap()
+        let name = app.textFields["serverEditor.name"]
+        XCTAssertTrue(name.waitForExistence(timeout: 5), "Add Server didn't open")
+        name.tap()
+        name.typeText(String(repeating: "Lantern Harbor ", count: 3)) // 45 characters
+        let value = name.value as? String ?? ""
+        XCTAssertEqual(value.count, 32, "name not capped at 32: \"\(value)\"")
+        let counter = app.staticTexts["serverEditor.name.count"]
+        XCTAssertTrue(counter.waitForExistence(timeout: 3), "no counter at the limit")
+        XCTAssertEqual(counter.label, "32 of 32 characters")
+        // The counter sits inside the row, not past the trailing margin.
+        let window = app.windows.firstMatch.frame
+        XCTAssertLessThanOrEqual(counter.frame.maxX, window.maxX - 16, "counter runs into the margin: \(counter.frame)")
+        XCTAssertGreaterThanOrEqual(counter.frame.minX, name.frame.minX, "counter overlaps the field start")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "server name at the limit"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
 }

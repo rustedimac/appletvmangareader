@@ -44,7 +44,7 @@ struct BookmarksView: View {
         .resetsNavigationWhenLeft(path: $path)
         // Again after a server is added or a login changes.
         .task(id: model.contentKey) { await model.syncAllBookmarks() }
-        .task(id: model.contentFilter.cacheKey) { await model.refreshHiddenSeries() }
+        .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
         .fullScreenCover(item: $reader) { ReaderHost(route: $0) }
     }
 

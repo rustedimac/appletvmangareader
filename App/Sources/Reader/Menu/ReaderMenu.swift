@@ -74,7 +74,7 @@ struct ReaderMenu: View {
             panel
                 .frame(width: 900)
                 .frame(maxHeight: .infinity, alignment: .top)
-                .background(.thickMaterial)
+                .glassChromePanel(fallback: .thickMaterial)
                 // A row's choices slide in over the drawer; the rows behind
                 // keep their place, so focus returns to the same row.
                 .choicePanel(isPresented: session.menuPicker != nil) {
@@ -191,6 +191,9 @@ struct ReaderMenu: View {
             .font(.callout)
             .foregroundStyle(.secondary)
             .lineLimit(1)
+            // iPhone/iPad: the top bar has Bookmark and the page bar has
+            // Pages (John, 2026-11-29), so the options don't repeat them.
+            #if os(tvOS)
             HStack(spacing: Space.l) {
                 #if os(tvOS)
                 bookmarkButton
@@ -200,6 +203,7 @@ struct ReaderMenu: View {
                 browsePagesButton
             }
             .padding(.top, 12)
+            #endif
         }
         // Full width and its own focus section, so pressing up from any tab
         // (even the right-most) reaches the bookmark button.
@@ -293,6 +297,11 @@ struct ReaderMenu: View {
         case .splitWidePages:
             toggleRow(item, isOn: settings.splitWidePages) { set(\.splitWidePages, !settings.splitWidePages) }
             PanelFootnote("Shows a scanned two-page spread one half at a time, in reading order.")
+        case .directionCue:
+            toggleRow(item, isOn: settings.showsDirectionCue) {
+                set(\.showsDirectionCue, !settings.showsDirectionCue)
+            }
+            PanelFootnote("Shows which way the book reads for a moment when it opens.")
         case .webtoonWidth:
             stepperSection(item.title) { widthStepper }
         case .autoScroll:
@@ -386,7 +395,7 @@ struct ReaderMenu: View {
             case .orientationLock:
                 return spec(item, OrientationLock.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.orientationLock) { set(\.orientationLock, $0) }
-            case .firstPageAlone, .cropBorders, .splitWidePages, .webtoonWidth, .autoScroll:
+            case .firstPageAlone, .cropBorders, .splitWidePages, .directionCue, .webtoonWidth, .autoScroll:
                 // Toggles and steppers never open a list.
                 return PickerSpec(key: item.rawValue, title: item.title, choices: [], selected: "", pick: { _ in })
             }

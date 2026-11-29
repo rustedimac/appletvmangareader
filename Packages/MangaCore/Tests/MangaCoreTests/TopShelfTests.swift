@@ -115,7 +115,7 @@ final class TopShelfSnapshotTests: XCTestCase {
         read(&s, summary("2"), chapter: "c", page: 0, at: 2)
         s.setFavorite(summary("3"), true, profile: p)
         s.setFavorite(summary("4"), true, profile: p)
-        s.setContentFilter(ContentFilter(hiddenGenres: ["Horror"]), profile: p)
+        s.setContentRules(ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"])))
 
         // Series 2 and 4 are hidden on this server.
         let snap = TopShelfSnapshot.make(from: s, hidden: [kavita.id: ["2", "4"]])
@@ -123,7 +123,7 @@ final class TopShelfSnapshotTests: XCTestCase {
         // Hidden ids not loaded yet (offline): nothing from that server.
         XCTAssertTrue(TopShelfSnapshot.make(from: s).sections.isEmpty)
         // No filter: everything shows without hidden ids.
-        s.setContentFilter(.none, profile: p)
+        s.setContentRules(.none)
         XCTAssertEqual(TopShelfSnapshot.make(from: s).sections.flatMap(\.items).count, 4)
     }
 
@@ -233,8 +233,7 @@ final class TopShelfSnapshotTests: XCTestCase {
     func testContentFilterAppliesToServerRowsAndFailsClosed() {
         var s = AppState.initial()
         s.addServer(kavita)
-        let p = s.activeProfile!.id
-        s.setContentFilter(ContentFilter(hiddenGenres: ["Horror"]), profile: p)
+        s.setContentRules(ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"])))
         let rows = [fed("5", at: 2), fed("6", at: 1)]
         XCTAssertEqual(TopShelfSnapshot.make(from: s, hidden: [kavita.id: ["5"]], homeContinueReading: rows)
                         .sections.flatMap(\.items).map(\.title), ["Series 6"])

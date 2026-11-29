@@ -35,6 +35,8 @@ struct ReaderView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.imagePipeline) private var pipeline
+    @Environment(\.displayScale) private var displayScale
     @State private var session: ReaderSession?
     /// The first-open "Learn the controls?" question is showing.
     @State private var offeringTutorial = false
@@ -75,6 +77,9 @@ struct ReaderView: View {
                     #endif
             } else {
                 ProgressView()
+            }
+            if UITestingSeed.isUITesting, let preloader = session?.preloader {
+                PreloadStatusProbe(preloader: preloader)
             }
             #if os(iOS)
             if let session, chromeVisible || session.isMenuPresented {
@@ -122,6 +127,10 @@ struct ReaderView: View {
         .ignoresSafeArea()
         #endif
         .background {
+            if let session {
+                // Any press or touch takes the reading-direction arrow away.
+                ReaderInputWatcher(onInput: { session.hideDirectionCue() })
+            }
             #if os(tvOS)
             if let session {
                 // While the tutorial or its question is over this reader,
@@ -146,7 +155,9 @@ struct ReaderView: View {
             guard session == nil else { return }
             guard let client = server ?? model.client(for: series.ref) else { return }
             let s = ReaderSession(model: model, server: client, series: series, chapters: chapters,
-                                  start: start, startPage: startPage, tutorial: tutorial)
+                                  start: start, startPage: startPage, tutorial: tutorial,
+                                  pipeline: pipeline,
+                                  thumbnailSize: ChapterPreloader.thumbnailSize(displayScale: displayScale))
             session = s
             if tutorial == nil, TutorialRecord.shouldOffer {
                 TutorialRecord.markOffered()
@@ -237,6 +248,7 @@ private struct ReaderContent: View {
             ReaderBookmarkOverlay(session: session)
             ReaderHUD(session: session)
             ReaderPageTimerBadge(session: session)
+            ReaderDirectionCue(session: session)
             if session.isTutorial {
                 ReaderTutorialOverlay(session: session)
             } else {
@@ -298,8 +310,7 @@ struct ReaderPageTimerBadge: View {
                     .font(.caption)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
-                    .background(.black.opacity(0.45), in: Capsule())
-                    .foregroundStyle(.white.opacity(0.85))
+                    .infoPlate(in: Capsule())
                     .accessibilityElement(children: .ignore)
                     .accessibilityIdentifier("reader.paged.pageTimer")
                     .accessibilityLabel(text)
@@ -359,7 +370,9 @@ enum ReaderHUDPolicy {
 
     @MainActor
     static func showsPageNumber(_ session: ReaderSession) -> Bool {
-        alwaysShowPageNumber || session.isHUDVisible
+        // iPhone/iPad: the tap shows the page bar, which has the page
+        // number; a second one under it only crowded the home indicator.
+        alwaysShowPageNumber || (session.isHUDVisible && Platform.isTV)
     }
 }
 
@@ -377,8 +390,7 @@ struct ReaderHUD: View {
                     .lineLimit(1)
                     .padding(.horizontal, 28)
                     .padding(.vertical, 12)
-                    .background(.black.opacity(0.55), in: Capsule())
-                    .foregroundStyle(.white)
+                    .infoPlate(in: Capsule())
                     .padding(.top, 40)
                     .padding(.horizontal, 200)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -390,8 +402,7 @@ struct ReaderHUD: View {
                 .font(.callout)
                 .padding(.horizontal, 22)
                 .padding(.vertical, 12)
-                .background(.black.opacity(0.55), in: Capsule())
-                .foregroundStyle(.white)
+                .infoPlate(in: Capsule())
                 .padding(.bottom, 24)
                 .padding(.trailing, 60)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -521,7 +532,7 @@ struct ReaderLoadStateView: View {
                 Button("Try Again") { Task { await session.retry() } }
             }
             .padding(60)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.panel))
+            .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel))
             .accessibilityIdentifier("reader.error")
         case .loaded:
             EmptyView()

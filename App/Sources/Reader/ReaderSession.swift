@@ -76,6 +76,7 @@ final class ReaderSession {
     var isMenuPresented = false {
         didSet {
             if isMenuPresented {
+                hideDirectionCue()
                 if isAutoScrolling { isAutoScrolling = false }
                 stopAutoTurn()
                 hideHUD()
@@ -111,6 +112,17 @@ final class ReaderSession {
     /// The page number and reading info are showing (a tap on the touch
     /// surface). They hide on their own after `hudDuration`.
     private(set) var isHUDVisible = false
+    /// The arrow showing which way the book reads is on screen
+    /// (`ReaderDirectionCue`). It shows once when the reader opens, if
+    /// `ReaderSettings.showsDirectionCue`, and goes away on its own after
+    /// `directionCueDuration` or at once on any input (`hideDirectionCue`).
+    private(set) var isDirectionCueVisible = false
+    /// How the cue last went away: false after its time ran out (it fades),
+    /// true after input (it goes at once).
+    private(set) var directionCueEndedByInput = false
+    @ObservationIgnored private var directionCueShown = false
+    @ObservationIgnored private var directionCueTask: Task<Void, Never>?
+    @ObservationIgnored var directionCueDuration: Duration = ReaderDirectionCuePolicy.duration
     /// Whether the scrubber was opened from the menu's Pages button (Back
     /// returns to the menu) or straight from the page (Back closes it).
     @ObservationIgnored private var scrubberFromMenu = false
@@ -141,6 +153,10 @@ final class ReaderSession {
     var pageJump: PageJump?
 
     @ObservationIgnored let model: AppModel
+    /// Loads the whole open chapter and, near its end, the next one
+    /// (docs/PRELOADING.md). Nil when preloading is off, for the tutorial,
+    /// or with an image loader that has no chapter cache.
+    private(set) var preloader: ChapterPreloader?
     @ObservationIgnored private let initialPage: Int?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -162,7 +178,8 @@ final class ReaderSession {
     /// - Parameter startPage: page to open at. Nil resumes from the
     ///   chapter's saved progress.
     init(model: AppModel, server: MangaServer, series: SeriesSummary, chapters: [Chapter],
-         start: Chapter, startPage: Int? = nil, tutorial: ReadingMode? = nil) {
+         start: Chapter, startPage: Int? = nil, tutorial: ReadingMode? = nil,
+         pipeline: (any ImageLoading)? = nil, thumbnailSize: CGSize = .zero) {
         self.model = model
         self.server = server
         self.series = series
@@ -174,6 +191,21 @@ final class ReaderSession {
         self.settings = settings
         self.navigator = ReaderNavigator(pageCount: 0, settings: settings)
         self.autoScrollLevel = WebtoonAutoScroll.nearestStep(model.autoScrollLevel)
+        if tutorial == nil, ChapterPreloadSettings.load().enabled,
+           let pipeline = pipeline as? ImagePipeline, let cache = pipeline.chapterCache {
+            let preloader = ChapterPreloader(pipeline: pipeline, cache: cache, server: server,
+                                             thumbnailSize: thumbnailSize)
+            preloader.nextChapter = { [weak self] chapter in
+                guard let self, let i = self.chapters.firstIndex(where: { $0.id == chapter.id }),
+                      i + 1 < self.chapters.count else { return nil }
+                return self.chapters[i + 1]
+            }
+            preloader.onSize = { [weak self] chapterID, page, size in
+                guard let self, self.chapter.id == chapterID, self.sizes[page] == nil else { return }
+                self.reportSize(size, forPage: page)
+            }
+            self.preloader = preloader
+        }
     }
 
     // MARK: Derived state
@@ -263,8 +295,14 @@ final class ReaderSession {
         navigator = ReaderNavigator(pageCount: 0, settings: layoutSettings)
         lastSaved = nil
         lastLocal = nil
+        let prefetched = preloader?.pageList(for: chapter.id)
         let task = Task { [server] in
             do {
+                if let prefetched, !prefetched.isEmpty {
+                    // Fetched while the last chapter was being read.
+                    self.apply(pages: prefetched, chapter: chapter, startPage: startPage)
+                    return
+                }
                 // A slow or briefly unreachable server gets a few tries
                 // before the chapter shows its error card (which has Retry).
                 let policy = ReaderDemo.isEnabled ? ReaderDemo.retryPolicy : RetryPolicy.pageLists
@@ -296,6 +334,37 @@ final class ReaderSession {
         let sizeList: [PageSize?] = (0..<ordered.count).map { known[$0] }
         navigator = ReaderNavigator(sizes: sizeList, settings: layoutSettings, startPage: resume)
         loadState = .loaded
+        preloader?.open(chapter, pages: ordered, at: navigator.currentPage)
+        showDirectionCueOnOpen()
+    }
+
+    // MARK: Direction cue
+
+    /// Shows the reading-direction arrow the first time a chapter of this
+    /// reader loads (not on later chapters: the book is already open).
+    private func showDirectionCueOnOpen() {
+        guard !directionCueShown else { return }
+        directionCueShown = true
+        guard settings.showsDirectionCue, !isTutorial, ReaderDirectionCuePolicy.isEnabled,
+              !isMenuPresented else { return }
+        directionCueEndedByInput = false
+        isDirectionCueVisible = true
+        let duration = directionCueDuration
+        directionCueTask = Task { [weak self] in
+            try? await Task.sleep(for: duration)
+            guard !Task.isCancelled, let self, self.isDirectionCueVisible else { return }
+            self.directionCueEndedByInput = false
+            self.isDirectionCueVisible = false
+        }
+    }
+
+    /// Any press, touch or controller input: the arrow goes at once.
+    func hideDirectionCue() {
+        directionCueTask?.cancel()
+        directionCueTask = nil
+        guard isDirectionCueVisible else { return }
+        directionCueEndedByInput = true
+        isDirectionCueVisible = false
     }
 
     /// Webtoon reader: makes `chapter` current using pages the strip has
@@ -316,6 +385,7 @@ final class ReaderSession {
         lastSaved = nil
         lastLocal = nil
         loadState = .loaded
+        preloader?.open(chapter, pages: ordered, at: navigator.currentPage)
         progressChanged()
     }
 
@@ -338,6 +408,7 @@ final class ReaderSession {
     /// Opens the next or previous chapter at its first page (a game
     /// controller's triggers). Does nothing past either end of the list.
     func jumpChapter(forward: Bool) {
+        hideDirectionCue()
         guard let target = forward ? nextChapterInList : previousChapterInList else { return }
         Task { await load(chapter: target, startPage: 0) }
     }
@@ -349,14 +420,15 @@ final class ReaderSession {
     /// opens the next (or previous) chapter.
     @discardableResult
     func turn(_ direction: ScreenDirection) -> PageTurnResult {
+        hideDirectionCue()
         guard loadState == .loaded else { return .none }
         let result = navigator.turn(direction)
         handle(result)
         return result
     }
 
-    func forward() { guard loadState == .loaded else { return }; handle(navigator.forward()) }
-    func backward() { guard loadState == .loaded else { return }; handle(navigator.backward()) }
+    func forward() { hideDirectionCue(); guard loadState == .loaded else { return }; handle(navigator.forward()) }
+    func backward() { hideDirectionCue(); guard loadState == .loaded else { return }; handle(navigator.backward()) }
 
     private func handle(_ result: PageTurnResult) {
         switch result {
@@ -451,6 +523,7 @@ final class ReaderSession {
     /// Play/Pause pressed (`ReaderRemoteCatcher`): closes the options if
     /// they're open, otherwise plays.
     func playPausePressed() {
+        hideDirectionCue()
         if isMenuPresented {
             isMenuPresented = false
         } else {
@@ -460,6 +533,7 @@ final class ReaderSession {
 
     /// Play/Pause held: the one route to the reader options.
     func playPauseHeld() {
+        hideDirectionCue()
         guard !(isMenuPresented && overlay == .scrubber && scrubberFromMenu) else {
             overlay = .menu
             scrubberFromMenu = false
@@ -547,6 +621,7 @@ final class ReaderSession {
 
     /// A tap on the touch surface: shows the page number (or hides it).
     func toggleHUD() {
+        hideDirectionCue()
         if isHUDVisible { hideHUD() } else { showHUD() }
     }
 
@@ -586,6 +661,7 @@ final class ReaderSession {
     /// before asking here.
     @discardableResult
     func back() -> Bool {
+        hideDirectionCue()
         if CACurrentMediaTime() - lastGamepadMenu < 0.35 { return true }
         if isMenuPresented {
             if overlay == .menu, menuPicker != nil {
@@ -658,12 +734,14 @@ final class ReaderSession {
 
     /// Vertical reader: one step down or up (touch tap zones).
     func scrollStep(forward: Bool) {
+        hideDirectionCue()
         guard loadState == .loaded else { return }
         webtoonInput?.scrollStep(forward: forward)
     }
 
     /// Vertical reader: the next or previous page's top to the top (keyboard).
     func jumpWebtoonPage(forward: Bool) {
+        hideDirectionCue()
         guard loadState == .loaded else { return }
         webtoonInput?.jumpPage(forward: forward)
     }
@@ -689,6 +767,7 @@ final class ReaderSession {
 
     /// A game controller button (see `GamepadMapping`).
     func handleController(_ button: GamepadButton) {
+        hideDirectionCue()
         guard let action = GamepadMapping.action(for: button, mode: settings.mode,
                                                  menuOpen: isMenuPresented) else { return }
         switch action {
@@ -714,6 +793,7 @@ final class ReaderSession {
 
     /// A game controller stick moved (GameController axes, -1...1).
     func handleControllerStick(x: Double, y: Double) {
+        if abs(x) > 0.3 || abs(y) > 0.3 { hideDirectionCue() }
         let active = settings.mode == .webtoon && !isMenuPresented
         webtoonInput?.stickMoved(y: active ? y : 0)
     }
@@ -729,6 +809,7 @@ final class ReaderSession {
 
     /// Saves the position locally right away and schedules the server push.
     private func progressChanged() {
+        preloader?.moved(to: navigator.currentPage)
         writeLocalProgress()
         scheduleSave()
     }
@@ -776,8 +857,10 @@ final class ReaderSession {
     func close() {
         flushProgress()
         loadTask?.cancel()
+        preloader?.stop()
         stopAutoTurn()
         hudTask?.cancel()
+        directionCueTask?.cancel()
         // The view closes it on Menu and again on disappear.
         if !refreshedOnClose, !isTutorial {
             refreshedOnClose = true

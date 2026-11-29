@@ -15,7 +15,7 @@ struct ReaderDefaultsView: View {
 
     var body: some View {
         Form {
-            Section(settingsHeader: "Reading") {
+            Section {
                 SettingsPicker(ReaderMenuItem.mode.title, selection: settings.mode, options: ReadingMode.allCases,
                                systemImage: "book") { $0.title }
                     .accessibilityIdentifier("readerDefaults.mode")
@@ -25,6 +25,12 @@ struct ReaderDefaultsView: View {
                 SettingsPicker(ReaderMenuItem.background.title, selection: settings.background, options: ReaderBackground.allCases,
                                systemImage: "circle.lefthalf.filled") { $0.title }
                     .accessibilityIdentifier("readerDefaults.background")
+                Toggle(ReaderMenuItem.directionCue.title, isOn: settings.showsDirectionCue)
+                    .accessibilityIdentifier("readerDefaults.directionCue")
+            } header: {
+                SettingsHeader("Reading")
+            } footer: {
+                Text("Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
             }
 
             #if os(iOS)
@@ -108,6 +114,10 @@ struct ReaderDefaultsView: View {
                     .accessibilityIdentifier("readerDefaults.webtoonScrollStep")
             }
 
+            if !model.isGuest {
+                PreloadSettingsSection()
+            }
+
             Section {
                 Button("Reset to Defaults") { model.setDefaultReaderSettings(.default) }
                     .accessibilityIdentifier("readerDefaults.reset")
@@ -126,5 +136,54 @@ struct ReaderDefaultsView: View {
 
     private static func percent(_ value: Double) -> String {
         "\(Int((value * 100).rounded()))%"
+    }
+}
+
+/// Chapter preloading (docs/PRELOADING.md). These belong to this device,
+/// not the profile, because the cache does; guests don't see them.
+private struct PreloadSettingsSection: View {
+    @State private var settings = ChapterPreloadSettings.load()
+    @State private var usage = 0
+
+    private var cache: ChapterPageCache? { ImagePipeline.shared.chapterCache }
+
+    var body: some View {
+        Section {
+            Toggle("Preload Chapters", isOn: Binding(get: { settings.enabled }, set: { on in
+                settings.enabled = on
+                settings.save()
+                // Off: nothing stays cached for it.
+                if !on { cache?.removeAll() }
+                refresh()
+            }))
+            .accessibilityIdentifier("readerDefaults.preload")
+            SettingsPicker("Preload Cache", selection: Binding(get: { settings.cacheLimitMB }, set: { mb in
+                settings.cacheLimitMB = mb
+                settings.save()
+                cache?.limit = settings.cacheLimitBytes
+                refresh()
+            }), options: Self.limits(current: settings.cacheLimitMB), systemImage: "internaldrive") {
+                ChapterPreloadSettings.label(forLimit: $0)
+            }
+            .disabled(!settings.enabled)
+            .accessibilityIdentifier("readerDefaults.preloadCache")
+        } header: {
+            SettingsHeader("Preloading")
+        } footer: {
+            Text("Opening a chapter loads all of its pages and thumbnails, and the next chapter starts loading when you're 70% through. Pages stay until you've opened three other chapters. In use: \(Self.usageText(usage)).")
+        }
+        .onAppear(perform: refresh)
+    }
+
+    private func refresh() { usage = cache?.usage ?? 0 }
+
+    /// "0 MB" when empty (the system formatter says "Zero KB").
+    private static func usageText(_ bytes: Int) -> String {
+        bytes == 0 ? "0 MB" : ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+    }
+
+    private static func limits(current: Int) -> [Int] {
+        let presets = ChapterPreloadSettings.cacheLimits
+        return presets.contains(current) ? presets : (presets + [current]).sorted()
     }
 }

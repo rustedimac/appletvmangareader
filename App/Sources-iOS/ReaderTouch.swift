@@ -49,15 +49,19 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: Space.xs) {
+            // Buttons sit edge to edge (each is a 44 pt target with its own
+            // slack), so the bar is no wider or taller than they need.
+            HStack(spacing: 0) {
                 barButton("xmark", label: "Close", id: "reader.chrome.close", action: onClose)
                 // Tap for the whole title and chapter in a small popover
                 // under it (John, 2026-11-29: long titles end in "…").
                 Button { showsFullTitle = true } label: {
-                    VStack(spacing: Space.xxs) {
-                        Text(title).font(.headline).lineLimit(1)
+                    VStack(spacing: 0) {
+                        Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
                         if let subtitle {
-                            Text(subtitle).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            // Primary, not secondary: grey was faint on glass
+                            // over a white page; the smaller size sets it apart.
+                            Text(subtitle).font(.caption2).lineLimit(1)
                         }
                     }
                     .frame(maxWidth: .infinity)
@@ -82,6 +86,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                     .presentationCompactAdaptation(.popover)
                     .preferredColorScheme(.dark)
                 }
+                // Two short lines fit the 44 pt row even at large text sizes.
+                .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                .padding(.horizontal, Space.xs)
                 if let isBookmarked {
                     barButton(isBookmarked ? "bookmark.fill" : "bookmark",
                               label: isBookmarked ? "Remove Bookmark" : "Bookmark This Page",
@@ -106,8 +113,10 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                         // minimum wider than an iPhone sheet pushed the
                         // rows past its left edge.
                         .frame(idealWidth: 420, idealHeight: 640)
-                        // Solid, so the page behind doesn't show through the rows.
-                        .presentationBackground(Color(uiColor: .systemGroupedBackground))
+                        // iOS 26: the system's Liquid Glass sheet/popover,
+                        // which follows Clear/Tinted and Reduce Transparency.
+                        // Older: solid, so the page doesn't show through.
+                        .readerOptionsBackground()
                         // The reader is dark-backed whatever the system
                         // setting; a popover doesn't inherit the chrome's
                         // scheme, so set it on the presentation.
@@ -117,16 +126,18 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                         .presentationCompactAdaptation(.sheet)
                 }
             }
-            .padding(.horizontal, Space.s)
-            .padding(.bottom, Space.xs)
-            .background(.ultraThinMaterial)
+            .readerBarSurface(fallback: EdgeInsets(top: 0, leading: Space.s, bottom: Space.xs, trailing: Space.s))
+            .padding(.top, Glass.isAvailable ? Space.xs : 0)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("reader.chrome")
             Spacer(minLength: 0)
             bottom()
         }
+        .modifier(ReaderBottomBarPlacement())
+        .glassGroup()
         .environment(\.colorScheme, .dark)
-        .foregroundStyle(.white)
+        // On glass the system picks the label's vibrancy over the page.
+        .foregroundStyle(Glass.isAvailable ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
         .transition(.opacity)
     }
 
@@ -135,11 +146,106 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.body.weight(.semibold))
+                .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
                 .frame(width: Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
         }
+        .accessibilityShowsLargeContentViewer()
         .accessibilityLabel(label)
         .accessibilityIdentifier(id)
+    }
+}
+
+extension View {
+    /// The reader's top and bottom bars. iOS/iPadOS 26: a floating Liquid
+    /// Glass capsule inset from the edges, as the system's own bars are,
+    /// following the device's Liquid Glass and transparency settings.
+    /// Older: an edge-to-edge system material.
+    ///
+    /// On glass both bars are capsules exactly `ReaderBarMetrics.height`
+    /// tall: a 44 pt button at either end sits `inset` from the edge,
+    /// concentric with the capsule's end. `trailing` is wider where the bar
+    /// ends in text (the page counter) rather than a button.
+    @ViewBuilder
+    func readerBarSurface(trailing: CGFloat = ReaderBarMetrics.inset,
+                          fallback: EdgeInsets) -> some View {
+        if Glass.isAvailable {
+            padding(.vertical, ReaderBarMetrics.inset)
+                .padding(.leading, ReaderBarMetrics.inset)
+                .padding(.trailing, trailing)
+                .frame(minHeight: ReaderBarMetrics.height)
+                .glassChrome(in: Capsule())
+                // The bars' edges line up with the app's content margin
+                // (16 / 20 pt, `Layout.contentMargin`), the same line the
+                // large titles and form cards start on.
+                .modifier(ReaderBarSideInset())
+        } else {
+            padding(fallback)
+                .background(.ultraThinMaterial)
+        }
+    }
+
+    /// The options popover / sheet: the system's glass on iOS 26, else solid.
+    @ViewBuilder
+    func readerOptionsBackground() -> some View {
+        if Glass.isAvailable {
+            self
+        } else {
+            presentationBackground(Color(uiColor: .systemGroupedBackground))
+        }
+    }
+}
+
+enum ReaderBarMetrics {
+    /// Space between a bar's edge and the 44 pt button at its end.
+    static let inset: CGFloat = Space.xxs
+    /// Both glass bars: one button row plus the inset above and below.
+    static let height: CGFloat = Size.minTarget + 2 * inset
+    /// Bottom bar: from the last glyph or text to the capsule's end.
+    static let textTrailing: CGFloat = Space.l
+    /// The bottom bar's lower edge sits this far above the home indicator
+    /// (which is about 13 pt tall from the screen edge), not a whole safe
+    /// area (34 pt) above it.
+    static let homeIndicatorClearance: CGFloat = 13
+    /// iPad (regular width): the bars are centered and no wider than this.
+    static let regularMaxWidth: CGFloat = Size.formColumn
+    /// Bar glyphs grow with Dynamic Type up to here, then stay inside
+    /// their 44 pt targets.
+    static let largestGlyphSize: DynamicTypeSize = .xxLarge
+}
+
+/// iOS 26 glass: the bottom bar sits just above the home indicator instead
+/// of a full safe-area inset above it (John, 2026-11-29: too much empty
+/// space under the bar). Screens without a home indicator keep `Space.s`.
+private struct ReaderBottomBarPlacement: ViewModifier {
+    @State private var safeBottom: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        if Glass.isAvailable {
+            content
+                .padding(.bottom, max(safeBottom - ReaderBarMetrics.homeIndicatorClearance, Space.s))
+                .ignoresSafeArea(.container, edges: .bottom)
+                .background {
+                    Color.clear
+                        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { safeBottom = $0 }
+                }
+        } else {
+            content
+        }
+    }
+}
+
+private struct ReaderBarSideInset: ViewModifier {
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var width: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            // iPad: a centered bar at most the readable column wide, clear
+            // of the window controls and the resize corner.
+            .frame(maxWidth: sizeClass == .regular ? ReaderBarMetrics.regularMaxWidth : .infinity)
+            .padding(.horizontal, Layout.contentMargin(width: width, sizeClass: sizeClass))
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }
 
@@ -152,19 +258,41 @@ struct ReaderPageBar: View {
     var body: some View {
         let count = max(1, session.pageCount)
         let page = dragging.map { Int($0.rounded()) } ?? min(session.currentPage, count - 1)
-        HStack(spacing: Space.m) {
-            Button {
-                session.togglePlay()
-            } label: {
-                Image(systemName: playing ? "pause.fill" : "play.fill")
-                    .frame(width: Size.minTarget, height: Size.minTarget)
-                    .contentShape(Rectangle())
+        HStack(spacing: Space.s) {
+            // Play and Pages touch: each 44 pt target has its own slack.
+            HStack(spacing: 0) {
+                Button {
+                    session.togglePlay()
+                } label: {
+                    Image(systemName: playing ? "pause.fill" : "play.fill")
+                        .frame(width: Size.minTarget, height: Size.minTarget)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(playing ? "Pause" : (session.settings.mode == .webtoon ? "Auto-Scroll" : "Page Timer"))
+                .accessibilityIdentifier("reader.chrome.play")
+                // The page grid, here instead of in the options (John,
+                // 2026-11-29).
+                Button {
+                    session.openScrubber(fromMenu: false)
+                } label: {
+                    Image(systemName: "square.grid.2x2")
+                        .frame(width: Size.minTarget, height: Size.minTarget)
+                        .contentShape(Rectangle())
+                }
+                .disabled(session.pageCount == 0)
+                .accessibilityLabel("Pages")
+                .accessibilityIdentifier("reader.chrome.pages")
             }
-            .accessibilityLabel(playing ? "Pause" : (session.settings.mode == .webtoon ? "Auto-Scroll" : "Page Timer"))
-            .accessibilityIdentifier("reader.chrome.play")
+            .font(.body.weight(.semibold))
+            // Glyphs stop growing so they keep clear of the capsule and of
+            // each other; a long press shows them large (Large Content Viewer).
+            .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
+            .accessibilityShowsLargeContentViewer()
             if count > 1 {
-                Slider(value: Binding(get: { dragging ?? Double(page) }, set: { dragging = $0 }),
-                       in: 0...Double(count - 1), step: 1) { editing in
+                // A small thumb (John, 2026-11-29: the blob was too big).
+                // The system slider ignores .controlSize on iOS 26.
+                ReaderPageSlider(value: Binding(get: { dragging ?? Double(page) }, set: { dragging = $0 }),
+                                 maximum: Double(count - 1)) { editing in
                     if !editing, let value = dragging {
                         session.jump(toPage: Int(value.rounded()))
                         dragging = nil
@@ -179,14 +307,11 @@ struct ReaderPageBar: View {
             } else {
                 Spacer()
             }
-            Text("\(page + 1) / \(count)")
-                .font(.footnote.monospacedDigit())
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("reader.chrome.pageNumber")
+            PageCounter(page: page + 1, count: count)
+                .padding(.leading, Space.xs)
         }
-        .padding(.horizontal, Space.l)
-        .padding(.vertical, Space.s)
-        .background(.ultraThinMaterial)
+        .readerBarSurface(trailing: ReaderBarMetrics.textTrailing,
+                          fallback: EdgeInsets(top: Space.s, leading: Space.l, bottom: Space.s, trailing: Space.l))
         // While the slider moves, the page it would open.
         .overlay(alignment: .top) {
             if let dragging {
@@ -200,6 +325,89 @@ struct ReaderPageBar: View {
     }
 
     private var playing: Bool { session.isAutoScrolling || session.isAutoTurning }
+}
+
+/// "123 / 456" at the end of the page bar. Its width is set by the widest
+/// value this chapter can show (every digit an 8), so the slider doesn't
+/// move as pages turn and four-digit chapters still fit.
+struct PageCounter: View {
+    let page: Int
+    let count: Int
+
+    var body: some View {
+        let widest = String(repeating: "8", count: String(count).count)
+        ZStack(alignment: .trailing) {
+            // Verbatim: no "1,234" grouping, so the template's width holds.
+            Text(verbatim: "\(widest) / \(widest)").hidden()
+            Text(verbatim: "\(page) / \(count)")
+                .accessibilityIdentifier("reader.chrome.pageNumber")
+        }
+        .font(.footnote.monospacedDigit())
+        .lineLimit(1)
+        .fixedSize()
+        // Large text sizes would squeeze the slider to nothing.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+    }
+}
+
+/// The page slider: a thin track and a small round thumb, in a 44 pt tall
+/// touch strip. Whole pages only. Draws left to right and flips the value
+/// itself for right-to-left reading, so the drag maths stays simple.
+/// VoiceOver and UI tests see a system `Slider`.
+struct ReaderPageSlider: View {
+    @Binding var value: Double
+    let maximum: Double
+    var onEditingChanged: (Bool) -> Void = { _ in }
+    @Environment(\.layoutDirection) private var direction
+    @State private var editing = false
+
+    static let thumb: CGFloat = 14
+    static let thumbDragging: CGFloat = 20
+    static let track: CGFloat = 4
+
+    var body: some View {
+        let rtl = direction == .rightToLeft
+        GeometryReader { geo in
+            let inset = Self.thumbDragging / 2
+            let width = max(1, geo.size.width - inset * 2)
+            let fraction = maximum > 0 ? min(max(value / maximum, 0), 1) : 0
+            let x = inset + width * (rtl ? 1 - fraction : fraction)
+            let size = editing ? Self.thumbDragging : Self.thumb
+            ZStack(alignment: .leading) {
+                Capsule().fill(.white.opacity(0.25))
+                    .frame(height: Self.track)
+                    .padding(.horizontal, inset)
+                Capsule().fill(.tint)
+                    .frame(width: rtl ? geo.size.width - inset - x : x - inset, height: Self.track)
+                    .offset(x: rtl ? x : inset)
+                Circle().fill(.white)
+                    .shadow(color: .black.opacity(0.3), radius: 2, y: 1)
+                    .frame(width: size, height: size)
+                    .offset(x: x - size / 2)
+            }
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
+                if !editing { editing = true; onEditingChanged(true) }
+                let f = min(max((drag.location.x - inset) / width, 0), 1)
+                value = ((rtl ? 1 - f : f) * maximum).rounded()
+            }.onEnded { _ in
+                editing = false
+                onEditingChanged(false)
+            })
+            .environment(\.layoutDirection, .leftToRight)
+            .animation(.easeOut(duration: 0.12), value: editing)
+        }
+        .frame(height: Size.minTarget)
+        .accessibilityRepresentation {
+            // Each VoiceOver step is a whole edit, so the page jumps.
+            Slider(value: Binding(get: { value }, set: { new in
+                onEditingChanged(true)
+                value = new
+                onEditingChanged(false)
+            }), in: 0...max(maximum, 1), step: 1)
+        }
+    }
 }
 
 /// A small preview of one page, above the page slider.

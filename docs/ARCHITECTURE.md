@@ -15,7 +15,7 @@
 | `MangaCore/OPDS` | `OPDSClient` (OPDS 1.2 Atom and 2.0 JSON), `OPDSParser`, `ZipArchive` and `LocalArchiveCache` for CBZ files. See `docs/SERVERS.md`. |
 | `MangaCore/FreeLibrary` | `FreeLibraryClient`, the built-in source of public-domain Internet Archive items (IIIF) and Pepper&Carrot, read from the curated `catalog.json`. See [FREE_LIBRARY.md](FREE_LIBRARY.md). |
 | `MangaCore/Storage` | `AppState` (profiles, servers, per-profile favorites / progress / reader settings / bookmarks), `StateStore` (UserDefaults JSON), `SecretStore` (Keychain), `ProgressSync` (queued pushes, latest-wins merge). `Bookmarks.swift`: `Bookmark`, the `BookmarkSyncing` server capability and `BookmarkSync` merge rules. |
-| `MangaCore/ContentFilter` | `ContentFilter` (per-profile hidden genres/tags and age limit), `ContentFilteredServer` (wraps a client so every list leaves hidden series out), `ContentVisibility` (the same rule for local lists). |
+| `MangaCore/ContentFilter` | `ContentFilter` (genre/tag levels, Visible / Blurred / Hidden, and age limit), `ContentRules` (the one set every profile shares, with library and category levels per server), `ContentFilteredServer` (wraps a client so every list leaves Hidden series out, marks Blurred ones `isBlurred` and keeps them off Home feeds), `SeriesGate` (a server's Hidden and Blurred ids), `ContentVisibility` (the same rules for local lists). |
 | `MangaCore/Images` | `ImagePipeline` (`ImageLoading`): authorized image fetch, ImageIO downsampling, memory + disk cache, shared downloads, prefetch with original pixel sizes. Views use `RemoteImage` in `App/Sources/Shared/Images`. |
 | `MangaCore/Sync` | iCloud sync and backup: `SyncMapper` (AppState ↔ `SyncRecord`), `SyncMerge`, `SyncEngine`, `SyncStore` (`CloudKitSyncStore`, `LocalOnlySyncStore`, `InMemoryCloudStore`), `MangaBackup`, `BackupWebServer`. See [ICLOUD.md](ICLOUD.md). |
 | `MangaCore/Reader` | `ReaderSettings`, `SpreadLayout` (two-page pairing), `ReaderNavigator` (page turns, chapter edges, re-layout anchoring, preload order) and `SpreadGeometry` (seamless spread frames). |
@@ -87,10 +87,21 @@ answers, as a safety net.
 
 ## Content filters and profile PINs
 
-Each profile can hide content three ways. Libraries and categories come
-from the import selection above. Genres, tags and an age limit live in
-`ProfileData.contentFilter` (`ContentFilter`), edited in Settings →
-Content & PIN (`ContentSettingsView`).
+Content is Visible, Blurred or Hidden by genre, tag, age rating, and by
+whole library or category. The levels are **one set for every profile**
+on the device: `AppState.contentRules` (`ContentRules`: a `ContentFilter`
+for genres, tags and age limit, plus `categoryLevels` per server), edited
+in Settings → Content & PIN (`ContentSettingsView`, and
+`CategoryLevelsView` for one server's libraries). The one exception is a
+server added for one profile only: its genres, tags and age limit come
+from that profile's `ProfileData.contentFilter` ("Applies To" in Content &
+PIN). `AppState.contentFilter(profile:server:)` joins the right filter with
+the server's library levels (`ContentFilter.withCategories`); everything
+not listed is Visible, so anything new on a server starts Visible. State
+saved before the shared set existed migrates to the strictest of the
+profiles' filters (`AppState.migratedRules`, `ContentFilter.strictest`).
+With Apple TV users the set travels in `SharedServerDirectory.contentRules`.
+Each profile's own import ticks (Library tab) still apply on top.
 
 - **Where it applies.** `AppModel.client(for:)` wraps every client in
   `ContentFilteredServer` when the filter is on. The wrapper asks the
@@ -136,7 +147,10 @@ library picks and Sync and Backup on every profile.
 picker, so a guardian can lock settings without locking a child out.
 `ParentalPIN.adoptLegacyPINs` turns an old per-profile PIN into the
 parental PIN at launch. Views use `PINGate(reason:)` around a destination
-and `PINPadView` for the keypad (`pin.key.<n>`). See
+and `ParentalPINEntry` for every other prompt. Both go through
+`PINEntryView`, which shows `PINPadView` (the keypad, `pin.key.<n>`) for a
+number PIN or `BlindPINPadView` (remote presses, nothing on screen to
+follow) for a button PIN, by the stored record's `PINKind`. See
 docs/PIN_AND_AGE_GATING.md.
 
 Every `PINGate` asks on **every visit** (`PINVisit`): the session unlock
@@ -223,6 +237,11 @@ Images are decoded at that size, never upscaled, and capped at 16,384 px.
   Target sizes are rounded up to 64 px so small layout changes reuse a decode.
 - Disk: encoded bytes in `Caches/ImagePipeline`, 512 MB, oldest-first trim,
   SHA-256 file names. Only bytes ImageIO can read are stored.
+- Chapter cache: pages of the open chapter (and the two opened before it, and
+  the next one once 70% is read) live in `Caches/ChapterPages`, one folder per
+  chapter, with small decoded thumbnails in memory (`ChapterPageCache`, filled
+  by the reader's `ChapterPreloader`). The pipeline reads it before the disk
+  cache. See [PRELOADING.md](PRELOADING.md).
 - Cache keys drop Kavita's `apiKey`, so keys never reach disk and profiles share entries.
 - Requests for the same URL share one download, which is cancelled only when
   every waiter is gone. At most 6 downloads run at once, and on-screen `load`s
@@ -583,6 +602,17 @@ hold the accessors.
   bar and "N pages" (its `unreadCount` is pages, too big for a badge);
   Suwayomi grids get unread chapters, a progress bar and "N chapters"; a
   check when finished. Unread chapters in series detail show their page count.
+- **Home stays current** (`AppModel+HomeRefresh`). While reading, the
+  series goes to the front of Continue Reading in `AppModel.home` from
+  local state (`HomeSnapshot.noteReading`, no server call). Home reloads
+  (`AppModel.reloadHome`) when it appears, once the saves land after the
+  reader closes or chapters are marked (from any tab, Bookmarks or a Top
+  Shelf link), when the app returns to the foreground with rows older than
+  30 s, and every 90 s while Home is on screen at its root
+  (`HomeRefreshPolicy`; doubles up to 10 min while a server is
+  unreachable), which picks up reading on other devices or on the server.
+  Nothing polls in the background, on other tabs or in the reader.
+  `-homePollSeconds <n>` shortens the poll for tests.
 - **Home.** `HomeLayout` orders `HomeRowKind`s and hides some (Settings →
   Customize Home, or the button at the bottom of Home). Server feeds
   (Continue Reading, Recently Updated, Newly Added) are merged into one row

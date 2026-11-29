@@ -13,9 +13,14 @@ import MangaCore
 /// - `-readerFit screen|width|height`, `-readerCrop 1`, `-readerZoom <scale>`
 /// - `-readerDemoMargins 1`: pages are drawn with white margins (for crop tests)
 /// - `-readerSplitWide YES` splits wide pages (single-page layout)
+/// - `-readerDemoLongChapter <n>`: chapter 1 has n pages
+/// - `-readerDirectionCueOff 1` turns the opening direction arrow off (the
+///   arrow itself only shows under `-uiTesting` with `-readerDirectionCue`)
 /// - `-readerStartChapter <n>` (1-based) and `-readerStartPage <n>` (0-based)
 /// - `-readerPageFaults "1.2=fail3,2.0=hang1"`: make pages fail (see
 ///   `DemoPageFaults`), with `-readerAttemptTimeout <seconds>` (default 1.5)
+/// - `-readerPreload` turns on chapter preloading (docs/PRELOADING.md),
+///   with `-preloadConditions constrained|limited` to fake a slow network
 /// - `-readerBook` opens the book reader on `DemoBookServer` instead
 /// - `-readerDemoCover` presents the reader in a full-screen cover, as the
 ///   app does, over an "Open Reader" button
@@ -33,7 +38,18 @@ enum ReaderDemo {
 
     /// The shared pipeline's code with a transport that draws demo pages,
     /// and no disk cache, so the demo exercises the real image path.
-    static let pipeline = ImagePipeline(transport: DemoImageTransport(), diskDirectory: nil, retryPolicy: retryPolicy)
+    /// Chapter preloading is on only with `-readerPreload` (so page-fault
+    /// tests keep their exact request counts); its cache starts empty.
+    static let pipeline = ImagePipeline(transport: DemoImageTransport(), diskDirectory: nil,
+                                        chapterCache: demoChapterCache(), retryPolicy: retryPolicy)
+
+    private static func demoChapterCache() -> ChapterPageCache? {
+        guard ProcessInfo.processInfo.arguments.contains("-readerPreload") else { return nil }
+        let cache = ChapterPageCache(directory: FileManager.default.temporaryDirectory
+            .appendingPathComponent("ReaderDemoChapterPages", isDirectory: true))
+        cache.removeAll()
+        return cache
+    }
 
     struct RootView: View {
         @Environment(AppModel.self) private var model
@@ -98,6 +114,7 @@ enum ReaderDemo {
                 if defaults.bool(forKey: "readerSplitWide") {
                     settings.splitWidePages = true
                 }
+                if defaults.string(forKey: "readerDirectionCueOff") == "1" { settings.showsDirectionCue = false }
                 model.setReaderSettings(settings, for: DemoMangaServer.series.ref)
                 ready = true
             }
@@ -120,12 +137,15 @@ struct DemoMangaServer: MangaServer {
     static let series = SeriesSummary(ref: seriesRef, title: "Demo Series", coverURL: nil)
 
     /// (pixel sizes, whether the server reports them) per chapter.
+    /// `-readerDemoLongChapter <n>`: chapter 1 has n pages instead (page
+    /// counter and page bar with three- and four-digit counts).
     static let layouts: [(sizes: [PageSize], known: Bool)] = [
-        ([tall, tall, tall, wide, tall, tall], true),
+        (longChapter > 0 ? Array(repeating: tall, count: longChapter) : [tall, tall, tall, wide, tall, tall], true),
         ([tall, tall, wide, tall, tall], false),
         ([tall, tall, tall, tall], true),
     ]
     static let tall = PageSize(width: 400, height: 600)
+    static let longChapter = UserDefaults.standard.integer(forKey: "readerDemoLongChapter")
     static let wide = PageSize(width: 800, height: 600)
 
     static let chapters: [Chapter] = layouts.indices.map { i in

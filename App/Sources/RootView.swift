@@ -33,6 +33,8 @@ struct RootView: View {
                 if phase == .active {
                     Task { await model.refreshStaleFavorites() }
                     Task { await model.retryPendingProgressNow() }
+                    // Reading may have happened elsewhere while the app was away.
+                    Task { await model.reloadHomeIfDue(minimumAge: HomeRefreshPolicy.foregroundMinimumAge) }
                 }
             }
             #if os(tvOS)
@@ -56,6 +58,11 @@ struct RootView: View {
                 .onChange(of: tab) { old, new in navigationReset.tabChanged(from: old, to: new) }
                 // Rebuild every tab for the newly picked profile.
                 .id(model.activeProfile.id)
+                // Which series the filter hides and blurs, for lists built
+                // from local data (Favorites, Home's local rows, Bookmarks).
+                .task(id: "\(model.activeProfile.id)|\(model.contentFilterKey)") {
+                    await model.refreshHiddenSeries()
+                }
         }
     }
 
@@ -75,7 +82,9 @@ struct RootView: View {
                     .tag("home")
                     .navigationResetTab("home")
                 LibraryView()
-                    .tabItem { Text("Library") }
+                    // tvOS has no tab badges: a server that can't load (Home
+                    // leaves it out) puts a "!" after the title instead.
+                    .tabItem { model.serversWithIssues.isEmpty ? Text("Library") : Text("Library ") + Text("!").bold() }
                     .tag("library")
                     .navigationResetTab("library")
                 FavoritesView()

@@ -67,8 +67,9 @@ struct CoverViewer: View {
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
-        .accessibilityElement(children: .contain)
         .accessibilityAction(.escape, close)
+        // A container, so its id doesn't replace the image's own.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("series.coverViewer")
         .onAppear {
             withAnimation(reduceMotion ? .easeOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0.1)) { shown = true }

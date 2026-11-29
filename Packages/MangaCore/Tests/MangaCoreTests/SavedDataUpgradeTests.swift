@@ -47,6 +47,13 @@ enum SavedFormats {
         // Adds a server's `onlyForProfileID` (a server for one profile
         // only) and a profile's `turnedOff` per-server setting.
         "appstate-v1-2026-11-28-scope",
+        // Adds `showsDirectionCue` to reader settings (opening arrow).
+        "appstate-v1-2026-11-29-direction-cue",
+        // Adds Blurred genres and tags and the age limit's level to a
+        // profile's `contentFilter` (Visible / Blurred / Hidden; Blurred
+        // names are also in the Hidden lists, as the app writes them), and
+        // the shared `contentRules` with library levels.
+        "appstate-v1-2026-11-29-levels",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -200,12 +207,18 @@ final class SavedDataUpgradeTests: XCTestCase {
     func testEveryFieldMayBeMissing() throws {
         for name in SavedFormats.appStateFixtures {
             let original = try SavedJSON.parse(SavedJSON.load(name))
-            let baseline = try reencoded(decodeState(SavedJSON.data(original)).0)
+            var baseline = try reencoded(decodeState(SavedJSON.data(original)).0)
+            // Saved before the shared levels: they're made from the
+            // profiles' filters on load, so they follow any field dropped
+            // from those. Compared apart from the rest.
+            let derived = !((original as? [String: Any])?.keys.contains("contentRules") ?? false)
+            if derived { baseline = SavedJSON.removing("contentRules", from: baseline) }
             for path in SavedJSON.fieldPaths(original).sorted() where !SavedFormats.requiredAppStateFields.contains(path) {
                 let dropped = SavedJSON.removing(path, from: original)
                 let (state, outcome) = try decodeState(SavedJSON.data(dropped))
                 XCTAssertEqual(outcome, .decoded, "\(name): without \(path) the state needs salvage")
-                let after = try reencoded(state)
+                var after = try reencoded(state)
+                if derived { after = SavedJSON.removing("contentRules", from: after) }
                 XCTAssertEqual(try SavedJSON.canonical(SavedJSON.removing(path, from: after)),
                                try SavedJSON.canonical(SavedJSON.removing(path, from: baseline)),
                                "\(name): dropping \(path) changed other saved data")
@@ -259,7 +272,10 @@ final class SavedDataUpgradeTests: XCTestCase {
     func testNewestFixtureCoversEveryField() throws {
         let data = try SavedJSON.load(SavedFormats.newestAppState)
         let (state, _) = try decodeState(data)
+        // A library's level reaches a filter from `ContentRules` for one
+        // server at a time; it's never saved in the filter itself.
         let unset = FieldPresence.unsetFields(in: state)
+            .subtracting(["ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs"])
         XCTAssertEqual(unset, [], "Fields \(unset.sorted()) aren't set anywhere in \(SavedFormats.newestAppState). "
                        + "Add a fixture of today's saved state that sets them (see SavedDataUpgradeTests).")
         let written = SavedJSON.fieldPaths(try reencoded(state))
@@ -274,18 +290,24 @@ final class SavedDataUpgradeTests: XCTestCase {
     /// If this can't be read, the next launch writes an empty directory
     /// over it, dropping every other user's servers and logins.
     func testSharedServerDirectory() throws {
-        // v2 adds a server's `alternateURLs` (#34). Only the newest has to
-        // cover every field.
-        for name in ["shared-servers-v1", "shared-servers-v2"] {
+        // v2 adds a server's `alternateURLs` (#34), v3 the levels every
+        // profile shares (`contentRules`). Only the newest has to cover
+        // every field.
+        for name in ["shared-servers-v1", "shared-servers-v2", "shared-servers-v3"] {
             try checkFormat(name, as: SharedServerDirectory.self,
                             required: ["servers[].id", "servers[].kind", "servers[].baseURL"],
-                            unknownLosses: ["servers[].kind"], coversEveryField: name == "shared-servers-v2",
+                            unknownLosses: ["servers[].kind"], coversEveryField: name == "shared-servers-v3",
                             // Servers for one profile only never join the directory.
-                            neverWritten: ["ServerConfig.onlyForProfileID"])
+                            neverWritten: ["ServerConfig.onlyForProfileID",
+                                           "ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs"])
             let dir = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load(name))
             XCTAssertEqual(dir.servers.map(\.kind), [.kavita, .suwayomi, .komga], name)
         }
+        let v3 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v3"))
+        XCTAssertEqual(v3.contentRules?.filter.level(ofGenre: "Romance"), .blurred)
+        XCTAssertEqual(v3.contentRules?.level(ofCategory: "2", server: UUID(uuidString: F.kavitaID)!), .hidden)
         let v2 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v2"))
+        XCTAssertNil(v2.contentRules)
         XCTAssertEqual(v2.servers.first?.alternateURLs, [URL(string: "https://manga.example.com/kavita")!])
         let dir = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v1"))
         XCTAssertEqual(dir.removedServerIDs.count, 1)

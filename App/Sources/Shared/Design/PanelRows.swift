@@ -180,7 +180,7 @@ struct ChoicePanelSurface<Content: View>: View {
         }
         .frame(width: ChoicePanelMetrics.width)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(.regularMaterial)
+        .glassChromePanel(fallback: .regularMaterial)
         .shadow(color: .black.opacity(0.4), radius: Space.l)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("choicePanel")

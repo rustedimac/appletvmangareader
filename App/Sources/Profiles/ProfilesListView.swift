@@ -16,7 +16,7 @@ struct ProfilesListView: View {
                     } label: {
                         HStack(spacing: Space.m) {
                             ProfileAvatarView(profile: profile, size: Size.avatarRow)
-                            Text(profile.name)
+                            Text(profile.name).lineLimit(1)
                             if model.requiresPINToOpen(profile.id) && model.hasParentalPIN {
                                 Image(systemName: "lock.fill").foregroundStyle(.secondary)
                             }

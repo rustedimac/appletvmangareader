@@ -30,6 +30,28 @@ final class ReaderTouchUITests: XCTestCase {
                        "Expected \(text), got \(label.exists ? label.label : "<no page number>")", file: file, line: line)
     }
 
+    /// The arrow that shows which way the book reads (`ReaderDirectionCue`)
+    /// points left on the right-to-left demo, lets touches through, and any
+    /// touch takes it away at once. Vertical scroll points down.
+    func testDirectionArrowShowsAndAnyTouchHidesIt() {
+        launch(["-readerDirectionCue", "-readerDirectionCueSeconds", "30"])
+        let cue = element("reader.directionCue")
+        XCTAssertTrue(cue.waitForExistence(timeout: 10), "No direction arrow:\n\(app.debugDescription)")
+        XCTAssertEqual(cue.value as? String, "left")
+        expectPage("1 / 6")
+        // The tap reaches the page underneath (it turns) and hides the arrow.
+        point(0.1, 0.5).tap()
+        XCTAssertTrue(cue.waitForNonExistence(timeout: 2), "A touch should hide the arrow at once")
+        point(0.5, 0.5).tap()
+        XCTAssertTrue(element("reader.chrome").waitForExistence(timeout: 3))
+        expectPage("2 / 6")
+
+        app.terminate()
+        launch(["-readerMode", "webtoon", "-readerDirectionCue", "-readerDirectionCueSeconds", "30"])
+        XCTAssertTrue(cue.waitForExistence(timeout: 10))
+        XCTAssertEqual(cue.value as? String, "down")
+    }
+
     func testSwipeTurnsFollowingReadingDirection() {
         launch()
         expectPage("1 / 6")
@@ -67,10 +89,11 @@ final class ReaderTouchUITests: XCTestCase {
     func testPagesSheetOpensPagesAndClosesWithoutLeavingTheReader() {
         launch()
         expectPage("1 / 6")
-        let pages = element("reader.menu.browsePages")
+        // The Pages button sits on the bottom bar (not in the options).
+        let pages = element("reader.chrome.pages")
         func openPages() {
-            element("reader.chrome.options").tap()
-            XCTAssertTrue(pages.waitForExistence(timeout: 5), "No Pages item")
+            if !pages.exists { point(0.5, 0.5).tap() }
+            XCTAssertTrue(pages.waitForExistence(timeout: 5), "No Pages button on the bar")
             pages.tap()
         }
         openPages()
@@ -311,5 +334,30 @@ final class ReaderTouchUITests: XCTestCase {
         let label = element("reader.chrome.pageNumber")
         let moved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != '1 / 6'"), object: label)
         XCTAssertEqual(XCTWaiter().wait(for: [moved], timeout: 5), .completed, "Right tap didn't scroll down")
+    }
+
+    /// A four-digit chapter: the page counter keeps one line and its width,
+    /// the slider keeps room, and Play, Pages, slider and counter sit in
+    /// order inside the page bar without overlapping (John, 2026-11-29).
+    func testPageBarFitsFourDigitChapters() {
+        launch(["-readerDemoLongChapter", "1234", "-readerStartPage", "1000"])
+        expectPage("1001 / 1234")
+        let play = element("reader.chrome.play").frame
+        let pages = element("reader.chrome.pages").frame
+        let slider = element("reader.chrome.slider").frame
+        let counter = element("reader.chrome.pageNumber").frame
+        let screen = window.frame
+        XCTAssertGreaterThanOrEqual(pages.width, 44, "Pages target too small")
+        XCTAssertGreaterThanOrEqual(pages.height, 44, "Pages target too small")
+        XCTAssertLessThanOrEqual(play.maxX, pages.minX + 0.5, "Play and Pages overlap")
+        XCTAssertLessThanOrEqual(pages.maxX, slider.minX + 0.5, "Pages and the slider overlap")
+        XCTAssertLessThanOrEqual(slider.maxX, counter.minX + 0.5, "The slider runs into the counter")
+        XCTAssertGreaterThanOrEqual(slider.width, 100, "The slider was squeezed: \(slider)")
+        XCTAssertLessThan(counter.height, 30, "The counter wrapped onto two lines: \(counter)")
+        XCTAssertLessThanOrEqual(counter.maxX, screen.maxX - 16, "The counter runs past the bar")
+        XCTAssertGreaterThanOrEqual(play.minX, screen.minX + 16, "Play sits outside the content margin")
+        // Pages opens the page grid.
+        element("reader.chrome.pages").tap()
+        XCTAssertTrue(element("reader.scrubber").waitForExistence(timeout: 5), "Pages didn't open the page grid")
     }
 }

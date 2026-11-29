@@ -22,7 +22,7 @@ struct SettingsView: View {
                             HStack(spacing: Space.m) {
                                 ProfileAvatarView(profile: model.activeProfile, size: Size.avatarRow)
                                 VStack(alignment: .leading, spacing: Space.xxs) {
-                                    Text(model.activeProfile.name)
+                                    Text(model.activeProfile.name).lineLimit(1)
                                     Text("Switch Profile").font(.caption).foregroundStyle(.secondary)
                                 }
                             }
@@ -52,9 +52,14 @@ struct SettingsView: View {
                             }
                         } label: {
                             HStack {
-                                Label("Content & PIN", systemImage: model.hasParentalPIN ? "lock.fill" : "lock.open")
+                                #if os(tvOS)
+                                Label(ContentSettingsView.title, systemImage: model.hasParentalPIN ? "lock.fill" : "lock.open")
+                                #else
+                                // No PIN settings on iPhone and iPad: the filters only.
+                                Label(ContentSettingsView.title, systemImage: "eye.slash")
+                                #endif
                                 Spacer()
-                                Text(model.contentFilter.isActive ? "Filtered" : "Everything shown")
+                                Text(model.hasContentFilter ? "Filtered" : "Everything shown")
                                     .font(.caption)
                                     .foregroundStyle(.secondary)
                             }
@@ -91,6 +96,19 @@ struct SettingsView: View {
                 if !model.isGuest {
                     ownerSections
                 }
+
+                // Which build this is, last on the page (John, 2026-11-29).
+                Section {} footer: {
+                    Text(AppVersionLabel.text(info: Bundle.main.infoDictionary))
+                        .font(.caption)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        #if os(iOS)
+                        .textSelection(.enabled)
+                        #endif
+                        .accessibilityIdentifier("settings.version")
+                }
             }
             .settingsPage("Settings", systemImage: "gearshape")
         }
@@ -111,7 +129,7 @@ struct SettingsView: View {
                         }
                     }
                 } label: {
-                    ServerRow(server: server, syncs: model.syncsProgress(to: server.id),
+                    ServerRow(server: server, issue: model.serverIssue(for: server), syncs: model.syncsProgress(to: server.id),
                               credential: model.credential(for: server),
                               pickedCount: model.selectedCategories(for: server)?.count,
                               turnedOff: model.isServerTurnedOff(server))
@@ -181,6 +199,8 @@ private struct ServerRow: View {
     }
 
     let server: ServerConfig
+    /// Why its series aren't showing (Home leaves it out).
+    let issue: ServerIssue?
     let syncs: Bool
     let credential: ServerCredential?
     /// How many libraries/categories are imported, or nil for all.
@@ -194,7 +214,7 @@ private struct ServerRow: View {
                 .frame(width: Size.avatarRow)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: Space.s) {
-                    Text(server.name)
+                    Text(server.name).lineLimit(1)
                     ServerScopeBadge(server: server)
                     if turnedOff { ServerTurnedOffBadge() }
                 }
@@ -204,7 +224,9 @@ private struct ServerRow: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
-                if server.kind.requiresLogin && credential == nil {
+                if let issue {
+                    ServerIssueLabel(issue: issue)
+                } else if server.kind.requiresLogin && credential == nil {
                     Text(server.kind == .kavita ? "Not signed in" : "No login").font(.caption).foregroundStyle(.orange)
                 } else if let user = credential?.username {
                     Text(user).font(.caption).foregroundStyle(.secondary)

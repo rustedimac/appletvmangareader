@@ -114,6 +114,11 @@ public protocol MangaServer: Sendable {
     /// callers can fail closed. `ContentFilteredServer` uses this to filter
     /// every list.
     func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String>
+
+    /// Which series `filter` hides and which it blurs. The default asks
+    /// `hiddenSeriesIDs(for:)` once for each half of the filter
+    /// (`hidingPart`, `blurringPart`); `ContentFilteredServer` caches it.
+    func seriesGate(for filter: ContentFilter) async throws -> SeriesGate
 }
 
 public extension MangaServer {
@@ -124,7 +129,16 @@ public extension MangaServer {
     /// active filter it shows nothing rather than everything.
     func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
         guard filter.isActive else { return [] }
-        throw MangaError.decoding("This server can't apply content filters.")
+        throw MangaError.contentFilterUnsupported
+    }
+
+    func seriesGate(for filter: ContentFilter) async throws -> SeriesGate {
+        // Library and category levels need no server call: series carry
+        // their library (`ContentFilter.categoryLevel(of:)`).
+        guard filter.needsGate else { return .open }
+        let hidden: Set<String> = filter.hidesByMetadata ? try await hiddenSeriesIDs(for: filter.hidingPart) : []
+        let blurred: Set<String> = filter.blursByMetadata ? try await hiddenSeriesIDs(for: filter.blurringPart) : []
+        return SeriesGate(hidden: hidden, blurred: blurred)
     }
 
     func markRead(chapters: [Chapter], libraryID: String?) async throws {
