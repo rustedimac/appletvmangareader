@@ -164,25 +164,22 @@ final class ScreenMarginsUITests: XCTestCase {
         }
         let x: CGFloat = element.frame.minX - inset
         let window: CGRect = snap.frame
-        if readableColumn && Self.isWide(window, titleX: titleX) {
-            // Wide window: a centered column at most `readableColumn` wide.
+        XCTAssertEqual(x, titleX, accuracy: Self.tolerance,
+                       "\(title): content starts at \(x), the title at \(titleX)", file: file, line: line)
+        if readableColumn && Self.isWide(window, margin: titleX) {
+            // Wide window: the column starts under the title and is at most
+            // `readableColumn` wide; the spare width is on the trailing side.
             let width: CGFloat = element.frame.width + 2 * inset
             XCTAssertLessThanOrEqual(width, Self.readableColumn + Self.tolerance,
                                      "\(title): column is \(width) wide", file: file, line: line)
-            let leftGap: CGFloat = x - window.minX
-            let rightGap: CGFloat = window.maxX - (element.frame.maxX + inset)
-            XCTAssertEqual(leftGap, rightGap, accuracy: 2, "\(title): column isn't centered", file: file, line: line)
-        } else {
-            XCTAssertEqual(x, titleX, accuracy: Self.tolerance,
-                           "\(title): content starts at \(x), the title at \(titleX)", file: file, line: line)
         }
         XCTAssertLessThanOrEqual(element.frame.maxX, snap.frame.maxX + Self.tolerance,
                                  "\(title): content ends past the window", file: file, line: line)
     }
 
-    /// A form: its first card starts at the title edge (narrow windows) or
-    /// is centered at most `readableColumn` wide (wide windows), and no card
-    /// reaches past the window.
+    /// A form: its first card starts at the title edge, is at most
+    /// `readableColumn` wide on wide windows, and no card reaches past the
+    /// window.
     private func checkForm(title: String, file: StaticString = #filePath, line: UInt = #line) {
         sleep(1)
         let snap = snapshot()
@@ -205,16 +202,11 @@ final class ScreenMarginsUITests: XCTestCase {
             XCTAssertLessThanOrEqual(cell.frame.maxX, window.maxX + Self.tolerance,
                                      "\(title): a row ends past the window at \(cell.frame.maxX)", file: file, line: line)
         }
-        let wide: Bool = Self.isWide(window, titleX: margin)
-        if wide {
+        XCTAssertEqual(card.minX, margin, accuracy: Self.tolerance,
+                       "\(title): form card starts at \(card.minX), the title edge at \(margin)", file: file, line: line)
+        if Self.isWide(window, margin: margin) {
             XCTAssertLessThanOrEqual(card.width, Self.readableColumn + Self.tolerance,
                                      "\(title): form is \(card.width) wide on a \(window.width) window", file: file, line: line)
-            let leftGap: CGFloat = card.minX - window.minX
-            let rightGap: CGFloat = window.maxX - card.maxX
-            XCTAssertEqual(leftGap, rightGap, accuracy: 2, "\(title): form isn't centered", file: file, line: line)
-        } else {
-            XCTAssertEqual(card.minX, margin, accuracy: Self.tolerance,
-                           "\(title): form card starts at \(card.minX), the title edge at \(margin)", file: file, line: line)
         }
     }
 
@@ -224,12 +216,12 @@ final class ScreenMarginsUITests: XCTestCase {
         window.width >= 414 ? 20 : 16
     }
 
-    /// The window is wide enough that the readable column is centered
-    /// (`Layout.readableInset`: the centered inset is at least 24 pt more
-    /// than the margin).
-    private static func isWide(_ window: CGRect, titleX: CGFloat) -> Bool {
-        let centered: CGFloat = (window.width - readableColumn) / 2
-        return centered >= titleX + 24
+    /// The window is wide enough that the readable column is capped
+    /// (`Layout.readableTrailingInset`: the spare width past the column is
+    /// at least 24 pt more than the margin).
+    private static func isWide(_ window: CGRect, margin: CGFloat) -> Bool {
+        let spare: CGFloat = window.width - margin - readableColumn
+        return spare >= margin + 24
     }
 
     private static func first(in snap: XCUIElementSnapshot,

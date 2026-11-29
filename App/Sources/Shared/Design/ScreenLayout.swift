@@ -20,20 +20,21 @@ extension Layout {
     /// UIKit's minimum layout margin grows from 16 to 20 pt at this width.
     static let wideCompactWidth: CGFloat = 414
 
-    /// The side inset that centers a column of at most `column` points
-    /// (`Size.formColumn` for forms). A window that is only a little wider
-    /// than the column (iPad mini in portrait, 744 pt) keeps the plain
-    /// `contentMargin`, so its content doesn't sit a few points off the
-    /// title.
-    static func readableInset(width: CGFloat, sizeClass: UserInterfaceSizeClass?,
-                              column: CGFloat = Size.formColumn) -> CGFloat {
-        let margin = contentMargin(width: width, sizeClass: sizeClass)
-        let centered = ((width - column) / 2).rounded(.down)
-        return centered >= margin + readableSlack ? centered : margin
+    /// The trailing inset that keeps a column of at most `column` points
+    /// (`Size.formColumn` for forms) starting at the content margin, under
+    /// the large title, with the spare width on the trailing side.
+    /// `available` is the width inside the safe area (a floating iPad
+    /// sidebar is a safe-area inset). A window only a little wider than the
+    /// column (iPad mini in portrait, 744 pt) keeps the plain margin.
+    static func readableTrailingInset(available: CGFloat, sizeClass: UserInterfaceSizeClass?,
+                                      column: CGFloat = Size.formColumn) -> CGFloat {
+        let margin = contentMargin(width: available, sizeClass: sizeClass)
+        let spare = (available - margin - column).rounded(.down)
+        return spare >= margin + readableSlack ? spare : margin
     }
 
-    /// How much wider than the margin the centered inset must be before the
-    /// column is centered.
+    /// How much wider than the margin the spare width must be before the
+    /// column is capped.
     static let readableSlack: CGFloat = Space.xl
 }
 #endif
@@ -51,30 +52,38 @@ extension EnvironmentValues {
 }
 
 #if os(iOS)
-/// Measures the column the screen gets (the view's own width; safe-area
-/// padding doesn't change it) and applies one of the margin rules.
+/// Measures the width the screen gets inside the safe area (a floating
+/// iPad sidebar is a leading safe-area inset) and applies one of the margin
+/// rules. Content always starts at the content margin, under the large
+/// title; on wide windows the spare width goes to the trailing side.
 private struct MarginRule: ViewModifier {
     enum Kind {
         /// The content margin on both sides.
         case screen
-        /// A form's cards centered in the readable column on wide windows.
+        /// A form's cards at most the readable column wide on wide windows.
         case form
-        /// A scroll view's content centered in a column of this width.
+        /// A scroll view's content at most this wide.
         case column(CGFloat)
+    }
+
+    struct Room: Equatable {
+        var available: CGFloat = 0
+        var trailingSafeArea: CGFloat = 0
     }
 
     let kind: Kind
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var width: CGFloat = 0
+    @State private var room = Room()
 
     func body(content: Content) -> some View {
-        let margin = Layout.contentMargin(width: width, sizeClass: sizeClass)
+        let margin = Layout.contentMargin(width: room.available, sizeClass: sizeClass)
         ruled(content, margin: margin)
             .environment(\.contentMargin, margin)
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.size.width
-            } action: { newWidth in
-                width = newWidth
+            .onGeometryChange(for: Room.self) { proxy in
+                Room(available: proxy.size.width - proxy.safeAreaInsets.leading - proxy.safeAreaInsets.trailing,
+                      trailingSafeArea: proxy.safeAreaInsets.trailing)
+            } action: { newRoom in
+                room = newRoom
             }
     }
 
@@ -84,12 +93,18 @@ private struct MarginRule: ViewModifier {
         case .screen:
             content.safeAreaPadding(.horizontal, margin)
         case .form:
-            let inset = Layout.readableInset(width: width, sizeClass: sizeClass)
-            // Narrow windows keep the form's own inset (nil).
-            content.contentMargins(.horizontal, inset > margin ? inset : nil, for: .scrollContent)
+            let trailing = Layout.readableTrailingInset(available: room.available, sizeClass: sizeClass)
+            // The leading side always keeps the form's own inset (it lines
+            // up with the large title, also beside the iPad sidebar); narrow
+            // windows keep the trailing one too (nil).
+            content.contentMargins(.trailing, trailing > margin ? trailing + room.trailingSafeArea : nil,
+                                   for: .scrollContent)
         case .column(let column):
-            let inset = Layout.readableInset(width: width, sizeClass: sizeClass, column: column)
-            content.safeAreaPadding(.horizontal, inset)
+            let trailing = Layout.readableTrailingInset(available: room.available, sizeClass: sizeClass,
+                                                        column: column)
+            content
+                .safeAreaPadding(.leading, margin)
+                .safeAreaPadding(.trailing, trailing)
         }
     }
 }
@@ -108,10 +123,11 @@ extension View {
         #endif
     }
 
-    /// For a `Form` or `List` (iPhone and iPad): on a window wider than the
-    /// readable column, the cards are centered and at most `Size.formColumn`
-    /// wide; narrower windows keep the system's own inset. Content margins,
-    /// not padding, so the scroll indicator stays at the window edge.
+    /// For a `Form` or `List` (iPhone and iPad): the cards start at the
+    /// system inset, under the large title; on a window wider than the
+    /// readable column they are at most `Size.formColumn` wide, the spare
+    /// width on the trailing side. Content margins, not padding, so the
+    /// scroll indicator stays at the window edge.
     @ViewBuilder func readableFormColumn() -> some View {
         #if os(tvOS)
         self
@@ -121,8 +137,8 @@ extension View {
     }
 
     /// The same readable column for a scroll view that isn't a form (row
-    /// card pages, text): content centered and at most `column` wide, and
-    /// at least the content margin from the sides. Use it instead of
+    /// card pages, text): content starts at the content margin and is at
+    /// most `column` wide, at least the margin from the trailing side. Use it instead of
     /// `screenMargins()`, not with it.
     @ViewBuilder func readableScrollColumn(_ column: CGFloat = Size.formColumn) -> some View {
         #if os(tvOS)
