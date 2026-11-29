@@ -1,6 +1,5 @@
 import SwiftUI
 import UIKit
-import UIKit.UIGestureRecognizerSubclass
 import MangaCore
 
 // Hardware keys in the readers on iPhone and iPad: external keyboards,
@@ -113,10 +112,11 @@ enum ReaderKeyboard {
     }
 }
 
-/// Catches the reader's keys in its window, wherever keyboard focus is,
-/// and repeats them while they are held. Put it in the reader's
-/// background. It takes no touches. `covered` tells the handler that a
-/// sheet, popover or another screen is over the reader.
+/// Catches the reader's keys and repeats them while they are held. Put it
+/// in the reader's background. It takes no touches: it is the reader's
+/// first responder, which is where UIKit sends hardware keys (a gesture
+/// recognizer on the window is never given them). `covered` tells the
+/// handler that a sheet, popover or another screen is over the reader.
 struct ReaderKeyCatcher: UIViewRepresentable {
     /// Carries a key out. Returns the action if holding the key may repeat it.
     var handle: (ReaderKey, _ shift: Bool, _ covered: Bool) -> ReaderKeyAction?
@@ -130,6 +130,7 @@ struct ReaderKeyCatcher: UIViewRepresentable {
 
     func updateUIView(_ view: CatcherView, context: Context) {
         context.coordinator.handle = handle
+        view.takeKeys()
     }
 
     static func dismantleUIView(_ view: CatcherView, coordinator: Coordinator) {
@@ -149,17 +150,57 @@ struct ReaderKeyCatcher: UIViewRepresentable {
 
         required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
+        override var canBecomeFirstResponder: Bool { true }
+
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            if let window { coordinator?.attach(to: window) } else { coordinator?.detach() }
+            if window != nil { coordinator?.attach() } else { coordinator?.detach() }
+            takeKeys()
+        }
+
+        /// Keys go to the first responder: be it whenever the reader is in
+        /// front. Something presented over the reader keeps its own.
+        func takeKeys() {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, window != nil, !isFirstResponder, coordinator?.isCovered == false else { return }
+                becomeFirstResponder()
+            }
+        }
+
+        // The reader's keys stop here; any other key goes on up the chain.
+        override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+            let others = presses.filter { press in
+                guard let key = press.key, let mapped = ReaderKeyboard.key(for: key) else { return true }
+                coordinator?.keyDown(mapped.key, shift: mapped.shift)
+                return false
+            }
+            if !others.isEmpty { super.pressesBegan(others, with: event) }
+        }
+
+        override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+            let others = released(presses)
+            if !others.isEmpty { super.pressesEnded(others, with: event) }
+        }
+
+        override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
+            let others = released(presses)
+            if !others.isEmpty { super.pressesCancelled(others, with: event) }
+        }
+
+        private func released(_ presses: Set<UIPress>) -> Set<UIPress> {
+            presses.filter { press in
+                guard let key = press.key, let mapped = ReaderKeyboard.key(for: key) else { return true }
+                coordinator?.keyUp(mapped.key)
+                return false
+            }
         }
     }
 
     @MainActor
-    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+    final class Coordinator: NSObject {
         var handle: (ReaderKey, Bool, Bool) -> ReaderKeyAction?
         weak var view: UIView?
-        private var recognizer: KeyRecognizer?
+        private var isAttached = false
         private var held: (key: ReaderKey, shift: Bool)?
         private var repeatTimer: Timer?
         private var resignObserver: NSObjectProtocol?
@@ -168,18 +209,9 @@ struct ReaderKeyCatcher: UIViewRepresentable {
             self.handle = handle
         }
 
-        func attach(to window: UIWindow) {
-            guard recognizer?.view !== window else { return }
-            detach()
-            let keys = KeyRecognizer(down: { [weak self] key, shift in self?.keyDown(key, shift: shift) },
-                                     up: { [weak self] key in self?.keyUp(key) })
-            keys.cancelsTouchesInView = false
-            keys.delaysTouchesBegan = false
-            keys.delaysTouchesEnded = false
-            keys.allowedTouchTypes = []
-            keys.delegate = self
-            window.addGestureRecognizer(keys)
-            recognizer = keys
+        func attach() {
+            guard !isAttached else { return }
+            isAttached = true
             // A game controller's d-pad, A and B arrive as keys too.
             GameControllerHub.shared.pushKeys(owner: self) { [weak self] key, pressed in
                 if pressed { self?.keyDown(key, shift: false) } else { self?.keyUp(key) }
@@ -195,25 +227,15 @@ struct ReaderKeyCatcher: UIViewRepresentable {
 
         func detach() {
             stopRepeating()
-            if let recognizer { recognizer.view?.removeGestureRecognizer(recognizer) }
-            recognizer = nil
+            isAttached = false
             GameControllerHub.shared.removeKeys(owner: self)
             if let resignObserver { NotificationCenter.default.removeObserver(resignObserver) }
             resignObserver = nil
         }
 
-        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
-                               shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-            true
-        }
-
-        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-            false
-        }
-
         /// Something is presented over the reader (its options, a sheet, an
         /// alert, the tutorial).
-        private var isCovered: Bool {
+        var isCovered: Bool {
             var responder: UIResponder? = view
             while let current = responder {
                 if let controller = current as? UIViewController {
@@ -224,7 +246,7 @@ struct ReaderKeyCatcher: UIViewRepresentable {
             return false
         }
 
-        private func keyDown(_ key: ReaderKey, shift: Bool) {
+        func keyDown(_ key: ReaderKey, shift: Bool) {
             // The newest key wins; the one held before stops repeating.
             stopRepeating()
             guard let action = handle(key, shift, isCovered),
@@ -238,7 +260,7 @@ struct ReaderKeyCatcher: UIViewRepresentable {
             repeatTimer = timer
         }
 
-        private func keyUp(_ key: ReaderKey) {
+        func keyUp(_ key: ReaderKey) {
             if held?.key == key { stopRepeating() }
         }
 
@@ -251,42 +273,6 @@ struct ReaderKeyCatcher: UIViewRepresentable {
             repeatTimer?.invalidate()
             repeatTimer = nil
             held = nil
-        }
-    }
-
-    /// Reports the reader's keys going down and up. It never recognizes
-    /// (and never fails early: a failed recognizer would miss the release
-    /// of a second key), so it holds nothing back from anything else.
-    final class KeyRecognizer: UIGestureRecognizer {
-        private let down: (ReaderKey, Bool) -> Void
-        private let up: (ReaderKey) -> Void
-
-        init(down: @escaping (ReaderKey, Bool) -> Void, up: @escaping (ReaderKey) -> Void) {
-            self.down = down
-            self.up = up
-            super.init(target: nil, action: nil)
-        }
-
-        override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent) {
-            for press in presses {
-                guard let key = press.key, let mapped = ReaderKeyboard.key(for: key) else { continue }
-                down(mapped.key, mapped.shift)
-            }
-        }
-
-        override func pressesEnded(_ presses: Set<UIPress>, with event: UIPressesEvent) {
-            released(presses)
-        }
-
-        override func pressesCancelled(_ presses: Set<UIPress>, with event: UIPressesEvent) {
-            released(presses)
-        }
-
-        private func released(_ presses: Set<UIPress>) {
-            for press in presses {
-                guard let key = press.key, let mapped = ReaderKeyboard.key(for: key) else { continue }
-                up(mapped.key)
-            }
         }
     }
 }

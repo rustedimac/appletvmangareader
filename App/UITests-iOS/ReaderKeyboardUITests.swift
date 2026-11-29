@@ -24,8 +24,32 @@ final class ReaderKeyboardUITests: XCTestCase {
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
     private var window: XCUIElement { app.windows.firstMatch }
 
-    private func key(_ key: XCUIKeyboardKey, shift: Bool = false) {
-        app.typeKey(key, modifierFlags: shift ? .shift : [])
+    /// A hardware key. On iOS `typeKey` sends the arrows, Space and Tab
+    /// from their `XCUIKeyboardKey` values, but nothing at all for
+    /// `.pageUp`, `.pageDown`, `.escape` and `.return` (and Control-C for
+    /// `.enter`): those keys go by the strings below, checked against the
+    /// key codes the app receives (Page Up 75, Page Down 78, Escape 41,
+    /// Return 40).
+    private enum Key: String {
+        case leftArrow, rightArrow, upArrow, downArrow, space, pageUp, pageDown, escape, `return`
+
+        var input: String {
+            switch self {
+            case .leftArrow: return XCUIKeyboardKey.leftArrow.rawValue
+            case .rightArrow: return XCUIKeyboardKey.rightArrow.rawValue
+            case .upArrow: return XCUIKeyboardKey.upArrow.rawValue
+            case .downArrow: return XCUIKeyboardKey.downArrow.rawValue
+            case .space: return XCUIKeyboardKey.space.rawValue
+            case .pageUp: return "\u{21DE}"
+            case .pageDown: return "\u{21DF}"
+            case .escape: return "\u{241B}"
+            case .return: return "\n"
+            }
+        }
+    }
+
+    private func key(_ key: Key, shift: Bool = false) {
+        app.typeKey(key.input, modifierFlags: shift ? .shift : [])
     }
 
     /// The page number is in the controls, which a key turn hides: show
