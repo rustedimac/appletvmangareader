@@ -57,6 +57,9 @@ enum SavedFormats {
         // Mihon-style tap zone layouts (`tapZones` gets new values) and
         // adds `tapZoneInvert` to reader settings.
         "appstate-v1-2026-11-29-tapzone-layouts",
+        // Adds `brightnessSlide` to reader settings (slide up or down for
+        // the screen's brightness on iPhone and iPad).
+        "appstate-v1-2026-11-29-brightness-slide",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -217,6 +220,16 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.tapZones, .lShape)
         XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.tapZoneInvert, .vertical)
         XCTAssertEqual(new.readerSettings(for: lantern, profile: me).tapZones, .default)
+    }
+
+    /// Slide for Brightness is on for state saved before it existed, and
+    /// keeps what was saved after.
+    func testBrightnessSlideDefaultsOn() throws {
+        let me = UUID(uuidString: F.meID)!
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-29-tapzone-layouts"))
+        XCTAssertEqual(old.profileData[me.uuidString]?.defaultReaderSettings.brightnessSlide, true)
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-29-brightness-slide"))
+        XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.brightnessSlide, false)
     }
 
     /// A field added after this build saved its state is simply absent. Each

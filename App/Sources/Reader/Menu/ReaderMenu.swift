@@ -302,6 +302,11 @@ struct ReaderMenu: View {
                 set(\.showsDirectionCue, !settings.showsDirectionCue)
             }
             PanelFootnote("Shows which way the book reads for a moment when it opens.")
+        case .brightnessSlide:
+            toggleRow(item, isOn: settings.brightnessSlide) {
+                set(\.brightnessSlide, !settings.brightnessSlide)
+            }
+            PanelFootnote("Slide up or down on a page to make the screen brighter or dimmer.")
         case .webtoonWidth:
             stepperSection(item.title) { widthStepper }
         case .autoScroll:
@@ -398,7 +403,7 @@ struct ReaderMenu: View {
             case .orientationLock:
                 return spec(item, OrientationLock.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.orientationLock) { set(\.orientationLock, $0) }
-            case .firstPageAlone, .cropBorders, .splitWidePages, .directionCue, .webtoonWidth, .autoScroll:
+            case .firstPageAlone, .cropBorders, .splitWidePages, .directionCue, .brightnessSlide, .webtoonWidth, .autoScroll:
                 // Toggles and steppers never open a list.
                 return PickerSpec(key: item.rawValue, title: item.title, choices: [], selected: "", pick: { _ in })
             }

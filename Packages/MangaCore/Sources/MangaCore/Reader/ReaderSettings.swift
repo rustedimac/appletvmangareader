@@ -227,6 +227,9 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// Show an arrow for a moment when a book opens, pointing the way it
     /// reads (left, right, or down for vertical scroll). On by default.
     public var showsDirectionCue: Bool
+    /// Touch screens, paged reader: sliding up or down on a page sets the
+    /// screen's brightness. On by default. Ignored on Apple TV.
+    public var brightnessSlide: Bool
 
     public init(mode: ReadingMode = .paged,
                 direction: ReadingDirection = .rightToLeft,
@@ -244,7 +247,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 tapZones: TapZones = .default,
                 tapZoneInvert: TapZoneInvert = .none,
                 orientationLock: OrientationLock = .auto,
-                showsDirectionCue: Bool = true) {
+                showsDirectionCue: Bool = true,
+                brightnessSlide: Bool = true) {
         self.mode = mode
         self.direction = direction
         self.layout = layout
@@ -262,12 +266,13 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.tapZoneInvert = tapZoneInvert
         self.orientationLock = orientationLock
         self.showsDirectionCue = showsDirectionCue
+        self.brightnessSlide = brightnessSlide
     }
 
     private enum CodingKeys: String, CodingKey {
         case mode, direction, layout, firstPageAlone, shiftPairing, background
         case webtoonWidth, webtoonScrollStep, cropBorders, fit, zoomScale, splitWidePages, picture
-        case tapZones, tapZoneInvert, orientationLock, showsDirectionCue
+        case tapZones, tapZoneInvert, orientationLock, showsDirectionCue, brightnessSlide
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -296,6 +301,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         tapZoneInvert = value(.tapZoneInvert, d.tapZoneInvert)
         orientationLock = value(.orientationLock, d.orientationLock)
         showsDirectionCue = value(.showsDirectionCue, d.showsDirectionCue)
+        brightnessSlide = value(.brightnessSlide, d.brightnessSlide)
     }
 
     public static let `default` = ReaderSettings()

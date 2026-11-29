@@ -212,6 +212,33 @@ final class ReaderTouchUITests: XCTestCase {
                        "iPhone and iPad have no Brightness row")
     }
 
+    /// Slide for Brightness off: sliding up or down does nothing (no
+    /// indicator, no turn) and sideways still turns. Turning the row back
+    /// on in the options brings the slide back.
+    func testSlideForBrightnessCanBeTurnedOff() {
+        launch(["-readerBrightnessSeconds", "30", "-readerBrightnessSlideOff", "1"])
+        expectPage("1 / 6")
+        let level = element("reader.brightness")
+        point(0.5, 0.6).press(forDuration: 0.05, thenDragTo: point(0.5, 0.3))
+        sleep(1)
+        XCTAssertFalse(level.exists, "Slide for Brightness is off")
+        expectPage("1 / 6")
+        point(0.2, 0.5).press(forDuration: 0.05, thenDragTo: point(0.85, 0.5))
+        expectPage("2 / 6")
+
+        element("reader.chrome.options").tap()
+        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
+        let row = element("reader.menu.brightnessSlide")
+        for _ in 0..<6 where !row.exists || !row.isHittable { element("reader.menu").swipeUp() }
+        XCTAssertTrue(row.exists, "No Slide for Brightness row:\n\(app.debugDescription)")
+        row.tap()
+        sleep(1)
+        closeOptions()
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Options didn't close")
+        point(0.5, 0.6).press(forDuration: 0.05, thenDragTo: point(0.5, 0.3))
+        XCTAssertTrue(level.waitForExistence(timeout: 5), "Turned on: sliding should show the level")
+    }
+
     func testOptionsOpenWithTapZones() {
         launch()
         element("reader.chrome.options").tap()

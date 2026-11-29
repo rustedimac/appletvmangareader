@@ -399,7 +399,8 @@ struct PagedReaderView: View {
                     dragStart = viewport
                     let kind = ReaderTouch.pagedDrag(
                         dx: Double(value.translation.width), dy: Double(value.translation.height),
-                        canPan: session.edge == nil && viewport.canDrag(canvas: currentCanvas, screen: screen))
+                        canPan: session.edge == nil && viewport.canDrag(canvas: currentCanvas, screen: screen),
+                        brightness: settings.brightnessSlide)
                     touchPanning = kind == .pan
                     slidingBrightness = kind == .brightness && !viewport.isZoomed
                 }

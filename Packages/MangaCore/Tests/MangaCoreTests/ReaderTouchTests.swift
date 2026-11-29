@@ -209,8 +209,11 @@ final class ReaderTouchTests: XCTestCase {
 
     func testMenuShowsTapZonesOnlyOnTouch() {
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.tapZones))
-        XCTAssertEqual(ReaderMenuOptions.items(for: .default, touch: true).suffix(3),
-                       [.tapZones, .tapZoneInvert, .orientationLock])
+        XCTAssertEqual(ReaderMenuOptions.items(for: .default, touch: true).suffix(4),
+                       [.tapZones, .tapZoneInvert, .brightnessSlide, .orientationLock])
+        // Slide for Brightness: paged reader on touch screens only.
+        XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.brightnessSlide))
+        XCTAssertFalse(ReaderMenuOptions.items(for: .webtoonDefault, touch: true).contains(.brightnessSlide))
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.orientationLock))
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.tapZoneInvert))
         // Nothing to invert when taps only toggle the controls.
@@ -229,6 +232,20 @@ final class ReaderTouchTests: XCTestCase {
         // A dead diagonal stays a page turn.
         XCTAssertEqual(ReaderTouch.pagedDrag(dx: 10, dy: 10, canPan: false), .turn)
         XCTAssertEqual(ReaderTouch.pagedDrag(dx: -10, dy: -10, canPan: false), .turn)
+    }
+
+    /// Slide for Brightness off: an up-and-down drag is never brightness.
+    func testBrightnessSlideSettingOff() throws {
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 3, dy: -14, canPan: false, brightness: false), .turn)
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: -14, dy: 3, canPan: false, brightness: false), .turn)
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 0, dy: 14, canPan: true, brightness: false), .pan)
+        // On by default, also for settings saved before it existed.
+        XCTAssertTrue(ReaderSettings.default.brightnessSlide)
+        XCTAssertTrue(try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"layout":"single"}"#.utf8)).brightnessSlide)
+        XCTAssertTrue(try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"brightnessSlide":"maybe"}"#.utf8)).brightnessSlide)
+        let off = ReaderSettings(brightnessSlide: false)
+        let decoded = try JSONDecoder().decode(ReaderSettings.self, from: JSONEncoder().encode(off))
+        XCTAssertFalse(decoded.brightnessSlide)
     }
 
     func testBrightnessSlide() {

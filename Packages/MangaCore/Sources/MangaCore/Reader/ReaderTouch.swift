@@ -233,9 +233,11 @@ public enum ReaderTouch {
     /// can be moved is always panned (up and down scroll it there). At fit,
     /// a drag that starts more up-and-down than sideways sets the
     /// brightness; anything else, ties included, is a page-turn swipe.
-    public static func pagedDrag(dx: Double, dy: Double, canPan: Bool) -> PagedDrag {
+    /// With `brightness` off (the Slide for Brightness setting) an
+    /// up-and-down drag is a swipe that turns nothing.
+    public static func pagedDrag(dx: Double, dy: Double, canPan: Bool, brightness: Bool = true) -> PagedDrag {
         if canPan { return .pan }
-        return abs(dy) > abs(dx) ? .brightness : .turn
+        return brightness && abs(dy) > abs(dx) ? .brightness : .turn
     }
 
     /// Sliding this share of the reader's height covers the whole

@@ -19,6 +19,8 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     /// Touch screens only (`items(for:touch:)`).
     case tapZones
     case tapZoneInvert
+    /// Paged reader: slide up or down for the screen's brightness.
+    case brightnessSlide
     case orientationLock
 
     public var id: String { rawValue }
@@ -39,6 +41,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .directionCue: return "Direction Arrow"
         case .tapZones: return "Tap Zones"
         case .tapZoneInvert: return "Invert Tap Zones"
+        case .brightnessSlide: return "Slide for Brightness"
         case .orientationLock: return "Orientation"
         }
     }
@@ -90,6 +93,8 @@ public enum ReaderMenuOptions {
             items.append(.tapZones)
             // Nothing to mirror when every tap only toggles the controls.
             if settings.tapZones != .disabled { items.append(.tapZoneInvert) }
+            // The vertical reader scrolls with that slide.
+            if settings.mode == .paged { items.append(.brightnessSlide) }
             items.append(.orientationLock)
         }
         return items
