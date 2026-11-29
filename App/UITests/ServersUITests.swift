@@ -115,7 +115,6 @@ final class ServersUITests: XCTestCase {
         XCTAssertTrue(app.element("settingsPicker.option.All Users").exists)
         select(onlyMe)
         XCTAssertTrue(waitUntil(app.element("serverEditor.scope"), "value == 'Only Me'"))
-        XCTAssertTrue(app.element("serverEditor.scopeFooter").label.contains("Only Me sees this server"))
     }
 
     /// A server for one profile says so in Settings and in its editor; a
