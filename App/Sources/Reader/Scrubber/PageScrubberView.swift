@@ -54,9 +54,12 @@ struct PageScrubberView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                     Spacer(minLength: Space.l)
-                    Text("Up or down: 10 pages")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    // A remote hint; touch screens drag the strip instead.
+                    if Platform.isTV {
+                        Text("Up or down: 10 pages")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 ScrubberProgressBar(progress: PageScrubber.progress(page: shownPage, pageCount: pageCount),
                                     rightToLeft: direction == .rightToLeft)
