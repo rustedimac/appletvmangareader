@@ -121,6 +121,7 @@ server behaviour is worth a look.
 | HOM-03 | A | Changes show without a relaunch | New server, unticked library, poster size change update Home at once | `ContentRefreshUITests` |
 | HOM-04 | A | Caught Up shelf | Finished series show there | `LibraryBrowsingUITests` |
 | HOM-05 | A | Rebuilt Home keeps its rows | When Home is rebuilt, every server's rows show at once from `AppModel.home`, not only Free Library while the servers load again | `HomeSnapshotTests` |
+| HOM-06 | A | Home keeps up with reading | A series being read goes to the front of Continue Reading without a relaunch, from any tab or the Top Shelf; Home reloads after the reader closes, when the app comes back to the foreground, and every 90 seconds while it is on screen (reading on another device shows up; slower while a server is unreachable) | `HomeSnapshotTests` |
 | LIB-01 | A | Library grid | Categories as tabs, pages load as you scroll; jump bar loads later pages and focuses the letter | `BrowseUITests`, `LibraryBrowsingUITests`, `BrowseTests` |
 | LIB-02 | A | Sort, filter, defaults | Title A-Z/Z-A, recently added; status/read/genre filters; Library Defaults apply to every library | `LibraryBrowsingUITests`, `LibraryFilterTests`, `LibraryBrowsingTests` |
 | LIB-03 | A | Posters | Title moves clear of the focused cover; long titles wrap to two lines; captions (chapters, pages, progress bar, %, off) line up across a row; progress updates after reading | `PosterLayoutUITests`, `LibraryBrowsingUITests`, `ProgressPercentTests` |
@@ -156,6 +157,7 @@ server behaviour is worth a look.
 | PGR-08 | S | Live spread chapter | A Kavita chapter with a two-page color spread lines up with no line at the spine; pairs right after a cover | manual |
 | PGR-09 | D | Feel and sharpness | Page turns instant after preload; text sharp on a 4K TV | manual |
 | PGR-10 | A/D | Zoom on hold, bounded pan, swipe vs press | Holding Select zooms in once 0.5 s pass, before letting go (D: watch on a real remote), and letting go keeps the zoom; a click zooms out at once; a zoomed page stays centered where it's narrower than the screen and never pans into the black bars; a swipe moves a zoomed page with the finger (D); Up/Down presses bookmark / open thumbnails, swipes never do (D) | `ReaderFitZoomUITests`, `PagedViewportTests`, `RemoteMoveSourceTests`, manual |
+| PGR-11 | A/D | Chapter preload and cache | Opening a chapter loads all its pages and thumbnails; at 70% the next chapter loads (all of it, or its first 4 pages on a limited connection, none in Low Data Mode) and opens with no wait; pages stay until 3 other chapters are opened; a guest's pages are gone when the session ends (D: scrubber thumbnails and page turns instant on a real Apple TV, iPhone, iPad and iPad mini) | `ReaderPreloadUITests`, `ChapterPreloadTests`, `ChapterPageCacheTests`, manual |
 | PDF-01 | A | PDFs | Open in the paged reader with page count and progress | `KavitaBookTests`, `PagedReaderUITests` |
 
 ### 3.6 Vertical (webtoon) reader
