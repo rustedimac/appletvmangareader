@@ -94,7 +94,14 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         #endif
         pan.allowedPressTypes = []
         sv.addGestureRecognizer(pan)
+        #if os(tvOS)
         sv.onPress = { [weak self] type, began in self?.handlePress(type, began: began) ?? false }
+        #else
+        // iPhone/iPad: keys come through `ReaderKeyCatcher` (one path for
+        // keyboards, page turners and controllers), so the strip must not
+        // also act on arrow presses or scroll itself from the keyboard.
+        sv.allowsKeyboardScrolling = false
+        #endif
         driver.scrollView = sv
         driver.maxOffset = { [weak self] in self?.maxOffsetPoints ?? 0 }
         driver.onMove = { [weak self] in self?.userHasScrolled = true }
