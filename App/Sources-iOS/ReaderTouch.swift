@@ -295,8 +295,9 @@ struct PageCounter: View {
     var body: some View {
         let widest = String(repeating: "8", count: String(count).count)
         ZStack(alignment: .trailing) {
-            Text("\(widest) / \(widest)").hidden()
-            Text("\(page) / \(count)")
+            // Verbatim: no "1,234" grouping, so the template's width holds.
+            Text(verbatim: "\(widest) / \(widest)").hidden()
+            Text(verbatim: "\(page) / \(count)")
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("reader.chrome.pageNumber")
         }
