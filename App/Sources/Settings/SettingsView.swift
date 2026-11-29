@@ -21,9 +21,17 @@ struct SettingsView: View {
                         } label: {
                             HStack(spacing: Space.m) {
                                 ProfileAvatarView(profile: model.activeProfile, size: Size.avatarRow)
+                                // A row that opens a picker, not a link: primary
+                                // name, secondary subtitle (a Form button tints
+                                // its whole label accent blue otherwise).
                                 VStack(alignment: .leading, spacing: Space.xxs) {
+                                    #if os(tvOS)
                                     Text(model.activeProfile.name)
                                     Text("Switch Profile").font(.caption).foregroundStyle(.secondary)
+                                    #else
+                                    Text(model.activeProfile.name).foregroundStyle(Color(uiColor: .label))
+                                    Text("Switch Profile").font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
+                                    #endif
                                 }
                             }
                         }
@@ -104,6 +112,7 @@ struct SettingsView: View {
                 }
             }
             .settingsPage("Settings", systemImage: "gearshape")
+            .tabRootTitle()
         }
         .resetsNavigationWhenLeft()
     }
@@ -141,7 +150,7 @@ struct SettingsView: View {
                 Button {
                     model.restoreFreeLibrary()
                 } label: {
-                    Label("Add the Free Library", systemImage: FreeLibrarySymbol.name)
+                    RowActionLabel("Add the Free Library", systemImage: FreeLibrarySymbol.name)
                 }
                 .accessibilityIdentifier("settings.addFreeLibrary")
             }
@@ -229,3 +238,4 @@ private struct ServerRow: View {
         }
     }
 }
+

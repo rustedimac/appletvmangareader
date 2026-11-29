@@ -58,9 +58,40 @@ final class LibrarySortTests: XCTestCase {
     }
 
     func testGridDensityGrows() {
-        XCTAssertLessThan(GridDensity.compact.posterWidth, GridDensity.standard.posterWidth)
         XCTAssertLessThan(GridDensity.standard.posterWidth, GridDensity.large.posterWidth)
         XCTAssertEqual(GridDensity.standard.posterWidth, 230, "matches the shelves' poster size")
+        XCTAssertEqual(GridDensity.list.posterWidth, GridDensity.standard.posterWidth,
+                       "where a platform has no list yet, the list falls back to the standard grid")
+    }
+
+    /// The old Small poster size ("compact") became the list layout (John
+    /// 2026-11-29); unknown values still fall back to the default.
+    func testOldSmallPosterSizeReadsAsList() throws {
+        let decode = { (json: String) in try JSONDecoder().decode(BrowsePreferences.self, from: Data(json.utf8)).gridDensity }
+        XCTAssertEqual(try decode(#"{"gridDensity":"compact"}"#), .list)
+        XCTAssertEqual(try decode(#"{"gridDensity":"list"}"#), .list)
+        XCTAssertEqual(try decode(#"{"gridDensity":"huge"}"#), .standard)
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(GridDensity.list), as: UTF8.self), #""list""#)
+        let options = try JSONDecoder().decode(LibraryOptions.self,
+                                               from: Data(#"{"display":"compact","sort":"random"}"#.utf8))
+        XCTAssertEqual(options.display, .list)
+        XCTAssertEqual(options.sort, .random)
+        let unknown = try JSONDecoder().decode(LibraryOptions.self,
+                                               from: Data(#"{"display":"mosaic","sort":"titleDescending"}"#.utf8))
+        XCTAssertNil(unknown.display, "an unknown layout uses the profile's")
+        XCTAssertEqual(unknown.sort, .titleDescending, "and keeps the other options")
+    }
+
+    func testDisplayIsPerLibraryAndResets() {
+        var prefs = BrowsePreferences()
+        let key = LibraryKey(serverID: UUID(), categoryID: "1")
+        prefs.gridDensity = .large
+        XCTAssertNil(prefs.resolvedOptions(for: key).display, "unset: the profile's layout applies")
+        prefs.setOptions(LibraryOptions(display: .list), for: key)
+        XCTAssertEqual(prefs.resolvedOptions(for: key).display, .list)
+        XCTAssertFalse(prefs.options(for: key).isEmpty)
+        prefs.setOptions(LibraryOptions(), for: key)
+        XCTAssertNil(prefs.libraries[key.storageKey], "Reset to Default removes the entry")
     }
 
     func testReadingStyleAndGridOrder() {
@@ -235,7 +266,7 @@ final class BrowsePreferencesTests: XCTestCase {
     func testStoredThemeFromOlderVersionIsIgnored() throws {
         let old = Data(#"{"theme":"blackStock","gridDensity":"compact","showsProgressPercent":false}"#.utf8)
         let prefs = try JSONDecoder().decode(BrowsePreferences.self, from: old)
-        XCTAssertEqual(prefs.gridDensity, .compact)
+        XCTAssertEqual(prefs.gridDensity, .list)
         XCTAssertFalse(prefs.showsProgressPercent)
         let encoded = String(decoding: try JSONEncoder().encode(prefs), as: UTF8.self)
         XCTAssertFalse(encoded.contains("theme"), encoded)
@@ -267,14 +298,14 @@ final class BrowsePreferencesTests: XCTestCase {
         let p = state.activeProfile!.id
         let key = LibraryKey(serverID: serverID, categoryID: "4")
         state.updateBrowse(profile: p) {
-            $0.gridDensity = .compact
+            $0.gridDensity = .list
             $0.home.setHidden(.newlyAdded, true)
             $0.setOptions(LibraryOptions(sort: .recentlyAdded, readingStyle: .rightToLeft), for: key)
         }
         let store = StateStore(backing: InMemoryKeyValueStore())
         store.save(state)
         let loaded = store.load().browse(profile: p)
-        XCTAssertEqual(loaded.gridDensity, .compact)
+        XCTAssertEqual(loaded.gridDensity, .list)
         XCTAssertTrue(loaded.home.isHidden(.newlyAdded))
         XCTAssertEqual(loaded.options(for: key).sort, .recentlyAdded)
 

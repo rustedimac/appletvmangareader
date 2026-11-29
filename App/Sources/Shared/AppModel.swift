@@ -180,6 +180,13 @@ final class AppModel {
     /// saves (see `AppModel+HomeRefresh`).
     @ObservationIgnored var homeRefresh = HomeRefreshState()
 
+    /// Random library sort seeds by `LibraryKey.storageKey`, for this run
+    /// only: the order stays put while browsing and changes on the next
+    /// launch or a reshuffle (`AppModel.reshuffle`).
+    var shuffleSeeds: [String: UInt64] = [:]
+    /// The seed libraries use until they're reshuffled.
+    @ObservationIgnored let launchShuffleSeed = RandomOrder.newSeed()
+
     /// Changes whenever what the browse screens load from servers could:
     /// the active profile, a server added, removed or edited, the
     /// libraries/categories it imports, its progress sync setting, or a

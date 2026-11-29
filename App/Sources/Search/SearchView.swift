@@ -27,7 +27,7 @@ struct SearchView: View {
             .searchable(text: $query, prompt: "Series title")
             #endif
             .screenMargins()
-            .browseTitle("Search")
+            .browseBar("Search")
             .seriesNavigation()
         }
         .resetsNavigationWhenLeft()

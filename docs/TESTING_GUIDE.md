@@ -234,7 +234,7 @@ real device before a release. iOS UI tests live in `App/UITests-iOS`.
 
 | ID | Lvl | Check | Pass when | Covered by |
 | --- | --- | --- | --- | --- |
-| IOS-01 | A | Launch and tabs | iPhone: Home, Library, Favorites, Settings and a separate Search button, no More; iPad: all six tabs, sidebar toggle; every tab opens | iOS `SmokeUITests` |
+| IOS-01 | A | Launch and tabs | Home, Library, Favorites, Settings and a separate Search button on every iPhone and iPad width, no More and no overflow arrow (iPad Pro 13" portrait, iPad mini landscape); iPad sidebar toggle with Bookmarks and the servers; every tab opens | iOS `SmokeUITests` |
 | IOS-02 | A | Reader chrome | Opens with the top bar (Close, title, bookmark, options) and the page bar (Play, Pages, slider, counter; a 1,234-page chapter keeps the counter on one line and the slider at least 100 pt, `testPageBarFitsFourDigitChapters` with `-readerDemoLongChapter`); a centre tap hides both with the status bar, again shows them; Close closes the reader | iOS `ReaderTouchUITests` |
 | IOS-03 | A | Tap zones | Left and Right: side thirds turn following the reading direction; Both Sides Forward: either side goes forward; Off: side taps only toggle; vertical reader side taps scroll a step | `ReaderTouchTests`, iOS `ReaderTouchUITests` |
 | IOS-04 | A | Swipe and zoom | A swipe turns (page follows the finger); pinch zooms up to 4x and pans; double-tap zooms to 2x and back; zoomed, side taps don't turn | `ReaderTouchTests`, iOS `ReaderTouchUITests` |
@@ -247,6 +247,10 @@ real device before a release. iOS UI tests live in `App/UITests-iOS`.
 | IOS-11 | A | Search field | Opening Search shows the search field under the title right away, with nothing tapped or pulled | iOS `ReportedIssuesUITests` |
 | IOS-12 | S | Customize Home | An inset-grouped form that fits the screen: each Home row is a switch (show/hide) and Edit reorders them by dragging; Reset Home Rows, Server Rows, poster pickers, Show Percentage Read switch and Library Defaults follow, with footers | iOS `ReportedIssuesUITests` |
 | IOS-13 | S | A–Z index | In a title-sorted library the letters hug the trailing screen edge inside the margin, like the system section index; the grid has equal margins on both sides with no poster under the letters; no scroll indicator over the category tabs | iOS `ReportedIssuesUITests` |
+| IOS-14 | A | Browse bar | Home, Library, Favorites and Search: the title at the leading edge of the bar row right under the status bar, the same height and place on every tab, no empty band (Home's first poster within 100 pt of the status bar); actions as icons on that row (Home: Customize Home; Favorites: Bookmarks); Search's field visible at once | iOS `BrowseBarUITests` |
+| IOS-15 | A | Server library bar | The server name in the bar next to Back with Random, Sort & View and "…" on the same row; only the category chips below; a long name ("My Very Long Kavita Server Name At Home") truncates with "…" on an iPhone SE and the icons stay whole | iOS `BrowseBarUITests` |
+| IOS-16 | A | Sort & View sheet | Opens at half height with the grid visible above; Filter, Sort, Display tabs; each tab's first line says Library Defaults or the library's own, with Reset to Default; checkboxes for statuses, radio marks for sort and read progress, labels not tinted; changes apply live (Layout → List switches the library behind the sheet) | iOS `BrowseBarUITests` |
+| IOS-17 | A | Random and List | The shuffle button sorts the library randomly (A–Z index hides), again reshuffles, scrolling keeps the order; List shows rows with a small cover, title, detail line and unread count | iOS `BrowseBarUITests`, `RandomOrderTests` |
 
 ## 4. A test pass, step by step
 
