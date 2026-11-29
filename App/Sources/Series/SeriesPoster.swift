@@ -438,25 +438,49 @@ struct SeriesGrid: View {
     var rightToLeft = false
     var focus: FocusState<SeriesRef?>.Binding? = nil
     var onShow: (Int) -> Void = { _ in }
+    /// The width the grid has, measured; 0 until the first layout.
+    @State private var available: CGFloat = 0
 
     var body: some View {
         let density = model.gridDensity
         let width = density.points
-        let columns = [GridItem(.adaptive(minimum: width, maximum: width + 20),
-                                spacing: density.spacingPoints, alignment: .top)]
-        LazyVGrid(columns: columns, alignment: .leading, spacing: density.spacingPoints + 8) {
+        LazyVGrid(columns: columns(width: width, spacing: density.spacingPoints),
+                  alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
                 SeriesPoster(series: item, showsServer: showsServer, focus: focus)
                     .id(item.ref)
                     .onAppear { onShow(index) }
             }
         }
+        #if os(iOS)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
+        #endif
         // Lazy grids can keep cells at their old size; rebuild on a new one.
         .id(density)
         .environment(\.posterWidth, width)
         .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
         .padding(.vertical, platformValue(tv: 30, touch: Space.s))
         .tvFocusSection()
+    }
+}
+
+extension SeriesGrid {
+    /// tvOS: adaptive columns (the 7-column 217 pt grid fills the canvas).
+    /// iPhone/iPad: as many fixed poster columns as fit, with the leftover
+    /// width shared out as spacing, so the first and last columns sit on
+    /// both margins. Adaptive columns capped at poster width + 20 left the
+    /// spare width on the trailing side (85 pt on an iPad Air in portrait,
+    /// so the grid leaned left).
+    fileprivate func columns(width: CGFloat, spacing: CGFloat) -> [GridItem] {
+        #if os(iOS)
+        if available > 0 {
+            let count = max(1, Int((available + spacing) / (width + spacing)))
+            let gap = count > 1 ? max(spacing, (available - CGFloat(count) * width) / CGFloat(count - 1)) : 0
+            return Array(repeating: GridItem(.fixed(width), spacing: gap, alignment: .top), count: count)
+        }
+        #endif
+        return [GridItem(.adaptive(minimum: width, maximum: width + 20), spacing: spacing, alignment: .top)]
     }
 }
 

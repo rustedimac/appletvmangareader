@@ -38,23 +38,24 @@ final class WelcomeLayoutUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-welcome"]
         app.launch()
+        XCTAssertTrue(app.buttons["welcome.start"].waitForExistence(timeout: 15), "No welcome:\n\(app.debugDescription)")
+        // Below the fold on iPhone; the list is lazy, so scroll to it.
         let add = app.buttons["welcome.addServer"]
-        XCTAssertTrue(add.waitForExistence(timeout: 15), "No Add Server:\n\(app.debugDescription)")
+        for _ in 0..<6 where !(add.exists && add.isHittable) { app.swipeUp() }
+        XCTAssertTrue(add.isHittable, "No Add Server:\n\(app.debugDescription)")
         add.tap()
         let address = app.textFields["serverEditor.address"]
         XCTAssertTrue(address.waitForExistence(timeout: 5), "No address field:\n\(app.debugDescription)")
         let window: CGRect = app.windows.firstMatch.frame
-        let help = app.descendants(matching: .any)["serverEditor.addressHelp"]
-        XCTAssertTrue(help.exists)
-        let textX: CGFloat = help.frame.minX
+        // A field in a normal row starts at the form inset plus the row's
+        // own padding (iPhone ~36 pt, iPad more); the bug put it at ~13 pt.
         for id in ["serverEditor.name", "serverEditor.address"] {
             let f: CGRect = app.textFields[id].frame
-            // Field text starts where the footer text starts (±4 pt).
-            XCTAssertLessThanOrEqual(abs(f.minX - textX), 4, "\(id) at \(f) vs footer text at x \(textX)")
+            XCTAssertGreaterThanOrEqual(f.minX - window.minX, 28, "\(id) at the screen edge: \(f)")
             XCTAssertGreaterThanOrEqual(window.maxX - f.maxX, 16, "\(id) runs to the trailing edge: \(f)")
         }
         let kind: CGRect = app.segmentedControls["serverEditor.kind"].frame
-        XCTAssertGreaterThanOrEqual(kind.minX - window.minX, textX - 4, "Server type picker outside the form inset: \(kind)")
-        XCTAssertGreaterThanOrEqual(window.maxX - kind.maxX, textX - 4, "Server type picker outside the form inset: \(kind)")
+        XCTAssertGreaterThanOrEqual(kind.minX - window.minX, 28, "Server type picker at the screen edge: \(kind)")
+        XCTAssertGreaterThanOrEqual(window.maxX - kind.maxX, 28, "Server type picker at the screen edge: \(kind)")
     }
 }

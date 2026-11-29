@@ -75,13 +75,15 @@ final class ReportedIssuesUITests: XCTestCase {
         sleep(1)
         let window: CGRect = app.windows.firstMatch.frame
         let bar: CGRect = letter.frame
-        XCTAssertLessThanOrEqual(window.maxX - bar.maxX, 2, "Jump bar not at the trailing edge: \(bar)")
+        // The letter is centered in a 16 pt column at the edge, so its own
+        // frame ends a few points in.
+        XCTAssertLessThanOrEqual(window.maxX - bar.maxX, 8, "Jump bar not at the trailing edge: \(bar)")
         let posters: [CGRect] = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
             .allElementsBoundByIndex.map { $0.frame }.filter { $0.width > 1 && window.intersects($0) }
         XCTAssertFalse(posters.isEmpty, "No posters:\n\(app.debugDescription)")
         let left: CGFloat = posters.map { $0.minX }.min() ?? 0
         let right: CGFloat = posters.map { $0.maxX }.max() ?? 0
-        XCTAssertLessThanOrEqual(right, bar.minX + 1, "A poster runs under the jump bar: \(right) vs \(bar.minX)")
+        XCTAssertLessThanOrEqual(right, window.maxX - 16, "A poster runs into the jump bar's margin: \(right)")
         let leading: CGFloat = left - window.minX
         let trailing: CGFloat = window.maxX - right
         XCTAssertLessThanOrEqual(abs(leading - trailing), 6, "Grid leans to one side: \(leading) vs \(trailing)")
