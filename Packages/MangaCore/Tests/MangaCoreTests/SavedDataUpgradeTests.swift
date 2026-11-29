@@ -62,6 +62,9 @@ enum SavedFormats {
         // upright, two when wide), a new value of `layout`. Built on the
         // display fixture.
         "appstate-v1-2026-11-29-layout-automatic",
+        // Adds `keepZoom` to reader settings (zoom kept across page turns). Built
+        // on the layout fixture.
+        "appstate-v1-2026-11-29-keep-zoom",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

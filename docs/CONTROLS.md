@@ -76,6 +76,13 @@ so the same press returns to where you looked. Looking further ahead keeps the
 first page, the one you were reading. Reading on for 5 pages, or opening
 another chapter, forgets it.
 
+**Keep Zoom.** A page turn normally zooms back out. With Keep Zoom on (reader
+options, under Click to Zoom; default in Default Reader Settings, off) the
+next page opens at the same zoom, at the corner reading starts from (top
+right for manga), and turning back opens the page before at its end. Menu or a
+click still zooms out. Apple TV only for now: on iPhone and iPad a zoomed page
+doesn't turn.
+
 **Direction arrow.** When a book opens, a see-through arrow shows in the
 middle of the screen for about a second and a half, pointing the way the book
 reads: left for right to left (manga), right for left to right, down for
