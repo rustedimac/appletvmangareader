@@ -94,6 +94,8 @@ struct SeriesDetailView: View {
         // Title and author lookups slide in on the choices panel; Menu
         // closes it first (docs/DESIGN_GUIDE.md "Choices panel").
         .choicePanel(isPresented: lookup != nil) { lookupPanel }
+        // The floating tab bar would sit over the panel's top edge.
+        .toolbar(lookup != nil ? .hidden : .automatic, for: .tabBar)
         .onRemoteExit(perform: lookup == nil ? nil : closeLookup)
         #endif
         .navigationDestination(item: $query) { SeriesQueryView(query: $0) }

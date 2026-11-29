@@ -97,7 +97,7 @@ final class SeriesLookupUITests: XCTestCase {
         // "Ongoing · 0 of 4 read": the count is one phrase, never split.
         let meta = app.staticTexts["series.meta"]
         XCTAssertTrue(meta.waitForExistence(timeout: 10))
-        XCTAssertTrue(meta.label.range(of: #"\d+\u{00A0}of\u{00A0}\d+\u{00A0}read"#, options: .regularExpression) != nil
+        XCTAssertTrue(meta.label.range(of: #"\d+\x{00A0}of\x{00A0}\d+\x{00A0}read"#, options: .regularExpression) != nil
                       || meta.label.range(of: #"\d+ of \d+ read"#, options: .regularExpression) != nil, meta.label)
         // Authors moved to chips, so they aren't repeated on the line.
         XCTAssertFalse(meta.label.contains("Demo Author"))

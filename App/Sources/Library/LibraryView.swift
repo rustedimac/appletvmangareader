@@ -167,6 +167,8 @@ struct ServerLibraryView: View {
             }
         }
         .animation(ChoicePanelMetrics.slide, value: showsOptions)
+        // The floating tab bar would sit over the drawer's top edge.
+        .toolbar(showsOptions ? .hidden : .automatic, for: .tabBar)
         .onChange(of: selected?.id) { _, _ in showsOptions = false }
         #endif
         .task(id: model.contentKey(for: server)) {

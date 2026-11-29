@@ -259,6 +259,9 @@ final class LibraryBrowsingUITests: XCTestCase {
         XCTAssertTrue(poster.exists)
         XCTAssertLessThan(poster.frame.maxX, drawer.frame.maxX - 800, "the grid stays visible beside the drawer")
 
+        // Nothing sits over the drawer: the tab bar hides while it's open.
+        XCTAssertFalse(app.tabBars.firstMatch.isHittable, "the tab bar covers the drawer")
+
         // Filter tab first, with where the filters come from on its own line.
         XCTAssertTrue(app.buttons["libraryOptions.tab.filter"].isSelected)
         let scope = app.element("libraryOptions.filter.scope")
