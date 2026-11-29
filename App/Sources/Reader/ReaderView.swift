@@ -35,6 +35,8 @@ struct ReaderView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.imagePipeline) private var pipeline
+    @Environment(\.displayScale) private var displayScale
     @State private var session: ReaderSession?
     /// The first-open "Learn the controls?" question is showing.
     @State private var offeringTutorial = false
@@ -75,6 +77,9 @@ struct ReaderView: View {
                     #endif
             } else {
                 ProgressView()
+            }
+            if UITestingSeed.isUITesting, let preloader = session?.preloader {
+                PreloadStatusProbe(preloader: preloader)
             }
             #if os(iOS)
             // The tap zones, for a moment at first open and after a change
@@ -156,7 +161,9 @@ struct ReaderView: View {
             guard session == nil else { return }
             guard let client = server ?? model.client(for: series.ref) else { return }
             let s = ReaderSession(model: model, server: client, series: series, chapters: chapters,
-                                  start: start, startPage: startPage, tutorial: tutorial)
+                                  start: start, startPage: startPage, tutorial: tutorial,
+                                  pipeline: pipeline,
+                                  thumbnailSize: ChapterPreloader.thumbnailSize(displayScale: displayScale))
             session = s
             if tutorial == nil, TutorialRecord.shouldOffer {
                 TutorialRecord.markOffered()

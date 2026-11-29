@@ -10,6 +10,7 @@ import MangaCore
 /// removes it from that row.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
     @State private var path = NavigationPath()
 
     enum Route: Hashable { case customize }
@@ -37,7 +38,12 @@ struct HomeView: View {
         .resetsNavigationWhenLeft(path: $path)
         // Runs on every appear too, so coming back from another tab (after
         // reading from Library, or changing servers in Settings) reloads.
-        .task(id: model.contentKey) { await model.reloadHome() }
+        .task(id: model.contentKey) { await reload() }
+        // Stops when Home leaves the screen (another tab, a pushed series,
+        // the app in the background).
+        .task(id: HomePollKey(contentKey: model.contentKey, isActive: scenePhase == .active, isAtRoot: path.isEmpty)) {
+            if scenePhase == .active, path.isEmpty { await poll() }
+        }
         .onChange(of: path.isEmpty) { _, isEmpty in
             // Back on Home after reading: progress and rows may have changed.
             if isEmpty { Task { await model.reloadHome() } }
@@ -140,4 +146,29 @@ struct HomeView: View {
             }
         }
     }
+
+    private func reload() async { await model.reloadHome() }
+
+    /// While Home is on screen: reloads every so often, so reading on
+    /// another device (or on the server itself) shows up here too. Slower
+    /// while a server can't be reached.
+    private func poll() async {
+        let base = model.homePollInterval
+        var interval = base
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(interval))
+            guard !Task.isCancelled else { return }
+            // Not right after a reload something else just did.
+            let failed = await model.reloadHomeIfDue(minimumAge: base / 2) ?? false
+            interval = HomeRefreshPolicy.nextPollInterval(after: interval, failed: failed, base: base)
+        }
+    }
+}
+
+/// When Home polls: only in the foreground, at its root, for the rows on
+/// screen. Any change restarts the wait.
+private struct HomePollKey: Hashable {
+    var contentKey: String
+    var isActive: Bool
+    var isAtRoot: Bool
 }
