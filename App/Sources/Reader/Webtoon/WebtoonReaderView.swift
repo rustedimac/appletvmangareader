@@ -127,7 +127,7 @@ private struct WebtoonIndicator: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
             .infoPlate(in: Capsule())
-            .padding(.bottom, 24)
+            .padding(.bottom, ReaderPill.bottomInset)
             .allowsHitTesting(false)
             .accessibilityIdentifier("reader.webtoon.indicator")
             .accessibilityLabel(text)
