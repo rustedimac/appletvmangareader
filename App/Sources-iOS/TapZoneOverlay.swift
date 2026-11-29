@@ -19,7 +19,7 @@ struct TapZoneOverlay: View {
                     // An even dark layer first, so a zone looks the same
                     // over a white page and over the black margins around
                     // it (a see-through fill alone splits a band in two).
-                    Rectangle().fill(.black.opacity(0.35))
+                    Rectangle().fill(.black.opacity(0.5))
                     Rectangle().fill(Self.fill(area.action))
                     // Thin edges, so two areas with the same action (the
                     // L-shape's top band and left square) read as two.
@@ -49,9 +49,9 @@ struct TapZoneOverlay: View {
 
     static func fill(_ action: TapZoneAction) -> Color {
         switch action {
-        case .previous: return Color.red.opacity(0.5)
-        case .next: return Color.green.opacity(0.5)
-        case .menu: return Color.gray.opacity(0.55)
+        case .previous: return Color.red.opacity(0.6)
+        case .next: return Color.green.opacity(0.6)
+        case .menu: return Color.gray.opacity(0.6)
         }
     }
 }
