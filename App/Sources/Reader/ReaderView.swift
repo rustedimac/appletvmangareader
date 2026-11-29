@@ -90,7 +90,10 @@ struct ReaderView: View {
                                   optionsPresented: Binding(get: { session.isMenuPresented && session.overlay == .menu },
                                                             set: { session.isMenuPresented = $0 }),
                                   options: { ReaderMenu(session: session).environment(model) },
-                                  bottom: { ReaderPageBar(session: session) })
+                                  bottom: {
+                                      ReaderPageReturnRow(session: session)
+                                      ReaderPageBar(session: session)
+                                  })
             }
             #endif
         }
@@ -227,6 +230,7 @@ private struct ReaderContent: View {
             ReaderBookmarkOverlay(session: session)
             ReaderHUD(session: session)
             ReaderPageTimerBadge(session: session)
+            ReaderReturnOffer(session: session)
             ReaderDirectionCue(session: session)
             if session.isTutorial {
                 ReaderTutorialOverlay(session: session)

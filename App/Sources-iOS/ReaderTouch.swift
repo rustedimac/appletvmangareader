@@ -213,7 +213,7 @@ private struct ReaderBottomBarPlacement: ViewModifier {
     }
 }
 
-private struct ReaderBarSideInset: ViewModifier {
+struct ReaderBarSideInset: ViewModifier {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var width: CGFloat = 0
 
