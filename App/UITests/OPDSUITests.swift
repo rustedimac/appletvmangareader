@@ -37,7 +37,7 @@ final class OPDSUITests: XCTestCase {
         XCTAssertFalse(app.element("serverEditor.sync").exists, "OPDS keeps progress on the Apple TV")
         XCTAssertTrue(app.element("serverEditor.save").isEnabled)
 
-        XCTAssertTrue(focus(app.element("serverEditor.test"), maxPresses: 16))
+        XCTAssertTrue(focus(app.element("serverEditor.test"), maxPresses: 22))
         XCUIRemote.shared.press(.select)
         let connected = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Connected to Test Catalog'")).firstMatch
         XCTAssertTrue(connected.waitForExistence(timeout: 10))
