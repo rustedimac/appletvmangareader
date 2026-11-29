@@ -164,12 +164,17 @@ private struct PreloadSettingsSection: View {
         } header: {
             SettingsHeader("Preloading")
         } footer: {
-            Text("Opening a chapter loads all of its pages and thumbnails, and the next chapter starts loading when you're 70% through. Pages stay until you've opened three other chapters. In use: \(ByteCountFormatter.string(fromByteCount: Int64(usage), countStyle: .file)).")
+            Text("Opening a chapter loads all of its pages and thumbnails, and the next chapter starts loading when you're 70% through. Pages stay until you've opened three other chapters. In use: \(Self.usageText(usage)).")
         }
         .onAppear(perform: refresh)
     }
 
     private func refresh() { usage = cache?.usage ?? 0 }
+
+    /// "0 MB" when empty (the system formatter says "Zero KB").
+    private static func usageText(_ bytes: Int) -> String {
+        bytes == 0 ? "0 MB" : ByteCountFormatter.string(fromByteCount: Int64(bytes), countStyle: .file)
+    }
 
     private static func limits(current: Int) -> [Int] {
         let presets = ChapterPreloadSettings.cacheLimits
