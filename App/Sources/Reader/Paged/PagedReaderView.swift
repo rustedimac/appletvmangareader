@@ -318,9 +318,12 @@ struct PagedReaderView: View {
         focused && !session.isMenuPresented && session.edge == nil && session.currentSpread != nil
     }
 
-    /// A click retries failed pages on screen first, otherwise zooms out.
+    /// A click retries failed pages on screen first, otherwise zooms out;
+    /// with nothing to zoom out of, it takes "Click to go back to page 12"
+    /// while that shows (`ReaderPageReturn`).
     private func click() {
-        if !session.retryVisibleFailedPages(), viewport.isZoomed { setZoom(1) }
+        if session.retryVisibleFailedPages() { return }
+        if viewport.isZoomed { setZoom(1) } else { _ = session.clickTakesReturnOffer() }
     }
     #endif
 

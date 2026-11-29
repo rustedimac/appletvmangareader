@@ -375,7 +375,7 @@ struct ReaderMenu: View {
                 return spec(item, ReadingMode.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.mode) { set(\.mode, $0) }
             case .layout:
-                return spec(item, PageLayout.allCases.map { ($0, $0.rawValue, $0.title) },
+                return spec(item, PageLayout.options(touch: !Platform.isTV).map { ($0, $0.rawValue, $0.title) },
                             selected: settings.layout) { set(\.layout, $0) }
             case .direction:
                 return spec(item, ReadingDirection.allCases.map { ($0, $0.rawValue, $0.title) },

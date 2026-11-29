@@ -266,7 +266,7 @@
           "firstPageAlone" : false,
           "fit" : "width",
           "keepZoom" : true,
-          "layout" : "single",
+          "layout" : "automatic",
           "mode" : "webtoon",
           "orientationLock" : "auto",
           "picture" : {
