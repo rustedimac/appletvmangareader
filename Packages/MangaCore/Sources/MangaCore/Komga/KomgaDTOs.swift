@@ -36,9 +36,12 @@ struct KomgaSeriesDTO: Decodable {
         var readingDirection: String?
         var genres: [String]?
         var tags: [String]?
+        /// Minimum age in years (Komga's "Age rating"), nil when not set.
+        var ageRating: Int?
     }
     struct BooksMetadata: Decodable {
         var authors: [KomgaAuthorDTO]?
+        var tags: [String]?
         var summary: String?
     }
     var id: String

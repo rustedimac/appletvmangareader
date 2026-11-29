@@ -35,8 +35,8 @@ struct ProfilePickerView: View {
             .screenMargins()
             .onAppear { focused = model.activeProfile.id }
             .navigationDestination(item: $unlocking) { profile in
-                PINPadView(title: "Enter \(profile.name)'s PIN") { pin in
-                    let result = model.attemptPIN(pin, candidates: [profile.id])
+                PINPadView(title: "Enter the Parental PIN", message: "\(profile.name) asks for the parental PIN to open.") { pin in
+                    let result = model.attemptPIN(pin, opening: profile.id)
                     if case .unlocked = result {
                         unlocking = nil
                         open(profile)
@@ -60,7 +60,7 @@ struct ProfilePickerView: View {
                     VStack(spacing: ProfileTileMetrics.labelSpacing) {
                         ProfileAvatarView(profile: profile, size: ProfileTileMetrics.avatar)
                             .overlay(alignment: .bottomTrailing) {
-                                if model.requiresPINToOpen(profile.id) && model.hasPIN(profile.id) {
+                                if model.requiresPINToOpen(profile.id) && model.hasParentalPIN {
                                     Image(systemName: "lock.fill")
                                         .font(.title3)
                                         .padding(12)

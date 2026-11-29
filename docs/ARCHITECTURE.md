@@ -95,8 +95,8 @@ Content & PIN (`ContentSettingsView`).
 - **Where it applies.** `AppModel.client(for:)` wraps every client in
   `ContentFilteredServer` when the filter is on. The wrapper asks the
   backend once for the ids it hides (`MangaServer.hiddenSeriesIDs(for:)`,
-  cached five minutes) and drops them from feeds, library pages, search
-  and series detail (which reads as not found). Lists built from saved
+  cached five minutes) and drops them from feeds, library pages, search,
+  collections, smart filters, reading lists and series detail (which reads as not found). Lists built from saved
   data go through `AppModel.visibleSeries(_:)` / `ContentVisibility`:
   Favorites now, and **Top Shelf must too**. Both fail closed: if the
   hidden ids can't be loaded, nothing from that server shows.
@@ -104,8 +104,13 @@ Content & PIN (`ContentSettingsView`).
   and `Tags contains` with ids from `api/Metadata/genres` / `tags`,
   `AgeRating > limit`, and optionally `AgeRating <= 1` for unrated. Paged
   500 at a time. Genre and tag names match ignoring case and accents.
-- **Suwayomi** has genres only (`MangaType.genre`), read for the whole
-  library in one query. Age limits and tags don't apply there.
+- **Komga** reads every series' metadata (`POST api/v1/series/list`, 500
+  per page) and matches genres, series and book tags, and the age rating in
+  years (`KomgaClient.ageRating(years:)` maps it onto the Kavita scale).
+- **Suwayomi** has genres (`MangaType.genre`) and `source.isNsfw`, read for
+  the whole library in one query. Any age limit hides NSFW-source manga (as
+  X18+); "hide unrated" doesn't apply. Tags don't apply.
+- **OPDS** has no filter support: with a filter on, it shows nothing.
 - **The genre and tag checklist** (`contentFacets()`) lists only what the
   profile imports: Kavita passes `libraryIds` to `api/Metadata/genres` and
   `tags`, Suwayomi keeps manga in the ticked categories (no category =
@@ -118,17 +123,21 @@ Content & PIN (`ContentSettingsView`).
 - Backends that don't implement the two methods get defaults that offer
   no facets and fail closed when a filter is on.
 
-PINs: four digits, optional per profile. Only a salted PBKDF2-SHA256 hash
-is kept, in the Keychain (`KeychainPINStore`, this device only), never in
-`AppState`. `ProfileLocks` tracks which profiles were unlocked this session
-(all lock again when the app goes to the background) and throttles wrong
-PINs: five tries, then 30 s doubling up to 15 min. A profile's PIN guards
-its Content & PIN screen, its profile editor, server changes and library
-picks while it's active; adding a profile needs any profile's PIN once one
-exists. `AppState.requiresPINToOpen` also asks for it on the profile
-picker, so a parent can lock a child's settings without locking the child
-out. Views use `PINGate(kind:)` around a destination and `PINPadView` for
-the keypad (`pin.key.<n>`).
+Parental PIN: four digits, **one for the whole Apple TV** (`ParentalPIN`,
+stored under `ParentalPIN.id` in `KeychainPINStore`, user-independent
+keychain on tvOS so every Apple TV user shares it). Only a salted
+PBKDF2-SHA256 hash is kept, this device only, never in `AppState`. There's
+no admin profile. `ProfileLocks` tracks which profiles were opened with it
+this session (all lock again when the app goes to the background) and
+throttles wrong PINs: five tries, then 30 s doubling up to 15 min. Once set
+it guards Content & PIN, profile editing and adding, server changes,
+library picks and Sync and Backup on every profile.
+`AppState.requiresPINToOpen` (per profile) also asks for it on the profile
+picker, so a guardian can lock settings without locking a child out.
+`ParentalPIN.adoptLegacyPINs` turns an old per-profile PIN into the
+parental PIN at launch. Views use `PINGate(reason:)` around a destination
+and `PINPadView` for the keypad (`pin.key.<n>`). See
+docs/PIN_AND_AGE_GATING.md.
 
 Every `PINGate` asks on **every visit** (`PINVisit`): the session unlock
 from the profile picker, a deep link, another gate, or having just set the

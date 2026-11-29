@@ -118,8 +118,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// Genres, tags and age limit hidden for this profile. Nil (the
     /// default, and for data saved before filters existed) hides nothing.
     public var contentFilter: ContentFilter?
-    /// Whether opening the profile asks for its PIN. The PIN itself is in
-    /// the Keychain (`PINStore`); without one this does nothing.
+    /// Whether opening the profile asks for the parental PIN (`ParentalPIN`,
+    /// in the Keychain); without one set this does nothing.
     public var requiresPINToOpen: Bool?
     /// Book (EPUB/text) reader settings. Nil until changed.
     public var bookSettings: BookSettings?

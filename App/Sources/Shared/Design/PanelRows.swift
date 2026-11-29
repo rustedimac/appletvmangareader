@@ -8,8 +8,10 @@ import SwiftUI
 /// docs/DESIGN_GUIDE.md, "Value rows outside a form".
 ///
 /// - `PanelValueRow(…, kind: .opensChoices)`: value and chevron; a click
-///   opens the choices (`PanelChoiceList` in a drawer, or a pushed page
-///   through `SettingsPicker` on a settings page).
+///   opens the choices on a panel that slides in from the right
+///   (`PanelChoiceList` on `.choicePanel(isPresented:)` in a drawer, or
+///   `SettingsPicker` on a settings page). The rows stay where they are
+///   behind it, and focus goes back to the same row when it closes.
 /// - `PanelValueRow(…, kind: .toggle)`: "On"/"Off" and no chevron; a click
 ///   flips it, like a `Toggle` in a form.
 ///
@@ -64,14 +66,19 @@ struct PanelChoice: Identifiable, Hashable {
     let title: String
 }
 
-/// The choices of one `PanelValueRow`, shown in place of the rows inside a
-/// drawer (which has no navigation stack to push a page onto): the
-/// setting's name, then one full-width row per choice with a checkmark on
-/// the current one. Picking a row applies it and goes back to the rows;
-/// Menu goes back without changing anything (the drawer handles that).
+/// The choices of one `PanelValueRow`: the setting's name, then one
+/// full-width row per choice with a checkmark on the current one. Picking a
+/// row applies it and closes the choices; Menu closes them without changing
+/// anything (the drawer or the settings page handles that).
+///
+/// On tvOS it's shown on `.choicePanel(isPresented:)`, the panel that slides
+/// in from the right over the rows, so the rows never collapse or scroll
+/// while it's open. (iPhone and iPad use the system pop-up menu instead,
+/// `MenuValueRow`.)
 ///
 /// Each choice gets the identifier `"\(identifierPrefix).\(choice.id)"`
-/// and the focus key `"\(focusPrefix).\(choice.id)"`.
+/// and the focus key `"\(focusPrefix).\(choice.id)"`; the title is
+/// `"\(identifierPrefix).title"`.
 struct PanelChoiceList: View {
     let title: String
     let choices: [PanelChoice]
@@ -80,13 +87,22 @@ struct PanelChoiceList: View {
     let focusPrefix: String
     var focus: FocusState<String?>.Binding
     var footnote: String? = nil
+    /// A symbol above the title (settings pages pass the row's symbol).
+    var systemImage: String? = nil
     let pick: (String) -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
+            if let systemImage {
+                Image(systemName: systemImage)
+                    .font(.title2)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
             Text(title)
                 .font(.headline)
                 .lineLimit(1)
+                .padding(.bottom, Space.xs)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("\(identifierPrefix).title")
             ForEach(choices) { choice in
@@ -119,6 +135,88 @@ struct PanelChoiceList: View {
                 .padding(.top, Space.xs)
         }
         .tvFocusSection()
+        // Focus lands on the current choice; callers also set it on the
+        // next run-loop turn, since tvOS drops a focus change made in the
+        // pass a view appears.
+        .defaultFocus(focus, "\(focusPrefix).\(selected)")
+        .onAppear {
+            let key = "\(focusPrefix).\(selected)"
+            DispatchQueue.main.async { focus.wrappedValue = key }
+        }
+    }
+}
+
+/// The panel a row's choices slide in on (tvOS): full height on the right
+/// edge, over the view it's attached to. See `.choicePanel(isPresented:)`.
+enum ChoicePanelMetrics {
+    /// Narrower than the 900 pt reader drawer, so a strip of the drawer's
+    /// rows stays visible beside it and it reads as a layer on top.
+    static let width: CGFloat = 720
+    /// Dims what's behind the panel (neutral black, like the system).
+    static let scrimOpacity: Double = 0.35
+    static let slide: Animation = .easeOut(duration: 0.25)
+}
+
+/// The panel itself: material, full height, the safe-area insets inside.
+/// Long lists scroll; the padding leaves room for a focused row to grow.
+struct ChoicePanelSurface<Content: View>: View {
+    let content: Content
+
+    init(@ViewBuilder content: () -> Content) {
+        self.content = content()
+    }
+
+    var body: some View {
+        ScrollView {
+            content
+                .padding(.leading, Space.xl)
+                .padding(.trailing, Layout.safeSide)
+                .padding(.vertical, Layout.safeTop)
+        }
+        .frame(width: ChoicePanelMetrics.width)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(.regularMaterial)
+        .shadow(color: .black.opacity(0.4), radius: Space.l)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("choicePanel")
+    }
+}
+
+private struct ChoicePanelHost<Panel: View>: ViewModifier {
+    let isPresented: Bool
+    @ViewBuilder let panel: () -> Panel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func body(content: Content) -> some View {
+        content
+            // The rows stay in place behind the panel but can't take focus,
+            // so focus stays on the choices until they close.
+            .disabled(isPresented)
+            .accessibilityHidden(isPresented)
+            .overlay {
+                if isPresented {
+                    ZStack(alignment: .trailing) {
+                        Color.black.opacity(ChoicePanelMetrics.scrimOpacity)
+                            .transition(.opacity)
+                        ChoicePanelSurface(content: panel)
+                            .transition(reduceMotion ? .opacity : .move(edge: .trailing))
+                    }
+                    .ignoresSafeArea()
+                }
+            }
+            .animation(ChoicePanelMetrics.slide, value: isPresented)
+    }
+}
+
+extension View {
+    /// tvOS: slides `panel` (a `PanelChoiceList`) in from the right edge
+    /// over this view while `isPresented`, and dims and locks the view
+    /// behind it. Nothing behind moves: the rows keep their place and
+    /// scroll position, so closing the panel puts focus straight back on
+    /// the row. The caller moves focus into the panel when it opens and
+    /// back to the row when it closes, and closes it on Menu.
+    func choicePanel<Panel: View>(isPresented: Bool, @ViewBuilder panel: @escaping () -> Panel) -> some View {
+        modifier(ChoicePanelHost(isPresented: isPresented, panel: panel))
     }
 }
 

@@ -38,13 +38,13 @@ final class TopShelfLinkUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Who's reading?"].exists)
     }
 
-    /// "pins": Me asks for PIN 1111 to open. A Top Shelf link into Me must
+    /// "pins": Me asks for the parental PIN (1111) to open. A Top Shelf link into Me must
     /// ask too, and opens once it's entered.
     func testLinkIntoProfileWithPINAsksForIt() {
         let app = launch(link: "series:Demo Kavita:3", extra: ["-uiTestingSeed", "pins"])
         let title = app.element("pin.title")
         XCTAssertTrue(title.waitForExistence(timeout: 15), "the link didn't ask for the PIN")
-        XCTAssertEqual(title.label, "Enter Me's PIN")
+        XCTAssertEqual(title.label, "Enter the Parental PIN")
         XCTAssertFalse(app.element("series.title").exists)
 
         XCTAssertTrue(focus(app.element("pin.key.1"), .right))

@@ -1,5 +1,19 @@
 import SwiftUI
 import UIKit
+import QuartzCore
+import MangaCore
+
+/// Feeds `RemoteMoveSource` (MangaCore, which has the rules) from the
+/// touch surface's recognizers, for the paged reader's move commands.
+final class TouchSurfaceActivity {
+    private var source = RemoteMoveSource()
+
+    func noteTouch() { source.noteTouch(at: CACurrentMediaTime()) }
+    func noteArrowPress() { source.noteArrowPress(at: CACurrentMediaTime()) }
+
+    /// Whether a move command arriving now came from a swipe.
+    func moveIsSwipe() -> Bool { source.isSwipe(at: CACurrentMediaTime()) }
+}
 
 // Siri Remote input; tvOS only (docs/IOS.md §1).
 #if os(tvOS)
@@ -13,6 +27,8 @@ import UIKit
 /// Clicks are presses, not touches, so they still reach SwiftUI.
 struct TouchSurfacePan: UIViewRepresentable {
     var isEnabled: Bool
+    /// Notes touches and arrow presses while the reader is up.
+    var activity: TouchSurfaceActivity? = nil
     /// Translation in points since the finger went down.
     var onChanged: (CGSize) -> Void
     var onEnded: () -> Void
@@ -47,6 +63,9 @@ struct TouchSurfacePan: UIViewRepresentable {
     final class Coordinator: NSObject, UIGestureRecognizerDelegate {
         var parent: TouchSurfacePan
         let recognizer = UIPanGestureRecognizer()
+        /// Watches touches and arrow presses without taking them (never
+        /// recognizes; see `shouldReceive`). Stays on when the pan is off.
+        let watcher = UITapGestureRecognizer()
         private weak var host: UIView?
 
         init(_ parent: TouchSurfacePan) {
@@ -62,23 +81,34 @@ struct TouchSurfacePan: UIViewRepresentable {
             recognizer.delaysTouchesEnded = false
             recognizer.delegate = self
             recognizer.isEnabled = parent.isEnabled
+
+            watcher.allowedTouchTypes = [NSNumber(value: UITouch.TouchType.indirect.rawValue)]
+            watcher.allowedPressTypes = [UIPress.PressType.leftArrow, .rightArrow, .upArrow, .downArrow]
+                .map { NSNumber(value: $0.rawValue) }
+            watcher.cancelsTouchesInView = false
+            watcher.delaysTouchesBegan = false
+            watcher.delaysTouchesEnded = false
+            watcher.delegate = self
         }
 
         func attach(to view: UIView) {
             guard host !== view else { return }
             detach()
             view.addGestureRecognizer(recognizer)
+            view.addGestureRecognizer(watcher)
             host = view
         }
 
         func detach() {
             host?.removeGestureRecognizer(recognizer)
+            host?.removeGestureRecognizer(watcher)
             host = nil
         }
 
         @objc private func handle(_ pan: UIPanGestureRecognizer) {
             switch pan.state {
             case .began, .changed:
+                parent.activity?.noteTouch()
                 let t = pan.translation(in: pan.view)
                 parent.onChanged(CGSize(width: t.x, height: t.y))
             case .ended, .cancelled, .failed:
@@ -86,6 +116,16 @@ struct TouchSurfacePan: UIViewRepresentable {
             default:
                 break
             }
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            parent.activity?.noteTouch()
+            return gestureRecognizer !== watcher
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive press: UIPress) -> Bool {
+            parent.activity?.noteArrowPress()
+            return false
         }
 
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,

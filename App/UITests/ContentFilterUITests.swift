@@ -1,8 +1,8 @@
 import XCTest
 
 /// Profile PINs and content filters. Seeds are in `UITestingSeed`:
-/// "pins" has Me (PIN 1111, asked on open) and Kid (PIN 3333, Horror
-/// hidden); "filtered" hides Horror (every fifth demo series).
+/// "pins" has parental PIN 1111, Me (asks for it on open) and Kid (doesn't;
+/// Horror hidden); "filtered" hides Horror (every fifth demo series).
 final class ContentFilterUITests: XCTestCase {
     let remote = XCUIRemote.shared
 
@@ -33,7 +33,7 @@ final class ContentFilterUITests: XCTestCase {
         select(app.element("profilePicker.Me"), .left)
         let title = app.element("pin.title")
         XCTAssertTrue(title.waitForExistence(timeout: 10))
-        XCTAssertEqual(title.label, "Enter Me's PIN")
+        XCTAssertEqual(title.label, "Enter the Parental PIN")
 
         enter(2, in: app)
         let message = app.element("pin.message")
@@ -53,13 +53,38 @@ final class ContentFilterUITests: XCTestCase {
         select(app.element("settings.content"))
         let title = app.element("pin.title")
         XCTAssertTrue(title.waitForExistence(timeout: 10))
-        XCTAssertEqual(title.label, "Enter Kid's PIN")
-        enter(3, in: app)
+        XCTAssertEqual(title.label, "Enter the Parental PIN")
+        enter(1, in: app)
 
         // Kid has no servers, so there are no genres to list (Horror stays
         // hidden in the filter all the same).
         XCTAssertTrue(app.element("content.changePIN").waitForExistence(timeout: 10), "content settings didn't open")
         XCTAssertFalse(app.element("content.genre.Horror").exists)
+    }
+
+    /// One parental PIN for every profile, no admin: on Kid (who opens
+    /// without it) shared settings ask for the same parental PIN.
+    func testSharedSettingsAskForTheParentalPIN() {
+        let app = launch(["-uiTestingSeed", "pins", "-uiTestingTab", "settings"])
+        select(app.element("profilePicker.Kid"), .right)
+        XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 10), "Kid should open without a PIN")
+
+        select(app.element("settings.manageProfiles"))
+        select(app.element("profiles.add"))
+        let title = app.element("pin.title")
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "Add Profile opened without a PIN")
+        XCTAssertEqual(title.label, "Enter the Parental PIN")
+        enter(3, in: app)
+        XCTAssertTrue(waitUntil(app.element("pin.message"), "label BEGINSWITH 'Wrong PIN'"), "a wrong PIN opened Add Profile")
+        enter(1, in: app, from: .left)
+        XCTAssertTrue(app.element("profileEditor.add").waitForExistence(timeout: 10), "the parental PIN didn't open Add Profile")
+
+        remote.press(.menu)
+        XCTAssertTrue(app.element("profiles.add").waitForExistence(timeout: 10))
+        remote.press(.menu)
+        select(app.element("settings.icloud"))
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "Sync and Backup opened without the PIN")
+        XCTAssertEqual(title.label, "Enter the Parental PIN")
     }
 
     /// Opening the profile with its PIN doesn't open Content & PIN: it asks
@@ -76,7 +101,7 @@ final class ContentFilterUITests: XCTestCase {
         select(row)
         let title = app.element("pin.title")
         XCTAssertTrue(title.waitForExistence(timeout: 10), "Content & PIN opened without the PIN")
-        XCTAssertEqual(title.label, "Enter Me's PIN")
+        XCTAssertEqual(title.label, "Enter the Parental PIN")
         XCTAssertFalse(app.element("content.changePIN").exists)
         enter(1, in: app)
         XCTAssertTrue(app.element("content.changePIN").waitForExistence(timeout: 10), "content settings didn't open")
@@ -107,7 +132,7 @@ final class ContentFilterUITests: XCTestCase {
         select(row)
         let title = app.element("pin.title")
         XCTAssertTrue(title.waitForExistence(timeout: 10), "Content & PIN opened without the new PIN")
-        XCTAssertEqual(title.label, "Enter Me's PIN")
+        XCTAssertEqual(title.label, "Enter the Parental PIN")
     }
 
     func testHiddenGenreLeavesSearchResults() {

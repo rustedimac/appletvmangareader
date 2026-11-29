@@ -79,19 +79,52 @@ final class ReaderMenuUITests: XCTestCase {
         XCTAssertFalse(menuItem("layout.single").exists)
     }
 
-    /// A row with a chevron opens its choices in place; Menu goes back to
-    /// the rows without changing anything, a second Menu closes the drawer.
+    /// A row with a chevron slides its choices in on the panel over the
+    /// rows; Menu closes it without changing anything, a second Menu closes
+    /// the drawer.
     func testRowOpensChoicesAndMenuGoesBack() {
         launch()
         openMenu()
         choose("direction")
         wait(menuItem("direction.rightToLeft"), "hasFocus == true")
         XCTAssertTrue(menuItem("direction.rightToLeft").isSelected)
+        XCTAssertTrue(element("choicePanel").exists)
+        // The rows behind are locked (and hidden from VoiceOver) while it's open.
         XCTAssertFalse(menuItem("mode").exists)
         remote.press(.menu)
         wait(menuItem("direction"), "hasFocus == true")
         XCTAssertTrue(element("reader.menu").exists)
         menu.expectValue("direction", "Right to Left")
+        closeMenu()
+    }
+
+    /// John (2026-11-28): opening a setting must not collapse the rows and
+    /// scroll back afterwards. The choices slide in from the right edge over
+    /// the drawer, and the row lower down the list is exactly where it was
+    /// when they close, with focus back on it.
+    func testChoicesPanelSlidesInAndRowsStayPut() {
+        launch()
+        openMenu()
+        moveFocus(to: "picture.color")
+        Thread.sleep(forTimeInterval: 0.6)   // let the scroll settle
+        let before = menuItem("picture.color").frame
+        remote.press(.select)
+        let panel = element("choicePanel")
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), "no choices panel")
+        XCTAssertTrue(menuItem("picture.color.title").waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 0.5)   // slide-in
+        let screen = app.windows.firstMatch.frame
+        let scale = screen.width / 1920
+        XCTAssertEqual(panel.frame.maxX, screen.maxX, accuracy: 2, "the panel isn't on the right edge")
+        XCTAssertEqual(panel.frame.width, 720 * scale, accuracy: 4, "the panel isn't 720 pt wide")
+        XCTAssertEqual(panel.frame.height, screen.height, accuracy: 2, "the panel isn't full height")
+        remote.press(.menu)
+        wait(panel, "exists == false")
+        wait(menuItem("picture.color"), "hasFocus == true")
+        Thread.sleep(forTimeInterval: 0.4)
+        XCTAssertEqual(menuItem("picture.color").frame.minY, before.minY, accuracy: 2,
+                       "the rows moved while the choices were open")
+        XCTAssertTrue(element("reader.menu").exists)
         closeMenu()
     }
 

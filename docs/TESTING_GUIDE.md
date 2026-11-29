@@ -86,6 +86,7 @@ server behaviour is worth a look.
 | PRF-03 | A | Apple TV users | Each Apple TV user opens straight into their own profile; servers added by one user show for another with that user's login | `AppleTVUserUITests`, `AppleTVUserTests` |
 | PRF-04 | A | Guest session | Starts empty, saves and syncs nothing; ending it brings back the owner's favorites and progress unchanged | `GuestUITests`, `GuestSessionTests` |
 | PRF-05 | A | Profile PIN and content filters | PIN asked before a locked profile opens and on every visit to content settings (even after opening the profile with it or just setting it); Hidden Genres sits last and lists only ticked libraries' genres; a hidden genre disappears from Home, Library, Search and Top Shelf links | `ContentFilterUITests`, `ContentFilterTests`, `ProfilePINTests`, `TopShelfLinkUITests` |
+| PRF-07 | A | One parental PIN, no admin | One parental PIN covers every profile: Add Profile, servers and iCloud Sync and Backup ask for it on any profile, a wrong PIN doesn't open them; an old per-profile PIN becomes the parental PIN on upgrade; collections and reading lists stay available on a filtered profile, without hidden series (docs/PIN_AND_AGE_GATING.md) | `ContentFilterUITests`, `ContentFilterTests`, `ProfilePINTests` |
 | PRF-06 | S | Second profile against Kavita | Shows "<name> isn't signed in to Kavita" until that profile has a login; Suwayomi works without one; Favorites and Continue Reading differ between profiles | manual |
 
 ### 3.2 Servers and sources
@@ -149,6 +150,7 @@ server behaviour is worth a look.
 | PGR-07 | A | Page load failures | One failed request retries by itself; a hanging one times out and retries; Select retries in place; a failed half of a spread doesn't stop the other or page turns | `PagedPageRetryUITests`, `RetryPolicyTests`, `ImagePipelineTests` |
 | PGR-08 | S | Live spread chapter | A Kavita chapter with a two-page color spread lines up with no line at the spine; pairs right after a cover | manual |
 | PGR-09 | D | Feel and sharpness | Page turns instant after preload; text sharp on a 4K TV | manual |
+| PGR-10 | A/D | Zoom on hold, bounded pan, swipe vs press | Holding Select zooms in once 0.5 s pass, before letting go (D: watch on a real remote), and letting go keeps the zoom; a click zooms out at once; a zoomed page stays centered where it's narrower than the screen and never pans into the black bars; a swipe moves a zoomed page with the finger (D); Up/Down presses bookmark / open thumbnails, swipes never do (D) | `ReaderFitZoomUITests`, `PagedViewportTests`, `RemoteMoveSourceTests`, manual |
 | PDF-01 | A | PDFs | Open in the paged reader with page count and progress | `KavitaBookTests`, `PagedReaderUITests` |
 
 ### 3.6 Vertical (webtoon) reader
@@ -176,7 +178,7 @@ server behaviour is worth a look.
 | ID | Lvl | Check | Pass when | Covered by |
 | --- | --- | --- | --- | --- |
 | MNU-01 | A | Opening the options | Opens on the current mode's rows with the page visible; the route named in READER_CONTROLS.md opens it in each reader (also while auto-scrolling); Menu and Play/Pause close it and pages still turn | `ReaderMenuUITests`, `ReaderControlsUITests`, `PagedReaderUITests` |
-| MNU-02 | A | Rows and scopes | A row opens its choices, Menu goes back; every setting applies live; per series, Set as Default and Reset work | `ReaderMenuUITests`, `ReaderMenuOptionsTests`, `tools/check_setting_scopes.py` |
+| MNU-02 | A | Rows and scopes | A row slides its choices in on the panel from the right, the rows behind stay put and focus comes back to the row, Menu goes back; every setting applies live; per series, Set as Default and Reset work | `ReaderMenuUITests`, `ReaderMenuOptionsTests`, `tools/check_setting_scopes.py` |
 | MNU-03 | A | Chapters and bookmarks tabs | Chapter list jumps to a chapter and back to the exact page; bookmark from Up and from the menu; Bookmarks tab lists and opens them | `ReaderMenuUITests`, `BookmarksUITests` |
 | MNU-04 | A | Picture controls | Brightness, contrast, invert, background apply and reset; vertical offers color but not sharpen | `ReaderPictureScrubberUITests`, `PictureAndSplitTests` |
 | MNU-05 | A | Page scrubber | Jumps to a page; runs right to left for manga; works in the vertical reader | `ReaderPictureScrubberUITests` |

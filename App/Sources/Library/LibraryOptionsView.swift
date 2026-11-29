@@ -120,7 +120,7 @@ struct LibraryOptionsView: View {
             }
 
             Section {
-                Button("Reset to Defaults") {
+                Button("Reset to Default") {
                     model.setLibraryOptions(LibraryOptions(), server, category)
                 }
                 .disabled(options.isEmpty)
@@ -134,7 +134,7 @@ struct LibraryOptionsView: View {
             } footer: {
                 Text(options.isEmpty
                      ? "\(category.name) uses your Library Defaults."
-                     : "Reset to Defaults clears what you set for \(category.name) and uses your Library Defaults again.")
+                     : "Reset to Default clears what you set for \(category.name) and uses your Library Defaults again.")
             }
         }
         .settingsPage("\(category.name): Sort & View", systemImage: "arrow.up.arrow.down")
