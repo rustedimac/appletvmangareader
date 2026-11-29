@@ -39,12 +39,26 @@ final class LookupModel {
         recognizer = PageTextRecognizer(cache: pageText)
         Task.detached(priority: .utility) { pageText.trimDisk() }
         #if DEBUG
-        overridePath = defaults.string(forKey: "lookupDictionary")
+        overridePath = Self.debugDictionaryPath(defaults)
         #else
         overridePath = nil
         #endif
         open()
     }
+
+    #if DEBUG
+    /// `-lookupDictionary <file.sqlite>` uses that dictionary file;
+    /// `-lookupDictionaryFixture <fixture.json>` builds one from the test
+    /// fixture (UI tests). Debug builds only; the simulator can read the Mac's files.
+    private static func debugDictionaryPath(_ defaults: UserDefaults) -> String? {
+        if let path = defaults.string(forKey: "lookupDictionary") { return path }
+        guard let fixture = defaults.string(forKey: "lookupDictionaryFixture"),
+              let json = FileManager.default.contents(atPath: fixture) else { return nil }
+        let path = NSTemporaryDirectory() + "lookup-fixture.sqlite"
+        do { try LookupDictionaryWriter.write(fixtureJSON: json, to: path) } catch { return nil }
+        return path
+    }
+    #endif
 
     var isReady: Bool { finder != nil }
 

@@ -310,4 +310,32 @@ public final class LookupDictionaryWriter {
     }
 
     public func finish() throws { try db.exec("COMMIT;") }
+
+    /// The small test dictionary as JSON (`Fixtures/LookupDictionary/fixture.json`).
+    private struct Fixture: Decodable {
+        var source: String
+        var entries: [LookupEntry]
+        var kanji: [KanjiInfo]
+        /// [word, reading, "0,2"]
+        var pitch: [[String]]
+        /// [entry id, level]
+        var jlpt: [[Int]]
+    }
+
+    /// Writes a dictionary file from the test fixture's JSON. Unit tests and,
+    /// in Debug builds, UI tests use this; the real dictionary is downloaded.
+    public static func write(fixtureJSON: Data, to path: String) throws {
+        let fixture = try JSONDecoder().decode(Fixture.self, from: fixtureJSON)
+        let writer = try LookupDictionaryWriter(path: path)
+        try writer.setMeta("jmdict.version", fixture.source)
+        try writer.setMeta("built", "fixture")
+        try writer.setMeta("entries", String(fixture.entries.count))
+        for entry in fixture.entries { try writer.add(entry) }
+        for kanji in fixture.kanji { try writer.add(kanji) }
+        for row in fixture.pitch where row.count >= 3 {
+            try writer.addPitch(text: row[0], reading: row[1], accents: row[2].split(separator: ",").compactMap { Int($0) })
+        }
+        for row in fixture.jlpt where row.count >= 2 { try writer.addJLPT(entry: row[0], level: row[1]) }
+        try writer.finish()
+    }
 }
