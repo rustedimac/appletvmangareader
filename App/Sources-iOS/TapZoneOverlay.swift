@@ -16,15 +16,23 @@ struct TapZoneOverlay: View {
                 let frame = CGRect(x: area.x * geo.size.width, y: area.y * geo.size.height,
                                    width: area.width * geo.size.width, height: area.height * geo.size.height)
                 ZStack {
+                    // An even dark layer first, so a zone looks the same
+                    // over a white page and over the black margins around
+                    // it (a see-through fill alone splits a band in two).
+                    Rectangle().fill(.black.opacity(0.35))
                     Rectangle().fill(Self.fill(area.action))
+                    // Thin edges, so two areas with the same action (the
+                    // L-shape's top band and left square) read as two.
+                    Rectangle().strokeBorder(.white.opacity(0.7), lineWidth: 1)
                     Text(area.action.title)
-                        .font(.title3.weight(.bold))
+                        .font(.headline)
                         .foregroundStyle(.white)
-                        .shadow(color: .black.opacity(0.9), radius: 2)
-                        .shadow(color: .black.opacity(0.6), radius: 6)
-                        .padding(Space.xs)
-                        .minimumScaleFactor(0.6)
                         .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .padding(.horizontal, Space.s)
+                        .padding(.vertical, Space.xxs)
+                        .background(.black.opacity(0.6), in: Capsule())
+                        .padding(Space.xs)
                 }
                 .frame(width: frame.width, height: frame.height)
                 .position(x: frame.midX, y: frame.midY)
@@ -41,9 +49,9 @@ struct TapZoneOverlay: View {
 
     static func fill(_ action: TapZoneAction) -> Color {
         switch action {
-        case .previous: return Color.red.opacity(0.42)
-        case .next: return Color.green.opacity(0.42)
-        case .menu: return Color.gray.opacity(0.5)
+        case .previous: return Color.red.opacity(0.5)
+        case .next: return Color.green.opacity(0.5)
+        case .menu: return Color.gray.opacity(0.55)
         }
     }
 }
