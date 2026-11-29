@@ -46,7 +46,7 @@ struct HomeView: View {
         }
         .onChange(of: path.isEmpty) { _, isEmpty in
             // Back on Home after reading: progress and rows may have changed.
-            if isEmpty { Task { await model.reloadHome() } }
+            if isEmpty { Task { await reload() } }
         }
     }
 

@@ -70,7 +70,7 @@ extension AppModel {
               HomeRefreshPolicy.isDue(lastStarted: homeRefresh.lastStarted, now: Date(), minimumAge: minimumAge)
         else { return nil }
         await reloadHome()
-        return home.sections(for: contentKey).contains { $0.errorMessage != nil }
+        return home.sections(for: contentKey).contains { $0.issue?.kind == .connection }
     }
 
     /// The series being read goes to the front of Continue Reading right
