@@ -14,6 +14,11 @@ import SwiftUI
 ///     .settingsPage("Default Reader Settings", systemImage: "book")
 /// ```
 struct SettingsPage<Hero: View, Content: View>: View {
+    #if os(iOS)
+    /// The tab's root under the iPad top tab bar, which already names it
+    /// (`tabRootTitle()`): no title of its own.
+    @Environment(\.hidesTabRootTitle) private var hidesTabRootTitle
+    #endif
     private let title: String
     private let hero: Hero
     private let content: Content
@@ -35,7 +40,7 @@ struct SettingsPage<Hero: View, Content: View>: View {
             .formStyle(.grouped)
             .readableFormColumn()
             .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.large)
+            .modifier(SettingsTitleMode(hidesTitle: hidesTabRootTitle))
             .accessibilityIdentifier("settingsPage.form")
             .settingsNavigation(navigator)
         #endif
@@ -242,4 +247,48 @@ extension View {
 /// The text style of every settings text field and secure field.
 enum SettingsFieldFont {
     static let text: Font = .headline.weight(.regular)
+}
+
+#if os(iOS)
+/// A settings page's large title, or none on a tab root the iPad top tab
+/// bar already names.
+private struct SettingsTitleMode: ViewModifier {
+    let hidesTitle: Bool
+
+    func body(content: Content) -> some View {
+        if hidesTitle {
+            content
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(removing: .title)
+        } else {
+            content.navigationBarTitleDisplayMode(.large)
+        }
+    }
+}
+#endif
+
+/// The label of a settings row that does something (Add the Free Library,
+/// Read as Guest): the title in the primary label color, like every other
+/// row, with the tinted icon saying it's tappable. A `Form` button tints its
+/// whole label accent blue otherwise, so it read as link text on iOS.
+struct RowActionLabel: View {
+    let title: String
+    let systemImage: String
+
+    init(_ title: String, systemImage: String) {
+        self.title = title
+        self.systemImage = systemImage
+    }
+
+    var body: some View {
+        #if os(tvOS)
+        Label(title, systemImage: systemImage)
+        #else
+        Label {
+            Text(title).foregroundStyle(Color(uiColor: .label))
+        } icon: {
+            Image(systemName: systemImage).foregroundStyle(.tint)
+        }
+        #endif
+    }
 }

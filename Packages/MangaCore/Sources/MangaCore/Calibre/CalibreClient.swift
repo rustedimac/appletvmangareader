@@ -335,7 +335,7 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
             a.sortTitle.localizedStandardCompare(b.sortTitle) == .orderedAscending
         }
         switch sort {
-        case .titleAscending, .recentlyRead: return groups.sorted(by: byTitle)
+        case .titleAscending, .recentlyRead, .random: return groups.sorted(by: byTitle)
         case .titleDescending: return groups.sorted { byTitle($1, $0) }
         case .recentlyAdded:
             return groups.sorted { ($0.added ?? .distantPast, $1.sortTitle) > ($1.added ?? .distantPast, $0.sortTitle) }

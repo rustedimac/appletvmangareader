@@ -72,7 +72,7 @@ final class ReaderTouchUITests: XCTestCase {
         expectPage("2 / 6")
     }
 
-    /// IOS-14: side thirds have no double-tap, so a tap there turns at once
+    /// IOS-18: side thirds have no double-tap, so a tap there turns at once
     /// and two quick taps turn twice instead of zooming.
     func testQuickSideTapsTurnTwiceAndDontZoom() {
         launch()
@@ -83,7 +83,7 @@ final class ReaderTouchUITests: XCTestCase {
         expectPage("3 / 6")
     }
 
-    /// IOS-18: Pages slides a panel up above the page bar to about the
+    /// IOS-22: Pages slides a panel up above the page bar to about the
     /// middle of the screen; the Pages button closes it again, so does a
     /// drag down; a thumbnail opens its page (John, 2026-11-29).
     func testPagesPanelRisesHalfwayAndTheButtonClosesIt() {
@@ -131,7 +131,7 @@ final class ReaderTouchUITests: XCTestCase {
         expectPage("4 / 6")
     }
 
-    /// IOS-19: the top bar's title opens the full series and chapter title.
+    /// IOS-23: the top bar's title opens the full series and chapter title.
     func testTitleShowsFullTitlePopover() {
         launch()
         let title = element("reader.chrome.title")

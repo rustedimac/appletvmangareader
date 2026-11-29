@@ -1,0 +1,310 @@
+import SwiftUI
+import MangaCore
+
+/// Sort & View for one library or category on iPhone and iPad: a sheet
+/// from the library's bar that opens at half height, so the grid above
+/// stays visible and changes live as options change (no Save button).
+/// Three tabs: Filter, Sort, Display. Each tab says at the top whether the
+/// library uses Library Defaults for that tab's options or its own, with
+/// Reset to Default when it has its own. tvOS keeps `LibraryOptionsView`.
+struct LibraryOptionsSheet: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let server: ServerConfig
+    let category: MangaCategory
+
+    enum Tab: String, CaseIterable, Identifiable {
+        case filter = "Filter"
+        case sort = "Sort"
+        case display = "Display"
+        var id: String { rawValue }
+    }
+
+    @State private var tab: Tab = .sort
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                switch tab {
+                case .filter: filterTab
+                case .sort: sortTab
+                case .display: displayTab
+                }
+                defaultsSection
+            }
+            // The tabs are the sheet's title: pinned, and no inset band
+            // under the bar (its blur covered the first rows at half height).
+            .navigationTitle(category.name)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    Picker("\(category.name) options", selection: $tab) {
+                        ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(maxWidth: 320)
+                    .accessibilityIdentifier("libraryOptions.tabs")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }
+                        .accessibilityIdentifier("libraryOptions.done")
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        // The grid behind stays usable (and visible) at half height.
+        .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+        .presentationContentInteraction(.scrolls)
+        // Solid: the half-height sheet's default glass let the grid show
+        // through the rows and made them hard to read.
+        .presentationBackground(Color(uiColor: .systemGroupedBackground))
+        .accessibilityIdentifier("libraryOptions.sheet")
+    }
+
+    private var options: LibraryOptions { model.libraryOptions(server, category) }
+    private var defaults: LibraryDefaults { model.libraryDefaults }
+
+    // MARK: Filter
+
+    @ViewBuilder
+    private var filterTab: some View {
+        let support = model.client(for: server).libraryFilterSupport
+        let filter = (options.filter ?? defaults.filter).limited(to: support)
+        scopeSection(isOwn: options.filter != nil,
+                     usingDefaults: "Using Library Defaults: \(defaults.filter.limited(to: support).summary)",
+                     own: "\(category.name) has its own filters.",
+                     identifier: "filter") { $0.filter = nil }
+        if support.isEmpty {
+            Section {
+                Text("\(server.kind.displayName) doesn't send the details filters need, such as status or genre.")
+                    .foregroundStyle(.secondary)
+            }
+        }
+        if support.contains(.status) {
+            Section {
+                ForEach(PublicationStatus.allCases) { status in
+                    OptionRow(title: status.title, isOn: filter.statuses.contains(status), style: .checkbox,
+                              identifier: "libraryFilter.status.\(status.rawValue)") {
+                        changeFilter { f in
+                            if f.statuses.contains(status) { f.statuses.remove(status) } else { f.statuses.insert(status) }
+                        }
+                    }
+                }
+            } header: {
+                SettingsHeader("Status")
+            } footer: {
+                Text(filter.statuses.isEmpty ? "Showing every status. Tick one or more to show only those."
+                                             : "Series without a status are hidden.")
+            }
+        }
+        if support.contains(.readProgress) {
+            Section {
+                ForEach(ReadProgressFilter.allCases) { read in
+                    OptionRow(title: read.title, isOn: filter.readProgress == read, style: .radio,
+                              identifier: "libraryFilter.read.\(read.rawValue)") {
+                        changeFilter { $0.readProgress = read }
+                    }
+                }
+            } header: {
+                SettingsHeader("Read Progress")
+            }
+        }
+        if support.contains(.genres) {
+            Section {
+                NavigationLink {
+                    GenreFilterView(server: server, category: category)
+                } label: {
+                    HStack {
+                        Text("Genres")
+                        Spacer()
+                        Text(filter.genres.isEmpty ? "Any" : LibraryFilter.genreList(filter.genres).joined(separator: ", "))
+                            .lineLimit(1)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .accessibilityIdentifier("libraryFilter.genres")
+            } header: {
+                SettingsHeader("Genres")
+            }
+        }
+    }
+
+    private func changeFilter(_ change: (inout LibraryFilter) -> Void) {
+        model.updateLibraryOptions(server, category) { options in
+            var filter = options.filter ?? model.libraryDefaults.filter
+            change(&filter)
+            options.filter = filter
+        }
+    }
+
+    // MARK: Sort
+
+    @ViewBuilder
+    private var sortTab: some View {
+        let sort = options.sort ?? defaults.sort
+        scopeSection(isOwn: options.sort != nil,
+                     usingDefaults: "Using Library Defaults: \(defaults.sort.title).",
+                     own: "\(category.name) has its own sort order.",
+                     identifier: "sort") { $0.sort = nil }
+        Section {
+            ForEach(LibrarySort.allCases) { option in
+                OptionRow(title: option.title, isOn: sort == option, style: .radio,
+                          identifier: "libraryOptions.sort.\(option.rawValue)") {
+                    if option == .random && sort == .random {
+                        // Picking Random again shuffles again.
+                        model.reshuffle(server, category)
+                    } else {
+                        model.updateLibraryOptions(server, category) { $0.sort = option }
+                    }
+                }
+            }
+        } header: {
+            SettingsHeader("Sort By")
+        } footer: {
+            Text(sort == .random
+                 ? "Random shuffles the whole library once, so the order stays put while you scroll. Tap Random again, or the shuffle button, for a new order."
+                 : sort.isTitleOrder ? "The A–Z index beside the grid jumps to a letter." : "")
+        }
+    }
+
+    // MARK: Display
+
+    @ViewBuilder
+    private var displayTab: some View {
+        let own = options.display != nil || options.gridOrder != nil || options.readingStyle != nil
+        scopeSection(isOwn: own,
+                     usingDefaults: "Using your defaults for layout, grid order and reading direction.",
+                     own: "\(category.name) has its own layout settings.",
+                     identifier: "display") { o in
+            o.display = nil
+            o.gridOrder = nil
+            o.readingStyle = nil
+        }
+        Section {
+            Picker("Layout", selection: Binding(
+                get: { model.libraryDisplay(server, category) },
+                set: { value in model.updateLibraryOptions(server, category) { $0.display = value } })) {
+                ForEach(GridDensity.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("libraryOptions.layout")
+            MenuValueRow(title: "Grid Order",
+                         choices: GridOrder.allCases.map { MenuChoice(id: $0, title: $0.title) },
+                         selected: options.gridOrder ?? defaults.gridOrder,
+                         pick: { value in model.updateLibraryOptions(server, category) { $0.gridOrder = value } },
+                         identifier: "libraryOptions.gridOrder")
+            MenuValueRow(title: "Reading Direction",
+                         choices: [MenuChoice<LibraryReadingStyle?>(id: nil, title: "My Default")]
+                             + LibraryReadingStyle.allCases.map { MenuChoice(id: $0, title: $0.title) },
+                         selected: options.readingStyle,
+                         pick: { value in model.updateLibraryOptions(server, category) { $0.readingStyle = value } },
+                         identifier: "libraryOptions.readingStyle")
+        } header: {
+            SettingsHeader("This Library")
+        } footer: {
+            Text("Series in \(category.name) open in this reading direction unless a series has its own settings.")
+        }
+        Section {
+            MenuValueRow(title: "Under Each Poster",
+                         choices: PosterCaption.allCases.map { MenuChoice(id: $0, title: $0.title) },
+                         selected: model.posterCaption,
+                         pick: { value in model.updateBrowse { $0.posterCaption = value } },
+                         identifier: "libraryOptions.caption")
+            Toggle("Show Percentage Read", isOn: Binding(
+                get: { model.browsePreferences.showsProgressPercent },
+                set: { on in model.updateBrowse { $0.showsProgressPercent = on } }))
+                .accessibilityIdentifier("libraryOptions.showsPercent")
+        } header: {
+            SettingsHeader("Every Library")
+        } footer: {
+            Text(PosterCaption.footnote)
+        }
+    }
+
+    // MARK: Scope
+
+    /// The tab's first section: whether the library follows Library
+    /// Defaults for this tab or has its own, with Reset to Default and a
+    /// way to the defaults themselves.
+    @ViewBuilder
+    private func scopeSection(isOwn: Bool, usingDefaults: String, own: String, identifier: String,
+                              reset: @escaping (inout LibraryOptions) -> Void) -> some View {
+        Section {
+            HStack(spacing: Space.m) {
+                Image(systemName: isOwn ? "slider.horizontal.3" : "square.grid.3x3")
+                    .foregroundStyle(.secondary)
+                    .frame(width: Size.icon)
+                Text(isOwn ? own : usingDefaults)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if isOwn {
+                    Button("Reset to Default") {
+                        model.updateLibraryOptions(server, category, reset)
+                    }
+                    .font(.subheadline)
+                    .buttonStyle(.borderless)
+                    .accessibilityIdentifier("libraryOptions.reset.\(identifier)")
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("libraryOptions.scope.\(identifier)")
+            .accessibilityValue(isOwn ? "own" : "defaults")
+        }
+    }
+
+    /// The last section of every tab: the defaults themselves.
+    private var defaultsSection: some View {
+        Section {
+            NavigationLink {
+                LibraryDefaultsView()
+            } label: {
+                Text("Library Defaults")
+            }
+            .accessibilityIdentifier("libraryOptions.defaults")
+        } footer: {
+            Text("What every library without its own settings uses.")
+        }
+    }
+}
+
+/// A row that turns an option on: a checkbox for options that combine
+/// (filters you can tick several of), a radio mark for one-of choices.
+/// The label stays in the primary color; it's a setting, not a link.
+struct OptionRow: View {
+    enum Style { case checkbox, radio }
+
+    let title: String
+    let isOn: Bool
+    let style: Style
+    let identifier: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: Space.m) {
+                Image(systemName: symbol)
+                    .font(.title3)
+                    .foregroundStyle(isOn ? Color.accentColor : Color.secondary)
+                    .frame(width: Size.icon)
+                    .accessibilityHidden(true)
+                Text(title)
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 0)
+            }
+            .frame(minHeight: Size.minTarget)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier(identifier)
+        .accessibilityValue(isOn ? "selected" : "")
+        .accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+
+    private var symbol: String {
+        switch style {
+        case .checkbox: return isOn ? "checkmark.square.fill" : "square"
+        case .radio: return isOn ? "checkmark.circle.fill" : "circle"
+        }
+    }
+}
