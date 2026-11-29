@@ -380,6 +380,7 @@ final class ReaderSession {
     /// Opens the next or previous chapter at its first page (a game
     /// controller's triggers). Does nothing past either end of the list.
     func jumpChapter(forward: Bool) {
+        hideDirectionCue()
         guard let target = forward ? nextChapterInList : previousChapterInList else { return }
         Task { await load(chapter: target, startPage: 0) }
     }
@@ -391,14 +392,15 @@ final class ReaderSession {
     /// opens the next (or previous) chapter.
     @discardableResult
     func turn(_ direction: ScreenDirection) -> PageTurnResult {
+        hideDirectionCue()
         guard loadState == .loaded else { return .none }
         let result = navigator.turn(direction)
         handle(result)
         return result
     }
 
-    func forward() { guard loadState == .loaded else { return }; handle(navigator.forward()) }
-    func backward() { guard loadState == .loaded else { return }; handle(navigator.backward()) }
+    func forward() { hideDirectionCue(); guard loadState == .loaded else { return }; handle(navigator.forward()) }
+    func backward() { hideDirectionCue(); guard loadState == .loaded else { return }; handle(navigator.backward()) }
 
     private func handle(_ result: PageTurnResult) {
         switch result {
@@ -493,6 +495,7 @@ final class ReaderSession {
     /// Play/Pause pressed (`ReaderRemoteCatcher`): closes the options if
     /// they're open, otherwise plays.
     func playPausePressed() {
+        hideDirectionCue()
         if isMenuPresented {
             isMenuPresented = false
         } else {
@@ -502,6 +505,7 @@ final class ReaderSession {
 
     /// Play/Pause held: the one route to the reader options.
     func playPauseHeld() {
+        hideDirectionCue()
         guard !(isMenuPresented && overlay == .scrubber && scrubberFromMenu) else {
             overlay = .menu
             scrubberFromMenu = false
@@ -589,6 +593,7 @@ final class ReaderSession {
 
     /// A tap on the touch surface: shows the page number (or hides it).
     func toggleHUD() {
+        hideDirectionCue()
         if isHUDVisible { hideHUD() } else { showHUD() }
     }
 
@@ -628,6 +633,7 @@ final class ReaderSession {
     /// before asking here.
     @discardableResult
     func back() -> Bool {
+        hideDirectionCue()
         if CACurrentMediaTime() - lastGamepadMenu < 0.35 { return true }
         if isMenuPresented {
             if overlay == .menu, menuPicker != nil {
@@ -700,12 +706,14 @@ final class ReaderSession {
 
     /// Vertical reader: one step down or up (touch tap zones).
     func scrollStep(forward: Bool) {
+        hideDirectionCue()
         guard loadState == .loaded else { return }
         webtoonInput?.scrollStep(forward: forward)
     }
 
     /// Vertical reader: the next or previous page's top to the top (keyboard).
     func jumpWebtoonPage(forward: Bool) {
+        hideDirectionCue()
         guard loadState == .loaded else { return }
         webtoonInput?.jumpPage(forward: forward)
     }

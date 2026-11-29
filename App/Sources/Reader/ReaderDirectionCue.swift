@@ -153,6 +153,13 @@ struct ReaderInputWatcher: UIViewRepresentable {
             guard recognizer?.view !== window else { return }
             detach()
             let seen = InputSeenRecognizer { [weak self] in self?.onInput() }
+            // Every remote button and every kind of touch (on tvOS a plain
+            // recognizer may otherwise be offered none of the presses).
+            let presses: [UIPress.PressType] = [.upArrow, .downArrow, .leftArrow, .rightArrow,
+                                                .select, .menu, .playPause]
+            seen.allowedPressTypes = presses.map { NSNumber(value: $0.rawValue) }
+            seen.allowedTouchTypes = [UITouch.TouchType.direct, .indirect]
+                .map { NSNumber(value: $0.rawValue) }
             seen.cancelsTouchesInView = false
             seen.delaysTouchesBegan = false
             seen.delaysTouchesEnded = false
@@ -169,6 +176,18 @@ struct ReaderInputWatcher: UIViewRepresentable {
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                                shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
             true
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive press: UIPress) -> Bool {
+            // Noting the press here as well covers presses the system hands
+            // to recognizers without calling pressesBegan.
+            onInput()
+            return true
+        }
+
+        func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+            onInput()
+            return true
         }
     }
 
