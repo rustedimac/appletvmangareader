@@ -17,7 +17,10 @@ people can move their data with **Back Up and Restore over Wi‑Fi**.
 | Reading progress: position and every read/unread chapter | |
 | Default reader settings and per-series reader settings (picture controls and split pages included) | |
 | Home rows (order, hidden, merged or per-server rows, where posters name their server), poster size, poster caption, per-library sort, filters, reading direction and grid order; Library Defaults; Continue Reading removals; Caught Up | |
-| Whether the profile finished the first-run welcome (its Free Library picks travel as the library choice above) | |
+| Whether the profile finished the first-run welcome (its Free Library picks travel as the library choice above) | Content filters (a parental control behind each device's PIN) |
+| Bookmarks (each page; whether this device's server has confirmed it stays local) | Where you are inside an EPUB/text chapter (the chapter itself syncs) |
+| Book (EPUB/text) settings, Favorites sort, webtoon auto-scroll speed | |
+| Removing the built-in Free Library (so another device doesn't add it back) | |
 
 Logins stay on each device on purpose: the Keychain is the only safe place
 for them, and iCloud Keychain sync would need its own opt-in. On a new
@@ -90,28 +93,14 @@ or Mac version can read the same file.
    `iCloud.com.rustedimac.MangaReader`. Also tick **Push Notifications** so
    other devices' changes arrive right away (sync still works without it, on
    launch and wake).
-3. **Edit `project.yml`** in the `MangaReader` target:
-
-   ```yaml
-   settings:
-     base:
-       DEVELOPMENT_TEAM: <your team id>
-       MR_ICLOUD_CONTAINER: iCloud.com.rustedimac.MangaReader
-   entitlements:
-     path: App/MangaReader.entitlements
-     properties:
-       # keep any keys already here, e.g. com.apple.developer.user-management
-       com.apple.developer.icloud-container-identifiers: [iCloud.com.rustedimac.MangaReader]
-       com.apple.developer.icloud-services: [CloudKit]
-       aps-environment: development   # production for TestFlight/App Store
-   info:
-     properties:
-       UIBackgroundModes: [remote-notification]
-   ```
-
-   Then `xcodegen generate`. In Xcode, Signing & Capabilities should now
-   list iCloud (CloudKit, with the container ticked) and Push Notifications
-   without errors.
+3. **Generate the paid build**: `tools/paid_project.sh <TEAM_ID>`. It builds
+   the project from `project-paid.yml`, which adds the iCloud container,
+   CloudKit, push (`aps-environment`), the `remote-notification` background
+   mode and `MR_ICLOUD_CONTAINER` to both apps, plus User Management on the
+   Apple TV app (docs/PAID_MEMBERSHIP.md). In Xcode, Signing & Capabilities
+   should now list iCloud (CloudKit, with the container ticked) and Push
+   Notifications without errors. Plain `xcodegen generate` goes back to the
+   free build.
 4. **Test on two devices** signed in to the same iCloud account (Apple TV
    plus the tvOS simulator works: sign the simulator in to iCloud in its
    Settings app). Settings → iCloud Sync and Backup should say "Up to date".
@@ -126,17 +115,36 @@ or Mac version can read the same file.
    console browse records), then **Deploy Schema Changes** to Production.
    TestFlight and App Store builds use Production and fail to save until
    this is done.
-6. Ship with `aps-environment: production`.
+6. TestFlight and App Store builds use `aps-environment: production`:
+   `tools/testflight_upload.sh` generates them with
+   `tools/paid_project.sh <TEAM_ID> production`.
 
-To turn sync back off for a build, set `MR_ICLOUD_CONTAINER` back to `""`.
+To turn sync back off, build from `project.yml` (`xcodegen generate`).
+
+### Activation checklist
+
+- [ ] Membership active; Team ID noted; Xcode > Settings > Accounts shows
+      the paid team.
+- [ ] App ID `com.rustedimac.MangaReader` has iCloud (container
+      `iCloud.com.rustedimac.MangaReader`) and Push Notifications.
+- [ ] `tools/paid_project.sh <TEAM_ID>`; install on the Apple TV
+      (`PAID=1 tools/tvos_device_install.sh <TEAM_ID>`) and the iPhone
+      (`PAID=1 tools/ios_device_install.sh <TEAM_ID>`).
+- [ ] Both signed in to the same iCloud account. Settings → iCloud Sync and
+      Backup → turn on; both say "Up to date".
+- [ ] Add a favorite and a bookmark on the Apple TV; within a few seconds
+      (or after Sync Now) both appear on the iPhone. Remove them on the
+      iPhone; they go away on the Apple TV.
+- [ ] Read a few pages on one, open the series on the other: it resumes on
+      the same page.
+- [ ] Apple TV users: with two Apple TV users, each gets their own profile
+      and the servers show up for both.
+- [ ] Before TestFlight: CloudKit schema deployed to Production.
 
 ## Follow-ups
 
-- Content filters and PINs (#19), page bookmarks (#14), the read-sync
-  pending queue and Continue Reading series (#15) and the remembered profile
-  (#18) add or change fields after this lands. Each feature adds a domain to
-  `SyncMapper` (PINs stay out of iCloud); `SyncRemap` also needs to rewrite
-  the server id inside `SeriesProgress.series` once #15 merges.
+- The in-chapter position of EPUB/text books (`BookPositionStore`) is kept
+  outside `AppState` and doesn't sync yet; the chapter does.
 - Servers shared between Apple TV users (#18) come from the user-independent
   Keychain; sync keeps each user's copy in their own iCloud.
 - Optional: offer iCloud Keychain for logins (synchronizable Keychain items)

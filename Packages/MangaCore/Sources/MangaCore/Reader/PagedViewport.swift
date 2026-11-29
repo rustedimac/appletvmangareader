@@ -25,6 +25,24 @@ public struct SpreadCanvas: Hashable, Sendable {
         self.frames = frames
         self.size = size
     }
+
+    /// The pages' own bounds within the canvas: the canvas without the
+    /// empty bands that center a spread smaller than the screen. Zoom and
+    /// pan work over this, so a zoomed page stops at its own edges instead
+    /// of showing the black bars beside it. The whole canvas when there are
+    /// no frames.
+    public var contentOrigin: (x: Double, y: Double) {
+        guard !frames.isEmpty else { return (0, 0) }
+        return (frames.map(\.x).min() ?? 0, frames.map(\.y).min() ?? 0)
+    }
+
+    public var content: Extent {
+        guard !frames.isEmpty else { return size }
+        let o = contentOrigin
+        let maxX = frames.map { $0.x + $0.width }.max() ?? 0
+        let maxY = frames.map { $0.y + $0.height }.max() ?? 0
+        return Extent(width: max(0, maxX - o.x), height: max(0, maxY - o.y))
+    }
 }
 
 public extension SpreadGeometry {
@@ -109,10 +127,24 @@ public struct PagedViewport: Hashable, Sendable {
 
     /// The top-left of the screen within the zoomed canvas, in points.
     /// Draw the canvas scaled by `zoom` from its top-left, offset by minus this.
+    ///
+    /// The canvas can be smaller than the screen (the reader passes the
+    /// pages' own extent, `SpreadCanvas.content`, so a zoomed page never
+    /// pans into the black bars beside it). Along such an axis the canvas
+    /// is centered and the offset is negative.
     public func offset(canvas: Extent, screen: Extent, scale: Double = 1) -> (x: Double, y: Double) {
-        let t = travel(canvas: canvas, screen: screen)
         let s = max(1, scale)
-        return ((x * t.width * s).rounded() / s, (y * t.height * s).rounded() / s)
+        let ox = Self.axisOffset(x, canvas.width, screen.width, zoom)
+        let oy = Self.axisOffset(y, canvas.height, screen.height, zoom)
+        return ((ox * s).rounded() / s, (oy * s).rounded() / s)
+    }
+
+    /// The screen's leading edge within the zoomed canvas along one axis:
+    /// `pos` of the travel when the canvas is bigger than the screen,
+    /// otherwise centered.
+    private static func axisOffset(_ pos: Double, _ canvasLen: Double, _ screenLen: Double, _ zoom: Double) -> Double {
+        let len = canvasLen * zoom
+        return len >= screenLen ? pos * (len - screenLen) : (len - screenLen) / 2
     }
 
     /// Whether the view can move that way (more of the canvas lies there).
@@ -173,7 +205,7 @@ public struct PagedViewport: Hashable, Sendable {
         // Canvas point at the screen's center, as a fraction of the canvas.
         func center(_ pos: Double, _ travel: Double, _ screenLen: Double, _ canvasLen: Double, _ z: Double) -> Double {
             guard canvasLen > 0 else { return 0.5 }
-            return (pos * travel + screenLen / 2) / (canvasLen * z)
+            return (Self.axisOffset(pos, canvasLen, screenLen, z) + screenLen / 2) / (canvasLen * z)
         }
         func position(_ c: Double, _ travel: Double, _ screenLen: Double, _ canvasLen: Double, _ z: Double) -> Double {
             guard travel > 0 else { return 0.5 }

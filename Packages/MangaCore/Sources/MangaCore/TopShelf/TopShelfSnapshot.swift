@@ -76,7 +76,14 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
     /// see `ContentVisibility`). A `isPrivate` profile (one that asks for
     /// its PIN to open) shows nothing, since the Top Shelf is on screen for
     /// anyone.
+    ///
+    /// `homeContinueReading` is Home's merged Continue Reading row as last
+    /// loaded (`AppModel.homeContinueReading`), so series a syncing server
+    /// lists (read on another device or in the server's web UI) show too,
+    /// not only those read in this app. It's merged with the local list by
+    /// date, and series removed from Continue Reading on Home stay out.
     public static func make(from state: AppState, hidden: [UUID: Set<String>] = [:], isPrivate: Bool = false,
+                            homeContinueReading: [SeriesSummary] = [],
                             continueLimit: Int = 10, favoritesLimit: Int = 12) -> TopShelfSnapshot {
         guard let profile = state.activeProfile?.id else { return .empty }
         guard !isPrivate else { return TopShelfSnapshot(profileID: profile, sections: []) }
@@ -87,17 +94,33 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
                 && !ContentVisibility.visible([s], filter: filter, hidden: hidden).isEmpty
         }
 
-        let continuing = state.continueReading(profile: profile, limit: .max)
-            .filter { mayShow($0.series) }
+        // Local entries carry their last-read time as the feed date, so the
+        // merge puts the newest first whichever list a series came from.
+        let local = state.continueReading(profile: profile, limit: .max).map { entry -> SeriesSummary in
+            var s = entry.series
+            s.feedDate = entry.progress.updatedAt
+            return s
+        }
+        let fromHome = homeContinueReading.filter { serverIDs.contains($0.ref.serverID) }
+        let merged = HomeMerge.merge([fromHome, local])
+        let continuing = state.filterContinueReading(merged, profile: profile)
+            .filter { mayShow($0) }
             .prefix(continueLimit)
-        let continueItems = continuing.map { entry in
-            item(entry.series, title: entry.series.title,
-                 play: .read(entry.series.ref, chapterID: entry.progress.chapterID, page: entry.progress.page,
-                             profile: profile),
-                 profile: profile)
+        let continueItems = continuing.map { s -> Item in
+            // Play resumes this app's saved place unless the server has seen
+            // newer reading (another device), when it opens the series page,
+            // whose Continue button follows the server.
+            let play: DeepLink
+            if let p = state.progress(s.ref, profile: profile), !p.chapterID.isEmpty,
+               s.feedDate.map({ p.updatedAt >= $0 }) ?? true {
+                play = .read(s.ref, chapterID: p.chapterID, page: p.page, profile: profile)
+            } else {
+                play = .series(s.ref, profile: profile)
+            }
+            return item(s, title: s.title, play: play, profile: profile)
         }
 
-        let shown = Set(continuing.map(\.series.ref))
+        let shown = Set(continuing.map(\.ref))
         let favoriteItems = state.favoritesForTopShelf(profile: profile, limit: .max)
             .filter { serverIDs.contains($0.series.ref.serverID) && !shown.contains($0.series.ref) && mayShow($0.series) }
             .prefix(favoritesLimit)
@@ -156,19 +179,39 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
     }
 }
 
-/// Reads and writes the snapshot and covers in a directory (the App Group
-/// container's `TopShelf` folder in the app).
+/// Reads and writes the snapshot and covers the Top Shelf extension shows.
+///
+/// tvOS apps may only write to `Library/Caches` (and UserDefaults), in the
+/// App Group container too: a write anywhere else fails. The first Top
+/// Shelf (PR #33) wrote `<App Group>/TopShelf/snapshot.json` at the
+/// container's top level, so on a real Apple TV every write failed silently
+/// and the Top Shelf stayed empty (the simulator allows the write). So the
+/// snapshot now goes in the App Group's UserDefaults, which tvOS keeps, and
+/// the covers in the App Group's `Library/Caches/TopShelf/Covers`, which it
+/// may purge (the app writes them again on its next run; until then items
+/// show without a picture).
 public struct TopShelfStore: Sendable {
     public let directory: URL
+    /// The UserDefaults suite holding the snapshot, or nil to keep it in
+    /// `directory` (tests).
+    public let defaultsSuite: String?
 
-    public init(directory: URL) {
+    public init(directory: URL, defaultsSuite: String? = nil) {
         self.directory = directory
+        self.defaultsSuite = defaultsSuite
     }
 
-    /// `<App Group>/TopShelf`, or nil without the App Group.
+    static let snapshotKey = "TopShelfSnapshot"
+
+    /// The App Group's store, or nil without the App Group.
     public static var shared: TopShelfStore? {
-        AppGroup.containerURL.map { TopShelfStore(directory: $0.appendingPathComponent("TopShelf", isDirectory: true)) }
+        AppGroup.containerURL.map {
+            TopShelfStore(directory: $0.appendingPathComponent("Library/Caches/TopShelf", isDirectory: true),
+                          defaultsSuite: AppGroup.identifier)
+        }
     }
+
+    private var defaults: UserDefaults? { defaultsSuite.flatMap(UserDefaults.init(suiteName:)) }
 
     public var snapshotURL: URL { directory.appendingPathComponent("snapshot.json") }
     public var coversDirectory: URL { directory.appendingPathComponent("Covers", isDirectory: true) }
@@ -180,8 +223,13 @@ public struct TopShelfStore: Sendable {
     }
 
     public func load() -> TopShelfSnapshot? {
-        guard let data = try? Data(contentsOf: snapshotURL) else { return nil }
+        guard let data = savedData() else { return nil }
         return try? JSONDecoder().decode(TopShelfSnapshot.self, from: data)
+    }
+
+    private func savedData() -> Data? {
+        if let defaults { return defaults.data(forKey: Self.snapshotKey) }
+        return try? Data(contentsOf: snapshotURL)
     }
 
     /// Writes the snapshot. Returns false when nothing changed, so the
@@ -191,7 +239,11 @@ public struct TopShelfStore: Sendable {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
         let data = try encoder.encode(snapshot)
-        if let old = try? Data(contentsOf: snapshotURL), old == data { return false }
+        if let old = savedData(), old == data { return false }
+        if let defaults {
+            defaults.set(data, forKey: Self.snapshotKey)
+            return true
+        }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         try data.write(to: snapshotURL, options: .atomic)
         return true

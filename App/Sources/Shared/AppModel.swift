@@ -556,6 +556,8 @@ final class AppModel {
     }
     /// Chapter counts for poster captions (see `SeriesCountStore`).
     let seriesCounts = SeriesCountStore()
+    /// Series counts under server names and on category buttons.
+    let libraryStats = LibraryStatsStore()
 
     /// `series` with any progress changed since it loaded.
     func withCurrentProgress(_ series: SeriesSummary) -> SeriesSummary {

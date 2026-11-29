@@ -286,7 +286,7 @@ final class DesignLayoutUITests: XCTestCase {
         XCTAssertTrue(app.element("reader.menu").waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 0.8)
         audit(app, "reader-menu-settings")
-        // A row's choices open in place of the rows.
+        // A row's choices slide in on the panel over the drawer.
         remote.press(.select)
         XCTAssertTrue(app.element("reader.menu.mode.title").waitForExistence(timeout: 5))
         Thread.sleep(forTimeInterval: 0.6)

@@ -124,6 +124,7 @@ server behaviour is worth a look.
 | LIB-04 | A | Right-to-left library | RTL grid order and reading direction come from the library default | `LibraryBrowsingUITests` |
 | LIB-05 | A | Kavita reading lists, collections, smart filters | Each lists its items; a reading list opens chapters in order | `ServerCollectionsUITests`, `KavitaCollectionsTests` |
 | LIB-06 | S | Big live category | A 700+ series Suwayomi category keeps loading while scrolling, no stall over 2 s | manual |
+| LIB-07 | A | Series counts | Server rows read "Kavita · 90 series · 2 libraries", the server page shows "90 series · 2 libraries", each category button shows its count; a content filter's hidden series never add to a count; servers that can't count show no number; the screen never waits for counts | `LibraryStatsUITests`, `LibraryStatsTests` |
 | SRC-01 | A | Search | Results group by server; dictation hint shows; hidden genres excluded | `BrowseUITests`, `LibraryBrowsingUITests`, `ContentFilterUITests` |
 | FAV-01 | A | Favorites | Favorite from the series page shows on Home and the Favorites tab; sorts (newest first by default) and direction survive a tab switch | `BrowseUITests`, `FavoritesSortUITests`, `FavoritesSortTests` |
 | NAV-01 | A | Coming back after a while | Home and Settings return to the top level after being away; a quick back keeps the sub-screen | `NavigationResetUITests` |
@@ -149,6 +150,7 @@ server behaviour is worth a look.
 | PGR-07 | A | Page load failures | One failed request retries by itself; a hanging one times out and retries; Select retries in place; a failed half of a spread doesn't stop the other or page turns | `PagedPageRetryUITests`, `RetryPolicyTests`, `ImagePipelineTests` |
 | PGR-08 | S | Live spread chapter | A Kavita chapter with a two-page color spread lines up with no line at the spine; pairs right after a cover | manual |
 | PGR-09 | D | Feel and sharpness | Page turns instant after preload; text sharp on a 4K TV | manual |
+| PGR-10 | A/D | Zoom on hold, bounded pan, swipe vs press | Holding Select zooms in once 0.5 s pass, before letting go (D: watch on a real remote), and letting go keeps the zoom; a click zooms out at once; a zoomed page stays centered where it's narrower than the screen and never pans into the black bars; a swipe moves a zoomed page with the finger (D); Up/Down presses bookmark / open thumbnails, swipes never do (D) | `ReaderFitZoomUITests`, `PagedViewportTests`, `RemoteMoveSourceTests`, manual |
 | PDF-01 | A | PDFs | Open in the paged reader with page count and progress | `KavitaBookTests`, `PagedReaderUITests` |
 
 ### 3.6 Vertical (webtoon) reader
@@ -176,7 +178,7 @@ server behaviour is worth a look.
 | ID | Lvl | Check | Pass when | Covered by |
 | --- | --- | --- | --- | --- |
 | MNU-01 | A | Opening the options | Opens on the current mode's rows with the page visible; the route named in READER_CONTROLS.md opens it in each reader (also while auto-scrolling); Menu and Play/Pause close it and pages still turn | `ReaderMenuUITests`, `ReaderControlsUITests`, `PagedReaderUITests` |
-| MNU-02 | A | Rows and scopes | A row opens its choices, Menu goes back; every setting applies live; per series, Set as Default and Reset work | `ReaderMenuUITests`, `ReaderMenuOptionsTests`, `tools/check_setting_scopes.py` |
+| MNU-02 | A | Rows and scopes | A row slides its choices in on the panel from the right, the rows behind stay put and focus comes back to the row, Menu goes back; every setting applies live; per series, Set as Default and Reset work | `ReaderMenuUITests`, `ReaderMenuOptionsTests`, `tools/check_setting_scopes.py` |
 | MNU-03 | A | Chapters and bookmarks tabs | Chapter list jumps to a chapter and back to the exact page; bookmark from Up and from the menu; Bookmarks tab lists and opens them | `ReaderMenuUITests`, `BookmarksUITests` |
 | MNU-04 | A | Picture controls | Brightness, contrast, invert, background apply and reset; vertical offers color but not sharpen | `ReaderPictureScrubberUITests`, `PictureAndSplitTests` |
 | MNU-05 | A | Page scrubber | Jumps to a page; runs right to left for manga; works in the vertical reader | `ReaderPictureScrubberUITests` |
@@ -194,7 +196,7 @@ server behaviour is worth a look.
 | SYN-01 | A | Progress sync logic | Kavita page progress and Suwayomi chapter progress are sent, queued on failure and retried; a profile that doesn't sync keeps local Continue Reading | `ProgressSyncTests`, `ProgressSyncUITests`, `RetryPolicyTests` |
 | SYN-02 | S | Live progress | Read a few pages of a Kavita chapter, leave: Kavita's web UI shows the same page. Finish it: Kavita marks it read and Home updates. Same in Suwayomi for the syncing profile | manual |
 | SYN-03 | S | Quit mid-chapter | Quit from the app switcher, reopen: same page | manual |
-| SYN-04 | A | iCloud and Wi-Fi backup | Sync is off with an explanation without iCloud; Wi-Fi backup shows an address; sync engine, mapper and merge rules hold | `ICloudSyncUITests`, `CloudSyncAvailabilityTests`, `SyncEngineTests`, `SyncMapperTests`, `SyncMergeTests`, `SyncCoverageTests`, `BackupWebServerTests` |
+| SYN-04 | A | iCloud and Wi-Fi backup | Sync is off with an explanation without iCloud; Wi-Fi backup shows an address; sync engine, mapper and merge rules hold; bookmarks, book settings, Favorites sort, auto-scroll and Free Library removal sync | `ICloudSyncUITests`, `CloudSyncAvailabilityTests`, `SyncEngineTests`, `SyncMapperTests`, `SyncMergeTests`, `SyncCoverageTests`, `SyncDomainsTests`, `BackupWebServerTests` |
 | SYN-05 | A | Backup files | Export, then restore into a fresh install, brings everything back | `MangaBackupTests` |
 | DAT-01 | A | Upgrade safety | Every saved-data fixture loads; missing or unknown fields lose nothing; the newest fixture covers every field | `SavedDataUpgradeTests`, `AppStateUpgradeTests`, `AppStateTests` |
 | DAT-02 | S | Install over the old build | Installing the new build over the maintainer's app keeps servers, logins, profiles, progress, favorites, bookmarks | manual |
@@ -204,7 +206,7 @@ server behaviour is worth a look.
 | ID | Lvl | Check | Pass when | Covered by |
 | --- | --- | --- | --- | --- |
 | TOP-01 | A | Top Shelf links | Series link opens the series; Read link opens the reader and Menu returns; skips Who's reading; asks a PIN where set; hidden series don't open | `TopShelfLinkUITests`, `TopShelfTests` |
-| TOP-02 | D | Top Shelf and icon | Top Shelf shows continue reading with the app in the top row; icon parallax | manual |
+| TOP-02 | D | Top Shelf and icon | Top Shelf shows Continue Reading (same series as Home's row, covers) with the app in the top row; nothing for a profile that asks for its PIN to open; icon parallax | manual, `TopShelfTests` |
 
 ### 3.11 Design and accessibility
 

@@ -41,6 +41,10 @@ struct PagedReaderView: View {
     /// move command arrives around then and is ignored.
     @State private var lastDragMove: Date = .distantPast
     @FocusState private var focused: Bool
+    #if os(tvOS)
+    /// Tells a swipe's move command from an arrow press (`handleMove`).
+    @State private var touchActivity = TouchSurfaceActivity()
+    #endif
     #if os(iOS)
     /// How far the spread follows a finger swiping to turn.
     @State private var swipeOffset: CGFloat = 0
@@ -85,7 +89,11 @@ struct PagedReaderView: View {
             .clipped()
             .background {
                 #if os(tvOS)
-                TouchSurfacePan(isEnabled: canDrag, onChanged: drag, onEnded: { dragStart = nil })
+                TouchSurfacePan(isEnabled: canDrag, activity: touchActivity, onChanged: drag, onEnded: { dragStart = nil })
+                // Holding Select zooms in as soon as the hold time passes,
+                // without letting go (SwiftUI's long press waits for the
+                // release on tvOS).
+                SelectHoldCatcher(isEnabled: { selectHoldZooms }, onHold: zoomIn, onClick: click)
                 #endif
             }
             .onChange(of: geo.size, initial: true) { _, size in
@@ -105,12 +113,8 @@ struct PagedReaderView: View {
         .simultaneousGesture(pinch)
         .onTapGesture(count: 2, perform: doubleTapZoom)
         #endif
-        #if os(tvOS)
-        // Holding Select zooms in.
-        .onLongPressGesture(minimumDuration: 0.5) { zoomIn() }
-        // A click retries failed pages on screen first, otherwise zooms out.
-        .onTapGesture { if !session.retryVisibleFailedPages(), viewport.isZoomed { setZoom(1) } }
-        #endif
+        // tvOS: holding Select zooms in and a click zooms out (or retries
+        // failed pages), both in `SelectHoldCatcher` in the background.
         // Menu hides the page number, then zooms out; otherwise it falls
         // through to ReaderView (`ReaderSession.back()`, then close).
         .onRemoteExit(perform: exitAction)
@@ -171,9 +175,12 @@ struct PagedReaderView: View {
 
     private var screen: Extent { Extent(width: Double(container.width), height: Double(container.height)) }
 
+    /// What zoom and pan move over: the pages' own extent, not the
+    /// screen-sized canvas around them, so a zoomed page never pans into
+    /// the black bars beside it (`SpreadCanvas.content`).
     private var currentCanvas: Extent {
         guard let spread = session.currentSpread, container != .zero else { return screen }
-        return spreadLayout(spread, in: container).canvas.size
+        return spreadLayout(spread, in: container).canvas.content
     }
 
     // MARK: Images
@@ -203,7 +210,7 @@ struct PagedReaderView: View {
 
     /// Points the finger travels before the page starts to follow, so a
     /// click on the edge of the touch surface doesn't nudge the page.
-    private static let dragThreshold: CGFloat = 40
+    private static let dragThreshold: CGFloat = 20
     /// Touch-surface points per screen point; a full swipe moves a bit
     /// more than a screen, like the vertical reader.
     private static let dragGain = 1.5
@@ -213,6 +220,16 @@ struct PagedReaderView: View {
     private var canDrag: Bool {
         session.edge == nil && !session.isMenuPresented && session.currentSpread != nil
             && viewport.canDrag(canvas: currentCanvas, screen: screen)
+    }
+
+    /// Whether the page can be dragged along this press's axis.
+    private func swipeAxisDrags(_ press: PanDirection) -> Bool {
+        guard canDrag else { return false }
+        let t = viewport.travel(canvas: currentCanvas, screen: screen)
+        switch press {
+        case .left, .right: return t.width > 0.5
+        case .up, .down: return t.height > 0.5
+        }
     }
 
     private func drag(_ translation: CGSize) {
@@ -239,6 +256,16 @@ struct PagedReaderView: View {
         case .down: press = .down
         @unknown default: return
         }
+        #if os(tvOS)
+        let isSwipe = touchActivity.moveIsSwipe()
+        // A swipe along an axis the page can be dragged on only drags it
+        // (the finger moves the page, `drag`): its move command would pan
+        // a screen the opposite way. Arrow presses (clicks on the edge of
+        // the touch surface, a d-pad) still pan, then turn at the edge.
+        if session.edge == nil, isSwipe, swipeAxisDrags(press) { return }
+        #else
+        let isSwipe = false
+        #endif
         // The transition card has nothing to pan.
         if session.edge != nil {
             if press == .left || press == .right { turn(press == .left ? .left : .right) }
@@ -251,12 +278,13 @@ struct PagedReaderView: View {
         case .turn(let screenDirection):
             turn(screenDirection)
         case .openMenu:
-            // Down with nothing below to pan to: page thumbnails.
-            remoteOnly { session.openScrubber(fromMenu: false) }
+            // Down with nothing below to pan to: page thumbnails. Only a
+            // press of Down, never a swipe (John, 2026-11-28).
+            if !isSwipe { remoteOnly { session.openScrubber(fromMenu: false) } }
         case .none:
             // Up with nothing above to pan to bookmarks the page (again
-            // removes it).
-            if press == .up { remoteOnly { session.toggleBookmark() } }
+            // removes it). Only a press of Up, never a swipe.
+            if press == .up, !isSwipe { remoteOnly { session.toggleBookmark() } }
         }
     }
 
@@ -279,6 +307,19 @@ struct PagedReaderView: View {
         guard session.edge == nil, session.currentSpread != nil, !viewport.isZoomed else { return }
         setZoom(settings.clampedZoomScale)
     }
+
+    #if os(tvOS)
+    /// Whether a Select hold starting now belongs to the page: the page has
+    /// focus, and no options, scrubber or chapter card is showing.
+    private var selectHoldZooms: Bool {
+        focused && !session.isMenuPresented && session.edge == nil && session.currentSpread != nil
+    }
+
+    /// A click retries failed pages on screen first, otherwise zooms out.
+    private func click() {
+        if !session.retryVisibleFailedPages(), viewport.isZoomed { setZoom(1) }
+    }
+    #endif
 
     private func setZoom(_ zoom: Double) {
         let next = viewport.zoomed(to: zoom, canvas: currentCanvas, screen: screen)
@@ -458,7 +499,11 @@ private struct SpreadView: View {
     var body: some View {
         let canvas = layout.canvas
         let screen = Extent(width: Double(container.width), height: Double(container.height))
-        let offset = viewport.offset(canvas: canvas.size, screen: screen, scale: Double(scale))
+        // Zoom and pan over the pages alone (no bars), centered on any axis
+        // where they're smaller than the screen.
+        let content = canvas.content
+        let origin = canvas.contentOrigin
+        let offset = viewport.offset(canvas: content, screen: screen, scale: Double(scale))
         let halves = layout.half != nil
         ZStack(alignment: .topLeading) {
             ForEach(0..<min(layout.pages.count, canvas.frames.count), id: \.self) { i in
@@ -469,10 +514,10 @@ private struct SpreadView: View {
                               size: CGSize(width: frame.width, height: frame.height),
                               scale: scale)
                     .frame(width: frame.width, height: frame.height)
-                    .offset(x: frame.x, y: frame.y)
+                    .offset(x: frame.x - origin.x, y: frame.y - origin.y)
             }
         }
-        .frame(width: canvas.size.width, height: canvas.size.height, alignment: .topLeading)
+        .frame(width: content.width, height: content.height, alignment: .topLeading)
         .scaleEffect(viewport.zoom, anchor: .topLeading)
         .offset(x: -offset.x, y: -offset.y)
         .frame(width: container.width, height: container.height, alignment: .topLeading)

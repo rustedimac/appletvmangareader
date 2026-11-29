@@ -3,7 +3,10 @@ import SwiftUI
 /// A settings row that picks one value from a list, laid out like the rows
 /// in Apple's own tvOS Settings: title on the leading side, the current
 /// value in `.secondary` with the chevron `Space.s` after it, both on the
-/// trailing side. Selecting the row opens the choices on their own page.
+/// trailing side. Selecting the row slides its choices in on a panel from
+/// the right edge (`SettingsChoicesPanel`); the page behind stays where it
+/// is, and focus comes back to the same row when the panel closes. iPhone
+/// and iPad use the system pop-up menu in the row instead.
 ///
 /// Use it instead of `Picker` in a settings `Form`. The system picker leaves
 /// a gap of about 60 pt between the value and its chevron, about twice what
@@ -14,8 +17,8 @@ import SwiftUI
 /// SettingsPicker("Mode", selection: $settings.mode, options: ReadingMode.allCases) { $0.title }
 /// ```
 ///
-/// It must sit inside a `SettingsPage` (which every settings form uses) in a
-/// `NavigationStack`; the page owns the navigation to the choices.
+/// It must sit inside a `SettingsPage` (which every settings form uses); the
+/// page presents the choices.
 struct SettingsPicker<Value: Hashable>: View {
     private let title: String
     @Binding private var selection: Value
@@ -26,10 +29,10 @@ struct SettingsPicker<Value: Hashable>: View {
 
     @Environment(\.settingsNavigator) private var navigator
     @Environment(\.settingsRowsOutsideForm) private var outsideForm
+    @FocusState private var rowFocused: Bool
 
     /// - Parameters:
-    ///   - systemImage: the symbol in the hero column of the page that
-    ///     lists the choices.
+    ///   - systemImage: the symbol above the title on the choices panel.
     ///   - footnote: shown under the choices.
     init(_ title: String, selection: Binding<Value>, options: [Value], systemImage: String = "list.bullet",
          footnote: String? = nil, label: @escaping (Value) -> String) {
@@ -59,8 +62,19 @@ struct SettingsPicker<Value: Hashable>: View {
                 assertionFailure("SettingsPicker needs to be inside a SettingsPage")
                 return
             }
-            navigator.show(SettingsPickerChoices(title: title, selection: $selection, options: options,
-                                                 systemImage: systemImage, footnote: footnote, label: label))
+            let labels = options.map(label)
+            let binding = $selection
+            let options = options
+            navigator.showChoices(SettingsChoices(
+                title: title, systemImage: systemImage, footnote: footnote,
+                choices: labels.map { PanelChoice(id: $0, title: $0) },
+                selected: label(selection),
+                pick: { picked in
+                    if let index = labels.firstIndex(of: picked) { binding.wrappedValue = options[index] }
+                },
+                // The system puts focus back on the row after the panel
+                // closes; this makes sure of it.
+                restoreFocus: { rowFocused = true }))
         } label: {
             if outsideForm {
                 // A plain button has no row padding of its own.
@@ -71,6 +85,7 @@ struct SettingsPicker<Value: Hashable>: View {
                 SettingsValueRow(title: title, value: label(selection))
             }
         }
+        .focused($rowFocused)
         .accessibilityLabel(title)
         .accessibilityValue(label(selection))
     }
@@ -116,76 +131,94 @@ struct SettingsChevron: View {
     }
 }
 
-/// The page a `SettingsPicker` opens: one row per choice, a checkmark on
-/// the current one, focus starting on it. Choosing a row goes back.
-struct SettingsPickerChoices<Value: Hashable>: View {
+/// What a `SettingsPicker` row hands its page to show: the choices panel's
+/// content and what to do with a pick.
+struct SettingsChoices: Identifiable {
+    let id = UUID()
     let title: String
-    @Binding var selection: Value
-    let options: [Value]
     let systemImage: String
-    var footnote: String? = nil
-    let label: (Value) -> String
+    let footnote: String?
+    let choices: [PanelChoice]
+    let selected: String
+    let pick: (String) -> Void
+    let restoreFocus: () -> Void
+}
 
-    @Environment(\.dismiss) private var dismiss
-    @FocusState private var focused: Value?
+#if os(tvOS)
+/// tvOS: a `SettingsPicker`'s choices, on a panel that slides in from the
+/// right over the settings page (presented by the page with a clear
+/// background, so the page stays visible, dimmed, behind it). One row per
+/// choice with a checkmark on the current one, focus starting on it.
+/// Picking a row applies it and closes the panel; Menu closes it without
+/// changing anything. Choices are `settingsPicker.option.<label>`, the
+/// title `settingsPicker.option.title`.
+struct SettingsChoicesPanel: View {
+    let request: SettingsChoices
+    let close: () -> Void
+
+    @FocusState private var focus: String?
+    @State private var shown = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        Form {
-            Section {
-                ForEach(options, id: \.self) { option in
-                    Button {
-                        selection = option
-                        dismiss()
-                    } label: {
-                        HStack(spacing: Space.m) {
-                            Text(label(option))
-                            Spacer(minLength: 0)
-                            if option == selection {
-                                Image(systemName: "checkmark")
-                                    .font(.body.weight(.semibold))
-                                    .accessibilityHidden(true)
-                            }
-                        }
-                    }
-                    .focused($focused, equals: option)
-                    .accessibilityAddTraits(option == selection ? .isSelected : [])
-                    .accessibilityIdentifier("settingsPicker.option.\(label(option))")
+        ZStack(alignment: .trailing) {
+            Color.black.opacity(shown ? ChoicePanelMetrics.scrimOpacity : 0)
+                .accessibilityHidden(true)
+            ChoicePanelSurface {
+                PanelChoiceList(title: request.title, choices: request.choices, selected: request.selected,
+                                identifierPrefix: "settingsPicker.option", focusPrefix: "option",
+                                focus: $focus, footnote: request.footnote,
+                                systemImage: request.systemImage) { picked in
+                    request.pick(picked)
+                    dismiss()
                 }
-            } footer: {
-                if let footnote { Text(footnote) }
             }
+            .offset(x: shown || reduceMotion ? 0 : ChoicePanelMetrics.width)
+            .opacity(shown || !reduceMotion ? 1 : 0)
         }
-        .settingsPage(title, systemImage: systemImage)
-        .defaultFocus($focused, selection)
+        .ignoresSafeArea()
+        .onAppear { withAnimation(ChoicePanelMetrics.slide) { shown = true } }
+        .onExitCommand { dismiss() }
+    }
+
+    /// Slides out, then closes.
+    private func dismiss() {
+        withAnimation(ChoicePanelMetrics.slide) { shown = false }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { close() }
     }
 }
+#endif
 
 // MARK: - Navigation
 
-/// Pushes pages for rows inside a `SettingsPage`. The page applies the
-/// `navigationDestination` itself, outside the form, because SwiftUI
-/// doesn't support navigation destinations inside lazy containers such as
-/// a `Form`'s rows.
+/// Presents the choices panel for rows inside a `SettingsPage`. The page
+/// applies the presentation itself, outside the form, because SwiftUI
+/// doesn't support presentations inside lazy containers such as a `Form`'s
+/// rows.
 @Observable
 @MainActor
 final class SettingsNavigator {
-    fileprivate(set) var destination: SettingsDestination?
+    fileprivate(set) var choices: SettingsChoices?
 
-    func show(_ view: some View) {
-        destination = SettingsDestination(view: AnyView(view))
+    /// Slides a row's choices in over the page. No system transition: the
+    /// panel animates itself in from the right.
+    func showChoices(_ request: SettingsChoices) {
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { choices = request }
     }
 
-    fileprivate var binding: Binding<SettingsDestination?> {
-        Binding(get: { self.destination }, set: { self.destination = $0 })
+    fileprivate func closeChoices() {
+        let request = choices
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) { choices = nil }
+        if let request { DispatchQueue.main.async { request.restoreFocus() } }
     }
-}
 
-struct SettingsDestination: Identifiable, Hashable {
-    let id = UUID()
-    let view: AnyView
-
-    static func == (lhs: Self, rhs: Self) -> Bool { lhs.id == rhs.id }
-    func hash(into hasher: inout Hasher) { hasher.combine(id) }
+    fileprivate var choicesBinding: Binding<SettingsChoices?> {
+        Binding(get: { self.choices }, set: { if $0 == nil { self.closeChoices() } })
+    }
 }
 
 private struct SettingsRowsOutsideFormKey: EnvironmentKey {
@@ -218,9 +251,18 @@ extension View {
         environment(\.settingsRowsOutsideForm, true)
     }
 
-    /// Lets `SettingsPicker` rows in this view push their choices.
+    /// Lets `SettingsPicker` rows in this view show their choices.
+    @ViewBuilder
     func settingsNavigation(_ navigator: SettingsNavigator) -> some View {
+        #if os(tvOS)
         environment(\.settingsNavigator, navigator)
-            .navigationDestination(item: navigator.binding) { $0.view }
+            .fullScreenCover(item: navigator.choicesBinding) { request in
+                SettingsChoicesPanel(request: request) { navigator.closeChoices() }
+                    .presentationBackground(.clear)
+            }
+        #else
+        // iPhone/iPad rows use the system pop-up menu; nothing to present.
+        environment(\.settingsNavigator, navigator)
+        #endif
     }
 }

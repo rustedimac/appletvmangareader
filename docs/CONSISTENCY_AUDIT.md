@@ -113,12 +113,12 @@ doesn't say so:
 
 | # | Field | Severity | Status |
 | --- | --- | --- | --- |
-| Y1 | `ProfileData.bookmarks` (page bookmarks; Kavita/Suwayomi sync some server-side, the rest are device-only) | High | Open: needs a `bookmark` kind keyed by `Bookmark.id`. |
-| Y2 | `ProfileData.bookSettings` (EPUB text size, font, theme) | Medium | Open |
-| Y3 | `ProfileData.favoritesSort` | Low | Open |
-| Y4 | `ProfileData.webtoonAutoScrollLevel` | Low | Open (could join `readerDefaults`). |
+| Y1 | `ProfileData.bookmarks` (page bookmarks; Kavita/Suwayomi sync some server-side, the rest are device-only) | High | **Fixed** 2026-11-28: `bookmark` kind. |
+| Y2 | `ProfileData.bookSettings` (EPUB text size, font, theme) | Medium | **Fixed** 2026-11-28: `bookSettings` kind. |
+| Y3 | `ProfileData.favoritesSort` | Low | **Fixed** 2026-11-28: `favoritesSort` kind. |
+| Y4 | `ProfileData.webtoonAutoScrollLevel` | Low | **Fixed** 2026-11-28: `autoScroll` kind. |
 | Y5 | `BookPositionStore` (in-chapter book position, separate UserDefaults key) | Medium | Open |
-| Y6 | `AppState.freeLibraryRemoved` | Low | Open: removing the Free Library on one device brings it back on the next sync of another. |
+| Y6 | `AppState.freeLibraryRemoved` | Low | **Fixed** 2026-11-28: `freeLibrary` kind; a synced removal also sets the flag. |
 
 `SyncCoverageTests` lists these as known gaps; take a field off the list when
 its domain lands. `SyncMapper.swift` is being changed by #43, so the domains
@@ -133,7 +133,7 @@ should follow that merge.
 | D3 | README "Connecting servers" | Only Kavita and Suwayomi. | **Fixed** 2026-11-26: Komga, OPDS and Free Library bullets, link to docs/SERVERS.md |
 | D4 | DESIGN_GUIDE §7 Settings headers | Says "primary at 75 % opacity"; `SettingsHeader` uses 0.8. | **Fixed** 2026-11-26: guide says 80 %, matching the code |
 | D5 | DESIGN_GUIDE §7 Reader drawer | Says content is inset 80 pt from the trailing edge; both drawers use 60. | Open (see R4). |
-| D6 | docs/ICLOUD.md "What syncs" | Doesn't list bookmarks, book settings, Favorites sort, auto-scroll speed or book positions as not synced; Follow-ups still describe #14 bookmarks as "after this lands". | Open (#34, #35, #41, #43 edit it). |
+| D6 | docs/ICLOUD.md "What syncs" | Doesn't list bookmarks, book settings, Favorites sort, auto-scroll speed or book positions as not synced; Follow-ups still describe #14 bookmarks as "after this lands". | **Fixed** 2026-11-28. |
 | D7 | Project plan (`plan/work-breakdown.md`) | No status per workstream, and nothing on Komga/OPDS, Free Library, books, iCloud or Apple TV users, which were all added later. | Open (project file, not in the repo). |
 | D8 | `tools/check_design_tokens.py` | Scanned only `App/Sources`, so the iOS sources (#82, #85–#87) weren't checked. | **Fixed** 2026-11-28: it scans `App/Sources-iOS` too (text-style rule skipped there). |
 | D9 | docs/READER_CONTROLS.md | Still opened with "proposal, nothing implemented yet" after #67 implemented section 10. | **Fixed** 2026-11-28: marked as the design record, pointing to docs/CONTROLS.md. |

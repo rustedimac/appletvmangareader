@@ -30,10 +30,11 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Play/Pause | Turn pages on a timer (start or stop) |
 | Tap the touch surface | Show the page number |
 | Swipe or click left / right | Turn the page (follows the reading direction); pans first when zoomed |
-| Swipe or click up | Bookmark the page, or remove the bookmark (pans up first when zoomed) |
-| Swipe or click down | Page thumbnails (pans down first when zoomed) |
-| Hold Select | Zoom in |
-| Click | Zoom out (retries a page that didn't load) |
+| Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). A swipe never bookmarks |
+| Click down | Page thumbnails (pans down first when zoomed). A swipe never opens them |
+| Swipe while zoomed (or Fit Width / Fit Height) | The page follows your finger; it stops at the page's own edges, never showing the black bars beside it |
+| Hold Select | Zoom in, as soon as the hold time (0.5 s) passes, while still held. Letting go keeps the zoom |
+| Click | Zoom out, right away (retries a page that didn't load) |
 | Menu (Back) | Close the options or thumbnails, hide the page number, zoom out, stop the timer, then close the reader |
 
 ## Vertical (webtoon) reader
@@ -96,6 +97,20 @@ Mapping code: `GamepadMapping` and `GamepadStick` in
 | Move right to **…**, then click | Mark as Read, Mark as Unread, Mark Previous as Read, Mark Series as Unread |
 | Hold Select on a chapter | The same items |
 | **More** (top of the page) | Mark Series as Read / Unread |
+
+## Settings with choices (everywhere)
+
+A setting that shows a value and a chevron (Mode, Page Layout, Poster Size
+and so on, in the reader options, the book options and every settings page)
+opens its choices on a panel that slides in from the right. The rows behind
+it stay where they are.
+
+| Siri Remote | Does |
+| --- | --- |
+| Click the setting | Open its choices (focus starts on the current one, with a checkmark) |
+| Up / Down | Move between the choices |
+| Click a choice | Use it and close the panel; focus goes back to the same setting |
+| Menu (Back) | Close the panel without changing anything (in the reader, a second Menu closes the options) |
 
 ## Simulator
 
