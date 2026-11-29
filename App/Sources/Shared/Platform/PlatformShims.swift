@@ -121,8 +121,8 @@ extension GridDensity {
         #else
         let pad = UIDevice.current.userInterfaceIdiom == .pad
         switch self {
-        case .compact: return pad ? 120 : 80
-        case .standard: return pad ? 150 : 100
+        // The list has no grid; shelves on Home keep the standard size.
+        case .list, .standard: return pad ? 150 : 100
         case .large: return pad ? 190 : 150
         }
         #endif
@@ -134,8 +134,7 @@ extension GridDensity {
         CGFloat(spacing)
         #else
         switch self {
-        case .compact: return 10
-        case .standard: return 12
+        case .list, .standard: return 12
         case .large: return 16
         }
         #endif
@@ -153,14 +152,28 @@ func platformValue(tv: CGFloat, touch: CGFloat) -> CGFloat {
 }
 
 extension View {
-    /// The large navigation title a browse tab has on iPhone and iPad. tvOS
-    /// tabs have no title (the tab bar names the screen).
-    @ViewBuilder func browseTitle(_ title: String) -> some View {
+    /// The top bar of a browse screen on iPhone and iPad (Home, Library, a
+    /// server's library, Favorites, Bookmarks, Search): the title bold at
+    /// the leading edge of the bar row itself (next to the back button on
+    /// a pushed page) and the screen's actions as icon buttons on the same
+    /// row, trailing. No large title band above the content, the same bar
+    /// height on every tab, and it stays pinned while scrolling. tvOS tabs
+    /// have no title (the tab bar names the screen) and no actions here.
+    @ViewBuilder func browseBar<Actions: View>(_ title: String,
+                                               @ViewBuilder actions: () -> Actions) -> some View {
         #if os(tvOS)
         self
         #else
         navigationTitle(title)
-            .navigationBarTitleDisplayMode(.large)
+            .toolbarTitleDisplayMode(.inlineLarge)
+            .toolbar {
+                ToolbarItemGroup(placement: .topBarTrailing) { actions() }
+            }
         #endif
+    }
+
+    /// A browse bar without actions.
+    func browseBar(_ title: String) -> some View {
+        browseBar(title) { EmptyView() }
     }
 }

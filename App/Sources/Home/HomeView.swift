@@ -19,6 +19,7 @@ struct HomeView: View {
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
                     content
+                    #if os(tvOS)
                     NavigationLink(value: Route.customize) {
                         Label("Customize Home", systemImage: "slider.horizontal.3")
                     }
@@ -26,11 +27,27 @@ struct HomeView: View {
                     // Down from any poster in the last row reaches it.
                     .centeredFocusRow()
                     .padding(.top, 20)
+                    #endif
                 }
                 .padding(.bottom, 60)
             }
             .screenMargins()
-            .browseTitle("Home")
+            .browseBar("Home") {
+                // iPhone/iPad: in the bar instead of at the end of Home.
+                NavigationLink(value: Route.customize) {
+                    Label("Customize Home", systemImage: "slider.horizontal.3")
+                }
+                .accessibilityIdentifier("home.customize")
+                if model.state.profiles.count > 1 && !model.isGuest {
+                    Button {
+                        model.isPickingProfile = true
+                    } label: {
+                        ProfileAvatarView(profile: model.activeProfile, size: Size.barAvatar)
+                    }
+                    .accessibilityLabel("Switch Profile, \(model.activeProfile.name)")
+                    .accessibilityIdentifier("home.switchProfile")
+                }
+            }
             .seriesNavigation()
             .navigationDestination(for: Route.self) { _ in BrowseSettingsView() }
         }

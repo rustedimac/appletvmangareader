@@ -32,19 +32,18 @@ struct FavoritesView: View {
                 }
             }
             .screenMargins()
-            .browseTitle("Favorites")
             #if os(iOS)
-            .toolbar {
+            .browseBar("Favorites") {
                 if !bookmarksInTabBar {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { showsBookmarks = true } label: {
-                            Label("Bookmarks", systemImage: "bookmark")
-                        }
-                        .accessibilityIdentifier("favorites.bookmarks")
+                    Button { showsBookmarks = true } label: {
+                        Label("Bookmarks", systemImage: "bookmark")
                     }
+                    .accessibilityIdentifier("favorites.bookmarks")
                 }
             }
             .sheet(isPresented: $showsBookmarks) { BookmarksView() }
+            #else
+            .browseBar("Favorites")
             #endif
             .seriesNavigation()
             .task(id: model.contentKey) { await model.refreshStaleFavorites() }

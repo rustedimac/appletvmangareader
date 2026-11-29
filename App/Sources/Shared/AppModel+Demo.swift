@@ -14,6 +14,7 @@ extension AppModel {
         var demos: [UUID: SampleLibraryServer] = [:]
         let seedsProgress = ProcessInfo.processInfo.arguments.contains("-demoProgress")
         let signedOut = ProcessInfo.processInfo.arguments.contains("-demoSignedOut")
+        let manyCategories = ProcessInfo.processInfo.arguments.contains("-demoManyCategories")
         let latency = UITestingSeed.value(after: "-demoLatency").flatMap { Int($0) }.map { Duration.milliseconds($0) }
         makeClient = { config, _, scope, _ in
             // Scoped copies of one instance per server share its progress.
@@ -21,6 +22,9 @@ extension AppModel {
                 let failure: MangaError? = signedOut && config.kind == .kavita ? .missingCredential : nil
                 let server = SampleLibraryServer(config: config, latency: latency ?? .milliseconds(150), failure: failure)
                 if seedsProgress { server.seedProgress(read: 2, inProgressPage: 5) }
+                // `-demoManyCategories` gives Demo Kavita more categories
+                // than fit on one row.
+                if manyCategories && config.kind == .kavita { server.extraCategories = 8 }
                 return server
             }()
             demos[config.id] = base
@@ -32,14 +36,17 @@ extension AppModel {
             return ServerCredential(apiKey: "demo-key", username: "reader")
         }
         let base = URL(string: "https://demo.invalid")!
-        for (kind, name) in [(ServerKind.kavita, "Demo Kavita"), (.suwayomi, "Demo Suwayomi")]
+        // `-demoKavitaName <name>` names the demo Kavita server (long-name
+        // layout tests).
+        let kavitaName = UITestingSeed.value(after: "-demoKavitaName") ?? "Demo Kavita"
+        for (kind, name) in [(ServerKind.kavita, kavitaName), (.suwayomi, "Demo Suwayomi")]
         where !servers.contains(where: { $0.name == name }) {
             try? saveServer(ServerConfig(kind: kind, name: name, baseURL: base), credential: nil)
         }
         // `-demoFinished 1` marks Demo Kavita's series 1 fully read.
         let args = ProcessInfo.processInfo.arguments
         if let i = args.firstIndex(of: "-demoFinished"), i + 1 < args.count,
-           let server = servers.first(where: { $0.name == "Demo Kavita" }) {
+           let server = servers.first(where: { $0.name == kavitaName }) {
             (client(for: server).unfiltered as? SampleLibraryServer)?.markAllRead(seriesID: args[i + 1])
         }
     }

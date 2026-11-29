@@ -104,14 +104,50 @@ the system row inset inside the card.
 Small tappable cards in a horizontal strip (a series page's bookmarks) use
 `cardButtonStyle()`: primary label on the card color.
 
-**Tab bar.** iPad shows the top tab bar only when the window fits all six
-tabs (`IOSTabMetrics.topBarMinWidth`, about 1,000 pt); narrower windows
-(iPad mini, 11-inch iPads in portrait) get the bottom tab bar, and Bookmarks
-moves into Favorites as on iPhone. Decide by the window width and size
-class, never by the device idiom.
+**Tab bar.** Five tabs everywhere: Home, Library, Favorites, Settings and
+Search. Bookmarks is never a tab: it opens from Favorites' bar on every
+device and is in the iPad sidebar (as a sixth tab, iOS 27 hid Settings
+behind the iPad top bar's overflow arrow at 1,032-1,133 pt). iPad shows the
+top tab bar only from about 1,000 pt (`IOSTabMetrics.topBarMinWidth`);
+narrower windows (iPad mini, 11-inch iPads in portrait, Split View) get the
+bottom tab bar. Decide by the window width and size class, never by the
+device idiom.
+
+**Browse bar.** Every browse screen (Home, Library, a server's library,
+Favorites, Bookmarks, Search) uses `browseBar(_:actions:)`: the title bold
+at the leading edge of the bar row itself, right under the status bar (next
+to the back button on a pushed page; the system inline-large title), and
+the screen's actions as icon buttons on the same row, trailing. No large
+title band, the same bar height on every tab, and the bar stays pinned
+while scrolling. Actions: Home has Customize Home and, with more than one
+profile, the profile avatar (switch profile); Favorites has Bookmarks; a
+server's library has Random (shuffle), Sort & View and a "…" menu with its
+reading lists, collections and Choose Libraries. Three icons at most, so a
+long server name truncates with "…" and the icons never wrap or clip
+(iPhone SE). Under the bar a server's library shows only its category
+chips. Settings keeps the standard large title (it's a settings list, like
+the system Settings app). Pushed detail pages (a series) keep the standard
+back button and inline title.
+
+**Sort & View sheet.** On iPhone and iPad a library's Sort & View is a
+sheet from the bar (`LibraryOptionsSheet`): half height first, with the
+grid above still visible and changing live as options change (no Save
+button), and three tabs in a segmented control: Filter, Sort, Display. Each
+tab starts with one scope line: "Using Library Defaults: …" or "<library>
+has its own …" with Reset to Default; it is never mixed in as a fake
+option row. Options read as settings, not links: a checkbox for options
+that combine (statuses), a radio mark for one-of choices (sort, read
+progress), labels in the primary color (`OptionRow`). tvOS keeps its Sort &
+View page.
+
+**List layout.** The Display tab's Layout is List, Grid or Large Grid
+(`GridDensity`; the old Small poster size is the List). The list is rows in
+a card (`SeriesList`): small cover, title, the poster caption line and the
+unread count. Per library, with the profile's default from Customize Home.
 
 **Chips.** A strip that switches what a screen shows (a server's
-libraries and categories, with Sort & View and the list buttons after them)
+libraries and categories; on tvOS with Sort & View and the list buttons
+after them)
 is a row of capsule chips (`chipStyle(selected:)`): the open one filled
 with the accent color and white text, the others on the secondary fill with
 primary text, 36 pt tall on screen and 44 pt to touch. Always chips, however

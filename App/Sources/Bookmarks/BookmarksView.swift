@@ -38,7 +38,7 @@ struct BookmarksView: View {
             }
             .screenMargins()
             .groupedPageBackground()
-            .browseTitle("Bookmarks")
+            .browseBar("Bookmarks")
             .seriesNavigation()
         }
         .resetsNavigationWhenLeft(path: $path)

@@ -15,8 +15,11 @@ import SwiftUI
 /// iPad sidebar: a Servers section under the tabs opens each server's
 /// library directly (sidebar only; the tab bar keeps the six tabs).
 ///
-/// The iPad top tab bar holds the six tabs only in a window about 1,000 pt
-/// wide; in a narrower regular-width window (iPad mini and 11-inch iPads in
+/// The iPad top tab bar shows five: Home, Library, Favorites, Settings and
+/// Search. Bookmarks is in the sidebar and in Favorites' bar, never in a
+/// tab bar (iOS 27 fit only four tabs plus Search at 1,032-1,133 pt, so a
+/// sixth hid Settings). The top bar needs a window about 1,000 pt wide; in
+/// a narrower regular-width window (iPad mini and 11-inch iPads in
 /// portrait) it hid Bookmarks and Settings behind a "Next Page" arrow. There
 /// the tab view is told it's compact, so iPadOS shows the bottom tab bar as
 /// in Split View, while every screen keeps the real size class
@@ -27,7 +30,7 @@ struct IOSMainTabs: View {
     @Environment(AppModel.self) private var model
     @State private var width: CGFloat = 0
 
-    /// The window is wide enough for the top tab bar with all six tabs.
+    /// The window is wide enough for the top tab bar with all its tabs.
     private var topBarFits: Bool {
         sizeClass != .compact && width >= IOSTabMetrics.topBarMinWidth
     }
@@ -35,7 +38,9 @@ struct IOSMainTabs: View {
     var body: some View {
         tabs
             .environment(\.horizontalSizeClass, topBarFits ? sizeClass : .compact)
-            .environment(\.bookmarksInTabBar, topBarFits)
+            // Bookmarks is never in a tab bar (iPad: sidebar only), so
+            // Favorites always offers it from its bar.
+            .environment(\.bookmarksInTabBar, false)
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.width
             } action: { newWidth in
@@ -62,6 +67,11 @@ struct IOSMainTabs: View {
                     BookmarksView().realSizeClass(sizeClass)
                 }
                 .accessibilityIdentifier("tab.bookmarks")
+                // Sidebar only: with it in the top bar, iOS 27 folded
+                // Settings behind the bar's overflow arrow at 1,032 pt
+                // (iPad Pro 13" portrait) and 1,133 pt (iPad mini
+                // landscape). Favorites has a Bookmarks button.
+                .defaultVisibility(.hidden, for: .tabBar)
             }
             Tab("Settings", systemImage: "gearshape", value: "settings") {
                 SettingsView().realSizeClass(sizeClass)
@@ -92,9 +102,10 @@ struct IOSMainTabs: View {
 }
 
 enum IOSTabMetrics {
-    /// Narrowest window whose top tab bar shows all six tabs (measured on
-    /// an iPad Pro 13-inch in portrait, 1,032 pt; an iPad mini in portrait,
-    /// 744 pt, showed three).
+    /// Narrowest window whose top tab bar shows all five tabs: iOS 27 fits
+    /// four plus Search at 1,032 pt (iPad Pro 13-inch portrait) and
+    /// 1,133 pt (iPad mini landscape); an iPad mini in portrait, 744 pt,
+    /// showed three.
     static let topBarMinWidth: CGFloat = 1000
 }
 

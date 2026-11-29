@@ -44,6 +44,9 @@ enum SavedFormats {
         "appstate-v1-2026-11-27-tapzones",
         // Adds `orientationLock` to reader settings (touch reader).
         "appstate-v1-2026-11-27-orientation",
+        // Adds a library's `display` (list or grid size, per library); the
+        // old "compact" poster size reads as the list (2026-11-29).
+        "appstate-v1-2026-11-29-display",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
