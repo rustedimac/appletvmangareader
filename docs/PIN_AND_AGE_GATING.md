@@ -69,7 +69,14 @@ Other behavior:
   tile is hidden when the last-used profile asks for the PIN to open.
 - **Deep links and Top Shelf**: a Top Shelf item from a profile with "Ask for
   PIN to Open" asks for the PIN; such a profile publishes nothing to Top Shelf.
-- **Forgotten PIN**: no override yet (follow-up below).
+- **Forgotten PIN**: Settings → Forgot Parental PIN? (shown while a PIN is
+  set). Sign in with an **administrator** login for one of the Kavita or
+  Komga servers (Kavita's Admin role, from the login token; Komga's ADMIN
+  role), then choose a new PIN of either type. Every profile keeps its limits
+  and "Ask for PIN to Open". The login is only checked, never saved. A child's
+  own reader login is refused, which is why it has to be an administrator.
+  Suwayomi, Calibre and OPDS have no administrator role, so they can't reset
+  it; without a Kavita or Komga server the only way is deleting the app's data.
 
 Not PIN-gated on purpose (they don't change what can be seen): Default
 Reader Settings, Customize Home, Library Defaults, Remote and Controller,
@@ -143,8 +150,8 @@ VoiceOver on (the simulator has no VoiceOver).
   different. A longer sequence helps; so does a remote in a case.
 - **Guessing**: 6 presses is only a little stronger than 4 digits against
   guessing. The limit on tries is what stops guessing, as before.
-- A **forgotten** button PIN is as lost as a forgotten number PIN (see
-  follow-ups). Pick something you can replay by feel.
+- A **forgotten** button PIN is reset the same way as a number PIN (see
+  Forgotten PIN above). Pick something you can replay by feel.
 
 ## What can be age gated, by server type
 
@@ -299,9 +306,6 @@ user signs in with their own.
 
 ## Gaps and follow-ups
 
-- Forgotten PIN: a reset path without an admin. Whatever it turns out to
-  be, it only has to delete the one stored PIN record, so it works the same
-  for a number PIN and a button PIN.
 - Check the button PIN with VoiceOver on a real Apple TV.
 - iPhone/iPad: use Declared Age Range to suggest a child profile's age limit.
 - Optional: gate Add the Free Library like Add Server for consistency.

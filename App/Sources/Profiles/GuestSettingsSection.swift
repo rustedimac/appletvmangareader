@@ -10,7 +10,7 @@ struct GuestStartSection: View {
             Button {
                 model.startGuestSession()
             } label: {
-                Label("Read as Guest", systemImage: GuestSession.profile.symbol)
+                RowActionLabel("Read as Guest", systemImage: GuestSession.profile.symbol)
             }
             .accessibilityIdentifier("settings.startGuest")
         } header: {

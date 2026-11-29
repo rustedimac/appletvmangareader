@@ -56,8 +56,10 @@ final class ScreenMarginsUITests: XCTestCase {
         server.tap()
         let firstLetter = app.buttons["library.jump.#"]
         XCTAssertTrue(firstLetter.waitForExistence(timeout: 10), "No A–Z index:\n\(app.debugDescription)")
-        let chip = app.buttons["library.options"]
-        XCTAssertTrue(chip.waitForExistence(timeout: 5), "No Sort & View chip")
+        // The category chips are the only thing in the strip on iPhone and
+        // iPad (Sort & View is in the bar).
+        let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category.'")).firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 5), "No category chip")
         sleep(1)
         let letterTop: CGFloat = firstLetter.frame.minY
         let chipBottom: CGFloat = chip.frame.maxY
@@ -154,6 +156,26 @@ final class ScreenMarginsUITests: XCTestCase {
 
     // MARK: Helpers
 
+    /// iPad window wide enough for the top tab bar (IOSMainTabs).
+    private func isTopTabBar(_ window: CGRect) -> Bool {
+        UIDevice.current.userInterfaceIdiom == .pad && window.width >= 1000
+    }
+
+    /// Where the content area starts: the sidebar's trailing edge when the
+    /// sidebar is shown (its Servers header sits at its leading side), else 0.
+    private func sidebarEdge(_ snap: XCUIElementSnapshot) -> CGFloat {
+        // The sidebar's Home row (a cell; the tab bar's Home is a button).
+        let home = Self.first(in: snap) {
+            $0.elementType == .cell && $0.label == "Home" && $0.frame.minX < 100 && $0.frame.width > 1
+        }
+        guard let home else { return 0 }
+        return home.frame.maxX + Self.sidebarGap
+    }
+
+    /// From a sidebar row's trailing edge to the content area (measured
+    /// iOS 27: rows end at 264, content area starts at 280).
+    private static let sidebarGap: CGFloat = 16
+
     private func tab(_ title: String) -> XCUIElement {
         let inBar = app.tabBars.buttons[title]
         if inBar.exists { return inBar }
@@ -190,11 +212,14 @@ final class ScreenMarginsUITests: XCTestCase {
     /// Beside an iPad sidebar the title text isn't inside the navigation
     /// bar element, so it falls back to the tallest text with that label.
     private static func titleEdge(_ title: String, in snap: XCUIElementSnapshot) -> CGFloat? {
+        // Titles are taller than a tab bar's label of the same name (the
+        // iPad top tab bar can sit in the navigation bar).
+        let isTitle = { (e: XCUIElementSnapshot) in e.elementType == .staticText && e.label == title && e.frame.height > 28 }
         if let bar = first(in: snap, where: { $0.elementType == .navigationBar }),
-           let text = first(in: bar, where: { $0.elementType == .staticText && $0.label == title }) {
+           let text = first(in: bar, where: isTitle) {
             return text.frame.minX
         }
-        let texts = all(in: snap) { $0.elementType == .staticText && $0.label == title }
+        let texts = all(in: snap, where: isTitle)
         return texts.max { $0.frame.height < $1.frame.height }?.frame.minX
     }
 
@@ -205,7 +230,11 @@ final class ScreenMarginsUITests: XCTestCase {
                                   file: StaticString = #filePath, line: UInt = #line) {
         sleep(1)  // let the large title settle
         let snap = snapshot()
-        guard let titleX = Self.titleEdge(title, in: snap) else {
+        // iPad with the top tab bar: tab roots draw no title of their own
+        // (the tab bar names the screen); content starts at the margin.
+        let untitled = isTopTabBar(snap.frame) && Self.titleEdge(title, in: snap) == nil
+        guard let titleX = untitled ? Self.expectedMargin(snap.frame) + sidebarEdge(snap)
+                                    : Self.titleEdge(title, in: snap) else {
             XCTFail("No large title \(title):\n\(app.debugDescription)", file: file, line: line)
             return
         }
@@ -235,7 +264,9 @@ final class ScreenMarginsUITests: XCTestCase {
         sleep(1)
         let snap = snapshot()
         let window: CGRect = snap.frame
-        guard let titleX = Self.titleEdge(title, in: snap) else {
+        let untitled = isTopTabBar(window) && Self.titleEdge(title, in: snap) == nil
+        guard let titleX = untitled ? Self.expectedMargin(window) + sidebarEdge(snap)
+                                    : Self.titleEdge(title, in: snap) else {
             XCTFail("No large title \(title):\n\(app.debugDescription)", file: file, line: line)
             return
         }
@@ -251,7 +282,9 @@ final class ScreenMarginsUITests: XCTestCase {
         // A page whose title is inline (centered in the bar) has no large
         // title edge; use the margin the rule gives this window instead.
         let largeTitle: Bool = titleX < window.midX / 2
-        let margin: CGFloat = largeTitle ? titleX : Self.expectedMargin(window)
+        // Untitled under the iPad top tab bar: titleX is already the
+        // content area's margin (beside the sidebar too).
+        let margin: CGFloat = largeTitle || untitled ? titleX : Self.expectedMargin(window)
         for cell in cells {
             XCTAssertLessThanOrEqual(cell.frame.maxX, window.maxX + Self.tolerance,
                                      "\(title): a row ends past the window at \(cell.frame.maxX)", file: file, line: line)

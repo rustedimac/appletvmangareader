@@ -892,7 +892,7 @@ private struct PageIndicator: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
             .infoPlate(in: Capsule())
-            .padding(.bottom, 24)
+            .padding(.bottom, ReaderPill.bottomInset)
         }
     }
 

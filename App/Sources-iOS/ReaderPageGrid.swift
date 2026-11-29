@@ -1,12 +1,10 @@
 import SwiftUI
 import MangaCore
 
-/// The reader's Pages view on iPhone and iPad: a sheet over the reader
-/// (half height, drag up for the whole chapter) with every page as a
-/// thumbnail, opened at the current page (John, 2026-11-29: the TV's
-/// bottom strip was cropped under the top bar with empty space below).
-/// Rows follow the reading direction, so right-to-left manga starts at the
-/// top right. Tap a page to open it; drag the sheet down or the X closes it.
+/// The reader's Pages view on iPhone and iPad: every page as a thumbnail,
+/// opened at the current page, inside `ReaderPagePanel`. Rows follow the
+/// reading direction, so right-to-left manga starts at the top right. Tap a
+/// page to open it.
 ///
 /// The header's bookmark button filters the grid to bookmarked pages
 /// (John asked what the chrome's bookmark was for here: it only bookmarked
@@ -18,6 +16,10 @@ struct ReaderPageGrid: View {
     @Environment(\.displayScale) private var displayScale
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var bookmarkedOnly = false
+    /// Dragging the header (the panel's grab area): the distance so far,
+    /// then the end with its predicted distance.
+    var onHeaderDrag: (CGFloat) -> Void = { _ in }
+    var onHeaderDragEnd: (CGFloat, CGFloat) -> Void = { _, _ in }
 
     /// Width over height of a cell's picture: a typical manga page.
     static let aspect: CGFloat = 0.7
@@ -81,8 +83,12 @@ struct ReaderPageGrid: View {
             .accessibilityIdentifier("reader.scrubber.bookmarkedOnly")
         }
         .padding(.horizontal, Space.l)
-        .padding(.top, Space.l)
+        .padding(.top, Space.xs)
         .padding(.bottom, Space.s)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 6)
+            .onChanged { onHeaderDrag($0.translation.height) }
+            .onEnded { onHeaderDragEnd($0.translation.height, $0.predictedEndTranslation.height) })
     }
 
     private func cell(_ page: Int, bookmarked: Bool) -> some View {
@@ -125,5 +131,63 @@ struct ReaderPageGrid: View {
         .accessibilityLabel(bookmarked ? "Page \(page + 1), bookmarked" : "Page \(page + 1)")
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
         .accessibilityIdentifier("reader.scrubber.page.\(page)")
+    }
+}
+
+/// Pages on iPhone and iPad: a glass panel that slides up above the page
+/// bar to about the middle of the screen, so the page stays in view above
+/// it (John, 2026-11-29: the full-height view was cropped at the top with
+/// empty space below). The Pages button on the bar closes it again, and so
+/// does dragging its top edge down.
+struct ReaderPagePanel: View {
+    let session: ReaderSession
+    @State private var drag: CGFloat = 0
+
+    /// Part of the screen's height the panel takes, top bar to page bar.
+    static let heightFraction: CGFloat = 0.42
+    /// Never lower than a header and one row of thumbnails.
+    static let minHeight: CGFloat = 280
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Capsule()
+                .fill(.secondary)
+                .frame(width: 36, height: 5)
+                .padding(.top, Space.s)
+                .padding(.bottom, Space.xs)
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+                .gesture(dismissDrag)
+                .accessibilityHidden(true)
+            ReaderPageGrid(session: session,
+                           onHeaderDrag: { drag = max(0, $0) },
+                           onHeaderDragEnd: { end($0, predicted: $1) })
+        }
+        .containerRelativeFrame(.vertical) { height, _ in
+            min(max(height * Self.heightFraction, Self.minHeight), height * 0.7)
+        }
+        .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel, style: .continuous))
+        .modifier(ReaderBarSideInset())
+        .offset(y: drag)
+        .accessibilityAction(.escape) { close() }
+        .accessibilityIdentifier("reader.pagesPanel")
+    }
+
+    private var dismissDrag: some Gesture {
+        DragGesture(minimumDistance: 6)
+            .onChanged { drag = max(0, $0.translation.height) }
+            .onEnded { end($0.translation.height, predicted: $0.predictedEndTranslation.height) }
+    }
+
+    private func end(_ distance: CGFloat, predicted: CGFloat) {
+        if distance > 80 || predicted > 220 {
+            close()
+        } else {
+            withAnimation(.spring(duration: 0.25, bounce: 0)) { drag = 0 }
+        }
+    }
+
+    private func close() {
+        session.isMenuPresented = false
     }
 }
