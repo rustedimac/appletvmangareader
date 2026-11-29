@@ -24,9 +24,7 @@ struct SeriesBookmarksSection: View {
                     .padding(.vertical, platformValue(tv: 20, touch: 0))
                 }
                 .scrollClipDisabled()
-                #if os(iOS)
-                .scrollIndicators(.hidden)
-                #endif
+                .edgeToEdgeStrip()
             }
             .tvFocusSection()
         }

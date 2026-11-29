@@ -67,9 +67,10 @@ narrow Split View gets the iPhone margin.
 | `Form` (Settings and its pages via `SettingsPage`, Customize Home, Welcome, Back Up and Restore) | `readableFormColumn()`: the system inset on narrow windows; cards centered and at most `Size.formColumn` (700 pt) wide on wide ones, with content margins so the scroll indicator stays at the window edge |
 | Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same column for a non-form scroll view (use it instead of `screenMargins()`, not with it) |
 
-The A–Z jump bar sits in the trailing margin (`screenMargins(trailing: false)`),
-so a title-sorted grid ends the same few points before the bar on every
-device. Numbers only the TV layout has go through `tvPadding(_:_:)`.
+The A–Z index is an overlay in the trailing margin, like the system section
+index, so a grid keeps equal margins on both sides; poster grids spread their
+spare width as column spacing so the first and last columns sit on the
+margins. Numbers only the TV layout has go through `tvPadding(_:_:)`.
 `check_design_tokens.py` rule `screen-margin` fails a literal side padding
 (`.padding(.horizontal, 20)`), `safeAreaPadding` or `contentMargins` in
 screen code; padding inside a small control (a badge) ends with
@@ -114,8 +115,10 @@ libraries and categories, with Sort & View and the list buttons after them)
 is a row of capsule chips (`chipStyle(selected:)`): the open one filled
 with the accent color and white text, the others on the secondary fill with
 primary text, 36 pt tall on screen and 44 pt to touch. Always chips, however
-few there are, so the strip looks the same on every server; it starts at
-the content margin, scrolls to the window edge and hides its scroll
+few there are, so the strip looks the same on every server. Horizontal
+strips use `edgeToEdgeStrip()`: the strip scrolls from window edge to window
+edge, its first item starts at the content margin and the last ones run off
+the edge (that cut-off chip is the sign it scrolls), with no scroll
 indicator. Tabs inside a panel (the reader menu) stay `SectionTabBar`.
 
 `ScreenMarginsUITests` (App/UITests-iOS) checks that content starts at the

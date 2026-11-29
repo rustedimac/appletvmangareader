@@ -55,8 +55,8 @@ extension EnvironmentValues {
 /// padding doesn't change it) and applies one of the margin rules.
 private struct MarginRule: ViewModifier {
     enum Kind {
-        /// The content margin on both sides (or only the leading one).
-        case screen(trailing: Bool)
+        /// The content margin on both sides.
+        case screen
         /// A form's cards centered in the readable column on wide windows.
         case form
         /// A scroll view's content centered in a column of this width.
@@ -81,10 +81,8 @@ private struct MarginRule: ViewModifier {
     @ViewBuilder
     private func ruled(_ content: Content, margin: CGFloat) -> some View {
         switch kind {
-        case .screen(let trailing):
-            content
-                .safeAreaPadding(.leading, margin)
-                .safeAreaPadding(.trailing, trailing ? margin : 0)
+        case .screen:
+            content.safeAreaPadding(.horizontal, margin)
         case .form:
             let inset = Layout.readableInset(width: width, sizeClass: sizeClass)
             // Narrow windows keep the form's own inset (nil).
@@ -100,14 +98,13 @@ private struct MarginRule: ViewModifier {
 extension View {
     /// The screen's side margins (iPhone and iPad): content starts where the
     /// large title starts. Safe-area padding, so scroll views and shelves
-    /// still scroll under the margin to the window edge. Pass
-    /// `trailing: false` where something sits in the trailing margin
-    /// instead (the A–Z jump bar).
-    @ViewBuilder func screenMargins(trailing: Bool = true) -> some View {
+    /// still scroll under the margin to the window edge. Something that
+    /// belongs in the margin (the A–Z index) goes in an overlay on top.
+    @ViewBuilder func screenMargins() -> some View {
         #if os(tvOS)
         self
         #else
-        modifier(MarginRule(kind: .screen(trailing: trailing)))
+        modifier(MarginRule(kind: .screen))
         #endif
     }
 
@@ -328,6 +325,36 @@ extension View {
                 .foregroundStyle(.tertiary)
                 .accessibilityHidden(true)
         }
+        #endif
+    }
+}
+
+#if os(iOS)
+/// See `edgeToEdgeStrip()`. Reads the margin where it's applied, inside the
+/// screen's `screenMargins()`.
+private struct EdgeToEdgeStrip: ViewModifier {
+    @Environment(\.contentMargin) private var margin
+
+    func body(content: Content) -> some View {
+        content
+            .scrollIndicators(.hidden)
+            .contentMargins(.horizontal, margin, for: .scrollContent)
+            .padding(.horizontal, -margin)
+    }
+}
+#endif
+
+extension View {
+    /// For a horizontal strip (chips, bookmark cards) on a screen with
+    /// `screenMargins()`: the strip scrolls from window edge to window
+    /// edge, its content starts at the margin (first item under the title)
+    /// and the last items run off the edge instead of being cut at the
+    /// margin. No scroll indicator. Nothing on tvOS.
+    @ViewBuilder func edgeToEdgeStrip() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        modifier(EdgeToEdgeStrip())
         #endif
     }
 }
