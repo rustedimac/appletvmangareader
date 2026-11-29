@@ -158,6 +158,9 @@ final class AppModel {
     /// Starts or ends a guest session. Only `AppModel+Guest.swift` calls it.
     func setGuestSession(_ session: GuestSession?) {
         guestSession = session
+        // A guest's preloaded chapters go to a temporary folder that is
+        // emptied now and when the session ends (docs/PRELOADING.md).
+        ImagePipeline.shared.chapterCache?.setEphemeral(session != nil)
         // Every guest session starts fresh, though they share the guest id.
         progressOverrides = progressOverrides.filter { $0.key.profile != GuestSession.profileID }
     }
@@ -173,6 +176,9 @@ final class AppModel {
     /// Home's last rows. Kept here rather than in `HomeView`, so a rebuilt
     /// Home shows them at once (see `HomeSnapshot`).
     var home = HomeSnapshot()
+    /// When Home last reloaded, and the reload waiting for the reader's
+    /// saves (see `AppModel+HomeRefresh`).
+    @ObservationIgnored var homeRefresh = HomeRefreshState()
 
     /// Changes whenever what the browse screens load from servers could:
     /// the active profile, a server added, removed or edited, the
@@ -544,6 +550,7 @@ final class AppModel {
     /// bar and percentage.
     func refreshSeriesProgress(_ ref: SeriesRef) {
         Task { await refreshProgressOverride(ref) }
+        refreshHomeAfterReading(ref)
     }
 
     /// Read progress changed since the feeds loaded (reading, "Mark as
@@ -614,6 +621,7 @@ final class AppModel {
 
     private func refreshUnreadCount(_ ref: SeriesRef) async {
         await refreshProgressOverride(ref)
+        refreshHomeAfterReading(ref)
     }
 
     /// Reloads `ref` (with this profile's progress resolved) once its

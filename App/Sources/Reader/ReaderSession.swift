@@ -153,6 +153,10 @@ final class ReaderSession {
     var pageJump: PageJump?
 
     @ObservationIgnored let model: AppModel
+    /// Loads the whole open chapter and, near its end, the next one
+    /// (docs/PRELOADING.md). Nil when preloading is off, for the tutorial,
+    /// or with an image loader that has no chapter cache.
+    private(set) var preloader: ChapterPreloader?
     @ObservationIgnored private let initialPage: Int?
     @ObservationIgnored private var loadTask: Task<Void, Never>?
     @ObservationIgnored private var saveTask: Task<Void, Never>?
@@ -174,7 +178,8 @@ final class ReaderSession {
     /// - Parameter startPage: page to open at. Nil resumes from the
     ///   chapter's saved progress.
     init(model: AppModel, server: MangaServer, series: SeriesSummary, chapters: [Chapter],
-         start: Chapter, startPage: Int? = nil, tutorial: ReadingMode? = nil) {
+         start: Chapter, startPage: Int? = nil, tutorial: ReadingMode? = nil,
+         pipeline: (any ImageLoading)? = nil, thumbnailSize: CGSize = .zero) {
         self.model = model
         self.server = server
         self.series = series
@@ -186,6 +191,21 @@ final class ReaderSession {
         self.settings = settings
         self.navigator = ReaderNavigator(pageCount: 0, settings: settings)
         self.autoScrollLevel = WebtoonAutoScroll.nearestStep(model.autoScrollLevel)
+        if tutorial == nil, ChapterPreloadSettings.load().enabled,
+           let pipeline = pipeline as? ImagePipeline, let cache = pipeline.chapterCache {
+            let preloader = ChapterPreloader(pipeline: pipeline, cache: cache, server: server,
+                                             thumbnailSize: thumbnailSize)
+            preloader.nextChapter = { [weak self] chapter in
+                guard let self, let i = self.chapters.firstIndex(where: { $0.id == chapter.id }),
+                      i + 1 < self.chapters.count else { return nil }
+                return self.chapters[i + 1]
+            }
+            preloader.onSize = { [weak self] chapterID, page, size in
+                guard let self, self.chapter.id == chapterID, self.sizes[page] == nil else { return }
+                self.reportSize(size, forPage: page)
+            }
+            self.preloader = preloader
+        }
     }
 
     // MARK: Derived state
@@ -275,8 +295,14 @@ final class ReaderSession {
         navigator = ReaderNavigator(pageCount: 0, settings: layoutSettings)
         lastSaved = nil
         lastLocal = nil
+        let prefetched = preloader?.pageList(for: chapter.id)
         let task = Task { [server] in
             do {
+                if let prefetched, !prefetched.isEmpty {
+                    // Fetched while the last chapter was being read.
+                    self.apply(pages: prefetched, chapter: chapter, startPage: startPage)
+                    return
+                }
                 // A slow or briefly unreachable server gets a few tries
                 // before the chapter shows its error card (which has Retry).
                 let policy = ReaderDemo.isEnabled ? ReaderDemo.retryPolicy : RetryPolicy.pageLists
@@ -308,6 +334,7 @@ final class ReaderSession {
         let sizeList: [PageSize?] = (0..<ordered.count).map { known[$0] }
         navigator = ReaderNavigator(sizes: sizeList, settings: layoutSettings, startPage: resume)
         loadState = .loaded
+        preloader?.open(chapter, pages: ordered, at: navigator.currentPage)
         showDirectionCueOnOpen()
     }
 
@@ -358,6 +385,7 @@ final class ReaderSession {
         lastSaved = nil
         lastLocal = nil
         loadState = .loaded
+        preloader?.open(chapter, pages: ordered, at: navigator.currentPage)
         progressChanged()
     }
 
@@ -781,6 +809,7 @@ final class ReaderSession {
 
     /// Saves the position locally right away and schedules the server push.
     private func progressChanged() {
+        preloader?.moved(to: navigator.currentPage)
         writeLocalProgress()
         scheduleSave()
     }
@@ -828,6 +857,7 @@ final class ReaderSession {
     func close() {
         flushProgress()
         loadTask?.cancel()
+        preloader?.stop()
         stopAutoTurn()
         hudTask?.cancel()
         directionCueTask?.cancel()

@@ -132,5 +132,6 @@ extension AppModel {
     func noteReading(_ series: SeriesSummary) {
         let profile = activeProfile.id
         update { $0.noteRecentSeries(series, profile: profile) }
+        noteReadingOnHome(series)
     }
 }
