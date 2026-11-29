@@ -256,6 +256,12 @@ final class LibraryBrowsingUITests: XCTestCase {
         let category = app.buttons["category.all"]
         XCTAssertTrue(options.waitForExistence(timeout: 10))
         XCTAssertLessThanOrEqual(options.frame.maxY, category.frame.minY, "options share the libraries' row")
+        // The libraries (two on Demo Kavita) are centered.
+        let chips = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category.'")).allElementsBoundByIndex.map(\.frame)
+        let chipsLeft = chips.map(\.minX).min() ?? 0, chipsRight = chips.map(\.maxX).max() ?? 0
+        let window = app.windows.firstMatch.frame
+        XCTAssertEqual(chipsLeft - window.minX, window.maxX - chipsRight, accuracy: 6,
+                       "library row margins: \(chipsLeft) left, \(window.maxX - chipsRight) right")
 
         let first = app.buttons["poster.1"]
         XCTAssertTrue(first.waitForExistence(timeout: 10))

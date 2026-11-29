@@ -121,6 +121,8 @@ struct ServerLibraryView: View {
     /// the grid changes live beside it (`LibraryOptionsDrawer`).
     @State private var showsOptions = false
     @FocusState private var optionsButtonFocused: Bool
+    /// The library row's width, so its chips can center in it.
+    @State private var categoryBarWidth: CGFloat = 0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #endif
 
@@ -281,9 +283,17 @@ struct ServerLibraryView: View {
                 #endif
             }
             .padding(.vertical, platformValue(tv: 20, touch: 0))
+            #if os(tvOS)
+            // Centered, with equal margins, when they fit; too many scroll
+            // from the leading margin (John, 2026-11-29).
+            .frame(minWidth: categoryBarWidth, alignment: .center)
+            #endif
         }
         .scrollClipDisabled()
         .edgeToEdgeStrip()
+        #if os(tvOS)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { categoryBarWidth = $0 }
+        #endif
         #if os(iOS)
         .onGeometryChange(for: CGFloat.self) { proxy in
             proxy.frame(in: .named(LibraryLayout.page)).maxY
