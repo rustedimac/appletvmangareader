@@ -559,6 +559,16 @@ Single/Double, a sort order) is a choice.
 - Identifiers: `<screen>.tab.<name>` for each tab (with the `.isSelected`
   trait when open) and `<screen>.tabs` for the track.
 
+### Library page rows (Apple TV)
+
+A server's library page has three bands (John, 2026-11-29): the server name
+and stats with its options (Sort & View, reading lists, collections, smart
+filters, Choose Libraries) on the same row at the trailing side, or on a row
+of their own under a name too long to share; then the libraries and
+categories alone on their row; then the grid, with equal left and right
+margins. The A–Z bar sits in the trailing screen margin
+(`LibraryLayout.jumpBarOutset`), never beside the grid taking its width.
+
 ### Sort & View drawer (Apple TV)
 
 A library's Sort & View is a 900 pt drawer on the right over the library

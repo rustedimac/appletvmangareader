@@ -246,6 +246,35 @@ final class LibraryBrowsingUITests: XCTestCase {
         XCTAssertFalse(app.buttons["library.jump.A"].exists, "no A–Z bar unless sorted by title")
     }
 
+    /// John, 2026-11-29: the options sit a row above the libraries (never
+    /// in the same row), the grid has equal margins on both sides, and the
+    /// A–Z bar sits in the trailing margin instead of pushing the grid left.
+    func testLibraryRowsAndCenteredGrid() {
+        launch()
+        openKavitaLibrary()
+        let options = app.buttons["library.options"]
+        let category = app.buttons["category.all"]
+        XCTAssertTrue(options.waitForExistence(timeout: 10))
+        XCTAssertLessThanOrEqual(options.frame.maxY, category.frame.minY, "options share the libraries' row")
+
+        let first = app.buttons["poster.1"]
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 0.5)
+        let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
+        let top = posters.map(\.frame).filter { $0.height > 0 }.map(\.minY).min() ?? 0
+        let row = posters.map(\.frame).filter { abs($0.minY - top) < 2 }
+        let left = row.map(\.minX).min() ?? 0, right = row.map(\.maxX).max() ?? 0
+        let screen = app.windows.firstMatch.frame
+        XCTAssertGreaterThanOrEqual(row.count, 6, "a full first row")
+        XCTAssertEqual(left - screen.minX, screen.maxX - right, accuracy: 6,
+                       "grid margins: \(left - screen.minX) left, \(screen.maxX - right) right")
+
+        let letter = app.buttons["library.jump.M"]
+        XCTAssertTrue(letter.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(letter.frame.minX, right, "the A–Z bar overlaps the grid")
+        XCTAssertLessThan(letter.frame.maxX, screen.maxX, "the A–Z bar runs off the screen")
+    }
+
     /// Sort & View is a drawer on the right: the grid stays in view beside
     /// it and changes as options are picked (John, 2026-11-29). The
     /// filters have their own tab, say once where they come from, and

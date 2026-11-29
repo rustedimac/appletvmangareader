@@ -167,13 +167,16 @@ struct LibraryOptionsDrawer: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
+                    // In line with the row titles below; the button's
+                    // trailing edge lines up with the rows' (John, 2026-11-29).
+                    .padding(.leading, Space.m)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("libraryOptions.filter.scope")
                 Button("Use Defaults") { set(\.filter, nil) }
+                    .lineLimit(1)
                     .disabled(options.filter == nil)
                     .accessibilityIdentifier("libraryOptions.filter.default")
             }
-            .padding(.horizontal, Space.m)
             if support.contains(.status) {
                 row(.status, title: "Status", value: statusValue)
             }

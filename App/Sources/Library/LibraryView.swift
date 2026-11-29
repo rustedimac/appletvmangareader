@@ -127,12 +127,17 @@ struct ServerLibraryView: View {
     var body: some View {
         ScrollViewReader { proxy in
             #if os(tvOS)
-            HStack(alignment: .center, spacing: 10) {
-                scrollContent(proxy)
-                if showsJumpBar {
-                    AlphabetJumpBar { jump = LetterJump(letter: $0) }
+            // The A–Z bar sits in the trailing screen margin, over nothing,
+            // so the grid keeps the full width with equal margins on both
+            // sides (John, 2026-11-29: it pushed the posters left). Negative
+            // padding, not an offset, so focus finds it where it's drawn.
+            scrollContent(proxy)
+                .overlay(alignment: .trailing) {
+                    if showsJumpBar {
+                        AlphabetJumpBar { jump = LetterJump(letter: $0) }
+                            .padding(.trailing, -LibraryLayout.jumpBarOutset)
+                    }
                 }
-            }
             #else
             // iPhone/iPad: like the system section index, the letters hug
             // the screen's trailing edge over the margin, so the grid keeps
@@ -189,13 +194,26 @@ struct ServerLibraryView: View {
     private func scrollContent(_ proxy: ScrollViewProxy) -> some View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: platformValue(tv: 20, touch: Space.m)) {
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    #if os(tvOS)
-                    Text(server.name)
-                        .font(.title3.bold())
-                    #endif
-                    ServerStatsLine(server: server)
+                #if os(tvOS)
+                // The server's options sit beside its name, a row above the
+                // libraries, which get their row to themselves (John,
+                // 2026-11-29). Too long a name puts the options on their
+                // own row under it instead.
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .center, spacing: Space.l) {
+                        serverHeading
+                        Spacer(minLength: Space.l)
+                        optionButtons
+                    }
+                    VStack(alignment: .leading, spacing: Space.m) {
+                        serverHeading
+                        optionButtons
+                    }
                 }
+                .tvFocusSection()
+                #else
+                ServerStatsLine(server: server)
+                #endif
                 if let errorMessage {
                     BrowseMessage(title: "Couldn't reach \(server.name)", message: errorMessage,
                                   systemImage: "wifi.exclamationmark") { Task { await load() } }
@@ -258,18 +276,9 @@ struct ServerLibraryView: View {
                     .accessibilityIdentifier("category.\(category.id)")
                     .accessibilityValue(isSelected ? "selected" : "")
                 }
-                if let selected {
-                    let filters = model.resolvedLibraryOptions(server, selected).activeFilter
-                        .limited(to: model.client(for: server).libraryFilterSupport).activeCount
-                    optionsButton(selected, filters: filters)
-                        .accessibilityIdentifier("library.options")
-                        .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
-                }
-                // Reading lists, collections and smart filters (Kavita).
-                ServerCollectionLinks(server: server)
-                    .chipStyle()
-                chooseLink
-                    .chipStyle()
+                #if os(iOS)
+                optionChips
+                #endif
             }
             .padding(.vertical, platformValue(tv: 20, touch: 0))
         }
@@ -284,6 +293,44 @@ struct ServerLibraryView: View {
         #endif
         .tvFocusSection()
     }
+
+    /// Sort & View, the server's lists and Choose Libraries.
+    @ViewBuilder
+    private var optionChips: some View {
+        if let selected {
+            let filters = model.resolvedLibraryOptions(server, selected).activeFilter
+                .limited(to: model.client(for: server).libraryFilterSupport).activeCount
+            optionsButton(selected, filters: filters)
+                .accessibilityIdentifier("library.options")
+                .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
+        }
+        // Reading lists, collections and smart filters (Kavita).
+        ServerCollectionLinks(server: server)
+            .chipStyle()
+        chooseLink
+            .chipStyle()
+    }
+
+    #if os(tvOS)
+    private var serverHeading: some View {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            Text(server.name)
+                .font(.title3.bold())
+                .lineLimit(1)
+            ServerStatsLine(server: server)
+        }
+        .layoutPriority(1)
+    }
+
+    /// The options row: shown only once the libraries have loaded.
+    @ViewBuilder
+    private var optionButtons: some View {
+        if loaded, errorMessage == nil, !categories.isEmpty {
+            HStack(spacing: Space.l) { optionChips }
+                .fixedSize()
+        }
+    }
+    #endif
 
     /// Sort & View: a drawer beside the live grid on tvOS, a page on
     /// iPhone and iPad.
@@ -448,4 +495,10 @@ private struct CategoryGridView: View {
 enum LibraryLayout {
     /// The coordinate space of a server's library page (iPhone/iPad).
     static let page = "library.page"
+    #if os(tvOS)
+    /// How far the A–Z bar reaches into the trailing screen margin: its
+    /// 48 pt letters sit centered in the 80 pt margin (the bar's own 10 pt
+    /// trailing padding included), clear of the grid.
+    static let jumpBarOutset: CGFloat = Layout.safeSide - (Layout.safeSide - 48) / 2 + 10
+    #endif
 }
