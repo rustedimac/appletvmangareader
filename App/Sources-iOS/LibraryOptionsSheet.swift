@@ -288,7 +288,9 @@ struct OptionRow: View {
                 Image(systemName: symbol)
                     .font(.title3)
                     .foregroundStyle(isOn ? Color.accentColor : Color.secondary)
-                    .frame(width: Size.icon)
+                    // No height of its own: the title sets the row's height
+                    // (the larger symbol made these rows 53 pt beside 52).
+                    .frame(width: Size.icon, height: 0)
                     .accessibilityHidden(true)
                 Text(title)
                     .foregroundStyle(.primary)

@@ -78,9 +78,9 @@ final class SettingsRowLayoutUITests: XCTestCase {
         var seen = Set<String>()
         var lastSignature = ""
         // From the top of the page.
-        for _ in 0..<3 { app.swipeDown() }
+        for _ in 0..<6 { app.swipeDown() }
         sleep(1)
-        for _ in 0..<8 {
+        for _ in 0..<10 {
             let found = visibleRows()
             for row in found where !seen.contains(row.name) {
                 seen.insert(row.name)
@@ -137,8 +137,10 @@ final class SettingsRowLayoutUITests: XCTestCase {
             // Fully on screen, clear of the bars.
             guard frame.width > 100, frame.height > 20,
                   frame.minY >= window.minY + 120, frame.maxY <= window.maxY - 100 else { continue }
+            // Outermost controls only: a switch holds a switch and a menu
+            // button holds a button in the accessibility tree.
             var controls: [XCUIElementSnapshot] = []
-            Self.collect(cell, into: &controls) {
+            Self.collect(cell, into: &controls, outermostOnly: true) {
                 $0.elementType == .switch || $0.elementType == .button || $0.elementType == .popUpButton
             }
             guard controls.count == 1, let control = controls.first else { continue }
@@ -155,18 +157,35 @@ final class SettingsRowLayoutUITests: XCTestCase {
     }
 
     private static func collect(_ node: XCUIElementSnapshot, into out: inout [XCUIElementSnapshot],
-                                where match: (XCUIElementSnapshot) -> Bool) {
+                                outermostOnly: Bool = false, where match: (XCUIElementSnapshot) -> Bool) {
         for child in node.children {
-            if match(child) { out.append(child) }
-            collect(child, into: &out, where: match)
+            if match(child) {
+                out.append(child)
+                if outermostOnly { continue }
+            }
+            collect(child, into: &out, outermostOnly: outermostOnly, where: match)
         }
+    }
+
+    /// A screenshot taken in landscape-left, turned to match the window.
+    private static func uprightInLandscape(_ image: CGImage) -> CGImage? {
+        let width = image.height, height = image.width
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8,
+                                      bytesPerRow: 0, space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.translateBy(x: CGFloat(width), y: 0)
+        context.rotate(by: .pi / 2)
+        context.draw(image, in: CGRect(x: 0, y: 0, width: image.width, height: image.height))
+        return context.makeImage()
     }
 
     /// Scans the middle band of a row (clear of its separator and rounded
     /// corners) from the trailing edge inward for the first column that
     /// isn't the row's background.
     private static func trailingInset(of frame: CGRect, in image: UIImage, window: CGRect) -> CGFloat? {
-        guard let cg = image.cgImage, window.width > 0 else { return nil }
+        guard let raw = image.cgImage, window.width > 0 else { return nil }
+        // A landscape screenshot comes back in the panel's portrait pixels.
+        let cg = (raw.width > raw.height) == (window.width > window.height) ? raw : (uprightInLandscape(raw) ?? raw)
         let scale = CGFloat(cg.width) / window.width
         let band = CGRect(x: frame.minX * scale, y: (frame.minY + frame.height * 0.3) * scale,
                           width: frame.width * scale, height: frame.height * 0.4 * scale).integral
@@ -182,9 +201,13 @@ final class SettingsRowLayoutUITests: XCTestCase {
             let i = (y * width + x) * 4
             return (Int(pixels[i]), Int(pixels[i + 1]), Int(pixels[i + 2]))
         }
-        // The row's background: just inside its trailing edge.
-        let background = pixel(width - 4, height / 2)
-        for x in stride(from: width - 4, through: 0, by: -1) {
+        // The row's background: inside its trailing edge, clear of the
+        // section's rounded corner (the first and last rows of a section
+        // read 1 pt when the scan started at the edge). Controls end 18 pt
+        // or more from the edge.
+        let start = width - 1 - Int((8 * scale).rounded())
+        let background = pixel(start, height / 2)
+        for x in stride(from: start, through: 0, by: -1) {
             for y in 0..<height {
                 let p = pixel(x, y)
                 if abs(p.0 - background.0) + abs(p.1 - background.1) + abs(p.2 - background.2) > 24 {

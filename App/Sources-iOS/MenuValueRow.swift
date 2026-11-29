@@ -102,7 +102,7 @@ struct MenuValueRow<ID: Hashable>: View {
 
 enum MenuValueRowMetrics {
     /// Empty space inside the up/down chevron symbol's frame, after its ink.
-    static let chevronBearing: CGFloat = 0
+    static let chevronBearing: CGFloat = 3.6
 }
 
 extension View {
