@@ -38,7 +38,7 @@ extension AppModel {
     }
 }
 
-/// Asks for the PIN of the profile a link belongs to, then shows the link.
+/// Asks for the parental PIN when the profile a link belongs to needs it, then shows the link.
 /// Menu goes back to where the app was, without switching profiles.
 struct DeepLinkHost: View {
     let route: DeepLinkRoute
@@ -50,9 +50,9 @@ struct DeepLinkHost: View {
     var body: some View {
         if let profile = route.unlocking, !unlocked {
             let name = model.state.profiles.first { $0.id == profile }?.name
-            PINPadView(title: name.map { "Enter \($0)'s PIN" } ?? "Enter the PIN",
-                       message: "This item belongs to a profile with a PIN.") { pin in
-                let result = model.attemptPIN(pin, candidates: [profile])
+            PINPadView(title: "Enter the Parental PIN",
+                       message: name.map { "\($0) asks for the parental PIN to open." } ?? "This profile asks for the parental PIN to open.") { pin in
+                let result = model.attemptPIN(pin, opening: profile)
                 if case .unlocked = result {
                     model.openForLink(profile)
                     unlocked = true

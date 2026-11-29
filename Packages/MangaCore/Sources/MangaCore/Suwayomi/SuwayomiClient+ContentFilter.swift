@@ -3,13 +3,21 @@ import Foundation
 import FoundationNetworking
 #endif
 
-/// Suwayomi has genres (from the source) but no tags or age ratings, so the
-/// filter matches on `MangaType.genre` alone.
+/// Suwayomi has genres (from the source) but no tags or age ratings. The
+/// filter matches on `MangaType.genre`, and an age limit hides manga from
+/// sources Suwayomi marks NSFW (`SourceType.isNsfw`), as if rated X18+.
 extension SuwayomiClient {
     struct GenreNode: Decodable {
+        struct Source: Decodable { var isNsfw: Bool? }
         var id: Int
         var genre: [String]?
         var categories: Nodes<SuwayomiMangaDTO.CategoryRef>?
+        var source: Source?
+
+        /// What the age limit sees: X18+ for an NSFW source, otherwise no
+        /// rating, which an age limit doesn't hide here (Suwayomi rates
+        /// nothing, so "hide unrated" would hide everything).
+        var isNSFW: Bool { source?.isNsfw == true }
     }
 
     /// Every library manga's genres and categories. One small query; a
@@ -17,7 +25,7 @@ extension SuwayomiClient {
     func libraryGenres() async throws -> [GenreNode] {
         struct Response: Decodable { var mangas: Nodes<GenreNode> }
         let r: Response = try await graphQL(
-            "query { mangas(condition: {inLibrary: true}) { nodes { id genre categories { nodes { id } } } } }")
+            "query { mangas(condition: {inLibrary: true}) { nodes { id genre categories { nodes { id } } source { isNsfw } } } }")
         return r.mangas.nodes
     }
 
@@ -25,7 +33,7 @@ extension SuwayomiClient {
     /// checklist doesn't offer genres only found in categories that are
     /// switched off. (Hiding still checks every manga, below.)
     public func contentFacets() async throws -> ContentFacets {
-        if case .nothing = scopeFilter { return ContentFacets(tags: [], supportsAgeRating: false) }
+        if case .nothing = scopeFilter { return ContentFacets(tags: [], supportsAgeRating: true) }
         let settings = ProfileServerSettings(selectedCategoryIDs: categoryScope)
         var seen = Set<String>()
         var genres: [String] = []
@@ -35,15 +43,19 @@ extension SuwayomiClient {
                 if !name.isEmpty, seen.insert(ContentFilter.normalize(name)).inserted { genres.append(name) }
             }
         }
+        // The age limit applies through NSFW sources.
         return ContentFacets(genres: genres.sorted { $0.localizedStandardCompare($1) == .orderedAscending },
-                             tags: [], supportsAgeRating: false)
+                             tags: [], supportsAgeRating: true)
     }
 
     public func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
-        // Only genres apply here; tags and age limits have nothing to match.
-        guard !filter.hiddenGenres.isEmpty else { return [] }
+        // Tags have nothing to match; genres and the age limit (NSFW) do.
+        guard !filter.hiddenGenres.isEmpty || filter.maxAgeRating != nil else { return [] }
         return Set(try await libraryGenres()
-            .filter { filter.hides(genres: $0.genre ?? [], supportsAgeRating: false) }
+            .filter { node in
+                filter.hides(genres: node.genre ?? [], supportsAgeRating: false)
+                    || (node.isNSFW && filter.hidesRating(.x18Plus))
+            }
             .map { String($0.id) })
     }
 }

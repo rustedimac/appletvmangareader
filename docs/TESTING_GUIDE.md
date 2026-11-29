@@ -86,6 +86,7 @@ server behaviour is worth a look.
 | PRF-03 | A | Apple TV users | Each Apple TV user opens straight into their own profile; servers added by one user show for another with that user's login | `AppleTVUserUITests`, `AppleTVUserTests` |
 | PRF-04 | A | Guest session | Starts empty, saves and syncs nothing; ending it brings back the owner's favorites and progress unchanged | `GuestUITests`, `GuestSessionTests` |
 | PRF-05 | A | Profile PIN and content filters | PIN asked before a locked profile opens and on every visit to content settings (even after opening the profile with it or just setting it); Hidden Genres sits last and lists only ticked libraries' genres; a hidden genre disappears from Home, Library, Search and Top Shelf links | `ContentFilterUITests`, `ContentFilterTests`, `ProfilePINTests`, `TopShelfLinkUITests` |
+| PRF-07 | A | One parental PIN, no admin | One parental PIN covers every profile: Add Profile, servers and iCloud Sync and Backup ask for it on any profile, a wrong PIN doesn't open them; an old per-profile PIN becomes the parental PIN on upgrade; collections and reading lists stay available on a filtered profile, without hidden series (docs/PIN_AND_AGE_GATING.md) | `ContentFilterUITests`, `ContentFilterTests`, `ProfilePINTests` |
 | PRF-06 | S | Second profile against Kavita | Shows "<name> isn't signed in to Kavita" until that profile has a login; Suwayomi works without one; Favorites and Continue Reading differ between profiles | manual |
 
 ### 3.2 Servers and sources
