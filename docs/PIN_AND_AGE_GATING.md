@@ -95,7 +95,7 @@ so is what's over the age limit ("Over the Limit": Blurred or Hidden):
 | Level | What the profile sees |
 | --- | --- |
 | **Visible** | Everything, as usual. |
-| **Blurred** | The series is listed with its title and a blurred cover (with a lock). Opening it asks for the parental PIN **every time**. It never shows on Home or Top Shelf. |
+| **Blurred** | The series is listed with its title and a blurred cover, with no lock or other mark on it. Opening it asks for the parental PIN **every time**. It never shows on Home or Top Shelf. |
 | **Hidden** | Gone everywhere (below), as if the server didn't have it. |
 
 **Several genres or tags**: a series takes the strictest level among its

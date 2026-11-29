@@ -6,9 +6,9 @@ import MangaCore
 /// no cover.
 ///
 /// `blurred` is for series a profile's content filter blurs
-/// (`ContentLevel.blurred`): the cover is blurred past recognition under a
-/// dark scrim with a lock, so only the title (under the poster) tells what
-/// it is. The title card is left out too, since it would sit unblurred.
+/// (`ContentLevel.blurred`): the cover is blurred past recognition, with
+/// nothing on top (no lock), so only the title (under the poster) tells
+/// what it is. The title card is left out too, since it would sit unblurred.
 struct PosterImage: View {
     let url: URL?
     let server: MangaServer?
@@ -29,13 +29,6 @@ struct PosterImage: View {
                 RemoteImage(url: url, server: server, contentMode: .fill)
                     .blur(radius: blurred ? BlurredPoster.radius : 0, opaque: true)
             }
-            if blurred {
-                Color.black.opacity(BlurredPoster.scrimOpacity)
-                Image(systemName: "lock.fill")
-                    .font(BlurredPoster.lockFont)
-                    .foregroundStyle(.white.opacity(0.85))
-                    .accessibilityHidden(true)
-            }
         }
     }
 }
@@ -44,10 +37,4 @@ struct PosterImage: View {
 enum BlurredPoster {
     /// Enough that shapes and faces can't be made out at poster size.
     static let radius: CGFloat = platformValue(tv: 44, touch: 24)
-    static let scrimOpacity = 0.35
-    #if os(tvOS)
-    static let lockFont: Font = .title2
-    #else
-    static let lockFont: Font = .title3
-    #endif
 }
