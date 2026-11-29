@@ -53,7 +53,7 @@ slider, so it became a pill and a mark on the scrubber.
 
 ### 2. Time left in chapter (#132)
 
-The page number now shows "about N min left" beside it, on every platform,
+The page number now shows the time left beside it ("6 min left"), on every platform,
 in the paged and the webtoon reader. The pace is learned per series from how
 long you actually stay on pages (the middle value of the last 30 page turns,
 ignoring anything under a second or over three minutes, and time with the
