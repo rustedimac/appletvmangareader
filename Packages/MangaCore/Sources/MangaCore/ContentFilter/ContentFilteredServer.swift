@@ -97,6 +97,23 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
         return Paged(items: items, hasMore: result.hasMore && !items.isEmpty)
     }
 
+    /// With nothing hidden, the server's own count. Otherwise the
+    /// category's ids minus the hidden ones, so a count never gives away
+    /// how many series the filter hides; nil (no count shown) when the
+    /// server can't list the category.
+    public func seriesCount(in category: MangaCategory) async throws -> Int? {
+        let hidden = try await hiddenIDs()
+        if hidden.isEmpty { return try await base.seriesCount(in: category) }
+        return try await seriesIDs(in: category)?.count
+    }
+
+    public func seriesIDs(in category: MangaCategory) async throws -> [String]? {
+        let hidden = try await hiddenIDs()
+        return try await base.seriesIDs(in: category)?.filter { !hidden.contains($0) }
+    }
+
+    public var categoriesShareSeries: Bool { base.categoriesShareSeries }
+
     public func feed(_ feed: HomeFeed, limit: Int) async throws -> [SeriesSummary] {
         let hidden = try await hiddenIDs()
         // Ask for a few more so hidden series don't leave the row short.

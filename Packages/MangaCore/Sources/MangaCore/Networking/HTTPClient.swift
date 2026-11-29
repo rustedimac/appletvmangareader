@@ -143,9 +143,15 @@ public struct HTTPClient: Sendable {
 
     @discardableResult
     public func send(_ request: URLRequest) async throws -> Data {
+        try await sendReturningResponse(request).0
+    }
+
+    /// `send`, also returning the response for its headers (Kavita's
+    /// `Pagination` header carries list totals).
+    public func sendReturningResponse(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let (data, response) = try await transport.send(request)
         switch response.statusCode {
-        case 200..<300: return data
+        case 200..<300: return (data, response)
         case 401, 403: throw MangaError.unauthorized
         case 404: throw MangaError.notFound
         default: throw MangaError.http(status: response.statusCode, body: String(decoding: data, as: UTF8.self))
