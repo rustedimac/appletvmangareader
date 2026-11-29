@@ -38,7 +38,9 @@ final class WelcomeLayoutUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-welcome"]
         app.launch()
-        XCTAssertTrue(app.buttons["welcome.start"].waitForExistence(timeout: 15), "No welcome:\n\(app.debugDescription)")
+        // Start Reading is below the fold on iPhone (lazy list): wait for
+        // the title, which is at the top.
+        XCTAssertTrue(app.staticTexts["welcome.title"].waitForExistence(timeout: 15), "No welcome:\n\(app.debugDescription)")
         // Below the fold on iPhone; the list is lazy, so scroll to it.
         let add = app.buttons["welcome.addServer"]
         for _ in 0..<6 where !(add.exists && add.isHittable) { app.swipeUp() }
