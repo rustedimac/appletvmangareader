@@ -60,6 +60,7 @@ public extension ServerKind {
         switch self {
         case .kavita, .komga, .calibre: return "Libraries"
         case .opds: return "Sections"
+        case .folder: return "Folders"
         case .suwayomi: return "Categories"
         case .freeLibrary: return "Collections"
         }

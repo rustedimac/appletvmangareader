@@ -12,9 +12,9 @@ it; see the end of this page).
 | --- | --- |
 | Shipped | 89 |
 | Open PR | 2 |
-| In progress | 3 |
+| In progress | 4 |
 | Built, off until paid membership | 3 |
-| Planned | 6 |
+| Planned | 5 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -145,7 +145,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Kavita reading lists, collections and smart filters | Yes | Yes | Yes | Shipped | #71 | Read-only |
 | Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home | Yes | Yes | Yes | Shipped | #115 |  |
 | Series counts under server names and on category buttons | Yes | Yes | Yes | Shipped | #108 |  |
-| Plain folders over WebDAV or SMB (NAS shares) | No | No | No | Planned | docs/SERVERS.md | Ranked next in docs/SERVERS.md; biggest group not served |
+| Plain folders over WebDAV or SMB (NAS shares) | No | No | No | In progress | docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters. Core client first; settings UI next; SMB after |
 | Native Codex and Stump clients (progress sync) | No | No | No | Planned | docs/SERVERS.md | OPDS already reads them |
 | CBR/RAR and CB7 archives | No | No | No | Planned | docs/BOOKS-AND-PDF.md | CBZ/ZIP only today |
 | Open files from the Files app (on-device source) | n/a | No | No | Planned | docs/IOS.md §5 | iPhone/iPad phase 2 |
