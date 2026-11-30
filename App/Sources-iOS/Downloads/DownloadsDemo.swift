@@ -161,20 +161,25 @@ enum DownloadsDemo {
               downloads.entries(of: detail.summary.ref).isEmpty else { return }
         seeded = true
         let owner = model.activeProfile.id
-        let chapters = detail.chapters.filter { !($0.format?.isText ?? false) }
+        // Books download too (one file each) when the demo serves them
+        // (`-downloadsDemoBooks`); otherwise text chapters have no control.
+        let chapters = detail.chapters.filter { servesBooks || !($0.format?.isText ?? false) }
         guard chapters.count >= 2 else { return }
         downloads.store.saveSeries(detail)
         downloads.store.mutate { index in
             index.enqueue(Array(chapters.prefix(5)), seriesTitle: detail.summary.title, owner: owner)
-            let keys = chapters.prefix(5).map(DownloadKey.init)
-            for (i, key) in keys.enumerated() {
-                index.update(key) { $0.pageCount = 20 }
+            for (i, chapter) in chapters.prefix(5).enumerated() {
+                let key = DownloadKey(chapter)
+                // A book is one file: one "page", a book-sized download.
+                let isBook = chapter.format?.isText ?? false
+                let pages = isBook ? 1 : 20
+                index.update(key) { $0.pageCount = pages }
                 switch i {
                 case 0, 1:
-                    index.update(key) { $0.pagesDone = 20; $0.bytes = 38_000_000 + i * 4_000_000 }
+                    index.update(key) { $0.pagesDone = pages; $0.bytes = isBook ? 900_000 + i * 150_000 : 38_000_000 + i * 4_000_000 }
                     index.setState(.complete, for: key)
                 case 2:
-                    index.update(key) { $0.pagesDone = 9; $0.bytes = 17_000_000 }
+                    index.update(key) { $0.pagesDone = isBook ? 0 : 9; $0.bytes = isBook ? 0 : 17_000_000 }
                     index.setState(.downloading, for: key)
                 case 3:
                     index.setState(.queued, for: key)

@@ -912,6 +912,12 @@ private struct ChapterRow: View {
             if let download, download.canDownload || download.state.isOnDevice {
                 ChapterDownloadButton(chapter: chapter, state: download.state, download: download.download,
                                       delete: download.delete, retry: download.retry)
+            } else if let download, !download.isAvailable {
+                // Offline the other rows have no control: keep its slot so
+                // the format badges and "…" stay in one column.
+                Color.clear
+                    .frame(width: Size.icon, height: Size.minTarget)
+                    .accessibilityHidden(true)
             }
             #endif
 
