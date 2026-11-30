@@ -141,33 +141,46 @@ final class DoubleTapZoomUITests: XCTestCase {
 
     /// A side tap in Center Only and Off doesn't wait for a second tap, so
     /// it is quicker than in Everywhere, which does. The numbers go in the
-    /// test log (they include the test runner's own overhead, the same for
-    /// each, so the difference is the wait).
+    /// test log and the failure message (they include the test runner's own
+    /// overhead).
+    ///
+    /// Compared by the fastest of six turns, not the median: a loaded CI
+    /// runner adds hundreds of ms to some XCUITest queries at random
+    /// (2026-11-30: Off's median came out above Everywhere's on CI), while
+    /// Everywhere's double-tap wait is added to every one of its turns, so
+    /// even its fastest turn carries it.
     func testSideTapsDontWaitUnlessEverywhere() {
         func median(_ values: [TimeInterval]) -> TimeInterval {
             let sorted = values.sorted()
             return sorted[sorted.count / 2]
         }
-        let center = turnTimes([])
-        let off = turnTimes(["-readerDoubleTap", "off"])
-        let everywhere = turnTimes(["-readerDoubleTap", "everywhere"])
+        let center = turnTimes([], count: 6)
+        let off = turnTimes(["-readerDoubleTap", "off"], count: 6)
+        let everywhere = turnTimes(["-readerDoubleTap", "everywhere"], count: 6)
         func text(_ values: [TimeInterval]) -> String {
             values.map { String(format: "%.0f", $0 * 1000) }.joined(separator: ", ")
         }
+        func line(_ name: String, _ values: [TimeInterval]) -> String {
+            let fastest: TimeInterval = values.min() ?? 0
+            return "\(name): \(text(values)) (fastest \(text([fastest])), median \(text([median(values)])))"
+        }
         let report = """
         Side tap to page shown, ms (test runner overhead included):
-        Center Only: \(text(center)) (median \(text([median(center)])))
-        Off: \(text(off)) (median \(text([median(off)])))
-        Everywhere: \(text(everywhere)) (median \(text([median(everywhere)])))
+        \(line("Center Only", center))
+        \(line("Off", off))
+        \(line("Everywhere", everywhere))
         """
         print(report)
         let note = XCTAttachment(string: report)
         note.name = "side tap times"
         note.lifetime = .keepAlways
         add(note)
-        XCTAssertLessThan(median(center), median(everywhere),
+        let fastestCenter: TimeInterval = center.min() ?? 0
+        let fastestOff: TimeInterval = off.min() ?? 0
+        let fastestEverywhere: TimeInterval = everywhere.min() ?? 0
+        XCTAssertLessThan(fastestCenter, fastestEverywhere,
                           "Center Only side taps should be quicker than Everywhere's\n\(report)")
-        XCTAssertLessThan(median(off), median(everywhere),
+        XCTAssertLessThan(fastestOff, fastestEverywhere,
                           "Off side taps should be quicker than Everywhere's\n\(report)")
     }
 
