@@ -1,0 +1,142 @@
+import SwiftUI
+import MangaCore
+
+extension AppModel {
+    /// Collection > History for the active profile (`AppState.history`).
+    var history: [HistoryEntry] { state.history(profile: activeProfile.id, gates: contentGates) }
+
+    /// Removes a series from History until it's read again.
+    func hideFromHistory(_ ref: SeriesRef) {
+        let profile = activeProfile.id
+        update { $0.hideFromHistory(ref, profile: profile) }
+    }
+
+    /// Settings > Clear History & Stats.
+    func clearHistoryAndStats() {
+        let profile = activeProfile.id
+        readingClock = ReadingClock()
+        update { $0.clearHistoryAndStats(profile: profile) }
+    }
+}
+
+/// Collection > History: every series the profile has read, newest first,
+/// under Today, Yesterday, Last 7 Days and Earlier. Picking one opens its
+/// series page; holding select (long press on iPhone and iPad) offers
+/// Remove from History, which leaves progress alone.
+struct HistorySection: View {
+    @Environment(AppModel.self) private var model
+    @Binding var path: NavigationPath
+
+    var body: some View {
+        let groups = HistoryGroup.make(model.history)
+        if groups.isEmpty {
+            BrowseMessage(title: "Nothing read yet",
+                          message: "Series you read show up here, the most recent first.",
+                          systemImage: "clock")
+        } else {
+            LazyVStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
+                ForEach(groups) { group in
+                    VStack(alignment: .leading, spacing: 12) {
+                        RowCardHeader(group.title)
+                            .accessibilityIdentifier("history.group.\(group.id)")
+                        RowCard(tvSpacing: 12, separatorLeading: HistoryMetrics.coverWidth + Space.m) {
+                            ForEach(group.entries) { row($0) }
+                        }
+                    }
+                    .tvFocusSection()
+                }
+            }
+            .tvPadding(.horizontal, 20)
+            .padding(.vertical, platformValue(tv: 30, touch: Space.l))
+        }
+    }
+
+    private func row(_ entry: HistoryEntry) -> some View {
+        Button {
+            path.append(entry.series)
+        } label: {
+            HStack(spacing: Space.m) {
+                PosterImage(url: entry.series.coverURL, server: model.client(for: entry.series.ref),
+                            title: entry.series.title)
+                    .frame(width: HistoryMetrics.coverWidth, height: HistoryMetrics.coverWidth * 1.5)
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(entry.series.title).lineLimit(1)
+                    Text(detail(entry))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: Space.s)
+                Text(when(entry.readAt))
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, platformValue(tv: 0, touch: Space.xs))
+        }
+        .listRowButtonStyle()
+        .accessibilityIdentifier("history.\(entry.series.ref.seriesID)")
+        .contextMenu {
+            Button("Go to Series") { path.append(entry.series) }
+            Button("Remove from History", role: .destructive) { model.hideFromHistory(entry.series.ref) }
+        }
+    }
+
+    private func detail(_ entry: HistoryEntry) -> String {
+        var parts: [String] = []
+        if entry.chaptersRead > 0 {
+            parts.append(entry.chaptersRead == 1 ? "1 chapter read" : "\(entry.chaptersRead) chapters read")
+        } else {
+            parts.append("Started")
+        }
+        if model.servers.count > 1, let server = model.state.server(entry.series.ref.serverID) {
+            parts.append(server.name)
+        }
+        return parts.joined(separator: " · ")
+    }
+
+    /// The time for today and yesterday, the weekday within the week, the
+    /// date before that.
+    private func when(_ date: Date) -> String {
+        let calendar = Calendar.current
+        if calendar.isDateInToday(date) || calendar.isDateInYesterday(date) {
+            return date.formatted(date: .omitted, time: .shortened)
+        }
+        if let week = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: Date())), date >= week {
+            return date.formatted(.dateTime.weekday(.wide))
+        }
+        return date.formatted(date: .abbreviated, time: .omitted)
+    }
+}
+
+enum HistoryMetrics {
+    /// Cover thumbnail width (2:3 covers).
+    static let coverWidth: CGFloat = platformValue(tv: 60, touch: 40)
+}
+
+/// History entries under a heading by how long ago they were read.
+struct HistoryGroup: Identifiable {
+    let id: String
+    let title: String
+    let entries: [HistoryEntry]
+
+    /// Keeps the newest-first order; empty groups are left out.
+    static func make(_ entries: [HistoryEntry], now: Date = Date(), calendar: Calendar = .current) -> [HistoryGroup] {
+        let today = calendar.startOfDay(for: now)
+        let yesterday = calendar.date(byAdding: .day, value: -1, to: today) ?? today
+        let week = calendar.date(byAdding: .day, value: -6, to: today) ?? today
+        let buckets: [(id: String, title: String, test: (Date) -> Bool)] = [
+            ("today", "Today", { $0 >= today }),
+            ("yesterday", "Yesterday", { $0 >= yesterday && $0 < today }),
+            ("week", "Last 7 Days", { $0 >= week && $0 < yesterday }),
+            ("earlier", "Earlier", { $0 < week }),
+        ]
+        return buckets.compactMap { bucket in
+            let items = entries.filter { bucket.test($0.readAt) }
+            return items.isEmpty ? nil : HistoryGroup(id: bucket.id, title: bucket.title, entries: items)
+        }
+    }
+}

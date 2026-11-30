@@ -192,6 +192,21 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 15))
     }
 
+    /// History and Stats open and draw; Stats has nothing that takes focus,
+    /// so it must fit under the section tabs on the 1080p screen.
+    func testCollectionHistoryAndStatsOpen() {
+        launchLibrary(tab: "history")
+        XCTAssertTrue(element("collection.section.history").waitForExistence(timeout: 15))
+        XCTAssertTrue(element("collection.section.history").isSelected)
+        choose(element("collection.section.stats"))
+        let chart = element("stats.chart")
+        XCTAssertTrue(chart.waitForExistence(timeout: 10), "Stats didn't open")
+        XCTAssertTrue(element("stats.chapters").exists)
+        let screen = app.windows.firstMatch.frame
+        XCTAssertLessThanOrEqual(element("stats.footnote").frame.maxY, screen.maxY,
+                                 "Stats runs off the bottom of the screen")
+    }
+
     func testSeriesDetailShowsBookmarks() {
         launchLibrary(tab: "favorites")
         let poster = app.buttons["poster.1"]
