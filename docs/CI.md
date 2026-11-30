@@ -25,6 +25,7 @@ The first job, *Choose jobs*, runs `tools/ci_changes.py` on Linux and skips the 
 | `App/Sources-iOS/`, `App/UITests-iOS/`, `App/iOS-Info.plist` | skipped | skipped | runs |
 | `App/UITests/`, `TopShelf/`, tvOS plists and entitlements, the smoke list | skipped | runs | skipped |
 | `App/Sources/`, `App/Resources/`, `project.yml` | skipped | runs | runs |
+| `tools/learner-dict/` (the MangaCore tests run its builder) | runs | skipped | skipped |
 | `Packages/MangaCore/`, a workflow, or anything the script doesn't know | runs | runs | runs |
 
 - UI lint and the Features check run on every PR, whatever it changes.

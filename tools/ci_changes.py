@@ -15,7 +15,8 @@ never call this and always run everything.
 - Docs, Markdown and the Linux-only checks (tools/check_*.py,
   tools/features.py, docs/features/*.csv) need no macOS job. UI lint and the
   Features check still run on every PR.
-- MangaCore unit tests (core) run when Packages/MangaCore changes.
+- MangaCore unit tests (core) run when Packages/MangaCore or
+  tools/learner-dict (which those tests run) changes.
 - The tvOS job runs for files the tvOS app, its Top Shelf extension or its
   UI tests build from; the iOS job for files the iPhone/iPad app or its UI
   tests build from. Shared code (App/Sources, App/Resources, MangaCore,
@@ -36,11 +37,15 @@ NONE = (
     "tools/mac_runner_setup.sh",
     ".github/pull_request_template.md",
     ".github/workflows/features.yml",
+    ".github/workflows/learner-dict.yml",
     ".gitignore",
 )
 NONE_SUFFIXES = (".md",)
 
 CORE = ("Packages/MangaCore/",)
+# Read by the MangaCore tests only (LookupDictionaryBuilderTests runs
+# tools/learner-dict/build.py); the apps download the built dictionary.
+CORE_TESTS_ONLY = ("tools/learner-dict/",)
 TVOS_ONLY = (
     "App/UITests/",
     "TopShelf/",
@@ -75,6 +80,8 @@ def classify(paths):
         if p.startswith(CORE):
             # The apps build against MangaCore, so both apps run too.
             need.update(core=True, tvos=True, ios=True)
+        elif p.startswith(CORE_TESTS_ONLY):
+            need["core"] = True
         elif p.startswith(TVOS_ONLY):
             need["tvos"] = True
         elif p.startswith(IOS_ONLY):
@@ -99,6 +106,8 @@ def self_test():
         (["App/UITests/HomeUITests.swift"], (False, True, False)),
         (["TopShelf/ContentProvider.swift"], (False, True, False)),
         (["tools/ui_smoke_tests.txt"], (False, True, False)),
+        (["tools/learner-dict/build.py"], (True, False, False)),
+        ([".github/workflows/learner-dict.yml"], (False, False, False)),
         (["App/Sources/RootView.swift"], (False, True, True)),
         (["App/Resources/PrivacyInfo.xcprivacy"], (False, True, True)),
         (["project.yml"], (False, True, True)),
