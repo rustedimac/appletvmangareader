@@ -206,7 +206,9 @@ and controllers go through the focus engine as before.
 one row of page thumbnails, centered on the page you're on (outlined,
 "· Now"). It runs in reading order: in right-to-left manga page 1 is on the
 right and you swipe the strip to the right to go forward, as you turn pages.
-The header's bookmark shows bookmarked pages only.
+When the chapter has bookmarked pages, a **Bookmarked (n)** chip in the
+header shows only those (tap again for all). To bookmark a page, use the
+bookmark button in the top bar.
 
 | Touch | Does |
 | --- | --- |

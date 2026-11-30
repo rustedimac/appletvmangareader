@@ -9,9 +9,8 @@ import MangaCore
 /// page's shape (wide pages at most two pages wide, as on Apple TV) and
 /// shows its number until its picture loads. Tap a page to open it.
 ///
-/// The header's bookmark button filters the strip to bookmarked pages
-/// (John asked what the chrome's bookmark was for here: it only bookmarked
-/// the page behind the sheet, so in this view it's a filter instead).
+/// When the chapter has bookmarks, a "Bookmarked (n)" chip in the header
+/// filters the strip to them; bookmarked thumbnails carry a bookmark mark.
 struct ReaderPageStrip: View {
     let session: ReaderSession
 
@@ -86,19 +85,23 @@ struct ReaderPageStrip: View {
                     .accessibilityIdentifier("reader.scrubber.label")
             }
             Spacer(minLength: Space.s)
-            Toggle(isOn: $bookmarkedOnly) {
-                Label("Bookmarked Pages Only", systemImage: bookmarkedOnly ? "bookmark.fill" : "bookmark")
-                    .labelStyle(.iconOnly)
-                    .frame(width: Size.minTarget, height: Size.minTarget)
-                    // A plain button only takes taps on the glyph's pixels;
-                    // the whole 44 pt square is the target.
-                    .contentShape(Rectangle())
+            // A labeled filter, only when this chapter has bookmarks (John,
+            // 2026-11-30: a bare bookmark icon read as "bookmark this page",
+            // and with no bookmarks it was disabled, so a tap did nothing).
+            // Bookmarking is the top bar's bookmark button.
+            if !bookmarked.isEmpty || bookmarkedOnly {
+                Button {
+                    bookmarkedOnly.toggle()
+                } label: {
+                    Label("Bookmarked (\(bookmarked.count))",
+                          systemImage: bookmarkedOnly ? "bookmark.fill" : "bookmark")
+                }
+                .chipStyle(selected: bookmarkedOnly)
+                .accessibilityLabel("Show bookmarked pages only")
+                .accessibilityValue(bookmarkedOnly ? "on" : "off")
+                .accessibilityAddTraits(bookmarkedOnly ? .isSelected : [])
+                .accessibilityIdentifier("reader.scrubber.bookmarkedOnly")
             }
-            .toggleStyle(.button)
-            .buttonStyle(.plain)
-            .foregroundStyle(bookmarkedOnly ? Color.accentColor : Color.primary)
-            .disabled(bookmarked.isEmpty && !bookmarkedOnly)
-            .accessibilityIdentifier("reader.scrubber.bookmarkedOnly")
         }
         .padding(.horizontal, Space.l)
         .padding(.top, Space.xs)
