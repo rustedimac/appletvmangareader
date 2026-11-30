@@ -56,8 +56,8 @@ final class OfflineHomeUITests: XCTestCase {
         app.navigationBars.buttons.firstMatch.tap()
         XCTAssertTrue(element("shelf.downloaded").waitForExistence(timeout: 15), "No Downloaded row on Home")
         expect(element("home.offline"), label: "are offline")
-        // The Downloaded row comes first.
-        XCTAssertLessThan(element("shelf.downloaded").frame.minY, element("home.offline").frame.minY)
+        // The note comes first, then the Downloaded row.
+        XCTAssertLessThan(element("home.offline").frame.minY, element("shelf.downloaded").frame.minY)
         XCTAssertEqual(posters.count, 1, "Only the downloaded series is on Home now")
 
         posters.firstMatch.tap()

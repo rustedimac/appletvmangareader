@@ -14,7 +14,7 @@ extension AppModel {
     /// that can't be reached.
     var showsOfflineHome: Bool { hasNoNetwork || !unreachableServers.isEmpty }
 
-    /// The note under the Downloaded row.
+    /// The note above the Downloaded row.
     var offlineHomeNote: String {
         if hasNoNetwork { return "You're offline. Downloaded chapters open; everything else comes back when you're online." }
         let names = unreachableServers.map(\.name)
@@ -28,21 +28,18 @@ extension AppModel {
     }
 }
 
-/// Home's offline mode (docs/DOWNLOADS.md §1), first on Home: a Downloaded
-/// row with the active profile's downloaded series (filtered like the
-/// Downloads screen: Hidden never, Blurred blurred, fail closed), then a
-/// one-line note saying what is offline. The other rows stay as they are;
+/// Home's offline mode (docs/DOWNLOADS.md §1), first on Home: a one-line
+/// note saying what is offline, then a Downloaded row with the active
+/// profile's downloaded series (filtered like the Downloads screen: Hidden
+/// never, Blurred blurred, fail closed). The other rows stay as they are;
 /// an unreachable server simply has none (and Library has its "!").
 struct OfflineHomeSection: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         if model.showsOfflineHome {
-            let downloaded = model.downloadedSeriesItems.map(\.series)
-            if !downloaded.isEmpty {
-                SeriesShelf(title: "Downloaded", series: downloaded, identifier: "downloaded",
-                            showsServer: model.servers.count > 1)
-            }
+            // The note first: it says why Home looks different, and stays
+            // in view on a short iPhone landscape screen.
             Label {
                 Text(model.offlineHomeNote)
             } icon: {
@@ -53,6 +50,11 @@ struct OfflineHomeSection: View {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("home.offline")
+            let downloaded = model.downloadedSeriesItems.map(\.series)
+            if !downloaded.isEmpty {
+                SeriesShelf(title: "Downloaded", series: downloaded, identifier: "downloaded",
+                            showsServer: model.servers.count > 1)
+            }
         }
     }
 }
