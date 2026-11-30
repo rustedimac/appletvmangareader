@@ -90,6 +90,8 @@ enum SavedFormats {
         // draws always or only while annotating). Built on the
         // keep-next fixture.
         "appstate-v1-2026-12-01-pencil-draws",
+        // Adds a bookmark's `note`. Built on the pencil-draws fixture.
+        "appstate-v1-2026-12-01-bookmark-notes",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -209,6 +211,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(data.bookmarks.map(\.page), [11])
         XCTAssertEqual(data.bookmarks.first?.volumeID, "vol-3")
         XCTAssertEqual(data.bookmarks.first?.needsUpload, true)
+        XCTAssertEqual(data.bookmarks.first?.note, "Reread the harbor chase\nbefore the next volume")
         XCTAssertEqual(data.bookSettings?.theme, .sepia)
         XCTAssertEqual(data.bookSettings?.columns, 1)
         XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .latestChapter, ascending: true))

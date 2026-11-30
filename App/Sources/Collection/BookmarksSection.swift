@@ -3,8 +3,9 @@ import MangaCore
 
 /// Collection > Bookmarks: every bookmarked page of the active profile,
 /// grouped by series, the series with the newest bookmark first. Picking a
-/// bookmark opens the reader on that page; holding select offers Remove and
-/// Go to Series. Lives inside `CollectionView`'s scroll view and navigation
+/// bookmark opens the reader on that page; the note button beside it adds or
+/// edits its note; holding select offers the note, Remove and Go to Series.
+/// The search box filters by note, chapter, series and page. Lives inside `CollectionView`'s scroll view and navigation
 /// stack, whose path Go to Series pushes onto.
 struct BookmarksSection: View {
     @Environment(AppModel.self) private var model
@@ -12,11 +13,14 @@ struct BookmarksSection: View {
     @State private var reader: ReaderRoute?
     @State private var opening: String?
     @State private var errorMessage: String?
+    @State private var query = ""
+    @State private var noteTarget: BookmarkNoteTarget?
 
     var body: some View {
         Group {
-            let groups = BookmarkGroup.make(model.visibleBookmarks)
-            if groups.isEmpty {
+            let all = model.visibleBookmarks
+            let groups = BookmarkGroup.make(all.filter { $0.matches(query) })
+            if all.isEmpty {
                 BrowseMessage(title: "No bookmarks yet",
                               message: Platform.isTV
                                   ? "While reading, open the menu and choose Bookmark This Page. In the page reader you can also press up on the remote."
@@ -24,6 +28,12 @@ struct BookmarksSection: View {
                               systemImage: "bookmark")
             } else {
                 LazyVStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
+                    BookmarkSearchField(query: $query, identifier: "bookmarks.search")
+                    if groups.isEmpty {
+                        Text("No bookmarks match \u{201C}\(query)\u{201D}.")
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("bookmarks.noMatch")
+                    }
                     if let errorMessage {
                         Text(errorMessage)
                             .foregroundStyle(.secondary)
@@ -43,6 +53,7 @@ struct BookmarksSection: View {
         // Again after a server is added or a login changes.
         .task(id: model.contentKey) { await model.syncAllBookmarks() }
         .fullScreenCover(item: $reader) { ReaderHost(route: $0) }
+        .sheet(item: $noteTarget) { BookmarkNoteEditor(bookmark: $0.bookmark) }
     }
 
     private func section(_ group: BookmarkGroup) -> some View {
@@ -67,6 +78,28 @@ struct BookmarksSection: View {
     }
 
     private func row(_ bookmark: Bookmark) -> some View {
+        HStack(spacing: platformValue(tv: Space.m, touch: Space.s)) {
+            openButton(bookmark)
+            noteButton(bookmark)
+        }
+    }
+
+    /// Adds or edits the note; filled when there is one.
+    private func noteButton(_ bookmark: Bookmark) -> some View {
+        Button {
+            noteTarget = BookmarkNoteTarget(bookmark: bookmark)
+        } label: {
+            Image(systemName: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
+                .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
+        }
+        #if os(iOS)
+        .buttonStyle(.borderless)
+        #endif
+        .accessibilityLabel(bookmark.note.isEmpty ? "Add Note" : "Edit Note")
+        .accessibilityIdentifier("bookmark.note.\(bookmark.chapterID).\(bookmark.page)")
+    }
+
+    private func openButton(_ bookmark: Bookmark) -> some View {
         Button {
             Task { await open(bookmark) }
         } label: {
@@ -74,9 +107,11 @@ struct BookmarksSection: View {
                 Image(systemName: "bookmark.fill").foregroundStyle(.red)
                     // Leading, so the icon starts on the series heading's line.
                     .frame(width: BookmarkRowMetrics.iconWidth, alignment: .leading)
-                Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle)
-                    .lineLimit(1)
-                    .layoutPriority(1)
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).lineLimit(1)
+                    BookmarkNoteLine(note: bookmark.note)
+                }
+                .layoutPriority(1)
                 Spacer(minLength: BookmarkRowMetrics.spacing)
                 if opening == bookmark.id { ProgressView() }
                 Text(bookmark.pageLabel).font(.callout).foregroundStyle(.secondary).fixedSize()
@@ -90,6 +125,9 @@ struct BookmarksSection: View {
         .listRowButtonStyle()
         .accessibilityIdentifier("bookmark.\(bookmark.chapterID).\(bookmark.page)")
         .contextMenu {
+            Button(bookmark.note.isEmpty ? "Add Note" : "Edit Note") {
+                noteTarget = BookmarkNoteTarget(bookmark: bookmark)
+            }
             Button("Go to Series") { path.append(bookmark.series) }
             Button("Remove Bookmark", role: .destructive) { model.removeBookmark(bookmark) }
         }
