@@ -45,6 +45,8 @@ struct ReaderView: View {
     #if os(iOS)
     /// The touch chrome (top bar with Close) is showing.
     @State private var chromeVisible = true
+    /// The open chapter's ink (docs/ANNOTATIONS.md).
+    @State private var annotations = ReaderAnnotations()
     #endif
 
     /// The EPUB turned out to be pictures only (`BookManifest.isImageOnly`):
@@ -68,7 +70,8 @@ struct ReaderView: View {
                 ReaderContent(session: session)
                     #if os(iOS)
                     .readerTapRegions { region in handleTap(region, session: session) }
-                    .readerPageMenu(session: session)
+                    .readerPageMenu(session: session, annotations: annotations)
+                    .environment(annotations)
                     .ignoresSafeArea()
                     // Portrait: single pages, full-width column (ReaderTouch).
                     .onGeometryChange(for: Bool.self, of: { $0.size.height > $0.size.width }) { portrait in
@@ -82,28 +85,40 @@ struct ReaderView: View {
                 PreloadStatusProbe(preloader: preloader)
             }
             #if os(iOS)
-            if let session, chromeVisible || session.isMenuPresented {
+            if let session, chromeVisible || session.isMenuPresented || annotations.isAnnotating {
                 ReaderTouchChrome(title: session.series.title, subtitle: session.chapter.title,
                                   subtitleDetail: session.timeLeftLabel,
                                   isBookmarked: session.isTutorial ? nil : session.isShowingBookmarkedPage,
                                   onBookmark: { session.toggleBookmark() },
+                                  isAnnotating: annotations.session == nil ? nil : annotations.isAnnotating,
+                                  onAnnotate: { annotations.isAnnotating.toggle() },
                                   onClose: closeReader,
                                   optionsPresented: Binding(get: { session.isMenuPresented && session.overlay == .menu },
                                                             set: { session.isMenuPresented = $0 }),
                                   options: { ReaderMenu(session: session).environment(model) },
                                   bottom: {
-                                      ReaderPageReturnRow(session: session)
-                                      ReaderPageBar(session: session)
+                                      // The tool palette takes the bottom
+                                      // while annotating.
+                                      if !annotations.isAnnotating {
+                                          ReaderPageReturnRow(session: session)
+                                          ReaderPageBar(session: session)
+                                      }
                                   },
                                   // Pages: a panel up to about the middle of the
                                   // screen, above the page bar (John, 2026-11-29).
                                   panel: session.isMenuPresented && session.overlay == .scrubber
                                       ? AnyView(ReaderPagePanel(session: session)) : nil)
             }
+            if UITestingSeed.isUITesting {
+                ReaderAnnotationsProbe(annotations: annotations)
+            }
             #endif
         }
         #if os(iOS)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
+        .animation(.easeInOut(duration: 0.2), value: annotations.isAnnotating)
+        .onChange(of: annotationsKey, initial: true) { _, _ in openAnnotations() }
+        .onChange(of: session?.currentSpread) { _, _ in annotations.flush() }
         .readerSystemOverlays(visible: chromeVisible)
         .readerKeyboardShortcuts(session: session, isActive: remoteIsOurs,
                                  chromeVisible: $chromeVisible, onClose: closeReader)
@@ -159,6 +174,9 @@ struct ReaderView: View {
             await s.start()
         }
         .onDisappear {
+            #if os(iOS)
+            annotations.close()
+            #endif
             guard let session else { return }
             session.close()
             GameControllerHub.shared.remove(owner: session)
@@ -167,6 +185,9 @@ struct ReaderView: View {
         // suspend or end the app.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { session?.flushProgress() }
+            #if os(iOS)
+            if phase != .active { annotations.flush() }
+            #endif
         }
         .alert("Learn the Controls?", isPresented: $offeringTutorial) {
             Button("Show Me") { tutorialMode = session?.settings.mode ?? .paged }
@@ -184,6 +205,29 @@ struct ReaderView: View {
     private var remoteIsOurs: Bool { !offeringTutorial && tutorialMode == nil }
 
     #if os(iOS)
+    /// What decides which chapter's ink is open: the chapter, once loaded,
+    /// the profile and the page reader (webtoon has no ink yet).
+    private struct AnnotationsKey: Equatable {
+        var chapterID: String?
+        var loaded: Bool
+        var profile: UUID
+        var paged: Bool
+    }
+
+    private var annotationsKey: AnnotationsKey {
+        AnnotationsKey(chapterID: session?.chapter.id, loaded: session?.loadState == .loaded,
+                       profile: model.activeProfile.id, paged: session?.settings.mode == .paged)
+    }
+
+    private func openAnnotations() {
+        let key = annotationsKey
+        guard let session, key.loaded, key.paged else {
+            annotations.close()
+            return
+        }
+        annotations.open(model: model, reader: session)
+    }
+
     private func closeReader() {
         session?.close()
         dismiss()
@@ -194,14 +238,16 @@ struct ReaderView: View {
     /// Centre: chrome. Sides: by the Tap Zones setting (MangaCore
     /// `ReaderTouch.tap`): turn (paged), scroll a step (vertical).
     private func handleTap(_ region: TapRegion, session: ReaderSession) {
-        guard !session.isMenuPresented else { return }
+        // A Pencil tap or stroke on the page draws; it doesn't turn.
+        guard !session.isMenuPresented, !annotations.inkTouchIsRecent else { return }
         // A tap on a page that failed to load retries it first.
         if session.retryVisibleFailedPages() { return }
         let action = ReaderTouch.tap(region, zones: session.settings.tapZones, mode: session.settings.mode,
                                      direction: session.settings.direction, zoomed: session.isZoomed)
         switch action {
         case .toggleChrome:
-            chromeVisible.toggle()
+            // The Annotate button stays while annotating.
+            if !annotations.isAnnotating { chromeVisible.toggle() }
         case .turn(let direction):
             chromeVisible = false
             session.turn(direction)

@@ -40,13 +40,15 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 
 | Action | Paged | Vertical | Book |
 | --- | --- | --- | --- |
-| Tap centre | show / hide the chrome (top bar: back, title, chapter, bookmark, options; bottom: Play, Pages (page grid), page slider + page number; Liquid Glass capsules on iOS 26) | same | same |
+| Tap centre | show / hide the chrome (top bar: back, title, chapter, bookmark, Annotate (paged), options; bottom: Play, Pages (page grid), page slider + page number; Liquid Glass capsules on iOS 26) | same | same |
 | Tap left / right third | previous / next page (direction follows reading direction; right-to-left manga flips them) | scroll one screen up / down | previous / next page |
 | Swipe left / right | turn page (interactive, follows the finger) | — | turn page |
 | Pinch | zoom 1x to 4x, page pans while zoomed, turns disabled until back at 1x | zoom the strip (columns stay joined) | text size |
 | Double-tap (centre third; anywhere while zoomed) | zoom to 2x / back to fit | same | — |
 | Long-press a page | page menu: bookmark this page, share the page image | same | — |
 | Drag the bottom slider | scrub pages (the tvOS scrubber's thumbnails above it) | jump | jump |
+| Apple Pencil on a page (iPad) | draws on the active layer (docs/ANNOTATIONS.md); double-tap or squeeze turns Annotate on | — | — |
+| Annotate button (top bar) | shows the tool palette (the page bar steps aside); on iPhone a finger draws while it is on | — | — |
 
 - Tap zones are a reader setting, `tapZones` (per series, with a global default in Default Reader Settings, per the rule that every per-series setting has a global default): **Edges** (default: left/right thirds turn, centre toggles chrome), **Left-handed** (both side zones go forward), **Off** (taps only toggle the chrome). Shown in the options on iOS only.
 - Page Layout (`PageLayout`): Single Page is the default on iPhone and iPad (`PageLayout.platformDefault`; Apple TV keeps Two Pages). Two Pages shows two pages side by side in either orientation. Automatic (touch only, `PageLayout.options(touch:)`) shows one page upright and two when the device is turned. Per series, with its default in Default Reader Settings. Two Pages saved before this existed (it was the default and drew one page upright) becomes Single Page once on iPhone/iPad (`AppModel.adoptSinglePageDefault`); Apple TV data is untouched.

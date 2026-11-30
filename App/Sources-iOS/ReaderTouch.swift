@@ -42,6 +42,10 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     var subtitleDetail: String? = nil
     var isBookmarked: Bool? = nil
     var onBookmark: () -> Void = {}
+    /// Annotate (docs/ANNOTATIONS.md): nil hides the button (tutorial,
+    /// webtoon, the book reader).
+    var isAnnotating: Bool? = nil
+    var onAnnotate: () -> Void = {}
     let onClose: () -> Void
     @Binding var optionsPresented: Bool
     @ViewBuilder let options: () -> Options
@@ -113,6 +117,12 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                     barButton(isBookmarked ? "bookmark.fill" : "bookmark",
                               label: isBookmarked ? "Remove Bookmark" : "Bookmark This Page",
                               id: "reader.chrome.bookmark", action: onBookmark)
+                }
+                if let isAnnotating {
+                    barButton(isAnnotating ? "pencil.tip.crop.circle.fill" : "pencil.tip.crop.circle",
+                              label: isAnnotating ? "Stop Annotating" : "Annotate",
+                              id: "reader.chrome.annotate", action: onAnnotate)
+                        .accessibilityAddTraits(isAnnotating ? .isSelected : [])
                 }
                 barButton("slider.horizontal.3", label: "Reader Options", id: "reader.chrome.options") {
                     optionsPresented.toggle()

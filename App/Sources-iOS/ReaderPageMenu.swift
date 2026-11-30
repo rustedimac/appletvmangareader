@@ -6,13 +6,15 @@ import MangaCore
 
 extension View {
     /// Adds the long-press page menu to an image reader.
-    func readerPageMenu(session: ReaderSession) -> some View {
-        modifier(ReaderPageMenu(session: session))
+    func readerPageMenu(session: ReaderSession, annotations: ReaderAnnotations? = nil) -> some View {
+        modifier(ReaderPageMenu(session: session, annotations: annotations))
     }
 }
 
 private struct ReaderPageMenu: ViewModifier {
     let session: ReaderSession
+    /// A Pencil held on the page draws; it doesn't open this menu.
+    let annotations: ReaderAnnotations?
     @Environment(\.imagePipeline) private var pipeline
     @State private var showsMenu = false
     @State private var sharing: SharedPage?
@@ -22,7 +24,8 @@ private struct ReaderPageMenu: ViewModifier {
         content
             .onLongPressGesture(minimumDuration: 0.5) {
                 guard session.loadState == .loaded, session.edge == nil, !session.isMenuPresented,
-                      !session.isTutorial else { return }
+                      !session.isTutorial, annotations?.inkTouchIsRecent != true,
+                      annotations?.fingerDraws != true else { return }
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 showsMenu = true
             }
