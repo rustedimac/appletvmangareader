@@ -65,11 +65,14 @@ Island or notch has 16 pt from the side safe area, as system forms do (78 pt
 from the window edge on an iPhone 17 Pro and Pro Max); an iPhone SE in
 landscape has no side safe area and keeps 20 pt.
 
-The margin rule publishes the content line (`ContentLinePreference`, in
-window coordinates) and `browseBar` draws a tab root's title on it, in
-portrait and landscape. The system's own bar title doesn't follow the
-content: it sits 38 pt from the window edge in every iPhone landscape and
-10 pt on an iPad mini in portrait. Never place a title or content with a
+`browseBar` draws a tab root's title on the content line
+(`Layout.contentLine(in:)`: the window's leading safe-area inset plus this
+margin), in portrait and landscape. It reads where the bar put the title
+from UIKit and moves it there with an offset (never padding, which changes
+the item's width and makes the bar move it again). The system's own bar
+title doesn't follow the content: it sits 38 pt from the window edge in
+every iPhone landscape and 10 pt on an iPad mini in portrait. Never place
+a title or content with a
 literal number to line them up; both come from this rule.
 
 | Screen | Modifier |

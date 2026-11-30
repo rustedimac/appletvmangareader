@@ -194,9 +194,6 @@ private struct BrowseBar<Actions: View>: ViewModifier {
     let title: String
     let alwaysTitled: Bool
     let actions: Actions
-    /// The screen's content line (`ContentLinePreference`), in window
-    /// coordinates: a tab root's title is drawn on it.
-    @State private var contentLine: CGFloat?
 
     func body(content: Content) -> some View {
         if tabBarNamesScreen && !alwaysTitled {
@@ -222,12 +219,8 @@ private struct BrowseBar<Actions: View>: ViewModifier {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
                 .toolbar {
-                    BarTitle(title: title, isLarge: !alwaysTitled, contentLine: contentLine,
-                             maxWidth: maxTitleWidth)
+                    BarTitle(title: title, isLarge: !alwaysTitled, maxWidth: maxTitleWidth)
                     ToolbarItemGroup(placement: .topBarTrailing) { actions }
-                }
-                .onPreferenceChange(ContentLinePreference.self) { newLine in
-                    contentLine = newLine
                 }
         }
     }
@@ -259,7 +252,6 @@ private struct HiddenSystemTitle: View {
 private struct BarTitle: ToolbarContent {
     let title: String
     let isLarge: Bool
-    let contentLine: CGFloat?
     let maxWidth: CGFloat
 
     var body: some ToolbarContent {
@@ -278,8 +270,7 @@ private struct BarTitle: ToolbarContent {
     }
 
     private var label: some View {
-        BarTitleLabel(title: title, isLarge: isLarge, contentLine: isLarge ? contentLine : nil,
-                      maxWidth: maxWidth)
+        BarTitleLabel(title: title, isLarge: isLarge, maxWidth: maxWidth)
     }
 }
 
@@ -287,22 +278,24 @@ private struct BarTitle: ToolbarContent {
 /// (truncated with "…" past that): the toolbar otherwise offers a leading
 /// item next to no width on iOS 26 ("Demo Kavita" showed as "D…").
 ///
-/// With a `contentLine` (a tab root) it moves from where the bar put it
-/// onto that line, so it starts exactly where the posters, chips or cards
-/// below start, in every orientation. The bar's slot is measured on the
-/// outside of the item, which the move doesn't shift (no feedback loop):
-/// to the trailing side it's leading padding (the bar makes room for it),
-/// to the leading side, into the bar's own margin, an offset.
+/// A tab root's title (`isLarge`) moves from where the bar put it onto
+/// the content line (`Layout.contentLine(in:)`), so it starts exactly where
+/// the posters, chips or cards below start, in every orientation. The move
+/// is an offset, so the item keeps its width and the bar never re-lays it
+/// out because of it (leading padding changed the width by a fraction of
+/// a point, the bar moved the slot, and the two chased each other
+/// forever). Where the bar put the item is read from UIKit
+/// (`BarSlotProbe`): SwiftUI's global frames inside a toolbar item go
+/// stale when UIKit moves the tab's views (a tab measured mid-transition
+/// kept a title 36 pt off).
 private struct BarTitleLabel: View {
     let title: String
     let isLarge: Bool
-    let contentLine: CGFloat?
     let maxWidth: CGFloat
-    /// The slot's leading edge in window coordinates.
-    @State private var slot: CGFloat?
+    @State private var shift: CGFloat = 0
 
     var body: some View {
-        Text(title)
+        let text = Text(title)
             .font(isLarge ? .largeTitle.bold() : .title3.bold())
             .lineLimit(1)
             .truncationMode(.tail)
@@ -310,18 +303,21 @@ private struct BarTitleLabel: View {
             .accessibilityIdentifier("browseBar.title")
             .frame(width: min(Self.textWidth(title, style: isLarge ? .largeTitle : .title3), maxWidth),
                    alignment: .leading)
-            .padding(.leading, max(0, shift))
-            .onGeometryChange(for: CGFloat.self) { proxy in
-                proxy.frame(in: .global).minX
-            } action: { newSlot in
-                slot = newSlot
-            }
-            .offset(x: min(0, shift))
-    }
-
-    private var shift: CGFloat {
-        guard let contentLine, let slot else { return 0 }
-        return contentLine - slot
+        if isLarge {
+            // The probe is the background of the offset text, so it stays
+            // at the slot itself: what it measures never depends on the
+            // shift (measuring the moved text fed the shift back into
+            // itself until it ran off the screen).
+            text
+                .offset(x: shift)
+                .background(BarSlotProbe { needed in
+                    // Half a point of dead band: a re-measure that lands on
+                    // the same line changes nothing.
+                    if abs(needed - shift) >= 0.5 { shift = needed }
+                })
+        } else {
+            text
+        }
     }
 
     /// The title's width in the bold font of `style`, rounded up.
@@ -330,6 +326,92 @@ private struct BarTitleLabel: View {
         let font = UIFont(descriptor: base.fontDescriptor.withSymbolicTraits(.traitBold) ?? base.fontDescriptor,
                           size: base.pointSize)
         return ceil((title as NSString).size(withAttributes: [.font: font]).width) + 1
+    }
+}
+
+/// Reports how far a tab root's title must move to sit on the content
+/// line: the content line (from the window's safe area and the margin
+/// rule) minus where the bar put the title (the probe's window position;
+/// the probe itself is never moved). UIKit positions are final even while a
+/// transition animates. Re-measured when the probe moves to a window, is
+/// laid out, or the navigation bar changes size (rotation, a resized
+/// window), each time after the bar's own layout pass.
+private struct BarSlotProbe: UIViewRepresentable {
+    let report: (CGFloat) -> Void
+
+    func makeUIView(context: Context) -> ProbeView { ProbeView() }
+
+    func updateUIView(_ view: ProbeView, context: Context) {
+        view.report = report
+        view.scheduleMeasure()
+    }
+
+    final class ProbeView: UIView {
+        var report: ((CGFloat) -> Void)?
+        private var measurePending = false
+        private weak var tracker: BarSizeTracker?
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+            backgroundColor = .clear
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            trackBarSize()
+            scheduleMeasure()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            scheduleMeasure()
+        }
+
+        func scheduleMeasure() {
+            guard !measurePending else { return }
+            measurePending = true
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                measurePending = false
+                measure()
+            }
+        }
+
+        private func measure() {
+            guard let window, let line = Layout.contentLine(in: window) else { return }
+            let slot = convert(bounds.origin, to: nil).x
+            report?(line - slot)
+        }
+
+        /// A hidden view on the navigation bar that resizes with it.
+        private func trackBarSize() {
+            guard tracker == nil else { return }
+            var ancestor = superview
+            while let view = ancestor, !(view is UINavigationBar) { ancestor = view.superview }
+            guard let bar = ancestor else { return }
+            let newTracker = BarSizeTracker(frame: bar.bounds)
+            newTracker.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            newTracker.isHidden = true
+            newTracker.isUserInteractionEnabled = false
+            newTracker.onResize = { [weak self] in self?.scheduleMeasure() }
+            bar.insertSubview(newTracker, at: 0)
+            tracker = newTracker
+        }
+    }
+
+    final class BarSizeTracker: UIView {
+        var onResize: (() -> Void)?
+        private var lastSize: CGSize = .zero
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            guard bounds.size != lastSize else { return }
+            lastSize = bounds.size
+            onResize?()
+        }
     }
 }
 
@@ -343,3 +425,4 @@ private struct TabRootTitle: ViewModifier {
     }
 }
 #endif
+

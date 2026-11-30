@@ -56,17 +56,22 @@ extension Layout {
     /// How much wider than the margin the spare width must be before the
     /// column is capped.
     static let readableSlack: CGFloat = Space.xl
-}
 
-/// The screen's content line: where its content starts (the safe area's
-/// leading edge plus `Layout.contentMargin`), in window coordinates.
-/// Published by the margin rule, read by `browseBar` to draw a tab root's
-/// title on the same line. The first value in the tree wins (the screen's
-/// own rule, not one in a nested card).
-struct ContentLinePreference: PreferenceKey {
-    static var defaultValue: CGFloat? { nil }
-    static func reduce(value: inout CGFloat?, nextValue: () -> CGFloat?) {
-        value = value ?? nextValue()
+    /// Where a full-window screen's content starts, in `window`'s
+    /// coordinates: its leading safe-area inset plus `contentMargin`. A tab
+    /// root's bar title is drawn on this line (`browseBar`). Nil while the
+    /// window has no size yet.
+    static func contentLine(in window: UIWindow) -> CGFloat? {
+        let insets = window.safeAreaInsets
+        let available = window.bounds.width - insets.left - insets.right
+        guard available > 0 else { return nil }
+        let sizeClass: UserInterfaceSizeClass? = switch window.traitCollection.horizontalSizeClass {
+        case .regular: .regular
+        case .compact: .compact
+        default: nil
+        }
+        return insets.left + contentMargin(width: available, sizeClass: sizeClass,
+                                           sideSafeArea: max(insets.left, insets.right))
     }
 }
 #endif
@@ -110,8 +115,6 @@ private struct MarginRule: ViewModifier {
         var available: CGFloat = 0
         var leadingSafeArea: CGFloat = 0
         var trailingSafeArea: CGFloat = 0
-        /// The safe area's leading edge in window coordinates.
-        var leadingEdge: CGFloat = 0
         /// The larger side inset (an iPhone in landscape has both).
         var sideSafeArea: CGFloat { max(leadingSafeArea, trailingSafeArea) }
     }
@@ -125,16 +128,13 @@ private struct MarginRule: ViewModifier {
                                           sideSafeArea: room.sideSafeArea)
         ruled(content, margin: margin)
             .environment(\.contentMargin, margin)
-            .preference(key: ContentLinePreference.self,
-                        value: room.available > 0 ? room.leadingEdge + margin : nil)
             .onGeometryChange(for: Room.self) { proxy in
                 // The proxy's size is already inside the safe area (beside
                 // an iPad sidebar: 853 pt wide with a 280 pt leading inset
                 // in a 1,133 pt window), so the insets aren't subtracted.
                 Room(available: proxy.size.width,
                      leadingSafeArea: proxy.safeAreaInsets.leading,
-                     trailingSafeArea: proxy.safeAreaInsets.trailing,
-                     leadingEdge: proxy.frame(in: .global).minX)
+                     trailingSafeArea: proxy.safeAreaInsets.trailing)
             } action: { newRoom in
                 room = newRoom
             }
