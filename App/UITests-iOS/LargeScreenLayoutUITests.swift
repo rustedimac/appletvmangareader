@@ -1,6 +1,6 @@
 import XCTest
 
-/// IOS-25: sizes and targets John found wrong on a 13-inch iPad
+/// IOS-31: sizes and targets John found wrong on a 13-inch iPad
 /// (2026-11-29). Run on an iPhone, an iPad Pro 13-inch and an iPad mini.
 ///
 /// - The welcome's column is centered, not at the leading side with a third
