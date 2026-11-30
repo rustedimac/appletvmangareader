@@ -25,6 +25,12 @@ protocol WebtoonInputTarget: AnyObject {
     func stickMoved(y: Double)
     /// Scrolls one step (`webtoonScrollStep` of a screen), like a remote click.
     func scrollStep(forward: Bool)
+    #if os(iOS)
+    /// A tap (fractions of the reader's frame, which the strip fills) landed
+    /// on Japanese text Look Up has read: selects it and returns true
+    /// (docs/LOOKUP.md).
+    func lookUp(at location: TapLocation) -> Bool
+    #endif
 }
 
 /// State shared by every reader mode for one reading session: the series,

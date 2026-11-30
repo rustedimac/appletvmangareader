@@ -81,6 +81,27 @@ final class LookupSession {
         texts[page] = text
     }
 
+    /// Scans a vertical-reader page, which is kept as tiles (`WebtoonPageImage`).
+    func recognize(page: String, strip image: WebtoonPageImage) async {
+        guard texts[page] == nil, let size = WebtoonLookup.pixelSize(of: image) else { return }
+        guard let text = try? await model.recognizer(guest: isGuest)
+            .text(identity: page, pixelWidth: size.width, pixelHeight: size.height, render: { WebtoonLookup.render(image, rect: $0) }),
+              !Task.isCancelled else { return }
+        texts[page] = text
+    }
+
+    /// The bubble of a scanned page under a point in the page's frame
+    /// (`size` points), with the same margin the paged reader's tap targets have.
+    func bubble(page: String, at point: CGPoint, size: CGSize) -> (bubble: PageTextBubble, rect: CGRect)? {
+        guard let text = texts[page], size.width > 0, size.height > 0 else { return nil }
+        let placement = InkPlacement(frame: Extent(width: Double(size.width), height: Double(size.height)), crop: .zero, half: nil)
+        for bubble in text.bubbles {
+            let rect = LookupPageOverlay.rect(bubble.box, placement)
+            if rect.insetBy(dx: -LookupPageOverlay.slop, dy: -LookupPageOverlay.slop).contains(point) { return (bubble, rect) }
+        }
+        return nil
+    }
+
     /// "Look Up" from the page menu: the pages on screen take taps on text until the reader moves on.
     func arm(pages: [String]) {
         armedPages = Set(pages)

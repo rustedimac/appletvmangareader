@@ -206,6 +206,10 @@ struct ReaderView: View {
         // A tap on a page that failed to load retries it first.
         if session.retryVisibleFailedPages() { return }
         let settings = session.settings
+        // Vertical reader with Look Up: a tap on text it has read opens the
+        // panel (the page reader's text takes its own taps, LookupPageOverlay).
+        if settings.mode == .webtoon,
+           session.webtoonInput?.lookUp(at: location) == true { return }
         let action = ReaderTouch.tap(location, zones: settings.tapZones, invert: settings.tapZoneInvert,
                                      mode: settings.mode, direction: settings.direction, zoomed: session.isZoomed)
         switch action {

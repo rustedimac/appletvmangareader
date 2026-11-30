@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 import MangaCore
 
@@ -97,6 +98,13 @@ final class WebtoonPageView: UIView {
     private(set) var isShowingFailure = false
     private var pageLabel = ""
     static let placeholderColor = UIColor(white: 0.5, alpha: 0.12)
+    #if os(iOS)
+    /// Look Up (docs/LOOKUP.md): reads this page's text and draws the
+    /// selection over it while Look Up is on. Taps reach it through the
+    /// reader's tap handler (`WebtoonStripController.lookUp(at:)`).
+    weak var lookupSession: ReaderSession?
+    private var lookupHost: UIHostingController<WebtoonLookupLayer>?
+    #endif
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -117,8 +125,12 @@ final class WebtoonPageView: UIView {
             loadTask = nil
             showPlaceholder()
         }
+        let changed = self.url != url
         self.kind = kind
         self.url = url
+        #if os(iOS)
+        if changed || lookupHost == nil { updateLookupLayer() }
+        #endif
         pageLabel = label
         accessibilityLabel = isShowingFailure ? "\(label) didn't load" : label
         accessibilityIdentifier = identifier
@@ -140,6 +152,9 @@ final class WebtoonPageView: UIView {
         CATransaction.commit()
         image = nil
         shownWidth = nil
+        #if os(iOS)
+        updateLookupLayer()
+        #endif
         backgroundColor = Self.placeholderColor
         accessibilityValue = "loading"
         accessibilityLabel = pageLabel
@@ -188,7 +203,33 @@ final class WebtoonPageView: UIView {
         }
         layoutTiles()
         CATransaction.commit()
+        #if os(iOS)
+        updateLookupLayer()
+        #endif
     }
+
+    #if os(iOS)
+    private func updateLookupLayer() {
+        guard let session = lookupSession, let page = url?.absoluteString else {
+            lookupHost?.rootView = WebtoonLookupLayer(session: nil, page: "", image: nil)
+            return
+        }
+        let root = WebtoonLookupLayer(session: session, page: page, image: image)
+        if let lookupHost {
+            lookupHost.rootView = root
+        } else {
+            let host = UIHostingController(rootView: root)
+            host.view.backgroundColor = .clear
+            host.view.isUserInteractionEnabled = false
+            host.safeAreaRegions = []
+            host.view.frame = bounds
+            addSubview(host.view)
+            lookupHost = host
+        }
+        // Above the tile layers, which `show` adds after the subviews.
+        if let view = lookupHost?.view { bringSubviewToFront(view) }
+    }
+    #endif
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -200,6 +241,9 @@ final class WebtoonPageView: UIView {
         CATransaction.setDisableActions(true)
         layoutTiles()
         CATransaction.commit()
+        #if os(iOS)
+        lookupHost?.view.frame = bounds
+        #endif
     }
 
     /// Places tiles at whole device pixels. If the page is shown at another

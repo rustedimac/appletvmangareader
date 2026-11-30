@@ -17,12 +17,23 @@ actor PageTextRecognizer {
     /// The page's text: from the cache, or by scanning `image` off the main thread.
     /// `identity` names the page (its image address); it is hashed for the cache.
     func text(for image: CGImage, identity: String) async throws -> PageText {
+        try await text(identity: identity, pixelWidth: image.width, pixelHeight: image.height) { rect in
+            rect == CGRect(x: 0, y: 0, width: image.width, height: image.height) ? image : image.cropping(to: rect)
+        }
+    }
+
+    /// The page's text, for a page that isn't one image: `render` draws the
+    /// part of the page in a rectangle (pixels, top-left origin) when the
+    /// scan needs it. The vertical reader keeps long strips as tiles
+    /// (`WebtoonPageImage`) and draws one scan tile at a time from them.
+    func text(identity: String, pixelWidth: Int, pixelHeight: Int,
+              render: @escaping @Sendable (CGRect) -> CGImage?) async throws -> PageText {
         let key = PageTextCache.key(forPageIdentity: identity)
         if let hit = cache.text(for: key) { return hit }
         if running[key] == nil {
             let cache = cache
             let task = Task.detached(priority: .userInitiated) { () throws -> PageText in
-                let text = try await Self.recognize(image)
+                let text = try await Self.recognize(pixelWidth: pixelWidth, pixelHeight: pixelHeight, render: render)
                 cache.store(text, for: key)
                 return text
             }
@@ -54,23 +65,25 @@ actor PageTextRecognizer {
     // MARK: Recognition
 
     /// Scans a page. A long strip is cut into tiles first (`PageTextTiling`).
-    static func recognize(_ image: CGImage) async throws -> PageText {
-        let tiles = PageTextTiling.tiles(pixelWidth: image.width, pixelHeight: image.height)
+    static func recognize(pixelWidth width: Int, pixelHeight height: Int,
+                          render: (CGRect) -> CGImage?) async throws -> PageText {
+        guard width > 0, height > 0 else { return PageText(bubbles: []) }
+        let tiles = PageTextTiling.tiles(pixelWidth: width, pixelHeight: height)
+        let whole = CGRect(x: 0, y: 0, width: width, height: height)
         var perTile: [[PageTextLine]] = []
         for tile in tiles {
             try Task.checkCancellation()
-            let rect = CGRect(x: 0, y: (tile.y * Double(image.height)).rounded(.down),
-                              width: Double(image.width), height: (tile.height * Double(image.height)).rounded(.up))
-                .intersection(CGRect(x: 0, y: 0, width: image.width, height: image.height))
-            let piece: CGImage
-            if tiles.count == 1 { piece = image } else if let cropped = image.cropping(to: rect) { piece = cropped } else { continue }
-            let pieceBox = TextBox(x: 0, y: Double(rect.minY) / Double(image.height), width: 1,
-                                   height: Double(rect.height) / Double(image.height))
+            let rect = tiles.count == 1 ? whole
+                : CGRect(x: 0, y: (tile.y * Double(height)).rounded(.down),
+                         width: Double(width), height: (tile.height * Double(height)).rounded(.up)).intersection(whole)
+            guard let piece = render(rect) else { continue }
+            let pieceBox = TextBox(x: 0, y: Double(rect.minY) / Double(height), width: 1,
+                                   height: Double(rect.height) / Double(height))
             let lines = try await lines(in: piece)
             perTile.append(tiles.count == 1 ? lines : lines.map { PageTextTiling.onPage($0, tile: pieceBox) })
         }
         let lines = tiles.count == 1 ? (perTile.first ?? []) : PageTextTiling.merged(perTile)
-        let aspect = image.height > 0 ? Double(image.width) / Double(image.height) : 1
+        let aspect = Double(width) / Double(height)
         return PageText(bubbles: PageTextGrouping.bubbles(from: lines, aspect: aspect))
     }
 
