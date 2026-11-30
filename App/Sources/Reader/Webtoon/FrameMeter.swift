@@ -11,7 +11,7 @@ import MangaCore
 /// the main thread was busy, which is what makes scrolling stutter.
 @MainActor
 final class FrameMeter {
-    static let defaultsKey = "diagnostics.frameMeter"
+    nonisolated static let defaultsKey = "diagnostics.frameMeter"
     static var isEnabled: Bool { UserDefaults.standard.bool(forKey: defaultsKey) }
 
     private(set) var stats = FrameStats()
@@ -57,11 +57,13 @@ final class FrameMeterView: UILabel {
 
     func show(_ stats: FrameStats) {
         text = stats.frames == 0 ? "Frame meter · scroll to measure" : stats.summary
-        textColor = switch stats.rating {
-        case .smooth: .white
-        case .noticeable: .systemYellow
-        case .choppy: .systemRed
+        let color: UIColor
+        switch stats.rating {
+        case .smooth: color = .white
+        case .noticeable: color = .systemYellow
+        case .choppy: color = .systemRed
         }
+        textColor = color
         reportText = stats.report
         accessibilityLabel = text
         superview?.setNeedsLayout()
