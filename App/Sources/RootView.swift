@@ -11,6 +11,8 @@ struct RootView: View {
     @State private var link: DeepLinkRoute?
     /// Sends a tab back to its top screen after it's been out of sight.
     @State private var navigationReset = NavigationReset()
+    /// Search in App from a series page, for the Search tab.
+    @State private var searchHandoff = SearchHandoff()
 
     var body: some View {
         content
@@ -55,7 +57,15 @@ struct RootView: View {
         } else {
             mainTabs
                 .environment(navigationReset)
+                .environment(searchHandoff)
                 .onChange(of: tab) { old, new in navigationReset.tabChanged(from: old, to: new) }
+                // Search in App: the Search tab runs it; the tab it came
+                // from stays on the series page.
+                .onChange(of: searchHandoff.request) { _, request in
+                    guard request != nil, tab != "search" else { return }
+                    navigationReset.keep(tab)
+                    tab = "search"
+                }
                 // Rebuild every tab for the newly picked profile.
                 .id(model.activeProfile.id)
                 // Which series the filter hides and blurs, for lists built

@@ -32,6 +32,12 @@ final class MockTransport: HTTPTransport, @unchecked Sendable {
         }, status: status, body: body))
     }
 
+    /// Any request `match` accepts (request, body text).
+    func on(match: @escaping (URLRequest, String) -> Bool, status: Int = 200, body: String) {
+        lock.lock(); defer { lock.unlock() }
+        routes.append(Route(match: match, status: status, body: body))
+    }
+
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let bodyText = String(decoding: request.httpBody ?? Data(), as: UTF8.self)
         lock.lock()
@@ -56,4 +62,14 @@ func jsonBody(_ request: URLRequest?) -> [String: Any] {
     guard let data = request?.httpBody,
           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
     return obj
+}
+
+extension MockTransport {
+    /// A POST to a path whose body contains `bodyContains`.
+    func routes(post pathContains: String, bodyContains: String, status: Int = 200, body: String) {
+        on(match: { req, bodyText in
+            req.httpMethod == "POST" && (req.url?.absoluteString.contains(pathContains) ?? false)
+                && bodyText.contains(bodyContains)
+        }, status: status, body: body)
+    }
 }

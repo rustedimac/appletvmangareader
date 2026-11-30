@@ -46,8 +46,10 @@ private struct SeriesDetailContent: View {
     @State private var placement: SeriesPlacement?
     /// A tapped title or author waiting for Search in App / Search the Web.
     @State private var lookup: Lookup?
-    /// The results page a lookup or tag opened.
+    /// The genre page a tag opened. Title and author lookups run in the
+    /// Search tab instead (`SearchHandoff`).
     @State private var query: SeriesQuery?
+    @Environment(SearchHandoff.self) private var searchHandoff: SearchHandoff?
     /// The cover enlarged over the page.
     @State private var showsCover = false
     #if os(iOS)
@@ -110,7 +112,7 @@ private struct SeriesDetailContent: View {
         #if os(iOS)
         .confirmationDialog(lookup?.text ?? "", isPresented: Binding(get: { lookup != nil }, set: { if !$0 { lookup = nil } }),
                             titleVisibility: .visible, presenting: lookup) { item in
-            Button("Search in App") { query = .text(item.text) }
+            Button("Search in App") { searchHandoff?.search(item.text) }
             Button("Search the Web") {
                 if let url = Self.webSearchURL(item.text) { openURL(url) }
             }
@@ -431,7 +433,7 @@ private struct SeriesDetailContent: View {
                                  identifier: "series.lookup.app") {
                         let text = lookup.text
                         self.lookup = nil
-                        query = .text(text)
+                        searchHandoff?.search(text)
                     }
                     lookupButton("Search the Web on Phone", systemImage: "qrcode", field: .lookupWeb,
                                  identifier: "series.lookup.web") {
