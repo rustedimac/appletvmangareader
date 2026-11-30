@@ -1,0 +1,108 @@
+id,category,feature,tvos,iphone,ipad,status,refs,store,notes
+srv.kavita,Servers and sources,"Kavita: native client, per-user progress, read state, Continue Reading",Y,Y,Y,shipped,#1 #15,Y,"Each profile signs in as its own Kavita user; app keeps a revocable auth key, never the password"
+srv.suwayomi,Servers and sources,"Suwayomi (Tachiyomi/Mihon server): native GraphQL client, library and categories",Y,Y,Y,shipped,#1 #15,Y,"Library only, no source browsing; one progress per server"
+srv.komga,Servers and sources,"Komga: native client, per-user progress, Continue Reading",Y,Y,Y,shipped,#24,Y,API key or email and password; Komga 1.19+
+srv.calibre,Servers and sources,"Calibre content server: series grouping, CBZ/EPUB/PDF/TXT",Y,Y,Y,shipped,#93,Y,Progress kept on the device
+srv.opds,Servers and sources,"OPDS 1.2 and 2.0 catalogs (Calibre-Web, Stump, Codex, Ubooquity), page streaming via OPDS-PSE and DiViNa",Y,Y,Y,shipped,#24 #94,Y,Host-only address probes the usual catalog paths
+srv.free,Servers and sources,Built-in Free Library: curated public-domain comics (Internet Archive) and Pepper&Carrot (CC BY 4.0),Y,Y,Y,shipped,#28,Y,Zero setup; can be removed
+srv.multi,Servers and sources,"Any number of servers of any type, mixed",Y,Y,Y,shipped,#4,Y,
+srv.libpick,Servers and sources,"Pick which libraries or categories to import, per profile per server",Y,Y,Y,shipped,#12,Y,
+srv.addresses,Servers and sources,Several addresses per server (LAN and remote) with automatic failover,Y,Y,Y,shipped,#34,Y,Remembers the last address that worked
+srv.qr,Servers and sources,Set up a server from your phone by QR code (stays on the LAN),Y,-,-,shipped,#34,Y,"Not needed on iPhone/iPad, the phone is the keyboard"
+srv.scope,Servers and sources,Servers for all users or one profile only; each profile can turn a server off,Y,Y,Y,shipped,#107,N,
+srv.collections,Servers and sources,"Kavita reading lists, collections and smart filters",Y,Y,Y,shipped,#71,Y,Read-only
+srv.status,Servers and sources,"Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home",Y,Y,Y,shipped,#115,N,
+srv.counts,Servers and sources,Series counts under server names and on category buttons,Y,Y,Y,shipped,#108,N,
+srv.webdav,Servers and sources,Plain folders over WebDAV or SMB (NAS shares),N,N,N,planned,docs/SERVERS.md,N,Ranked next in docs/SERVERS.md; biggest group not served
+srv.codex,Servers and sources,Native Codex and Stump clients (progress sync),N,N,N,planned,docs/SERVERS.md,N,OPDS already reads them
+srv.cbr,Servers and sources,CBR/RAR and CB7 archives,N,N,N,planned,docs/BOOKS-AND-PDF.md,N,CBZ/ZIP only today
+srv.files,Servers and sources,Open files from the Files app (on-device source),-,N,N,planned,docs/IOS.md §5,N,iPhone/iPad phase 2
+srv.harden,Servers and sources,Kavita and Suwayomi clients hardened against live API shapes,Y,Y,Y,open-pr,#7,N,
+home.rows,Home,"Home rows: Continue Reading, Recently Updated, Newly Added, Favorites",Y,Y,Y,shipped,#5 #27,Y,
+home.merged,Home,Merged rows across servers (default) or one row set per server,Y,Y,Y,shipped,#44,N,
+home.custom,Home,"Customize Home: reorder and hide rows, remove from Continue Reading, Caught Up shelf",Y,Y,Y,shipped,#27,Y,
+home.live,Home,"Home updates while you read, after closing a book and on return, no relaunch",Y,Y,Y,shipped,#125,N,
+lib.grid,Library and browsing,"Library: server, then libraries/categories, then poster grid with infinite paging",Y,Y,Y,shipped,#5,N,
+lib.filters,Library and browsing,"Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults",Y,Y,Y,shipped,#56,Y,
+lib.sort,Library and browsing,"Sort and View: sort options, poster size, captions, per-library defaults with Reset",Y,Y,Y,shipped,#27 #116,Y,"Live preview drawer on Apple TV, sheet on iPhone"
+lib.az,Library and browsing,A to Z jump index for big libraries,Y,Y,Y,shipped,#27 #116,Y,
+lib.list,Library and browsing,List layout as well as poster grid,Y,Y,Y,shipped,#123 #141,N,
+lib.shuffle,Library and browsing,Shuffle button for a random order,Y,Y,Y,shipped,#123 #141,N,
+lib.rtlgrid,Library and browsing,Reading direction default per library; right-to-left grids for manga,Y,Y,Y,shipped,#27,N,
+lib.badges,Library and browsing,"Poster badges: unread count, finished check, percent read, PDF/EPUB tags",Y,Y,Y,shipped,#41 #49 #55 #74,N,
+lib.cover,Library and browsing,Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad),Y,Y,Y,shipped,#115 #116,N,
+lib.downloads,Library and browsing,"Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online",-,N,N,in-progress,docs/DOWNLOADS.md,Y,"Never on Apple TV (John 2026-11-30). Core model PR 1; app PRs follow"
+ser.detail,Series page,"Series page: cover, synopsis (2 lines, expand), genres and tags, chapter list with read state, Continue/Start",Y,Y,Y,shipped,#5 #115 #116,N,
+ser.lookup,Series page,"Tap title, author or tag to search in the app or on the web",Y,Y,Y,shipped,#115 #116,N,
+ser.mark,Series page,"Mark chapters read or unread, chapter options button",Y,Y,Y,shipped,#11 #45,N,
+ser.progress,Series page,Series progress: chapters read and percent read,Y,Y,Y,shipped,#74 #115,N,
+ser.unreadbadge,Series page,Kavita unread-chapter badge on posters,Y,Y,Y,shipped,#74,N,
+fav.favorites,"Search, favorites and bookmarks","Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server)",Y,Y,Y,shipped,#27,Y,Never written to servers by design
+fav.search,"Search, favorites and bookmarks","Search across all servers, grouped by server",Y,Y,Y,shipped,#5,Y,
+fav.bookmarks,"Search, favorites and bookmarks","Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters)",Y,Y,Y,shipped,#8 #15,Y,
+pg.spreads,Page reader,"Two-page spreads drawn edge to edge, no seam",Y,Y,Y,shipped,#6,Y,Two Pages default on Apple TV
+pg.pairing,Page reader,"Automatic spread pairing: wide pages alone, First Page Alone fixes offset pairs",Y,Y,Y,shipped,#58,Y,
+pg.layout,Page reader,"Page Layout: Single Page, Two Pages, Automatic (follows rotation)",P,Y,Y,shipped,#130,N,Automatic is touch only
+pg.direction,Page reader,"Right-to-left and left-to-right, per series with a global default",Y,Y,Y,shipped,#6,Y,
+pg.cue,Page reader,Reading-direction arrow when a book opens,Y,Y,Y,shipped,#117,N,
+pg.fitzoom,Page reader,"Fit width/height/screen, zoom and pan, crop borders",Y,Y,Y,shipped,#17,Y,
+pg.split,Page reader,Split wide scanned double pages in single-page layout,Y,Y,Y,shipped,#35,Y,
+pg.scrubber,Page reader,Page scrubber with thumbnails; page grid sheet on iPhone/iPad,Y,Y,Y,shipped,#35 #115,Y,
+pg.transition,Page reader,Chapter transition card and next chapter loading,Y,Y,Y,shipped,#6,N,
+pg.timer,Page reader,Page timer (auto page turn) with countdown ring,Y,Y,Y,shipped,#100,N,
+pg.holdzoom,Page reader,"Hold Select to zoom while held, drag to pan",Y,-,-,shipped,#101,N,
+pg.holdflip,Page reader,Hold left or right to flip through pages fast,Y,-,-,shipped,#134,N,
+pg.keepzoom,Page reader,Keep Zoom across page turns,Y,N,N,shipped,#135,N,iPhone/iPad follow-up
+pg.return,Page reader,Go back to the page you were on after a jump,Y,Y,Y,shipped,#133,N,
+pg.timeleft,Page reader,Time left in chapter at your own pace; clock on Apple TV,Y,Y,Y,shipped,#132,Y,
+pg.taps,Page reader,"Tap zones: L-Shape, Kindle, Edge, Right and Left, Off, with Invert and a zone overlay",-,Y,Y,shipped,#118,N,
+pg.doubletap,Page reader,"Double Tap to Zoom: Off, Center Only, Everywhere",-,Y,Y,in-progress,branch,N,Opens after #118 (merged)
+pg.brightness,Page reader,Slide up or down on the page for screen brightness,-,Y,Y,shipped,#131,N,
+pg.orient,Page reader,Orientation lock per series,-,Y,Y,shipped,#87,N,
+pg.panel,Page reader,Panel-by-panel (guided) view,N,N,N,not-planned,docs/READER_FEATURE_DECISIONS.md,N,Conflicts with the zoomed page-turn rule (#72); opt-in only if John asks
+web.strip,Vertical (webtoon) reader,"Seamless vertical strip, pages joined with no seams",Y,Y,Y,shipped,#10,Y,
+web.width,Vertical (webtoon) reader,Column width and scroll step settings,Y,Y,Y,shipped,#10,N,
+web.auto,Vertical (webtoon) reader,Auto-scroll with named speed steps,Y,Y,Y,shipped,#16,Y,
+web.next,Vertical (webtoon) reader,Next chapter joins the strip seamlessly,Y,Y,Y,shipped,#10,N,
+web.zoom,Vertical (webtoon) reader,Pinch zoom on the strip,-,Y,Y,shipped,#85,N,
+book.epub,Book reader,"EPUB and text books: font, size, line spacing, Dark/Sepia/Light, one or two columns, contents",Y,Y,Y,shipped,#22 #93,Y,"Settings per profile, like a Kindle"
+book.pdf,Book reader,PDF read as pages in the page and vertical readers,Y,Y,Y,shipped,#22 #95,Y,
+book.imageepub,Book reader,Picture-only EPUBs open in the image readers,Y,Y,Y,shipped,#93,N,
+book.footnotes,Book reader,"Footnote pop-ups, paragraph-exact Kavita resume",N,N,N,planned,docs/BOOKS-AND-PDF.md,N,
+pic.controls,Picture and page tools,"Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series",Y,Y,Y,shipped,#35,Y,
+pic.preload,Picture and page tools,"Whole-chapter preload, next chapter at 70%, last 3 chapters kept",Y,Y,Y,shipped,#6 #9 #120,Y,
+pic.retry,Picture and page tools,"Failed pages retry in place, never kick you out of the chapter",Y,Y,Y,shipped,#23,N,
+pic.progress,Picture and page tools,"Progress never lost: saved every page, exact resume, survives upgrades",Y,Y,Y,shipped,#21 #70,Y,
+pic.sort,Picture and page tools,"Natural (number-aware) sort for pages, chapters and files",Y,Y,Y,shipped,#23,N,
+pic.annot,Picture and page tools,Apple Pencil annotations as layers,-,N,N,in-progress,#138,N,Model and storage merged; reader UI next
+pic.learner,Picture and page tools,Japanese learner mode (on-device OCR and dictionary),-,N,N,planned,research,N,Prototype stage; iPhone/iPad only
+in.remote,Controls and input,"Siri Remote: one input per action, hold Play/Pause for options, documented button map",Y,-,-,shipped,#67,Y,
+in.tutorial,Controls and input,Controls tutorial and in-app Remote and Controller page,Y,-,-,shipped,#67 #84,N,
+in.gamepad,Controls and input,"Game controllers (Xbox, PlayStation, MFi): shoulders turn pages, triggers change chapters, sticks scroll",Y,Y,Y,shipped,#16,Y,
+in.keys,Controls and input,"Bluetooth page turners, keyboards and controller keys",-,Y,Y,shipped,#137,Y,
+in.touch,Controls and input,"Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom",-,Y,Y,shipped,#85 #115,N,
+in.livemenu,Controls and input,"Reader options change live while reading, per series with global defaults and reset",Y,Y,Y,shipped,#8 #45 #59,Y,Every per-series setting has a global default
+prof.tvusers,Profiles and household,Each Apple TV user is a profile automatically,Y,-,-,paid,#18,Y,Needs the paid membership (User Management entitlement)
+prof.inapp,Profiles and household,"In-app profiles (Who's reading?) with name, symbol and colour",Y,Y,Y,shipped,#4,Y,
+prof.guest,Profiles and household,Guest session: read without touching anyone's progress,Y,Y,Y,shipped,#69,Y,
+prof.welcome,Profiles and household,First-run welcome with Free Library picks,Y,Y,Y,shipped,#43 #91,N,
+par.filters,Parental controls,"Content filters per profile: age rating, libraries, genres and tags",Y,Y,Y,shipped,#19,Y,
+par.levels,Parental controls,"Visible, Blurred or Hidden content levels for genres, tags and ages",Y,Y,Y,shipped,#121,Y,
+par.pin,Parental controls,"Parental PIN, one for the household; reset with a Kavita/Komga admin login",Y,Y,Y,shipped,#105 #128,Y,
+par.buttonpin,Parental controls,Button PIN: blind PIN of remote presses that never shows on screen,Y,-,-,shipped,#122,Y,
+sync.server,Sync and backup,"Progress and read state sync back to Kavita, Komga and Suwayomi",Y,Y,Y,shipped,#15 #21 #65 #66,Y,Retries queued writes
+sync.icloud,Sync and backup,"iCloud sync of profiles, servers, favorites, progress, bookmarks, settings",Y,Y,Y,paid,#29 #104,Y,Built and tested against a fake store; off until the paid membership
+sync.push,Sync and backup,Silent push so other devices update at once,Y,Y,Y,paid,#104,N,
+sync.backup,Sync and backup,"Backup and restore: Wi-Fi backup page (Apple TV), Files export/import (iPhone/iPad)",Y,Y,Y,shipped,#29 #86,Y,Same backup format both ways
+sync.upgrade,Sync and backup,Upgrade-safety tests: saved data from every past version still opens,Y,Y,Y,shipped,#70,N,
+tv.topshelf,Apple TV system integration,Top Shelf: Continue Reading on the Apple TV home screen,Y,-,-,shipped,#33 #103,Y,
+tv.focus,Apple TV system integration,"Built to tvOS HIG: focus engine, 60 pt safe area, choice panels from the right, value rows",Y,-,-,shipped,#102 #127,N,
+tv.deeplink,Apple TV system integration,Deep links (mangareader://),Y,Y,Y,shipped,#33,N,
+look.system,"Look, accessibility and privacy",Standard system look; light and dark on iPhone/iPad; Liquid Glass reader chrome,Y,Y,Y,shipped,#89 #114,N,
+look.a11y,"Look, accessibility and privacy","Follows Reduce Motion, Reduce Transparency and Increase Contrast; Large Content Viewer on reader bars",Y,Y,Y,shipped,#109 #114,N,Full accessibility pass is still on the to-do list
+look.privacy,"Look, accessibility and privacy","No ads, no tracking, no account; privacy manifests; logins in the Keychain only",Y,Y,Y,shipped,#109,Y,
+look.limits,"Look, accessibility and privacy",Character limits on every text field,Y,Y,Y,shipped,#115,N,
+look.version,"Look, accessibility and privacy","Version, build and commit at the bottom of Settings",Y,Y,Y,shipped,#115,N,
+no.downloads,Not built by choice,Browsing online sources (Suwayomi extensions) and Apple TV downloads,N,N,N,not-planned,requirements,N,John: not wanted; iPhone/iPad downloads are lib.downloads
+no.favsync,Not built by choice,Favorites written to server lists (Want to Read etc.),N,N,N,not-planned,requirements,N,Favorites are app-only by design
+no.translate,Not built by choice,Page re-translation or cloud AI,N,N,N,not-planned,learner mode,N,On-device helpers only
