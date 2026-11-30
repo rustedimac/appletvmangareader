@@ -15,7 +15,7 @@ struct LookupPageOverlay: View {
     var half: PageHalf? = nil
 
     /// Extra points around a bubble that still count as a tap on it.
-    private static let slop: CGFloat = 6
+    static let slop: CGFloat = 6
 
     var body: some View {
         if let text = lookup.texts[page], !text.bubbles.isEmpty {
@@ -43,6 +43,12 @@ struct LookupPageOverlay: View {
                     }
                 }
                 .frame(width: size.width, height: size.height, alignment: .topLeading)
+                // The tap targets on screen, so the reader's double-tap zoom
+                // layer (above the pages) leaves them their taps.
+                .preference(key: LookupBubbleFramesKey.self, value: text.bubbles.map { bubble in
+                    Self.onScreen(Self.rect(bubble.box, placement).insetBy(dx: -Self.slop, dy: -Self.slop),
+                                  in: geo.frame(in: .global), size: size)
+                })
             }
             .frame(width: size.width, height: size.height)
         }
@@ -88,4 +94,10 @@ struct LookupPageOverlay: View {
         let sx = global.width / size.width, sy = global.height / size.height
         return CGRect(x: global.minX + rect.minX * sx, y: global.minY + rect.minY * sy, width: rect.width * sx, height: rect.height * sy)
     }
+}
+
+/// The Look Up tap targets of the pages on screen, in global coordinates.
+struct LookupBubbleFramesKey: PreferenceKey {
+    static let defaultValue: [CGRect] = []
+    static func reduce(value: inout [CGRect], nextValue: () -> [CGRect]) { value += nextValue() }
 }
