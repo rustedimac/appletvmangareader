@@ -125,9 +125,11 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(target.width, 64, "Options target too narrow: \(target)")
         XCTAssertGreaterThanOrEqual(target.height, 44, "Options target too short: \(target)")
         XCTAssertEqual(target.height, rowFrame.height, accuracy: 1, "Options target isn't the row's height: \(target) vs \(rowFrame)")
-        // Title and date (about 40 pt) plus `RowCardMetrics.verticalInset`
-        // above and below: the text no longer touches the separators.
-        XCTAssertGreaterThanOrEqual(rowFrame.height, 54, "Chapter row too tight around its text: \(rowFrame)")
+        // Title and date (about 37 pt at the default text size) plus
+        // `RowCardMetrics.verticalInset` (8) above and below: 52.7 pt on
+        // the CI iPhone. Without the inset it was the 44 pt minimum and the
+        // text nearly touched the separators.
+        XCTAssertGreaterThanOrEqual(rowFrame.height, 52, "Chapter row too tight around its text: \(rowFrame)")
         // Side by side, no overlap: a tap on the row's text still opens the
         // chapter.
         XCTAssertLessThanOrEqual(rowFrame.maxX, target.minX + 0.5, "The row and its options overlap: \(rowFrame) \(target)")
