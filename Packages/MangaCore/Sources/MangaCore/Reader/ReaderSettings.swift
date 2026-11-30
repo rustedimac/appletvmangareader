@@ -80,25 +80,79 @@ public enum ReaderBackground: String, Codable, CaseIterable, Sendable, Identifia
     public var title: String { rawValue.capitalized }
 }
 
-/// What taps on the sides of the page do on a touch screen (iPhone, iPad).
-/// A tap in the middle always shows or hides the reader's controls.
+/// Where taps turn pages on a touch screen (iPhone, iPad), modeled on
+/// Mihon/Suwayomi's tap zones. The screen is split into a 3 x 3 grid and
+/// each layout gives every cell Previous, Next or Menu (show or hide the
+/// controls); `TapZoneGrid` holds the cells and does the hit-testing.
 public enum TapZones: String, Codable, CaseIterable, Sendable, Identifiable {
-    /// The left and right thirds turn back and forward, following the
-    /// reading direction (the default).
-    case edges
-    /// Both side thirds go forward, for reading one-handed.
-    case leftHanded
-    /// Side taps only show or hide the controls; turn by swiping.
-    case off
+    /// Right and Left in the paged reader, L-shape in the vertical reader.
+    case `default`
+    /// Both side columns go forward; the bottom of the middle goes back.
+    case edge
+    /// The top third is Menu; below it the left third goes back and the
+    /// rest forward.
+    case kindle
+    /// Top band and left middle go back, right middle and bottom band
+    /// forward, the centre is Menu.
+    case lShape
+    /// The left and right thirds go left and right on screen (back and
+    /// forward follow the reading direction).
+    case rightAndLeft
+    /// Every tap only shows or hides the controls; turn by swiping.
+    case disabled
 
     public var id: String { rawValue }
     public var title: String {
         switch self {
-        case .edges: return "Left and Right"
-        case .leftHanded: return "Both Sides Forward"
-        case .off: return "Off"
+        case .default: return "Default"
+        case .edge: return "Edge"
+        case .kindle: return "Kindle"
+        case .lShape: return "L-Shape"
+        case .rightAndLeft: return "Right and Left"
+        case .disabled: return "Disabled"
         }
     }
+
+    /// The layout `.default` stands for in a reading mode.
+    public func resolved(for mode: ReadingMode) -> TapZones {
+        guard self == .default else { return self }
+        return mode == .webtoon ? .lShape : .rightAndLeft
+    }
+
+    /// Tolerant: values written by older builds map to their closest
+    /// layout, and an unknown value (a newer build's) falls back to Default.
+    public init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        switch raw {
+        // Builds before the Mihon-style layouts (2026-11-29).
+        case "edges": self = .default
+        case "leftHanded": self = .edge
+        case "off": self = .disabled
+        default: self = TapZones(rawValue: raw) ?? .default
+        }
+    }
+}
+
+/// Mirrors the tap zones, as in Mihon: Horizontal swaps left and right,
+/// Vertical swaps top and bottom.
+public enum TapZoneInvert: String, Codable, CaseIterable, Sendable, Identifiable {
+    case none
+    case horizontal
+    case vertical
+    case both
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .none: return "None"
+        case .horizontal: return "Horizontal"
+        case .vertical: return "Vertical"
+        case .both: return "Both"
+        }
+    }
+
+    public var flipsHorizontally: Bool { self == .horizontal || self == .both }
+    public var flipsVertically: Bool { self == .vertical || self == .both }
 }
 
 /// Touch screens: keep the reader in one orientation while it's open.
@@ -194,8 +248,10 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     public var splitWidePages: Bool
     /// Brightness, contrast, color mode, sharpening and upscaling.
     public var picture: PictureSettings
-    /// Touch screens: what side taps do. Ignored on Apple TV.
+    /// Touch screens: where taps turn pages. Ignored on Apple TV.
     public var tapZones: TapZones
+    /// Touch screens: mirror the tap zones. Ignored on Apple TV.
+    public var tapZoneInvert: TapZoneInvert
     /// Touch screens: the reader's orientation. Ignored on Apple TV.
     public var orientationLock: OrientationLock
     /// Show an arrow for a moment when a book opens, pointing the way it
@@ -223,7 +279,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 zoomScale: Double = 2.0,
                 splitWidePages: Bool = false,
                 picture: PictureSettings = .default,
-                tapZones: TapZones = .edges,
+                tapZones: TapZones = .default,
+                tapZoneInvert: TapZoneInvert = .none,
                 orientationLock: OrientationLock = .auto,
                 showsDirectionCue: Bool = true,
                 keepZoom: Bool = false,
@@ -242,6 +299,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.splitWidePages = splitWidePages
         self.picture = picture
         self.tapZones = tapZones
+        self.tapZoneInvert = tapZoneInvert
         self.orientationLock = orientationLock
         self.showsDirectionCue = showsDirectionCue
         self.keepZoom = keepZoom
@@ -251,7 +309,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     private enum CodingKeys: String, CodingKey {
         case mode, direction, layout, firstPageAlone, shiftPairing, background
         case webtoonWidth, webtoonScrollStep, cropBorders, fit, zoomScale, splitWidePages, picture
-        case tapZones, orientationLock, showsDirectionCue
+        case tapZones, tapZoneInvert, orientationLock, showsDirectionCue
         case keepZoom
         case lookUp
     }
@@ -279,6 +337,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         splitWidePages = value(.splitWidePages, d.splitWidePages)
         picture = value(.picture, d.picture)
         tapZones = value(.tapZones, d.tapZones)
+        tapZoneInvert = value(.tapZoneInvert, d.tapZoneInvert)
         orientationLock = value(.orientationLock, d.orientationLock)
         showsDirectionCue = value(.showsDirectionCue, d.showsDirectionCue)
         keepZoom = value(.keepZoom, d.keepZoom)

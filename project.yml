@@ -19,6 +19,16 @@ targets:
   MangaReader:
     type: application
     platform: tvOS
+    postBuildScripts:
+      - name: Stamp git commit
+        basedOnDependencyAnalysis: false
+        script: |
+          # Settings shows "Version 0.1.0 (1) · abc1234" (John, 2026-11-29).
+          # "+" marks a build with uncommitted changes. Runs before signing.
+          commit=$(git -C "$SRCROOT" rev-parse --short HEAD 2>/dev/null || true)
+          [ -z "$commit" ] && exit 0
+          git -C "$SRCROOT" diff --quiet HEAD -- 2>/dev/null || commit="$commit+"
+          /usr/libexec/PlistBuddy -c "Set :MRGitCommit $commit" "$TARGET_BUILD_DIR/$INFOPLIST_PATH" || true
     sources:
       - App/Sources
       - App/Resources
@@ -49,6 +59,9 @@ targets:
         # default so builds without a paid Apple Developer membership work;
         # see docs/ICLOUD.md.
         MRCloudKitContainer: $(MR_ICLOUD_CONTAINER)
+        # Short git commit, filled in after each build ("Stamp git commit");
+        # shown at the bottom of Settings with the version and build.
+        MRGitCommit: ""
         GCSupportsControllerUserInteraction: true
         GCSupportedGameControllers:
           - ProfileName: ExtendedGamepad
@@ -82,6 +95,16 @@ targets:
   MangaReaderiOS:
     type: application
     platform: iOS
+    postBuildScripts:
+      - name: Stamp git commit
+        basedOnDependencyAnalysis: false
+        script: |
+          # Settings shows "Version 0.1.0 (1) · abc1234" (John, 2026-11-29).
+          # "+" marks a build with uncommitted changes. Runs before signing.
+          commit=$(git -C "$SRCROOT" rev-parse --short HEAD 2>/dev/null || true)
+          [ -z "$commit" ] && exit 0
+          git -C "$SRCROOT" diff --quiet HEAD -- 2>/dev/null || commit="$commit+"
+          /usr/libexec/PlistBuddy -c "Set :MRGitCommit $commit" "$TARGET_BUILD_DIR/$INFOPLIST_PATH" || true
     sources:
       - App/Sources
       # The tvOS brand assets (icon layers, Top Shelf) stay out; the iOS
@@ -101,6 +124,9 @@ targets:
           UIColorName: LaunchBackground
         # Follows the system light/dark setting (docs/IOS.md §1).
         MRCloudKitContainer: $(MR_ICLOUD_CONTAINER)
+        # Short git commit, filled in after each build ("Stamp git commit");
+        # shown at the bottom of Settings with the version and build.
+        MRGitCommit: ""
         UIApplicationSupportsIndirectInputEvents: true
         # Split View and Slide Over on iPad.
         UIRequiresFullScreen: false

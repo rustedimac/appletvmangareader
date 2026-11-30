@@ -160,7 +160,8 @@
         "shiftPairing" : false,
         "showsDirectionCue" : false,
         "splitWidePages" : false,
-        "tapZones" : "leftHanded",
+        "tapZoneInvert" : "vertical",
+        "tapZones" : "lShape",
         "webtoonScrollStep" : 0.75,
         "webtoonWidth" : 0.6,
         "zoomScale" : 2
@@ -281,7 +282,8 @@
           "shiftPairing" : true,
           "showsDirectionCue" : true,
           "splitWidePages" : true,
-          "tapZones" : "edges",
+          "tapZoneInvert" : "none",
+          "tapZones" : "default",
           "webtoonScrollStep" : 0.5,
           "webtoonWidth" : 0.8,
           "zoomScale" : 3
@@ -371,7 +373,8 @@
         "shiftPairing" : false,
         "showsDirectionCue" : true,
         "splitWidePages" : false,
-        "tapZones" : "edges",
+        "tapZoneInvert" : "none",
+        "tapZones" : "kindle",
         "webtoonScrollStep" : 0.75,
         "webtoonWidth" : 0.6,
         "zoomScale" : 2

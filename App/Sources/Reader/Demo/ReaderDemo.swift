@@ -13,6 +13,8 @@ import MangaCore
 /// - `-readerFit screen|width|height`, `-readerCrop 1`, `-readerZoom <scale>`
 /// - `-readerDemoMargins 1`: pages are drawn with white margins (for crop tests)
 /// - `-readerSplitWide YES` splits wide pages (single-page layout)
+/// - `-readerTapZones lShape|kindle|edge|rightAndLeft|disabled|default` and
+///   `-readerTapZoneInvert none|horizontal|vertical|both` (touch screens)
 /// - `-readerDemoLongChapter <n>`: chapter 1 has n pages
 /// - `-readerDirectionCueOff 1` turns the opening direction arrow off (the
 ///   arrow itself only shows under `-uiTesting` with `-readerDirectionCue`)
@@ -118,6 +120,12 @@ enum ReaderDemo {
                 if let z = Double(defaults.string(forKey: "readerZoom") ?? "") { settings.zoomScale = z }
                 if defaults.bool(forKey: "readerSplitWide") {
                     settings.splitWidePages = true
+                }
+                if let t = defaults.string(forKey: "readerTapZones").flatMap(TapZones.init(rawValue:)) {
+                    settings.tapZones = t
+                }
+                if let i = defaults.string(forKey: "readerTapZoneInvert").flatMap(TapZoneInvert.init(rawValue:)) {
+                    settings.tapZoneInvert = i
                 }
                 if defaults.string(forKey: "readerDirectionCueOff") == "1" { settings.showsDirectionCue = false }
                 if defaults.string(forKey: "readerKeepZoom") == "1" { settings.keepZoom = true }

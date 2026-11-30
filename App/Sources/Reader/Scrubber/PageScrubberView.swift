@@ -181,7 +181,7 @@ private struct ScrubberProgressBar: View {
 }
 
 /// One page thumbnail, loaded small from the shared pipeline.
-private struct ScrubberThumbnail: View {
+struct ScrubberThumbnail: View {
     let session: ReaderSession
     let page: Int
     let pipeline: any ImageLoading

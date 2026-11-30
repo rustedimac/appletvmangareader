@@ -176,4 +176,35 @@ final class ReaderNavigatorTests: XCTestCase {
         XCTAssertEqual(frames[0].width, 700)
         XCTAssertEqual(SpreadGeometry.frames(for: [], in: 100, 100), [])
     }
+
+    func testNeighborIsWhatATurnWouldShow() {
+        // In both reading directions, the neighbor toward a
+        // direction always equals the spread a turn that way lands on.
+        for direction in [ReadingDirection.leftToRight, .rightToLeft] {
+            var settings = ReaderSettings()
+            settings.direction = direction
+            var n = nav(4, settings: settings) // 0, 1-2, 3, then the end card
+            for screen in [ScreenDirection.left, .right, .left, .right, .right, .right, .right, .left, .left, .left, .left] {
+                let expected = n.neighbor(toward: screen)
+                var turned = n
+                let result = turned.turn(screen)
+                switch result {
+                case .leaveChapter:
+                    XCTAssertNil(expected, "\(direction) \(screen)")
+                case .moved, .showTransition:
+                    let shown: PageNeighbor? = turned.edge.map { .transition($0) } ?? turned.currentSpread.map { .spread($0) }
+                    XCTAssertEqual(expected, shown, "\(direction) \(screen)")
+                    n = turned
+                case .none:
+                    XCTFail()
+                }
+            }
+        }
+    }
+
+    func testNeighborOnEmptyChapterIsNil() {
+        let n = nav(0)
+        XCTAssertNil(n.neighbor(toward: .left))
+        XCTAssertNil(n.neighbor(toward: .right))
+    }
 }

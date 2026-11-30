@@ -1,21 +1,47 @@
 import SwiftUI
 import MangaCore
 
-#if os(iOS)
-/// The List layout (`GridDensity.list`) of Library and Favorites on iPhone
-/// and iPad: one row per series in a card, drawn row by row so big
-/// libraries stay lazy. Each row has a small cover, the title, a detail
-/// line (the poster caption: chapters, pages or progress, and the server
-/// where posters show it) and the unread count or a finished check. Rows
-/// keep the poster's identifiers (`poster.<id>`), scroll ids and paging.
-/// tvOS has no list yet; there `GridDensity.list` draws the standard grid.
+/// The List layout (`GridDensity.list`) of Library and Favorites: one row
+/// per series, drawn lazily so big libraries stay light. Each row has a
+/// small cover, the title, a detail line (the poster caption: chapters,
+/// pages or progress, and the server where posters show it) and the unread
+/// count or a finished check. Rows keep the poster's identifiers
+/// (`poster.<id>`), scroll ids and paging.
+///
+/// iPhone and iPad: one column of rows in a card. Apple TV: two columns of
+/// focus platters from margin to margin (one 1,760 pt row would be a
+/// runway, docs/DESIGN_GUIDE.md §1), read across then down, from the right
+/// when the library's grid order is right to left.
 struct SeriesList: View {
     @Environment(AppModel.self) private var model
     let series: [SeriesSummary]
     var showsServer = false
+    /// Apple TV: fill the columns right to left (manga order).
+    var rightToLeft = false
+    /// Lets the library move focus to a row (A–Z jump).
+    var focus: FocusState<SeriesRef?>.Binding? = nil
     var onShow: (Int) -> Void = { _ in }
 
     var body: some View {
+        #if os(tvOS)
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: SeriesListMetrics.columnSpacing,
+                                                     alignment: .top),
+                                 count: SeriesListMetrics.columns),
+                  alignment: .leading, spacing: SeriesListMetrics.rowSpacing) {
+            ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
+                SeriesListRow(series: item, showsServer: showsServer, focus: focus)
+                    .id(item.ref)
+                    .onAppear { onShow(index) }
+            }
+        }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
+        .padding(.vertical, SeriesListMetrics.rowSpacing)
+        .tvFocusSection()
+        // Rows stay their own elements under the list's identifier.
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("series.list")
+        #else
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
                 SeriesListRow(series: item, showsServer: showsServer)
@@ -28,26 +54,138 @@ struct SeriesList: View {
         }
         .padding(.vertical, Space.s)
         .accessibilityIdentifier("series.list")
+        #endif
     }
 }
+
+#if os(tvOS)
+/// The Apple TV list: two equal columns across the 1,760 pt safe width.
+enum SeriesListMetrics {
+    static let columns = 2
+    /// Rows side by side are focusable neighbours (`Space.l`, 40).
+    static let columnSpacing: CGFloat = Space.l
+    /// Rows above one another: a custom stack of buttons (`Space.m`, 24).
+    static let rowSpacing: CGFloat = Space.m
+    /// The cover's inset in its platter on every side: the system
+    /// button's vertical content inset.
+    static let coverInset: CGFloat = 15
+}
+#endif
 
 /// One series in the List layout.
 struct SeriesListRow: View {
     @Environment(AppModel.self) private var model
     let series: SeriesSummary
     var showsServer = false
+    /// Lets the library move focus to this row (A–Z jump).
+    var focus: FocusState<SeriesRef?>.Binding? = nil
+    #if os(tvOS)
+    @State private var markError: String?
+    #endif
 
-    static let coverWidth: CGFloat = 44
+    /// The cover is 1.5× as tall. Apple TV: 60 × 90, which sets the row's
+    /// height (the two text lines need 72), so every row is the same.
+    static let coverWidth: CGFloat = platformValue(tv: 60, touch: 44)
 
     var body: some View {
+        #if os(tvOS)
+        if let focus {
+            tvRow.focused(focus, equals: series.ref)
+        } else {
+            tvRow
+        }
+        #else
+        touchRow
+        #endif
+    }
+
+    #if os(tvOS)
+    /// A focus platter like a settings row: cover, title over the detail
+    /// line, and the unread count or finished check at the trailing end.
+    /// Both text lines are always there (an empty detail keeps its line),
+    /// so titles line up across the two columns.
+    private var tvRow: some View {
+        let style = model.posterCaption
+        let badges = PosterBadges(series: badgeSeries, caption: style == .off ? .chapters : style)
+        let blurred = model.isBlurred(series)
+        let detail = tvDetail(badges)
+        return NavigationLink(value: series) {
+            HStack(spacing: Space.m) {
+                // No title card on a cover this small (it showed "…"); the
+                // title is right beside it.
+                PosterImage(url: series.coverURL, server: model.client(for: series.ref), blurred: blurred)
+                    .frame(width: Self.coverWidth, height: Self.coverWidth * 1.5)
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(series.title)
+                        .lineLimit(1)
+                    Text(detail.isEmpty ? " " : detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Spacer(minLength: Space.s)
+                trailing(badges.corner)
+            }
+            // The cover sits as far from the platter's leading edge as from
+            // its top and bottom (the system button's content inset is 30
+            // at the sides and 15 above and below; measured 2026-11-30).
+            .padding(.leading, SeriesListMetrics.coverInset - RowMetrics.textLeading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // A right-to-left list flips the columns, not the row.
+            .environment(\.layoutDirection, .leftToRight)
+        }
+        .accessibilityLabel(serverName.map { "\(series.title), \($0)" } ?? series.title)
+        .accessibilityValue(([blurred ? "blurred, needs the parental PIN" : "", detail, badges.accessibilityValue])
+            .filter { !$0.isEmpty }.joined(separator: ", "))
+        .accessibilityIdentifier("poster.\(series.ref.seriesID)")
+        .contextMenu {
+            Button {
+                Task {
+                    do {
+                        try await model.markSeriesUnread(series.ref)
+                    } catch {
+                        markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                    }
+                }
+            } label: {
+                Label("Mark Series as Unread", systemImage: "circle")
+            }
+            .accessibilityIdentifier("poster.menu.seriesUnread")
+        }
+        .alert("Couldn't mark as unread", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(markError ?? "")
+        }
+        .onAppear { requestCountIfNeeded(style) }
+        .onChange(of: style) { _, new in requestCountIfNeeded(new) }
+        .onDisappear { model.seriesCounts.cancel(series.ref) }
+    }
+
+    /// "42 chapters · 40% read · Server": the row has no bar, so a started
+    /// series says how far it is in words.
+    private func tvDetail(_ badges: PosterBadges) -> String {
+        var parts = [badges.caption].compactMap { $0 }
+        if badges.corner != .finished, let read = badges.titleProgress ?? badges.progress, read > 0 {
+            parts.append("\(PosterBadges.percentText(read)) read")
+        }
+        if let serverName { parts.append(serverName) }
+        return parts.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+    #endif
+
+    #if os(iOS)
+    private var touchRow: some View {
         let style = model.posterCaption
         let shown = badgeSeries
         let badges = PosterBadges(series: shown, caption: style == .off ? .chapters : style)
         let blurred = model.isBlurred(series)
-        NavigationLink(value: series) {
+        return NavigationLink(value: series) {
             HStack(spacing: Space.m) {
-                PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title,
-                            blurred: blurred)
+                // No title card on a cover this small (it showed "…"); the
+                // title is right beside it.
+                PosterImage(url: series.coverURL, server: model.client(for: series.ref), blurred: blurred)
                     .frame(width: Self.coverWidth, height: Self.coverWidth * 1.5)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                 VStack(alignment: .leading, spacing: Space.xxs) {
@@ -88,6 +226,7 @@ struct SeriesListRow: View {
         let parts = [badges.caption, serverName].compactMap { $0 }.filter { !$0.isEmpty }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
+    #endif
 
     @ViewBuilder
     private func trailing(_ corner: PosterBadges.Corner) -> some View {
@@ -125,4 +264,3 @@ struct SeriesListRow: View {
         model.seriesCounts.request(series.ref, client: client)
     }
 }
-#endif

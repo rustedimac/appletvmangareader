@@ -7,8 +7,8 @@ extension AppModel {
     /// `-uiTesting -demoServers`, so browsing screens have content.
     /// With `-demoProgress`, every series starts with chapters 1 and 2 read
     /// and chapter 3 at page 6. With `-demoSignedOut`, Demo Kavita answers
-    /// every call with "needs a login", so Home shows its "isn't signed in"
-    /// message above Demo Suwayomi's rows. `-demoLatency 4000` makes every
+    /// every call with "needs a login": Home shows only Demo Suwayomi's rows
+    /// and the Library tab gets its "!" badge (`ServerIssue`). `-demoLatency 4000` makes every
     /// demo call take that many milliseconds (a slow LAN server).
     func installDemoServers() {
         var demos: [UUID: SampleLibraryServer] = [:]

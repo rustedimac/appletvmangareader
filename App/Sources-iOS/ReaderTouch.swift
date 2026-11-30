@@ -6,9 +6,9 @@ import MangaCore
 // `ReaderTouch`; this file maps gestures to them and draws the chrome.
 
 extension View {
-    /// Reports taps by thirds of the view's width. Buttons inside the view
-    /// keep their own taps.
-    func readerTapRegions(_ action: @escaping (TapRegion) -> Void) -> some View {
+    /// Reports taps as fractions of the view's size, for the tap zones
+    /// (MangaCore `TapZoneGrid`). Buttons inside the view keep their own taps.
+    func readerTapRegions(_ action: @escaping (TapLocation) -> Void) -> some View {
         modifier(ReaderTapRegionsModifier(action: action))
     }
 
@@ -20,14 +20,15 @@ extension View {
 }
 
 private struct ReaderTapRegionsModifier: ViewModifier {
-    let action: (TapRegion) -> Void
-    @State private var width: CGFloat = 0
+    let action: (TapLocation) -> Void
+    @State private var size: CGSize = .zero
 
     func body(content: Content) -> some View {
         content
-            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
+            .onGeometryChange(for: CGSize.self, of: { $0.size }) { size = $0 }
             .onTapGesture(coordinateSpace: .local) { point in
-                action(TapRegion(x: Double(point.x), width: Double(width)))
+                action(TapLocation(x: Double(point.x), y: Double(point.y),
+                                   width: Double(size.width), height: Double(size.height)))
             }
     }
 }
@@ -46,6 +47,13 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     @Binding var optionsPresented: Bool
     @ViewBuilder let options: () -> Options
     @ViewBuilder let bottom: () -> Bottom
+    /// A panel that slides up above the bottom bar (the Pages panel), or
+    /// nil. The bars stay, so the button that opened it can close it.
+    var panel: AnyView? = nil
+    // Internal, not private (see below).
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    // Internal, not private: a private property would make the memberwise init private.
+    @State var showsFullTitle = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -53,8 +61,15 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             // slack), so the bar is no wider or taller than they need.
             HStack(spacing: 0) {
                 barButton("xmark", label: "Close", id: "reader.chrome.close", action: onClose)
+                // Tap for the whole title and chapter in a small popover
+                // under it (John, 2026-11-29: long titles end in "…").
+                // Not a Button: a button merges its label for accessibility,
+                // and the time left needs to stay its own element.
                 VStack(spacing: 0) {
                     Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityHint("Shows the full title")
+                        .accessibilityAction { showsFullTitle = true }
                     if let subtitle {
                         // Primary, not secondary: grey was faint on glass
                         // over a white page; the smaller size sets it apart.
@@ -72,10 +87,29 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                         .font(.caption2)
                     }
                 }
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
+                .onTapGesture { showsFullTitle = true }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("reader.chrome.title")
+                .popover(isPresented: $showsFullTitle, arrowEdge: .top) {
+                    VStack(alignment: .leading, spacing: Space.xs) {
+                        Text(title).font(.headline)
+                        if let subtitle {
+                            Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
+                        }
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 320, alignment: .leading)
+                    .padding(Space.l)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("reader.chrome.fullTitle")
+                    .presentationCompactAdaptation(.popover)
+                    .preferredColorScheme(.dark)
+                }
                 // Two short lines fit the 44 pt row even at large text sizes.
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .padding(.horizontal, Space.xs)
-                .frame(maxWidth: .infinity)
                 if let isBookmarked {
                     barButton(isBookmarked ? "bookmark.fill" : "bookmark",
                               label: isBookmarked ? "Remove Bookmark" : "Bookmark This Page",
@@ -118,8 +152,14 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("reader.chrome")
             Spacer(minLength: 0)
+            if let panel {
+                panel
+                    .padding(.bottom, Space.s)
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            }
             bottom()
         }
+        .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0), value: panel != nil)
         .modifier(ReaderBottomBarPlacement())
         .glassGroup()
         .environment(\.colorScheme, .dark)
@@ -246,6 +286,8 @@ struct ReaderPageBar: View {
     /// The slider's value while a finger is on it; the page jumps on release.
     @State private var dragging: Double?
 
+    private var pagesOpen: Bool { session.isMenuPresented && session.overlay == .scrubber }
+
     var body: some View {
         let count = max(1, session.pageCount)
         let page = dragging.map { Int($0.rounded()) } ?? min(session.currentPage, count - 1)
@@ -263,8 +305,13 @@ struct ReaderPageBar: View {
                 .accessibilityIdentifier("reader.chrome.play")
                 // The page grid, here instead of in the options (John,
                 // 2026-11-29).
+                // Tapping it again slides the panel back down (John, 2026-11-29).
                 Button {
-                    session.openScrubber(fromMenu: false)
+                    if pagesOpen {
+                        session.isMenuPresented = false
+                    } else {
+                        session.openScrubber(fromMenu: false)
+                    }
                 } label: {
                     Image(systemName: "square.grid.2x2")
                         .frame(width: Size.minTarget, height: Size.minTarget)
@@ -272,6 +319,7 @@ struct ReaderPageBar: View {
                 }
                 .disabled(session.pageCount == 0)
                 .accessibilityLabel("Pages")
+                .accessibilityAddTraits(pagesOpen ? .isSelected : [])
                 .accessibilityIdentifier("reader.chrome.pages")
             }
             .font(.body.weight(.semibold))

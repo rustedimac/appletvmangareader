@@ -38,6 +38,9 @@ struct ReaderDefaultsView: View {
                 SettingsPicker(ReaderMenuItem.tapZones.title, selection: settings.tapZones, options: TapZones.allCases,
                                systemImage: "hand.tap") { $0.title }
                     .accessibilityIdentifier("readerDefaults.tapZones")
+                SettingsPicker(ReaderMenuItem.tapZoneInvert.title, selection: settings.tapZoneInvert,
+                               options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.tapZoneInvert")
                 if Platform.canLockOrientation {
                     SettingsPicker(ReaderMenuItem.orientationLock.title, selection: settings.orientationLock,
                                    options: OrientationLock.allCases, systemImage: "rectangle.portrait.rotate") { $0.title }
@@ -46,7 +49,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Touch")
             } footer: {
-                Text("A tap in the middle of the page shows or hides the controls. Left and Right turns back and forward with the sides; Both Sides Forward turns forward with either side. Orientation keeps the reader upright or sideways while it's open.")
+                Text("Tap Zones choose where a tap turns back or forward; the rest of the page shows or hides the controls. Default is Right and Left for pages and L-Shape for vertical scrolling. Right-to-left books mirror the zones. The reader shows the zones for a moment when you change them. Orientation keeps the reader upright or sideways while it's open.")
             }
 
             // Japanese word lookup (docs/LOOKUP.md): iPhone and iPad only.

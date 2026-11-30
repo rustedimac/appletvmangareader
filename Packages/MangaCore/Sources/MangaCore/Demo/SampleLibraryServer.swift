@@ -226,7 +226,10 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         try await wait()
         let n = try number(seriesID)
         return SeriesDetail(summary: summary(n),
-                            synopsis: "A generated demo series used to try out the app without a server. Number \(n) of \(seriesCount).",
+                            synopsis: "A generated demo series used to try out the app without a server. Number \(n) of \(seriesCount). "
+                                + "Each one has a few short chapters of drawn test pages, so the paged and vertical readers, "
+                                + "bookmarks, reading progress and the library's sort and filter options can all be tried "
+                                + "before a real server is set up.",
                             authors: ["Demo Author"], genres: Self.genres(for: n),
                             status: Self.status(for: n).title, chapters: chapters(n))
     }

@@ -27,7 +27,7 @@ final class KomgaUITests: XCTestCase {
             "s-harbor": ("Harbor Lights", ["b-harbor-1"]),
         ]
         let (name, books) = try XCTUnwrap(expected[id], "unexpected poster \(id)")
-        XCTAssertEqual(app.staticTexts["series.title"].label, name)
+        XCTAssertEqual(app.element("series.title").label, name)
         for book in books {
             XCTAssertTrue(app.element("chapter.\(book)").waitForExistence(timeout: 10), book)
         }

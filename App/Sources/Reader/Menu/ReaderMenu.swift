@@ -199,7 +199,11 @@ struct ReaderMenu: View {
             // Pages (John, 2026-11-29), so the options don't repeat them.
             #if os(tvOS)
             HStack(spacing: Space.l) {
+                #if os(tvOS)
                 bookmarkButton
+                #endif
+                // iPhone/iPad: the top bar's bookmark button already does
+                // this; one more in the options was noise (John, 2026-11-29).
                 browsePagesButton
             }
             .padding(.top, 12)
@@ -281,7 +285,7 @@ struct ReaderMenu: View {
     @ViewBuilder
     private func row(_ item: ReaderMenuItem) -> some View {
         switch item {
-        case .mode, .layout, .direction, .fit, .zoom, .background, .tapZones, .orientationLock:
+        case .mode, .layout, .direction, .fit, .zoom, .background, .tapZones, .tapZoneInvert, .orientationLock:
             pickerRow(.setting(item))
         case .firstPageAlone:
             // The one pairing control. It is saved per series, so it also
@@ -398,6 +402,9 @@ struct ReaderMenu: View {
             case .tapZones:
                 return spec(item, TapZones.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.tapZones) { set(\.tapZones, $0) }
+            case .tapZoneInvert:
+                return spec(item, TapZoneInvert.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.tapZoneInvert) { set(\.tapZoneInvert, $0) }
             case .orientationLock:
                 return spec(item, OrientationLock.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.orientationLock) { set(\.orientationLock, $0) }

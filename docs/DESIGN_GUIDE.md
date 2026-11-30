@@ -297,10 +297,10 @@ before the end) unless the profile turns off Show Percentage Read
 under the title it is `.caption2` `.secondary`, fixed size, on the same row,
 so the bar gives up width and the number never clips. On the cover (when the
 title bar isn't shown) it sits bottom trailing above the thin bar on the
-same dark plate as the format badge. The series page shows "42% read"
-(`PosterBadges.readText`, measured the same way as the poster) above its
-Continue button under the same setting, and updates when the reader
-closes. Posters lay
+same dark plate as the format badge. The series page adds "(42%)" after
+"17 of 40 read" on its detail line under the title (`PosterBadges.readPercent`,
+measured the same way as the poster) under the same setting, and updates
+when the reader closes. Posters lay
 `AppModel.withCurrentProgress` over their summary, so progress made after a
 row loaded (reading, Mark as Unread) shows without reloading the row.
 
@@ -497,6 +497,21 @@ progress ring), and `.focusable()` outside Shared (`// focus-ok: <reason>`
 when a screen needs a focus target that draws no highlight). The nightly
 consistency audit checks new screens for the rest (docs/HIG_AUDIT.md).
 
+### Text that acts, lookup chips (series page)
+
+On the Apple TV series page (John, 2026-11-29) the title and a long
+description are buttons drawn as plain text until they take focus, then a
+white platter like a focused system button (`LookupTextStyle`); the platter
+reaches past the text so the column still lines up. Authors (with a person
+symbol) and genres/tags sit under the title block as one wrapping row of
+66 pt chips (`TagChips`, `FlowLayout`, `Space.l` apart), so the remote moves
+across them like any row. A title or author opens the choices panel with
+Search in App and Search the Web on Phone (a QR code, since Apple TV has no
+browser); a tag opens every series with it on that server. A description
+longer than two lines fades its second line and shows More; a click opens
+it in place and Less closes it. Text that fits stays plain, unfocusable
+text.
+
 ### Motion
 
 Movement follows Reduce Motion (HIG "Motion"). Panels that slide in (reader
@@ -608,6 +623,61 @@ Single/Double, a sort order) is a choice.
   or a toggle, never tabs.
 - Identifiers: `<screen>.tab.<name>` for each tab (with the `.isSelected`
   trait when open) and `<screen>.tabs` for the track.
+
+### Library page rows (Apple TV)
+
+A server's library page has three bands (John, 2026-11-29): the server name
+and stats with its options (Random, Sort & View, reading lists, collections,
+smart filters, Choose Libraries) as icon-only buttons at the trailing end of the
+same row, the focused one's name in secondary text beside them (a long
+server name shortens with "…" first); then the libraries and categories
+alone on their row, left-aligned under the name; then the grid, with equal left and right
+margins. The A–Z bar sits in the trailing screen margin
+(`LibraryLayout.jumpBarBox`), never beside the grid taking its width.
+
+Random is the first icon (shuffle), a button of its own and not only a sort
+choice: a click sorts the library in Random order (`RandomOrder`), another
+reshuffles. The name beside the icons reads "Random Order", then "Shuffle
+Again". Focus stays on the button while the grid reloads.
+
+### List layout (Apple TV)
+
+Layout → List (`GridDensity.list`, in Sort & View and as the Poster Size
+default) replaces the grid with rows (`SeriesList`): **two equal columns**
+of focus platters across the 1,760 pt safe width, `Space.l` (40) between
+the columns and `Space.m` (24) between rows. One full-width column would
+be a runway (§1); two keep the left edge on the server name's line and the
+right edge on the option icons' line. Rows read across, then down, and
+start from the right column when the grid order is right to left (the row
+itself never flips).
+
+A row is a system button, 120 pt tall: a 60 × 90 cover (`Radius.small`)
+15 pt from the platter's leading edge, top and bottom
+(`SeriesListMetrics.coverInset`; the count at the other end keeps the
+system's 30), with no title card when the cover is missing, `Space.m`, the
+title in `.body` over a `.caption` `.secondary` detail line ("42 chapters ·
+40% read · Server"), and at the trailing end the unread count as plain
+secondary digits or a check for finished. Both lines are one line each and
+always there, so every row is the same height and titles line up across
+the columns. No progress bar and no badge plates in a row: the detail line
+says the percentage. `LibraryBrowsingUITests.testListLayoutRowsAndMargins`
+measures the columns, gaps and margin lines.
+
+### Sort & View drawer (Apple TV)
+
+A library's Sort & View is a 900 pt drawer on the right over the library
+(`LibraryOptionsDrawer`), not a pushed page, so about half the grid stays in
+view and changes live while the user adjusts it (John, 2026-11-29, like the
+iPhone's slide-up sheet). The grid is locked, not dimmed, while it's open.
+Tabs (`SectionTabBar`): Filter, Sort, Display. Every setting is a
+`PanelValueRow` whose choices slide in on the choices panel. The top says
+once whether the library uses Library Defaults or its own settings, with
+Reset to Default and Library Defaults beside it; the Filter tab says on its
+own line where the filters come from, with Use Defaults, and never shows a
+"Default" row among the filters. Filters you can combine (status, genres)
+use `PanelMultiChoiceList`: a circle per row that fills with a check, an
+"Any …" row first, and the list stays open until Menu. Menu closes the list,
+then the drawer, and focus goes back to Sort & View.
 
 ### Setting scopes
 

@@ -1,14 +1,148 @@
 import Foundation
 
-/// Which third of the reader a tap landed in, left to right on screen.
-public enum TapRegion: Hashable, Sendable {
-    case left, center, right
+/// Where a tap landed, as fractions of the reader's size (0...1, from the
+/// top left).
+public struct TapLocation: Hashable, Sendable {
+    public var x: Double
+    public var y: Double
 
-    /// The region of a tap at `x` in a reader `width` points wide.
-    public init(x: Double, width: Double) {
-        guard width > 0, x.isFinite else { self = .center; return }
-        let f = x / width
-        if f < 1.0 / 3 { self = .left } else if f >= 2.0 / 3 { self = .right } else { self = .center }
+    public init(x: Double, y: Double) {
+        self.x = x
+        self.y = y
+    }
+
+    /// A tap at `point` in a reader `width` x `height` points big. A size
+    /// that isn't known yet counts as the middle.
+    public init(x: Double, y: Double, width: Double, height: Double) {
+        func fraction(_ v: Double, _ size: Double) -> Double {
+            guard size > 0, v.isFinite else { return 0.5 }
+            return min(1, max(0, v / size))
+        }
+        self.init(x: fraction(x, width), y: fraction(y, height))
+    }
+
+    /// The middle of the screen.
+    public static let center = TapLocation(x: 0.5, y: 0.5)
+}
+
+/// What a tap zone does, in reading order.
+public enum TapZoneAction: String, Hashable, Sendable, CaseIterable {
+    case previous
+    case next
+    /// Show or hide the reader's controls.
+    case menu
+
+    public var title: String {
+        switch self {
+        case .previous: return "Previous"
+        case .next: return "Next"
+        case .menu: return "Menu"
+        }
+    }
+}
+
+/// The tap zones on screen for one set of settings: a 3 x 3 grid of
+/// actions (every layout's boundaries fall on thirds), already mirrored for
+/// a right-to-left book and for Invert Tap Zones. The touch reader
+/// hit-tests taps with it and the zone overlay draws it, so what the
+/// overlay shows is exactly what a tap does.
+public struct TapZoneGrid: Hashable, Sendable {
+    /// Rows top to bottom, each three cells left to right.
+    public let cells: [[TapZoneAction]]
+
+    public init(cells: [[TapZoneAction]]) {
+        self.cells = cells
+    }
+
+    /// The grid for a layout. In the paged reader a right-to-left book
+    /// mirrors it, so Next sits on the side the pages move toward (Right
+    /// and Left turns by screen side, which comes to the same thing).
+    /// The vertical reader always reads down and isn't mirrored for
+    /// direction. Invert Tap Zones mirrors on top of that.
+    public init(zones: TapZones, mode: ReadingMode, direction: ReadingDirection,
+                invert: TapZoneInvert = .none) {
+        let P = TapZoneAction.previous, N = TapZoneAction.next, M = TapZoneAction.menu
+        // Left to right, Next on the right (Mihon's layouts).
+        var grid: [[TapZoneAction]]
+        switch zones.resolved(for: mode) {
+        case .lShape:
+            grid = [[P, P, P],
+                    [P, M, N],
+                    [N, N, N]]
+        case .kindle:
+            grid = [[M, M, M],
+                    [P, N, N],
+                    [P, N, N]]
+        case .edge:
+            grid = [[N, M, N],
+                    [N, M, N],
+                    [N, P, N]]
+        case .rightAndLeft, .default:
+            grid = [[P, M, N],
+                    [P, M, N],
+                    [P, M, N]]
+        case .disabled:
+            grid = Array(repeating: [M, M, M], count: 3)
+        }
+        let rtl = mode == .paged && direction == .rightToLeft
+        if rtl != invert.flipsHorizontally { grid = grid.map { $0.reversed() } }
+        if invert.flipsVertically { grid.reverse() }
+        self.init(cells: grid)
+    }
+
+    /// The action under a tap.
+    public func action(at location: TapLocation) -> TapZoneAction {
+        func index(_ f: Double) -> Int {
+            guard f.isFinite else { return 1 }
+            return min(2, max(0, Int(f * 3)))
+        }
+        return cells[index(location.y)][index(location.x)]
+    }
+
+    /// One labeled rectangle of the overlay, in fractions of the screen.
+    public struct Area: Hashable, Sendable {
+        public let action: TapZoneAction
+        public let x: Double
+        public let y: Double
+        public let width: Double
+        public let height: Double
+    }
+
+    /// The grid as labeled rectangles for the overlay: runs of the same
+    /// action in a row join, then runs with the same columns in the rows
+    /// below join them (L-shape gives two Previous and two Next areas, as
+    /// in Mihon). Areas don't overlap and cover the screen.
+    public var areas: [Area] {
+        struct Run { var action: TapZoneAction; var col: Int; var cols: Int; var row: Int; var rows: Int }
+        var done: [Run] = []
+        var open: [Run] = []
+        for (r, row) in cells.enumerated() {
+            var runs: [Run] = []
+            var c = 0
+            while c < 3 {
+                var end = c + 1
+                while end < 3 && row[end] == row[c] { end += 1 }
+                runs.append(Run(action: row[c], col: c, cols: end - c, row: r, rows: 1))
+                c = end
+            }
+            var next: [Run] = []
+            for run in runs {
+                if let i = open.firstIndex(where: { $0.action == run.action && $0.col == run.col && $0.cols == run.cols }) {
+                    var grown = open.remove(at: i)
+                    grown.rows += 1
+                    next.append(grown)
+                } else {
+                    next.append(run)
+                }
+            }
+            done += open
+            open = next
+        }
+        done += open
+        return done
+            .sorted { ($0.row, $0.col) < ($1.row, $1.col) }
+            .map { Area(action: $0.action, x: Double($0.col) / 3, y: Double($0.row) / 3,
+                        width: Double($0.cols) / 3, height: Double($0.rows) / 3) }
     }
 }
 
@@ -41,26 +175,33 @@ public enum ReaderTouch {
     }
 
     /// What a single tap does.
-    /// - `zoomed`: the paged reader is zoomed in; side taps don't turn then
+    /// - `zoomed`: the paged reader is zoomed in; taps don't turn then
     ///   (they'd lose the zoom), they only toggle the controls.
-    public static func tap(_ region: TapRegion, zones: TapZones, mode: ReadingMode,
-                           direction: ReadingDirection, zoomed: Bool = false) -> ReaderTouchAction {
-        guard region != .center, zones != .off, !zoomed else { return .toggleChrome }
-        let screen: ScreenDirection
-        switch zones {
-        case .edges: screen = region == .left ? .left : .right
-        case .leftHanded: screen = forwardScreenDirection(direction)
-        case .off: return .toggleChrome
-        }
+    public static func tap(_ location: TapLocation, zones: TapZones, invert: TapZoneInvert = .none,
+                           mode: ReadingMode, direction: ReadingDirection,
+                           zoomed: Bool = false) -> ReaderTouchAction {
+        guard !zoomed else { return .toggleChrome }
+        let grid = TapZoneGrid(zones: zones, mode: mode, direction: direction, invert: invert)
+        let action = grid.action(at: location)
+        guard action != .menu else { return .toggleChrome }
+        let forward = action == .next
         switch mode {
         case .paged:
-            return .turn(screen)
+            let ahead = forwardScreenDirection(direction)
+            return .turn(forward ? ahead : (ahead == .left ? .right : .left))
         case .webtoon:
-            // The vertical reader always reads down; in Left and Right the
-            // left third goes back up, the right third down.
-            if zones == .leftHanded { return .scroll(forward: true) }
-            return .scroll(forward: region == .right)
+            return .scroll(forward: forward)
         }
+    }
+
+    /// Whether a double-tap zooms where this tap landed: only where a single
+    /// tap doesn't turn (Menu zones, anywhere while zoomed, everywhere with
+    /// Tap Zones disabled). Taps that turn then act at once instead of
+    /// waiting out the double-tap interval (John, 2026-11-29: taps felt late).
+    public static func doubleTapZooms(_ location: TapLocation, zones: TapZones, invert: TapZoneInvert = .none,
+                                      direction: ReadingDirection = .leftToRight, zoomed: Bool = false) -> Bool {
+        zoomed || TapZoneGrid(zones: zones, mode: .paged, direction: direction, invert: invert)
+            .action(at: location) == .menu
     }
 
     /// The page turn a finished horizontal swipe asks for, if any. `dx` is

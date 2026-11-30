@@ -65,8 +65,11 @@ enum SavedFormats {
         // Adds `keepZoom` to reader settings (zoom kept across page turns). Built
         // on the layout fixture.
         "appstate-v1-2026-11-29-keep-zoom",
+        // Mihon-style tap zone layouts (`tapZones` gets new values) and
+        // adds `tapZoneInvert` to reader settings.
+        "appstate-v1-2026-11-29-tapzone-layouts",
         // Adds `lookUp` to reader settings (Japanese Look Up on iPhone and iPad).
-        // Built on the keep-zoom fixture.
+        // Built on the tap zone layouts fixture.
         "appstate-v1-2026-11-29-look-up",
     ]
     static var newestAppState: String { appStateFixtures.last! }
@@ -213,6 +216,21 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertTrue(reader.splitWidePages)
         XCTAssertEqual(reader.picture.color, .grayscale)
         XCTAssertEqual(reader.picture.upscaling, .lanczos)
+    }
+
+    /// Tap zones saved before the Mihon-style layouts keep what they did.
+    func testOldTapZonesMapToLayouts() throws {
+        let (s, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-27-orientation"))
+        let me = UUID(uuidString: F.meID)!
+        let lantern = SeriesRef(serverID: UUID(uuidString: F.kavitaID)!, seriesID: "12")
+        // "leftHanded" (both sides forward) is closest to Edge, "edges"
+        // (left and right) is what Default does in the paged reader.
+        XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.tapZones, .edge)
+        XCTAssertEqual(s.readerSettings(for: lantern, profile: me).tapZones, .default)
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-29-tapzone-layouts"))
+        XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.tapZones, .lShape)
+        XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.tapZoneInvert, .vertical)
+        XCTAssertEqual(new.readerSettings(for: lantern, profile: me).tapZones, .default)
     }
 
     /// A field added after this build saved its state is simply absent. Each

@@ -2,45 +2,149 @@ import XCTest
 @testable import MangaCore
 
 final class ReaderTouchTests: XCTestCase {
-    func testRegionsAreThirds() {
-        XCTAssertEqual(TapRegion(x: 10, width: 300), .left)
-        XCTAssertEqual(TapRegion(x: 150, width: 300), .center)
-        XCTAssertEqual(TapRegion(x: 290, width: 300), .right)
-        XCTAssertEqual(TapRegion(x: 99.9, width: 300), .left)
-        XCTAssertEqual(TapRegion(x: 200, width: 300), .right)
-        XCTAssertEqual(TapRegion(x: 5, width: 0), .center)
+    private let left = TapLocation(x: 0.1, y: 0.5)
+    private let right = TapLocation(x: 0.9, y: 0.5)
+
+    func testLocationsAreFractions() {
+        XCTAssertEqual(TapLocation(x: 30, y: 300, width: 300, height: 600), TapLocation(x: 0.1, y: 0.5))
+        XCTAssertEqual(TapLocation(x: -5, y: 900, width: 300, height: 600), TapLocation(x: 0, y: 1))
+        XCTAssertEqual(TapLocation(x: 5, y: 5, width: 0, height: 0), .center)
+        let grid = TapZoneGrid(zones: .rightAndLeft, mode: .paged, direction: .leftToRight)
+        // Thirds: a third's lower edge belongs to it, 1/3 starts the next.
+        XCTAssertEqual(grid.action(at: TapLocation(x: 0.333, y: 0.5)), .previous)
+        XCTAssertEqual(grid.action(at: TapLocation(x: 1.0 / 3, y: 0.5)), .menu)
+        XCTAssertEqual(grid.action(at: TapLocation(x: 2.0 / 3, y: 0.5)), .next)
+        XCTAssertEqual(grid.action(at: TapLocation(x: 1, y: 1)), .next)
+        XCTAssertEqual(grid.action(at: TapLocation(x: .nan, y: .nan)), .menu)
     }
 
-    func testCenterAlwaysTogglesChrome() {
+    /// Cells as a string, rows top to bottom: P previous, N next, M menu.
+    private func cells(_ zones: TapZones, _ mode: ReadingMode = .paged, _ direction: ReadingDirection = .leftToRight,
+                       _ invert: TapZoneInvert = .none) -> String {
+        let grid = TapZoneGrid(zones: zones, mode: mode, direction: direction, invert: invert)
+        // Hit-test the middle of each cell, so this checks `action(at:)` too.
+        return (0..<3).map { r in
+            String((0..<3).map { c -> Character in
+                switch grid.action(at: TapLocation(x: (Double(c) + 0.5) / 3, y: (Double(r) + 0.5) / 3)) {
+                case .previous: return "P"
+                case .next: return "N"
+                case .menu: return "M"
+                }
+            })
+        }.joined(separator: "/")
+    }
+
+    func testLayoutsLeftToRight() {
+        // Mihon's layouts, Next on the right.
+        XCTAssertEqual(cells(.lShape), "PPP/PMN/NNN")
+        XCTAssertEqual(cells(.kindle), "MMM/PNN/PNN")
+        XCTAssertEqual(cells(.edge), "NMN/NMN/NPN")
+        XCTAssertEqual(cells(.rightAndLeft), "PMN/PMN/PMN")
+        XCTAssertEqual(cells(.disabled), "MMM/MMM/MMM")
+    }
+
+    func testDefaultFollowsTheMode() {
+        XCTAssertEqual(TapZones.default.resolved(for: .paged), .rightAndLeft)
+        XCTAssertEqual(TapZones.default.resolved(for: .webtoon), .lShape)
+        XCTAssertEqual(TapZones.kindle.resolved(for: .webtoon), .kindle)
+        XCTAssertEqual(cells(.default, .paged), cells(.rightAndLeft, .paged))
+        XCTAssertEqual(cells(.default, .webtoon), cells(.lShape, .webtoon))
+    }
+
+    func testRightToLeftMirrorsPagedZones() {
+        XCTAssertEqual(cells(.lShape, .paged, .rightToLeft), "PPP/NMP/NNN")
+        XCTAssertEqual(cells(.kindle, .paged, .rightToLeft), "MMM/NNP/NNP")
+        XCTAssertEqual(cells(.edge, .paged, .rightToLeft), "NMN/NMN/NPN")
+        XCTAssertEqual(cells(.rightAndLeft, .paged, .rightToLeft), "NMP/NMP/NMP")
+        XCTAssertEqual(cells(.disabled, .paged, .rightToLeft), "MMM/MMM/MMM")
+    }
+
+    func testVerticalReaderIgnoresDirection() {
         for zones in TapZones.allCases {
-            for mode in ReadingMode.allCases {
-                XCTAssertEqual(ReaderTouch.tap(.center, zones: zones, mode: mode, direction: .rightToLeft), .toggleChrome)
-            }
+            XCTAssertEqual(cells(zones, .webtoon, .rightToLeft), cells(zones, .webtoon, .leftToRight), "\(zones)")
         }
     }
 
-    func testEdgesTurnBySide() {
-        XCTAssertEqual(ReaderTouch.tap(.left, zones: .edges, mode: .paged, direction: .rightToLeft), .turn(.left))
-        XCTAssertEqual(ReaderTouch.tap(.right, zones: .edges, mode: .paged, direction: .leftToRight), .turn(.right))
+    func testInvert() {
+        XCTAssertEqual(cells(.lShape, .paged, .leftToRight, .horizontal), "PPP/NMP/NNN")
+        XCTAssertEqual(cells(.lShape, .paged, .leftToRight, .vertical), "NNN/PMN/PPP")
+        XCTAssertEqual(cells(.lShape, .paged, .leftToRight, .both), "NNN/NMP/PPP")
+        XCTAssertEqual(cells(.kindle, .paged, .leftToRight, .vertical), "PNN/PNN/MMM")
+        // Horizontal on a right-to-left book undoes the mirror.
+        XCTAssertEqual(cells(.lShape, .paged, .rightToLeft, .horizontal), cells(.lShape))
+        XCTAssertEqual(cells(.kindle, .webtoon, .rightToLeft, .both), "NNP/NNP/MMM")
+        for zones in TapZones.allCases {
+            XCTAssertEqual(cells(zones, .paged, .leftToRight, .none), cells(zones))
+        }
     }
 
-    func testLeftHandedBothSidesGoForward() {
-        // Right-to-left manga goes forward with a left press.
-        XCTAssertEqual(ReaderTouch.tap(.left, zones: .leftHanded, mode: .paged, direction: .rightToLeft), .turn(.left))
-        XCTAssertEqual(ReaderTouch.tap(.right, zones: .leftHanded, mode: .paged, direction: .rightToLeft), .turn(.left))
-        XCTAssertEqual(ReaderTouch.tap(.left, zones: .leftHanded, mode: .paged, direction: .leftToRight), .turn(.right))
+    func testTapsTurnByReadingOrder() {
+        // Left to right: Next turns right.
+        XCTAssertEqual(ReaderTouch.tap(right, zones: .rightAndLeft, mode: .paged, direction: .leftToRight), .turn(.right))
+        XCTAssertEqual(ReaderTouch.tap(left, zones: .rightAndLeft, mode: .paged, direction: .leftToRight), .turn(.left))
+        // Right to left: the left side goes forward, which is a left turn.
+        XCTAssertEqual(ReaderTouch.tap(left, zones: .default, mode: .paged, direction: .rightToLeft), .turn(.left))
+        XCTAssertEqual(ReaderTouch.tap(right, zones: .default, mode: .paged, direction: .rightToLeft), .turn(.right))
+        // L-shape: the bottom band goes forward in both directions.
+        let bottom = TapLocation(x: 0.5, y: 0.9), top = TapLocation(x: 0.5, y: 0.1)
+        XCTAssertEqual(ReaderTouch.tap(bottom, zones: .lShape, mode: .paged, direction: .leftToRight), .turn(.right))
+        XCTAssertEqual(ReaderTouch.tap(bottom, zones: .lShape, mode: .paged, direction: .rightToLeft), .turn(.left))
+        XCTAssertEqual(ReaderTouch.tap(top, zones: .lShape, mode: .paged, direction: .rightToLeft), .turn(.right))
+        // Inverted vertically, the bottom band goes back.
+        XCTAssertEqual(ReaderTouch.tap(bottom, zones: .lShape, invert: .vertical, mode: .paged, direction: .leftToRight),
+                       .turn(.left))
     }
 
-    func testOffAndZoomedOnlyToggle() {
-        XCTAssertEqual(ReaderTouch.tap(.left, zones: .off, mode: .paged, direction: .leftToRight), .toggleChrome)
-        XCTAssertEqual(ReaderTouch.tap(.right, zones: .edges, mode: .paged, direction: .leftToRight, zoomed: true),
+    func testMenuZonesAndZoomOnlyToggle() {
+        for zones in TapZones.allCases where zones != .edge && zones != .kindle {
+            for mode in ReadingMode.allCases {
+                XCTAssertEqual(ReaderTouch.tap(.center, zones: zones, mode: mode, direction: .rightToLeft), .toggleChrome,
+                               "\(zones) \(mode)")
+            }
+        }
+        XCTAssertEqual(ReaderTouch.tap(TapLocation(x: 0.5, y: 0.1), zones: .kindle, mode: .paged, direction: .leftToRight),
+                       .toggleChrome)
+        XCTAssertEqual(ReaderTouch.tap(left, zones: .disabled, mode: .paged, direction: .leftToRight), .toggleChrome)
+        XCTAssertEqual(ReaderTouch.tap(right, zones: .rightAndLeft, mode: .paged, direction: .leftToRight, zoomed: true),
                        .toggleChrome)
     }
 
     func testVerticalReaderScrolls() {
-        XCTAssertEqual(ReaderTouch.tap(.left, zones: .edges, mode: .webtoon, direction: .leftToRight), .scroll(forward: false))
-        XCTAssertEqual(ReaderTouch.tap(.right, zones: .edges, mode: .webtoon, direction: .rightToLeft), .scroll(forward: true))
-        XCTAssertEqual(ReaderTouch.tap(.left, zones: .leftHanded, mode: .webtoon, direction: .leftToRight), .scroll(forward: true))
+        let bottom = TapLocation(x: 0.5, y: 0.9), top = TapLocation(x: 0.5, y: 0.1)
+        // Default is L-shape there.
+        XCTAssertEqual(ReaderTouch.tap(bottom, zones: .default, mode: .webtoon, direction: .rightToLeft), .scroll(forward: true))
+        XCTAssertEqual(ReaderTouch.tap(top, zones: .default, mode: .webtoon, direction: .rightToLeft), .scroll(forward: false))
+        XCTAssertEqual(ReaderTouch.tap(right, zones: .default, mode: .webtoon, direction: .rightToLeft), .scroll(forward: true))
+        XCTAssertEqual(ReaderTouch.tap(left, zones: .rightAndLeft, mode: .webtoon, direction: .leftToRight), .scroll(forward: false))
+        XCTAssertEqual(ReaderTouch.tap(left, zones: .edge, mode: .webtoon, direction: .leftToRight), .scroll(forward: true))
+    }
+
+    func testOverlayAreas() {
+        func areas(_ zones: TapZones, _ direction: ReadingDirection = .leftToRight) -> [String] {
+            TapZoneGrid(zones: zones, mode: .paged, direction: direction).areas.map { a in
+                "\(a.action.title) \(Int(a.x * 3)),\(Int(a.y * 3)) \(Int((a.width * 3).rounded()))x\(Int((a.height * 3).rounded()))"
+            }
+        }
+        // As in Mihon's overlay: two Previous and two Next areas.
+        XCTAssertEqual(areas(.lShape), ["Previous 0,0 3x1", "Previous 0,1 1x1", "Menu 1,1 1x1", "Next 2,1 1x1", "Next 0,2 3x1"])
+        XCTAssertEqual(areas(.kindle), ["Menu 0,0 3x1", "Previous 0,1 1x2", "Next 1,1 2x2"])
+        XCTAssertEqual(areas(.edge), ["Next 0,0 1x3", "Menu 1,0 1x2", "Next 2,0 1x3", "Previous 1,2 1x1"])
+        XCTAssertEqual(areas(.rightAndLeft, .rightToLeft), ["Next 0,0 1x3", "Menu 1,0 1x3", "Previous 2,0 1x3"])
+        XCTAssertEqual(areas(.disabled), ["Menu 0,0 3x3"])
+        // Areas cover the screen once, and say what a tap there does.
+        for zones in TapZones.allCases {
+            for direction in ReadingDirection.allCases {
+                for invert in TapZoneInvert.allCases {
+                    let grid = TapZoneGrid(zones: zones, mode: .paged, direction: direction, invert: invert)
+                    let total = grid.areas.reduce(0) { $0 + $1.width * $1.height }
+                    XCTAssertEqual(total, 1, accuracy: 1e-9)
+                    for area in grid.areas {
+                        let mid = TapLocation(x: area.x + area.width / 2, y: area.y + area.height / 2)
+                        XCTAssertEqual(grid.action(at: mid), area.action)
+                    }
+                }
+            }
+        }
     }
 
     func testSwipeTurns() {
@@ -135,10 +239,22 @@ final class ReaderTouchTests: XCTestCase {
     }
 
     func testTapZonesDecodeTolerantly() throws {
-        let old = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"mode":"paged"}"#.utf8))
-        XCTAssertEqual(old.tapZones, .edges)
-        let unknown = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"tapZones":"diagonal"}"#.utf8))
-        XCTAssertEqual(unknown.tapZones, .edges)
+        func decode(_ json: String) throws -> ReaderSettings {
+            try JSONDecoder().decode(ReaderSettings.self, from: Data(json.utf8))
+        }
+        let old = try decode(#"{"mode":"paged"}"#)
+        XCTAssertEqual(old.tapZones, .default)
+        XCTAssertEqual(old.tapZoneInvert, .none)
+        XCTAssertEqual(try decode(#"{"tapZones":"diagonal"}"#).tapZones, .default)
+        // Values from before the Mihon-style layouts.
+        XCTAssertEqual(try decode(#"{"tapZones":"edges"}"#).tapZones, .default)
+        XCTAssertEqual(try decode(#"{"tapZones":"leftHanded"}"#).tapZones, .edge)
+        XCTAssertEqual(try decode(#"{"tapZones":"off"}"#).tapZones, .disabled)
+        XCTAssertEqual(try decode(#"{"tapZones":"lShape","tapZoneInvert":"both"}"#).tapZoneInvert, .both)
+        XCTAssertEqual(try decode(#"{"tapZoneInvert":"diagonal","layout":"single"}"#).layout, .single)
+        // Round trip.
+        let settings = ReaderSettings(tapZones: .kindle, tapZoneInvert: .vertical)
+        XCTAssertEqual(try JSONDecoder().decode(ReaderSettings.self, from: JSONEncoder().encode(settings)), settings)
     }
 
     func testOrientationLockDecodesTolerantly() throws {
@@ -150,7 +266,39 @@ final class ReaderTouchTests: XCTestCase {
 
     func testMenuShowsTapZonesOnlyOnTouch() {
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.tapZones))
-        XCTAssertEqual(ReaderMenuOptions.items(for: .default, touch: true).suffix(3), [.tapZones, .orientationLock, .lookUp])
+        XCTAssertEqual(ReaderMenuOptions.items(for: .default, touch: true).suffix(4),
+                       [.tapZones, .tapZoneInvert, .orientationLock, .lookUp])
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.orientationLock))
+        XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.tapZoneInvert))
+        // Nothing to invert when taps only toggle the controls.
+        XCTAssertFalse(ReaderMenuOptions.items(for: ReaderSettings(tapZones: .disabled), touch: true).contains(.tapZoneInvert))
+    }
+
+    func testDoubleTapOnlyWhereATapDoesNotTurn() {
+        // Taps that turn act at once; no double-tap to wait for.
+        XCTAssertFalse(ReaderTouch.doubleTapZooms(left, zones: .rightAndLeft))
+        XCTAssertTrue(ReaderTouch.doubleTapZooms(.center, zones: .lShape))
+        XCTAssertTrue(ReaderTouch.doubleTapZooms(left, zones: .disabled))
+        XCTAssertTrue(ReaderTouch.doubleTapZooms(right, zones: .rightAndLeft, zoomed: true))
+        let points = (0..<3).flatMap { r in (0..<3).map { c in TapLocation(x: (Double(c) + 0.5) / 3, y: (Double(r) + 0.5) / 3) } }
+        for location in points {
+            for zones in TapZones.allCases {
+                for invert in TapZoneInvert.allCases {
+                    for direction in ReadingDirection.allCases {
+                        for zoomed in [false, true] {
+                            let turns: Bool
+                            if case .turn = ReaderTouch.tap(location, zones: zones, invert: invert, mode: .paged,
+                                                            direction: direction, zoomed: zoomed) {
+                                turns = true
+                            } else {
+                                turns = false
+                            }
+                            XCTAssertEqual(ReaderTouch.doubleTapZooms(location, zones: zones, invert: invert,
+                                                                      direction: direction, zoomed: zoomed), !turns)
+                        }
+                    }
+                }
+            }
+        }
     }
 }

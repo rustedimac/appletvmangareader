@@ -44,8 +44,8 @@ final class FreeLibraryUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(timeout: 15))
         XCTAssertTrue(press(.down, until: focusedPoster, max: 6), "no poster took focus")
         remote.press(.select)
-        XCTAssertTrue(app.staticTexts["series.title"].waitForExistence(timeout: 10))
-        let synopsis = app.staticTexts["series.synopsis"]
+        XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10))
+        let synopsis = app.element("series.synopsis")
         XCTAssertTrue(synopsis.waitForExistence(timeout: 10))
         let text = synopsis.label
         XCTAssertTrue(text.contains("Internet Archive") || text.contains("David Revoy"),

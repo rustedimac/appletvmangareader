@@ -74,6 +74,74 @@ final class ReaderTouchUITests: XCTestCase {
         expectPage("2 / 6")
     }
 
+    /// IOS-18: side thirds have no double-tap, so a tap there turns at once
+    /// and two quick taps turn twice instead of zooming.
+    func testQuickSideTapsTurnTwiceAndDontZoom() {
+        launch()
+        expectPage("1 / 6")
+        point(0.1, 0.5).doubleTap()
+        XCTAssertFalse(element("reader.zoom").waitForExistence(timeout: 1), "A side double-tap zoomed")
+        point(0.5, 0.5).tap()
+        expectPage("3 / 6")
+    }
+
+    /// IOS-22: Pages slides a panel up above the page bar to about the
+    /// middle of the screen; the Pages button closes it again, so does a
+    /// drag down; a thumbnail opens its page (John, 2026-11-29).
+    func testPagesPanelRisesHalfwayAndTheButtonClosesIt() {
+        launch()
+        expectPage("1 / 6")
+        // The Pages button sits on the bottom bar (not in the options).
+        let pages = element("reader.chrome.pages")
+        func openPages() {
+            if !pages.exists { point(0.5, 0.5).tap() }
+            XCTAssertTrue(pages.waitForExistence(timeout: 5), "No Pages button on the bar")
+            pages.tap()
+        }
+        openPages()
+        let panel = element("reader.pagesPanel")
+        let grid = element("reader.scrubber")
+        XCTAssertTrue(grid.waitForExistence(timeout: 5), "Pages didn't open")
+        let first = element("reader.scrubber.page.0")
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(first.isHittable, "First thumbnail isn't on screen")
+        let height = window.frame.height
+        XCTAssertGreaterThan(panel.frame.minY, height * 0.35, "Pages rises too high: \(panel.frame)")
+        XCTAssertLessThan(panel.frame.minY, height * 0.65, "Pages panel is too short: \(panel.frame)")
+        // Sits above the page bar, which stays usable.
+        XCTAssertLessThanOrEqual(panel.frame.maxY, pages.frame.minY, "The panel covers the page bar")
+        XCTAssertTrue(pages.isHittable, "The Pages button is covered")
+        let shot = XCTAttachment(screenshot: XCUIApplication().screenshot())
+        shot.name = "pages panel"
+        shot.lifetime = .keepAlways
+        add(shot)
+
+        pages.tap()
+        XCTAssertTrue(grid.waitForNonExistence(timeout: 5), "The Pages button didn't close the panel")
+        XCTAssertTrue(element("reader.paged").exists, "Closing Pages closed the reader")
+
+        openPages()
+        XCTAssertTrue(grid.waitForExistence(timeout: 5))
+        let top = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
+        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 300)))
+        XCTAssertTrue(grid.waitForNonExistence(timeout: 5), "Dragging down didn't close the panel")
+
+        openPages()
+        XCTAssertTrue(element("reader.scrubber.page.3").waitForExistence(timeout: 5))
+        element("reader.scrubber.page.3").tap()
+        XCTAssertTrue(grid.waitForNonExistence(timeout: 5))
+        expectPage("4 / 6")
+    }
+
+    /// IOS-23: the top bar's title opens the full series and chapter title.
+    func testTitleShowsFullTitlePopover() {
+        launch()
+        let title = element("reader.chrome.title")
+        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        title.tap()
+        XCTAssertTrue(element("reader.chrome.fullTitle").waitForExistence(timeout: 5), "No full-title popover")
+    }
+
     func testPinchZoomsAndDoubleTapResets() {
         launch()
         let reader = element("reader.paged")
@@ -128,11 +196,11 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertTrue(tapZones.exists, "No Tap Zones row:\n\(app.debugDescription)")
         tapZones.tap()
         // The system pop-up menu: items are buttons named by their titles.
-        let off = app.buttons["Off"].firstMatch
+        let off = app.buttons["Disabled"].firstMatch
         XCTAssertTrue(off.waitForExistence(timeout: 3), "No pop-up menu:\n\(app.debugDescription)")
         off.tap()
         // Close the options (no Done button) once the pop-up menu has gone;
-        // with Tap Zones off a side tap only toggles.
+        // with Tap Zones disabled a side tap only toggles.
         sleep(1)
         closeOptions()
         XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Options didn't close")
@@ -211,9 +279,16 @@ final class ReaderTouchUITests: XCTestCase {
     func testTapOutsideClosesOptions() {
         launch()
         element("reader.chrome.options").tap()
-        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5))
-        point(0.5, 0.1).tap()
-        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Tap outside didn't close the options")
+        let menu = element("reader.menu")
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        // Above the sheet on iPhone; left of the popover on iPad, where
+        // the top middle of the screen can be inside the popover.
+        let frame = window.frame
+        let outside = menu.frame.minX > frame.width * 0.25
+            ? point(menu.frame.minX / 2 / frame.width, 0.5)
+            : point(0.5, 0.1)
+        outside.tap()
+        XCTAssertTrue(menu.waitForNonExistence(timeout: 5), "Tap outside didn't close the options")
     }
 
     func testCloseButtonClosesTheReader() {
