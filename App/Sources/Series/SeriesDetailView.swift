@@ -55,6 +55,8 @@ private struct SeriesDetailContent: View {
     /// Where in the meta line the last tap landed, so the author choices
     /// point at the name that was tapped, not the middle of the page.
     @State private var metaTap: CGPoint?
+    /// The same for the title, which can wrap onto a short second line.
+    @State private var titleTap: CGPoint?
     #endif
 
     fileprivate struct Lookup: Identifiable {
@@ -240,16 +242,21 @@ private struct SeriesDetailContent: View {
         // Tap the title for Search in App / Search the Web (John, 2026-11-29).
         // The choices hang off the title itself, so their arrow points at
         // it (they used to hang off the whole page and point at nothing).
-        Button { lookup = Lookup(text: summary.title, source: .title) } label: {
+        // A wrapped title's frame is as wide as its longer line, so the
+        // choices hang under the tapped line at the finger, like authors.
+        Button { DispatchQueue.main.async { lookup = Lookup(text: summary.title, source: .title) } } label: {
             Text(summary.title)
                 .font(.title2.bold())
                 .lineLimit(2)
                 .multilineTextAlignment(.leading)
         }
         .buttonStyle(.plain)
+        .simultaneousGesture(SpatialTapGesture().onEnded { titleTap = $0.location })
+        .overlay(alignment: .topLeading) {
+            lookupAnchor(.title, tap: titleTap, lineHeight: Self.lineHeight(.title2, bold: true))
+        }
         .accessibilityHint("Search for this title")
         .accessibilityIdentifier("series.title")
-        .modifier(lookupChoices(for: .title))
         if let line = metaText {
             // The author names are links (`handleLookup`). A link inside
             // Text has no frame of its own, so the choices hang off a
@@ -259,7 +266,9 @@ private struct SeriesDetailContent: View {
                 .foregroundStyle(.secondary)
                 .environment(\.openURL, OpenURLAction(handler: handleLookup))
                 .simultaneousGesture(SpatialTapGesture().onEnded { metaTap = $0.location })
-                .overlay(alignment: .topLeading) { authorAnchor }
+                .overlay(alignment: .topLeading) {
+                    lookupAnchor(.author, tap: metaTap, lineHeight: Self.lineHeight(.body))
+                }
                 .accessibilityIdentifier("series.meta")
         }
         #else
@@ -359,16 +368,26 @@ private struct SeriesDetailContent: View {
         return .handled
     }
 
-    /// A point under the tapped author name for the author choices.
-    private var authorAnchor: some View {
-        let point = metaTap ?? CGPoint(x: 1, y: 10)
+    /// A point just under the tapped line, at the finger, for the choices
+    /// to point at, so the arrow doesn't sit on the letters. Without a tap
+    /// (VoiceOver) it is under the start of the first line.
+    private func lookupAnchor(_ source: Lookup.Source, tap: CGPoint?, lineHeight: CGFloat) -> some View {
+        let x = max(1, tap?.x ?? 12)
+        let line = max(1, ((tap?.y ?? 0) / lineHeight).rounded(.up))
         return Color.clear
             .frame(width: 1, height: 1)
-            .modifier(lookupChoices(for: .author))
-            .padding(.leading, max(0, point.x))
-            .padding(.top, max(0, point.y))
+            .modifier(lookupChoices(for: source))
+            .padding(.leading, x)
+            .padding(.top, line * lineHeight)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
+    }
+
+    /// One line of `style` at the current text size.
+    private static func lineHeight(_ style: UIFont.TextStyle, bold: Bool = false) -> CGFloat {
+        let font = UIFont.preferredFont(forTextStyle: style)
+        guard bold, let descriptor = font.fontDescriptor.withSymbolicTraits(.traitBold) else { return font.lineHeight }
+        return UIFont(descriptor: descriptor, size: 0).lineHeight
     }
 
     /// Search in App / Search the Web for a lookup from `source`, attached
