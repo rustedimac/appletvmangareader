@@ -571,10 +571,16 @@ private struct SeriesDetailContent: View {
                 // the neighbours' labels give it their height; the ellipsis
                 // gives the width, at least a square button.
                 ZStack {
+                    // fixedSize first: proposed zero width, a label would
+                    // wrap a letter per line and grow very tall.
                     Label("Favorite", systemImage: "heart")
+                        .lineLimit(1)
+                        .fixedSize()
                         .hidden()
                         .frame(width: 0)
                     Label("Oldest First", systemImage: "arrow.up.arrow.down")
+                        .lineLimit(1)
+                        .fixedSize()
                         .hidden()
                         .frame(width: 0)
                     Image(systemName: "ellipsis")
