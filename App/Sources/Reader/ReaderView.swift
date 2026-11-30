@@ -120,7 +120,7 @@ struct ReaderView: View {
         .onChange(of: annotationsKey, initial: true) { _, _ in openAnnotations() }
         .onChange(of: session?.currentSpread) { _, _ in annotations.flush() }
         .readerSystemOverlays(visible: chromeVisible)
-        .readerKeyboardShortcuts(session: session, isActive: remoteIsOurs,
+        .readerKeyboardShortcuts(session: session, isActive: remoteIsOurs, yieldsKeys: annotations.isAnnotating,
                                  chromeVisible: $chromeVisible, onClose: closeReader)
         .readerOrientationLock(session?.settings.orientationLock)
         // Reading shouldn't dim and lock the screen.

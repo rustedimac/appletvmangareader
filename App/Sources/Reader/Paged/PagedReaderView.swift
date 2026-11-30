@@ -738,6 +738,7 @@ extension SpreadLayoutInfo {
     /// and how its ink canvas sits over it (`SpreadInkOverlay`). Matches
     /// `SpreadView`: page frames offset into the content, scaled about the
     /// top-left, then moved by the pan.
+    @MainActor
     func inkPages(viewport: PagedViewport, container: CGSize, scale: CGFloat,
                   session: ReaderSession) -> [InkPage] {
         let screen = Extent(width: Double(container.width), height: Double(container.height))

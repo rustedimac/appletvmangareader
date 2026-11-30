@@ -56,6 +56,10 @@ final class ReaderAnnotationsUITests: XCTestCase {
         XCTAssertEqual(annotate.label, "Stop Annotating")
         // The page bar gives the bottom to the tool palette.
         XCTAssertTrue(element("reader.chrome.pageNumber").waitForNonExistence(timeout: 3))
+        // The palette shows: the ink canvas stays first responder (the
+        // reader's key catcher steps aside while annotating).
+        let eraser = app.buttons["Eraser"]
+        XCTAssertTrue(eraser.waitForExistence(timeout: 5), "No tool palette:\n\(app.debugDescription)")
 
         point(0.25, 0.45).press(forDuration: 0.1, thenDragTo: point(0.8, 0.55))
         expectStatus(containing: "layers 1, active Layer 1, inked pages 1")
@@ -66,6 +70,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         annotate.tap()
         expectStatus(containing: "annotating off")
         expectPage("1 / 6")
+        XCTAssertTrue(eraser.waitForNonExistence(timeout: 5), "The tool palette should hide")
     }
 
     /// Once Annotate is off, fingers read again: taps and swipes turn.
