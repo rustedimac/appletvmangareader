@@ -12,9 +12,9 @@ it; see the end of this page).
 | --- | --- |
 | Shipped | 89 |
 | Open PR | 2 |
-| In progress | 2 |
+| In progress | 3 |
 | Built, off until paid membership | 3 |
-| Planned | 11 |
+| Planned | 10 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -173,6 +173,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Reading direction default per library; right-to-left grids for manga | Yes | Yes | Yes | Shipped | #27 |  |
 | Poster badges: unread count, finished check, percent read, PDF/EPUB tags | Yes | Yes | Yes | Shipped | #41 #49 #55 #74 |  |
 | Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad) | Yes | Yes | Yes | Shipped | #115 #116 |  |
+| Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | No | No | In progress | docs/DOWNLOADS.md | Never on Apple TV (John 2026-11-30). Core model PR 1; app PRs follow |
 
 ### Series page
 
@@ -191,8 +192,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server) | Yes | Yes | Yes | Shipped | #27 | Never written to servers by design |
 | Search across all servers, grouped by server | Yes | Yes | Yes | Shipped | #5 |  |
 | Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | Shipped | #8 #15 |  |
-| Offline downloads of chapters and books | No | No | No | Planned | thread | John 2026-11-30: iPhone and iPad only; never on Apple TV |
-| One personal tab: Favorites and Bookmarks merged, with reading history and stats | No | No | No | Planned | thread | John 2026-11-30; per-profile privacy rules needed (profiles share one Apple TV) |
+| One personal tab: Favorites and Bookmarks merged, with reading history and stats | No | No | No | Planned | thread | John 2026-11-30; thread started; per-profile privacy rules needed (profiles share one Apple TV) |
 
 ### Page reader
 
@@ -314,7 +314,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Browsing online sources | No | No | No | Not planned | requirements | Library only by design; offline downloads moved to planned (dl.offline) |
+| Browsing online sources (Suwayomi extensions) and Apple TV downloads | No | No | No | Not planned | requirements | John: not wanted; iPhone/iPad downloads are lib.downloads |
 | Favorites written to server lists (Want to Read etc.) | No | No | No | Not planned | requirements | Favorites are app-only by design |
 | Page re-translation or cloud AI | No | No | No | Not planned | learner mode | On-device helpers only |
 

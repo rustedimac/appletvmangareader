@@ -373,6 +373,22 @@ use the system pop-up menu in the row instead (`MenuValueRow`). A custom row
 that opens another page with a value uses `SettingsValueRow` for the same
 spacing.
 
+#### Form rows on iPhone and iPad: one height, one trailing edge
+
+Every row of a settings form has the height the form gives it, whatever it
+holds: a toggle, a value with its pop-up menu, a link. A control in a row
+never sets its own minimum height (a 44 pt menu label inside the form's row
+padding made picker rows 74 pt beside 52 pt toggle rows). The 44 pt touch
+target reaches into the row's padding instead: `MenuValueRow(formRow: true)`
+(what `SettingsPicker` uses in a form) and `.formRowTouchTarget()` for a
+custom button row. Outside a form (reader options) a row is the 44 pt target
+itself.
+
+Trailing controls end on one line: the up/down chevron's ink ends where the
+switches end (`MenuValueRowMetrics.chevronBearing` takes up the empty space
+inside the symbol). `SettingsRowLayoutUITests` measures both, the trailing
+line in pixels.
+
 ### Choices panel (`.choicePanel`, `ChoicePanelSurface`)
 
 Every row with choices, on every screen, opens the same panel:

@@ -1,0 +1,73 @@
+# Offline downloads (iPhone and iPad)
+
+What John asked for (2026-11-30): rival readers lead on offline downloads on iPhone and iPad, so build them there. Never on Apple TV (John confirmed 2026-11-30). This page is the design and, as the PRs land, the reference.
+
+## 1. What the person can do
+
+- **Download** one chapter (chapter row: download button, swipe, or long-press menu), several (Select mode on the chapter list), or a whole series (series page: Download menu with **All**, **Unread**, **Next 5 Unread**, **Next 10 Unread**). Kavita volumes and books download like chapters.
+- **See progress**: each chapter row shows queued / a progress ring / downloaded. The series page shows "12 chapters downloaded · 840 MB".
+- **Read offline**: a downloaded chapter opens with no network at all, in the paged, vertical and webtoon readers, with the same thumbnails and page slider. Series pages of downloaded series open offline from the saved copy, with only the downloaded chapters enabled.
+- **Manage storage**: a **Downloads** screen (opened from the Favorites bar next to Bookmarks; it becomes a section of the merged Favorites and Bookmarks hub when that lands) lists downloaded series with size, newest first, plus the queue (pause, resume, cancel, retry). Swipe to delete a chapter or series; Edit to delete several. A storage bar shows downloads, other app data and free space.
+- **Offline mode**: when the device has no route to a server, Home shows a **Downloaded** row first and the server rows say "Offline". Nothing else hides.
+
+## 2. Settings (Settings > Downloads, its own group)
+
+| Setting | Values | Scope |
+| --- | --- | --- |
+| Download over Cellular | Off (default) / On | Device |
+| Storage Limit | 1 GB, 2 GB (default), 5 GB, 10 GB, 20 GB, No Limit | Device |
+| Remove After Reading | Off (default), After Finishing, 1 Day After, 1 Week After | Profile default, per-series override with Reset |
+| Keep Next Unread Downloaded | Off (default), 1, 3, 5, 10 | Profile default, per-series override with Reset (later PR) |
+| Storage | used / free, Delete All Downloads | Device |
+
+Per-series values show on the series page's Download menu ("Remove After Reading: Default (Off)") and reset to the default, the same pattern as reader settings. Device settings live in UserDefaults like `ChapterPreloadSettings`; the profile ones live in `ProfileData` (synced with the rest of the profile once iCloud is on, tolerant decoding).
+
+Limits: a download that would go over the limit or leave less than 500 MB free on the device waits in the queue as "Waiting for space" instead of starting. Downloads never evict other downloads by themselves; only Remove After Reading and the person delete them.
+
+## 3. Storage
+
+```
+Library/Application Support/Downloads/
+  index.json                         # every download: key, owners, state, bytes, dates
+  <serverID>/<hash seriesID>/series.json      # SeriesDetail snapshot + cover + content level snapshot
+  <serverID>/<hash seriesID>/<hash chapterID>/chapter.json   # Chapter + PageDescriptor list (index, size, file name)
+  <serverID>/<hash seriesID>/<hash chapterID>/0001.jpg ...    # encoded page bytes as the server sent them
+```
+
+- Application Support, not Caches: iOS may purge Caches; downloads must stay. The folder is excluded from iCloud/iTunes backups (`isExcludedFromBackup`), since it can be gigabytes and can be downloaded again.
+- Pages are keyed by chapter and page index, not by URL, because Kavita page URLs carry the API key and can change. `chapter.json` maps each `PageDescriptor` to its file.
+- A chapter is **complete** only when every page is on disk and decodes (`ImageDecoder.pixelSize`); a partial chapter is resumed, never opened as offline.
+- `ChapterPageCache` (preloading) stays separate. `ImagePipeline` asks downloads first, then the chapter cache, then `DiskImageCache`. Reading a downloaded chapter never copies it into the preload cache.
+
+## 4. Engine
+
+- MangaCore (`Downloads/`, Linux-testable): `DownloadIndex` (keys, owners, states, sizes, Codable, tolerant), `DownloadQueue` (order, pause/resume, retry with `RetryPolicy`, the space rule), `DownloadPlan` (which chapters "Unread", "Next 5" mean, using `SeriesDetail.continueChapter` order), `RemoveAfterReading` rule. `DownloadStore` does the disk work.
+- App (`App/Sources-iOS/Downloads/`): `DownloadManager` (one per app, `@Observable`) runs the queue through the shared `ImagePipeline` download slots at low priority (2 at a time, the same server-load rule as preloading), so the reader's on-screen pages still go first.
+- Background: the app asks for background time (`beginBackgroundTask`) to finish the page in flight when it goes to the background; a later PR moves page downloads to a background `URLSession` so a long queue continues while the app is suspended. Neither needs an entitlement, so it works with the free Personal Team.
+- Cellular / Low Data Mode / Low Power: downloads pause on cellular unless Download over Cellular is on, and always in Low Data Mode (`PreloadConditionsMonitor` already watches these).
+
+## 5. Offline reading and sync
+
+- `OfflineServer` wraps a server's client (like `ContentFilteredServer`): `seriesDetail` and `pages(for:)` return the saved copy when the server can't be reached (or straight away for a downloaded chapter's pages), with the profile's local progress applied (`ProgressSync.reconcile`).
+- Progress read offline already queues as `PendingProgress` (latest wins per chapter); bookmarks added offline already wait as pending uploads. New: a network monitor calls `syncPendingProgress()` and `syncAllBookmarks()` when a server becomes reachable again, and when the app comes to the foreground.
+- Kavita/Suwayomi deleting a chapter: the download stays readable and its row says "Removed from server"; the person can delete it.
+
+## 6. Profiles, content filters, PIN, guests
+
+- Files are stored once per device; each download records the profiles that asked for it (`owners`). A profile sees only its own downloads, and only on servers it can use. Deleting removes that profile from the owners; the files go when no owner is left. Removing a profile or a server removes its downloads.
+- Content filters still apply offline: the series snapshot keeps the series' genres, tags, age rating and library, and the Downloads list and the Downloaded row go through `AppModel.contentLevel(of:)` with the server's last known gate saved next to the index. Hidden series don't show; Blurred ones are blurred and ask for the parental PIN. With no saved gate and an active filter, a series is treated as hidden (fail closed, as `MangaServer.hiddenSeriesIDs` does).
+- Profile PINs: switching to a PIN profile still asks; downloads never bypass a lock.
+- Guests can't download and don't see downloads.
+
+## 7. What is not included
+
+- Apple TV (never; John 2026-11-30). EPUB and text books download in a later PR (the book reader loads whole files, so it's a different store); PDFs that Kavita renders to pages download like images.
+- No browsing of online sources (Suwayomi extensions) offline; only downloaded series.
+
+## 8. PRs
+
+1. MangaCore: `Downloads/` model (index, queue, plan, removal rule, store) with tests. This doc.
+2. iOS: `DownloadManager`, pipeline lookup, offline reading (`OfflineServer`), download buttons and progress on the series page.
+3. iOS: Downloads screen, Settings > Downloads, storage bar, delete.
+4. iOS: offline mode on Home, sync when back online, Remove After Reading, Keep Next Unread, UI tests and screenshots on iPhone, iPad 13" and iPad mini in both orientations.
+5. Background `URLSession`, EPUB/text downloads.
