@@ -15,7 +15,7 @@ it; see the end of this page).
 | In progress | 3 |
 | Built, off until paid membership | 3 |
 | Planned | 5 |
-| Not planned | 5 |
+| Not planned | 4 |
 
 ## App Store summary
 
@@ -311,7 +311,6 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Offline downloads and browsing online sources | No | No | No | Not planned | requirements | John: not wanted |
 | Browsing online sources (Suwayomi extensions) and Apple TV downloads | No | No | No | Not planned | requirements | John: not wanted; iPhone/iPad downloads are lib.downloads |
 | Favorites written to server lists (Want to Read etc.) | No | No | No | Not planned | requirements | Favorites are app-only by design |
 | Page re-translation or cloud AI | No | No | No | Not planned | learner mode | On-device helpers only |

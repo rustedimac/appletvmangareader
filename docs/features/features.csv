@@ -103,7 +103,6 @@ look.a11y,"Look, accessibility and privacy","Follows Reduce Motion, Reduce Trans
 look.privacy,"Look, accessibility and privacy","No ads, no tracking, no account; privacy manifests; logins in the Keychain only",Y,Y,Y,shipped,#109,Y,
 look.limits,"Look, accessibility and privacy",Character limits on every text field,Y,Y,Y,shipped,#115,N,
 look.version,"Look, accessibility and privacy","Version, build and commit at the bottom of Settings",Y,Y,Y,shipped,#115,N,
-no.downloads,Not built by choice,Offline downloads and browsing online sources,N,N,N,not-planned,requirements,N,John: not wanted
 no.downloads,Not built by choice,Browsing online sources (Suwayomi extensions) and Apple TV downloads,N,N,N,not-planned,requirements,N,John: not wanted; iPhone/iPad downloads are lib.downloads
 no.favsync,Not built by choice,Favorites written to server lists (Want to Read etc.),N,N,N,not-planned,requirements,N,Favorites are app-only by design
 no.translate,Not built by choice,Page re-translation or cloud AI,N,N,N,not-planned,learner mode,N,On-device helpers only
