@@ -23,6 +23,8 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     case tapZones
     case tapZoneInvert
     case orientationLock
+    /// Touch screens, paged reader: where a double tap zooms.
+    case doubleTapZoom
 
     public var id: String { rawValue }
 
@@ -44,6 +46,38 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .tapZones: return "Tap Zones"
         case .tapZoneInvert: return "Invert Tap Zones"
         case .orientationLock: return "Orientation"
+        case .doubleTapZoom: return "Double Tap to Zoom"
+        }
+    }
+
+    /// The row's name on a touch screen, where it differs: the zoom row
+    /// is how far a double tap zooms.
+    public var touchTitle: String {
+        self == .zoom ? "Zoom Level" : title
+    }
+}
+
+/// The groups of rows in the reader options and Default Reader Settings on
+/// iPhone and iPad, top to bottom (`ReaderMenuOptions.touchSections`).
+public enum ReaderMenuSection: String, CaseIterable, Sendable, Identifiable {
+    /// How the book is read: mode, direction, and the vertical reader's
+    /// column and auto-scroll.
+    case reading
+    /// Paged reader: how pages are laid out on the screen.
+    case pages
+    /// How the page is drawn and what shows around it.
+    case display
+    /// What fingers do: tap zones and double-tap zoom.
+    case touch
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .reading: return "Reading"
+        case .pages: return "Pages"
+        case .display: return "Display"
+        case .touch: return "Taps and Zoom"
         }
     }
 }
@@ -78,26 +112,61 @@ public enum ReaderMenuOptions {
     /// its reading-mode sheet per mode.
     /// `touch` adds the touch-screen rows (iPhone, iPad).
     public static func items(for settings: ReaderSettings, touch: Bool = false) -> [ReaderMenuItem] {
+        // Touch screens group their rows (`touchSections`).
+        if touch { return touchSections(for: settings).flatMap(\.items) }
         var items: [ReaderMenuItem]
         switch settings.mode {
         case .paged:
             items = [.mode, .layout, .direction]
             if settings.layout != .single { items.append(.firstPageAlone) }
-            items += [.fit, .cropBorders, .zoom]
-            if !touch { items.append(.keepZoom) }
+            items += [.fit, .cropBorders, .zoom, .keepZoom]
             if settings.layout != .double { items.append(.splitWidePages) }
             items.append(.background)
         case .webtoon:
             items = [.mode, .webtoonWidth, .autoScroll, .background]
         }
         items.append(.directionCue)
-        if touch {
-            items.append(.tapZones)
-            // Nothing to mirror when every tap only toggles the controls.
-            if settings.tapZones != .disabled { items.append(.tapZoneInvert) }
-            items.append(.orientationLock)
-        }
         return items
+    }
+
+    /// One titled group of rows on a touch screen.
+    public struct TouchSection: Hashable, Sendable, Identifiable {
+        public let section: ReaderMenuSection
+        public let items: [ReaderMenuItem]
+        public var id: String { section.rawValue }
+    }
+
+    /// The reader options on iPhone and iPad, grouped: Reading (how the
+    /// book is read), Pages (paged layout), Display (how the page is
+    /// drawn), Taps and Zoom (what fingers do). Related rows sit together
+    /// and a row that depends on another comes right after it. Rows that
+    /// can't affect what's on screen are left out, as on Apple TV, and a
+    /// group with no rows is dropped.
+    public static func touchSections(for settings: ReaderSettings) -> [TouchSection] {
+        var reading: [ReaderMenuItem] = [.mode]
+        var pages: [ReaderMenuItem] = []
+        var display: [ReaderMenuItem] = []
+        var touch: [ReaderMenuItem] = [.tapZones]
+        // Nothing to mirror when every tap only toggles the controls.
+        if settings.tapZones != .disabled { touch.append(.tapZoneInvert) }
+        switch settings.mode {
+        case .paged:
+            reading.append(.direction)
+            pages.append(.layout)
+            if settings.layout != .single { pages.append(.firstPageAlone) }
+            if settings.layout != .double { pages.append(.splitWidePages) }
+            display += [.fit, .cropBorders]
+            touch.append(.doubleTapZoom)
+            // How far a double tap zooms: nothing to set when it's off.
+            if settings.doubleTapZoom != .off { touch.append(.zoom) }
+        case .webtoon:
+            reading += [.webtoonWidth, .autoScroll]
+        }
+        display += [.background, .directionCue, .orientationLock]
+        return [TouchSection(section: .reading, items: reading),
+                TouchSection(section: .pages, items: pages),
+                TouchSection(section: .display, items: display),
+                TouchSection(section: .touch, items: touch)].filter { !$0.items.isEmpty }
     }
 
     /// Magnifications offered for click-to-zoom in the paged reader.

@@ -15,6 +15,7 @@ struct ReaderDefaultsView: View {
 
     var body: some View {
         Form {
+            #if os(tvOS)
             Section {
                 SettingsPicker(ReaderMenuItem.mode.title, selection: settings.mode, options: ReadingMode.allCases,
                                systemImage: "book") { $0.title }
@@ -32,26 +33,6 @@ struct ReaderDefaultsView: View {
             } footer: {
                 Text("Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
             }
-
-            #if os(iOS)
-            Section {
-                SettingsPicker(ReaderMenuItem.tapZones.title, selection: settings.tapZones, options: TapZones.allCases,
-                               systemImage: "hand.tap") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.tapZones")
-                SettingsPicker(ReaderMenuItem.tapZoneInvert.title, selection: settings.tapZoneInvert,
-                               options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.tapZoneInvert")
-                if Platform.canLockOrientation {
-                    SettingsPicker(ReaderMenuItem.orientationLock.title, selection: settings.orientationLock,
-                                   options: OrientationLock.allCases, systemImage: "rectangle.portrait.rotate") { $0.title }
-                        .accessibilityIdentifier("readerDefaults.orientationLock")
-                }
-            } header: {
-                SettingsHeader("Touch")
-            } footer: {
-                Text("Tap Zones choose where a tap turns back or forward; the rest of the page shows or hides the controls. Default is Right and Left for pages and L-Shape for vertical scrolling. Right-to-left books mirror the zones. The reader shows the zones for a moment when you change them. Orientation keeps the reader upright or sideways while it's open.")
-            }
-            #endif
 
             Section {
                 SettingsPicker(ReaderMenuItem.layout.title, selection: settings.layout, options: PageLayout.options(touch: !Platform.isTV),
@@ -79,9 +60,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Paged")
             } footer: {
-                Text(Platform.isTV
-                     ? "The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Keep Zoom stays zoomed in when the page turns. Split wide pages shows a scanned two-page spread one half at a time in single-page layout."
-                     : "The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls up and down. Double-tap a page to zoom, pinch for more, double-tap again to zoom out. Automatic layout shows one page when the screen is upright and two side by side when it's turned. Split wide pages shows a scanned two-page spread one half at a time in single-page layout.")
+                Text("The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Keep Zoom stays zoomed in when the page turns. Split wide pages shows a scanned two-page spread one half at a time in single-page layout.")
             }
 
             Section {
@@ -116,11 +95,131 @@ struct ReaderDefaultsView: View {
                                options: Self.options(Self.widths, current: model.defaultReaderSettings.webtoonWidth),
                                systemImage: "arrow.left.and.right") { Self.percent($0) }
                     .accessibilityIdentifier("readerDefaults.webtoonWidth")
-                SettingsPicker("Scroll per Click", selection: settings.webtoonScrollStep,
+                SettingsPicker(Platform.isTV ? "Scroll per Click" : "Scroll per Tap", selection: settings.webtoonScrollStep,
                                options: Self.options(Self.steps, current: model.defaultReaderSettings.webtoonScrollStep),
                                systemImage: "arrow.down.to.line") { "\(Self.percent($0)) of the screen" }
                     .accessibilityIdentifier("readerDefaults.webtoonScrollStep")
             }
+            #else
+            // iPhone/iPad: the same groups, in the same order, as the
+            // reader's options (MangaCore `ReaderMenuSection`), so a setting
+            // is in the same place in both.
+            Section {
+                SettingsPicker(ReaderMenuItem.mode.title, selection: settings.mode, options: ReadingMode.allCases,
+                               systemImage: "book") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.mode")
+                SettingsPicker(ReaderMenuItem.direction.title, selection: settings.direction, options: ReadingDirection.allCases,
+                               systemImage: "arrow.left.arrow.right") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.direction")
+            } header: {
+                SettingsHeader(ReaderMenuSection.reading.title)
+            } footer: {
+                Text("Series you change in the reader keep their own settings.")
+            }
+
+            Section {
+                SettingsPicker(ReaderMenuItem.layout.title, selection: settings.layout, options: PageLayout.options(touch: true),
+                               systemImage: "book.pages") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.layout")
+                Toggle(ReaderMenuItem.firstPageAlone.title, isOn: settings.firstPageAlone)
+                    .accessibilityIdentifier("readerDefaults.firstPageAlone")
+                Toggle(ReaderMenuItem.splitWidePages.title, isOn: settings.splitWidePages)
+                    .accessibilityIdentifier("readerDefaults.splitWidePages")
+            } header: {
+                SettingsHeader(ReaderMenuSection.pages.title)
+            } footer: {
+                Text("Automatic layout shows one page when the screen is upright and two side by side when it's turned. The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Split Wide Pages shows a scanned two-page spread one half at a time in single-page layout.")
+            }
+
+            Section {
+                SettingsPicker(ReaderMenuItem.fit.title, selection: settings.fit, options: PageFit.allCases,
+                               systemImage: "arrow.up.left.and.arrow.down.right") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.fit")
+                Toggle(ReaderMenuItem.cropBorders.title, isOn: settings.cropBorders)
+                    .accessibilityIdentifier("readerDefaults.cropBorders")
+                SettingsPicker(ReaderMenuItem.background.title, selection: settings.background, options: ReaderBackground.allCases,
+                               systemImage: "circle.lefthalf.filled") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.background")
+                Toggle(ReaderMenuItem.directionCue.title, isOn: settings.showsDirectionCue)
+                    .accessibilityIdentifier("readerDefaults.directionCue")
+                if Platform.canLockOrientation {
+                    SettingsPicker(ReaderMenuItem.orientationLock.title, selection: settings.orientationLock,
+                                   options: OrientationLock.allCases, systemImage: "rectangle.portrait.rotate") { $0.title }
+                        .accessibilityIdentifier("readerDefaults.orientationLock")
+                }
+            } header: {
+                SettingsHeader(ReaderMenuSection.display.title)
+            } footer: {
+                Text(Platform.canLockOrientation
+                     ? "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens. Orientation keeps the reader upright or sideways while it's open."
+                     : "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens.")
+            }
+
+            Section {
+                SettingsPicker(ReaderMenuItem.tapZones.title, selection: settings.tapZones, options: TapZones.allCases,
+                               systemImage: "hand.tap") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.tapZones")
+                // Nothing to mirror when every tap only shows the controls.
+                if model.defaultReaderSettings.tapZones != .disabled {
+                    SettingsPicker(ReaderMenuItem.tapZoneInvert.title, selection: settings.tapZoneInvert,
+                                   options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right") { $0.title }
+                        .accessibilityIdentifier("readerDefaults.tapZoneInvert")
+                }
+                SettingsPicker(ReaderMenuItem.doubleTapZoom.title, selection: settings.doubleTapZoom,
+                               options: DoubleTapZoom.allCases, systemImage: "hand.tap") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.doubleTapZoom")
+                // How far a double tap zooms: nothing to set when it's off.
+                if model.defaultReaderSettings.doubleTapZoom != .off {
+                    SettingsPicker(ReaderMenuItem.zoom.touchTitle, selection: settings.zoomScale,
+                                   options: Self.options(ReaderMenuOptions.zoomScales,
+                                                         current: model.defaultReaderSettings.zoomScale),
+                                   systemImage: "plus.magnifyingglass") { ReaderMenuOptions.zoomLabel($0) }
+                        .accessibilityIdentifier("readerDefaults.zoomScale")
+                }
+            } header: {
+                SettingsHeader(ReaderMenuSection.touch.title)
+            } footer: {
+                Text("Tap Zones choose where a tap turns back or forward; the rest of the page shows or hides the controls. Default is Right and Left for pages and L-Shape for vertical scrolling, and right-to-left books mirror the zones. Double Tap to Zoom: Center Only zooms where a tap shows the controls, so taps that turn the page act at once; Everywhere makes those taps wait a moment for a second tap; Off leaves zooming to a pinch, which always works.")
+            }
+
+            Section(settingsHeader: "Vertical Scroll") {
+                SettingsPicker(ReaderMenuItem.webtoonWidth.title, selection: settings.webtoonWidth,
+                               options: Self.options(Self.widths, current: model.defaultReaderSettings.webtoonWidth),
+                               systemImage: "arrow.left.and.right") { Self.percent($0) }
+                    .accessibilityIdentifier("readerDefaults.webtoonWidth")
+                SettingsPicker(Platform.isTV ? "Scroll per Click" : "Scroll per Tap", selection: settings.webtoonScrollStep,
+                               options: Self.options(Self.steps, current: model.defaultReaderSettings.webtoonScrollStep),
+                               systemImage: "arrow.down.to.line") { "\(Self.percent($0)) of the screen" }
+                    .accessibilityIdentifier("readerDefaults.webtoonScrollStep")
+            }
+
+            Section {
+                SettingsPicker(PictureMenuItem.brightness.title, selection: settings.picture.brightness,
+                               options: Self.options(PictureSettings.brightnessSteps,
+                                                     current: model.defaultReaderSettings.picture.brightness),
+                               systemImage: "sun.max") { PictureSettings.brightnessLabel($0) }
+                    .accessibilityIdentifier("readerDefaults.brightness")
+                SettingsPicker(PictureMenuItem.contrast.title, selection: settings.picture.contrast,
+                               options: Self.options(PictureSettings.contrastSteps,
+                                                     current: model.defaultReaderSettings.picture.contrast),
+                               systemImage: "circle.righthalf.filled") { PictureSettings.contrastLabel($0) }
+                    .accessibilityIdentifier("readerDefaults.contrast")
+                SettingsPicker(PictureMenuItem.color.title, selection: settings.picture.color,
+                               options: PictureColorMode.allCases, systemImage: "paintpalette") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.color")
+                SettingsPicker(PictureMenuItem.sharpen.title, selection: settings.picture.sharpen,
+                               options: PictureSharpen.allCases, systemImage: "wand.and.stars") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.sharpen")
+                SettingsPicker(PictureMenuItem.upscaling.title, selection: settings.picture.upscaling,
+                               options: PictureUpscaling.allCases,
+                               systemImage: "arrow.up.left.and.arrow.down.right.magnifyingglass") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.upscaling")
+            } header: {
+                SettingsHeader("Picture")
+            } footer: {
+                Text("Sharpen and Upscaling apply in the paged reader. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
+            }
+            #endif
 
             if !model.isGuest {
                 PreloadSettingsSection()

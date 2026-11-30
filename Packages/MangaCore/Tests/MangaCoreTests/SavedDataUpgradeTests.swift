@@ -68,6 +68,9 @@ enum SavedFormats {
         // Mihon-style tap zone layouts (`tapZones` gets new values) and
         // adds `tapZoneInvert` to reader settings.
         "appstate-v1-2026-11-29-tapzone-layouts",
+        // Adds `doubleTapZoom` to reader settings (where a double tap
+        // zooms on iPhone/iPad: off, center, everywhere).
+        "appstate-v1-2026-11-30-double-tap-zoom",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -228,6 +231,19 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.tapZones, .lShape)
         XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.tapZoneInvert, .vertical)
         XCTAssertEqual(new.readerSettings(for: lantern, profile: me).tapZones, .default)
+    }
+
+    /// Settings saved before Double Tap to Zoom keep the behaviour they had
+    /// (Center Only); saved choices load.
+    func testDoubleTapZoomLoads() throws {
+        let me = UUID(uuidString: F.meID)!
+        let lantern = SeriesRef(serverID: UUID(uuidString: F.kavitaID)!, seriesID: "12")
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-29-tapzone-layouts"))
+        XCTAssertEqual(old.profileData[me.uuidString]?.defaultReaderSettings.doubleTapZoom, .center)
+        XCTAssertEqual(old.readerSettings(for: lantern, profile: me).doubleTapZoom, .center)
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-30-double-tap-zoom"))
+        XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.doubleTapZoom, .everywhere)
+        XCTAssertEqual(new.readerSettings(for: lantern, profile: me).doubleTapZoom, .off)
     }
 
     /// A field added after this build saved its state is simply absent. Each

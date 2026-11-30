@@ -155,6 +155,40 @@ public enum TapZoneInvert: String, Codable, CaseIterable, Sendable, Identifiable
     public var flipsVertically: Bool { self == .vertical || self == .both }
 }
 
+/// Touch screens, paged reader: where a double tap zooms. A double-tap
+/// gesture holds every single tap under it back by the double-tap
+/// interval, so where it listens decides which taps act at once (John,
+/// 2026-11-30: it got in the way of flipping through pages quickly).
+/// Pinch zoom always works. Ignored on Apple TV.
+public enum DoubleTapZoom: String, Codable, CaseIterable, Sendable, Identifiable {
+    /// No double tap anywhere: every tap acts at once, pinch to zoom.
+    case off
+    /// Only where a tap shows the controls (the Menu zones, the centre in
+    /// most layouts); taps that turn the page act at once. The default.
+    case center
+    /// The whole page, as in Mihon; taps that turn wait out the
+    /// double-tap interval.
+    case everywhere
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .off: return "Off"
+        case .center: return "Center Only"
+        case .everywhere: return "Everywhere"
+        }
+    }
+
+    /// One line under the row saying what the choice does to taps.
+    public var detail: String {
+        switch self {
+        case .off: return "Every tap acts at once. Pinch to zoom."
+        case .center: return "Double tap where a tap shows the controls. Taps that turn the page act at once."
+        case .everywhere: return "Double tap anywhere. Taps that turn the page wait a moment for a second tap."
+        }
+    }
+}
+
 /// Touch screens: keep the reader in one orientation while it's open.
 /// Ignored on Apple TV.
 public enum OrientationLock: String, Codable, CaseIterable, Sendable, Identifiable {
@@ -261,6 +295,9 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// out; the next page opens zoomed at its start (`PagedViewport`
     /// `arriving`). Off by default.
     public var keepZoom: Bool
+    /// Touch screens, paged reader: where a double tap zooms (to
+    /// `zoomScale`). Ignored on Apple TV.
+    public var doubleTapZoom: DoubleTapZoom
 
     public init(mode: ReadingMode = .paged,
                 direction: ReadingDirection = .rightToLeft,
@@ -279,7 +316,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 tapZoneInvert: TapZoneInvert = .none,
                 orientationLock: OrientationLock = .auto,
                 showsDirectionCue: Bool = true,
-                keepZoom: Bool = false) {
+                keepZoom: Bool = false,
+                doubleTapZoom: DoubleTapZoom = .center) {
         self.mode = mode
         self.direction = direction
         self.layout = layout
@@ -298,13 +336,14 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.orientationLock = orientationLock
         self.showsDirectionCue = showsDirectionCue
         self.keepZoom = keepZoom
+        self.doubleTapZoom = doubleTapZoom
     }
 
     private enum CodingKeys: String, CodingKey {
         case mode, direction, layout, firstPageAlone, shiftPairing, background
         case webtoonWidth, webtoonScrollStep, cropBorders, fit, zoomScale, splitWidePages, picture
         case tapZones, tapZoneInvert, orientationLock, showsDirectionCue
-        case keepZoom
+        case keepZoom, doubleTapZoom
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -334,6 +373,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         orientationLock = value(.orientationLock, d.orientationLock)
         showsDirectionCue = value(.showsDirectionCue, d.showsDirectionCue)
         keepZoom = value(.keepZoom, d.keepZoom)
+        doubleTapZoom = value(.doubleTapZoom, d.doubleTapZoom)
     }
 
     public static let `default` = ReaderSettings()

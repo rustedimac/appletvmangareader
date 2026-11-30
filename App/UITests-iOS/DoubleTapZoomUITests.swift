@@ -1,0 +1,231 @@
+import XCTest
+
+/// Double Tap to Zoom on iPhone and iPad (Off / Center Only / Everywhere,
+/// IOS-31) and the grouped reader options (IOS-32), on the demo series,
+/// which reads right to left: a left tap goes forward.
+///
+/// A double-tap gesture holds every tap under it back by the double-tap
+/// interval. Center Only (the default) and Off have none over the sides, so
+/// two quick side taps are two turns; Everywhere reads them as a zoom.
+final class DoubleTapZoomUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    private func launch(_ extra: [String] = []) {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo"] + extra
+        app.launch()
+        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 15),
+                      "Reader did not appear:\n\(app.debugDescription)")
+    }
+
+    private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+    private var window: XCUIElement { app.windows.firstMatch }
+    private func point(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+        window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+    }
+
+    /// Reads the page number, showing the controls first if a turn hid them.
+    private func expectPage(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
+        // Two taps in a row could count as a double tap.
+        sleep(1)
+        if !element("reader.chrome").exists { point(0.5, 0.5).tap() }
+        let label = element("reader.chrome.pageNumber")
+        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", text), object: label)
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
+                       "Expected \(text), got \(label.exists ? label.label : "<no page number>")", file: file, line: line)
+    }
+
+    private var zoomBadge: XCUIElement { element("reader.zoom") }
+
+    // MARK: Center Only (the default)
+
+    func testCenterOnlyZoomsInTheMiddleAndSidesTurnAtOnce() {
+        launch()
+        expectPage("1 / 6")
+        // Two quick side taps are two turns, never a zoom.
+        point(0.1, 0.5).doubleTap()
+        XCTAssertFalse(zoomBadge.waitForExistence(timeout: 1), "A side double tap zoomed")
+        expectPage("3 / 6")
+        // The middle zooms in and back out.
+        sleep(1)
+        point(0.5, 0.5).doubleTap()
+        XCTAssertTrue(zoomBadge.waitForExistence(timeout: 5), "A double tap in the middle didn't zoom")
+        point(0.5, 0.5).doubleTap()
+        XCTAssertTrue(zoomBadge.waitForNonExistence(timeout: 5), "A double tap didn't zoom back out")
+    }
+
+    // MARK: Off
+
+    func testOffNeverZoomsOnADoubleTapAndPinchStillDoes() {
+        launch(["-readerDoubleTap", "off"])
+        expectPage("1 / 6")
+        // The middle: two taps show and hide the controls, no zoom.
+        sleep(1)
+        point(0.5, 0.5).doubleTap()
+        XCTAssertFalse(zoomBadge.waitForExistence(timeout: 1.5), "Double tap zoomed with the setting off")
+        point(0.1, 0.5).doubleTap()
+        XCTAssertFalse(zoomBadge.waitForExistence(timeout: 1), "A side double tap zoomed with the setting off")
+        expectPage("3 / 6")
+        // Pinch always works.
+        element("reader.paged").pinch(withScale: 2.5, velocity: 2)
+        XCTAssertTrue(zoomBadge.waitForExistence(timeout: 5), "Pinch didn't zoom with double tap off")
+        // Zoomed, a double tap still does nothing: pinch back out.
+        sleep(1)
+        point(0.5, 0.5).doubleTap()
+        XCTAssertTrue(zoomBadge.waitForExistence(timeout: 2), "A double tap zoomed out with the setting off")
+        element("reader.paged").pinch(withScale: 0.3, velocity: -2)
+        XCTAssertTrue(zoomBadge.waitForNonExistence(timeout: 5), "Pinch didn't zoom back out")
+    }
+
+    // MARK: Everywhere
+
+    func testEverywhereZoomsOnTheSidesToo() {
+        launch(["-readerDoubleTap", "everywhere"])
+        expectPage("1 / 6")
+        sleep(1)
+        point(0.1, 0.5).doubleTap()
+        XCTAssertTrue(zoomBadge.waitForExistence(timeout: 5), "A side double tap didn't zoom")
+        point(0.9, 0.5).doubleTap()
+        XCTAssertTrue(zoomBadge.waitForNonExistence(timeout: 5), "A double tap didn't zoom back out")
+        // The double tap wasn't also two turns.
+        expectPage("1 / 6")
+        // A single side tap still turns (after the double-tap interval).
+        sleep(1)
+        point(0.1, 0.5).tap()
+        expectPage("2 / 6")
+    }
+
+    // MARK: How long a side tap takes
+
+    /// Seconds from a side tap to the next page being on screen (the page
+    /// view's own id, so the controls needn't show).
+    private func turnTimes(_ arguments: [String], count: Int = 4) -> [TimeInterval] {
+        launch(arguments + ["-readerLayout", "single"])
+        var times: [TimeInterval] = []
+        XCTAssertTrue(element("reader.page.0").waitForExistence(timeout: 10), "No first page")
+        for turn in 1...count {
+            sleep(1)
+            let next = element("reader.page.\(turn)")
+            let start = Date()
+            point(0.1, 0.3).tap()
+            XCTAssertTrue(next.waitForExistence(timeout: 5), "No turn to page \(turn + 1)")
+            times.append(Date().timeIntervalSince(start))
+        }
+        app.terminate()
+        return times
+    }
+
+    /// A side tap in Center Only and Off doesn't wait for a second tap, so
+    /// it is quicker than in Everywhere, which does. The numbers go in the
+    /// test log (they include the test runner's own overhead, the same for
+    /// each, so the difference is the wait).
+    func testSideTapsDontWaitUnlessEverywhere() {
+        func median(_ values: [TimeInterval]) -> TimeInterval {
+            let sorted = values.sorted()
+            return sorted[sorted.count / 2]
+        }
+        let center = turnTimes([])
+        let off = turnTimes(["-readerDoubleTap", "off"])
+        let everywhere = turnTimes(["-readerDoubleTap", "everywhere"])
+        func text(_ values: [TimeInterval]) -> String {
+            values.map { String(format: "%.0f", $0 * 1000) }.joined(separator: ", ")
+        }
+        let report = """
+        Side tap to page shown, ms (test runner overhead included):
+        Center Only: \(text(center)) (median \(text([median(center)])))
+        Off: \(text(off)) (median \(text([median(off)])))
+        Everywhere: \(text(everywhere)) (median \(text([median(everywhere)])))
+        """
+        print(report)
+        let note = XCTAttachment(string: report)
+        note.name = "side tap times"
+        note.lifetime = .keepAlways
+        add(note)
+        XCTAssertLessThan(median(center), median(everywhere),
+                          "Center Only side taps should be quicker than Everywhere's\n\(report)")
+        XCTAssertLessThan(median(off), median(everywhere),
+                          "Off side taps should be quicker than Everywhere's\n\(report)")
+    }
+
+    // MARK: The options (IOS-32)
+
+    private func openOptions() {
+        if !element("reader.chrome.options").exists { point(0.5, 0.5).tap() }
+        XCTAssertTrue(element("reader.chrome.options").waitForExistence(timeout: 5), "No options button")
+        element("reader.chrome.options").tap()
+        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
+        sleep(1)
+    }
+
+    private func scrollTo(_ row: XCUIElement) {
+        for _ in 0..<8 where !row.isHittable { element("reader.menu").swipeUp(velocity: .slow) }
+    }
+
+    private func attachScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    func testDoubleTapRowChoicesAndZoomLevelFollowsIt() {
+        launch()
+        openOptions()
+        let row = app.buttons["reader.menu.doubleTapZoom"]
+        scrollTo(row)
+        XCTAssertTrue(row.exists, "No Double Tap to Zoom row:\n\(app.debugDescription)")
+        XCTAssertEqual(row.label, "Double Tap to Zoom")
+        XCTAssertEqual(row.value as? String, "Center Only")
+        let level = app.buttons["reader.menu.zoom"]
+        XCTAssertTrue(level.exists, "No Zoom Level row under Double Tap to Zoom")
+        XCTAssertEqual(level.label, "Zoom Level")
+        // Zoom Level is the next row down.
+        XCTAssertGreaterThan(level.frame.minY, row.frame.minY)
+        attachScreenshot("taps and zoom")
+
+        row.tap()
+        for title in ["Off", "Center Only", "Everywhere"] {
+            XCTAssertTrue(app.buttons[title].firstMatch.waitForExistence(timeout: 3), "No \(title) choice")
+        }
+        app.buttons["Off"].firstMatch.tap()
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Off'"), object: row)
+        XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 5), .completed, "Row didn't show Off")
+        // Nothing to set for a double tap that's off.
+        XCTAssertTrue(level.waitForNonExistence(timeout: 3), "Zoom Level still shows with double tap off")
+    }
+
+    /// Reading, Pages, Display, Taps and Zoom, Picture: in that order, every
+    /// title on one leading line, and each row under its own title.
+    func testOptionsAreGroupedUnderTitlesOnOneLine() {
+        launch()
+        openOptions()
+        let ids = ["reader.menu.section.reading", "reader.menu.section.pages", "reader.menu.section.display",
+                   "reader.menu.section.touch", "reader.menu.picture"]
+        let firstRows = ["reader.menu.mode", "reader.menu.layout", "reader.menu.fit", "reader.menu.tapZones",
+                         "reader.menu.picture.color"]
+        var leading: CGFloat?
+        var index = 0
+        for (id, rowID) in zip(ids, firstRows) {
+            let title = element(id)
+            scrollTo(title)
+            XCTAssertTrue(title.exists, "No \(id) title:\n\(app.debugDescription)")
+            let x = title.frame.minX
+            if let l = leading {
+                XCTAssertEqual(x, l, accuracy: 0.5, "\(id) starts at \(x), the first title at \(l)")
+            } else {
+                leading = x
+            }
+            let row = app.buttons[rowID]
+            if row.exists, row.isHittable, title.isHittable {
+                XCTAssertGreaterThan(row.frame.minY, title.frame.minY, "\(rowID) isn't under \(id)")
+            }
+            attachScreenshot("options \(index)")
+            index += 1
+        }
+    }
+}

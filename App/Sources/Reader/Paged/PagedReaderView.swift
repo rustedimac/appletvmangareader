@@ -89,7 +89,7 @@ struct PagedReaderView: View {
                         .transition(.opacity)
                 }
                 #if os(iOS)
-                if session.edge == nil {
+                if session.edge == nil, settings.doubleTapZoom != .off {
                     doubleTapZones
                 }
                 #endif
@@ -490,19 +490,19 @@ struct PagedReaderView: View {
         }
     }
 
-    /// Double-tap zooms only where a single tap doesn't turn (MangaCore
-    /// `ReaderTouch.doubleTapZooms`): the Menu cells of the tap-zone grid.
-    /// A double-tap gesture over a turning zone would hold every tap there
-    /// back by the double-tap interval.
+    /// Where a double tap zooms, by the Double Tap to Zoom setting
+    /// (MangaCore `ReaderTouch.doubleTapCells`). Center Only, the default:
+    /// the Menu cells of the tap-zone grid, where a single tap doesn't
+    /// turn. Everywhere: the whole page. Off: no gesture at all.
+    /// A double-tap gesture holds every tap under it back by the
+    /// double-tap interval, so cells without one turn the page at once.
     private var doubleTapZones: some View {
-        let zoomed = viewport.isZoomed
-        let grid = TapZoneGrid(zones: settings.tapZones, mode: .paged, direction: settings.direction,
-                               invert: settings.tapZoneInvert)
+        let cells = ReaderTouch.doubleTapCells(for: settings, zoomed: viewport.isZoomed)
         return VStack(spacing: 0) {
             ForEach(0..<3, id: \.self) { row in
                 HStack(spacing: 0) {
                     ForEach(0..<3, id: \.self) { col in
-                        if zoomed || grid.cells[row][col] == .menu {
+                        if cells[row][col] {
                             Color.clear
                                 .contentShape(Rectangle())
                                 .onTapGesture(count: 2, perform: doubleTapZoom)
