@@ -35,7 +35,7 @@ struct CoverViewer: View {
             let maxHeight = geo.size.height * platformValue(tv: 0.85, touch: 0.8)
             ZStack {
                 Color.black
-                    .opacity(shown ? 0.65 * (1 - pullProgress(geo.size.height)) : 0)
+                    .opacity(shown ? 0.65 * (1 - Double(pullProgress(geo.size.height))) : 0)
                     .ignoresSafeArea()
                     .contentShape(Rectangle())
                     .onTapGesture(perform: close)
@@ -50,7 +50,7 @@ struct CoverViewer: View {
                     .offset(offset)
                     #if os(iOS)
                     .offset(y: pull)
-                    .scaleEffect(reduceMotion ? 1 : 1 - pullProgress(geo.size.height) * 0.2)
+                    .scaleEffect(pullScale(geo.size.height))
                     .gesture(pan)
                     .simultaneousGesture(pinch)
                     .onTapGesture(count: 2) { setZoom(zoom > 1.01 ? 1 : 2) }
@@ -87,6 +87,11 @@ struct CoverViewer: View {
         #else
         .closesOnEscape(close)
         #endif
+    }
+
+    /// The cover shrinks to 80% as it's pulled a screen down (not with Reduce Motion).
+    private func pullScale(_ height: CGFloat) -> CGFloat {
+        reduceMotion ? 1 : 1 - pullProgress(height) * 0.2
     }
 
     /// 0 at rest, 1 when a swipe down has pulled the cover a screen down.

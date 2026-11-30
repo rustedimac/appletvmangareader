@@ -85,12 +85,15 @@ private struct SwipeDownToClose: ViewModifier {
 
     /// 0 at rest, 1 a full screen down.
     private var progress: CGFloat { height > 0 ? min(1, max(0, offset / height)) : 0 }
+    /// Shrinks to 80% a full screen down (not with Reduce Motion).
+    private var scale: CGFloat { reduceMotion ? 1 : 1 - progress * 0.2 }
+    private var fade: Double { 1 - Double(progress) * 0.6 }
 
     func body(content: Content) -> some View {
         content
             .offset(y: offset)
-            .scaleEffect(reduceMotion ? 1 : 1 - progress * 0.2)
-            .opacity(1 - progress * 0.6)
+            .scaleEffect(scale)
+            .opacity(fade)
             .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height = $0 }
             .simultaneousGesture(drag, including: isEnabled ? .all : .subviews)
             .onChange(of: isEnabled) { _, enabled in if !enabled { offset = 0 } }
