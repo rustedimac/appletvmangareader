@@ -31,7 +31,7 @@ public struct ServerDraft: Equatable, Sendable {
             switch kind {
             case .kavita: return [.password, .apiKey]
             case .komga: return [.apiKey, .password]
-            case .suwayomi, .opds, .calibre, .freeLibrary: return []
+            case .suwayomi, .opds, .calibre, .freeLibrary, .folder: return []
             }
         }
     }
@@ -191,6 +191,8 @@ public struct ServerDraft: Equatable, Sendable {
             return "The catalog URL, for example http://books.local:8083/opds. Just the address works for most servers, Calibre-Web included."
         case .calibre:
             return "The address of Calibre's content server, for example http://calibre.local:8080 (in Calibre: Connect/share → Start Content server). For Calibre-Web, choose OPDS instead."
+        case .folder:
+            return "The WebDAV address of the folder on your NAS, for example https://nas.local:5006/manga (Synology: WebDAV Server package; QNAP, TrueNAS and Nextcloud have WebDAV too). Each folder in it becomes a library or a series."
         case .freeLibrary:
             return ""
         }
@@ -203,7 +205,7 @@ public struct ServerDraft: Equatable, Sendable {
         case .suwayomi: return [["api", "graphql"], ["api", "v1"], ["api"]]
         case .komga: return [["api", "v1"], ["api", "v2"], ["api"]]
         case .calibre: return [["ajax"], ["opds"]]
-        case .opds, .freeLibrary: return []
+        case .opds, .freeLibrary, .folder: return []
         }
     }
 
@@ -273,7 +275,7 @@ public struct ServerDraft: Equatable, Sendable {
             let unchanged = existing?.username == user && existing?.password == password
             return ServerCredential(username: user, password: password,
                                     suwayomiLogin: unchanged ? existing?.suwayomiLogin : nil)
-        case .opds, .calibre:
+        case .opds, .calibre, .folder:
             let user = username.trimmingCharacters(in: .whitespacesAndNewlines)
             return user.isEmpty ? nil : ServerCredential(username: user, password: password)
         case .komga:

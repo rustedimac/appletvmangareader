@@ -33,6 +33,17 @@ extension Layout {
         return spare >= margin + readableSlack ? spare : margin
     }
 
+    /// The inset on each side that centers a column of at most `column`
+    /// points in the window, for a page with no navigation title to line up
+    /// with (the first-run welcome). Nil while the window is no wider than
+    /// the column plus its margins: the page keeps its plain margins.
+    static func centeredColumnInset(available: CGFloat, sizeClass: UserInterfaceSizeClass?,
+                                    column: CGFloat = Size.formColumn) -> CGFloat? {
+        let margin = contentMargin(width: available, sizeClass: sizeClass)
+        let side = ((available - column) / 2).rounded(.down)
+        return side >= margin + readableSlack / 2 ? side : nil
+    }
+
     /// How much wider than the margin the spare width must be before the
     /// column is capped.
     static let readableSlack: CGFloat = Space.xl
@@ -68,12 +79,15 @@ private struct MarginRule: ViewModifier {
         case screen
         /// A form's cards at most the readable column wide on wide windows.
         case form
+        /// The same column, centered in the window.
+        case centeredForm
         /// A scroll view's content at most this wide.
         case column(CGFloat)
     }
 
     struct Room: Equatable {
         var available: CGFloat = 0
+        var leadingSafeArea: CGFloat = 0
         var trailingSafeArea: CGFloat = 0
     }
 
@@ -89,7 +103,8 @@ private struct MarginRule: ViewModifier {
                 // The proxy's size is already inside the safe area (beside
                 // an iPad sidebar: 853 pt wide with a 280 pt leading inset
                 // in a 1,133 pt window), so the insets aren't subtracted.
-                Room(available: proxy.size.width, trailingSafeArea: proxy.safeAreaInsets.trailing)
+                Room(available: proxy.size.width, leadingSafeArea: proxy.safeAreaInsets.leading,
+                     trailingSafeArea: proxy.safeAreaInsets.trailing)
             } action: { newRoom in
                 room = newRoom
             }
@@ -107,6 +122,13 @@ private struct MarginRule: ViewModifier {
             // windows keep the trailing one too (nil).
             content.contentMargins(.trailing, trailing > margin ? trailing + room.trailingSafeArea : nil,
                                    for: .scrollContent)
+        case .centeredForm:
+            // Equal space on both sides; narrow windows keep the form's
+            // own insets (nil).
+            let side = Layout.centeredColumnInset(available: room.available, sizeClass: sizeClass)
+            content
+                .contentMargins(.leading, side.map { $0 + room.leadingSafeArea }, for: .scrollContent)
+                .contentMargins(.trailing, side.map { $0 + room.trailingSafeArea }, for: .scrollContent)
         case .column(let column):
             let trailing = Layout.readableTrailingInset(available: room.available, sizeClass: sizeClass,
                                                         column: column)
@@ -141,6 +163,17 @@ extension View {
         self
         #else
         modifier(MarginRule(kind: .form))
+        #endif
+    }
+
+    /// The readable form column centered in the window, for a page with no
+    /// navigation title above it to line up with (the first-run welcome):
+    /// a leading column there left a third of a 13-inch iPad empty.
+    @ViewBuilder func centeredFormColumn() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        modifier(MarginRule(kind: .centeredForm))
         #endif
     }
 
@@ -260,6 +293,14 @@ private struct CardRowModifier: ViewModifier {
 enum RowCardMetrics {
     /// Row content inset inside a card (the system's cell margin).
     static let inset: CGFloat = Space.l
+
+    /// iPhone and iPad: width of the touch target for a small trailing
+    /// control in a row (a chapter's or reading-list entry's "…"), from the
+    /// card's edge inward, the row's full height. The glyph stays at the
+    /// row inset; only the target grows. Wider where the row has the room.
+    static func trailingTarget(_ sizeClass: UserInterfaceSizeClass?) -> CGFloat {
+        sizeClass == .regular ? 88 : 64
+    }
 }
 
 /// A row-card header: the same look as a form's section header, lined up

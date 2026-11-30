@@ -24,6 +24,11 @@ import MangaCore
 /// - `-readerPreload` turns on chapter preloading (docs/PRELOADING.md),
 ///   with `-preloadConditions constrained|limited` to fake a slow network
 /// - `-readerBook` opens the book reader on `DemoBookServer` instead
+/// - `-readerDemoJapanese 1`: chapter 1's first two pages carry drawn
+///   Japanese text, vertical and horizontal, for Look Up (docs/LOOKUP.md);
+///   `-readerLookUp 1` turns the Look Up setting on
+/// - `-readerDemoPageFiles "<path>,<path>"`: chapter 1 shows these image
+///   files instead (simulator screenshots of real, freely licensed pages)
 /// - `-readerDemoCover` presents the reader in a full-screen cover, as the
 ///   app does, over an "Open Reader" button
 enum ReaderDemo {
@@ -124,6 +129,7 @@ enum ReaderDemo {
                 }
                 if defaults.string(forKey: "readerDirectionCueOff") == "1" { settings.showsDirectionCue = false }
                 if defaults.string(forKey: "readerKeepZoom") == "1" { settings.keepZoom = true }
+                if let lookUp = defaults.string(forKey: "readerLookUp") { settings.lookUp = lookUp == "1" }
                 model.setReaderSettings(settings, for: DemoMangaServer.series.ref)
                 ready = true
             }
@@ -149,10 +155,22 @@ struct DemoMangaServer: MangaServer {
     /// `-readerDemoLongChapter <n>`: chapter 1 has n pages instead (page
     /// counter and page bar with three- and four-digit counts).
     static let layouts: [(sizes: [PageSize], known: Bool)] = [
-        (longChapter > 0 ? Array(repeating: tall, count: longChapter) : [tall, tall, tall, wide, tall, tall], true),
+        firstChapter,
         ([tall, tall, wide, tall, tall], false),
         ([tall, tall, tall, tall], true),
     ]
+    private static var firstChapter: (sizes: [PageSize], known: Bool) {
+        if !pageFiles.isEmpty { return (Array(repeating: tall, count: pageFiles.count), false) }
+        if longChapter > 0 { return (Array(repeating: tall, count: longChapter), true) }
+        if japanese { return ([japanesePage, japanesePage, tall, wide, tall, tall], true) }
+        return ([tall, tall, tall, wide, tall, tall], true)
+    }
+    /// `-readerDemoJapanese 1`: pages with drawn Japanese text (`DemoJapanesePage`).
+    static let japanese = UserDefaults.standard.string(forKey: "readerDemoJapanese") == "1"
+    static let japanesePage = PageSize(width: 1000, height: 1500)
+    /// `-readerDemoPageFiles`: image files shown as chapter 1.
+    static let pageFiles: [String] = (UserDefaults.standard.string(forKey: "readerDemoPageFiles") ?? "")
+        .split(separator: ",").map { String($0).trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
     static let tall = PageSize(width: 400, height: 600)
     static let longChapter = UserDefaults.standard.integer(forKey: "readerDemoLongChapter")
     static let wide = PageSize(width: 800, height: 600)
@@ -214,6 +232,13 @@ enum DemoPageRenderer {
         let size = CGSize(width: max(1, value("w")), height: max(1, value("h")))
         let page = value("page")
         let chapter = value("chapter")
+        if chapter == 1, DemoMangaServer.pageFiles.indices.contains(page),
+           let data = FileManager.default.contents(atPath: DemoMangaServer.pageFiles[page]) {
+            return data
+        }
+        if chapter == 1, DemoMangaServer.japanese, page < DemoJapanesePage.pages.count {
+            return DemoJapanesePage.pngData(page: page, size: size)
+        }
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         let renderer = UIGraphicsImageRenderer(size: size, format: format)
@@ -239,6 +264,63 @@ enum DemoPageRenderer {
             ]
             let t = text.size(withAttributes: attrs)
             text.draw(at: CGPoint(x: (size.width - t.width) / 2, y: (size.height - t.height) / 2), withAttributes: attrs)
+        }
+    }
+}
+
+/// Test pages with Japanese text drawn in code, for Look Up: a vertical
+/// speech bubble (columns read right to left), a horizontal one and a sound
+/// effect. The sentences are made up for the tests.
+enum DemoJapanesePage {
+    struct Bubble {
+        var columns: [String]
+        var vertical: Bool
+        /// The bubble's top-left corner, as fractions of the page.
+        var x: CGFloat
+        var y: CGFloat
+    }
+
+    static let pages: [[Bubble]] = [
+        [Bubble(columns: ["明日の材料", "を集めてる"], vertical: true, x: 0.62, y: 0.08),
+         Bubble(columns: ["猫が魚を食べている"], vertical: false, x: 0.08, y: 0.62),
+         Bubble(columns: ["ゴゴゴ"], vertical: false, x: 0.12, y: 0.86)],
+        [Bubble(columns: ["分かっています"], vertical: true, x: 0.70, y: 0.10),
+         Bubble(columns: ["必要な本を", "買っとく"], vertical: false, x: 0.10, y: 0.66)],
+    ]
+
+    static func pngData(page: Int, size: CGSize) -> Data {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        let glyph = size.width * 0.062
+        let font = UIFont(name: "HiraginoSans-W6", size: glyph) ?? UIFont.boldSystemFont(ofSize: glyph)
+        let attributes: [NSAttributedString.Key: Any] = [.font: font, .foregroundColor: UIColor.black]
+        let cell = glyph * 1.25
+        let padding = glyph * 0.7
+        return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
+            UIColor(hue: page == 0 ? 0.58 : 0.08, saturation: 0.25, brightness: 0.85, alpha: 1).setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            for bubble in pages[page] {
+                let longest = CGFloat(bubble.columns.map(\.count).max() ?? 0)
+                let lines = CGFloat(bubble.columns.count)
+                let inner = bubble.vertical ? CGSize(width: lines * cell, height: longest * cell)
+                                            : CGSize(width: longest * cell, height: lines * cell)
+                let origin = CGPoint(x: bubble.x * size.width, y: bubble.y * size.height)
+                let frame = CGRect(x: origin.x, y: origin.y, width: inner.width + 2 * padding, height: inner.height + 2 * padding)
+                UIColor.white.setFill()
+                UIBezierPath(roundedRect: frame, cornerRadius: padding).fill()
+                for (line, text) in bubble.columns.enumerated() {
+                    for (n, character) in text.enumerated() {
+                        let string = String(character) as NSString
+                        let glyphSize = string.size(withAttributes: attributes)
+                        // Vertical: the first column is the rightmost one.
+                        let column = bubble.vertical ? lines - 1 - CGFloat(line) : CGFloat(n)
+                        let row = bubble.vertical ? CGFloat(n) : CGFloat(line)
+                        let x = origin.x + padding + column * cell + (cell - glyphSize.width) / 2
+                        let y = origin.y + padding + row * cell + (cell - glyphSize.height) / 2
+                        string.draw(at: CGPoint(x: x, y: y), withAttributes: attributes)
+                    }
+                }
+            }
         }
     }
 }

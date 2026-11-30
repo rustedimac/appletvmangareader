@@ -40,7 +40,10 @@ public struct ZipArchive: Sendable {
 
     /// Image files in reading order: natural sort by path, skipping macOS
     /// resource forks and hidden files.
-    public var imageEntries: [Entry] {
+    public var imageEntries: [Entry] { Self.imageEntries(entries) }
+
+    /// The image entries of a directory, in reading order.
+    static func imageEntries(_ entries: [Entry]) -> [Entry] {
         let images = entries.filter { entry in
             guard !entry.isDirectory else { return false }
             let parts = entry.path.split(separator: "/")
@@ -91,7 +94,22 @@ public struct ZipArchive: Sendable {
     // MARK: Directory
 
     static func readDirectory(_ data: Data) throws -> [Entry] {
-        // End of central directory: the last 0x06054b50 in the final 64 KB.
+        let end = try endOfDirectory(data)
+        return try parseDirectory(data, at: end.offset, count: end.count)
+    }
+
+    /// The end-of-central-directory record: entry count, and the central
+    /// directory's offset and size in the file.
+    struct EndOfDirectory: Equatable, Sendable {
+        var count: Int
+        var offset: Int
+        var size: Int
+    }
+
+    /// Finds the end of central directory: the last 0x06054b50 in the final
+    /// 64 KB. `data` may be just the end of the file (`RangedZip`); the
+    /// offsets are the file's either way.
+    static func endOfDirectory(_ data: Data) throws -> EndOfDirectory {
         guard data.count >= 22 else { throw ZipError.notAZip }
         var eocd = -1
         var i = data.count - 22
@@ -102,12 +120,18 @@ public struct ZipArchive: Sendable {
         }
         guard eocd >= 0 else { throw ZipError.notAZip }
         let count = Int(u16(data, eocd + 10))
+        let size = Int(u32(data, eocd + 12))
         let directoryOffset = Int(u32(data, eocd + 16))
         if count == 0xFFFF || directoryOffset == 0xFFFF_FFFF { throw ZipError.unsupported("ZIP64") }
+        return EndOfDirectory(count: count, offset: directoryOffset, size: size)
+    }
+
+    /// Reads `count` central directory records starting at `start` in `data`.
+    static func parseDirectory(_ data: Data, at start: Int, count: Int) throws -> [Entry] {
         var entries: [Entry] = []
-        var p = directoryOffset
+        var p = start
         for _ in 0..<count {
-            guard p + 46 <= data.count, u32(data, p) == 0x02014b50 else { throw ZipError.corrupt("central directory") }
+            guard p >= 0, p + 46 <= data.count, u32(data, p) == 0x02014b50 else { throw ZipError.corrupt("central directory") }
             let flags = u16(data, p + 8)
             if flags & 0x1 != 0 { throw ZipError.unsupported("encryption") }
             let method = u16(data, p + 10)
