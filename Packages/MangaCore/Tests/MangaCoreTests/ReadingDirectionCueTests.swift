@@ -34,6 +34,6 @@ final class ReadingDirectionCueTests: XCTestCase {
         let webtoon = ReaderMenuOptions.items(for: .webtoonDefault)
         XCTAssertEqual(webtoon.last, .directionCue)
         let touch = ReaderMenuOptions.items(for: .default, touch: true)
-        XCTAssertEqual(touch.suffix(3), [.directionCue, .tapZones, .orientationLock])
+        XCTAssertEqual(touch.suffix(4), [.directionCue, .tapZones, .tapZoneInvert, .orientationLock])
     }
 }

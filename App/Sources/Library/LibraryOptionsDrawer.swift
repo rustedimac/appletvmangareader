@@ -251,8 +251,8 @@ struct LibraryOptionsDrawer: View {
             // default is the Poster Size in Library Defaults.
             single(picker, "Layout",
                    [PanelChoice(id: "default", title: "Default (\(model.gridDensity.title))")]
-                       + GridDensity.offered.map { PanelChoice(id: $0.rawValue, title: $0.title) },
-                   selected: options.display.map { $0.isList && Platform.isTV ? GridDensity.standard : $0 }?.rawValue ?? "default") {
+                       + GridDensity.allCases.map { PanelChoice(id: $0.rawValue, title: $0.title) },
+                   selected: options.display?.rawValue ?? "default") {
                 set(\.display, GridDensity(rawValue: $0))
             }
         case .caption:

@@ -6,9 +6,9 @@ import MangaCore
 // `ReaderTouch`; this file maps gestures to them and draws the chrome.
 
 extension View {
-    /// Reports taps by thirds of the view's width. Buttons inside the view
-    /// keep their own taps.
-    func readerTapRegions(_ action: @escaping (TapRegion) -> Void) -> some View {
+    /// Reports taps as fractions of the view's size, for the tap zones
+    /// (MangaCore `TapZoneGrid`). Buttons inside the view keep their own taps.
+    func readerTapRegions(_ action: @escaping (TapLocation) -> Void) -> some View {
         modifier(ReaderTapRegionsModifier(action: action))
     }
 
@@ -20,14 +20,15 @@ extension View {
 }
 
 private struct ReaderTapRegionsModifier: ViewModifier {
-    let action: (TapRegion) -> Void
-    @State private var width: CGFloat = 0
+    let action: (TapLocation) -> Void
+    @State private var size: CGSize = .zero
 
     func body(content: Content) -> some View {
         content
-            .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
+            .onGeometryChange(for: CGSize.self, of: { $0.size }) { size = $0 }
             .onTapGesture(coordinateSpace: .local) { point in
-                action(TapRegion(x: Double(point.x), width: Double(width)))
+                action(TapLocation(x: Double(point.x), y: Double(point.y),
+                                   width: Double(size.width), height: Double(size.height)))
             }
     }
 }
