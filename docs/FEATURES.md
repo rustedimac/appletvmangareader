@@ -10,11 +10,11 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 89 |
+| Shipped | 90 |
 | Open PR | 2 |
 | In progress | 2 |
 | Built, off until paid membership | 3 |
-| Planned | 6 |
+| Planned | 5 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -85,6 +85,7 @@ library.
 - Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series
 - Whole-chapter preload, next chapter at 70%, last 3 chapters kept
 - Progress never lost: saved every page, exact resume, survives upgrades
+- Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) (iPhone, iPad)
 
 **Controls and input**
 
@@ -246,7 +247,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Progress never lost: saved every page, exact resume, survives upgrades | Yes | Yes | Yes | Shipped | #21 #70 |  |
 | Natural (number-aware) sort for pages, chapters and files | Yes | Yes | Yes | Shipped | #23 |  |
 | Apple Pencil annotations as layers | n/a | No | No | In progress | #138 | Model and storage merged; reader UI next |
-| Japanese learner mode (on-device OCR and dictionary) | n/a | No | No | Planned | research | Prototype stage; iPhone/iPad only |
+| Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) | n/a | Yes | Yes | Shipped | #143 | JMdict/KANJIDIC2 dictionary downloaded on first use; sentence translation needs iOS 18 and Apple's on-device languages; saved words and Anki later |
 
 ### Controls and input
 
