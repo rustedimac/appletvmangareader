@@ -15,9 +15,16 @@ final class WebtoonScrollView: UIScrollView {
     /// Exposed for UI tests: whether the strip has the remote, and where it
     /// is. Worked out when asked, not on every scrolled frame.
     override var accessibilityValue: String? {
-        get { "\(isFocused ? "focused" : "unfocused"); offset=\(Int(contentOffset.y.rounded())); viewport=\(Int(bounds.height))" }
+        get {
+            let base = "\(isFocused ? "focused" : "unfocused"); offset=\(Int(contentOffset.y.rounded())); viewport=\(Int(bounds.height))"
+            guard let meter = meterReport?() else { return base }
+            return base + "; meter: " + meter
+        }
         set {}
     }
+
+    /// The frame-rate meter's numbers, when it's on (`FrameMeter`), for UI tests.
+    var meterReport: (() -> String)?
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let rest = presses.filter { !(onPress?($0.type, true) ?? false) }

@@ -126,6 +126,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             driver.onFrame = { [weak meter] interval, duration in meter?.record(interval: interval, duration: duration) }
             driver.onIdle = { [weak meter] in meter?.flush() }
             container.meterView = meter.view
+            scrollView.meterReport = { [weak meter] in meter?.stats.report ?? "" }
         }
         session.webtoonInput = self
         container.onLayout = { [weak self] in self?.containerDidLayout() }

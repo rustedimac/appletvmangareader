@@ -12,7 +12,9 @@ import MangaCore
 @MainActor
 final class FrameMeter {
     nonisolated static let defaultsKey = "diagnostics.frameMeter"
-    static var isEnabled: Bool { UserDefaults.standard.bool(forKey: defaultsKey) }
+    static var isEnabled: Bool {
+        UserDefaults.standard.bool(forKey: defaultsKey) || ProcessInfo.processInfo.arguments.contains("-frameMeter")
+    }
 
     private(set) var stats = FrameStats()
     let view = FrameMeterView()

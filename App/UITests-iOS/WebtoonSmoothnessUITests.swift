@@ -23,8 +23,12 @@ final class WebtoonSmoothnessUITests: XCTestCase {
         app.launch()
         let strip = element("reader.webtoon.strip")
         XCTAssertTrue(strip.waitForExistence(timeout: 15), "Reader did not appear:\n\(app.debugDescription)")
-        let meter = element("reader.frameMeter")
-        XCTAssertTrue(meter.waitForExistence(timeout: 5), "No frame meter:\n\(app.debugDescription)")
+        // The meter's numbers ride on the strip's value ("…; meter: frames=…").
+        func meterReport() -> String? {
+            let value = strip.value as? String ?? ""
+            return value.range(of: "meter: ").map { String(value[$0.upperBound...]) }
+        }
+        XCTAssertNotNil(meterReport(), "Frame meter is off: \(strip.value ?? "")")
         // Let the first pages decode, then fling down the strip and back.
         sleep(2)
         for _ in 0..<5 { strip.swipeUp(velocity: .fast); usleep(700_000) }
@@ -32,9 +36,9 @@ final class WebtoonSmoothnessUITests: XCTestCase {
         for _ in 0..<3 { strip.swipeUp(velocity: .default); usleep(900_000) }
         sleep(2)
 
-        let report = meter.value as? String ?? ""
-        print("FRAME METER: \(report) | \(meter.label)")
-        let attachment = XCTAttachment(string: report + "\n" + meter.label)
+        let report = meterReport() ?? ""
+        print("FRAME METER: \(report)")
+        let attachment = XCTAttachment(string: report)
         attachment.name = "Frame meter"
         attachment.lifetime = .keepAlways
         add(attachment)
