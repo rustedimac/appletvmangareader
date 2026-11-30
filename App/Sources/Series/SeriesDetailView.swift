@@ -52,11 +52,19 @@ private struct SeriesDetailContent: View {
     @State private var showsCover = false
     #if os(iOS)
     @Environment(\.openURL) private var openURL
+    /// Where in the meta line the last tap landed, so the author choices
+    /// point at the name that was tapped, not the middle of the page.
+    @State private var metaTap: CGPoint?
     #endif
 
-    private struct Lookup: Identifiable {
+    fileprivate struct Lookup: Identifiable {
         let id = UUID()
         var text: String
+        #if os(iOS)
+        /// What was tapped; the choices point at it.
+        var source: Source = .title
+        enum Source { case title, author }
+        #endif
         #if os(tvOS)
         /// What had focus, to put it back when the panel closes.
         var origin: Field = .title
@@ -107,15 +115,6 @@ private struct SeriesDetailContent: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .defaultFocus($focus, .primary)
-        #if os(iOS)
-        .confirmationDialog(lookup?.text ?? "", isPresented: Binding(get: { lookup != nil }, set: { if !$0 { lookup = nil } }),
-                            titleVisibility: .visible, presenting: lookup) { item in
-            Button("Search in App") { query = .text(item.text) }
-            Button("Search the Web") {
-                if let url = Self.webSearchURL(item.text) { openURL(url) }
-            }
-        }
-        #endif
         #if os(tvOS)
         // Title and author lookups slide in on the choices panel; Menu
         // closes it first (docs/DESIGN_GUIDE.md "Choices panel").
@@ -239,7 +238,9 @@ private struct SeriesDetailContent: View {
     private var titleBlock: some View {
         #if os(iOS)
         // Tap the title for Search in App / Search the Web (John, 2026-11-29).
-        Button { lookup = Lookup(text: summary.title) } label: {
+        // The choices hang off the title itself, so their arrow points at
+        // it (they used to hang off the whole page and point at nothing).
+        Button { lookup = Lookup(text: summary.title, source: .title) } label: {
             Text(summary.title)
                 .font(.title2.bold())
                 .lineLimit(2)
@@ -248,11 +249,17 @@ private struct SeriesDetailContent: View {
         .buttonStyle(.plain)
         .accessibilityHint("Search for this title")
         .accessibilityIdentifier("series.title")
+        .modifier(lookupChoices(for: .title))
         if let line = metaText {
-            // The author names are links (`handleLookup`).
+            // The author names are links (`handleLookup`). A link inside
+            // Text has no frame of its own, so the choices hang off a
+            // point-sized anchor where the finger landed (the start of
+            // the line when VoiceOver opens the link).
             Text(line)
                 .foregroundStyle(.secondary)
                 .environment(\.openURL, OpenURLAction(handler: handleLookup))
+                .simultaneousGesture(SpatialTapGesture().onEnded { metaTap = $0.location })
+                .overlay(alignment: .topLeading) { authorAnchor }
                 .accessibilityIdentifier("series.meta")
         }
         #else
@@ -346,8 +353,30 @@ private struct SeriesDetailContent: View {
         guard url.scheme == Self.lookupScheme,
               let text = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                 .queryItems?.first(where: { $0.name == "q" })?.value else { return .systemAction }
-        lookup = Lookup(text: text)
+        // The tap gesture and the link fire on the same touch; let the tap
+        // move the anchor first so the choices open at the name.
+        DispatchQueue.main.async { lookup = Lookup(text: text, source: .author) }
         return .handled
+    }
+
+    /// A point under the tapped author name for the author choices.
+    private var authorAnchor: some View {
+        let point = metaTap ?? CGPoint(x: 1, y: 10)
+        return Color.clear
+            .frame(width: 1, height: 1)
+            .modifier(lookupChoices(for: .author))
+            .padding(.leading, max(0, point.x))
+            .padding(.top, max(0, point.y))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+
+    /// Search in App / Search the Web for a lookup from `source`, attached
+    /// to the view it should point at.
+    private func lookupChoices(for source: Lookup.Source) -> LookupChoices {
+        LookupChoices(lookup: $lookup, source: source,
+                      searchInApp: { query = .text($0) },
+                      searchWeb: { if let url = Self.webSearchURL($0) { openURL(url) } })
     }
 
     #endif
@@ -857,3 +886,25 @@ private struct ChapterRow: View {
         }
     }
 }
+
+#if os(iOS)
+/// The title/author lookup choices, presented from the view this modifier
+/// is on so the popover's arrow points at it (iPhone on iOS 26, iPad).
+private struct LookupChoices: ViewModifier {
+    @Binding var lookup: SeriesDetailContent.Lookup?
+    let source: SeriesDetailContent.Lookup.Source
+    let searchInApp: (String) -> Void
+    let searchWeb: (String) -> Void
+
+    func body(content: Content) -> some View {
+        content.confirmationDialog(
+            lookup?.text ?? "",
+            isPresented: Binding(get: { lookup?.source == source }, set: { if !$0 { lookup = nil } }),
+            titleVisibility: .visible, presenting: lookup
+        ) { item in
+            Button("Search in App") { searchInApp(item.text) }
+            Button("Search the Web") { searchWeb(item.text) }
+        }
+    }
+}
+#endif
