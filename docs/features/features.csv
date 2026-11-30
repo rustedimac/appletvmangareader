@@ -95,7 +95,7 @@ sync.icloud,Sync and backup,"iCloud sync of profiles, servers, favorites, progre
 sync.push,Sync and backup,Silent push so other devices update at once,Y,Y,Y,paid,#104,N,
 sync.backup,Sync and backup,"Backup and restore: Wi-Fi backup page (Apple TV), Files export/import (iPhone/iPad)",Y,Y,Y,shipped,#29 #86,Y,Same backup format both ways
 sync.upgrade,Sync and backup,Upgrade-safety tests: saved data from every past version still opens,Y,Y,Y,shipped,#70,N,
-sync.trackers,Sync and backup,"AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered",Y,Y,Y,in-progress,,N,"Core logic in PR 1; sign-in and the Track sheet follow (docs/TRACKERS.md)"
+sync.trackers,Sync and backup,"AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered",Y,Y,Y,in-progress,,N,"Core logic (#152) and sign-in plus the Trackers settings page are in; the Tracking sheet and pushes follow (docs/TRACKERS.md)"
 tv.topshelf,Apple TV system integration,Top Shelf: Continue Reading on the Apple TV home screen,Y,-,-,shipped,#33 #103,Y,
 tv.focus,Apple TV system integration,"Built to tvOS HIG: focus engine, 60 pt safe area, choice panels from the right, value rows",Y,-,-,shipped,#102 #127,N,
 tv.deeplink,Apple TV system integration,Deep links (mangareader://),Y,Y,Y,shipped,#33,N,

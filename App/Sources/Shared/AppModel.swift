@@ -18,6 +18,9 @@ final class AppModel {
     /// Bumped whenever a PIN is set or removed. The Keychain isn't
     /// observable, so views that read `hasPIN` depend on this instead.
     private(set) var pinRevision = 0
+    /// Bumped whenever tracker accounts or links change (`AppModel+Trackers`);
+    /// `TrackerStore` isn't observable.
+    var trackerRevision = 0
     /// For each server, the series the active profile's content filter
     /// hides and blurs there. Used for lists built from local data
     /// (Favorites, Continue Reading kept here, Bookmarks, Top Shelf). A
@@ -245,6 +248,8 @@ final class AppModel {
             secrets.removeCredentials(server: server.id, profiles: state.profiles.map(\.id))
         }
         locks.lock(id)
+        // Its tracker sign-ins, links and queue go too.
+        trackers.removeProfile(id)
         update { $0.removeProfile(id) }
         resetClients()
     }
