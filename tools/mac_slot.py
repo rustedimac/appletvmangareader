@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""One queue for simulator test jobs on the maintainer's Mac (docs/CI.md).
+
+Every simulator test run on the Mac (any thread, the self-hosted runner,
+by hand) goes through this, so at most 2 run at once, first come first served.
+
+  python3 ~/Developer/Agentic/_ci/mac_slot.py run [--sim UDID]... [--dd DIR] -- <command...>
+      Waits for a slot (FIFO), runs the command, then shuts down every --sim
+      and deletes --dd (a throwaway DerivedData), pass or fail. Exit code is
+      the command's. Example:
+        mac_slot.py run --sim "$UDID" -- xcodebuild test-without-building ... -destination "id=$UDID"
+  python3 ~/Developer/Agentic/_ci/mac_slot.py status
+      Shows running and waiting jobs, booted simulators and free disk.
+
+Rules: build (build-for-testing) outside the slot if you like, but every
+`xcodebuild test` / `test-without-building` goes inside one. Boot your
+simulator inside the slot, not before. Use the shared DerivedData
+~/Developer/Agentic/_derived/<scheme> unless you pass --dd for a throwaway.
+Never pass a GameScanner simulator.
+
+Env: MAC_SLOTS (default 2), MAC_SLOT_MIN_FREE_GB (default 10; a job waits,
+it doesn't start, while free space is below this).
+"""
+import fcntl
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import time
+
+HOME = os.path.expanduser("~")
+DIR = os.path.join(HOME, "Developer", "Agentic", "_ci")
+STATE = os.path.join(DIR, "queue.json")
+LOCK = os.path.join(DIR, "queue.lock")
+SLOTS = int(os.environ.get("MAC_SLOTS", "2"))
+MIN_FREE_GB = float(os.environ.get("MAC_SLOT_MIN_FREE_GB", "10"))
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+        return True
+    except OSError:
+        return False
+
+
+class Queue:
+    def __enter__(self):
+        os.makedirs(DIR, exist_ok=True)
+        self.f = open(LOCK, "a+")
+        fcntl.flock(self.f, fcntl.LOCK_EX)
+        try:
+            with open(STATE) as s:
+                self.q = json.load(s)
+        except (OSError, ValueError):
+            self.q = {"next": 1, "jobs": []}
+        # Drop jobs whose process is gone (killed, crashed, machine slept).
+        self.q["jobs"] = [j for j in self.q["jobs"] if alive(j["pid"])]
+        return self
+
+    def __exit__(self, *a):
+        tmp = STATE + ".tmp"
+        with open(tmp, "w") as s:
+            json.dump(self.q, s, indent=1)
+        os.replace(tmp, STATE)
+        fcntl.flock(self.f, fcntl.LOCK_UN)
+        self.f.close()
+
+
+def free_gb():
+    return shutil.disk_usage("/System/Volumes/Data" if os.path.exists("/System/Volumes/Data") else "/").free / 1e9
+
+
+def booted():
+    try:
+        out = subprocess.run(["xcrun", "simctl", "list", "devices", "booted", "-j"],
+                             capture_output=True, text=True, timeout=60).stdout
+        return [(x["name"], x["udid"]) for v in json.loads(out)["devices"].values() for x in v]
+    except Exception:
+        return []
+
+
+def status():
+    with Queue() as q:
+        jobs = sorted(q.q["jobs"], key=lambda j: j["ticket"])
+    now = time.time()
+    for j in jobs:
+        state = "running" if j.get("started") else "waiting"
+        since = int((now - (j.get("started") or j["queued"])) / 60)
+        print(f"#{j['ticket']} {state:7} {since:3} min  pid {j['pid']}  {j['cwd']}  {j['cmd'][:90]}")
+    if not jobs:
+        print("No jobs.")
+    print(f"Slots: {SLOTS}. Free disk: {free_gb():.0f} GB.")
+    for name, udid in booted():
+        print(f"Booted: {name} {udid}")
+
+
+def shutdown(sims):
+    for udid in sims:
+        if "gamescanner" in udid.lower():
+            continue
+        subprocess.run(["xcrun", "simctl", "shutdown", udid], capture_output=True)
+
+
+def run(argv):
+    sims, dd = [], None
+    while argv and argv[0] != "--":
+        a = argv.pop(0)
+        if a == "--sim":
+            sims.append(argv.pop(0))
+        elif a == "--dd":
+            dd = argv.pop(0)
+        else:
+            sys.exit(f"unknown option {a}")
+    if not argv or len(argv) < 2:
+        sys.exit("usage: mac_slot.py run [--sim UDID]... [--dd DIR] -- <command...>")
+    cmd = argv[1:]
+    with Queue() as q:
+        ticket = q.q["next"]
+        q.q["next"] += 1
+        q.q["jobs"].append({"ticket": ticket, "pid": os.getpid(), "cwd": os.getcwd(),
+                            "cmd": " ".join(cmd), "queued": time.time(), "started": None})
+
+    def leave(*_):
+        shutdown(sims)
+        with Queue() as q:
+            q.q["jobs"] = [j for j in q.q["jobs"] if j["ticket"] != ticket]
+        shared = os.path.join(HOME, "Developer", "Agentic", "_derived")
+        if dd and os.path.isdir(dd) and not os.path.realpath(dd).startswith(os.path.realpath(shared)):
+            shutil.rmtree(dd, ignore_errors=True)
+
+    def on_signal(sig, _):
+        leave()
+        sys.exit(128 + sig)
+
+    signal.signal(signal.SIGTERM, on_signal)
+    signal.signal(signal.SIGINT, on_signal)
+    signal.signal(signal.SIGHUP, on_signal)
+
+    told = 0
+    while True:
+        with Queue() as q:
+            jobs = sorted(q.q["jobs"], key=lambda j: j["ticket"])
+            running = [j for j in jobs if j.get("started")]
+            ahead = [j for j in jobs if not j.get("started") and j["ticket"] < ticket]
+            ok_disk = free_gb() >= MIN_FREE_GB
+            if len(running) < SLOTS and not ahead and ok_disk:
+                for j in q.q["jobs"]:
+                    if j["ticket"] == ticket:
+                        j["started"] = time.time()
+                break
+        if time.time() - told > 300:
+            why = "disk below %.0f GB" % MIN_FREE_GB if not ok_disk else f"{len(running)} running, {len(ahead)} ahead"
+            print(f"mac_slot: #{ticket} waiting ({why})", file=sys.stderr, flush=True)
+            told = time.time()
+        time.sleep(15)
+
+    print(f"mac_slot: #{ticket} running", file=sys.stderr, flush=True)
+    try:
+        code = subprocess.call(cmd)
+    finally:
+        leave()
+    return code
+
+
+def main():
+    if len(sys.argv) < 2 or sys.argv[1] not in ("run", "status"):
+        print(__doc__)
+        return 2
+    if sys.argv[1] == "status":
+        status()
+        return 0
+    return run(sys.argv[2:])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -144,12 +144,6 @@ jobs:
           free_gb=$(df -g /System/Volumes/Data | awk 'NR==2 {print $4}')
           echo "Free: ${free_gb} GB"
           if [ "$free_gb" -lt 10 ]; then echo "::error::Under 10 GB free on the Mac"; exit 1; fi
-          # One simulator test job at a time on the Mac: wait (up to an hour)
-          # for a local run another session started.
-          for i in $(seq 120); do
-            pgrep -x xcodebuild >/dev/null || break
-            echo "Waiting for a local xcodebuild to finish..."; sleep 30
-          done
       - name: Install XcodeGen
         run: command -v xcodegen || brew install xcodegen
       - name: Generate project
@@ -199,8 +193,15 @@ jobs:
             fi
           fi
           echo "Simulator: $UDID"
+          # On the Mac the tests wait for a slot in the shared simulator
+          # queue (tools/mac_slot.py: at most 2 jobs, first come first
+          # served), and the simulator is shut down when they finish.
+          SLOT=""
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            SLOT="python3 tools/mac_slot.py run --sim $UDID --"
+          fi
           set +e
-          xcodebuild test-without-building \
+          $SLOT xcodebuild test-without-building \
             -project MangaReader.xcodeproj \
             -scheme MangaReader \
             -destination "id=$UDID" \

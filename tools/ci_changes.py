@@ -35,6 +35,7 @@ NONE = (
     "tools/make_ios_icon.py",
     "tools/ci_changes.py",
     "tools/mac_runner_setup.sh",
+    "tools/mac_slot.py",
     ".github/pull_request_template.md",
     ".github/workflows/features.yml",
     ".github/workflows/learner-dict.yml",

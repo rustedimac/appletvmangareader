@@ -62,7 +62,7 @@ John chose on 2026-11-30: the tvOS full UI suite for each **merge to main** runs
 - **Off switch:** `bash tools/mac_runner_setup.sh off` (or set `MAC_RUNNER` to `off` under Settings, Secrets and variables, Actions). Merges go back to GitHub's runners on the next run. `remove` unregisters the runner.
 - **PR code never runs on the Mac.** Only `push` runs on `main` pick the Mac, and fork PRs need approval before any workflow runs.
 - **Mac asleep:** a merge's tvOS job waits in the queue until the Mac is back (up to 24 hours). Nothing is skipped; the nightly GitHub run still covers main.
-- On the Mac the job checks for 10 GB free, waits for any local `xcodebuild` to finish (one simulator job at a time), uses `_derived/MangaReader-ci` and its own "CI Apple TV" simulator (never the maintainer's), and always shuts the simulator down (pass, fail or cancel) and deletes its result bundle afterwards.
+- On the Mac the job checks for 10 GB free, runs its tests through the shared queue (`tools/mac_slot.py`), uses `_derived/MangaReader-ci` and its own "CI Apple TV" simulator (never the maintainer's), and always shuts the simulator down (pass, fail or cancel) and deletes its result bundle afterwards.
 
 ## Quick tests: the maintainer's Mac
 
@@ -87,9 +87,15 @@ them ran three simulators at once. On the Mac:
   as `-derivedDataPath`; the scripts in `tools/` use it (override with
   `MR_DERIVED_DATA`). No per-thread `dd*` / `DD` / `build/DerivedData`
   folders.
-- **One simulator test job at a time.** Boot one simulator, run, shut it
-  down, then the next. Check `pgrep -fl xcodebuild` before starting; a
-  running job owns the shared DerivedData.
+- **Every simulator test run goes through the queue**
+  `python3 ~/Developer/Agentic/_ci/mac_slot.py run --sim <udid> -- xcodebuild test-without-building ...`
+  (the same file as `tools/mac_slot.py`). At most 2 run at once, first come
+  first served; it shuts the `--sim` simulators down when the run ends, pass
+  or fail, and deletes a throwaway `--dd` DerivedData. `mac_slot.py status`
+  shows who is running and waiting. Builds (`build-for-testing`) may run
+  outside it; boot your simulator only once you hold the slot. On
+  2026-11-30 ten threads ran simulator jobs at once, each with its own
+  DerivedData, and free disk fell from 81 GB to 29 GB.
 - **Shut simulators down as soon as a run ends** (John, 2026-11-30: a booted
   simulator keeps using the Mac's CPU). `xcrun simctl shutdown <udid>` for
   every simulator the run booted, right after the last test, pass or fail;
