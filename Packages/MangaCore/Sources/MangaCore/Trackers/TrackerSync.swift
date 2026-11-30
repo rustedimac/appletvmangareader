@@ -1,0 +1,167 @@
+import Foundation
+
+/// Signs profiles in and out of trackers, hands out clients with a working
+/// token, and pushes reading progress to linked entries (docs/TRACKERS.md).
+/// The app owns one; a guest session gets none (`isGuest` is checked here
+/// too, so a guest can never write).
+public final class TrackerSync: @unchecked Sendable {
+    public let configuration: TrackerConfiguration
+    public let tokens: TrackerTokenStore
+    public let store: TrackerStore
+    let transport: HTTPTransport
+    /// Makes a client for a token; tests swap in mocks.
+    let makeClient: @Sendable (TrackerService, TrackerToken, TrackerAccount?, HTTPTransport) -> TrackerClient
+
+    public init(configuration: TrackerConfiguration, tokens: TrackerTokenStore, store: TrackerStore,
+                transport: HTTPTransport = URLSessionTransport(),
+                makeClient: (@Sendable (TrackerService, TrackerToken, TrackerAccount?, HTTPTransport) -> TrackerClient)? = nil) {
+        self.configuration = configuration
+        self.tokens = tokens
+        self.store = store
+        self.transport = transport
+        self.makeClient = makeClient ?? { service, token, account, transport in
+            switch service {
+            case .aniList: return AniListClient(token: token.accessToken, userID: account?.userID, transport: transport)
+            case .myAnimeList: return MyAnimeListClient(token: token.accessToken, transport: transport)
+            }
+        }
+    }
+
+    // MARK: Sign-in
+
+    /// Finishes a sign-in: exchanges MyAnimeList's code, checks the token by
+    /// reading the account, then saves token (Keychain) and account.
+    @discardableResult
+    public func completeSignIn(_ attempt: TrackerSignIn, outcome: TrackerSignIn.Outcome, profile: UUID,
+                               isGuest: Bool, now: Date = Date()) async throws -> TrackerAccount {
+        guard !isGuest else { throw TrackerError.signInFailed("A guest can't sign in to trackers.") }
+        let token: TrackerToken
+        switch outcome {
+        case .token(let t): token = t
+        case .code(let code):
+            guard let clientID = configuration.myAnimeListClientID else { throw TrackerError.notConfigured }
+            guard let verifier = attempt.codeVerifier else { throw TrackerError.signInFailed("Start again.") }
+            token = try await MyAnimeListAuth(clientID: clientID, redirectURL: configuration.redirectURL,
+                                              transport: transport).exchange(code: code, verifier: verifier, now: now)
+        }
+        let account = try await makeClient(attempt.service, token, nil, transport).currentUser()
+        try tokens.saveToken(token, profile: profile, service: attempt.service)
+        store.update(profile: profile) { $0.accounts[attempt.service.rawValue] = account }
+        return account
+    }
+
+    public func signOut(_ service: TrackerService, profile: UUID) {
+        tokens.setToken(nil, profile: profile, service: service)
+        store.update(profile: profile) { $0.signOut(service) }
+    }
+
+    /// A removed profile: tokens and everything else go.
+    public func removeProfile(_ profile: UUID) {
+        tokens.removeTokens(profile: profile)
+        store.remove(profile: profile)
+    }
+
+    // MARK: Clients
+
+    /// A client with a working token, refreshing MyAnimeList's when it is
+    /// about to expire. Nil when not signed in (or signed out by the
+    /// service, which marks the account `needsSignIn`).
+    public func client(_ service: TrackerService, profile: UUID, isGuest: Bool, now: Date = Date()) async -> TrackerClient? {
+        guard !isGuest, let account = store.data(profile: profile).accounts[service.rawValue],
+              !account.needsSignIn, var token = tokens.token(profile: profile, service: service) else { return nil }
+        if token.isExpired(now: now) {
+            switch service {
+            case .aniList:
+                markSignedOut(service, profile: profile)
+                return nil
+            case .myAnimeList:
+                guard let clientID = configuration.myAnimeListClientID else { return nil }
+                do {
+                    token = try await MyAnimeListAuth(clientID: clientID, redirectURL: configuration.redirectURL,
+                                                      transport: transport).refresh(token, now: now)
+                    tokens.setToken(token, profile: profile, service: service)
+                } catch TrackerError.signInRequired {
+                    markSignedOut(service, profile: profile)
+                    return nil
+                } catch {
+                    // Offline: try again later with the old token kept.
+                    return nil
+                }
+            }
+        }
+        return makeClient(service, token, account, transport)
+    }
+
+    func markSignedOut(_ service: TrackerService, profile: UUID) {
+        store.update(profile: profile) { $0.accounts[service.rawValue]?.needsSignIn = true }
+    }
+
+    // MARK: Pushing
+
+    /// After a chapter is finished: queues the series' progress for every
+    /// active tracker it's linked to, then tries to send the queue.
+    /// Does nothing for a guest, or with automatic updates off.
+    public func recordFinished(series ref: SeriesRef, chapters: [Chapter], profile: UUID, isGuest: Bool,
+                               now: Date = Date()) async {
+        guard !isGuest else { return }
+        let data = store.data(profile: profile)
+        guard data.updatesAutomatically else { return }
+        let target = TrackerProgress.target(finished: chapters)
+        guard !target.isEmpty else { return }
+        let links = data.links(for: ref).filter { data.isActive($0.key) }
+        guard !links.isEmpty else { return }
+        store.update(profile: profile) { d in
+            for (service, link) in links {
+                d.queue(TrackerPush(service: service, seriesKey: ref.storageKey, mediaID: link.mediaID,
+                                    target: target, at: now))
+            }
+        }
+        await pushPending(profile: profile, isGuest: isGuest, now: now)
+    }
+
+    public struct PushReport: Equatable, Sendable {
+        public var sent = 0
+        public var failed = 0
+        public var signedOut: Set<TrackerService> = []
+    }
+
+    /// Sends queued pushes, oldest first. A push that fails stays queued
+    /// (for the app's backoff); a refused token marks that account and keeps
+    /// its pushes for after signing in again.
+    @discardableResult
+    public func pushPending(profile: UUID, isGuest: Bool, now: Date = Date()) async -> PushReport {
+        var report = PushReport()
+        guard !isGuest else { return report }
+        let data = store.data(profile: profile)
+        var clients: [TrackerService: TrackerClient] = [:]
+        for push in data.pending.sorted(by: { $0.at < $1.at }) {
+            guard !report.signedOut.contains(push.service) else { continue }
+            let client: TrackerClient
+            if let c = clients[push.service] { client = c } else {
+                guard let c = await self.client(push.service, profile: profile, isGuest: isGuest, now: now) else {
+                    report.failed += 1
+                    continue
+                }
+                clients[push.service] = c
+                client = c
+            }
+            let link = data.links[push.seriesKey]?[push.service.rawValue]
+            do {
+                try await client.push(push.target, mediaID: push.mediaID,
+                                      totalChapters: link?.totalChapters, totalVolumes: link?.totalVolumes)
+                store.update(profile: profile) { $0.clear(push) }
+                report.sent += 1
+            } catch TrackerError.signInRequired {
+                markSignedOut(push.service, profile: profile)
+                report.signedOut.insert(push.service)
+                report.failed += 1
+            } catch MangaError.notFound {
+                // The entry is gone from the tracker: nothing to update.
+                store.update(profile: profile) { $0.clear(push) }
+            } catch {
+                report.failed += 1
+            }
+        }
+        return report
+    }
+}
