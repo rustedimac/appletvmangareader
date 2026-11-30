@@ -1,0 +1,324 @@
+import Foundation
+
+// The text found on a page (docs/LOOKUP.md): lines from the system's text
+// recognition, grouped into speech bubbles, with a box per character so a
+// tap can be mapped to a word. Everything is in page fractions (0…1 from the
+// page's top-left corner), so it holds at any zoom, fit or crop.
+
+public struct TextBox: Codable, Hashable, Sendable {
+    public var x: Double
+    public var y: Double
+    public var width: Double
+    public var height: Double
+
+    public init(x: Double, y: Double, width: Double, height: Double) {
+        self.x = x; self.y = y; self.width = width; self.height = height
+    }
+
+    public var maxX: Double { x + width }
+    public var maxY: Double { y + height }
+    public var midX: Double { x + width / 2 }
+    public var midY: Double { y + height / 2 }
+    public var area: Double { max(0, width) * max(0, height) }
+
+    public func contains(x px: Double, y py: Double) -> Bool {
+        px >= x && px <= maxX && py >= y && py <= maxY
+    }
+
+    public func union(_ other: TextBox) -> TextBox {
+        let x0 = min(x, other.x), y0 = min(y, other.y)
+        return TextBox(x: x0, y: y0, width: max(maxX, other.maxX) - x0, height: max(maxY, other.maxY) - y0)
+    }
+
+    public func intersection(_ other: TextBox) -> TextBox? {
+        let x0 = max(x, other.x), y0 = max(y, other.y)
+        let x1 = min(maxX, other.maxX), y1 = min(maxY, other.maxY)
+        return x1 > x0 && y1 > y0 ? TextBox(x: x0, y: y0, width: x1 - x0, height: y1 - y0) : nil
+    }
+
+    /// Shrunk by a fraction of the page on every side (grown, for a negative value).
+    public func insetBy(_ d: Double) -> TextBox {
+        TextBox(x: x + d, y: y + d, width: width - 2 * d, height: height - 2 * d)
+    }
+
+    /// Intersection over union: 1 for the same box, 0 for boxes that don't touch.
+    public func overlap(_ other: TextBox) -> Double {
+        guard let i = intersection(other) else { return 0 }
+        let total = area + other.area - i.area
+        return total > 0 ? i.area / total : 0
+    }
+
+    /// Squared distance from a point to the box (0 inside it).
+    func distanceSquared(x px: Double, y py: Double) -> Double {
+        let dx = max(x - px, 0, px - maxX), dy = max(y - py, 0, py - maxY)
+        return dx * dx + dy * dy
+    }
+}
+
+public struct PageTextLine: Codable, Hashable, Sendable {
+    public var text: String
+    public var box: TextBox
+    /// One box per character of `text`; nil where recognition gave none.
+    public var characterBoxes: [TextBox?]
+    /// Top-to-bottom writing.
+    public var isVertical: Bool
+    public var confidence: Double
+
+    public init(text: String, box: TextBox, characterBoxes: [TextBox?], isVertical: Bool, confidence: Double = 1) {
+        self.text = text; self.box = box; self.characterBoxes = characterBoxes
+        self.isVertical = isVertical; self.confidence = confidence
+    }
+}
+
+public struct PageTextBubble: Codable, Hashable, Sendable, Identifiable {
+    public var id: Int
+    /// In reading order: vertical columns right to left, horizontal lines top to bottom.
+    public var lines: [PageTextLine]
+    public var box: TextBox
+
+    public var text: String { lines.map(\.text).joined() }
+
+    /// The box of each character of `text`.
+    public var characterBoxes: [TextBox?] { lines.flatMap(\.characterBoxes) }
+
+    /// The character under a point, as an offset in `text`: the box that
+    /// holds the point, else the nearest character of the bubble.
+    public func characterIndex(atX x: Double, y: Double) -> Int? {
+        let boxes = characterBoxes
+        var best: (index: Int, distance: Double)?
+        for (i, box) in boxes.enumerated() {
+            guard let box else { continue }
+            let d = box.distanceSquared(x: x, y: y)
+            if d == 0 { return i }
+            if best == nil || d < best!.distance { best = (i, d) }
+        }
+        return best?.index
+    }
+
+    /// One box per line for a range of characters, to highlight a word that
+    /// runs over a column break.
+    public func boxes(forCharacters range: Range<Int>) -> [TextBox] {
+        var out: [TextBox] = []
+        var offset = 0
+        for line in lines {
+            let count = line.characterBoxes.count
+            let lower = max(range.lowerBound, offset), upper = min(range.upperBound, offset + count)
+            if lower < upper {
+                let boxes = line.characterBoxes[(lower - offset)..<(upper - offset)].compactMap { $0 }
+                if let first = boxes.first { out.append(boxes.dropFirst().reduce(first) { $0.union($1) }) }
+            }
+            offset += count
+        }
+        return out
+    }
+}
+
+/// Everything recognised on one page.
+public struct PageText: Codable, Hashable, Sendable {
+    /// Bumped when recognition or grouping changes, so cached pages are redone.
+    public static let currentVersion = 1
+
+    public var version: Int
+    public var bubbles: [PageTextBubble]
+
+    public init(bubbles: [PageTextBubble], version: Int = PageText.currentVersion) {
+        self.version = version; self.bubbles = bubbles
+    }
+
+    public static let empty = PageText(bubbles: [])
+
+    /// The bubble a tap landed on: the one whose box (grown by `slop`, a
+    /// fraction of the page) holds the point; the smallest when boxes overlap.
+    public func bubble(atX x: Double, y: Double, slop: Double = 0.008) -> PageTextBubble? {
+        bubbles.filter { $0.box.insetBy(-slop).contains(x: x, y: y) }.min { $0.box.area < $1.box.area }
+    }
+}
+
+public enum PageTextGrouping {
+    /// Lines that are mostly not Japanese (page numbers, Latin credits) are left out.
+    public static func isLookUpText(_ text: String) -> Bool {
+        text.contains(where: JapaneseText.isJapanese)
+    }
+
+    /// Groups lines into bubbles: vertical columns standing side by side, or
+    /// horizontal lines stacked. `aspect` is the page's width over its height.
+    public static func bubbles(from lines: [PageTextLine], aspect: Double) -> [PageTextBubble] {
+        let lines = lines.filter { isLookUpText($0.text) }
+        let n = lines.count
+        var parent = Array(0..<n)
+        func find(_ a: Int) -> Int {
+            var a = a
+            while parent[a] != a { parent[a] = parent[parent[a]]; a = parent[a] }
+            return a
+        }
+        // Compare in a square-pixel space.
+        func square(_ b: TextBox) -> TextBox { TextBox(x: b.x * aspect, y: b.y, width: b.width * aspect, height: b.height) }
+        for i in 0..<n {
+            for j in (i + 1)..<max(i + 1, n) {
+                let a = square(lines[i].box), b = square(lines[j].box)
+                if lines[i].isVertical && lines[j].isVertical {
+                    let gap = max(a.x, b.x) - min(a.maxX, b.maxX)
+                    let overlap = min(a.maxY, b.maxY) - max(a.y, b.y)
+                    if gap < 0.9 * min(a.width, b.width), overlap > -0.3 * min(a.height, b.height) { parent[find(i)] = find(j) }
+                } else if !lines[i].isVertical && !lines[j].isVertical {
+                    let gap = max(a.y, b.y) - min(a.maxY, b.maxY)
+                    let overlap = min(a.maxX, b.maxX) - max(a.x, b.x)
+                    if gap < 0.9 * min(a.height, b.height), overlap > 0.2 * min(a.width, b.width) { parent[find(i)] = find(j) }
+                }
+            }
+        }
+        var groups: [Int: [Int]] = [:]
+        for i in 0..<n { groups[find(i), default: []].append(i) }
+        let unordered = groups.values.map { group -> (lines: [PageTextLine], box: TextBox) in
+            let vertical = group.filter { lines[$0].isVertical }.count * 2 >= group.count
+            let sorted = group.sorted {
+                vertical ? lines[$0].box.midX > lines[$1].box.midX : lines[$0].box.midY < lines[$1].box.midY
+            }.map { lines[$0] }
+            return (sorted, sorted.dropFirst().reduce(sorted[0].box) { $0.union($1.box) })
+        }
+        // Top to bottom, then right to left: stable ids, close to manga reading order.
+        let ordered = unordered.sorted {
+            abs($0.box.y - $1.box.y) > 0.0001 ? $0.box.y < $1.box.y : $0.box.x > $1.box.x
+        }
+        return ordered.enumerated().map { PageTextBubble(id: $0.offset, lines: $0.element.lines, box: $0.element.box) }
+    }
+}
+
+/// A long vertical-strip page is read in tiles: fed whole, text recognition
+/// scales it down and loses the text.
+public enum PageTextTiling {
+    /// Tiles are this many screens tall.
+    public static let tileScreens = 1.5
+    /// Neighbouring tiles share this much of a tile.
+    public static let overlap = 0.2
+    /// A phone screen's height over its width.
+    public static let screenAspect = 19.5 / 9.0
+
+    /// Tiles for a page of this pixel size, as page fractions, top to bottom.
+    /// One tile (the whole page) unless the page is taller than a tile.
+    public static func tiles(pixelWidth: Int, pixelHeight: Int) -> [TextBox] {
+        guard pixelWidth > 0, pixelHeight > 0 else { return [] }
+        let tileHeight = Double(pixelWidth) * screenAspect * tileScreens
+        let height = Double(pixelHeight)
+        guard height > tileHeight * 1.1 else { return [TextBox(x: 0, y: 0, width: 1, height: 1)] }
+        let step = tileHeight * (1 - overlap)
+        var out: [TextBox] = []
+        var top = 0.0
+        while top < height {
+            let h = min(tileHeight, height - top)
+            out.append(TextBox(x: 0, y: top / height, width: 1, height: h / height))
+            if top + tileHeight >= height { break }
+            top += step
+        }
+        return out
+    }
+
+    /// A box inside a tile as a box on the page.
+    public static func onPage(_ box: TextBox, tile: TextBox) -> TextBox {
+        TextBox(x: tile.x + box.x * tile.width, y: tile.y + box.y * tile.height,
+                width: box.width * tile.width, height: box.height * tile.height)
+    }
+
+    public static func onPage(_ line: PageTextLine, tile: TextBox) -> PageTextLine {
+        var line = line
+        line.box = onPage(line.box, tile: tile)
+        line.characterBoxes = line.characterBoxes.map { $0.map { onPage($0, tile: tile) } }
+        return line
+    }
+
+    /// Drops the copies of lines that two overlapping tiles both read: of two
+    /// lines over the same spot the longer, then the more confident, stays.
+    public static func merged(_ tiles: [[PageTextLine]]) -> [PageTextLine] {
+        var kept: [(line: PageTextLine, tile: Int)] = []
+        let all = tiles.enumerated().flatMap { tile, lines in lines.map { (line: $0, tile: tile) } }
+            .sorted { ($0.line.text.count, $0.line.confidence) > ($1.line.text.count, $1.line.confidence) }
+        for candidate in all {
+            let duplicate = kept.contains { other in
+                guard other.tile != candidate.tile else { return false }
+                if other.line.box.overlap(candidate.line.box) > 0.4 { return true }
+                // A line cut by a tile edge lies inside the whole line from the next tile.
+                guard let shared = other.line.box.intersection(candidate.line.box) else { return false }
+                return shared.area > 0.7 * candidate.line.box.area
+            }
+            if !duplicate { kept.append(candidate) }
+        }
+        return kept.map(\.line).sorted { $0.box.y != $1.box.y ? $0.box.y < $1.box.y : $0.box.x > $1.box.x }
+    }
+}
+
+/// Remembers the text of pages already read, so a page is never scanned
+/// twice: in memory, and on disk as small JSON files (a cache: it can be
+/// deleted at any time and is never backed up or synced). A guest session
+/// gets no directory and so keeps nothing on disk.
+public final class PageTextCache: @unchecked Sendable {
+    private let lock = NSLock()
+    private var memory: [String: PageText] = [:]
+    private var order: [String] = []
+    private let memoryLimit: Int
+    private let directory: URL?
+    /// Files beyond this many are removed, oldest first.
+    private let diskLimit: Int
+
+    public init(directory: URL?, memoryLimit: Int = 200, diskLimit: Int = 3000) {
+        self.directory = directory
+        self.memoryLimit = memoryLimit
+        self.diskLimit = diskLimit
+    }
+
+    /// A stable key for a page: where its image comes from. Not secret-bearing
+    /// in the file name: the identity is hashed.
+    public static func key(forPageIdentity identity: String) -> String {
+        // FNV-1a 64-bit, twice with different seeds: stable across launches (Hasher is not).
+        func fnv(_ seed: UInt64) -> UInt64 {
+            var h = seed
+            for byte in identity.utf8 { h = (h ^ UInt64(byte)) &* 0x100000001b3 }
+            return h
+        }
+        return String(format: "%016llx%016llx", fnv(0xcbf29ce484222325), fnv(0x84222325cbf29ce4))
+    }
+
+    private func file(_ key: String) -> URL? {
+        directory?.appendingPathComponent("\(key).json")
+    }
+
+    public func text(for key: String) -> PageText? {
+        lock.lock()
+        if let hit = memory[key] { lock.unlock(); return hit }
+        lock.unlock()
+        guard let file = file(key), let data = try? Data(contentsOf: file),
+              let text = try? JSONDecoder().decode(PageText.self, from: data),
+              text.version == PageText.currentVersion else { return nil }
+        remember(text, for: key)
+        return text
+    }
+
+    public func store(_ text: PageText, for key: String) {
+        remember(text, for: key)
+        guard let directory, let file = file(key), let data = try? JSONEncoder().encode(text) else { return }
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        try? data.write(to: file, options: .atomic)
+    }
+
+    private func remember(_ text: PageText, for key: String) {
+        lock.lock(); defer { lock.unlock() }
+        if memory[key] == nil { order.append(key) }
+        memory[key] = text
+        while order.count > memoryLimit { memory[order.removeFirst()] = nil }
+    }
+
+    /// Removes the oldest files beyond the limit. Call now and then, off the main thread.
+    public func trimDisk() {
+        guard let directory,
+              let files = try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: [.contentModificationDateKey]),
+              files.count > diskLimit else { return }
+        let dated = files.map { ($0, (try? $0.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast) }
+            .sorted { $0.1 < $1.1 }
+        for (file, _) in dated.prefix(files.count - diskLimit) { try? FileManager.default.removeItem(at: file) }
+    }
+
+    /// Forgets everything, on disk too.
+    public func removeAll() {
+        lock.lock(); memory = [:]; order = []; lock.unlock()
+        if let directory { try? FileManager.default.removeItem(at: directory) }
+    }
+}
