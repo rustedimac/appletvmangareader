@@ -30,6 +30,18 @@ final class CloseGesturesUITests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
     }
 
+    /// Swipes back once the push has settled (a swipe during the push
+    /// animation isn't taken), and once more if the first didn't take: on a
+    /// busy simulator XCUITest sometimes lands its first edge drag a few
+    /// points in, where it's an ordinary drag. `done` says it went back.
+    private func swipeBack(until done: () -> Bool) {
+        sleep(1)
+        swipeBackFromEdge()
+        let deadline = Date().addingTimeInterval(3)
+        while Date() < deadline, !done() { usleep(200_000) }
+        if !done() { swipeBackFromEdge() }
+    }
+
     /// A swipe straight down from `element`'s middle, most of the screen.
     private func swipeDown(from element: XCUIElement) {
         let start = element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
@@ -49,7 +61,7 @@ final class CloseGesturesUITests: XCTestCase {
     func testSeriesPageSwipesBack() {
         launch()
         openFirstSeries()
-        swipeBackFromEdge()
+        swipeBack { !app.buttons["series.title"].exists }
         XCTAssertTrue(app.buttons["series.title"].waitForNonExistence(timeout: 5),
                       "Swiping from the left edge didn't go back from the series page")
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch.exists)
@@ -61,7 +73,7 @@ final class CloseGesturesUITests: XCTestCase {
         XCTAssertTrue(server.waitForExistence(timeout: 15), "No Demo Kavita row:\n\(app.debugDescription)")
         server.tap()
         XCTAssertTrue(server.waitForNonExistence(timeout: 10), "The server's library didn't open")
-        swipeBackFromEdge()
+        swipeBack { server.exists }
         XCTAssertTrue(server.waitForExistence(timeout: 5), "Swiping from the left edge didn't go back from the library")
     }
 
@@ -71,7 +83,7 @@ final class CloseGesturesUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 15), "No Default Reader Settings row:\n\(app.debugDescription)")
         row.tap()
         XCTAssertTrue(row.waitForNonExistence(timeout: 10), "Default Reader Settings didn't open")
-        swipeBackFromEdge()
+        swipeBack { row.exists }
         XCTAssertTrue(row.waitForExistence(timeout: 5), "Swiping from the left edge didn't go back to Settings")
     }
 

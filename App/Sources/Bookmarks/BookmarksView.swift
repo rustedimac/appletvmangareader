@@ -43,20 +43,20 @@ struct BookmarksView: View {
             }
             .screenMargins()
             .groupedPageBackground()
-            .browseBar("Bookmarks")
-            #if os(iOS)
-            .toolbar {
+            .browseBar("Bookmarks") {
+                // As a sheet: a ✕ with the bar's other icons (top trailing).
+                // As a leading Cancel item it went into the bar's overflow
+                // menu beside the large title (iOS 26).
+                #if os(iOS)
                 if let onClose {
-                    ToolbarItem(placement: .cancellationAction) {
-                        Button(action: onClose) {
-                            Label("Close", systemImage: "xmark")
-                        }
-                        .keyboardShortcut(.cancelAction)
-                        .accessibilityIdentifier("bookmarks.close")
+                    Button(action: onClose) {
+                        Label("Close", systemImage: "xmark")
                     }
+                    .keyboardShortcut(.cancelAction)
+                    .accessibilityIdentifier("bookmarks.close")
                 }
+                #endif
             }
-            #endif
             .seriesNavigation()
         }
         .resetsNavigationWhenLeft(path: $path)
