@@ -39,14 +39,6 @@ enum Space {
 }
 
 /// Corner radii for custom shapes. System controls keep their own shape.
-/// Slide-up sheets with a header of their own (iPhone/iPad).
-enum SheetMetrics {
-    /// From the sheet's top edge to its header's controls: the grabber
-    /// (5 pt tall, 5 pt down) plus clear headroom under it. 20 pt left the
-    /// Sort & View tabs touching the grabber (John, 2026-11-30).
-    static let headerTop: CGFloat = 32
-}
-
 enum Radius {
     /// Small highlights inside a control: a focused jump-bar letter, a
     /// format badge on a poster.
@@ -151,3 +143,12 @@ enum Grid {
 }
 
 #endif
+
+/// Slide-up sheets with a header of their own (iPhone/iPad).
+enum SheetMetrics {
+    /// From the sheet's top edge to its header's controls: the grabber
+    /// (5 pt tall, 5 pt down) plus clear headroom under it. 20 pt left the
+    /// Sort & View tabs touching the grabber (John, 2026-11-30).
+    static let headerTop: CGFloat = 32
+}
+
