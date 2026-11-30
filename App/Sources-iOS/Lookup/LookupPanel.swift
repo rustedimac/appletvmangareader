@@ -120,7 +120,7 @@ struct LookupPanel: View {
     /// The sentence's words in order. Words open their card; anything the
     /// dictionary doesn't know (sound effects, names) is plain text.
     private func words(_ selection: LookupSession.Selection) -> some View {
-        FlowLayout(spacing: Space.s, lineSpacing: Space.s) {
+        LookupFlowLayout(spacing: Space.s, lineSpacing: Space.s) {
             ForEach(Array(selection.tokens.enumerated()), id: \.offset) { index, token in
                 if token.isWord {
                     Button(token.surface) { lookup.selectToken(index) }
@@ -146,7 +146,7 @@ struct FuriganaText: View {
     let spans: [RubySpan]
 
     var body: some View {
-        FlowLayout(spacing: 0, lineSpacing: Space.xs) {
+        LookupFlowLayout(spacing: 0, lineSpacing: Space.xs) {
             ForEach(Array(pieces.enumerated()), id: \.offset) { _, piece in
                 VStack(spacing: 0) {
                     Text(piece.ruby ?? " ")
@@ -173,7 +173,7 @@ struct FuriganaText: View {
 }
 
 /// Lays children out left to right, wrapping to new lines.
-struct FlowLayout: SwiftUI.Layout {
+struct LookupFlowLayout: SwiftUI.Layout {
     var spacing: CGFloat
     var lineSpacing: CGFloat
 
@@ -362,7 +362,7 @@ struct LookupCardView: View {
             Text("Could also be")
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            FlowLayout(spacing: Space.s, lineSpacing: Space.s) {
+            LookupFlowLayout(spacing: Space.s, lineSpacing: Space.s) {
                 ForEach(Array(candidates.enumerated()), id: \.offset) { index, match in
                     Button(match.entry.kanji.contains { $0.text == match.lemma } ? match.lemma : match.entry.headword) {
                         lookup.selectCandidate(index)
