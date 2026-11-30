@@ -83,18 +83,19 @@ final class SeriesLookupUITests: XCTestCase {
         app.tabBars.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch
     }
 
-    /// Search in App: the Search tab is selected with `text` in its field
-    /// and results under it; back on Home (where the test opened the
+    /// Search in App: the Search tab shows results for `text`, headed with
+    /// it; back on Home (where the test opened the
     /// series), the series page is still there.
     private func assertSearchTab(for text: String, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'shelf.search.'"))
             .firstMatch.waitForExistence(timeout: 15), "Search in App didn't search in the Search tab", file: file, line: line)
         // Only the Search tab has these shelves (tvOS hides the tab bar and
         // its selection while the content has focus).
-        let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.exists, file: file, line: line)
-        XCTAssertTrue((field.value as? String)?.contains(text) == true || field.label.contains(text),
-                      "the search isn't in the field: \(String(describing: field.value))", file: file, line: line)
+        // tvOS doesn't draw text the app puts in the search field, so the
+        // results name the search.
+        let heading = app.staticTexts["search.resultsTitle"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 5), "results don't say what was searched", file: file, line: line)
+        XCTAssertEqual(heading.label, "Results for “\(text)”", file: file, line: line)
         XCTAssertFalse(results.exists, "no separate results page any more", file: file, line: line)
         sleep(2)
         // Up into the tab bar, then over to Home: the series page is kept.

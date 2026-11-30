@@ -70,6 +70,17 @@ struct SearchView: View {
             BrowseMessage(title: "No results", message: "Nothing matched “\(searchedQuery ?? "")” on your servers.",
                           systemImage: "magnifyingglass")
         } else {
+            #if os(tvOS)
+            // tvOS doesn't show text the app puts in the search field (a
+            // Search in App from a series page), so the results say what
+            // they're for.
+            if let searchedQuery {
+                Text("Results for “\(searchedQuery)”")
+                    .font(.title3.bold())
+                    .lineLimit(2)
+                    .accessibilityIdentifier("search.resultsTitle")
+            }
+            #endif
             ForEach(results) { group in
                 if let error = group.errorMessage {
                     VStack(alignment: .leading, spacing: 8) {
