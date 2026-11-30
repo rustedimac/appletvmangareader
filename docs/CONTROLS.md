@@ -8,7 +8,8 @@ does one thing: **holding Play/Pause (half a second) opens the reader
 options in every reader**, deliberately not one easy press away. A
 Play/Pause press plays: auto-scroll in the vertical reader, a page-turn timer
 in the page reader. A light tap on the touch surface (not a click) shows the
-page number for a few seconds, with a "Hold for options" hint in the corner.
+page number, with a "Hold for options" hint in the corner. It stays up while
+you turn pages (click or swipe, zoomed or not) until the next tap or Menu.
 Menu (Back) closes one thing at a time before it closes the reader. The first
 few times each reader mode opens, a hint at the top of the screen says this,
 and the same list is at the bottom of the reader options under **Controls**.
@@ -28,7 +29,7 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | --- | --- |
 | Hold Play/Pause | Reader options |
 | Play/Pause | Turn pages on a timer (start or stop) |
-| Tap the touch surface | Show the page number |
+| Tap the touch surface | Show the page number and reading info; they stay up through page turns and zoom until the next tap (or Menu) |
 | Swipe or click left / right | Turn the page (follows the reading direction); pans first when zoomed |
 | Hold left / right | Flip through pages: after half a second about 3 pages a second, then 5, then 10. The page number shows while flipping. Stops on the chapter's first or last page |
 | Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). A swipe never bookmarks |
@@ -45,7 +46,7 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | --- | --- |
 | Hold Play/Pause | Reader options (stops auto-scroll) |
 | Play/Pause | Start or stop auto-scroll |
-| Tap the touch surface | Show the page number |
+| Tap the touch surface | Show the page number and reading info; they stay up while you scroll until the next tap (or Menu) |
 | Swipe up / down | Scroll, with momentum. While auto-scrolling: faster / slower. |
 | Click up / down | Scroll a step; hold to keep scrolling. While auto-scrolling: faster / slower. |
 | Click left / right | Previous / next page |

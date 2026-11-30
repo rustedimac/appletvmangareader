@@ -10,7 +10,7 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 91 |
+| Shipped | 92 |
 | Open PR | 2 |
 | In progress | 4 |
 | Built, off until paid membership | 3 |
@@ -256,6 +256,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Siri Remote: one input per action, hold Play/Pause for options, documented button map | Yes | n/a | n/a | Shipped | #67 |  |
+| Tap shows the page number, title and clock; stays up through page turns until the next tap | Yes | n/a | n/a | Shipped | #164 | No auto-hide (John, 2026-11-30); iPhone/iPad in another thread |
 | Controls tutorial and in-app Remote and Controller page | Yes | n/a | n/a | Shipped | #67 #84 |  |
 | Game controllers (Xbox, PlayStation, MFi): shoulders turn pages, triggers change chapters, sticks scroll | Yes | Yes | Yes | Shipped | #16 |  |
 | Bluetooth page turners, keyboards and controller keys | n/a | Yes | Yes | Shipped | #137 |  |
