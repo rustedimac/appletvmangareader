@@ -56,7 +56,7 @@ final class BrowseUITests: XCTestCase {
         let id = String(focusedPoster.identifier.dropFirst("poster.".count))
         XCTAssertFalse(id.isEmpty)
         remote.press(.select)
-        XCTAssertTrue(app.staticTexts["series.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10))
         return id
     }
 

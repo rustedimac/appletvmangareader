@@ -16,6 +16,47 @@ struct ExpandableText: View {
     private var truncates: Bool { fullHeight > collapsedHeight + 1 }
 
     var body: some View {
+        #if os(tvOS)
+        tvBody
+        #else
+        touchBody
+        #endif
+    }
+
+    #if os(tvOS)
+    /// tvOS: the whole block is one focusable button (text can't take focus
+    /// on its own), with "More" under the faded line; a click opens the rest
+    /// in place and "Less" closes it. Text that fits stays plain text.
+    @ViewBuilder
+    private var tvBody: some View {
+        if truncates {
+            Button(action: toggle) {
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(text)
+                        .lineLimit(expanded ? nil : collapsedLines)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .mask { fade }
+                    Text(expanded ? "Less" : "More")
+                        .font(.caption.weight(.bold))
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
+            }
+            .buttonStyle(LookupTextStyle())
+            .background { measurements }
+            .accessibilityLabel(text)
+            .accessibilityValue(expanded ? "expanded" : "collapsed")
+            .accessibilityHint(expanded ? "Shows less" : "Shows the whole description")
+            .accessibilityIdentifier(identifier)
+        } else {
+            Text(text)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background { measurements }
+                .accessibilityIdentifier(identifier)
+        }
+    }
+    #endif
+
+    private var touchBody: some View {
         VStack(spacing: 0) {
             Text(text)
                 .lineLimit(expanded ? nil : collapsedLines)
