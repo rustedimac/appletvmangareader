@@ -30,6 +30,13 @@ struct SeriesQueryView: View {
     var body: some View {
         ScrollView(.vertical) {
             LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
+                #if os(tvOS)
+                // tvOS pushed pages have no navigation title.
+                Text(heading)
+                    .font(.title3.bold())
+                    .lineLimit(1)
+                    .accessibilityIdentifier("seriesQuery.title")
+                #endif
                 content
             }
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
@@ -71,6 +78,19 @@ struct SeriesQueryView: View {
             }
         }
     }
+
+    #if os(tvOS)
+    /// "Search · Name" or "Tag · Server".
+    private var heading: String {
+        switch query {
+        case .text(let text):
+            return "Search · \(text)"
+        case .genre(let name, let serverID):
+            let server = model.servers.first(where: { $0.id == serverID })?.name
+            return server.map { "\(name) · \($0)" } ?? name
+        }
+    }
+    #endif
 
     private func run() async {
         switch query {

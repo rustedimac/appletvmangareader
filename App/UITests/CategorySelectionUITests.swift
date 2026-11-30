@@ -88,7 +88,7 @@ final class CategorySelectionUITests: XCTestCase {
         XCTAssertTrue(app.element("category.all").waitForExistence(timeout: 10))
         XCTAssertTrue(app.element("category.short").exists)
 
-        select(app.element("library.chooseCategories"), .right)
+        selectLibraryOption(app.element("library.chooseCategories"))
         let all = app.element("categories.item.all")
         XCTAssertTrue(all.waitForExistence(timeout: 10))
         select(all)

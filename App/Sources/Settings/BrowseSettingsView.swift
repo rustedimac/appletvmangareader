@@ -141,7 +141,8 @@ struct BrowseSettingsView: View {
                     .accessibilityIdentifier("homeLayout.serverLabel")
                 SettingsPicker("Poster Size", selection: binding(\.gridDensity),
                                options: GridDensity.allCases, systemImage: "square.grid.3x2",
-                               footnote: "Small fits more series on screen.") { $0.title }
+                               footnote: Platform.isTV ? "List shows rows with a small cover, in Library and Favorites."
+                                                     : "List fits more series on screen.") { $0.title }
                     .accessibilityIdentifier("browse.density")
                 SettingsPicker("Under Each Poster", selection: binding(\.posterCaption),
                                options: PosterCaption.allCases, systemImage: "text.below.photo",

@@ -40,6 +40,108 @@ struct TagChipStyle: ButtonStyle {
     }
 }
 
+#endif
+
+#if os(tvOS)
+/// One item in the series page's lookup chips: an author (with a person
+/// symbol) or a genre/tag.
+struct LookupChip: Identifiable, Hashable {
+    enum Kind: Hashable { case author, tag }
+    let kind: Kind
+    let text: String
+    var id: String { "\(kind == .author ? "author" : "tag").\(text)" }
+}
+
+/// tvOS: the series' authors, then its genres and tags, as one wrapping row
+/// of chips the remote can move across (John, 2026-11-29). An author
+/// offers Search in App or a web search on the phone; a tag opens every
+/// series with it on the same server.
+struct TagChips<FocusKey: Hashable>: View {
+    let chips: [LookupChip]
+    var focus: FocusState<FocusKey?>.Binding
+    let focusKey: (LookupChip) -> FocusKey
+    let onSelect: (LookupChip) -> Void
+
+    var body: some View {
+        FlowLayout(spacing: Space.l, lineSpacing: Space.m) {
+            ForEach(chips) { chip in
+                Button { onSelect(chip) } label: {
+                    if chip.kind == .author {
+                        Label(chip.text, systemImage: "person.fill")
+                    } else {
+                        Text(chip.text)
+                    }
+                }
+                .buttonStyle(TagChipStyle())
+                .focused(focus, equals: focusKey(chip))
+                .accessibilityHint(chip.kind == .author ? "Searches for this author"
+                                                        : "Shows every series with this tag")
+                .accessibilityIdentifier(chip.kind == .author ? "series.author.\(chip.text)" : "series.tag.\(chip.text)")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("series.tags")
+        .tvFocusSection()
+    }
+}
+
+/// A tvOS lookup chip: a quiet capsule that turns white and lifts when
+/// focused, like the system's buttons, at the 66 pt focus height.
+struct TagChipStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        ChipBody(configuration: configuration)
+    }
+
+    private struct ChipBody: View {
+        let configuration: ButtonStyleConfiguration
+        @Environment(\.isFocused) private var isFocused
+
+        var body: some View {
+            configuration.label
+                .font(.callout)
+                .lineLimit(1)
+                .foregroundStyle(isFocused ? Color.black : Color.primary)
+                .padding(.horizontal, Space.m)
+                .frame(minHeight: Size.minTarget)
+                .background(Capsule().fill(isFocused ? AnyShapeStyle(Color.white) : AnyShapeStyle(HierarchicalShapeStyle.quaternary)))
+                .shadow(color: .black.opacity(isFocused ? 0.35 : 0), radius: isFocused ? Space.s : 0, y: isFocused ? Space.xs : 0)
+                .scaleEffect(isFocused ? 1.1 : (configuration.isPressed ? 0.97 : 1))
+                .animation(.easeOut(duration: 0.15), value: isFocused)
+        }
+    }
+}
+
+/// Text that acts (the series title, the synopsis): plain text until it
+/// takes focus, then a white platter like a focused system button. The
+/// platter reaches past the text, so unfocused the text lines up with
+/// the rest of the column.
+struct LookupTextStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        TextBody(configuration: configuration)
+    }
+
+    private struct TextBody: View {
+        let configuration: ButtonStyleConfiguration
+        @Environment(\.isFocused) private var isFocused
+
+        var body: some View {
+            configuration.label
+                .multilineTextAlignment(.leading)
+                .foregroundStyle(isFocused ? Color.black : Color.primary)
+                .padding(.horizontal, Space.s)
+                .padding(.vertical, Space.xs)
+                .frame(minHeight: Size.minTarget)
+                .background(RoundedRectangle(cornerRadius: Radius.small)
+                    .fill(isFocused ? AnyShapeStyle(Color.white) : AnyShapeStyle(Color.clear)))
+                .shadow(color: .black.opacity(isFocused ? 0.35 : 0), radius: isFocused ? Space.s : 0, y: isFocused ? Space.xs : 0)
+                .scaleEffect(isFocused ? 1.03 : (configuration.isPressed ? 0.98 : 1), anchor: .leading)
+                .padding(.horizontal, -Space.s)
+                .animation(.easeOut(duration: 0.15), value: isFocused)
+        }
+    }
+}
+#endif
+
 /// Lays children out left to right, wrapping to a new line when the next
 /// one doesn't fit. A child wider than the line gets the line to itself.
 struct FlowLayout: SwiftUI.Layout {
@@ -91,4 +193,3 @@ struct FlowLayout: SwiftUI.Layout {
         return rows
     }
 }
-#endif
