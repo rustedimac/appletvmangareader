@@ -192,13 +192,13 @@ struct LibraryOptionsSheet: View {
                          choices: GridOrder.allCases.map { MenuChoice(id: $0, title: $0.title) },
                          selected: options.gridOrder ?? defaults.gridOrder,
                          pick: { value in model.updateLibraryOptions(server, category) { $0.gridOrder = value } },
-                         identifier: "libraryOptions.gridOrder")
+                         identifier: "libraryOptions.gridOrder", formRow: true)
             MenuValueRow(title: "Reading Direction",
                          choices: [MenuChoice<LibraryReadingStyle?>(id: nil, title: "My Default")]
                              + LibraryReadingStyle.allCases.map { MenuChoice(id: $0, title: $0.title) },
                          selected: options.readingStyle,
                          pick: { value in model.updateLibraryOptions(server, category) { $0.readingStyle = value } },
-                         identifier: "libraryOptions.readingStyle")
+                         identifier: "libraryOptions.readingStyle", formRow: true)
         } header: {
             SettingsHeader("This Library")
         } footer: {
@@ -209,7 +209,7 @@ struct LibraryOptionsSheet: View {
                          choices: PosterCaption.allCases.map { MenuChoice(id: $0, title: $0.title) },
                          selected: model.posterCaption,
                          pick: { value in model.updateBrowse { $0.posterCaption = value } },
-                         identifier: "libraryOptions.caption")
+                         identifier: "libraryOptions.caption", formRow: true)
             Toggle("Show Percentage Read", isOn: Binding(
                 get: { model.browsePreferences.showsProgressPercent },
                 set: { on in model.updateBrowse { $0.showsProgressPercent = on } }))
@@ -282,18 +282,21 @@ struct OptionRow: View {
 
     var body: some View {
         Button(action: action) {
+            // The form gives the row its height, the same as the toggle and
+            // link rows of the sheet; the target reaches into its padding.
             HStack(spacing: Space.m) {
                 Image(systemName: symbol)
                     .font(.title3)
                     .foregroundStyle(isOn ? Color.accentColor : Color.secondary)
-                    .frame(width: Size.icon)
+                    // No height of its own: the title sets the row's height
+                    // (the larger symbol made these rows 53 pt beside 52).
+                    .frame(width: Size.icon, height: 0)
                     .accessibilityHidden(true)
                 Text(title)
                     .foregroundStyle(.primary)
                 Spacer(minLength: 0)
             }
-            .frame(minHeight: Size.minTarget)
-            .contentShape(Rectangle())
+            .formRowTouchTarget()
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(identifier)

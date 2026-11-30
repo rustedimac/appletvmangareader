@@ -286,9 +286,10 @@ final class WebtoonPageFailureView: UIView {
         retryLabel.font = .preferredFont(forTextStyle: .headline)
         retryLabel.textColor = .black
         retryLabel.backgroundColor = .white
-        retryLabel.layer.cornerRadius = Radius.poster
         retryLabel.layer.masksToBounds = true
         retryLabel.textAlignment = .center
+        // It acts (Select, or a tap, retries), so VoiceOver calls it a button.
+        retryLabel.accessibilityTraits = .button
         let hint = UILabel()
         hint.text = Platform.retryHint
         hint.font = .preferredFont(forTextStyle: .caption1)
@@ -321,9 +322,15 @@ final class WebtoonPageFailureView: UIView {
     }
 }
 
-/// A label with room around its text, for the Retry pill.
+/// A label with room around its text, for the Try Again pill: a capsule,
+/// the same shape as the paged reader's `PageFailureCard`.
 final class PaddedLabel: UILabel {
     var insets = UIEdgeInsets(top: 10, left: 36, bottom: 10, right: 36)
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layer.cornerRadius = bounds.height / 2
+    }
 
     override func drawText(in rect: CGRect) { super.drawText(in: rect.inset(by: insets)) }
 

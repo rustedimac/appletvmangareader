@@ -922,6 +922,8 @@ struct PageFailureCard: View {
                 .padding(.horizontal, 36)
                 .padding(.vertical, 10)
                 .background(.white, in: Capsule())
+                // It acts (Select, or a tap, retries), so VoiceOver calls it a button.
+                .accessibilityAddTraits(.isButton)
             Text(Platform.retryHint)
                 .font(.caption)
                 .foregroundStyle(.secondary)
