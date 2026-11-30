@@ -45,7 +45,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 | Swipe left / right | turn page (interactive, follows the finger) | — | turn page |
 | Pinch | zoom 1x to 4x, page pans while zoomed, turns disabled until back at 1x | zoom the strip (columns stay joined) | text size |
 | Double-tap (centre third; anywhere while zoomed) | zoom to 2x / back to fit | same | — |
-| Long-press a page | page menu: bookmark this page, share the page image, Look Up (Japanese text on the pages on screen, [LOOKUP.md](LOOKUP.md)) | same | — |
+| Long-press a page | page menu (opens at 0.4 s with the finger down): bookmark this page, Look Up (Japanese text on the pages on screen, [LOOKUP.md](LOOKUP.md)) | same | — |
 | Tap Japanese text (Look Up on) | Look Up panel for that bubble instead of the tap zone ([LOOKUP.md](LOOKUP.md)) | same | — |
 | Drag the bottom slider | scrub pages (the tvOS scrubber's thumbnails above it) | jump | jump |
 
@@ -75,7 +75,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 - The vertical reader scrolls with a finger (its pan recognizer takes direct touches on iOS, gain 1); side taps scroll `webtoonScrollStep` of a screen.
 - Choices on iOS (reader options and every `SettingsPicker`) are `MenuValueRow`s: name on the left, value and an up/down chevron on the right, opening the system pop-up menu with a checkmark, like iOS Settings. The TV's slide-in choices panel (`PanelChoiceList` on `.choicePanel`, `SettingsChoicesPanel`) is tvOS only.
 - Options: the same `ReaderMenu` / `BookReaderMenu` panels in a popover from the chrome's options button, a sheet (medium / large) on iPhone. No Done button: drag the sheet down or tap outside the sheet or popover to close.
-- Polish (after step 6): long-press a page for Bookmark / Share Page (`ReaderPageMenu`, system share sheet with the page image); `ReaderSettings.orientationLock` (Follow Device / Portrait / Landscape, per series with its default in Default Reader Settings, snapshot `appstate-v1-2026-11-27-orientation`; iPhone only, since an iPad app that supports Split View can't lock its orientation; `OrientationGate` + the app delegate); the vertical reader's column fills a portrait window (`ReaderTouch.effectiveWebtoonWidth`, Column Width applies in landscape).
+- Polish (after step 6): long-press a page for Bookmark / Look Up (`ReaderPageMenu`); Share Page (system share sheet with the page image) is the reader options header's share button (`ReaderShareButton`, 2026-11-30); `ReaderSettings.orientationLock` (Follow Device / Portrait / Landscape, per series with its default in Default Reader Settings, snapshot `appstate-v1-2026-11-27-orientation`; iPhone only, since an iPad app that supports Split View can't lock its orientation; `OrientationGate` + the app delegate); the vertical reader's column fills a portrait window (`ReaderTouch.effectiveWebtoonWidth`, Column Width applies in landscape).
 - iPad sidebar: a Servers section under the tabs opens each server's library (sidebar only, `TabSection` hidden from the tab bar). The page slider shows a thumbnail of the page under the finger while it moves.
 - Not yet: pinch in the vertical and book readers (the vertical reader fills the width in portrait instead).
 

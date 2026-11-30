@@ -178,6 +178,20 @@ struct ReaderMenu: View {
     }
 
     private var header: some View {
+        #if os(iOS)
+        // Share Page at the header's trailing end, on the line the rows'
+        // values end on (John, 2026-11-30; it left the hold menu).
+        HStack(alignment: .top, spacing: Space.s) {
+            headerText
+            Spacer(minLength: 0)
+            ReaderShareButton(session: session)
+        }
+        #else
+        headerText
+        #endif
+    }
+
+    private var headerText: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(session.series.title)
                 .font(.headline)

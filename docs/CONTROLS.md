@@ -235,7 +235,8 @@ screen) or quickly. A swipe that leans vertical scrolls as before.
 **Holds.** A hold acts as soon as the finger has been still for
 `ReaderTouch.holdDuration` (0.4 s), with a light tap of haptic feedback,
 while the finger is still down: holding a page opens the page menu
-(Bookmark, Share, Look Up) right then, not when you let go. Lifting the
+(Bookmark, Look Up) right then, not when you let go. **Share Page** is the
+share button at the top right of the reader options. Lifting the
 finger afterwards does nothing more: it doesn't pick a menu item, turn the
 page or show the bars; pick an item with a fresh tap. Long-press menus
 elsewhere (posters, chapters, bookmarks) are the system's context menus,

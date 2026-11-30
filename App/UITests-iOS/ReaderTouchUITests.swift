@@ -357,6 +357,27 @@ final class ReaderTouchUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    /// Share Page sits at the options header's trailing end, a 44 pt target
+    /// whose glyph ends on the rows' trailing line, and opens the share sheet.
+    func testShareIsInTheOptionsHeader() {
+        launch()
+        element("reader.chrome.options").tap()
+        let share = app.buttons["reader.menu.share"]
+        XCTAssertTrue(share.waitForExistence(timeout: 5), "No Share Page in the options header")
+        sleep(1)
+        let s: CGRect = share.frame
+        let title: CGRect = element("reader.menu.title").frame
+        let mode: CGRect = app.buttons["reader.menu.mode"].frame
+        XCTAssertGreaterThanOrEqual(s.width, 44)
+        XCTAssertGreaterThanOrEqual(s.height, 44)
+        XCTAssertEqual(s.maxX, mode.maxX, accuracy: 2, "Share doesn't end on the rows' trailing line: \(s) \(mode)")
+        XCTAssertLessThan(s.minY, title.maxY, "Share isn't on the title's row: \(s) \(title)")
+        share.tap()
+        let sheet = app.otherElements["ActivityListView"].firstMatch
+        let shown = sheet.waitForExistence(timeout: 8) || app.navigationBars["UIActivityContentView"].waitForExistence(timeout: 2)
+        XCTAssertTrue(shown || app.buttons["Copy"].exists, "Share didn't open the share sheet")
+    }
+
     /// Tapping outside the options closes them (sheet on iPhone, popover on iPad).
     func testTapOutsideClosesOptions() {
         launch()
@@ -484,7 +505,8 @@ final class ReaderTouchUITests: XCTestCase {
         // iPad shows the dialog as a popover whose button can appear twice.
         let menuItem = app.buttons["reader.pageMenu.bookmark"].firstMatch
         XCTAssertTrue(menuItem.waitForExistence(timeout: 5), "No page menu:\n\(app.debugDescription)")
-        XCTAssertTrue(app.buttons["reader.pageMenu.share"].firstMatch.exists)
+        // Share Page moved to the options' header (John, 2026-11-30).
+        XCTAssertFalse(app.buttons["reader.pageMenu.share"].firstMatch.exists)
         menuItem.tap()
         let removed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Remove Bookmark'"), object: bookmark)
         XCTAssertEqual(XCTWaiter().wait(for: [removed], timeout: 5), .completed, "Page wasn't bookmarked")
