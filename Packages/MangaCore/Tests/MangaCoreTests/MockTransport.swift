@@ -32,6 +32,16 @@ final class MockTransport: HTTPTransport, @unchecked Sendable {
         }, status: status, body: body))
     }
 
+    /// Matches a URL substring and a substring of the request body (APIs
+    /// with one GraphQL endpoint, such as AniList's).
+    func onBody(_ method: String, _ urlContains: String, bodyContains: String, status: Int = 200, body: String,
+                headers: [String: String]? = nil) {
+        routes.append(Route(match: { req, bodyText in
+            req.httpMethod == method && (req.url?.absoluteString.contains(urlContains) ?? false)
+                && bodyText.contains(bodyContains)
+        }, status: status, body: body, headers: headers))
+    }
+
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let bodyText = String(decoding: request.httpBody ?? Data(), as: UTF8.self)
         lock.lock()
