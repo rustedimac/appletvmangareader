@@ -66,6 +66,9 @@ enum SeriesListMetrics {
     static let columnSpacing: CGFloat = Space.l
     /// Rows above one another: a custom stack of buttons (`Space.m`, 24).
     static let rowSpacing: CGFloat = Space.m
+    /// The cover's inset in its platter on every side: the system
+    /// button's vertical content inset.
+    static let coverInset: CGFloat = 15
 }
 #endif
 
@@ -108,8 +111,9 @@ struct SeriesListRow: View {
         let detail = tvDetail(badges)
         return NavigationLink(value: series) {
             HStack(spacing: Space.m) {
-                PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title,
-                            blurred: blurred)
+                // No title card on a cover this small (it showed "…"); the
+                // title is right beside it.
+                PosterImage(url: series.coverURL, server: model.client(for: series.ref), blurred: blurred)
                     .frame(width: Self.coverWidth, height: Self.coverWidth * 1.5)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                 VStack(alignment: .leading, spacing: Space.xxs) {
@@ -123,6 +127,10 @@ struct SeriesListRow: View {
                 Spacer(minLength: Space.s)
                 trailing(badges.corner)
             }
+            // The cover sits as far from the platter's leading edge as from
+            // its top and bottom (the system button's content inset is 30
+            // at the sides and 15 above and below; measured 2026-11-30).
+            .padding(.leading, SeriesListMetrics.coverInset - RowMetrics.textLeading)
             .frame(maxWidth: .infinity, alignment: .leading)
             // A right-to-left list flips the columns, not the row.
             .environment(\.layoutDirection, .leftToRight)
@@ -175,8 +183,9 @@ struct SeriesListRow: View {
         let blurred = model.isBlurred(series)
         return NavigationLink(value: series) {
             HStack(spacing: Space.m) {
-                PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title,
-                            blurred: blurred)
+                // No title card on a cover this small (it showed "…"); the
+                // title is right beside it.
+                PosterImage(url: series.coverURL, server: model.client(for: series.ref), blurred: blurred)
                     .frame(width: Self.coverWidth, height: Self.coverWidth * 1.5)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
                 VStack(alignment: .leading, spacing: Space.xxs) {

@@ -651,7 +651,10 @@ right edge on the option icons' line. Rows read across, then down, and
 start from the right column when the grid order is right to left (the row
 itself never flips).
 
-A row is a system button: a 60 × 90 cover (`Radius.small`), `Space.m`, the
+A row is a system button, 120 pt tall: a 60 × 90 cover (`Radius.small`)
+15 pt from the platter's leading edge, top and bottom
+(`SeriesListMetrics.coverInset`; the count at the other end keeps the
+system's 30), with no title card when the cover is missing, `Space.m`, the
 title in `.body` over a `.caption` `.secondary` detail line ("42 chapters ·
 40% read · Server"), and at the trailing end the unread count as plain
 secondary digits or a check for finished. Both lines are one line each and
