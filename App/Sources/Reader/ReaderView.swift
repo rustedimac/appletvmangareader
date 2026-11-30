@@ -67,7 +67,7 @@ struct ReaderView: View {
             if let session {
                 ReaderContent(session: session)
                     #if os(iOS)
-                    .readerTapRegions { region in handleTap(region, session: session) }
+                    .readerTapRegions { location in handleTap(location, session: session) }
                     .readerPageMenu(session: session)
                     .ignoresSafeArea()
                     // Portrait: single pages, full-width column (ReaderTouch).
@@ -82,6 +82,14 @@ struct ReaderView: View {
                 PreloadStatusProbe(preloader: preloader)
             }
             #if os(iOS)
+            // The tap zones, for a moment at first open and after a change
+            // (TapZoneOverlay). Over everything, so each zone shows at its
+            // full size even where the bars are up; taps pass through.
+            Color.clear
+                .ignoresSafeArea()
+                .tapZoneOverlay(session: session?.isTutorial == true ? nil : session)
+                .allowsHitTesting(false)
+                .zIndex(10)
             if let session, chromeVisible || session.isMenuPresented {
                 ReaderTouchChrome(title: session.series.title, subtitle: session.chapter.title,
                                   subtitleDetail: session.timeLeftLabel,
@@ -105,7 +113,8 @@ struct ReaderView: View {
         #if os(iOS)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .readerSystemOverlays(visible: chromeVisible)
-        .readerKeyboardShortcuts(session: session, onClose: closeReader)
+        .readerKeyboardShortcuts(session: session, isActive: remoteIsOurs,
+                                 chromeVisible: $chromeVisible, onClose: closeReader)
         .readerOrientationLock(session?.settings.orientationLock)
         // Reading shouldn't dim and lock the screen.
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
@@ -188,16 +197,16 @@ struct ReaderView: View {
         dismiss()
     }
 
-    /// Centre: chrome. Sides: page turn (paged) or one screen of scroll
-    /// (vertical; finger scrolling works natively there).
-    /// Centre: chrome. Sides: by the Tap Zones setting (MangaCore
-    /// `ReaderTouch.tap`): turn (paged), scroll a step (vertical).
-    private func handleTap(_ region: TapRegion, session: ReaderSession) {
+    /// By the Tap Zones setting (MangaCore `ReaderTouch.tap`): Menu zones
+    /// show or hide the chrome, Previous and Next turn (paged) or scroll a
+    /// step (vertical; finger scrolling works natively there).
+    private func handleTap(_ location: TapLocation, session: ReaderSession) {
         guard !session.isMenuPresented else { return }
         // A tap on a page that failed to load retries it first.
         if session.retryVisibleFailedPages() { return }
-        let action = ReaderTouch.tap(region, zones: session.settings.tapZones, mode: session.settings.mode,
-                                     direction: session.settings.direction, zoomed: session.isZoomed)
+        let settings = session.settings
+        let action = ReaderTouch.tap(location, zones: settings.tapZones, invert: settings.tapZoneInvert,
+                                     mode: settings.mode, direction: settings.direction, zoomed: session.isZoomed)
         switch action {
         case .toggleChrome:
             chromeVisible.toggle()

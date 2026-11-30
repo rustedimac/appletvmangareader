@@ -627,13 +627,41 @@ Single/Double, a sort order) is a choice.
 ### Library page rows (Apple TV)
 
 A server's library page has three bands (John, 2026-11-29): the server name
-and stats with its options (Sort & View, reading lists, collections, smart
-filters, Choose Libraries) as icon-only buttons at the trailing end of the
+and stats with its options (Random, Sort & View, reading lists, collections,
+smart filters, Choose Libraries) as icon-only buttons at the trailing end of the
 same row, the focused one's name in secondary text beside them (a long
 server name shortens with "…" first); then the libraries and categories
 alone on their row, left-aligned under the name; then the grid, with equal left and right
 margins. The A–Z bar sits in the trailing screen margin
-(`LibraryLayout.jumpBarOutset`), never beside the grid taking its width.
+(`LibraryLayout.jumpBarBox`), never beside the grid taking its width.
+
+Random is the first icon (shuffle), a button of its own and not only a sort
+choice: a click sorts the library in Random order (`RandomOrder`), another
+reshuffles. The name beside the icons reads "Random Order", then "Shuffle
+Again". Focus stays on the button while the grid reloads.
+
+### List layout (Apple TV)
+
+Layout → List (`GridDensity.list`, in Sort & View and as the Poster Size
+default) replaces the grid with rows (`SeriesList`): **two equal columns**
+of focus platters across the 1,760 pt safe width, `Space.l` (40) between
+the columns and `Space.m` (24) between rows. One full-width column would
+be a runway (§1); two keep the left edge on the server name's line and the
+right edge on the option icons' line. Rows read across, then down, and
+start from the right column when the grid order is right to left (the row
+itself never flips).
+
+A row is a system button, 120 pt tall: a 60 × 90 cover (`Radius.small`)
+15 pt from the platter's leading edge, top and bottom
+(`SeriesListMetrics.coverInset`; the count at the other end keeps the
+system's 30), with no title card when the cover is missing, `Space.m`, the
+title in `.body` over a `.caption` `.secondary` detail line ("42 chapters ·
+40% read · Server"), and at the trailing end the unread count as plain
+secondary digits or a check for finished. Both lines are one line each and
+always there, so every row is the same height and titles line up across
+the columns. No progress bar and no badge plates in a row: the detail line
+says the percentage. `LibraryBrowsingUITests.testListLayoutRowsAndMargins`
+measures the columns, gaps and margin lines.
 
 ### Sort & View drawer (Apple TV)
 

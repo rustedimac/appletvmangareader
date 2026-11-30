@@ -36,11 +36,12 @@ struct BookReaderView: View {
             if let session {
                 BookReaderContent(session: session)
                     #if os(iOS)
-                    .readerTapRegions { region in
+                    .readerTapRegions { location in
                         guard !session.isMenuPresented else { return }
                         // Books read left to right; the profile's reader
                         // Tap Zones apply.
-                        switch ReaderTouch.tap(region, zones: model.defaultReaderSettings.tapZones,
+                        let reader = model.defaultReaderSettings
+                        switch ReaderTouch.tap(location, zones: reader.tapZones, invert: reader.tapZoneInvert,
                                                mode: .paged, direction: .leftToRight) {
                         case .turn(let direction):
                             chromeVisible = false
@@ -75,6 +76,8 @@ struct BookReaderView: View {
         #if os(iOS)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .readerSystemOverlays(visible: chromeVisible)
+        .bookReaderKeyboardShortcuts(session: session, chromeVisible: $chromeVisible,
+                                     onClose: { session?.close(); dismiss() })
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         #else

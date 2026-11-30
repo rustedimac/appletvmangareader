@@ -21,6 +21,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     case directionCue
     /// Touch screens only (`items(for:touch:)`).
     case tapZones
+    case tapZoneInvert
     case orientationLock
 
     public var id: String { rawValue }
@@ -41,6 +42,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .autoScroll: return "Auto-Scroll"
         case .directionCue: return "Direction Arrow"
         case .tapZones: return "Tap Zones"
+        case .tapZoneInvert: return "Invert Tap Zones"
         case .orientationLock: return "Orientation"
         }
     }
@@ -89,7 +91,12 @@ public enum ReaderMenuOptions {
             items = [.mode, .webtoonWidth, .autoScroll, .background]
         }
         items.append(.directionCue)
-        if touch { items += [.tapZones, .orientationLock] }
+        if touch {
+            items.append(.tapZones)
+            // Nothing to mirror when every tap only toggles the controls.
+            if settings.tapZones != .disabled { items.append(.tapZoneInvert) }
+            items.append(.orientationLock)
+        }
         return items
     }
 
