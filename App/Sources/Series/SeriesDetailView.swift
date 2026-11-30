@@ -439,7 +439,7 @@ private struct SeriesDetailContent: View {
                         DispatchQueue.main.async { focus = .lookupWeb }
                     }
                     Text("Press Menu to go back.")
-                        .font(.caption)
+                        .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
                         .padding(.top, Space.xs)
                 }

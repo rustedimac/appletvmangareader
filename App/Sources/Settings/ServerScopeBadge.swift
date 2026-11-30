@@ -11,7 +11,7 @@ struct ServerScopeBadge: View {
     var body: some View {
         if let name = model.onlyForName(server) {
             Label(ServerScopeBadge.text(name), systemImage: "person.fill")
-                .font(.caption)
+                .font(TextStyle.detail)
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("serverScope.\(server.name)")
         }
@@ -25,7 +25,7 @@ struct ServerScopeBadge: View {
 struct ServerTurnedOffBadge: View {
     var body: some View {
         Label("Turned off", systemImage: "eye.slash")
-            .font(.caption)
+            .font(TextStyle.detail)
             .foregroundStyle(.secondary)
     }
 }
