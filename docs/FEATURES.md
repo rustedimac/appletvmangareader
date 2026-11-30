@@ -213,7 +213,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Go back to the page you were on after a jump | Yes | Yes | Yes | Shipped | #133 |  |
 | Time left in chapter at your own pace; clock on Apple TV | Yes | Yes | Yes | Shipped | #132 |  |
 | Tap zones: L-Shape, Kindle, Edge, Right and Left, Off, with Invert and a zone overlay | n/a | Yes | Yes | Shipped | #118 |  |
-| Double Tap to Zoom: Off, Center Only, Everywhere | n/a | Yes | Yes | Shipped | PR | Center Only (default) keeps side taps instant; Zoom Level sits under it |
+| Double Tap to Zoom: Off, Center Only, Everywhere | n/a | Yes | Yes | Shipped | #160 | Center Only (default) keeps side taps instant; Zoom Level sits under it |
 | Slide up or down on the page for screen brightness | n/a | Yes | Yes | Open PR | #131 |  |
 | Orientation lock per series | n/a | Yes | Yes | Shipped | #87 |  |
 | Panel-by-panel (guided) view | No | No | No | Not planned | docs/READER_FEATURE_DECISIONS.md | Conflicts with the zoomed page-turn rule (#72); opt-in only if John asks |
@@ -259,7 +259,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Bluetooth page turners, keyboards and controller keys | n/a | Yes | Yes | Shipped | #137 |  |
 | Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom | n/a | Yes | Yes | Shipped | #85 #115 |  |
 | Reader options change live while reading, per series with global defaults and reset | Yes | Yes | Yes | Shipped | #8 #45 #59 | Every per-series setting has a global default |
-| iPhone/iPad reader options and Default Reader Settings grouped the same way: Reading, Pages, Display, Taps and Zoom, Picture | n/a | Yes | Yes | Shipped | PR | New touch settings join their group instead of the end of the list |
+| iPhone/iPad reader options and Default Reader Settings grouped the same way: Reading, Pages, Display, Taps and Zoom, Picture | n/a | Yes | Yes | Shipped | #160 | New touch settings join their group instead of the end of the list |
 
 ### Profiles and household
 
