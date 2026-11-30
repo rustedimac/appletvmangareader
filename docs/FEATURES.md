@@ -12,9 +12,9 @@ it; see the end of this page).
 | --- | --- |
 | Shipped | 90 |
 | Open PR | 2 |
-| In progress | 4 |
+| In progress | 5 |
 | Built, off until paid membership | 3 |
-| Planned | 5 |
+| Planned | 4 |
 | Not planned | 4 |
 
 ## App Store summary
