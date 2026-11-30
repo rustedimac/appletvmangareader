@@ -105,7 +105,7 @@ enum MenuValueRowMetrics {
     /// so its ink ends on the form's trailing line: the empty space inside
     /// the symbol's frame after its ink (3.6 pt) minus
     /// `FormRowMetrics.switchInset`.
-    static let chevronBearing: CGFloat = 3.6 - FormRowMetrics.switchInset
+    static var chevronBearing: CGFloat { 3.6 - FormRowMetrics.switchInset }
 }
 
 /// The trailing line of an iPhone/iPad settings form: where the system puts
@@ -115,8 +115,14 @@ enum MenuValueRowMetrics {
 /// (docs/DESIGN_GUIDE.md "Form rows on iPhone and iPad").
 enum FormRowMetrics {
     /// How far a form `Toggle`'s switch is moved in from where the system
-    /// puts it (18 pt from the row's edge) to the link chevron line.
-    static let switchInset: CGFloat = 4.5
+    /// puts it (18 pt from the row's edge) to the link chevron line. The
+    /// system's link chevron sits about 22.5 pt in on iOS 26 and later and
+    /// 20.67 pt in on iOS 18 (measured in CI's iOS 18 run of
+    /// `SettingsRowLayoutUITests`).
+    static var switchInset: CGFloat {
+        if #available(iOS 26, *) { return 4.5 }
+        return 8.0 / 3.0
+    }
     /// Trimmed from the top and bottom of a segmented picker row so it is
     /// as tall as the other rows.
     static let segmentedTrim: CGFloat = 4.5
