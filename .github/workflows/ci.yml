@@ -236,6 +236,25 @@ jobs:
             UDID="$IPAD"
             if [ $status -ne 0 ]; then tail -80 "$log"; exit $status; fi
           done
+      # Screenshots the iOS UI tests keep (XCTAttachment .keepAlways), from
+      # the iPhone and both iPads, for checking layout by eye.
+      - name: Export screenshots
+        if: always()
+        run: |
+          mkdir -p build/shots
+          for r in build/iOSResults*.xcresult; do
+            [ -d "$r" ] || continue
+            name=$(basename "$r" .xcresult)
+            xcrun xcresulttool export attachments --path "$r" --output-path "build/shots/$name" || true
+          done
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-screenshots
+          path: build/shots/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload results
         if: failure() || cancelled()
         uses: actions/upload-artifact@v4

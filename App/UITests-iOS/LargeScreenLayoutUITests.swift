@@ -9,6 +9,8 @@ import XCTest
 /// - A chapter row's "…" target is the trailing end of the row: full row
 ///   height, at least 64 pt wide, out to the card's edge.
 /// - The Sort & View sheet's tabs sit below the grabber, not over it.
+/// - The reader's Pages strip (2026-11-30) fits between the bars in both
+///   orientations, lines up with them, and a tap outside closes it.
 final class LargeScreenLayoutUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -152,6 +154,57 @@ final class LargeScreenLayoutUITests: XCTestCase {
         app.buttons["libraryOptions.done"].tap()
         XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Done didn't close the sheet")
     }
+    func testPagesStripFitsBetweenTheBarsInBothOrientations() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-readerDemo"])
+        XCTAssertTrue(app.descendants(matching: .any)["reader.paged"].waitForExistence(timeout: 15), "No reader")
+        checkPagesStrip("portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        checkPagesStrip("landscape")
+    }
+
+    private func checkPagesStrip(_ orientation: String) {
+        let window: CGRect = app.windows.firstMatch.frame
+        let pages = app.buttons["reader.chrome.pages"]
+        if !pages.exists { app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        XCTAssertTrue(pages.waitForExistence(timeout: 5), "No Pages button (\(orientation))")
+        pages.tap()
+        let panelElement = app.descendants(matching: .any)["reader.pagesPanel"].firstMatch
+        let thumb = app.descendants(matching: .any)["reader.scrubber.page.0"]
+        XCTAssertTrue(thumb.waitForExistence(timeout: 5), "Pages didn't open (\(orientation))")
+        sleep(1)
+        let panel: CGRect = panelElement.frame
+        let top: CGRect = app.descendants(matching: .any)["reader.chrome"].firstMatch.frame
+        let button: CGRect = pages.frame
+        let first: CGRect = thumb.frame
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "pages-strip-\(orientation)"
+        shot.lifetime = .keepAlways
+        add(shot)
+        // Between the bars, inside the window.
+        XCTAssertGreaterThanOrEqual(panel.minY, top.maxY, "Pages runs under the top bar (\(orientation)): \(panel) \(top)")
+        XCTAssertLessThanOrEqual(panel.maxY, button.minY, "Pages covers the page bar (\(orientation)): \(panel)")
+        // Centered, at least the content margin from each edge (the line
+        // the glass bars sit on), no wider than the bars' column on iPad.
+        XCTAssertEqual(panel.minX - window.minX, window.maxX - panel.maxX, accuracy: 1,
+                       "Pages isn't centered (\(orientation)): \(panel) in \(window)")
+        XCTAssertGreaterThanOrEqual(panel.minX - window.minX, 16, "Pages runs into the edge (\(orientation)): \(panel)")
+        XCTAssertLessThanOrEqual(panel.width, 701, "Pages is wider than the bars' column (\(orientation)): \(panel)")
+        // The current page's thumbnail is whole and inside the panel.
+        XCTAssertTrue(thumb.isHittable, "Current page isn't on screen (\(orientation))")
+        XCTAssertGreaterThanOrEqual(first.minY, panel.minY, "Thumbnail sticks out of the top (\(orientation))")
+        XCTAssertLessThanOrEqual(first.maxY, panel.maxY, "Thumbnail sticks out of the bottom (\(orientation))")
+        XCTAssertGreaterThanOrEqual(first.minX, panel.minX, "Thumbnail clipped (\(orientation)): \(first) \(panel)")
+        XCTAssertLessThanOrEqual(first.maxX, panel.maxX, "Thumbnail clipped (\(orientation)): \(first) \(panel)")
+        XCTAssertLessThanOrEqual(panel.maxX, window.maxX)
+        // A tap on the page above it closes it, the bars stay.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+            .withOffset(CGVector(dx: 0, dy: (top.maxY + panel.minY) / 2)).tap()
+        XCTAssertTrue(thumb.waitForNonExistence(timeout: 5), "A tap outside didn't close Pages (\(orientation))")
+        XCTAssertTrue(pages.exists, "The tap that closed Pages also hid the bars (\(orientation))")
+    }
+
     /// A reading-list entry's "…" (go to the series): the row's trailing
     /// end, full height, out to the card's edge, on a row that fills its
     /// card (a capped row left the "…" mid-card on an iPad).
