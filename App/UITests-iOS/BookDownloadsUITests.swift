@@ -28,6 +28,24 @@ final class BookDownloadsUITests: XCTestCase {
                        file: file, line: line)
     }
 
+    /// A book downloading is one file with no pages to count: its ring
+    /// spins (still and dashed under Reduce Motion) and says "downloading"
+    /// with no percentage. `-downloadsDemoStates` puts the third chapter
+    /// mid-download.
+    func testOneFileDownloadHasNoPercentage() {
+        app.terminate()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-downloadsDemoBooks", "-downloadsDemoStates"]
+        app.launch()
+        XCTAssertTrue(posters.firstMatch.waitForExistence(timeout: 15), "No posters on Home")
+        posters.firstMatch.tap()
+        let controls = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'chapterDownload.'"))
+        XCTAssertTrue(controls.firstMatch.waitForExistence(timeout: 10))
+        let running = controls.matching(NSPredicate(format: "value BEGINSWITH 'downloading'")).firstMatch
+        XCTAssertTrue(running.waitForExistence(timeout: 10), "No book row downloading")
+        XCTAssertEqual(running.value as? String, "downloading")
+    }
+
     /// An EPUB chapter downloads as one file (its ring goes to the check),
     /// and with the server gone it opens in the book reader from the device.
     func testEPUBDownloadsAndReadsOffline() {

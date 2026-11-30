@@ -30,7 +30,8 @@ extension AppModel {
 
 /// Home's offline mode (docs/DOWNLOADS.md §1), first on Home: a one-line
 /// note saying what is offline, then a Downloaded row with the active
-/// profile's downloaded series (filtered like the Downloads screen: Hidden
+/// profile's downloaded series (each captioned "3 downloaded": its
+/// complete downloads) (filtered like the Downloads screen: Hidden
 /// never, Blurred blurred, fail closed). The other rows stay as they are;
 /// an unreachable server simply has none (and Library has its "!").
 struct OfflineHomeSection: View {
@@ -50,10 +51,14 @@ struct OfflineHomeSection: View {
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("home.offline")
-            let downloaded = model.downloadedSeriesItems.map(\.series)
-            if !downloaded.isEmpty {
-                SeriesShelf(title: "Downloaded", series: downloaded, identifier: "downloaded",
-                            showsServer: model.servers.count > 1)
+            let items = model.downloadedSeriesItems
+            if !items.isEmpty {
+                // Under each title: what's on the device ("3 downloaded"),
+                // not the series' chapter count.
+                let counts = Dictionary(items.map { ($0.series.ref, $0.chapters) }, uniquingKeysWith: +)
+                SeriesShelf(title: "Downloaded", series: items.map(\.series), identifier: "downloaded",
+                            showsServer: model.servers.count > 1,
+                            caption: { counts[$0.ref].map { "\($0) downloaded" } })
             }
         }
     }
