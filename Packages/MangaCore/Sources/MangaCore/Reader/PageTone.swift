@@ -21,7 +21,7 @@ public enum PictureTone: String, Codable, CaseIterable, Sendable, Identifiable {
 }
 
 /// Smoothing for scan grain and JPEG blocks on old or heavily compressed
-/// scans (Core Image noise reduction, which keeps edges sharp).
+/// scans (Core Image noise reduction).
 public enum PictureDenoise: String, Codable, CaseIterable, Sendable, Identifiable {
     case off
     case low
@@ -37,20 +37,15 @@ public enum PictureDenoise: String, Codable, CaseIterable, Sendable, Identifiabl
     }
 
     /// `CINoiseReduction` noise level: how much small variation is smoothed.
+    /// Its sharpness stays 0: on drawn test pages any sharpness (0.4 to 0.6
+    /// were tried) put the grain back and left it worse than Off. From
+    /// 0.06 thin ink lines soften a little, so High trades a little
+    /// line crispness for smooth paper.
     public var noiseLevel: Double {
         switch self {
         case .off: return 0
-        case .low: return 0.02
-        case .high: return 0.05
-        }
-    }
-
-    /// `CINoiseReduction` sharpness, so line art doesn't go soft.
-    public var sharpness: Double {
-        switch self {
-        case .off: return 0
-        case .low: return 0.4
-        case .high: return 0.6
+        case .low: return 0.04
+        case .high: return 0.08
         }
     }
 }
@@ -104,8 +99,13 @@ public enum PageToneAnalysis {
     static let maximumBlack = 0.5
     /// Darkens the mid tones a little after a faded scan's levels.
     static let fadedGamma = 1.15
+    /// How far the black point may differ from neutral in each channel.
+    static let maximumInkTint = 0.03
     /// Ink lighter than this counts as faded.
     static let fadedInk = 0.12
+
+    /// Rec. 601 brightness of a 0...1 color.
+    static func luma(_ c: [Double]) -> Double { c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114 }
 
     /// Levels for `tone` from 8-bit RGBA pixels (`bytesPerRow` may pad
     /// rows). Alpha is ignored. Returns `.identity` when the page has no
@@ -181,11 +181,19 @@ public enum PageToneAnalysis {
         var gamma = 1.0
         if tone == .restoreFaded {
             // Ink: the darkest few percent, less the very darkest specks.
+            // Nearly neutral: faded ink keeps its slight paper tint (so a
+            // screentone between ink and paper comes out gray), but a
+            // black point taken from the darkest pixels of a color page
+            // (a blue sky, red clothes) no longer tints the whole page.
             let ink = bandAverage(0.005, 0.04)
-            black = ink.map { min(maximumBlack, $0) }
+            let inkLuma = luma(ink)
+            black = ink.map { min(maximumBlack, inkLuma + min(maximumInkTint, max(-maximumInkTint, $0 - inkLuma))) }
             // No real contrast between ink and paper: a blank or washed-out
-            // page, which levels would turn into noise.
-            if (0..<3).contains(where: { white[$0] - black[$0] < 0.25 }) {
+            // page, which levels would turn into noise. Measured on
+            // brightness, not per channel: yellowed paper has little blue,
+            // so a per-channel check skipped exactly the faded yellow scans
+            // this is for.
+            if luma(white) - luma(black) < 0.25 {
                 black = [0, 0, 0]
             }
             // Ink that is already black needs no help with the mid tones

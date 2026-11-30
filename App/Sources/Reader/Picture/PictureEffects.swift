@@ -88,7 +88,7 @@ final class PictureProcessor: @unchecked Sendable {
                 let noise = CIFilter.noiseReduction()
                 noise.inputImage = output
                 noise.noiseLevel = Float(request.denoise.noiseLevel)
-                noise.sharpness = Float(request.denoise.sharpness)
+                noise.sharpness = 0
                 if let smoothed = noise.outputImage { output = smoothed.cropped(to: output.extent) }
             }
             guard !Task.isCancelled else { return nil }

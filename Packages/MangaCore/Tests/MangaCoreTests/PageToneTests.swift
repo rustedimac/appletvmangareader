@@ -74,6 +74,41 @@ final class PageToneTests: XCTestCase {
         XCTAssertTrue(mid.allSatisfy { $0 > 0.2 && $0 < 0.8 }, "mid tone: \(mid)")
     }
 
+    func testRestoreFadedWorksOnStronglyYellowedPaper() {
+        // Yellowed paper has little blue (176 here): faded ink still goes
+        // black instead of the page being skipped for "no contrast". The
+        // ink is a little lighter than drawn, as thin lines are once the
+        // page is shrunk for measuring.
+        let px = page(paper: (232, 218, 176), ink: (128, 122, 110))
+        let levels = PageToneAnalysis.levels(for: .restoreFaded, rgba: px, width: 120, height: 160)
+        XCTAssertGreaterThan(levels.black[0], 0.3, "black point moved: \(levels)")
+        XCTAssertTrue(apply(levels, (128, 122, 110)).allSatisfy { $0 < 0.05 }, "ink back to black")
+        XCTAssertTrue(apply(levels, (232, 218, 176)).allSatisfy { $0 >= 0.999 }, "paper white")
+    }
+
+    func testRestoreFadedBlackPointIsNeutralOnColorPages() {
+        // A color page whose darkest pixels are a dark red area: the black
+        // point stays nearly neutral, so the page doesn't turn green-blue.
+        var px = page(paper: (232, 218, 176), ink: (120, 115, 105), inkShare: 0.05)
+        for i in stride(from: 0, to: px.count / 8, by: 4) {
+            px[i] = 120; px[i + 1] = 20; px[i + 2] = 20
+        }
+        let levels = PageToneAnalysis.levels(for: .restoreFaded, rgba: px, width: 120, height: 160)
+        XCTAssertGreaterThan(levels.black[0], 0)
+        let spread = levels.black.max()! - levels.black.min()!
+        XCTAssertLessThanOrEqual(spread, 2 * PageToneAnalysis.maximumInkTint + 1e-9, "black point: \(levels.black)")
+    }
+
+    func testRestoreFadedKeepsScreentoneGray() {
+        // A tone halfway between faded ink and yellowed paper (how a scan
+        // shows screentone) comes out neutral gray, not brown or blue.
+        let px = page(paper: (232, 218, 176), ink: (128, 122, 110))
+        let levels = PageToneAnalysis.levels(for: .restoreFaded, rgba: px, width: 120, height: 160)
+        let mid = apply(levels, (180, 170, 143))
+        XCTAssertLessThan(mid.max()! - mid.min()!, 0.04, "screentone stays gray: \(mid)")
+        XCTAssertTrue(mid.allSatisfy { $0 > 0.2 && $0 < 0.8 }, "and mid: \(mid)")
+    }
+
     func testRestoreFadedLeavesBlackInkGammaAlone() {
         let px = page(paper: (228, 218, 182), ink: (12, 10, 8))
         let levels = PageToneAnalysis.levels(for: .restoreFaded, rgba: px, width: 120, height: 160)
