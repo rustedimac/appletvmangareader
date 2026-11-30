@@ -220,11 +220,9 @@ final class ReaderTouchUITests: XCTestCase {
         let off = app.buttons["Disabled"].firstMatch
         XCTAssertTrue(off.waitForExistence(timeout: 3), "No pop-up menu:\n\(app.debugDescription)")
         off.tap()
-        // Close the options (no Done button) once the pop-up menu has gone;
-        // with Tap Zones disabled a side tap only toggles.
-        sleep(1)
-        closeOptions()
-        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Options didn't close")
+        // Picking Tap Zones closes the options by itself, so the zones show
+        // on the page; with Tap Zones disabled a side tap only toggles.
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Picking Tap Zones didn't close the options")
         point(0.1, 0.5).tap()
         expectPageStays("1 / 6")
     }
@@ -294,6 +292,55 @@ final class ReaderTouchUITests: XCTestCase {
         app.buttons["reader.menu.autoScroll.slower"].tap()
         let back = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", before), object: value)
         XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 3), .completed, "− didn't change the speed back")
+    }
+
+    /// The options never cover the page (John, 2026-11-30): on an upright
+    /// iPhone a half-height sheet that scrolls in place instead of growing;
+    /// sideways, a popover that leaves most of the page in view. The page
+    /// above changes live.
+    func testOptionsLeaveThePageInViewAndScroll() throws {
+        launch(["-readerTapZones", "lShape"])
+        let window: CGRect = self.window.frame
+        element("reader.chrome.options").tap()
+        let panel = element("reader.options.panel")
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), "Options didn't open")
+        sleep(1)
+        let opened: CGRect = panel.frame
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            XCTAssertGreaterThan(opened.minY, window.height * 0.4, "Options cover too much of the page: \(opened)")
+            let invert = element("reader.menu.tapZoneInvert")
+            for _ in 0..<8 where !invert.isHittable { element("reader.menu").swipeUp() }
+            XCTAssertTrue(invert.isHittable, "Couldn't scroll to the last rows")
+            XCTAssertEqual(panel.frame.minY, opened.minY, accuracy: 2, "Scrolling grew the sheet over the page")
+            // The last row clears the sheet's bottom edge and home indicator.
+            XCTAssertLessThanOrEqual(invert.frame.maxY, window.maxY - 20, "Last row under the bottom edge: \(invert.frame)")
+        } else {
+            XCTAssertLessThan(opened.width, window.width * 0.6, "The popover covers the page: \(opened)")
+        }
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "reader-options-portrait"
+        shot.lifetime = .keepAlways
+        add(shot)
+        closeOptions()
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5))
+
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        if !element("reader.chrome.options").exists { point(0.5, 0.5).tap() }
+        element("reader.chrome.options").tap()
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), "Options didn't open sideways")
+        sleep(1)
+        let side: CGRect = panel.frame
+        let wide: CGRect = self.window.frame
+        let landscape = XCTAttachment(screenshot: app.screenshot())
+        landscape.name = "reader-options-landscape"
+        landscape.lifetime = .keepAlways
+        add(landscape)
+        XCTAssertLessThan(side.width, wide.width * 0.6, "Sideways, the options cover the page: \(side) in \(wide)")
+        point(0.15, 0.5).tap()
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "A tap outside didn't close the options")
+        XCUIDevice.shared.orientation = .portrait
     }
 
     /// Tapping outside the options closes them (sheet on iPhone, popover on iPad).

@@ -47,7 +47,6 @@ struct LibraryOptionsSheet: View {
         // a tap on it (or anywhere outside the sheet) closes the sheet
         // (John, 2026-11-30), it doesn't open a series.
         .slideUpSheet()
-        .presentationContentInteraction(.scrolls)
         // Solid: the half-height sheet's default glass let the grid show
         // through the rows and made them hard to read.
         .presentationBackground(Color(uiColor: .systemGroupedBackground))

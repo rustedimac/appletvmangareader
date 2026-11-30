@@ -401,10 +401,10 @@ struct ReaderMenu: View {
                             selected: settings.background) { set(\.background, $0) }
             case .tapZones:
                 return spec(item, TapZones.allCases.map { ($0, $0.rawValue, $0.title) },
-                            selected: settings.tapZones) { set(\.tapZones, $0) }
+                            selected: settings.tapZones) { set(\.tapZones, $0); closeToShowTapZones() }
             case .tapZoneInvert:
                 return spec(item, TapZoneInvert.allCases.map { ($0, $0.rawValue, $0.title) },
-                            selected: settings.tapZoneInvert) { set(\.tapZoneInvert, $0) }
+                            selected: settings.tapZoneInvert) { set(\.tapZoneInvert, $0); closeToShowTapZones() }
             case .orientationLock:
                 return spec(item, OrientationLock.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.orientationLock) { set(\.orientationLock, $0) }
@@ -723,6 +723,19 @@ struct ReaderMenu: View {
 
     private func set<V>(_ keyPath: WritableKeyPath<ReaderSettings, V>, _ value: V) {
         session.updateSettings(settings.with(keyPath, value).normalizedPairing)
+    }
+
+    /// iPhone/iPad: picking Tap Zones or Invert closes the options, so the
+    /// new zones show over the whole page (`TapZoneOverlay` flashes them
+    /// once the sheet is down; John, 2026-11-30). Every other setting keeps
+    /// the options open for changes on the fly. After the pop-up menu has
+    /// gone, so the two dismissals don't collide.
+    private func closeToShowTapZones() {
+        #if os(iOS)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            if session.isMenuPresented, session.overlay == .menu { session.isMenuPresented = false }
+        }
+        #endif
     }
 }
 

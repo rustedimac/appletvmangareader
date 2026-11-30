@@ -24,6 +24,11 @@ extension View {
             .presentationDragIndicator(.visible)
             // Off, so the dimming layer is there to take the outside tap.
             .presentationBackgroundInteraction(.disabled)
+            // A swipe on the content scrolls it; only the grabber resizes
+            // the sheet. With the default, the first swipe up grew the
+            // reader options to full height and hid the page (John,
+            // 2026-11-30).
+            .presentationContentInteraction(.scrolls)
     }
 }
 

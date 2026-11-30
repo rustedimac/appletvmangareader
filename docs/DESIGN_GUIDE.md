@@ -549,7 +549,11 @@ Every sheet or panel that slides up from the bottom (reader Pages, reader
 options on iPhone, Sort & View, share) behaves the same way, from
 `App/Sources-iOS/SlideUpSheet.swift` (John, 2026-11-30):
 
-- It shows a grabber and can be dragged down.
+- It shows a grabber and can be dragged down. A swipe on its content scrolls
+  the content; it never grows the sheet (only the grabber resizes it).
+- A sheet you change settings in leaves the page in view: the reader options
+  are `.slideUpSheet([.medium])` on an upright iPhone and a popover on a
+  sideways iPhone (every sheet is full height there) and on iPad.
 - **A tap anywhere outside it closes it**, including on the page or grid
   behind it, and that tap does nothing else (no page turn, no bars toggled,
   no series opened). The content behind stays visible, not usable.

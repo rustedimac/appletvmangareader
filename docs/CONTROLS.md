@@ -214,6 +214,13 @@ The header's bookmark shows bookmarked pages only.
 | Tap a thumbnail | Open that page (and close Pages) |
 | Tap Pages again, drag the panel down, or tap anywhere outside it | Close Pages |
 
+**Reader options** (the sliders button in the top bar) never cover the page,
+so changes show as you make them: on an upright iPhone a half-height sheet
+whose rows scroll inside it (it doesn't grow), on a sideways iPhone and on
+iPad a popover beside the options button. Picking a **Tap Zones** layout or
+**Invert Tap Zones** closes the options so the new zones show over the whole
+page for a moment; every other setting keeps them open.
+
 **Every slide-up sheet closes with a tap outside it**: Pages, the reader
 options on iPhone, Sort & View in a library, and the share sheet. That
 includes a tap on the page or the grid behind the sheet, and that tap only

@@ -156,9 +156,15 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                         // setting; a popover doesn't inherit the chrome's
                         // scheme, so set it on the presentation.
                         .preferredColorScheme(.dark)
-                        // Half height, grabber, a tap outside closes it.
-                        .slideUpSheet()
-                        .presentationCompactAdaptation(.sheet)
+                        // iPhone upright: a half-height sheet that only
+                        // scrolls, never grows over the page, so changes show
+                        // on the page above as they're made (John,
+                        // 2026-11-30). A tap outside closes it.
+                        .slideUpSheet([.medium])
+                        // Sideways iPhone: every sheet is full height there,
+                        // so a popover from the button instead, which leaves
+                        // most of the page in view. iPad: always a popover.
+                        .presentationCompactAdaptation(horizontal: .sheet, vertical: .popover)
                 }
             }
             .readerBarSurface(fallback: EdgeInsets(top: 0, leading: Space.s, bottom: Space.xs, trailing: Space.s))
