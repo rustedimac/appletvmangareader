@@ -561,6 +561,9 @@ options on iPhone, Sort & View, share) behaves the same way, from
   background interaction off). Never `.presentationBackgroundInteraction(.enabled…)`.
 - Panels the app draws: `TapOutsideToClose(action:)` behind the panel, under
   the bars so their buttons still work.
+- Stepper rows in the reader options (Page Timer, Column Width, Brightness,
+  Contrast) are one row on iPhone and iPad: title left, − value + right,
+  the + glyph on the rows' trailing line. tvOS keeps the title above.
 - The one exception is Look Up, whose bubbles stay tappable under its sheet;
   any other tap on the page closes it.
 - `tools/check_sheets.py` (CI) enforces this; `// sheet-ok: <reason>` allows a line.

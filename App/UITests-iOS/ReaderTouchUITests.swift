@@ -357,6 +357,26 @@ final class ReaderTouchUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    /// Stepper rows (Page Timer, Brightness, Contrast) are one row each:
+    /// the title on the left, − value + on the right ending on the rows'
+    /// trailing line (John, 2026-11-30: reachable with a thumb).
+    func testStepperRowsSitOnTheRight() {
+        launch()
+        element("reader.chrome.options").tap()
+        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5))
+        let mode: CGRect = app.buttons["reader.menu.mode"].frame
+        for id in ["reader.menu.autoScroll.faster", "reader.menu.picture.brightness.increase",
+                   "reader.menu.picture.contrast.increase"] {
+            let more = app.buttons[id]
+            for _ in 0..<8 where !(more.exists && more.isHittable) { element("reader.menu").swipeUp() }
+            XCTAssertTrue(more.exists, "No \(id)")
+            XCTAssertEqual(more.frame.maxX, mode.maxX, accuracy: 2, "\(id) doesn't end on the rows' trailing line")
+            let less = app.buttons[id.replacingOccurrences(of: "faster", with: "slower")
+                                    .replacingOccurrences(of: "increase", with: "decrease")]
+            XCTAssertGreaterThan(less.frame.minX, mode.midX - 60, "\(id): the stepper isn't on the right")
+        }
+    }
+
     /// Share Page sits at the options header's trailing end, a 44 pt target
     /// whose glyph ends on the rows' trailing line, and opens the share sheet.
     func testShareIsInTheOptionsHeader() {
