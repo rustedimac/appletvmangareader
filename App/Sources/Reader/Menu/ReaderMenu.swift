@@ -162,6 +162,11 @@ struct ReaderMenu: View {
     /// Steppers must fit a 375 pt phone: the Page Timer row is the widest.
     enum MenuMetrics {
         static let leadingInset = platformValue(tv: Space.xl, touch: 20)
+        /// Help text under a row starts where the row titles do: the text
+        /// line inside the platter on tvOS; on iPhone and iPad the rows
+        /// have no platter, so their titles (and the Page Timer note) sit
+        /// on the edge, and the help text does too.
+        static let footnoteLeading = platformValue(tv: RowMetrics.textLeading, touch: 0)
         static let trailingInset = platformValue(tv: Layout.safeSide, touch: 20)
         static let verticalInset = platformValue(tv: Layout.safeTop, touch: Space.m)
         static let sectionSpacing = platformValue(tv: 32, touch: Space.l)
@@ -294,21 +299,21 @@ struct ReaderMenu: View {
             toggleRow(item, isOn: settings.showsFirstPageAlone) {
                 session.updateSettings(settings.withFirstPageAlone(!settings.showsFirstPageAlone))
             }
-            PanelFootnote("If the two halves of a spread land on different screens, switch this.")
+            PanelFootnote("If the two halves of a spread land on different screens, switch this.", leading: MenuMetrics.footnoteLeading)
                 .accessibilityIdentifier("reader.menu.firstPageAlone.hint")
         case .cropBorders:
             toggleRow(item, isOn: settings.cropBorders) { set(\.cropBorders, !settings.cropBorders) }
         case .keepZoom:
             toggleRow(item, isOn: settings.keepZoom) { set(\.keepZoom, !settings.keepZoom) }
-            PanelFootnote("Stays zoomed in when the page turns.")
+            PanelFootnote("Stays zoomed in when the page turns.", leading: MenuMetrics.footnoteLeading)
         case .splitWidePages:
             toggleRow(item, isOn: settings.splitWidePages) { set(\.splitWidePages, !settings.splitWidePages) }
-            PanelFootnote("Shows a scanned two-page spread one half at a time, in reading order.")
+            PanelFootnote("Shows a scanned two-page spread one half at a time, in reading order.", leading: MenuMetrics.footnoteLeading)
         case .directionCue:
             toggleRow(item, isOn: settings.showsDirectionCue) {
                 set(\.showsDirectionCue, !settings.showsDirectionCue)
             }
-            PanelFootnote("Shows which way the book reads for a moment when it opens.")
+            PanelFootnote("Shows which way the book reads for a moment when it opens.", leading: MenuMetrics.footnoteLeading)
         case .webtoonWidth:
             stepperSection(item.title) { widthStepper }
         case .autoScroll:
@@ -694,11 +699,11 @@ struct ReaderMenu: View {
             #if os(iOS)
             // The system pop-up menu has no room for the choice panel's
             // footnotes, so iPhone and iPad explain both clean-up rows here.
-            PanelFootnote(PictureFootnotes.cleanUp)
+            PanelFootnote(PictureFootnotes.cleanUp, leading: MenuMetrics.footnoteLeading)
             #endif
         case .upscaling:
             pickerRow(.picture(item))
-            PanelFootnote("Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen with crisper line art.")
+            PanelFootnote("Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen with crisper line art.", leading: MenuMetrics.footnoteLeading)
         }
     }
 
