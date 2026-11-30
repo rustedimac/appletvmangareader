@@ -40,10 +40,14 @@ final class ScreenMarginsUITests: XCTestCase {
             Self.first(in: snap) { $0.identifier == "library.server.Demo Kavita" }
         }, inset: 16, readableColumn: true)
 
-        open("Favorites")
+        open("Collection")
         XCTAssertTrue(poster.waitForExistence(timeout: 10), "No favorites")
-        checkLeadingEdge(title: "Favorites", content: { snap in
+        checkLeadingEdge(title: "Collection", content: { snap in
             Self.first(in: snap) { $0.elementType == .button && $0.identifier.hasPrefix("poster.") }
+        })
+        // The section tabs' track starts on the same line as the posters.
+        checkLeadingEdge(title: "Collection", content: { snap in
+            Self.first(in: snap) { $0.identifier == "collection.sections" }
         })
     }
 

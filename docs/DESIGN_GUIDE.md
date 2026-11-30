@@ -105,10 +105,11 @@ the system row inset inside the card.
 Small tappable cards in a horizontal strip (a series page's bookmarks) use
 `cardButtonStyle()`: primary label on the card color.
 
-**Tab bar.** Five tabs everywhere: Home, Library, Favorites, Settings and
-Search. Bookmarks is never a tab: it opens from Favorites' bar on every
-device (as a sixth tab, iOS 27 hid Settings behind the iPad top bar's
-overflow arrow at 1,032-1,133 pt). When the iPad top tab bar (or sidebar)
+**Tab bar.** Five tabs everywhere: Home, Library, Collection, Settings and
+Search (Apple TV: Home, Library, Collection, Search, Settings). Collection
+holds Favorites and Bookmarks as sections (section tabs at the content's
+leading edge, docs/COLLECTION.md). Never a sixth tab: as one, iOS 27 hid
+Settings behind the iPad top bar's overflow arrow at 1,032-1,133 pt. When the iPad top tab bar (or sidebar)
 names the screen, tab roots draw no title of their own; the bar row then
 holds the tab bar and the screen's icons. iPad shows the
 top tab bar only from about 1,000 pt (`IOSTabMetrics.topBarMinWidth`);
@@ -117,13 +118,13 @@ bottom tab bar. Decide by the window width and size class, never by the
 device idiom.
 
 **Browse bar.** Every browse screen (Home, Library, a server's library,
-Favorites, Bookmarks, Search) uses `browseBar(_:actions:)`: the title bold
+Collection, Search) uses `browseBar(_:actions:)`: the title bold
 at the leading edge of the bar row itself, right under the status bar (next
 to the back button on a pushed page; the system inline-large title), and
 the screen's actions as icon buttons on the same row, trailing. No large
 title band, the same bar height on every tab, and the bar stays pinned
 while scrolling. Actions: Home has Customize Home and, with more than one
-profile, the profile avatar (switch profile); Favorites has Bookmarks; a
+profile, the profile avatar (switch profile); a
 server's library has Random (shuffle) and Sort & View, then its reading
 lists, collections, smart filters and Choose Libraries: each its own icon in
 a regular-width window without the top tab bar (iPad mini in portrait), in

@@ -1,50 +1,44 @@
 import SwiftUI
 import MangaCore
 
-/// Every bookmarked page of the active profile, grouped by series, the
-/// series with the newest bookmark first. Picking a bookmark opens the
-/// reader on that page; holding select offers Remove and Go to Series.
-struct BookmarksView: View {
+/// Collection > Bookmarks: every bookmarked page of the active profile,
+/// grouped by series, the series with the newest bookmark first. Picking a
+/// bookmark opens the reader on that page; holding select offers Remove and
+/// Go to Series. Lives inside `CollectionView`'s scroll view and navigation
+/// stack, whose path Go to Series pushes onto.
+struct BookmarksSection: View {
     @Environment(AppModel.self) private var model
-    @State private var path = NavigationPath()
+    @Binding var path: NavigationPath
     @State private var reader: ReaderRoute?
     @State private var opening: String?
     @State private var errorMessage: String?
 
     var body: some View {
-        NavigationStack(path: $path) {
-            ScrollView(.vertical) {
-                let groups = BookmarkGroup.make(model.visibleBookmarks)
-                if groups.isEmpty {
-                    BrowseMessage(title: "No bookmarks yet",
-                                  message: Platform.isTV
-                                      ? "While reading, open the menu and choose Bookmark This Page. In the page reader you can also press up on the remote."
-                                      : "While reading, tap the middle of the page and then the bookmark at the top.",
-                                  systemImage: "bookmark")
-                } else {
-                    LazyVStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
-                        if let errorMessage {
-                            Text(errorMessage)
-                                .foregroundStyle(.secondary)
-                                .accessibilityIdentifier("bookmarks.error")
-                        }
-                        ForEach(groups) { group in
-                            section(group)
-                        }
+        Group {
+            let groups = BookmarkGroup.make(model.visibleBookmarks)
+            if groups.isEmpty {
+                BrowseMessage(title: "No bookmarks yet",
+                              message: Platform.isTV
+                                  ? "While reading, open the menu and choose Bookmark This Page. In the page reader you can also press up on the remote."
+                                  : "While reading, tap the middle of the page and then the bookmark at the top.",
+                              systemImage: "bookmark")
+            } else {
+                LazyVStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
+                    if let errorMessage {
+                        Text(errorMessage)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("bookmarks.error")
                     }
-                    .tvPadding(.horizontal, 20)
-                    .padding(.vertical, platformValue(tv: 30, touch: Space.l))
+                    ForEach(groups) { group in
+                        section(group)
+                    }
                 }
+                .tvPadding(.horizontal, 20)
+                .padding(.vertical, platformValue(tv: 30, touch: Space.l))
             }
-            .screenMargins()
-            .groupedPageBackground()
-            .browseBar("Bookmarks")
-            .seriesNavigation()
         }
-        .resetsNavigationWhenLeft(path: $path)
         // Again after a server is added or a login changes.
         .task(id: model.contentKey) { await model.syncAllBookmarks() }
-        .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
         .fullScreenCover(item: $reader) { ReaderHost(route: $0) }
     }
 
@@ -115,7 +109,7 @@ struct BookmarksView: View {
     }
 }
 
-/// One series' bookmarks for the Bookmarks tab.
+/// One series' bookmarks for Collection > Bookmarks.
 struct BookmarkGroup: Identifiable {
     let series: SeriesSummary
     let bookmarks: [Bookmark]
