@@ -98,6 +98,14 @@ struct ReaderView: View {
                 ReaderBookmarkRibbon()
                     .transition(.opacity)
             }
+            if let session, let notice = session.notice {
+                // Over the bars' layer, below the top bar when it's up and
+                // below the status bar when it isn't, never under them
+                // (John, 2026-11-30).
+                ReaderNoticeBanner(notice: notice, belowTopBar: chromeVisible || session.isMenuPresented)
+                    .zIndex(11)
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
             if let session, chromeVisible || session.isMenuPresented {
                 ReaderTouchChrome(title: session.series.title, subtitle: session.chapter.title,
                                   subtitleDetail: session.timeLeftLabel,
@@ -212,6 +220,11 @@ struct ReaderView: View {
     /// show or hide the chrome, Previous and Next turn (paged) or scroll a
     /// step (vertical; finger scrolling works natively there).
     private func handleTap(_ location: TapLocation, session: ReaderSession) {
+        // The release of a hold that opened the page menu (ReaderPageMenu).
+        if session.holdConsumesRelease {
+            session.holdConsumesRelease = false
+            return
+        }
         guard !session.isMenuPresented else { return }
         // A tap on a page that failed to load retries it first.
         if session.retryVisibleFailedPages() { return }
@@ -507,7 +520,8 @@ struct ReaderBookmarkOverlay: View {
                     .accessibilityIdentifier("reader.bookmarked")
                     .accessibilityLabel("Bookmarked page")
             }
-            if let notice = session.notice {
+            // iPhone/iPad: `ReaderNoticeBanner`, placed against the bars.
+            if Platform.isTV, let notice = session.notice {
                 Label(notice.text, systemImage: notice.systemImage)
                     .font(.callout)
                     .padding(.horizontal, 28)
@@ -532,6 +546,33 @@ extension EnvironmentValues {
 }
 
 #if os(iOS)
+/// A short notice ("Tap Japanese text to look it up", "Bookmarked") at the
+/// top on iPhone and iPad, inside the safe area: under the top bar while the
+/// bars are up, under the status bar while they're hidden.
+struct ReaderNoticeBanner: View {
+    let notice: ReaderNotice
+    let belowTopBar: Bool
+
+    var body: some View {
+        Label(notice.text, systemImage: notice.systemImage)
+            .font(.callout)
+            .lineLimit(2)
+            .multilineTextAlignment(.center)
+            .padding(.horizontal, Space.l)
+            .padding(.vertical, Space.s)
+            .background(.regularMaterial, in: Capsule())
+            .environment(\.colorScheme, .dark)
+            .padding(.horizontal, Space.l)
+            .padding(.top, belowTopBar ? ReaderBarMetrics.height + Space.xs + Space.s : Space.xs)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .allowsHitTesting(false)
+            .animation(.easeInOut(duration: 0.2), value: belowTopBar)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(notice.text)
+            .accessibilityIdentifier("reader.notice")
+    }
+}
+
 /// The bookmarked-page ribbon on iPhone and iPad: small, inside the safe
 /// area (under the status bar, clear of the notch and rounded corners) at
 /// the trailing content margin (John, 2026-11-30: the TV-sized one was far

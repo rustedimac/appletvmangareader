@@ -20,12 +20,24 @@ private struct ReaderPageMenu: ViewModifier {
 
     func body(content: Content) -> some View {
         content
-            .onLongPressGesture(minimumDuration: 0.5) {
+            // Simultaneous, so it fires as soon as the hold passes with the
+            // finger still down: as a plain long press it waited for the
+            // page's tap gesture to fail, which only happens on release.
+            .simultaneousGesture(LongPressGesture(minimumDuration: ReaderTouch.holdDuration).onEnded { _ in
                 guard session.loadState == .loaded, session.edge == nil, !session.isMenuPresented,
                       !session.isTutorial else { return }
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                // The finger's release must not also count as a tap on the
+                // page (turn, bars). The menu's buttons never get it: a
+                // touch stays with the view it started on.
+                session.holdConsumesRelease = true
                 showsMenu = true
-            }
+            })
+            // When the finger lifts, the release has been ignored; later taps work.
+            .simultaneousGesture(DragGesture(minimumDistance: 0).onEnded { _ in
+                guard session.holdConsumesRelease else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { session.holdConsumesRelease = false }
+            })
             .confirmationDialog("Page \(session.currentPage + 1)", isPresented: $showsMenu, titleVisibility: .visible) {
                 Button(session.isShowingBookmarkedPage ? "Remove Bookmark" : "Bookmark This Page") {
                     session.toggleBookmark()

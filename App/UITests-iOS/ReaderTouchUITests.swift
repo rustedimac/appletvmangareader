@@ -504,6 +504,25 @@ final class ReaderTouchUITests: XCTestCase {
         add(shot)
     }
 
+    /// The page menu's Look Up notice sits below the top bar, not under it,
+    /// and the release of the hold neither turns the page nor hides the bars.
+    func testHoldMenuNoticeSitsBelowTheTopBar() {
+        launch()
+        let chrome = element("reader.chrome")
+        XCTAssertTrue(chrome.waitForExistence(timeout: 5))
+        point(0.5, 0.5).press(forDuration: 1.0)
+        let lookUp = app.buttons["reader.pageMenu.lookUp"].firstMatch
+        XCTAssertTrue(lookUp.waitForExistence(timeout: 5), "No page menu")
+        XCTAssertTrue(chrome.exists, "The hold's release hid the bars")
+        expectPage("1 / 6")
+        lookUp.tap()
+        let notice = element("reader.notice")
+        if notice.waitForExistence(timeout: 3) {
+            XCTAssertGreaterThanOrEqual(notice.frame.minY, element("reader.chrome.close").frame.maxY,
+                                        "The notice sits under the top bar: \(notice.frame)")
+        }
+    }
+
     func testOrientationLockTurnsTheReader() throws {
         try XCTSkipIf(UIDevice.current.userInterfaceIdiom == .pad, "iPad apps with Split View can't lock orientation")
         XCUIDevice.shared.orientation = .portrait

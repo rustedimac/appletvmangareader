@@ -262,6 +262,12 @@ public enum ReaderTouch {
         dx > 0 && dx >= abs(dy) * 1.5
     }
 
+    /// How long a finger holds still before a hold acts (the page menu),
+    /// in seconds. The hold acts as soon as this passes, with the finger
+    /// still down; lifting it afterwards does nothing more (John,
+    /// 2026-11-30: the menu only came up on release).
+    public static let holdDuration = 0.4
+
     /// Pinch result kept in range.
     public static func clampedZoom(_ zoom: Double) -> Double {
         guard zoom.isFinite else { return 1 }

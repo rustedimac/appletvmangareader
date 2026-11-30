@@ -232,6 +232,19 @@ down scrolls, **swipe right** to close instead: the strip slides with the
 finger and fades, and closes if you let go far enough (a third of the
 screen) or quickly. A swipe that leans vertical scrolls as before.
 
+**Holds.** A hold acts as soon as the finger has been still for
+`ReaderTouch.holdDuration` (0.4 s), with a light tap of haptic feedback,
+while the finger is still down: holding a page opens the page menu
+(Bookmark, Share, Look Up) right then, not when you let go. Lifting the
+finger afterwards does nothing more: it doesn't pick a menu item, turn the
+page or show the bars; pick an item with a fresh tap. Long-press menus
+elsewhere (posters, chapters, bookmarks) are the system's context menus,
+which work the same way.
+
+**Notices** ("Tap Japanese text to look it up", "Bookmarked") show at the top,
+below the top bar while the bars are up and below the status bar while
+they're hidden, never under either.
+
 **Reader options** (the sliders button in the top bar) never cover the page,
 so changes show as you make them: on an upright iPhone a half-height sheet
 whose rows scroll inside it (it doesn't grow), on a sideways iPhone and on

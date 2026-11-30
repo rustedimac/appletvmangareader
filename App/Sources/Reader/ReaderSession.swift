@@ -161,6 +161,8 @@ final class ReaderSession {
 
     @ObservationIgnored let model: AppModel
     #if os(iOS)
+    /// A hold just opened the page menu: the finger's release isn't a tap.
+    @ObservationIgnored var holdConsumesRelease = false
     /// Japanese Look Up for this reader (docs/LOOKUP.md). iPhone and iPad only.
     @ObservationIgnored private(set) lazy var lookup = LookupSession(isGuest: model.isGuest)
     #endif
