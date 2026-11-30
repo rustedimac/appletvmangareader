@@ -199,7 +199,11 @@ struct ReaderMenu: View {
             // Pages (John, 2026-11-29), so the options don't repeat them.
             #if os(tvOS)
             HStack(spacing: Space.l) {
+                #if os(tvOS)
                 bookmarkButton
+                #endif
+                // iPhone/iPad: the top bar's bookmark button already does
+                // this; one more in the options was noise (John, 2026-11-29).
                 browsePagesButton
             }
             .padding(.top, 12)

@@ -70,19 +70,34 @@ final class TabBarVisibilityUITests: XCTestCase {
         assertTabBarComesBack(app, tabName: "Home", presses: 4)
     }
 
-    /// John's case: Home with an "isn't signed in" message above the first
-    /// row. The message has nothing to focus, so Up from the first row goes
-    /// straight to the tab bar.
-    func testTabBarFullyVisibleOnHomeUnderSignedOutMessage() {
+    /// A server that can't load (here Demo Kavita, signed out) leaves no
+    /// message on Home (John 2026-11-29): Home shows the working server's
+    /// rows, and the Library tab's server list says what's wrong. Up from
+    /// the first row still goes straight to the tab bar.
+    func testSignedOutServerIsFlaggedInLibraryNotOnHome() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoSignedOut"]
         app.launch()
         XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))
-        let message = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "isn't signed in to Demo Kavita"))
-        XCTAssertTrue(message.firstMatch.exists, "no signed-out message on Home")
+        let message = app.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", "Demo Kavita"))
+        XCTAssertFalse(message.firstMatch.exists, "Home still shows a message about Demo Kavita")
         // One press down reaches the first row; then two more rows down.
         assertTabBarComesBack(app, tabName: "Home", presses: 1)
         assertTabBarComesBack(app, tabName: "Home", presses: 3)
+        attachScreenshot(app, name: "Home without the signed-out server")
+
+        // Library: the server's row says why.
+        _ = focusTabBar(app)
+        remote.press(.right)
+        Thread.sleep(forTimeInterval: 1)
+        remote.press(.down)
+        let row = app.buttons["library.server.Demo Kavita"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "no Demo Kavita row in Library")
+        XCTAssertTrue((row.value as? String ?? "").hasPrefix("Sign-in needed"),
+                      "the row doesn't flag the sign-in: \(row.value ?? "nil")")
+        let suwayomi = app.buttons["library.server.Demo Suwayomi"]
+        XCTAssertFalse((suwayomi.value as? String ?? "").contains("Sign-in"), "the working server is flagged too")
+        attachScreenshot(app, name: "Library with the server flagged")
     }
 
     /// All six tabs fit the bar: none is cut off at the screen edge and the

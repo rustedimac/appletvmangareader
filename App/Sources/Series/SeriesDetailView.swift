@@ -44,6 +44,20 @@ private struct SeriesDetailContent: View {
     @State private var markError: MarkError?
     /// Which libraries/categories of its server the series is in.
     @State private var placement: SeriesPlacement?
+    #if os(iOS)
+    /// A tapped title or author waiting for Search in App / Search the Web.
+    @State private var lookup: Lookup?
+    /// The results page a lookup or tag opened.
+    @State private var query: SeriesQuery?
+    /// The cover enlarged over the page.
+    @State private var showsCover = false
+    @Environment(\.openURL) private var openURL
+
+    private struct Lookup: Identifiable {
+        let id = UUID()
+        var text: String
+    }
+    #endif
 
     private struct MarkError: Identifiable {
         let id = UUID()
@@ -79,6 +93,16 @@ private struct SeriesDetailContent: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .defaultFocus($focus, .primary)
+        #if os(iOS)
+        .confirmationDialog(lookup?.text ?? "", isPresented: Binding(get: { lookup != nil }, set: { if !$0 { lookup = nil } }),
+                            titleVisibility: .visible, presenting: lookup) { item in
+            Button("Search in App") { query = .text(item.text) }
+            Button("Search the Web") {
+                if let url = Self.webSearchURL(item.text) { openURL(url) }
+            }
+        }
+        .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
+        #endif
         .task { await load() }
         .fullScreenCover(item: $reader, onDismiss: {
             // After the reader's last save lands, or the server answers
@@ -149,30 +173,67 @@ private struct SeriesDetailContent: View {
         #endif
     }
 
+    @ViewBuilder
     private func cover(width: CGFloat) -> some View {
-        PosterImage(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
+        let image = PosterImage(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
             .frame(width: width, height: width * 1.5)
             .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
             .shadow(radius: platformValue(tv: 20, touch: 8))
+        #if os(iOS)
+        // Tap for the cover enlarged over the page (John, 2026-11-29).
+        Button { showsCover = true } label: { image }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Cover")
+            .accessibilityHint("Shows the cover larger")
+            .accessibilityIdentifier("series.cover")
+            .coverViewer(isPresented: $showsCover, url: summary.coverURL,
+                         server: model.client(for: series.ref), title: summary.title)
+        #else
+        image
+        #endif
     }
 
     /// Title, authors and status, and where the series lives.
     @ViewBuilder
     private var titleBlock: some View {
+        #if os(iOS)
+        // Tap the title for Search in App / Search the Web (John, 2026-11-29).
+        Button { lookup = Lookup(text: summary.title) } label: {
+            Text(summary.title)
+                .font(.title2.bold())
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Search for this title")
+        .accessibilityIdentifier("series.title")
+        if let line = metaText {
+            // The author names are links (`handleLookup`).
+            Text(line)
+                .foregroundStyle(.secondary)
+                .environment(\.openURL, OpenURLAction(handler: handleLookup))
+                .accessibilityIdentifier("series.meta")
+        }
+        #else
         Text(summary.title)
             .font(.title2.bold())
             .lineLimit(2)
             .accessibilityIdentifier("series.title")
         if let line = metaLine, !line.isEmpty {
-            Text(line).foregroundStyle(.secondary)
+            Text(line)
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("series.meta")
         }
+        #endif
         if let server = model.state.server(series.ref.serverID),
            let location = SeriesPlacement.line(server: server.name, placement: placement) {
             // "kavita-en.home · Manga": the server and the library or
             // categories the series is in there.
-            Label(location, systemImage: server.kind.symbolName)
+            // Wraps (only after a dot) into the room beside the cover
+            // instead of cutting off (John, 2026-11-29).
+            Label(MetaLine.wrapping(location), systemImage: server.kind.symbolName)
                 .foregroundStyle(.secondary)
-                .lineLimit(1)
+                .lineLimit(Int(platformValue(tv: 1, touch: 3)))
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(location)
                 .accessibilityIdentifier("series.location")
@@ -183,27 +244,29 @@ private struct SeriesDetailContent: View {
     @ViewBuilder
     private var aboutBlock: some View {
         if let genres = detail?.genres, !genres.isEmpty {
+            #if os(iOS)
+            // Each tag opens every series with it on this server.
+            TagChips(tags: genres) { query = .genre($0, serverID: series.ref.serverID) }
+            #else
             Text(genres.joined(separator: " · "))
                 .font(.callout)
                 .foregroundStyle(.secondary)
+            #endif
         }
         if let synopsis = detail?.synopsis.map(SeriesDetailView.plainText), !synopsis.isEmpty {
+            #if os(tvOS)
             Text(synopsis)
                 .font(.callout)
                 .lineLimit(5)
                 .frame(maxWidth: 1100, alignment: .leading)
                 .accessibilityIdentifier("series.synopsis")
-        }
-        if model.browsePreferences.showsProgressPercent, let detail,
-           let read = PosterBadges.readText(detail: detail, summary: series) {
-            // "42% read", next to Continue, so checking how far
-            // along a series is doesn't need a trip back out.
-            Text(read)
-                .font(.callout.weight(.semibold))
-                .monospacedDigit()
-                .foregroundStyle(.secondary)
-                .padding(.top, 10)
-                .accessibilityIdentifier("series.percentRead")
+            #else
+            // Two lines, the second fading, with a chevron to open the rest
+            // (John, 2026-11-29: five lines was too long and still cut off).
+            ExpandableText(text: synopsis, identifier: "series.synopsis")
+                .font(.callout)
+                .frame(maxWidth: 1100, alignment: .leading)
+            #endif
         }
     }
 
@@ -211,10 +274,67 @@ private struct SeriesDetailContent: View {
         guard let detail else { return nil }
         var parts: [String] = []
         if !detail.authors.isEmpty { parts.append(detail.authors.joined(separator: ", ")) }
-        if let status = detail.status, !status.isEmpty { parts.append(status) }
-        if let format = (detail.summary.format ?? series.format), format != .images { parts.append(format.displayName) }
-        parts.append("\(detail.readCount) of \(detail.chapters.count) read")
-        return parts.joined(separator: " · ")
+        return MetaLine.join(parts + metaDetails(detail))
+    }
+
+    #if os(iOS)
+    /// `metaLine` with each author name a link to search for them.
+    private var metaText: AttributedString? {
+        guard let detail else { return nil }
+        var out = AttributedString()
+        for (index, name) in detail.authors.enumerated() {
+            if index > 0 { out += AttributedString(", ") }
+            var run = AttributedString(name)
+            run.link = Self.lookupURL(name)
+            out += run
+        }
+        for part in metaDetails(detail) {
+            if !out.characters.isEmpty { out += AttributedString(MetaLine.separator) }
+            out += AttributedString(part)
+        }
+        return out.characters.isEmpty ? nil : out
+    }
+
+    private static let lookupScheme = "mangareader-lookup"
+
+    private static func lookupURL(_ text: String) -> URL? {
+        var parts = URLComponents()
+        parts.scheme = lookupScheme
+        parts.host = "search"
+        parts.queryItems = [URLQueryItem(name: "q", value: text)]
+        return parts.url
+    }
+
+    private func handleLookup(_ url: URL) -> OpenURLAction.Result {
+        guard url.scheme == Self.lookupScheme,
+              let text = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "q" })?.value else { return .systemAction }
+        lookup = Lookup(text: text)
+        return .handled
+    }
+
+    /// A web search for a title or author, in the default browser.
+    static func webSearchURL(_ text: String) -> URL? {
+        var parts = URLComponents(string: "https://www.google.com/search")
+        parts?.queryItems = [URLQueryItem(name: "q", value: text)]
+        return parts?.url
+    }
+    #endif
+
+    /// Status, format and how much is read, each kept whole when wrapping.
+    private func metaDetails(_ detail: SeriesDetail) -> [String] {
+        var parts: [String] = []
+        if let status = detail.status, !status.isEmpty { parts.append(MetaLine.whole(status)) }
+        if let format = (detail.summary.format ?? series.format), format != .images { parts.append(MetaLine.whole(format.displayName)) }
+        // "17 of 1242 read (1%)": the percentage sits with the count it
+        // describes (John, 2026-11-29), when Show Percentage Read is on.
+        var read = "\(detail.readCount) of \(detail.chapters.count) read"
+        if model.browsePreferences.showsProgressPercent,
+           let percent = PosterBadges.readPercent(detail: detail, summary: series) {
+            read += " (\(percent))"
+        }
+        parts.append(MetaLine.whole(read))
+        return parts
     }
 
     @ViewBuilder

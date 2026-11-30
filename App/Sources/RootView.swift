@@ -82,7 +82,9 @@ struct RootView: View {
                     .tag("home")
                     .navigationResetTab("home")
                 LibraryView()
-                    .tabItem { Text("Library") }
+                    // tvOS has no tab badges: a server that can't load (Home
+                    // leaves it out) puts a "!" after the title instead.
+                    .tabItem { model.serversWithIssues.isEmpty ? Text("Library") : Text("Library ") + Text("!").bold() }
                     .tag("library")
                     .navigationResetTab("library")
                 FavoritesView()

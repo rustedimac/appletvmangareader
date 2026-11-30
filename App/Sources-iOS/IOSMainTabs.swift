@@ -61,6 +61,8 @@ struct IOSMainTabs: View {
             Tab("Library", systemImage: "books.vertical", value: "library") {
                 LibraryView().realSizeClass(sizeClass)
             }
+            // A server that can't load (Home leaves it out).
+            .badge(model.serversWithIssues.isEmpty ? nil : Text("!"))
             .accessibilityIdentifier("tab.library")
             .customizationID("tab.library")
             Tab("Favorites", systemImage: "heart", value: "favorites") {

@@ -94,7 +94,11 @@ struct ReaderView: View {
                                   bottom: {
                                       ReaderPageReturnRow(session: session)
                                       ReaderPageBar(session: session)
-                                  })
+                                  },
+                                  // Pages: a panel up to about the middle of the
+                                  // screen, above the page bar (John, 2026-11-29).
+                                  panel: session.isMenuPresented && session.overlay == .scrubber
+                                      ? AnyView(ReaderPagePanel(session: session)) : nil)
             }
             #endif
         }
@@ -250,8 +254,14 @@ private struct ReaderContent: View {
                     EmptyView()
                     #endif
                 case .scrubber:
+                    #if os(tvOS)
                     PageScrubberView(session: session)
                         .transition(.panelSlide(from: .bottom, reduceMotion: reduceMotion))
+                    #else
+                    // iPhone/iPad: a panel above the page bar
+                    // (`ReaderPagePanel` in ReaderTouchChrome).
+                    EmptyView()
+                    #endif
                 }
             }
         }

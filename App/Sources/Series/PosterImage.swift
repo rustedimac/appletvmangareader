@@ -13,6 +13,8 @@ struct PosterImage: View {
     let url: URL?
     let server: MangaServer?
     var title: String = ""
+    /// `.fill` for posters; `.fit` shows the whole cover (CoverViewer).
+    var contentMode: ContentMode = .fill
     var blurred = false
 
     var body: some View {
@@ -26,7 +28,7 @@ struct PosterImage: View {
                     .padding(16)
             }
             if url != nil {
-                RemoteImage(url: url, server: server, contentMode: .fill)
+                RemoteImage(url: url, server: server, contentMode: contentMode)
                     .blur(radius: blurred ? BlurredPoster.radius : 0, opaque: true)
             }
         }

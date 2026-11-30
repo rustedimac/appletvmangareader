@@ -297,10 +297,10 @@ before the end) unless the profile turns off Show Percentage Read
 under the title it is `.caption2` `.secondary`, fixed size, on the same row,
 so the bar gives up width and the number never clips. On the cover (when the
 title bar isn't shown) it sits bottom trailing above the thin bar on the
-same dark plate as the format badge. The series page shows "42% read"
-(`PosterBadges.readText`, measured the same way as the poster) above its
-Continue button under the same setting, and updates when the reader
-closes. Posters lay
+same dark plate as the format badge. The series page adds "(42%)" after
+"17 of 40 read" on its detail line under the title (`PosterBadges.readPercent`,
+measured the same way as the poster) under the same setting, and updates
+when the reader closes. Posters lay
 `AppModel.withCurrentProgress` over their summary, so progress made after a
 row loaded (reading, Mark as Unread) shows without reloading the row.
 

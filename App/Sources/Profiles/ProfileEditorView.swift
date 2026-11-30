@@ -47,6 +47,7 @@ struct ProfileEditorView: View {
                     .autocorrectionDisabled()
                     .accessibilityIdentifier("profileEditor.name")
                     .font(SettingsFieldFont.text)
+                    .characterLimit(.profileName, text: $name, identifier: "profileEditor.name")
 
                 VStack(alignment: .leading, spacing: Space.m) {
                 header("Avatar")
@@ -121,6 +122,7 @@ struct ProfileEditorView: View {
                     .autocorrectionDisabled()
                     .accessibilityIdentifier("profileEditor.name")
                     .font(SettingsFieldFont.text)
+                    .characterLimit(.profileName, text: $name, identifier: "profileEditor.name")
             }
             Section(settingsHeader: "Avatar") {
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: Size.minTarget), spacing: Space.m)],

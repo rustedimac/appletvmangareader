@@ -45,6 +45,23 @@ final class OPDSParserTests: XCTestCase {
         XCTAssertEqual(root.searchLink?.href.absoluteString, "http://stump.local:10801/opds/v1.2/search")
     }
 
+    func testCatalogControlsAreNotFoldersOrSeries() throws {
+        let base = URL(string: "http://codex.local:9810/opds/v1.2/f/1/1")!
+        let feed = try atom("opds1-codex-like-folder", base: base)
+        XCTAssertEqual(feed.entries.count, 6)
+        XCTAssertEqual(feed.entries.filter(\.isCatalogUtility).map(\.title),
+                       ["⌂ Start of catalog", "➠ Order By Date", "➠ Order By Name"])
+        XCTAssertEqual(feed.navigationEntries.map(\.title), ["Lantern Harbor", "Paper Comet"])
+        XCTAssertEqual(feed.publications.map(\.title), ["Moss & Gears #1"])
+        let client = OPDSClient(config: ServerConfig(kind: .opds, name: "Test", baseURL: base), username: nil, password: nil,
+                                transport: MockOPDSTransport())
+        XCTAssertEqual(feed.entries.compactMap { client.summary($0, category: nil) }.map(\.title),
+                       ["Lantern Harbor", "Paper Comet", "Moss & Gears #1"])
+        // Real titles that happen to use symbols elsewhere still count.
+        XCTAssertFalse(OPDSEntry(id: "a", title: "Stars → Sea",
+                                 links: [OPDSLink(href: base, rel: "subsection", type: "application/atom+xml")]).isCatalogUtility)
+    }
+
     func testCalibreWebAcquisitionOnlyFeed() throws {
         let feed = try atom("opds1-calibreweb-books", base: URL(string: "http://books.local:8083/opds/new")!)
         XCTAssertEqual(feed.publications.count, 2)
