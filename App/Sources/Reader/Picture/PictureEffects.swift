@@ -146,25 +146,20 @@ final class PictureProcessor: @unchecked Sendable {
         return PageToneAnalysis.levels(for: tone, rgba: pixels, width: width, height: height)
     }
 
-    /// Applies `levels` in sRGB-encoded values (where they were measured):
-    /// Core Image works in linear light, so convert there and back.
-    private static func applyLevels(_ levels: ToneLevels, to image: CIImage) -> CIImage {
-        let encoded = image.applyingFilter("CILinearToSRGBToneCurve")
-        let matrix = CIFilter.colorMatrix()
-        matrix.inputImage = encoded
-        let scale = levels.scale.map { CGFloat($0) }
-        let bias = levels.bias.map { CGFloat($0) }
-        matrix.rVector = CIVector(x: scale[0], y: 0, z: 0, w: 0)
-        matrix.gVector = CIVector(x: 0, y: scale[1], z: 0, w: 0)
-        matrix.bVector = CIVector(x: 0, y: 0, z: scale[2], w: 0)
-        matrix.aVector = CIVector(x: 0, y: 0, z: 0, w: 1)
-        matrix.biasVector = CIVector(x: bias[0], y: bias[1], z: bias[2], w: 0)
-        guard var output = matrix.outputImage else { return image }
-        output = output.applyingFilter("CIColorClamp")
-        if levels.gamma != 1 {
-            output = output.applyingFilter("CIGammaAdjust", parameters: ["inputPower": levels.gamma])
-        }
-        return output.applyingFilter("CISRGBToneCurveToLinear").cropped(to: image.extent)
+    /// Applies `levels` with a color cube built from `ToneLevels.apply`
+    /// (MangaCore, unit tested). The cube works in sRGB-encoded values,
+    /// where the levels were measured; Core Image converts to and from its
+    /// linear working space around it.
+    static func applyLevels(_ levels: ToneLevels, to image: CIImage) -> CIImage {
+        let n = 32
+        let cube = levels.cube(dimension: n)
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB) else { return image }
+        let filter = CIFilter.colorCubeWithColorSpace()
+        filter.inputImage = image
+        filter.cubeDimension = Float(n)
+        filter.cubeData = cube.withUnsafeBufferPointer { Data(buffer: $0) }
+        filter.colorSpace = space
+        return filter.outputImage?.cropped(to: image.extent) ?? image
     }
 }
 

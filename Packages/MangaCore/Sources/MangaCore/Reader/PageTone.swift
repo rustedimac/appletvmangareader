@@ -50,32 +50,88 @@ public enum PictureDenoise: String, Codable, CaseIterable, Sendable, Identifiabl
     }
 }
 
-/// Per-channel levels for one page: `black` maps to 0, `white` to 1, and
-/// `gamma` above 1 darkens the tones in between. Values are sRGB-encoded,
-/// 0...1, red, green, blue.
+/// How one page's tones are corrected. Values are sRGB-encoded, 0...1.
+///
+/// Two steps, so a page's paper turns white without tinting what is
+/// already neutral:
+/// 1. The paper's tint (`paper` less its own brightness) is taken out of
+///    each pixel in proportion to how much of that tint the pixel carries.
+///    Paper carries all of it; a screentone that is half paper, half ink
+///    carries half; neutral gray and black carry none, so they keep their
+///    color. (Dividing each channel by the paper color instead turned a
+///    neutral gray blue.)
+/// 2. One brightness stretch for all three channels: `black` maps to 0,
+///    `white` to 1, and `gamma` above 1 darkens the tones in between.
 public struct ToneLevels: Hashable, Sendable {
-    public var black: [Double]
-    public var white: [Double]
+    /// The paper's color; neutral (all channels equal) means no tint.
+    public var paper: [Double]
+    public var black: Double
+    public var white: Double
     public var gamma: Double
 
-    public init(black: [Double], white: [Double], gamma: Double = 1) {
+    public init(paper: [Double] = [1, 1, 1], black: Double = 0, white: Double = 1, gamma: Double = 1) {
+        self.paper = paper
         self.black = black
         self.white = white
         self.gamma = gamma
     }
 
-    public static let identity = ToneLevels(black: [0, 0, 0], white: [1, 1, 1])
-    public var isIdentity: Bool { self == .identity }
+    public static let identity = ToneLevels()
+    public var isIdentity: Bool { self == .identity || (tintStrength == 0 && black == 0 && white == 1 && gamma == 1) }
 
-    /// Multiplier for each channel (`value * scale + bias`).
-    public var scale: [Double] { (0..<3).map { 1 / max(0.01, white[$0] - black[$0]) } }
-    /// Offset for each channel (`value * scale + bias`).
-    public var bias: [Double] { (0..<3).map { -black[$0] * scale[$0] } }
+    /// The paper's tint: its color less its brightness.
+    public var tint: [Double] {
+        let l = PageToneAnalysis.luma(paper)
+        return paper.map { $0 - l }
+    }
 
-    /// What a channel value becomes, clamped to 0...1.
-    public func apply(_ value: Double, channel: Int) -> Double {
-        let leveled = min(1, max(0, value * scale[channel] + bias[channel]))
-        return gamma == 1 ? leveled : pow(leveled, gamma)
+    private var tintStrength: Double { tint.reduce(0) { $0 + $1 * $1 } }
+
+    /// How much of the paper's tint `rgb` carries, 0...1: its own tint
+    /// measured along the paper's, and only as far as it points the same
+    /// way. A mix of paper and gray ink points exactly the paper's way; a
+    /// red or a skin tone only partly does, so it keeps most of its color
+    /// (taking the full share off turned red pink).
+    public func tintShare(_ rgb: [Double]) -> Double {
+        let strength = tintStrength
+        guard strength > 1e-6 else { return 0 }
+        let l = PageToneAnalysis.luma(rgb)
+        let t = tint
+        let own = rgb.map { $0 - l }
+        let along = (0..<3).reduce(0.0) { $0 + own[$1] * t[$1] }
+        guard along > 0 else { return 0 }
+        let ownStrength = own.reduce(0) { $0 + $1 * $1 }
+        let alignment = along * along / (ownStrength * strength)  // cos² of the angle
+        return min(1, along / strength) * alignment * alignment
+    }
+
+    /// What a color becomes, each channel clamped to 0...1.
+    public func apply(_ rgb: [Double]) -> [Double] {
+        let share = tintShare(rgb)
+        let t = tint
+        let range = max(0.01, white - black)
+        return (0..<3).map { c in
+            let untinted = rgb[c] - share * t[c]
+            let leveled = min(1, max(0, (untinted - black) / range))
+            return gamma == 1 ? leveled : pow(leveled, gamma)
+        }
+    }
+
+    /// A Core Image color cube (RGBA floats, red changing fastest) holding
+    /// `apply` for sRGB-encoded input.
+    public func cube(dimension n: Int) -> [Float] {
+        var data = [Float]()
+        data.reserveCapacity(n * n * n * 4)
+        let step = 1 / Double(n - 1)
+        for b in 0..<n {
+            for g in 0..<n {
+                for r in 0..<n {
+                    let out = apply([Double(r) * step, Double(g) * step, Double(b) * step])
+                    data += [Float(out[0]), Float(out[1]), Float(out[2]), 1]
+                }
+            }
+        }
+        return data
     }
 }
 
@@ -99,8 +155,6 @@ public enum PageToneAnalysis {
     static let maximumBlack = 0.5
     /// Darkens the mid tones a little after a faded scan's levels.
     static let fadedGamma = 1.15
-    /// How far the black point may differ from neutral in each channel.
-    static let maximumInkTint = 0.03
     /// Ink lighter than this counts as faded.
     static let fadedInk = 0.12
 
@@ -176,36 +230,33 @@ public enum PageToneAnalysis {
         }
         let paper = paperSum.map { $0 / Double(bestCount) / 255 }
 
-        var white = paper.map { min(1, max(0.5, $0 * paperHeadroom)) }
-        var black = [0.0, 0.0, 0.0]
-        var gamma = 1.0
+        var levels = ToneLevels(paper: paper, white: min(1, max(0.5, luma(paper) * paperHeadroom)))
+        if paper.allSatisfy({ $0 >= alreadyWhite }) {
+            levels.paper = [1, 1, 1]
+            levels.white = 1
+        }
         if tone == .restoreFaded {
-            // Ink: the darkest few percent, less the very darkest specks.
-            // Nearly neutral: faded ink keeps its slight paper tint (so a
-            // screentone between ink and paper comes out gray), but a
-            // black point taken from the darkest pixels of a color page
-            // (a blue sky, red clothes) no longer tints the whole page.
+            // Ink: the darkest few percent, less the very darkest specks,
+            // with the paper's tint taken out as for every pixel. One
+            // neutral level, so a color page's darkest pixels (a blue sky,
+            // red clothes) can't tint the page.
             let ink = bandAverage(0.005, 0.04)
-            let inkLuma = luma(ink)
-            black = ink.map { min(maximumBlack, inkLuma + min(maximumInkTint, max(-maximumInkTint, $0 - inkLuma))) }
+            let share = levels.tintShare(ink)
+            let tint = levels.tint
+            let inkLuma = luma((0..<3).map { ink[$0] - share * tint[$0] })
+            levels.black = min(maximumBlack, inkLuma)
             // No real contrast between ink and paper: a blank or washed-out
             // page, which levels would turn into noise. Measured on
-            // brightness, not per channel: yellowed paper has little blue,
-            // so a per-channel check skipped exactly the faded yellow scans
-            // this is for.
-            if luma(white) - luma(black) < 0.25 {
-                black = [0, 0, 0]
+            // brightness, not per channel: yellowed paper has little blue.
+            if levels.white - levels.black < 0.25 {
+                levels.black = 0
             }
             // Ink that is already black needs no help with the mid tones
             // (screentones would only get heavier).
-            gamma = (black.max() ?? 0) > fadedInk ? fadedGamma : 1
-        }
-        if paper.allSatisfy({ $0 >= alreadyWhite }) {
-            white = [1, 1, 1]
+            levels.gamma = levels.black > fadedInk ? fadedGamma : 1
         }
         // Tiny changes aren't worth re-rendering the page for.
-        let levels = ToneLevels(black: black, white: white, gamma: gamma)
-        let change = (0..<3).map { abs(1 - white[$0]) + black[$0] }.max() ?? 0
-        return change < 0.01 && gamma == 1 ? .identity : levels
+        let change = max(abs(1 - levels.white), levels.black, levels.tint.map(abs).max() ?? 0)
+        return change < 0.01 && levels.gamma == 1 ? .identity : levels
     }
 }
