@@ -50,12 +50,26 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     /// A panel that slides up above the bottom bar (the Pages panel), or
     /// nil. The bars stay, so the button that opened it can close it.
     var panel: AnyView? = nil
+    /// Closes `panel`: a tap anywhere outside it (SlideUpSheet.swift).
+    var onPanelDismiss: () -> Void = {}
     // Internal, not private (see below).
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     // Internal, not private: a private property would make the memberwise init private.
     @State var showsFullTitle = false
 
     var body: some View {
+        ZStack {
+            if panel != nil {
+                // Behind the bars, so their buttons keep working (the Pages
+                // button still closes the panel); over the page, so the tap
+                // neither turns it nor hides the bars.
+                TapOutsideToClose(action: onPanelDismiss)
+            }
+            bars
+        }
+    }
+
+    private var bars: some View {
         VStack(spacing: 0) {
             // Buttons sit edge to edge (each is a 44 pt target with its own
             // slack), so the bar is no wider or taller than they need.
@@ -142,8 +156,8 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                         // setting; a popover doesn't inherit the chrome's
                         // scheme, so set it on the presentation.
                         .preferredColorScheme(.dark)
-                        .presentationDetents([.medium, .large])
-                        .presentationDragIndicator(.visible)
+                        // Half height, grabber, a tap outside closes it.
+                        .slideUpSheet()
                         .presentationCompactAdaptation(.sheet)
                 }
             }
@@ -303,7 +317,7 @@ struct ReaderPageBar: View {
                 }
                 .accessibilityLabel(playing ? "Pause" : (session.settings.mode == .webtoon ? "Auto-Scroll" : "Page Timer"))
                 .accessibilityIdentifier("reader.chrome.play")
-                // The page grid, here instead of in the options (John,
+                // The page strip, here instead of in the options (John,
                 // 2026-11-29).
                 // Tapping it again slides the panel back down (John, 2026-11-29).
                 Button {

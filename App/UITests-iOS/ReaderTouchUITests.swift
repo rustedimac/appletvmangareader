@@ -85,10 +85,12 @@ final class ReaderTouchUITests: XCTestCase {
         expectPage("3 / 6")
     }
 
-    /// IOS-22: Pages slides a panel up above the page bar to about the
-    /// middle of the screen; the Pages button closes it again, so does a
-    /// drag down; a thumbnail opens its page (John, 2026-11-29).
-    func testPagesPanelRisesHalfwayAndTheButtonClosesIt() {
+    /// IOS-22: Pages slides a panel up above the page bar holding one
+    /// horizontal row of thumbnails (John, 2026-11-30: a strip, not a grid),
+    /// right to left for the demo's manga. The Pages button closes it again,
+    /// so does a drag down, and so does a tap on the page above it, which
+    /// neither turns the page nor hides the bars; a thumbnail opens its page.
+    func testPagesPanelIsAStripAndATapOutsideClosesIt() {
         launch()
         expectPage("1 / 6")
         // The Pages button sits on the bottom bar (not in the options).
@@ -100,14 +102,21 @@ final class ReaderTouchUITests: XCTestCase {
         }
         openPages()
         let panel = element("reader.pagesPanel")
-        let grid = element("reader.scrubber")
-        XCTAssertTrue(grid.waitForExistence(timeout: 5), "Pages didn't open")
+        let strip = element("reader.scrubber")
+        XCTAssertTrue(strip.waitForExistence(timeout: 5), "Pages didn't open")
         let first = element("reader.scrubber.page.0")
+        let second = element("reader.scrubber.page.1")
         XCTAssertTrue(first.waitForExistence(timeout: 5))
-        XCTAssertTrue(first.isHittable, "First thumbnail isn't on screen")
+        XCTAssertTrue(first.isHittable, "The current page's thumbnail isn't on screen")
+        // One row, page 1 on the right (right to left).
+        XCTAssertEqual(first.frame.minY, second.frame.minY, accuracy: 1, "Thumbnails aren't in one row")
+        XCTAssertGreaterThan(first.frame.minX, second.frame.maxX, "Page 1 isn't right of page 2")
+        // Thumbnails stay inside the panel, top to bottom.
+        XCTAssertGreaterThanOrEqual(first.frame.minY, panel.frame.minY)
+        XCTAssertLessThanOrEqual(first.frame.maxY, panel.frame.maxY)
         let height = window.frame.height
-        XCTAssertGreaterThan(panel.frame.minY, height * 0.35, "Pages rises too high: \(panel.frame)")
-        XCTAssertLessThan(panel.frame.minY, height * 0.65, "Pages panel is too short: \(panel.frame)")
+        // As tall as its strip: the page stays in view above it.
+        XCTAssertGreaterThan(panel.frame.minY, height * 0.4, "Pages rises too high: \(panel.frame)")
         // Sits above the page bar, which stays usable.
         XCTAssertLessThanOrEqual(panel.frame.maxY, pages.frame.minY, "The panel covers the page bar")
         XCTAssertTrue(pages.isHittable, "The Pages button is covered")
@@ -117,19 +126,31 @@ final class ReaderTouchUITests: XCTestCase {
         add(shot)
 
         pages.tap()
-        XCTAssertTrue(grid.waitForNonExistence(timeout: 5), "The Pages button didn't close the panel")
+        XCTAssertTrue(strip.waitForNonExistence(timeout: 5), "The Pages button didn't close the panel")
         XCTAssertTrue(element("reader.paged").exists, "Closing Pages closed the reader")
 
+        // A tap on the page beside and above the panel (a page-turn zone)
+        // only closes it: same page, bars still up.
         openPages()
-        XCTAssertTrue(grid.waitForExistence(timeout: 5))
-        let top = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
-        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 300)))
-        XCTAssertTrue(grid.waitForNonExistence(timeout: 5), "Dragging down didn't close the panel")
+        XCTAssertTrue(strip.waitForExistence(timeout: 5))
+        point(0.1, panel.frame.minY / height / 2).tap()
+        XCTAssertTrue(strip.waitForNonExistence(timeout: 5), "A tap on the page didn't close the panel")
+        expectPage("1 / 6")
+        XCTAssertTrue(pages.exists, "The tap that closed the panel also hid the bars")
 
         openPages()
-        XCTAssertTrue(element("reader.scrubber.page.3").waitForExistence(timeout: 5))
-        element("reader.scrubber.page.3").tap()
-        XCTAssertTrue(grid.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(strip.waitForExistence(timeout: 5))
+        let top = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
+        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 300)))
+        XCTAssertTrue(strip.waitForNonExistence(timeout: 5), "Dragging down didn't close the panel")
+
+        openPages()
+        let fourth = element("reader.scrubber.page.3")
+        XCTAssertTrue(fourth.waitForExistence(timeout: 5))
+        // Swipe the strip forward (to the left) if page 4 is off screen.
+        for _ in 0..<3 where !fourth.isHittable { strip.swipeRight() }
+        fourth.tap()
+        XCTAssertTrue(strip.waitForNonExistence(timeout: 5))
         expectPage("4 / 6")
     }
 
@@ -430,8 +451,8 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertLessThan(counter.height, 30, "The counter wrapped onto two lines: \(counter)")
         XCTAssertLessThanOrEqual(counter.maxX, screen.maxX - 16, "The counter runs past the bar")
         XCTAssertGreaterThanOrEqual(play.minX, screen.minX + 16, "Play sits outside the content margin")
-        // Pages opens the page grid.
+        // Pages opens the page strip.
         element("reader.chrome.pages").tap()
-        XCTAssertTrue(element("reader.scrubber").waitForExistence(timeout: 5), "Pages didn't open the page grid")
+        XCTAssertTrue(element("reader.scrubber").waitForExistence(timeout: 5), "Pages didn't open the page strip")
     }
 }

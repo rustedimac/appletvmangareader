@@ -40,7 +40,7 @@ private struct ReaderPageMenu: ViewModifier {
             }
             .sheet(item: $sharing) { page in
                 ActivitySheet(items: [page.image])
-                    .presentationDetents([.medium, .large])
+                    .presentationDetents([.medium, .large]) // sheet-ok: the share sheet draws its own header; a tap outside still closes it
             }
     }
 

@@ -66,7 +66,7 @@ Flipping stops on the first or last page of the chapter: the chapter card and
 the next chapter need a press of their own. It doesn't run while the page is
 zoomed or has more to pan to (there, the arrows pan). A swipe never flips.
 **Going back after a jump.** Opening a page 3 or more pages away with the
-page thumbnails (or the page slider or page grid on iPhone and iPad) remembers
+page thumbnails (or the page slider or Pages strip on iPhone and iPad) remembers
 the page you were reading. On Apple TV "Click to go back to page 12" shows
 above the page number for 8 seconds, and again whenever a tap shows the page
 number; a click while it shows goes back. In the thumbnails that page is
@@ -200,6 +200,27 @@ Mapping code: `ReaderKeyMapping` and `GamepadKeys` in
 is `App/Sources-iOS/ReaderKeyboard.swift`. Apple TV is unchanged: its remote
 and controllers go through the focus engine as before.
 
+## Pages and slide-up sheets (iPhone and iPad)
+
+**Pages** (the ▦ button on the page bar) slides a panel up above the bar with
+one row of page thumbnails, centered on the page you're on (outlined,
+"· Now"). It runs in reading order: in right-to-left manga page 1 is on the
+right and you swipe the strip to the right to go forward, as you turn pages.
+The header's bookmark shows bookmarked pages only.
+
+| Touch | Does |
+| --- | --- |
+| Swipe the strip | Scroll through the chapter's pages |
+| Tap a thumbnail | Open that page (and close Pages) |
+| Tap Pages again, drag the panel down, or tap anywhere outside it | Close Pages |
+
+**Every slide-up sheet closes with a tap outside it**: Pages, the reader
+options on iPhone, Sort & View in a library, and the share sheet. That
+includes a tap on the page or the grid behind the sheet, and that tap only
+closes the sheet: it never also turns the page, shows or hides the reader's
+bars, or opens a series. Dragging the grabber down still works too. On iPad
+the reader options are a popover, which a tap outside closes the same way.
+
 ## Japanese Look Up (iPhone and iPad)
 
 **Look Up** is the last row of the reader options (and in Settings >
@@ -209,6 +230,7 @@ Default Reader Settings > Japanese Look Up). With it on:
 | --- | --- |
 | Tap Japanese text on a page | Opens the Look Up panel for that bubble (page and vertical reader); taps elsewhere use the tap zones as before |
 | Tap another bubble, or a word chip in the panel | Shows that word's card |
+| Tap the page anywhere else while the panel is open | Closes the panel (and nothing else: no page turn) |
 | Long-press a page > **Look Up** | Look Up for the pages on screen only, without the setting |
 | Drag the sheet down, or tap the panel's X | Closes the panel |
 

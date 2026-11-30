@@ -106,7 +106,9 @@ struct ReaderView: View {
                                   // Pages: a panel up to about the middle of the
                                   // screen, above the page bar (John, 2026-11-29).
                                   panel: session.isMenuPresented && session.overlay == .scrubber
-                                      ? AnyView(ReaderPagePanel(session: session)) : nil)
+                                      ? AnyView(ReaderPagePanel(session: session)) : nil,
+                                  // A tap outside the panel only closes it.
+                                  onPanelDismiss: { session.isMenuPresented = false })
             }
             #endif
         }
@@ -210,6 +212,12 @@ struct ReaderView: View {
         // panel (the page reader's text takes its own taps, LookupPageOverlay).
         if settings.mode == .webtoon,
            session.webtoonInput?.lookUp(at: location) == true { return }
+        // Look Up open: a tap on the page anywhere but a bubble closes it
+        // and does nothing else (SlideUpSheet.swift).
+        if session.lookup.isPanelPresented {
+            session.lookup.dismiss()
+            return
+        }
         let action = ReaderTouch.tap(location, zones: settings.tapZones, invert: settings.tapZoneInvert,
                                      mode: settings.mode, direction: settings.direction, zoomed: session.isZoomed)
         switch action {

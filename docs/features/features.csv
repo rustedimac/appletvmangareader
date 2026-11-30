@@ -47,7 +47,7 @@ pg.direction,Page reader,"Right-to-left and left-to-right, per series with a glo
 pg.cue,Page reader,Reading-direction arrow when a book opens,Y,Y,Y,shipped,#117,N,
 pg.fitzoom,Page reader,"Fit width/height/screen, zoom and pan, crop borders",Y,Y,Y,shipped,#17,Y,
 pg.split,Page reader,Split wide scanned double pages in single-page layout,Y,Y,Y,shipped,#35,Y,
-pg.scrubber,Page reader,Page scrubber with thumbnails; page grid sheet on iPhone/iPad,Y,Y,Y,shipped,#35 #115,Y,
+pg.scrubber,Page reader,Page scrubber with thumbnails; horizontal Pages strip on iPhone/iPad,Y,Y,Y,shipped,#35 #115 #PR,Y,"Every iPhone/iPad slide-up sheet closes on a tap outside it, which does nothing else"
 pg.transition,Page reader,Chapter transition card and next chapter loading,Y,Y,Y,shipped,#6,N,
 pg.timer,Page reader,Page timer (auto page turn) with countdown ring,Y,Y,Y,shipped,#100,N,
 pg.holdzoom,Page reader,"Hold Select to zoom while held, drag to pan",Y,-,-,shipped,#101,N,
