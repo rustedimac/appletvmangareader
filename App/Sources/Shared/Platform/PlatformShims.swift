@@ -42,6 +42,22 @@ extension View {
         #endif
     }
 
+    /// The way out of a full-screen cover that isn't a reader (a Top Shelf
+    /// link's PIN, loading or error screen): Menu on tvOS; on iPhone, iPad
+    /// and Mac, which have no Menu button, a ✕ at the top leading corner
+    /// and Escape (`modalCloseButton`, CloseGestures.swift). Nil: nothing.
+    @ViewBuilder func modalExit(identifier: String, perform action: (() -> Void)?) -> some View {
+        if let action {
+            #if os(tvOS)
+            onExitCommand(perform: action)
+            #else
+            modalCloseButton(identifier: identifier, perform: action)
+            #endif
+        } else {
+            self
+        }
+    }
+
     /// `onMoveCommand` (remote arrows) on tvOS; nothing on iOS.
     @ViewBuilder func onRemoteMove(perform action: ((RemoteMoveDirection) -> Void)?) -> some View {
         #if os(tvOS)

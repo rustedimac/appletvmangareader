@@ -248,6 +248,10 @@ struct PINPadView: View {
 struct PINGate<Content: View>: View {
     @Environment(AppModel.self) private var model
     var reason: String = "Enter the parental PIN to continue."
+    /// Set where the gate is the first screen of a cover (a Top Shelf
+    /// link): gives the PIN screen a way out (`modalExit`). Pushed gates
+    /// leave it nil; Back closes them.
+    var onCancel: (() -> Void)? = nil
     @ViewBuilder let content: () -> Content
 
     @State private var visit = PINVisit()
@@ -258,6 +262,7 @@ struct PINGate<Content: View>: View {
                 content()
             } else {
                 ParentalPINEntry(message: reason) { visit.open(generation: model.lockGeneration) }
+                    .modalExit(identifier: "pin.cancel", perform: onCancel)
             }
         }
         .onAppear(perform: refreshVisit)

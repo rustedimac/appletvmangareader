@@ -5,6 +5,11 @@ import MangaCore
 /// series with the newest bookmark first. Picking a bookmark opens the
 /// reader on that page; holding select offers Remove and Go to Series.
 struct BookmarksView: View {
+    /// Set when shown as a sheet (Favorites' Bookmarks button): a ✕
+    /// button and Escape close it, for the Mac and keyboards, where there's
+    /// no swipe down (docs/CONTROLS.md, "Closing and going back").
+    var onClose: (() -> Void)? = nil
+
     @Environment(AppModel.self) private var model
     @State private var path = NavigationPath()
     @State private var reader: ReaderRoute?
@@ -39,6 +44,19 @@ struct BookmarksView: View {
             .screenMargins()
             .groupedPageBackground()
             .browseBar("Bookmarks")
+            #if os(iOS)
+            .toolbar {
+                if let onClose {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(action: onClose) {
+                            Label("Close", systemImage: "xmark")
+                        }
+                        .keyboardShortcut(.cancelAction)
+                        .accessibilityIdentifier("bookmarks.close")
+                    }
+                }
+            }
+            #endif
             .seriesNavigation()
         }
         .resetsNavigationWhenLeft(path: $path)

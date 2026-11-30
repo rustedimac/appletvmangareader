@@ -4,9 +4,10 @@ import MangaCore
 /// The series cover enlarged over a dimmed series page, like Suwayomi's
 /// web UI (John, 2026-11-29: "not its own page or fullscreen, enlarged view
 /// only"). Tap outside the cover to close; on tvOS, Menu or Select closes
-/// it. On
-/// iPhone/iPad the cover pinches up to 4x, pans while zoomed, and a
-/// double-tap zooms to 2x and back; closing resets the zoom. Presented
+/// it. On iPhone/iPad a swipe down on the cover closes it too (the cover
+/// follows the finger and the page behind brightens, like Photos), and
+/// Escape on a keyboard or the Mac; the cover pinches up to 4x, pans while
+/// zoomed, and a double-tap zooms to 2x and back; closing resets the zoom. Presented
 /// without the system's slide (`CoverViewer.present`), it fades and grows
 /// in itself; Reduce Motion fades only.
 struct CoverViewer: View {
@@ -21,6 +22,9 @@ struct CoverViewer: View {
     @State private var pinchStart: CGFloat?
     @State private var offset: CGSize = .zero
     @State private var dragStart: CGSize?
+    /// How far a swipe down at 1x has pulled the cover (`pan`).
+    @State private var pull: CGFloat = 0
+    @State private var screenHeight: CGFloat = 0
 
     static let maxZoom: CGFloat = 4
 
@@ -31,7 +35,7 @@ struct CoverViewer: View {
             let maxHeight = geo.size.height * platformValue(tv: 0.85, touch: 0.8)
             ZStack {
                 Color.black
-                    .opacity(shown ? 0.65 : 0)
+                    .opacity(shown ? 0.65 * (1 - pullProgress(geo.size.height)) : 0)
                     .ignoresSafeArea()
                     .contentShape(Rectangle())
                     .onTapGesture(perform: close)
@@ -45,6 +49,8 @@ struct CoverViewer: View {
                     .scaleEffect(zoom)
                     .offset(offset)
                     #if os(iOS)
+                    .offset(y: pull)
+                    .scaleEffect(reduceMotion ? 1 : 1 - pullProgress(geo.size.height) * 0.2)
                     .gesture(pan)
                     .simultaneousGesture(pinch)
                     .onTapGesture(count: 2) { setZoom(zoom > 1.01 ? 1 : 2) }
@@ -66,6 +72,8 @@ struct CoverViewer: View {
                     #endif
             }
             .frame(width: geo.size.width, height: geo.size.height)
+            .onAppear { screenHeight = geo.size.height }
+            .onChange(of: geo.size.height) { _, h in screenHeight = h }
         }
         .accessibilityAction(.escape, close)
         // A container, so its id doesn't replace the image's own.
@@ -76,7 +84,14 @@ struct CoverViewer: View {
         }
         #if os(tvOS)
         .onExitCommand(perform: close)
+        #else
+        .closesOnEscape(close)
         #endif
+    }
+
+    /// 0 at rest, 1 when a swipe down has pulled the cover a screen down.
+    private func pullProgress(_ height: CGFloat) -> CGFloat {
+        height > 0 ? min(1, max(0, pull / height)) : 0
     }
 
     private func setZoom(_ value: CGFloat) {
@@ -93,6 +108,7 @@ struct CoverViewer: View {
             .onChanged { value in
                 let start = pinchStart ?? zoom
                 if pinchStart == nil { pinchStart = start }
+                pull = 0
                 zoom = min(Self.maxZoom, max(1, start * value.magnification))
             }
             .onEnded { _ in
@@ -101,17 +117,34 @@ struct CoverViewer: View {
             }
     }
 
-    /// Moves a zoomed cover; at 1x it stays put.
+    /// Moves a zoomed cover. At 1x a swipe down pulls the cover down and
+    /// closes it when let go far enough (or quickly), with the page
+    /// reader's thresholds (MangaCore `ReaderTouch.swipeDownCloses`).
     private var pan: some Gesture {
         DragGesture(minimumDistance: 4)
             .onChanged { value in
-                guard zoom > 1.01 else { return }
+                guard zoom > 1.01 else {
+                    let dx = Double(value.translation.width), dy = Double(value.translation.height)
+                    pull = pinchStart == nil && ReaderTouch.isCloseDrag(dx: dx, dy: dy) ? value.translation.height : 0
+                    return
+                }
                 let start = dragStart ?? offset
                 if dragStart == nil { dragStart = start }
                 offset = CGSize(width: start.width + value.translation.width,
                                 height: start.height + value.translation.height)
             }
-            .onEnded { _ in dragStart = nil }
+            .onEnded { value in
+                dragStart = nil
+                guard zoom <= 1.01, pull > 0 else { return }
+                if ReaderTouch.swipeDownCloses(dx: Double(value.translation.width),
+                                               dy: Double(value.translation.height),
+                                               velocity: Double(value.velocity.height),
+                                               height: Double(screenHeight)) {
+                    close()
+                } else {
+                    withAnimation(.spring(duration: 0.25)) { pull = 0 }
+                }
+            }
     }
     #endif
 

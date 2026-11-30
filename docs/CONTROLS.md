@@ -262,6 +262,48 @@ closes the sheet: it never also turns the page, shows or hides the reader's
 bars, or opens a series. Dragging the grabber down still works too. On iPad
 the reader options are a popover, which a tap outside closes the same way.
 
+## Closing and going back (every screen)
+
+One set of rules, the same on every screen (John, 2026-11-30: "every
+screen, a consistent close gesture"). The shared pieces are
+`App/Sources-iOS/CloseGestures.swift` (`swipeDownToClose`,
+`closesOnEscape`, `modalCloseButton`), `SlideUpSheet.swift` (sheets and
+panels) and, on Apple TV, `onRemoteExit` / `ReaderSession.back()`.
+
+| What it is | iPhone and iPad | Mac (and a keyboard on iPad) | Apple TV |
+| --- | --- | --- | --- |
+| A pushed page (series, a server's library, collections, search results, Settings pages, server editor, PIN gates) | Back button, or swipe from the left edge (iOS 26: from anywhere on the page). The app never hides the system back button, so the swipe always works | Back button | Menu goes back one page; at a tab's top Menu moves to the tab bar, then to the Home Screen (the system's rule) |
+| A slide-up sheet (Sort & View, reader options on iPhone, Pages, Look Up on iPhone) | Drag down by the grabber, or tap anywhere outside it; that tap does nothing else | Escape | Menu (Sort & View drawer, reader options, thumbnails) |
+| A popover (reader options on iPad and sideways iPhone, the full title) | Tap outside | Escape, click outside | – |
+| Favorites' Bookmarks sheet | Drag down; ✕ at the top leading corner | ✕, Escape | – (Bookmarks is a tab) |
+| The enlarged cover | Tap outside the cover, or swipe the cover down (it follows the finger, the page behind brightens) | Escape, click outside | Menu or Select |
+| Look Up panel (side or bottom on iPad) | Its ✕, or tap the page anywhere that isn't a bubble | Escape (before the reader's own Escape) | – |
+| Menus, context menus, alerts, confirmation dialogs | Tap outside, or Cancel (the system's) | Escape | Menu |
+| Page reader | Close (✕) in the top bar; swipe straight down | Escape (closes the options or Pages first) | Menu, one layer at a time: options or thumbnails, page number, zoom, timer, then the reader |
+| Vertical reader | Close (✕); swipe right (down scrolls) | Escape | Menu: options, page number, auto-scroll, then the reader |
+| Book reader (EPUB, text) | Close (✕); swipe straight down | Escape | Menu: the drawer, then the book |
+| A Top Shelf / `mangareader://` link's series page, PIN screen, loading or error screen | ✕ at the top leading corner | ✕, Escape | Menu |
+| Settings choice panel | – (system pop-up menu) | – | Menu |
+
+**Why these** (compared with the apps people already know). Photos, Books
+and Music close a full-screen picture, book or player with a swipe down, so
+the page and book readers and the enlarged cover do too; it's also the
+easiest move for a thumb on a big phone, where the top-left ✕ is the hardest
+place to reach. In a vertical (webtoon) reader down scrolls, so the close
+swipe there is to the right, the same direction as the system's swipe back.
+Every pushed page keeps the system's edge swipe back, as in Settings, Mail
+and Books' library: Paperback and Panels do the same, and Mihon on Android
+leans on the system Back gesture. Sheets follow Apple's own: drag down, tap
+outside on the dimmed page (Sort & View works like Suwayomi's web UI and
+Kavita, where a click outside or Escape closes a dialog). A full-screen page
+with no way to swipe it away gets a visible ✕ where iOS puts Cancel, as the
+Netflix and TV app players do, so it's never a dead end. On the Mac and with
+a keyboard, Escape closes whatever is on top, one thing at a time, like
+Menu on the Siri Remote, which steps out of one layer per press in every
+tvOS app and never skips straight out of the reader. Reading gestures win
+where they overlap: a swipe down only closes when it leans clearly
+vertical, never while zoomed or panning, and never in the vertical reader.
+
 ## Japanese Look Up (iPhone and iPad)
 
 **Look Up** is the last row of the reader options (and in Settings >

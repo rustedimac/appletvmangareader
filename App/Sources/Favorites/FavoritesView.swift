@@ -43,7 +43,7 @@ struct FavoritesView: View {
             }
             .sheet(isPresented: $showsBookmarks) {
                 // A sheet isn't named by the tab bar: keep its title.
-                BookmarksView().environment(\.tabBarNamesScreen, false)
+                BookmarksView(onClose: { showsBookmarks = false }).environment(\.tabBarNamesScreen, false)
             }
             #else
             .browseBar("Favorites")

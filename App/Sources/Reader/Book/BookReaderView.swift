@@ -50,6 +50,9 @@ struct BookReaderView: View {
                         case .scroll, .none: break
                         }
                     }
+                    // Swipe down closes the book, as it closes the page
+                    // reader (docs/CONTROLS.md, "Closing and going back").
+                    .swipeDownToClose(isEnabled: !session.isMenuPresented) { session.close(); dismiss() }
                     .ignoresSafeArea()
                     #endif
             } else if unsupported {
