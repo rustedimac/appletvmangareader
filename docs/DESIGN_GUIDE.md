@@ -66,8 +66,9 @@ from the window edge on an iPhone 17 Pro and Pro Max); an iPhone SE in
 landscape has no side safe area and keeps 20 pt.
 
 `browseBar` draws a tab root's title on the content line
-(`Layout.contentLine(in:)`: the window's leading safe-area inset plus this
-margin), in portrait and landscape. It reads where the bar put the title
+(`Layout.contentLine(in:)`: the leading edge and safe-area inset of the
+navigation bar it sits in, plus this margin, so a form sheet on iPad uses
+the sheet's line), in portrait and landscape. It reads where the bar put the title
 from UIKit and moves it there with an offset (never padding, which changes
 the item's width and makes the bar move it again). The system's own bar
 title doesn't follow the content: it sits 38 pt from the window edge in

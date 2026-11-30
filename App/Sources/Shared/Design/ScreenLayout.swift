@@ -57,21 +57,25 @@ extension Layout {
     /// column is capped.
     static let readableSlack: CGFloat = Space.xl
 
-    /// Where a full-window screen's content starts, in `window`'s
-    /// coordinates: its leading safe-area inset plus `contentMargin`. A tab
-    /// root's bar title is drawn on this line (`browseBar`). Nil while the
-    /// window has no size yet.
-    static func contentLine(in window: UIWindow) -> CGFloat? {
-        let insets = window.safeAreaInsets
-        let available = window.bounds.width - insets.left - insets.right
+    /// Where the content of the screen (or sheet) that `container` spans
+    /// starts, in window coordinates: the container's leading edge, its
+    /// leading safe-area inset, then `contentMargin`. `container` is the
+    /// navigation bar a tab root's title sits in (`browseBar`): it is as
+    /// wide as the page, so in a form sheet on iPad the line is the
+    /// sheet's, not the window's. Nil until it is in a window with a size.
+    static func contentLine(in container: UIView) -> CGFloat? {
+        guard container.window != nil else { return nil }
+        let insets = container.safeAreaInsets
+        let available = container.bounds.width - insets.left - insets.right
         guard available > 0 else { return nil }
-        let sizeClass: UserInterfaceSizeClass? = switch window.traitCollection.horizontalSizeClass {
+        let sizeClass: UserInterfaceSizeClass? = switch container.traitCollection.horizontalSizeClass {
         case .regular: .regular
         case .compact: .compact
         default: nil
         }
-        return insets.left + contentMargin(width: available, sizeClass: sizeClass,
-                                           sideSafeArea: max(insets.left, insets.right))
+        let leadingEdge = container.convert(CGPoint.zero, to: nil).x
+        return leadingEdge + insets.left
+            + contentMargin(width: available, sizeClass: sizeClass, sideSafeArea: max(insets.left, insets.right))
     }
 }
 #endif

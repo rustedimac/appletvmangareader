@@ -330,8 +330,8 @@ private struct BarTitleLabel: View {
 }
 
 /// Reports how far a tab root's title must move to sit on the content
-/// line: the content line (from the window's safe area and the margin
-/// rule) minus where the bar put the title (the probe's window position;
+/// line: the content line (from the navigation bar's position, safe area
+/// and size class, and the margin rule) minus where the bar put the title (the probe's window position;
 /// the probe itself is never moved). UIKit positions are final even while a
 /// transition animates. Re-measured when the probe moves to a window, is
 /// laid out, or the navigation bar changes size (rotation, a resized
@@ -350,6 +350,8 @@ private struct BarSlotProbe: UIViewRepresentable {
         var report: ((CGFloat) -> Void)?
         private var measurePending = false
         private weak var tracker: BarSizeTracker?
+        /// The navigation bar this title is in: as wide as its page.
+        private weak var bar: UINavigationBar?
 
         override init(frame: CGRect) {
             super.init(frame: frame)
@@ -381,7 +383,7 @@ private struct BarSlotProbe: UIViewRepresentable {
         }
 
         private func measure() {
-            guard let window, let line = Layout.contentLine(in: window) else { return }
+            guard let window, let line = Layout.contentLine(in: bar ?? window) else { return }
             let slot = convert(bounds.origin, to: nil).x
             report?(line - slot)
         }
@@ -391,7 +393,8 @@ private struct BarSlotProbe: UIViewRepresentable {
             guard tracker == nil else { return }
             var ancestor = superview
             while let view = ancestor, !(view is UINavigationBar) { ancestor = view.superview }
-            guard let bar = ancestor else { return }
+            guard let bar = ancestor as? UINavigationBar else { return }
+            self.bar = bar
             let newTracker = BarSizeTracker(frame: bar.bounds)
             newTracker.autoresizingMask = [.flexibleWidth, .flexibleHeight]
             newTracker.isHidden = true
