@@ -9,7 +9,7 @@ srv.multi,Servers and sources,"Any number of servers of any type, mixed",Y,Y,Y,s
 srv.libpick,Servers and sources,"Pick which libraries or categories to import, per profile per server",Y,Y,Y,shipped,#12,Y,
 srv.addresses,Servers and sources,Several addresses per server (LAN and remote) with automatic failover,Y,Y,Y,shipped,#34,Y,Remembers the last address that worked
 srv.qr,Servers and sources,Set up a server from your phone by QR code (stays on the LAN),Y,-,-,shipped,#34,Y,"Not needed on iPhone/iPad, the phone is the keyboard"
-srv.scope,Servers and sources,Servers for all users or one profile only; each profile can turn a server off,Y,Y,Y,shipped,#107,N,
+srv.scope,Servers and sources,Servers for all users or one profile only; each profile can turn a server off,Y,Y,Y,shipped,#107,N,"iPhone, iPad and Mac: Available To shows with Shared Device on; off, a server can still be turned off"
 srv.collections,Servers and sources,"Kavita reading lists, collections and smart filters",Y,Y,Y,shipped,#71,Y,Read-only
 srv.status,Servers and sources,"Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home",Y,Y,Y,shipped,#115,N,
 srv.counts,Servers and sources,Series counts under server names and on category buttons,Y,Y,Y,shipped,#108,N,
@@ -84,8 +84,9 @@ in.keys,Controls and input,"Bluetooth page turners, keyboards and controller key
 in.touch,Controls and input,"Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom",-,Y,Y,shipped,#85 #115,N,
 in.livemenu,Controls and input,"Reader options change live while reading, per series with global defaults and reset",Y,Y,Y,shipped,#8 #45 #59,Y,Every per-series setting has a global default
 prof.tvusers,Profiles and household,Each Apple TV user is a profile automatically,Y,-,-,paid,#18,Y,Needs the paid membership (User Management entitlement)
-prof.inapp,Profiles and household,"In-app profiles (Who's reading?) with name, symbol and colour",Y,Y,Y,shipped,#4,Y,
-prof.guest,Profiles and household,Guest session: read without touching anyone's progress,Y,Y,Y,shipped,#69,Y,
+prof.inapp,Profiles and household,"In-app profiles (Who's reading?) with name, symbol and colour",Y,Y,Y,shipped,#4,Y,"iPhone, iPad and Mac: only with Shared Device on (off by default; profiles are kept while it's off)"
+prof.shared,Profiles and household,"Shared Device switch: one person's iPhone or iPad has no profiles until it's on",-,Y,Y,shipped,#173,N,"Settings → Advanced; a device setting, never synced or backed up; on after an upgrade that already has several profiles"
+prof.guest,Profiles and household,Guest session: read without touching anyone's progress,Y,Y,Y,shipped,#69,Y,"iPhone, iPad and Mac: with Shared Device on"
 prof.welcome,Profiles and household,First-run welcome with Free Library picks,Y,Y,Y,shipped,#43 #91,N,
 par.filters,Parental controls,"Content filters per profile: age rating, libraries, genres and tags",Y,Y,Y,shipped,#19,Y,
 par.levels,Parental controls,"Visible, Blurred or Hidden content levels for genres, tags and ages",Y,Y,Y,shipped,#121,Y,
