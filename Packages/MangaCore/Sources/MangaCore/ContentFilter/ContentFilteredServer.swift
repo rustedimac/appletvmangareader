@@ -253,6 +253,7 @@ public extension MangaServer {
     /// wrapper doesn't forward. Lists still go through the wrapper.
     var unfiltered: MangaServer {
         if let filtered = self as? ContentFilteredServer { return filtered.base.unfiltered }
+        if let offline = self as? OfflineServer { return offline.base.unfiltered }
         return self
     }
 }
