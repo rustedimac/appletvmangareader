@@ -89,7 +89,13 @@ public struct WordFinder: Sendable {
         let c = Array(surface)
         if c.count == 1, JapaneseText.isKatakana(c[0]) { return true }
         guard c.count >= 3 else { return false }
-        return (2..<c.count).contains { c[$0] == c[$0 - 1] && c[$0] == c[$0 - 2] && JapaneseText.isKana(c[$0]) && c[$0] != "ー" }
+        let longMark: Character = "ー"
+        for i in 2..<c.count {
+            let ch: Character = c[i]
+            guard ch != longMark, ch == c[i - 1], ch == c[i - 2] else { continue }
+            if JapaneseText.isKana(ch) { return true }
+        }
+        return false
     }
 
     /// Every dictionary match for exactly this printed string, best first.
