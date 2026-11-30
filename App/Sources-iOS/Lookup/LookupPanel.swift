@@ -7,6 +7,9 @@ import MangaCore
 struct LookupPanel: View {
     let lookup: LookupSession
     var onClose: (() -> Void)? = nil
+    /// Side margin: `defaultMargin` in the iPhone sheet and the side panel;
+    /// the screen margin (`Layout.contentMargin`) in the iPad bottom panel.
+    var margin: CGFloat = LookupPanel.defaultMargin
     @State private var canTranslate = false
 
     var body: some View {
@@ -23,7 +26,7 @@ struct LookupPanel: View {
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Self.margin)
+            .padding(.horizontal, margin)
             .padding(.top, onClose == nil ? Space.xl : Space.l)
             .padding(.bottom, Space.xl)
         }
@@ -37,6 +40,10 @@ struct LookupPanel: View {
                 }
                 .accessibilityLabel("Close Look Up")
                 .accessibilityIdentifier("lookup.close")
+                // Centred on the sentence's kanji line (below its readings),
+                // and the glyph on the cards' trailing edge.
+                .padding(.top, closeTop)
+                .padding(.trailing, margin - (Size.minTarget - Self.closeGlyph) / 2)
             }
         }
         .accessibilityElement(children: .contain)
@@ -46,7 +53,19 @@ struct LookupPanel: View {
     }
 
     /// The panel's side margin: the screen margin of a compact window.
-    static let margin: CGFloat = 16
+    static let defaultMargin: CGFloat = 16
+    /// The close glyph's width at body size, about.
+    private static let closeGlyph: CGFloat = 16
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// The close button's top inset: its middle on the middle of the
+    /// sentence's first line of kanji (`FuriganaText`).
+    private var closeTop: CGFloat {
+        let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(typeSize))
+        let ruby = UIFont.preferredFont(forTextStyle: .caption2, compatibleWith: traits).lineHeight
+        let base = UIFont.preferredFont(forTextStyle: .title3, compatibleWith: traits).lineHeight
+        return max(0, Space.l + ruby + base / 2 - Size.minTarget / 2)
+    }
 
     // MARK: Sentence
 
@@ -54,7 +73,8 @@ struct LookupPanel: View {
     private func sentence(_ selection: LookupSession.Selection) -> some View {
         VStack(alignment: .leading, spacing: Space.m) {
             FuriganaText(spans: selection.furigana)
-                .padding(.trailing, onClose == nil ? 0 : Size.minTarget - Self.margin)
+                // Clear of the close button.
+                .padding(.trailing, onClose == nil ? 0 : Size.minTarget - (Size.minTarget - Self.closeGlyph) / 2)
                 .contextMenu {
                     Button {
                         UIPasteboard.general.string = selection.bubble.text
@@ -142,12 +162,21 @@ struct LookupPanel: View {
 }
 
 /// Text with small hiragana over the kanji, wrapping like a paragraph.
+///
+/// A reading wider than its kanji (ざいりょう over 材料) may hang over the
+/// kana beside it by up to one reading character on each side, as in
+/// printed Japanese; only what is left over widens the kanji's slot. Without
+/// that, every long reading opened a gap in the sentence.
 struct FuriganaText: View {
     let spans: [RubySpan]
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
+        let pieces = self.pieces
+        let fonts = Fonts(typeSize)
         LookupFlowLayout(spacing: 0, lineSpacing: Space.xs) {
-            ForEach(Array(pieces.enumerated()), id: \.offset) { _, piece in
+            ForEach(Array(pieces.enumerated()), id: \.offset) { index, piece in
+                let pad = padding(index, pieces, fonts)
                 VStack(spacing: 0) {
                     Text(piece.ruby ?? " ")
                         .font(.caption2)
@@ -159,6 +188,8 @@ struct FuriganaText: View {
                         .lineLimit(1)
                         .fixedSize()
                 }
+                // Narrower than the reading when it hangs over its neighbours.
+                .frame(width: fonts.width(piece.text, ruby: false) + pad.leading + pad.trailing)
             }
         }
     }
@@ -168,6 +199,36 @@ struct FuriganaText: View {
     private var pieces: [RubySpan] {
         spans.flatMap { span -> [RubySpan] in
             span.ruby == nil ? span.text.map { RubySpan(text: String($0)) } : [span]
+        }
+    }
+
+    /// Room a piece needs beside its text for a reading that's wider.
+    private func padding(_ index: Int, _ pieces: [RubySpan], _ fonts: Fonts) -> (leading: CGFloat, trailing: CGFloat) {
+        guard let ruby = pieces[index].ruby else { return (0, 0) }
+        let excess = max(0, fonts.width(ruby, ruby: true) - fonts.width(pieces[index].text, ruby: false))
+        guard excess > 0 else { return (0, 0) }
+        // A neighbour without a reading can sit under the overhang.
+        func overhang(_ neighbour: Int) -> CGFloat {
+            pieces.indices.contains(neighbour) && pieces[neighbour].ruby == nil ? min(excess / 2, fonts.rubyCharacter) : 0
+        }
+        return (excess / 2 - overhang(index - 1), excess / 2 - overhang(index + 1))
+    }
+
+    /// The panel's fonts at the current text size, for measuring.
+    private struct Fonts {
+        let ruby: UIFont
+        let base: UIFont
+
+        init(_ size: DynamicTypeSize) {
+            let traits = UITraitCollection(preferredContentSizeCategory: UIContentSizeCategory(size))
+            ruby = .preferredFont(forTextStyle: .caption2, compatibleWith: traits)
+            base = .preferredFont(forTextStyle: .title3, compatibleWith: traits)
+        }
+
+        var rubyCharacter: CGFloat { width("あ", ruby: true) }
+
+        func width(_ text: String, ruby isRuby: Bool) -> CGFloat {
+            ceil((text as NSString).size(withAttributes: [.font: isRuby ? ruby : base]).width)
         }
     }
 }

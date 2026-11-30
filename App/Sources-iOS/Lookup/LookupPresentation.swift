@@ -2,8 +2,9 @@ import SwiftUI
 import MangaCore
 
 extension View {
-    /// Shows the Look Up panel for a reader (docs/LOOKUP.md): a bottom sheet
-    /// on iPhone and on an upright iPad, a side panel on a wide iPad window.
+    /// Shows the Look Up panel for a reader (docs/LOOKUP.md): a side panel
+    /// when the window is wide (a sideways iPhone or iPad); otherwise a
+    /// bottom sheet on iPhone and a bottom panel across an upright iPad.
     func readerLookup(session: ReaderSession?) -> some View {
         modifier(ReaderLookupPresentation(session: session))
     }
@@ -17,9 +18,14 @@ enum LookupPanelMetrics {
     /// Clear space kept between the tapped bubble and the sheet.
     static let bubbleGap: CGFloat = 16
 
-    /// A side panel needs a wide, regular-width window; everything else gets the sheet.
-    static func usesSidePanel(size: CGSize, regularWidth: Bool) -> Bool {
-        regularWidth && size.width > size.height && size.width >= 900
+    /// A sideways window at least this wide gets the side panel.
+    static let sideMinWindowWidth: CGFloat = 700
+
+    /// A wide window gets the side panel; an upright or narrow one the sheet.
+    /// A sideways iPhone too: with a compact height the system shows every
+    /// sheet at full height, which hid the whole page (2026-11-30).
+    static func usesSidePanel(size: CGSize) -> Bool {
+        size.width > size.height && size.width >= sideMinWindowWidth
     }
 
     /// How far the page moves up so the tapped bubble clears the sheet.
@@ -43,7 +49,11 @@ private struct ReaderLookupPresentation: ViewModifier {
 
     private var lookup: LookupSession? { session?.lookup }
     private var presented: Bool { lookup?.isPanelPresented ?? false }
-    private var side: Bool { LookupPanelMetrics.usesSidePanel(size: size, regularWidth: sizeClass == .regular) }
+    private var side: Bool { LookupPanelMetrics.usesSidePanel(size: size) }
+    /// An upright regular-width window (iPad): the system would show the
+    /// sheet as a small form sheet over the middle of the page, so the
+    /// reader draws its own panel along the bottom instead.
+    private var bottom: Bool { !side && sizeClass == .regular }
 
     func body(content: Content) -> some View {
         HStack(spacing: 0) {
@@ -56,10 +66,16 @@ private struct ReaderLookupPresentation: ViewModifier {
                     .transition(.move(edge: .trailing))
             }
         }
+        .overlay(alignment: .bottom) {
+            if bottom, presented, let lookup {
+                bottomPanel(lookup)
+                    .transition(.move(edge: .bottom))
+            }
+        }
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { size = $0 }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: presented)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: shift)
-        .sheet(isPresented: Binding(get: { presented && !side }, set: { if !$0 { lookup?.dismiss() } })) {
+        .sheet(isPresented: Binding(get: { presented && !side && !bottom }, set: { if !$0 { lookup?.dismiss() } })) {
             if let lookup {
                 LookupPanel(lookup: lookup)
                     .presentationDetents([.fraction(LookupPanelMetrics.sheetFraction), .large], selection: $detent)
@@ -80,6 +96,24 @@ private struct ReaderLookupPresentation: ViewModifier {
         }
         .onChange(of: session?.visiblePages) { _, _ in pagesChanged() }
         .onChange(of: session?.chapter.id) { _, _ in lookup?.dismiss() }
+    }
+
+    /// The iPad's bottom panel: as tall as the iPhone sheet's resting
+    /// height, the page above it still live. On a wide window the words
+    /// keep to a readable column at the screen margin (`Layout`).
+    private func bottomPanel(_ lookup: LookupSession) -> some View {
+        let margin = Layout.contentMargin(width: size.width, sizeClass: sizeClass)
+        let trailing = Layout.readableTrailingInset(available: size.width, sizeClass: sizeClass)
+        return LookupPanel(lookup: lookup, onClose: { lookup.dismiss() }, margin: margin)
+            .padding(.trailing, trailing - margin)
+            .frame(maxWidth: .infinity)
+            .frame(height: (size.height * LookupPanelMetrics.sheetFraction).rounded())
+            .background {
+                UnevenRoundedRectangle(topLeadingRadius: Radius.panel, topTrailingRadius: Radius.panel)
+                    .fill(Color(.systemGroupedBackground))
+                    .shadow(color: .black.opacity(0.18), radius: 12, y: -2)
+                    .ignoresSafeArea(edges: .bottom)
+            }
     }
 
     /// The reader moved on: the panel for a page no longer on screen closes.
