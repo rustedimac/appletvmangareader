@@ -5,8 +5,9 @@ import MangaCore
 /// do): red where a tap goes back, green where it goes forward, gray where
 /// it shows or hides the controls, each area labeled. It draws MangaCore's
 /// `TapZoneGrid`, the same grid the reader hit-tests taps with, so it
-/// already follows the reading direction and Invert Tap Zones. Taps pass
-/// through it.
+/// already follows the reading direction and Invert Tap Zones. A tap
+/// anywhere while it shows only puts it away (`TapZoneOverlayModifier`;
+/// John, 2026-11-30): no page turn, no bars.
 struct TapZoneOverlay: View {
     let grid: TapZoneGrid
 
@@ -78,6 +79,16 @@ struct TapZoneOverlayModifier: ViewModifier {
             .overlay {
                 if visible, let session {
                     TapZoneOverlay(grid: Self.grid(session.settings))
+                        // A tap anywhere puts the zones away and goes no
+                        // further (it doesn't also turn the page). Left
+                        // alone, they go after `duration`.
+                        .overlay {
+                            Color.clear
+                                .contentShape(Rectangle())
+                                .ignoresSafeArea()
+                                .onTapGesture { hide() }
+                                .accessibilityHidden(true)
+                        }
                         .transition(.opacity)
                 }
             }
@@ -99,6 +110,11 @@ struct TapZoneOverlayModifier: ViewModifier {
                     flash()
                 }
             }
+    }
+
+    private func hide() {
+        generation += 1
+        visible = false
     }
 
     private func flash() {
