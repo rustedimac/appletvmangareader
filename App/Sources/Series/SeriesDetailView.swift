@@ -85,7 +85,7 @@ private struct SeriesDetailContent: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
 
-    private enum Field: Hashable {
+    fileprivate enum Field: Hashable {
         case primary
         #if os(tvOS)
         case title
