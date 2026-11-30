@@ -113,7 +113,13 @@ final class DoubleTapZoomUITests: XCTestCase {
             let next = element("reader.page.\(turn)")
             let start = Date()
             point(0.1, 0.3).tap()
-            XCTAssertTrue(next.waitForExistence(timeout: 5), "No turn to page \(turn + 1)")
+            // Poll at once and often: waitForExistence first looks about a
+            // second after it's called, which hides a double-tap wait.
+            var shown: Bool = next.exists
+            while !shown, Date().timeIntervalSince(start) < 5 {
+                shown = next.exists
+            }
+            XCTAssertTrue(shown, "No turn to page \(turn + 1)")
             times.append(Date().timeIntervalSince(start))
         }
         app.terminate()
@@ -214,9 +220,16 @@ final class DoubleTapZoomUITests: XCTestCase {
             let title = element(id)
             scrollTo(title)
             XCTAssertTrue(title.exists, "No \(id) title:\n\(app.debugDescription)")
-            let x = title.frame.minX
+            // As a share of the panel's width: on iPhone the sheet is drawn
+            // a little smaller (inset) at its medium height than at full
+            // height, so the same 20 pt margin is 19.2 pt on screen there.
+            let panel: CGRect = element("reader.options.panel").frame
+            let titleX: CGFloat = title.frame.minX
+            let x: CGFloat = (titleX - panel.minX) / panel.width
             if let l = leading {
-                XCTAssertEqual(x, l, accuracy: 0.5, "\(id) starts at \(x), the first title at \(l)")
+                XCTAssertEqual(x, l, accuracy: 0.002,
+                               "\(id) starts at \(titleX) in a panel at \(panel.minX) wide \(panel.width): "
+                               + "\(x) of its width, the first title at \(l)")
             } else {
                 leading = x
             }

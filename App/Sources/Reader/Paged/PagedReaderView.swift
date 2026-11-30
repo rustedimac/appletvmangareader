@@ -531,7 +531,12 @@ struct PagedReaderView: View {
                 let zoom = ReaderTouch.clampedZoom(start.zoom * Double(value.magnification))
                 viewport = start.zoomed(to: zoom, canvas: currentCanvas, screen: screen)
             }
-            .onEnded { _ in pinchStart = nil }
+            .onEnded { _ in
+                pinchStart = nil
+                // Let go just past fit: back to fit (MangaCore `ReaderTouch.settledPinchZoom`).
+                let settled = ReaderTouch.settledPinchZoom(viewport.zoom)
+                if settled != viewport.zoom { setZoom(settled) }
+            }
     }
 
     private func doubleTapZoom() {

@@ -246,6 +246,16 @@ public enum ReaderTouch {
         return min(maxZoom, max(1, zoom))
     }
 
+    /// A pinch that ends below this goes back to fit, so a page let go just
+    /// past fit isn't left a little zoomed (swipes would pan, not turn).
+    public static let pinchSnapZoom = 1.25
+
+    /// Where a pinch settles when the fingers lift.
+    public static func settledPinchZoom(_ zoom: Double) -> Double {
+        let clamped = clampedZoom(zoom)
+        return clamped < pinchSnapZoom ? 1 : clamped
+    }
+
     /// Double-tap: zoom in to `zoomScale` (the reader's zoom setting) when
     /// at fit, back to fit when zoomed.
     public static func doubleTapTarget(currentZoom: Double, zoomScale: Double = doubleTapZoom) -> Double {

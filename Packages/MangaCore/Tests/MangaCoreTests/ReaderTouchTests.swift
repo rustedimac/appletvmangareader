@@ -170,6 +170,14 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(ReaderTouch.doubleTapTarget(currentZoom: 1, zoomScale: 3), 3)
     }
 
+    func testPinchLetGoJustPastFitSettlesAtFit() {
+        XCTAssertEqual(ReaderTouch.settledPinchZoom(1.2), 1)
+        XCTAssertEqual(ReaderTouch.settledPinchZoom(0.6), 1)
+        XCTAssertEqual(ReaderTouch.settledPinchZoom(1.25), 1.25)
+        XCTAssertEqual(ReaderTouch.settledPinchZoom(2.5), 2.5)
+        XCTAssertEqual(ReaderTouch.settledPinchZoom(9), 4)
+    }
+
     func testOnlyAutomaticFollowsTheWindow() {
         // Two Pages and Single Page are drawn as set, upright or sideways.
         XCTAssertEqual(ReaderTouch.effectiveLayout(.double, portrait: true), .double)
