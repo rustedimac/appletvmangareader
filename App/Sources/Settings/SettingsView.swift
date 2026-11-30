@@ -111,6 +111,13 @@ struct SettingsView: View {
                     #endif
                 }
 
+                #if os(iOS)
+                // Offline downloads (iPhone and iPad); guests can't download.
+                if !model.isGuest {
+                    DownloadSettingsSection()
+                }
+                #endif
+
                 // A guest can't change servers, logins, sync or backups.
                 if !model.isGuest {
                     ownerSections

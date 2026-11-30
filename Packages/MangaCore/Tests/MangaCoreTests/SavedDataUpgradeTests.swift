@@ -68,6 +68,10 @@ enum SavedFormats {
         // Mihon-style tap zone layouts (`tapZones` gets new values) and
         // adds `tapZoneInvert` to reader settings.
         "appstate-v1-2026-11-29-tapzone-layouts",
+        // Adds a profile's `downloads` (Remove After Reading default and a
+        // per-series override, iPhone/iPad downloads). Built on the tap
+        // zone layouts fixture.
+        "appstate-v1-2026-11-30-downloads",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -106,6 +110,10 @@ enum SavedFormats {
         "profileData.*.browse.home.order[]", "profileData.*.browse.home.hidden[]",
         "profileData.*.browse.libraries.*.filter.statuses[]",
         "profileData.*.browse.libraryDefaults.filter.statuses[]",
+        // A Remove After Reading choice this build doesn't offer: the series
+        // follows the profile default instead (never deletes more than Off
+        // would, and the person can set it again).
+        "profileData.*.downloads.removeAfterReadingOverrides.*",
     ]
 
     /// A different unknown value for each string, so sets keep their size.
@@ -187,6 +195,9 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(data.bookSettings?.columns, 1)
         XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .latestChapter, ascending: true))
         XCTAssertEqual(data.webtoonAutoScrollLevel, 7)
+        XCTAssertEqual(s.removeAfterReadingDefault(profile: me), .oneDay)
+        XCTAssertEqual(s.removeAfterReading(for: lantern, profile: me).value, .afterFinishing)
+        XCTAssertEqual(s.removeAfterReading(for: tide, profile: me).value, .oneDay)
         XCTAssertEqual(data.recentSeries?[tide.storageKey]?.title, "Tidewater Notes")
 
         let browse = try XCTUnwrap(data.browse)

@@ -153,6 +153,7 @@ struct SalvagedProfileData: Decodable {
         // a profile or shows what it hid.
         d.contentFilter = c.lossy(ContentFilter.self, "contentFilter")
         d.requiresPINToOpen = c.lossy(Bool.self, "requiresPINToOpen")
+        d.downloads = c.lossy(DownloadPreferences.self, "downloads")
         data = d
     }
 }

@@ -140,6 +140,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// True once this profile finished the first-run welcome (see
     /// `Welcome`). Nil in older state and until then.
     public var welcomeCompleted: Bool? = nil
+    /// Remove After Reading (iPhone/iPad downloads). Nil until changed.
+    public var downloads: DownloadPreferences? = nil
 
     public init(serverSettings: [String: ProfileServerSettings] = [:],
                 favorites: [Favorite] = [],
@@ -169,7 +171,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
-             contentFilter, requiresPINToOpen
+             contentFilter, requiresPINToOpen, downloads
     }
 
     // State saved by older versions lacks the newer fields.
@@ -192,6 +194,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
         welcomeCompleted = try? c.decodeIfPresent(Bool.self, forKey: .welcomeCompleted)
         contentFilter = try c.decodeIfPresent(ContentFilter.self, forKey: .contentFilter)
         requiresPINToOpen = try c.decodeIfPresent(Bool.self, forKey: .requiresPINToOpen)
+        // A shape this build can't read falls back to the defaults.
+        downloads = c.tolerant(.downloads)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -210,6 +214,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encodeIfPresent(welcomeCompleted, forKey: .welcomeCompleted)
         try c.encodeIfPresent(contentFilter, forKey: .contentFilter)
         try c.encodeIfPresent(requiresPINToOpen, forKey: .requiresPINToOpen)
+        try c.encodeIfPresent(downloads, forKey: .downloads)
     }
 }
 
@@ -381,6 +386,10 @@ public struct AppState: Codable, Hashable, Sendable {
             data.readerOverrides = data.readerOverrides.filter { !$0.key.hasPrefix(prefix) }
             data.recentSeries = data.recentSeries?.filter { !$0.key.hasPrefix(prefix) }
             data.browse?.removeServer(id)
+            if var downloads = data.downloads {
+                downloads.removeAfterReadingOverrides = downloads.removeAfterReadingOverrides.filter { !$0.key.hasPrefix(prefix) }
+                data.downloads = downloads.isEmpty ? nil : downloads
+            }
             profileData[key] = data
         }
     }

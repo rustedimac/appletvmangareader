@@ -486,6 +486,9 @@ final class AppModel {
         let ref = chapter.seriesRef
         let now = Date()
         let syncs = syncsProgress(to: ref.serverID)
+        #if os(iOS)
+        if completed { downloads?.chapterFinished(chapter) }
+        #endif
         update {
             $0.recordProgress(ref, chapterID: chapter.id, page: page, completed: completed, profile: profile,
                               now: now, series: series)
@@ -574,6 +577,10 @@ final class AppModel {
     /// poster of it (Home, Library, Favorites, Search) shows the new badge,
     /// bar and percentage.
     func refreshSeriesProgress(_ ref: SeriesRef) {
+        #if os(iOS)
+        // The reader closed: Remove After Reading may delete what was finished.
+        downloads?.removeFinished()
+        #endif
         Task { await refreshProgressOverride(ref) }
         refreshHomeAfterReading(ref)
     }
@@ -603,6 +610,9 @@ final class AppModel {
         guard !chapters.isEmpty else { return }
         let profile = activeProfile.id
         let ids = Set(chapters.map(\.id))
+        #if os(iOS)
+        downloads?.chaptersUnread(chapters)
+        #endif
         update {
             $0.markUnread(ref, chapterIDs: ids, profile: profile)
             // A queued push would mark them read again.
@@ -621,6 +631,11 @@ final class AppModel {
         guard !chapters.isEmpty else { return }
         let profile = activeProfile.id
         let ids = Set(chapters.map(\.id))
+        #if os(iOS)
+        // Marked read counts as finished for Remove After Reading.
+        for chapter in chapters { downloads?.chapterFinished(chapter) }
+        downloads?.removeFinished()
+        #endif
         update {
             $0.markRead(ref, chapterIDs: ids, profile: profile)
             // A queued partial-page push would undo the read mark.
