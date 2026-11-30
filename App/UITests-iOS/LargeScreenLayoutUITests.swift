@@ -67,7 +67,12 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let leading: CGFloat = card.minX - window.minX
         let trailing: CGFloat = window.maxX - card.maxX
         XCTAssertGreaterThanOrEqual(leading, 16, "Welcome column at the edge (\(orientation)): \(card) in \(window)")
-        XCTAssertLessThanOrEqual(card.width, 702, "Welcome column wider than the readable column (\(orientation)): \(card)")
+        // A window only a little wider than the column (iPad mini in
+        // portrait, 744 pt) keeps the form's plain insets, so the column is
+        // capped only once there is room for it plus wider margins.
+        if window.width >= 700 + 2 * 36 {
+            XCTAssertLessThanOrEqual(card.width, 702, "Welcome column wider than the readable column (\(orientation)): \(card)")
+        }
         XCTAssertEqual(leading, trailing, accuracy: 2,
                        "Welcome column isn't centered (\(orientation)): \(card) in \(window)")
     }
