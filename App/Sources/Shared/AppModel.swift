@@ -356,7 +356,7 @@ final class AppModel {
                 credential.suwayomiLogin = await SuwayomiClient.detectLoginMode(
                     config: server, username: user, password: credential.password ?? "", transport: transport)
             }
-        case .komga, .opds, .calibre, .freeLibrary:
+        case .komga, .opds, .calibre, .freeLibrary, .folder:
             break
         }
         return credential
