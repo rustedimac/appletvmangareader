@@ -145,9 +145,11 @@ back button and inline title.
 sheet from the bar (`LibraryOptionsSheet`): half height first, with the
 grid above still visible and changing live as options change (no Save
 button), and three tabs in a segmented control: Filter, Sort, Display. Each
-tab starts with one scope line: "Using Library Defaults: …" or "<library>
-has its own …" with Reset to Default; it is never mixed in as a fake
-option row. Options read as settings, not links: a checkbox for options
+tab's options start right under the tabs; under them, as a plain footnote
+line above the Library Defaults row, one scope line says "Using Library
+Defaults: …" or "<library> has its own …" with Reset to Default. It is
+never a card of its own (at the top it sat on an island and pushed the
+options down, John 2026-11-30) and never mixed in as a fake option row. Options read as settings, not links: a checkbox for options
 that combine (statuses), a radio mark for one-of choices (sort, read
 progress), labels in the primary color (`OptionRow`). tvOS keeps its Sort &
 View page.
@@ -484,8 +486,9 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
 - **Sheet grabbers stay clear.** A half-height sheet with a drag indicator
   never puts a control in the navigation bar's principal slot (a segmented
   picker there sat on the grabber). Use a header of its own under the grabber
-  (`LibraryOptionsSheet`: 20 pt of room above the tabs, Done on the same
-  line).
+  (`LibraryOptionsSheet`: `SheetMetrics.headerTop`, 32 pt from the sheet's
+  top to the tabs, Done on the same line; 20 pt left the tabs touching the
+  grabber). Leaving the page closes its sheet at once, with no slide-down.
 - `DesignLayoutUITests` checks every audited screen: focusable items side by
   side may differ by at most 4 pt (`assertUniformRowHeights`).
 

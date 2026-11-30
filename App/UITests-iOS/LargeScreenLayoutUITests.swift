@@ -137,14 +137,23 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let first: CGRect = tabs.buttons.element(boundBy: 0).frame
         let last: CGRect = tabs.buttons.element(boundBy: tabs.buttons.count - 1).frame
         let header: CGRect = app.descendants(matching: .any)["libraryOptions.header"].firstMatch.frame
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "Sort & View sheet"
+        shot.lifetime = .keepAlways
+        add(shot)
         // The header starts at the sheet's top edge; the grabber is 5 pt
-        // tall, 5 pt under it.
-        XCTAssertGreaterThanOrEqual(first.minY - header.minY, 14, "The tabs sit over the grabber: \(first) in \(header)")
+        // tall, 5 pt under it, and the tabs keep clear headroom below it
+        // (they touched it at 20 pt, John 2026-11-30).
+        XCTAssertGreaterThanOrEqual(first.minY - header.minY, 26, "The tabs crowd the grabber: \(first) in \(header)")
         let grabber = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'grabber'")).firstMatch
         if grabber.exists {
             let g: CGRect = grabber.frame
-            XCTAssertLessThanOrEqual(g.maxY, first.minY, "The tabs overlap the grabber: \(g) \(first)")
+            XCTAssertGreaterThanOrEqual(first.minY - g.maxY, 12, "No headroom under the grabber: \(g) \(first)")
         }
+        // The Sort tab's options start right under the tabs, with no
+        // scope card in between (it sat on an island, John 2026-11-30).
+        let firstSort: CGRect = app.buttons["libraryOptions.sort.titleAscending"].frame
+        XCTAssertLessThanOrEqual(firstSort.minY - first.maxY, 90, "Space between the tabs and Sort By: \(first) \(firstSort)")
         XCTAssertLessThanOrEqual(last.maxX, done.minX, "The tabs run under Done: \(last) \(done)")
         XCTAssertEqual(done.midY, first.midY, accuracy: 2, "Done isn't on the tabs' line: \(done) \(first)")
         // Centered in the sheet.
@@ -153,6 +162,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         app.buttons["libraryOptions.done"].tap()
         XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Done didn't close the sheet")
     }
+
     /// A library's poster grid: posters grow to fill the row, so the gap
     /// between them stays the spacing token (12 pt, Large 16 pt) instead of
     /// taking the spare width (a 70 pt gap between two Large posters on a

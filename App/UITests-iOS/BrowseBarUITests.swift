@@ -166,22 +166,26 @@ final class BrowseBarUITests: XCTestCase {
         layout.buttons["List"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["series.list"].waitForExistence(timeout: 5),
                       "The library didn't switch to the list while the sheet is open")
-        XCTAssertEqual(app.descendants(matching: .any)["libraryOptions.scope.display"].value as? String, "own")
+        // The scope line sits under the tab's options, above Library Defaults.
+        let displayScope = app.descendants(matching: .any)["libraryOptions.scope.display"]
+        XCTAssertTrue(revealInSheet(displayScope), "No scope line under the Display options")
+        XCTAssertEqual(displayScope.value as? String, "own")
         let reset = app.buttons["libraryOptions.reset.display"]
         XCTAssertTrue(reset.waitForExistence(timeout: 3), "No Reset to Default")
+        XCTAssertLessThan(reset.frame.maxY, app.buttons["libraryOptions.defaults"].frame.minY,
+                          "The scope line isn't above Library Defaults")
         reset.tap()
         XCTAssertTrue(waitForNonExistence(app.descendants(matching: .any)["series.list"], timeout: 5),
                       "Reset didn't bring the grid back")
 
         // Filter: options read as options, the scope line says whose they are.
         tabs.buttons["Filter"].tap()
-        let scope = app.descendants(matching: .any)["libraryOptions.scope.filter"]
-        XCTAssertTrue(scope.waitForExistence(timeout: 5))
-        XCTAssertEqual(scope.value as? String, "defaults")
         let ongoing = app.buttons["libraryFilter.status.ongoing"]
         XCTAssertTrue(ongoing.waitForExistence(timeout: 5), "No status filter:\n\(app.debugDescription)")
         ongoing.tap()
         XCTAssertEqual(ongoing.value as? String, "selected")
+        let scope = app.descendants(matching: .any)["libraryOptions.scope.filter"]
+        XCTAssertTrue(revealInSheet(scope), "No scope line under the filters")
         XCTAssertEqual(scope.value as? String, "own")
         app.buttons["libraryOptions.reset.filter"].tap()
         XCTAssertEqual(scope.value as? String, "defaults")
@@ -341,6 +345,19 @@ final class BrowseBarUITests: XCTestCase {
             previous = frame.maxX
         }
         XCTAssertGreaterThanOrEqual(titleFrame.minX, window.minX, "Title off screen: \(titleFrame)")
+    }
+
+    /// Scrolls the half-height Sort & View sheet until `element` is on
+    /// screen (the scope line is under the tab's options).
+    private func revealInSheet(_ element: XCUIElement) -> Bool {
+        let tabs = app.segmentedControls["libraryOptions.tabs"]
+        for _ in 0..<6 {
+            if element.exists && element.isHittable { return true }
+            let from = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
+            let to = tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 3))
+            from.press(forDuration: 0.05, thenDragTo: to)
+        }
+        return element.exists && element.isHittable
     }
 
     private func posterIDs() -> [String] {
