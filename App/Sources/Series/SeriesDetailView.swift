@@ -639,7 +639,8 @@ private struct SeriesDetailContent: View {
     private func downloadContext(_ chapter: Chapter, detail: SeriesDetail) -> ChapterDownloadContext? {
         guard let downloads = model.downloads else { return nil }
         let offline = downloads.isShowingSavedCopy(series.ref)
-        let canDownload = downloads.canDownload && !(chapter.format?.isText ?? false)
+        // Books download as one file, from servers that hand them out.
+        let canDownload = downloads.canDownload && (!(chapter.format?.isText ?? false) || model.offersBookFiles(series.ref))
         return ChapterDownloadContext(
             state: downloads.rowState(for: chapter),
             canDownload: canDownload && !offline,

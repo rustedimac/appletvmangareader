@@ -11,8 +11,8 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 89 |
-| Open PR | 2 |
-| In progress | 3 |
+| Open PR | 3 |
+| In progress | 2 |
 | Built, off until paid membership | 3 |
 | Planned | 6 |
 | Not planned | 4 |
@@ -173,7 +173,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Reading direction default per library; right-to-left grids for manga | Yes | Yes | Yes | Shipped | #27 |  |
 | Poster badges: unread count, finished check, percent read, PDF/EPUB tags | Yes | Yes | Yes | Shipped | #41 #49 #55 #74 |  |
 | Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad) | Yes | Yes | Yes | Shipped | #115 #116 |  |
-| Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | No | No | In progress | docs/DOWNLOADS.md | Never on Apple TV (John 2026-11-30). PR 1 core model; PR 2 download engine, offline reading and series page download buttons; PR 3 Downloads screen (from Favorites), Settings > Downloads and Remove After Reading; PR 4 offline Home (Downloaded row), sync when back online, Keep Next Unread Downloaded; background URLSession and EPUB downloads follow |
+| Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | No | No | Open PR | docs/DOWNLOADS.md | Never on Apple TV (John 2026-11-30). PR 1 core model; PR 2 download engine, offline reading and series page download buttons; PR 3 Downloads screen (from Favorites), Settings > Downloads and Remove After Reading; PR 4 offline Home (Downloaded row), sync when back online, Keep Next Unread Downloaded; PR 5 background URLSession and EPUB/text downloads. Mark shipped once all five merge |
 
 ### Series page
 
