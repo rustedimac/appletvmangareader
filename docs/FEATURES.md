@@ -11,10 +11,10 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 89 |
-| Open PR | 2 |
-| In progress | 4 |
+| Open PR | 4 |
+| In progress | 3 |
 | Built, off until paid membership | 3 |
-| Planned | 5 |
+| Planned | 4 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -145,10 +145,10 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Kavita reading lists, collections and smart filters | Yes | Yes | Yes | Shipped | #71 | Read-only |
 | Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home | Yes | Yes | Yes | Shipped | #115 |  |
 | Series counts under server names and on category buttons | Yes | Yes | Yes | Shipped | #108 |  |
-| Plain folders over WebDAV or SMB (NAS shares) | No | No | No | In progress | docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters. Core client first; settings UI next; SMB after |
+| Plain folders over WebDAV (NAS shares); SMB to follow | Yes | Yes | Yes | Open PR | #153 docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters; covers read from inside CBZ files |
 | Native Codex and Stump clients (progress sync) | No | No | No | Planned | docs/SERVERS.md | OPDS already reads them |
 | CBR/RAR and CB7 archives | No | No | No | Planned | docs/BOOKS-AND-PDF.md | CBZ/ZIP only today |
-| Open files from the Files app (on-device source) | n/a | No | No | Planned | docs/IOS.md §5 | iPhone/iPad phase 2 |
+| Folders from the Files app (On My iPhone, iCloud Drive, USB drives, SMB servers connected in Files) | n/a | Yes | Yes | Open PR | docs/FOLDERS.md | Folder type with a picked folder or the app's own Manga Reader folder in Files |
 | Kavita and Suwayomi clients hardened against live API shapes | Yes | Yes | Yes | Open PR | #7 |  |
 
 ### Home

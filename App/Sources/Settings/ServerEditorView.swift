@@ -1,5 +1,8 @@
 import SwiftUI
 import MangaCore
+#if os(iOS)
+import UniformTypeIdentifiers
+#endif
 
 /// Add or edit a server, and the active profile's login, sync setting and
 /// which libraries/categories to import from it. The checklist appears once
@@ -25,6 +28,10 @@ struct ServerEditorView: View {
     /// "Available To": false = All Users (the default for a new server),
     /// true = only the active profile. Saved with the server.
     @State private var onlyForMe = false
+    /// iOS: the Files folder picker is up.
+    @State private var pickingFolder = false
+    /// iOS: why the picked folder couldn't be kept.
+    @State private var folderPickError: String?
 
     enum TestState: Equatable {
         case idle, running, success(String), failure(String)
@@ -45,110 +52,120 @@ struct ServerEditorView: View {
                 }
             }
 
+            #if os(iOS)
+            if draft.kind == .folder { folderPickerSection }
+            #endif
+
             Section {
                 TextField("Name (optional)", text: $draft.name)
                     .autocorrectionDisabled()
                     .accessibilityIdentifier("serverEditor.name")
                     .characterLimit(.serverName, text: $draft.name, identifier: "serverEditor.name")
                     .settingsTextFieldRow()
-                TextField(addressPrompt,
-                          text: $draft.address)
-                    .keyboardType(.URL)
-                    .textContentType(.URL)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    // Tidy the address only when typing is done, never per keystroke.
-                    .onSubmit { draft.absorbOPDS() }
-                    .accessibilityIdentifier("serverEditor.address")
-                    .characterLimit(.address, text: $draft.address)
-                    .settingsTextFieldRow()
-            } header: {
-                SettingsHeader("\(draft.kind.displayName) Server")
-            } footer: {
-                Text(ServerDraft.addressHelp(for: draft.kind))
-                    .accessibilityIdentifier("serverEditor.addressHelp")
-            }
-
-            Section {
-                switch draft.kind {
-                case .kavita:
-                    // Not a system `Picker`: on tvOS its pushed list of
-                    // choices came up blank inside this page (2026-11-28).
-                    SettingsPicker("Sign In With", selection: $draft.kavitaMethod,
-                                   options: ServerDraft.SignInMethod.choices(for: .kavita),
-                                   systemImage: "person.badge.key") { $0.title(for: .kavita) }
-                        .accessibilityIdentifier("serverEditor.kavitaMethod")
-                    if draft.kavitaMethod == .password {
-                        TextField("Kavita username", text: $draft.username)
-                            .textContentType(.username)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .accessibilityIdentifier("serverEditor.username")
-                            .characterLimit(.username, text: $draft.username)
-                            .settingsTextFieldRow()
-                        SecureField(draft.existing?.username == nil ? "Password" : "Password (to sign in again)",
-                                    text: $draft.password)
-                            .textContentType(.password)
-                            .accessibilityIdentifier("serverEditor.password")
-                            .characterLimit(.password, text: $draft.password)
-                            .settingsTextFieldRow()
-                    } else {
-                        SecureField("API key", text: $draft.apiKey)
-                            .textInputAutocapitalization(.never)
-                            .onSubmit { draft.absorbOPDS() }
-                            .autocorrectionDisabled()
-                            .accessibilityIdentifier("serverEditor.apiKey")
-                            .characterLimit(.apiKey, text: $draft.apiKey)
-                            .settingsTextFieldRow()
-                    }
-                case .komga:
-                    SettingsPicker("Sign In With", selection: $draft.komgaMethod,
-                                   options: ServerDraft.SignInMethod.choices(for: .komga),
-                                   systemImage: "person.badge.key") { $0.title(for: .komga) }
-                        .accessibilityIdentifier("serverEditor.komgaMethod")
-                    if draft.komgaMethod == .apiKey {
-                        TextField("API key", text: $draft.apiKey)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .accessibilityIdentifier("serverEditor.apiKey")
-                            .characterLimit(.apiKey, text: $draft.apiKey)
-                            .settingsTextFieldRow()
-                    } else {
-                        TextField("Email", text: $draft.username)
-                            .keyboardType(.emailAddress)
-                            .textContentType(.username)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .accessibilityIdentifier("serverEditor.username")
-                            .characterLimit(.username, text: $draft.username)
-                            .settingsTextFieldRow()
-                        SecureField("Password", text: $draft.password)
-                            .textContentType(.password)
-                            .accessibilityIdentifier("serverEditor.password")
-                            .characterLimit(.password, text: $draft.password)
-                            .settingsTextFieldRow()
-                    }
-                case .suwayomi, .opds, .calibre, .folder:
-                    TextField("Username (optional)", text: $draft.username)
-                        .textContentType(.username)
+                if !draft.isLocalFolder {
+                    TextField(addressPrompt,
+                              text: $draft.address)
+                        .keyboardType(.URL)
+                        .textContentType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
-                        .accessibilityIdentifier("serverEditor.username")
-                        .characterLimit(.username, text: $draft.username)
+                        // Tidy the address only when typing is done, never per keystroke.
+                        .onSubmit { draft.absorbOPDS() }
+                        .accessibilityIdentifier("serverEditor.address")
+                        .characterLimit(.address, text: $draft.address)
                         .settingsTextFieldRow()
-                    SecureField("Password (optional)", text: $draft.password)
-                        .textContentType(.password)
-                        .accessibilityIdentifier("serverEditor.password")
-                        .characterLimit(.password, text: $draft.password)
-                        .settingsTextFieldRow()
-                case .freeLibrary:
-                    EmptyView()
                 }
             } header: {
-                SettingsHeader("Login for \(model.activeProfile.name)")
+                SettingsHeader(addressHeader)
             } footer: {
-                Text(loginFooter)
-                    .accessibilityIdentifier("serverEditor.loginFooter")
+                if !draft.isLocalFolder {
+                    Text(ServerDraft.addressHelp(for: draft.kind))
+                        .accessibilityIdentifier("serverEditor.addressHelp")
+                }
+            }
+
+            if !draft.isLocalFolder {
+                Section {
+                    switch draft.kind {
+                    case .kavita:
+                        // Not a system `Picker`: on tvOS its pushed list of
+                        // choices came up blank inside this page (2026-11-28).
+                        SettingsPicker("Sign In With", selection: $draft.kavitaMethod,
+                                       options: ServerDraft.SignInMethod.choices(for: .kavita),
+                                       systemImage: "person.badge.key") { $0.title(for: .kavita) }
+                            .accessibilityIdentifier("serverEditor.kavitaMethod")
+                        if draft.kavitaMethod == .password {
+                            TextField("Kavita username", text: $draft.username)
+                                .textContentType(.username)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .accessibilityIdentifier("serverEditor.username")
+                                .characterLimit(.username, text: $draft.username)
+                                .settingsTextFieldRow()
+                            SecureField(draft.existing?.username == nil ? "Password" : "Password (to sign in again)",
+                                        text: $draft.password)
+                                .textContentType(.password)
+                                .accessibilityIdentifier("serverEditor.password")
+                                .characterLimit(.password, text: $draft.password)
+                                .settingsTextFieldRow()
+                        } else {
+                            SecureField("API key", text: $draft.apiKey)
+                                .textInputAutocapitalization(.never)
+                                .onSubmit { draft.absorbOPDS() }
+                                .autocorrectionDisabled()
+                                .accessibilityIdentifier("serverEditor.apiKey")
+                                .characterLimit(.apiKey, text: $draft.apiKey)
+                                .settingsTextFieldRow()
+                        }
+                    case .komga:
+                        SettingsPicker("Sign In With", selection: $draft.komgaMethod,
+                                       options: ServerDraft.SignInMethod.choices(for: .komga),
+                                       systemImage: "person.badge.key") { $0.title(for: .komga) }
+                            .accessibilityIdentifier("serverEditor.komgaMethod")
+                        if draft.komgaMethod == .apiKey {
+                            TextField("API key", text: $draft.apiKey)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .accessibilityIdentifier("serverEditor.apiKey")
+                                .characterLimit(.apiKey, text: $draft.apiKey)
+                                .settingsTextFieldRow()
+                        } else {
+                            TextField("Email", text: $draft.username)
+                                .keyboardType(.emailAddress)
+                                .textContentType(.username)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .accessibilityIdentifier("serverEditor.username")
+                                .characterLimit(.username, text: $draft.username)
+                                .settingsTextFieldRow()
+                            SecureField("Password", text: $draft.password)
+                                .textContentType(.password)
+                                .accessibilityIdentifier("serverEditor.password")
+                                .characterLimit(.password, text: $draft.password)
+                                .settingsTextFieldRow()
+                        }
+                    case .suwayomi, .opds, .calibre, .folder:
+                        TextField("Username (optional)", text: $draft.username)
+                            .textContentType(.username)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .accessibilityIdentifier("serverEditor.username")
+                            .characterLimit(.username, text: $draft.username)
+                            .settingsTextFieldRow()
+                        SecureField("Password (optional)", text: $draft.password)
+                            .textContentType(.password)
+                            .accessibilityIdentifier("serverEditor.password")
+                            .characterLimit(.password, text: $draft.password)
+                            .settingsTextFieldRow()
+                    case .freeLibrary:
+                        EmptyView()
+                    }
+                } header: {
+                    SettingsHeader("Login for \(model.activeProfile.name)")
+                } footer: {
+                    Text(loginFooter)
+                        .accessibilityIdentifier("serverEditor.loginFooter")
+                }
             }
 
             // On iPhone and iPad the device is the keyboard (docs/IOS.md §1).
@@ -167,29 +184,31 @@ struct ServerEditorView: View {
             }
             #endif
 
-            Section {
-                ForEach(Array(draft.alternateAddresses.indices), id: \.self) { index in
-                    TextField("Address \(index + 2), e.g. https://manga.example.com", text: alternateBinding(index))
-                        .keyboardType(.URL)
-                        .textContentType(.URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                        .accessibilityIdentifier("serverEditor.altAddress.\(index)")
-                        .characterLimit(.address, text: alternateBinding(index))
-                        .settingsTextFieldRow()
-                }
-                if draft.canAddAlternateAddress {
-                    Button {
-                        draft.alternateAddresses.append("")
-                    } label: {
-                        Label("Add Another Address", systemImage: "plus")
+            if !draft.isLocalFolder {
+                Section {
+                    ForEach(Array(draft.alternateAddresses.indices), id: \.self) { index in
+                        TextField("Address \(index + 2), e.g. https://manga.example.com", text: alternateBinding(index))
+                            .keyboardType(.URL)
+                            .textContentType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .accessibilityIdentifier("serverEditor.altAddress.\(index)")
+                            .characterLimit(.address, text: alternateBinding(index))
+                            .settingsTextFieldRow()
                     }
-                    .accessibilityIdentifier("serverEditor.addAddress")
+                    if draft.canAddAlternateAddress {
+                        Button {
+                            draft.alternateAddresses.append("")
+                        } label: {
+                            Label("Add Another Address", systemImage: "plus")
+                        }
+                        .accessibilityIdentifier("serverEditor.addAddress")
+                    }
+                } header: {
+                    SettingsHeader("Other Addresses")
+                } footer: {
+                    Text("For when the first address doesn't answer, such as a remote or reverse-proxy address for when you're away from home. The app uses the first one that answers, in this order. Clear an address to remove it.")
                 }
-            } header: {
-                SettingsHeader("Other Addresses")
-            } footer: {
-                Text("For when the first address doesn't answer, such as a remote or reverse-proxy address for when you're away from home. The app uses the first one that answers, in this order. Clear an address to remove it.")
             }
 
             if draft.kind.canSyncProgress {
@@ -290,7 +309,12 @@ struct ServerEditorView: View {
         .confirmationDialog("Remove \(editing?.name ?? "server")?", isPresented: $confirmingRemove,
                             titleVisibility: .visible) {
             Button("Remove", role: .destructive) {
-                if let editing { model.removeServer(editing) }
+                if let editing {
+                    #if os(iOS)
+                    FolderBookmarks.remove(editing.id)
+                    #endif
+                    model.removeServer(editing)
+                }
                 dismiss()
             }
             .accessibilityIdentifier("serverEditor.confirmRemove")
@@ -372,6 +396,71 @@ struct ServerEditorView: View {
             return "The Free Library keeps progress on this \(Platform.deviceName)."
         }
     }
+
+    private var addressHeader: String {
+        guard draft.kind == .folder else { return "\(draft.kind.displayName) Server" }
+        return draft.isLocalFolder ? "Name" : "WebDAV Share"
+    }
+
+    #if os(iOS)
+    /// iPhone/iPad: a folder from the Files app (which also reaches iCloud
+    /// Drive, USB drives and SMB servers connected in Files), or the app's
+    /// own folder there. Apple TV has no Files app, so it uses WebDAV only.
+    @ViewBuilder private var folderPickerSection: some View {
+        Section {
+            if let url = draft.resolvedURL, draft.isLocalFolder {
+                Label(url == LocalFolderAccess.onThisDeviceURL ? "Manga Reader folder on this \(Platform.deviceName)"
+                                                              : url.lastPathComponent,
+                      systemImage: "folder")
+                    .settingsInfoText()
+                    .accessibilityIdentifier("serverEditor.folderName")
+            }
+            Button(draft.isLocalFolder ? "Choose Another Folder…" : "Choose a Folder in Files…") { pickingFolder = true }
+                .accessibilityIdentifier("serverEditor.chooseFolder")
+            if draft.resolvedURL != LocalFolderAccess.onThisDeviceURL {
+                Button("Use the Manga Reader Folder on This \(Platform.deviceName)") {
+                    draft.address = LocalFolderAccess.onThisDeviceURL.absoluteString
+                    if draft.name.isEmpty { draft.name = onThisDeviceName }
+                }
+                .accessibilityIdentifier("serverEditor.onThisDevice")
+            }
+            if draft.isLocalFolder {
+                Button("Use a WebDAV Address Instead") {
+                    draft.address = ""
+                    if draft.name == onThisDeviceName { draft.name = "" }
+                }
+                .accessibilityIdentifier("serverEditor.useWebDAV")
+            }
+        } header: {
+            SettingsHeader("Folder")
+        } footer: {
+            Text(folderFooter)
+                .accessibilityIdentifier("serverEditor.folderFooter")
+        }
+        .fileImporter(isPresented: $pickingFolder, allowedContentTypes: [.folder]) { result in
+            guard case .success(let url) = result else { return }
+            if FolderBookmarks.save(url, for: serverID) {
+                draft.address = url.absoluteString
+                folderPickError = nil
+            } else {
+                folderPickError = "That folder can't be kept. Pick a folder on this \(Platform.deviceName), in iCloud Drive or on a connected server."
+            }
+        }
+    }
+
+    private var onThisDeviceName: String { "On This \(Platform.deviceName)" }
+
+    private var folderFooter: String {
+        if let folderPickError { return folderPickError }
+        if draft.resolvedURL == LocalFolderAccess.onThisDeviceURL {
+            return "Put books in Files → On My \(Platform.deviceName) → Manga Reader, or drag them there from a computer in Finder. Each folder becomes a library or a series."
+        }
+        if draft.isLocalFolder {
+            return "Each folder in it becomes a library or a series. Progress is kept on this \(Platform.deviceName)."
+        }
+        return "Pick a folder of books in Files: on this \(Platform.deviceName), in iCloud Drive, on a USB drive, or on a computer or NAS you've connected in Files (Browse → ⋯ → Connect to Server). Or type a WebDAV address below."
+    }
+    #endif
 
     private var addressPrompt: String {
         switch draft.kind {

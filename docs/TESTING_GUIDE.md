@@ -99,7 +99,7 @@ server behaviour is worth a look.
 
 | ID | Lvl | Check | Pass when | Covered by |
 | --- | --- | --- | --- | --- |
-| SRV-01 | A | Add server types | Add Server offers Kavita, Komga, Suwayomi, Calibre, OPDS; never Free Library | `ServersUITests`, `KomgaUITests`, `OPDSUITests`, `FreeLibraryUITests` |
+| SRV-01 | A | Add server types | Add Server offers Kavita, Komga, Suwayomi, Calibre, OPDS, Folder; never Free Library | `ServersUITests`, `KomgaUITests`, `OPDSUITests`, `FreeLibraryUITests` |
 | SRV-02 | A | Pasted Kavita OPDS URL | Field keeps the paste while typing; on Return/Test/Save it splits into address and key (dots) | `ServersUITests`, `ServerDraftTests`, `CredentialSaveTests` |
 | SRV-03 | A | Edit and remove a server | Changes apply; removing it removes its rows from Home without a relaunch | `ServersUITests`, `ContentRefreshUITests` |
 | SRV-04 | A | Several addresses per server | Editor shows every address; Add Another Address adds a field; a dead first address falls back to the next | `ServerAddressesUITests`, `ServerAddressTests`, `HTTPClientTests` |
@@ -114,7 +114,7 @@ server behaviour is worth a look.
 | SRV-13 | S | Every server type live | `KavitaLiveTests`, `SuwayomiLiveTests`, `KomgaLiveTests`, `OPDSLiveTests` (Komga, Stump, Codex, Calibre-Web, Calibre OPDS) and `CalibreLiveTests` pass against the test servers in `tools/test-servers/`; each server added in the simulator shows its rows and opens a book of each format it has | live tests + manual |
 | SRV-14 | A | Sign-in choices per server type | Kavita and Komga show a "Sign In With" row (Kavita: Username & Password or API Key; Komga: API Key or Email & Password) that opens its list of choices, never a blank page, and shows only the chosen method's fields; Suwayomi, OPDS and Calibre show an optional username and password | `ServersUITests`, `KomgaUITests`, `KomgaClientTests` |
 | SRV-15 | A | Changing the server type | Picking another type in Add Server empties the form; a prefill, phone setup or editing a saved server keeps its fields | `ServersUITests`, `ServerDraftTests` |
-| SRV-16 | A | Folder sources (local folders, WebDAV) | Top-level folders become libraries (or the root is one library named after the server); series folders list their CBZ/PDF/EPUB files and picture folders as chapters in natural order; NAS system and hidden folders are skipped; covers come from cover.jpg or the first page, read from the CBZ without fetching all of it; ComicInfo.xml genres, tags and age ratings drive content filters (untagged = unrated); WebDAV PROPFIND listings, ranged reads and login errors | `FolderLibraryTests`, `WebDAVSourceTests` |
+| SRV-16 | A | Folder sources (local folders, WebDAV) | Top-level folders become libraries (or the root is one library named after the server); series folders list their CBZ/PDF/EPUB files and picture folders as chapters in natural order; NAS system and hidden folders are skipped; covers come from cover.jpg or the first page, read from the CBZ without fetching all of it; ComicInfo.xml genres, tags and age ratings drive content filters (untagged = unrated); WebDAV PROPFIND listings, ranged reads and login errors; the Folder form takes a WebDAV address on every device and, on iPhone/iPad, a folder picked in Files (kept with a bookmark) or the app's own Manga Reader folder in Files, hiding the address, login and other-address rows for a folder | `FolderLibraryTests`, `WebDAVSourceTests`, `FolderDraftTests`, `FolderUITests` |
 
 ### 3.3 Home, Library, Search, Favorites
 
