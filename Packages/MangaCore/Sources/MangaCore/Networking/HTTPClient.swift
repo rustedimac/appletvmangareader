@@ -62,6 +62,8 @@ public struct URLSessionTransport: HTTPTransport {
             }
             return (data, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
+        // Files inside a Folder server (covers, pages on a share).
+        if request.url?.scheme == FolderURL.scheme { return await FolderRoutes.shared.respond(to: request) }
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw MangaError.http(status: -1, body: "Not an HTTP response")

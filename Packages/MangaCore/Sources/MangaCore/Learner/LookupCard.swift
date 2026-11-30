@@ -1,0 +1,119 @@
+import Foundation
+
+/// What the Look Up panel shows for one word.
+public struct LookupCard: Sendable, Equatable {
+    public struct Sense: Sendable, Equatable {
+        /// Readable part-of-speech names ("Godan verb", "transitive").
+        public var partsOfSpeech: [String]
+        public var glosses: [String]
+        /// Usage notes ("usually written in kana", "colloquial").
+        public var notes: [String]
+    }
+
+    public struct Pitch: Sendable, Equatable {
+        public var morae: [String]
+        /// High (true) / low per mora.
+        public var pattern: [Bool]
+        public var accent: Int
+        /// 平板, 頭高, 中高 or 尾高.
+        public var name: String
+    }
+
+    /// Dictionary form.
+    public var word: String
+    /// As printed in the bubble.
+    public var surface: String
+    /// Hiragana reading of the dictionary form; nil when the word is all kana.
+    public var reading: String?
+    /// "集めてる = 集める + て-form + progressive (てる)"; nil for a dictionary form.
+    public var formDescription: String?
+    public var senses: [Sense]
+    public var isCommon: Bool
+    /// Unofficial JLPT level, 5 (easiest) to 1.
+    public var jlpt: Int?
+    public var pitch: [Pitch]
+    public var kanji: [KanjiInfo]
+}
+
+public extension LookupCard {
+    /// How the printed form is built from the dictionary form. Bare stem
+    /// steps (連用形, 未然形) only link other steps and are left out.
+    static func formDescription(surface: String, word: String, steps: [DeinflectionStep]) -> String? {
+        guard !steps.isEmpty else { return nil }
+        var names = steps.filter { !$0.isStem }.map(\.name)
+        if names.isEmpty { names = ["stem"] }
+        return "\(surface) = \(word) + " + names.joined(separator: " + ")
+    }
+
+    init(match: WordMatch, dictionary: LookupDictionary) {
+        let entry = match.entry
+        let word: String
+        if entry.kanji.contains(where: { $0.text == match.lemma }) { word = match.lemma }
+        else if entry.usuallyKana || entry.kanji.isEmpty { word = entry.readings.contains(where: { $0.text == match.lemma }) ? match.lemma : (entry.readings.first?.text ?? match.lemma) }
+        else { word = entry.headword }
+        let reading = JapaneseText.toHiragana(JapaneseText.hasKanji(word) ? entry.reading(for: word) : match.reading)
+        var accents = dictionary.pitch(word, reading: reading)
+        if accents.isEmpty { accents = dictionary.pitch(entry.headword, reading: entry.readings.first?.text ?? reading) }
+        let morae = JapaneseText.morae(reading)
+        self.init(
+            word: word,
+            surface: match.surface,
+            reading: JapaneseText.hasKanji(word) ? reading : nil,
+            formDescription: Self.formDescription(surface: match.surface, word: word, steps: match.steps),
+            senses: entry.senses.map {
+                Sense(partsOfSpeech: PartOfSpeechNames.names(for: $0.partsOfSpeech), glosses: $0.glosses,
+                      notes: PartOfSpeechNames.notes(misc: $0.misc ?? [], fields: $0.fields ?? []) + ($0.info ?? []))
+            },
+            isCommon: entry.isCommon,
+            jlpt: dictionary.jlpt(entry.id),
+            pitch: accents.filter { $0 <= morae.count }.map {
+                Pitch(morae: morae, pattern: PitchAccent.pattern(moraCount: morae.count, accent: $0), accent: $0,
+                      name: PitchAccent.name(moraCount: morae.count, accent: $0))
+            },
+            kanji: word.filter(JapaneseText.isKanji).compactMap { dictionary.kanji($0) }
+        )
+    }
+}
+
+/// Plain-English names for the JMdict tags the card shows. Tags without a
+/// name here are left out rather than shown as codes.
+public enum PartOfSpeechNames {
+    static let names: [String: String] = [
+        "n": "noun", "pn": "pronoun", "n-adv": "adverbial noun", "n-pref": "prefix", "n-suf": "suffix",
+        "pref": "prefix", "suf": "suffix", "ctr": "counter", "num": "numeral",
+        "adj-i": "い-adjective", "adj-ix": "い-adjective (いい)", "adj-na": "な-adjective", "adj-no": "の-adjective",
+        "adj-pn": "pre-noun adjective", "adj-t": "たる-adjective", "adj-f": "noun used as adjective",
+        "adv": "adverb", "adv-to": "と-adverb", "aux": "auxiliary", "aux-v": "auxiliary verb", "aux-adj": "auxiliary adjective",
+        "conj": "conjunction", "cop": "copula", "exp": "expression", "int": "interjection", "prt": "particle",
+        "v1": "ichidan verb", "v1-s": "ichidan verb (くれる)", "vk": "来る verb", "vz": "ichidan verb (ずる)",
+        "vs": "する verb", "vs-i": "する verb", "vs-s": "する verb", "vs-c": "す verb",
+        "vi": "intransitive", "vt": "transitive", "vn": "irregular ぬ verb", "vr": "irregular る verb",
+        "v5u": "godan verb", "v5u-s": "godan verb", "v5k": "godan verb", "v5k-s": "godan verb (行く)", "v5g": "godan verb",
+        "v5s": "godan verb", "v5t": "godan verb", "v5n": "godan verb", "v5b": "godan verb", "v5m": "godan verb",
+        "v5r": "godan verb", "v5r-i": "godan verb (irregular)", "v5aru": "godan verb (honorific)",
+    ]
+
+    static let miscNotes: [String: String] = [
+        "uk": "usually written in kana", "col": "colloquial", "sl": "slang", "hon": "honorific", "hum": "humble",
+        "pol": "polite", "fam": "familiar", "male": "male speech", "fem": "female speech", "vulg": "vulgar",
+        "derog": "derogatory", "arch": "archaic", "obs": "obsolete", "dated": "dated", "rare": "rare",
+        "abbr": "abbreviation", "on-mim": "sound or mimetic word", "id": "idiom", "chn": "children's language",
+        "joc": "humorous", "form": "formal", "yoji": "four-character idiom", "proverb": "proverb", "poet": "poetic",
+    ]
+
+    static let fieldNotes: [String: String] = [
+        "med": "medicine", "comp": "computing", "math": "mathematics", "law": "law", "food": "food", "sports": "sports",
+        "music": "music", "Buddh": "Buddhism", "physics": "physics", "chem": "chemistry", "biol": "biology",
+        "ling": "linguistics", "mil": "military", "baseb": "baseball", "MA": "martial arts", "sumo": "sumo",
+        "gramm": "grammar", "econ": "economics", "finc": "finance", "bus": "business", "anat": "anatomy",
+    ]
+
+    public static func names(for tags: [String]) -> [String] {
+        var seen: Set<String> = []
+        return tags.compactMap { names[$0] }.filter { seen.insert($0).inserted }
+    }
+
+    public static func notes(misc: [String], fields: [String]) -> [String] {
+        fields.compactMap { fieldNotes[$0] } + misc.compactMap { miscNotes[$0] }
+    }
+}

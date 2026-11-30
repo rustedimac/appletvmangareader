@@ -93,7 +93,7 @@ public enum PhoneSetupHTTP {
                     draft.username = ""
                     draft.password = ""
                 }
-            case .suwayomi, .opds, .calibre:
+            case .suwayomi, .opds, .calibre, .folder:
                 draft.apiKey = ""
                 draft.username = clean(username)
                 draft.password = password ?? ""

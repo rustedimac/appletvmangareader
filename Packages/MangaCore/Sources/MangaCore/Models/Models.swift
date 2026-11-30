@@ -11,6 +11,9 @@ public enum ServerKind: String, Codable, CaseIterable, Sendable, Identifiable {
     /// The built-in Free Library (public-domain Internet Archive items and
     /// Pepper&Carrot). Always there; never typed in by the user.
     case freeLibrary
+    /// Plain folders of books: a WebDAV share, a folder picked in the
+    /// Files app, or the app's own files (docs/FOLDERS.md).
+    case folder
 
     public var id: String { rawValue }
 
@@ -22,6 +25,7 @@ public enum ServerKind: String, Codable, CaseIterable, Sendable, Identifiable {
         case .opds: return "OPDS"
         case .calibre: return "Calibre"
         case .freeLibrary: return "Free Library"
+        case .folder: return "Folder"
         }
     }
 
