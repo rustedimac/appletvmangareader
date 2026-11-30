@@ -53,6 +53,16 @@ A run that sits in "queued" for a long time is waiting for a free macOS runner. 
 
 A PR with merge conflicts gets no `pull_request` run. Merge `main` into the branch and push.
 
+## Merges to main on the maintainer's Mac (self-hosted runner)
+
+John chose on 2026-11-30: the tvOS full UI suite for each **merge to main** runs on his MacBook (about 24 minutes instead of about 55, and it frees a GitHub runner for an hour per merge). Everything else stays on GitHub: PRs, the nightly run (it still checks main with GitHub's Xcode 16, while the Mac uses its own newer Xcode), manual runs, MangaCore tests and the iOS job.
+
+- **Setup, once, on the Mac:** `bash tools/mac_runner_setup.sh`. It registers a runner labelled `mangareader-mac` that starts at login, makes every outside contributor's workflow run wait for approval, and sets the repository variable `MAC_RUNNER` to `on`.
+- **Off switch:** `bash tools/mac_runner_setup.sh off` (or set `MAC_RUNNER` to `off` under Settings, Secrets and variables, Actions). Merges go back to GitHub's runners on the next run. `remove` unregisters the runner.
+- **PR code never runs on the Mac.** Only `push` runs on `main` pick the Mac, and fork PRs need approval before any workflow runs.
+- **Mac asleep:** a merge's tvOS job waits in the queue until the Mac is back (up to 24 hours). Nothing is skipped; the nightly GitHub run still covers main.
+- On the Mac the job checks for 10 GB free, waits for any local `xcodebuild` to finish (one simulator job at a time), uses `_derived/MangaReader-ci` and its own "CI Apple TV" simulator (never the maintainer's), and shuts the simulator down and deletes its result bundle afterwards.
+
 ## Quick tests: the maintainer's Mac
 
 Use the maintainer's MacBook (with Xcode and a tvOS simulator) for quick checks before pushing, so a fix doesn't wait an hour in the runner queue:

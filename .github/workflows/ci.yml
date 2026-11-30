@@ -102,7 +102,14 @@ jobs:
     # doesn't hold one of the 5 macOS runners for nothing.
     needs: [changes, ui-lint]
     if: needs.changes.outputs.tvos == 'true'
-    runs-on: macos-15
+    # Merges to main run on the maintainer's Mac (self-hosted runner, label
+    # mangareader-mac, tools/mac_runner_setup.sh) while the repository
+    # variable MAC_RUNNER is "on": ~24 min instead of ~55 on GitHub, and it
+    # frees a GitHub runner for an hour per merge. PRs, nightly and manual
+    # runs stay on GitHub, so PR code never runs on the Mac and nightly
+    # still checks main with GitHub's Xcode 16. Set MAC_RUNNER to anything
+    # else to send merges back to GitHub. See docs/CI.md.
+    runs-on: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAC_RUNNER == 'on') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'macos-15' }}
     # The full UI suite took 52 minutes at 125 tests (run 372); the PR smoke
     # set about 18. Tests run one at a time on purpose: parallel simulator
     # clones made each test 2-5x slower on these 3-core runners (PR #42).
@@ -126,15 +133,35 @@ jobs:
             echo "Full UI suite (${{ github.event_name }})"
           fi
       - name: Select Xcode
+        if: runner.environment == 'github-hosted'
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+      # The Mac: its own Xcode; stop early on a full disk (docs/CI.md, disk
+      # filled 2026-11-28), and use its one dedicated CI simulator.
+      - name: Check the Mac
+        if: runner.environment == 'self-hosted'
+        run: |
+          xcodebuild -version
+          free_gb=$(df -g /System/Volumes/Data | awk 'NR==2 {print $4}')
+          echo "Free: ${free_gb} GB"
+          if [ "$free_gb" -lt 10 ]; then echo "::error::Under 10 GB free on the Mac"; exit 1; fi
+          # One simulator test job at a time on the Mac: wait (up to an hour)
+          # for a local run another session started.
+          for i in $(seq 120); do
+            pgrep -x xcodebuild >/dev/null || break
+            echo "Waiting for a local xcodebuild to finish..."; sleep 30
+          done
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: command -v xcodegen || brew install xcodegen
       - name: Generate project
         run: xcodegen generate
       - name: Build and test
         run: |
           mkdir -p build
           DD="$RUNNER_TEMP/DerivedData"
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            # One DerivedData for CI, next to the shared ones (docs/CI.md).
+            DD="$HOME/Developer/Agentic/_derived/MangaReader-ci"
+          fi
           # Listing simulators the first time starts CoreSimulator, which
           # takes 2-3 minutes on these runners. Do it while the app compiles.
           xcrun simctl list devices available -j > "$RUNNER_TEMP/sims.json" &
@@ -159,6 +186,18 @@ jobs:
           c=[(r,x) for r,v in d.items() if "tvOS" in r for x in v]
           c.sort(key=lambda t:(t[0], "4K" in t[1]["name"]))
           print(c[-1][1]["udid"])' "$RUNNER_TEMP/sims.json")
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            # Never the maintainer's own simulators: one "CI Apple TV", made
+            # once and reused, on the newest tvOS runtime.
+            UDID=$(python3 -c '
+          import json,sys
+          d=json.load(open(sys.argv[1]))["devices"]
+          print(next((x["udid"] for r,v in d.items() if "tvOS" in r for x in v if x["name"]=="CI Apple TV"), ""))' "$RUNNER_TEMP/sims.json")
+            if [ -z "$UDID" ]; then
+              RT=$(xcrun simctl list runtimes tvOS -j | python3 -c 'import json,sys; print([r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"]][-1]["identifier"])')
+              UDID=$(xcrun simctl create "CI Apple TV" com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-4K "$RT")
+            fi
+          fi
           echo "Simulator: $UDID"
           set +e
           xcodebuild test-without-building \
@@ -181,6 +220,13 @@ jobs:
         with:
           name: xcodebuild-results
           path: build/
+      # The Mac keeps its workspace between runs: shut the CI simulator down
+      # and drop the result bundle (uploaded above when the run failed).
+      - name: Clean up the Mac
+        if: always() && runner.environment == 'self-hosted'
+        run: |
+          xcrun simctl shutdown "CI Apple TV" 2>/dev/null || true
+          rm -rf build
 
   # iPhone/iPad app (docs/IOS.md): build for the simulator on every run,
   # plus the iOS smoke UI tests (App/UITests-iOS) on an iPhone simulator.
