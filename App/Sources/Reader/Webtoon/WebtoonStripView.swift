@@ -46,6 +46,14 @@ final class WebtoonScrollView: UIScrollView {
 final class WebtoonContainerView: UIView {
     let scrollView = WebtoonScrollView()
     var onLayout: (() -> Void)?
+    /// The frame-rate meter, when it's on (`FrameMeter`).
+    var meterView: UIView? {
+        didSet {
+            oldValue?.removeFromSuperview()
+            if let meterView { addSubview(meterView) }
+            setNeedsLayout()
+        }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -60,6 +68,12 @@ final class WebtoonContainerView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         if scrollView.frame != bounds { scrollView.frame = bounds }
+        if let meterView {
+            let size = meterView.intrinsicContentSize
+            let inset = safeAreaInsets
+            meterView.frame = CGRect(x: (bounds.width - size.width) / 2, y: max(inset.top, 8) + 4,
+                                     width: size.width, height: size.height)
+        }
         onLayout?()
     }
 
@@ -417,6 +431,11 @@ final class WebtoonScrollDriver {
     var atEnd: () -> Bool = { true }
     /// Auto-scroll reached the end of the series and stopped.
     var onAutoScrollEnded: (() -> Void)?
+    /// Each frame while moving: the time since the last frame and the
+    /// display's frame duration, in seconds (the frame-rate meter).
+    var onFrame: ((CFTimeInterval, CFTimeInterval) -> Void)?
+    /// The strip came to rest.
+    var onIdle: (() -> Void)?
     /// Auto-scroll speed level, or nil when auto-scroll is off.
     var autoLevel: Int? {
         didSet { if autoLevel != nil { start() } }
@@ -435,6 +454,8 @@ final class WebtoonScrollDriver {
     private var flingVelocity: CGFloat = 0
     private var holdStart: CFTimeInterval = 0
     private var lastTick: CFTimeInterval = 0
+    /// The display link's timestamp at the previous frame (0 at a start).
+    private var lastFrame: CFTimeInterval = 0
     private var link: CADisplayLink?
     /// How long a press must be held before it turns into continuous scrolling.
     let holdDelay: CFTimeInterval = 0.5
@@ -443,7 +464,7 @@ final class WebtoonScrollDriver {
 
     private final class Proxy: NSObject {
         weak var driver: WebtoonScrollDriver?
-        @objc func tick(_ link: CADisplayLink) { MainActor.assumeIsolated { driver?.tick() } }
+        @objc func tick(_ link: CADisplayLink) { MainActor.assumeIsolated { driver?.tick(link) } }
     }
 
     var isActive: Bool { link != nil }
@@ -487,6 +508,7 @@ final class WebtoonScrollDriver {
         stickVelocity = 0
         link?.invalidate()
         link = nil
+        onIdle?()
     }
 
     /// Content above moved by `delta` points; keep the glide in step.
@@ -499,6 +521,7 @@ final class WebtoonScrollDriver {
     private func start() {
         guard link == nil else { return }
         lastTick = CACurrentMediaTime()
+        lastFrame = 0
         exactY = scrollView?.contentOffset.y ?? 0
         let proxy = Proxy()
         proxy.driver = self
@@ -511,11 +534,14 @@ final class WebtoonScrollDriver {
         if target == nil && holdDirection == 0 && flingVelocity == 0 && autoLevel == nil && stickVelocity == 0 {
             link?.invalidate()
             link = nil
+            onIdle?()
         }
     }
 
-    private func tick() {
+    private func tick(_ link: CADisplayLink) {
         guard let scrollView else { stop(); return }
+        if lastFrame > 0 { onFrame?(link.timestamp - lastFrame, link.targetTimestamp - link.timestamp) }
+        lastFrame = link.timestamp
         let now = CACurrentMediaTime()
         let dt = min(0.25, max(0, now - lastTick))
         lastTick = now

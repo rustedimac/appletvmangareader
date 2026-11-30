@@ -65,6 +65,7 @@ web.width,Vertical (webtoon) reader,Column width and scroll step settings,Y,Y,Y,
 web.auto,Vertical (webtoon) reader,Auto-scroll with named speed steps,Y,Y,Y,shipped,#16,Y,
 web.next,Vertical (webtoon) reader,Next chapter joins the strip seamlessly,Y,Y,Y,shipped,#10,N,
 web.zoom,Vertical (webtoon) reader,Pinch zoom on the strip,-,Y,Y,shipped,#85,N,
+web.smooth,Vertical (webtoon) reader,"Full refresh-rate scrolling: 120 Hz on ProMotion iPhone and iPad, pages decoded for the GPU off the main thread",Y,Y,Y,open-pr,docs/PERFORMANCE.md,N,"Frame Rate Meter (Settings > Diagnostics) shows refresh rate, fps and hitches"
 book.epub,Book reader,"EPUB and text books: font, size, line spacing, Dark/Sepia/Light, one or two columns, contents",Y,Y,Y,shipped,#22 #93,Y,"Settings per profile, like a Kindle"
 book.pdf,Book reader,PDF read as pages in the page and vertical readers,Y,Y,Y,shipped,#22 #95,Y,
 book.imageepub,Book reader,Picture-only EPUBs open in the image readers,Y,Y,Y,shipped,#93,N,

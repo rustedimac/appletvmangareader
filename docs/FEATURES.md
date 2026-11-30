@@ -11,10 +11,10 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 90 |
-| Open PR | 2 |
+| Open PR | 3 |
 | In progress | 4 |
 | Built, off until paid membership | 3 |
-| Planned | 5 |
+| Planned | 4 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -228,6 +228,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Auto-scroll with named speed steps | Yes | Yes | Yes | Shipped | #16 |  |
 | Next chapter joins the strip seamlessly | Yes | Yes | Yes | Shipped | #10 |  |
 | Pinch zoom on the strip | n/a | Yes | Yes | Shipped | #85 |  |
+| Full refresh-rate scrolling: 120 Hz on ProMotion iPhone and iPad, pages decoded for the GPU off the main thread | Yes | Yes | Yes | Open PR | docs/PERFORMANCE.md | Frame Rate Meter (Settings > Diagnostics) shows refresh rate, fps and hitches |
 
 ### Book reader
 

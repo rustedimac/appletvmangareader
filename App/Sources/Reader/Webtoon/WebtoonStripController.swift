@@ -17,6 +17,8 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     private let session: ReaderSession
     private let loader: WebtoonImageLoader
     private let driver = WebtoonScrollDriver()
+    /// Frame-rate meter (Settings > Diagnostics), nil when off.
+    private let meter: FrameMeter?
 
     private(set) var strip = WebtoonStrip()
     private(set) var layout = WebtoonLayout(segments: [], columnPixels: 0, breakHeight: 0)
@@ -68,6 +70,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         // Layout settings: on a portrait iPhone/iPad the column fills the
         // width (ReaderTouch.effectiveWebtoonWidth). Same as settings on tvOS.
         self.settings = session.layoutSettings
+        self.meter = FrameMeter.isEnabled ? FrameMeter() : nil
         super.init()
         let sv = scrollView
         sv.delegate = self
@@ -107,6 +110,11 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         driver.onMove = { [weak self] in self?.userHasScrolled = true }
         driver.atEnd = { [weak self] in self?.stripReachesEnd ?? true }
         driver.onAutoScrollEnded = { [weak self] in self?.autoScrollDidStop() }
+        if let meter {
+            driver.onFrame = { [weak meter] interval, duration in meter?.record(interval: interval, duration: duration) }
+            driver.onIdle = { [weak meter] in meter?.flush() }
+            container.meterView = meter.view
+        }
         session.webtoonInput = self
         container.onLayout = { [weak self] in self?.containerDidLayout() }
     }

@@ -4,6 +4,9 @@ import MangaCore
 /// Settings tab: who's reading, their servers, and their reader defaults.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
+    #if os(iOS)
+    @AppStorage(FrameMeter.defaultsKey) private var showsFrameMeter = false
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -115,6 +118,18 @@ struct SettingsView: View {
                 if !model.isGuest {
                     ownerSections
                 }
+
+                #if os(iOS)
+                // Measures scrolling smoothness on the device (docs/PERFORMANCE.md).
+                Section {
+                    Toggle("Frame Rate Meter", isOn: $showsFrameMeter)
+                        .accessibilityIdentifier("settings.frameMeter")
+                } header: {
+                    SettingsHeader("Diagnostics")
+                } footer: {
+                    Text("Shows the frame rate and any stutter at the top of the vertical reader while it scrolls.")
+                }
+                #endif
 
                 // Which build this is, last on the page (John, 2026-11-29).
                 Section {} footer: {
