@@ -91,6 +91,15 @@ final class ChapterPreloader {
         self.chapter = chapter
         self.pages = pages.sorted { $0.index < $1.index }
         anchor = page
+        // A downloaded chapter (iPhone, iPad) is already on the device:
+        // nothing to load, and it never goes into the preload cache.
+        if self.pages.contains(where: \.url.isFileURL) {
+            totalPages = self.pages.count
+            loadedPages = self.pages.count
+            queue = []
+            moved(to: page)
+            return
+        }
         cache.open(key, pages: self.pages.map(\.url))
         // Pages dropped from the cache since (size limit) load again.
         done = done.filter { cache.contains($0) }
@@ -166,6 +175,8 @@ final class ChapterPreloader {
                   !Task.isCancelled, let self, !self.stopped, self.nextChapterID == next.id else { return }
             let sorted = list.sorted { $0.index < $1.index }
             self.pageLists[next.id] = sorted
+            // Downloaded: opens from the device with nothing to preload.
+            guard !sorted.contains(where: \.url.isFileURL) else { return }
             let key = self.key(next.id)
             self.cache.setUpcoming(key, pages: sorted.map(\.url))
             let count = PreloadPlan.nextChapterPages(count: sorted.count, conditions: self.conditions(),
@@ -208,7 +219,7 @@ final class ChapterPreloader {
     private func dequeue() -> Item? {
         while !queue.isEmpty {
             let item = queue.removeFirst()
-            if done.contains(item.url) || inFlight.contains(item.url) { continue }
+            if item.url.isFileURL || done.contains(item.url) || inFlight.contains(item.url) { continue }
             inFlight.insert(item.url)
             return item
         }
