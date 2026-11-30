@@ -153,4 +153,26 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(ReaderMenuOptions.items(for: .default, touch: true).suffix(2), [.tapZones, .orientationLock])
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.orientationLock))
     }
+
+    func testDoubleTapOnlyWhereATapDoesNotTurn() {
+        // Side taps that turn act at once; no double-tap to wait for.
+        XCTAssertFalse(ReaderTouch.doubleTapZooms(.left, zones: .edges))
+        XCTAssertFalse(ReaderTouch.doubleTapZooms(.right, zones: .leftHanded))
+        XCTAssertTrue(ReaderTouch.doubleTapZooms(.center, zones: .edges))
+        XCTAssertTrue(ReaderTouch.doubleTapZooms(.left, zones: .off))
+        XCTAssertTrue(ReaderTouch.doubleTapZooms(.right, zones: .edges, zoomed: true))
+        for region in [TapRegion.left, .center, .right] {
+            for zones in TapZones.allCases {
+                for zoomed in [false, true] {
+                    let turns: Bool
+                    if case .turn = ReaderTouch.tap(region, zones: zones, mode: .paged, direction: .rightToLeft, zoomed: zoomed) {
+                        turns = true
+                    } else {
+                        turns = false
+                    }
+                    XCTAssertEqual(ReaderTouch.doubleTapZooms(region, zones: zones, zoomed: zoomed), !turns)
+                }
+            }
+        }
+    }
 }

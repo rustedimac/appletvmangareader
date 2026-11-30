@@ -80,8 +80,9 @@ profiles).
 
 - [ ] Settings → Manage Profiles → add a second profile with a different avatar.
 - [ ] Relaunch the app: the "Who's reading?" picker shows, centered.
-- [ ] As the new profile, Home shows "<name> isn't signed in to Kavita" until a
-      key is added for that profile. Suwayomi works without one.
+- [ ] As the new profile, Home shows no Kavita rows and the Library tab shows
+      a "!" badge; Kavita's row in Library and Settings reads "Sign-in needed"
+      until a key is added for that profile. Suwayomi works without one.
 - [ ] Favorites and Continue Reading differ between profiles.
 
 ## Browsing

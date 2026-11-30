@@ -44,7 +44,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 | Tap left / right third | previous / next page (direction follows reading direction; right-to-left manga flips them) | scroll one screen up / down | previous / next page |
 | Swipe left / right | turn page (interactive, follows the finger) | — | turn page |
 | Pinch | zoom 1x to 4x, page pans while zoomed, turns disabled until back at 1x | zoom the strip (columns stay joined) | text size |
-| Double-tap | zoom to 2x at the tap point / back to fit | same | — |
+| Double-tap (centre third; anywhere while zoomed) | zoom to 2x / back to fit | same | — |
 | Long-press a page | page menu: bookmark this page, share the page image | same | — |
 | Drag the bottom slider | scrub pages (the tvOS scrubber's thumbnails above it) | jump | jump |
 
@@ -59,7 +59,11 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 
 - Rules live in MangaCore `ReaderTouch` (unit tested): `tap(_:zones:mode:direction:zoomed:)`, `swipeTurn`, zoom clamp (1x to 4x), double-tap target, `effectiveLayout` (only the Automatic layout follows the window: one page upright, two side by side when wide; Single Page and Two Pages are drawn as set; the saved layout is untouched, `ReaderSession.layoutSettings`).
 - `ReaderSettings.tapZones` (`TapZones`: edges, leftHanded, off), saved per series with its row in Default Reader Settings (iOS only) and in the reader options (`ReaderMenuOptions.items(for:touch:)`). Snapshot `appstate-v1-2026-11-27-tapzones.json`.
-- While zoomed, side taps only toggle the chrome. Two taps within the double-tap interval count as a double-tap (zoom), so a side tap waits that long before turning; swipes don't.
+- While zoomed, side taps only toggle the chrome. Double-tap zooms only where a single tap doesn't turn (`ReaderTouch.doubleTapZooms`: the centre third, any side while zoomed, everywhere with Tap Zones off), so side taps that turn act at once instead of waiting out the double-tap interval (John, 2026-11-29).
+- A turned page shows on the turn's first frame when it was preloaded (`PageImageView` starts from the image cache; with Crop Borders only once the page's margins are known).
+- Swiping draws the neighbouring spread (or the chapter card) beside the current one (`ReaderNavigator.neighbor(toward:)`). A swipe that turns slides it the rest of the way in, then turns with no animation, so nothing snaps back; a short swipe slides back. Reduce Motion turns at once.
+- Reader Pages view (iOS): `ReaderPagePanel`, a glass panel that slides up above the page bar to about the middle of the screen (42% of the height, at least 280 pt, at most 70%), holding `ReaderPageGrid`: rows following the reading direction, bookmarked pages marked, and a header bookmark toggle for bookmarked pages only (replacing the TV bottom strip). The bar's Pages button toggles it, and a drag down on its top edge closes it; the X still closes the reader. The top bar's title opens a popover with the full series title and chapter.
+- Series page (iOS): the title and each author name (links in the meta line) open a choice of Search in App (`SeriesQueryView`, every server's search) or Search the Web (a Google search in the browser). Genres and tags are wrapping capsules (`TagChips`, `FlowLayout`); a tag opens every series with it on that server (MangaCore `GenreSearch`: the library genre filter across every library, or a text search where the server can't filter). The synopsis shows 2 lines, the second fading, with a chevron to expand (`ExpandableText`). The meta line wraps only after a dot (`MetaLine`) and carries "(42%)" after the read count when Show Percentage Read is on. tvOS keeps plain text.
 - Books use the profile's default Tap Zones (books have no per-series reader settings).
 - The vertical reader scrolls with a finger (its pan recognizer takes direct touches on iOS, gain 1); side taps scroll `webtoonScrollStep` of a screen.
 - Choices on iOS (reader options and every `SettingsPicker`) are `MenuValueRow`s: name on the left, value and an up/down chevron on the right, opening the system pop-up menu with a checkmark, like iOS Settings. The TV's slide-in choices panel (`PanelChoiceList` on `.choicePanel`, `SettingsChoicesPanel`) is tvOS only.

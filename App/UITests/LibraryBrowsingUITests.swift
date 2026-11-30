@@ -245,7 +245,7 @@ final class LibraryBrowsingUITests: XCTestCase {
         wait(options, "value == '1 filter'")
     }
 
-    func testRightToLeftGridAndSmallerPosters() {
+    func testRightToLeftGridAndLargePosters() {
         launch()
         openKavitaLibrary()
         let first = app.buttons["poster.1"], second = app.buttons["poster.9"]
@@ -257,9 +257,10 @@ final class LibraryBrowsingUITests: XCTestCase {
         XCTAssertTrue(second.waitForExistence(timeout: 10))
         XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "first series at the top right")
 
-        pickOption("libraryOptions.density.compact")
+        // Grid is the smallest poster size now (Small became List).
+        pickOption("libraryOptions.density.large")
         XCTAssertTrue(first.waitForExistence(timeout: 10))
-        XCTAssertLessThan(first.frame.width, standardWidth * 0.9, "small posters")
+        XCTAssertGreaterThan(first.frame.width, standardWidth * 1.1, "large posters")
     }
 
     // MARK: Poster caption (one test per mode)
@@ -379,10 +380,10 @@ final class LibraryBrowsingUITests: XCTestCase {
         }
     }
 
-    func testPercentageFitsOnSmallPosters() {
+    func testPercentageFitsOnGridPosters() {
         launch()
         openKavitaLibrary()
-        pickOption("libraryOptions.density.compact")
+        // Grid (the default) is the smallest poster size.
         pickOption("libraryOptions.caption.progress")
         XCTAssertTrue(titlePercent.waitForExistence(timeout: 10))
         let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
@@ -419,9 +420,10 @@ final class LibraryBrowsingUITests: XCTestCase {
         let resume = app.buttons["series.continue"]
         XCTAssertTrue(resume.waitForExistence(timeout: 10))
         // The series page says how far along it is (John, 2026-11-26).
-        let percentRead = app.staticTexts["series.percentRead"]
-        XCTAssertTrue(percentRead.waitForExistence(timeout: 10))
-        XCTAssertEqual(percentRead.label, "50% read")
+        // On the detail line with the chapter count: "2 of 4 read (50%)".
+        let meta = app.staticTexts["series.meta"]
+        XCTAssertTrue(meta.waitForExistence(timeout: 10))
+        XCTAssertTrue(meta.label.hasSuffix("(50%)"), meta.label)
         moveFocus(to: resume)
         remote.press(.select)
         XCTAssertTrue(app.descendants(matching: .any)["reader.paged"].waitForExistence(timeout: 15))
@@ -440,7 +442,7 @@ final class LibraryBrowsingUITests: XCTestCase {
         XCTAssertTrue(chapter3.waitForExistence(timeout: 10))
         wait(chapter3, "value == 'read'", timeout: 10)
         XCTAssertEqual(app.buttons["chapter.1-4"].value as? String, "unread")
-        wait(percentRead, "label == '75% read'")
+        wait(meta, "label ENDSWITH '(75%)'")
         remote.press(.menu) // back to the grid
         XCTAssertTrue(poster.waitForExistence(timeout: 10))
         wait(titlePercent, "label == '75%'", timeout: 15)

@@ -49,6 +49,8 @@ public enum ConnectionErrorMessage {
                 return mangaError.errorDescription ?? notThisServer(name, host: host, example: example)
             case .unreachable:
                 return mangaError.errorDescription ?? "Couldn't reach \(name) at any of its addresses."
+            case .contentFilterUnsupported:
+                return mangaError.errorDescription ?? ""
             }
         }
 

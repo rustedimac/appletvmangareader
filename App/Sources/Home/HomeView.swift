@@ -88,17 +88,8 @@ struct HomeView: View {
                           message: "Add a Kavita or Suwayomi server in Settings to start reading.",
                           systemImage: "server.rack")
         }
-        ForEach(currentSections.filter { $0.errorMessage != nil }) { section in
-            if section.errorMessage == MangaError.missingCredential.errorDescription {
-                // Not a network problem: this profile hasn't signed in here yet.
-                BrowseMessage(title: "\(model.activeProfile.name) isn't signed in to \(section.server.name)",
-                              message: "Add a login for this profile in Settings → Servers → \(section.server.name).",
-                              systemImage: "person.crop.circle.badge.exclamationmark")
-            } else {
-                BrowseMessage(title: "Couldn't reach \(section.server.name)", message: section.errorMessage ?? "",
-                              systemImage: "wifi.exclamationmark") { Task { await reload() } }
-            }
-        }
+        // A server that can't load shows nothing here: the Library tab
+        // gets a "!" badge and its rows say what's wrong (`ServerIssue`).
         ForEach(model.homeLayout.visibleRows) { kind in
             rows(for: kind)
         }
@@ -108,7 +99,9 @@ struct HomeView: View {
             BrowseMessage(title: "Nothing here yet",
                           message: model.homeLayout.visibleRows.isEmpty
                               ? "Every Home row is hidden. Choose Customize Home to bring them back."
-                              : "Series you read, favorite or add to your servers show up here.",
+                              : model.serversWithIssues.isEmpty
+                                  ? "Series you read, favorite or add to your servers show up here."
+                                  : "Your servers' series show up here once they load. Library shows which servers have a problem.",
                           systemImage: "house")
         }
     }

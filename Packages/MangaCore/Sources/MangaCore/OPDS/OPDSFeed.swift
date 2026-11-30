@@ -27,7 +27,11 @@ public struct OPDSFeed: Hashable, Sendable {
     public var searchLink: OPDSLink? { links.first { $0.rel == "search" } }
 
     public var publications: [OPDSEntry] { entries.filter(\.isPublication) }
-    public var navigationEntries: [OPDSEntry] { entries.filter { !$0.isPublication && $0.navigationURL != nil } }
+    /// Folders to browse, without the catalog's own controls (see
+    /// `OPDSEntry.isCatalogUtility`).
+    public var navigationEntries: [OPDSEntry] {
+        entries.filter { !$0.isPublication && !$0.isCatalogUtility && $0.navigationURL != nil }
+    }
 }
 
 public struct OPDSGroup: Hashable, Sendable {
@@ -148,6 +152,40 @@ public struct OPDSEntry: Hashable, Sendable {
                 || rel == "http://opds-spec.org/crawlable" || rel == "collection" || rel == "related")
         }
         return (preferred ?? candidates.first { $0.isFeedType && !$0.baseType.isEmpty })?.href
+    }
+
+    /// Link relations that move around the catalog instead of opening a
+    /// folder of books.
+    static let utilityRels: Set<String> = ["start", "up", "first", "last", "next", "previous", "prev", "search",
+                                           "http://opds-spec.org/facet", "http://opds-spec.org/shelf"]
+
+    /// A navigation entry that's really a catalog control: "⌂ Start of
+    /// catalog", "↑ Up", "➠ Order By Date" (servers like Codex list these as
+    /// entries for readers without facet support). Never a series or a
+    /// section, so the app hides them everywhere.
+    public var isCatalogUtility: Bool {
+        guard !isPublication else { return false }
+        let navigation = links.filter { $0.isFeedType && !($0.rel ?? "").hasPrefix(Self.acquisitionPrefix) }
+        if !navigation.isEmpty, navigation.allSatisfy({ Self.utilityRels.contains($0.rel ?? "") }) { return true }
+        if links.contains(where: { $0.rel == "http://opds-spec.org/facet" }) { return true }
+        guard let first = title.trimmingCharacters(in: .whitespaces).unicodeScalars.first else { return false }
+        return Self.isControlGlyph(first)
+    }
+
+    /// Arrows, the house sign and similar symbols that start control titles.
+    static func isControlGlyph(_ scalar: Unicode.Scalar) -> Bool {
+        switch scalar.value {
+        case 0x2190...0x21FF, // Arrows
+             0x2302, // ⌂
+             0x2794...0x27BF, // Dingbat arrows (➠)
+             0x27F0...0x27FF, 0x2900...0x297F, // Supplemental arrows
+             0x2B00...0x2BFF, // Miscellaneous symbols and arrows
+             0x25B2...0x25C5, // ▲ ► ▼ ◄ and friends
+             0x00AB, 0x00BB: // « »
+            return true
+        default:
+            return false
+        }
     }
 
     /// Thumbnail first, then full image.

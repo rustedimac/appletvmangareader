@@ -28,6 +28,12 @@ extension ReaderSession {
         return seriesBookmarks.filter { $0.chapterID == chapter.id && pages.contains($0.page) }
     }
 
+    /// Pages of this chapter with a bookmark, for the Pages view's filter.
+    var bookmarkedPagesInChapter: Set<Int> {
+        if isTutorial { return tutorialBookmarks }
+        return Set(seriesBookmarks.filter { $0.chapterID == chapter.id }.map(\.page))
+    }
+
     var isShowingBookmarkedPage: Bool {
         if isTutorial {
             return loadState == .loaded && edge == nil && !tutorialBookmarks.isDisjoint(with: visiblePages)

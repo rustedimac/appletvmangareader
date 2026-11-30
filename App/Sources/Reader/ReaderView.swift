@@ -91,7 +91,14 @@ struct ReaderView: View {
                                   optionsPresented: Binding(get: { session.isMenuPresented && session.overlay == .menu },
                                                             set: { session.isMenuPresented = $0 }),
                                   options: { ReaderMenu(session: session).environment(model) },
-                                  bottom: { ReaderPageBar(session: session) })
+                                  bottom: {
+                                      ReaderPageReturnRow(session: session)
+                                      ReaderPageBar(session: session)
+                                  },
+                                  // Pages: a panel up to about the middle of the
+                                  // screen, above the page bar (John, 2026-11-29).
+                                  panel: session.isMenuPresented && session.overlay == .scrubber
+                                      ? AnyView(ReaderPagePanel(session: session)) : nil)
             }
             #endif
         }
@@ -229,6 +236,7 @@ private struct ReaderContent: View {
             ReaderBookmarkOverlay(session: session)
             ReaderHUD(session: session)
             ReaderPageTimerBadge(session: session)
+            ReaderReturnOffer(session: session)
             ReaderDirectionCue(session: session)
             if session.isTutorial {
                 ReaderTutorialOverlay(session: session)
@@ -247,8 +255,14 @@ private struct ReaderContent: View {
                     EmptyView()
                     #endif
                 case .scrubber:
+                    #if os(tvOS)
                     PageScrubberView(session: session)
                         .transition(.panelSlide(from: .bottom, reduceMotion: reduceMotion))
+                    #else
+                    // iPhone/iPad: a panel above the page bar
+                    // (`ReaderPagePanel` in ReaderTouchChrome).
+                    EmptyView()
+                    #endif
                 }
             }
         }
@@ -256,6 +270,7 @@ private struct ReaderContent: View {
         .animation(.easeInOut(duration: 0.2), value: session.overlay)
         .animation(.easeInOut(duration: 0.2), value: session.notice)
         .animation(.easeInOut(duration: 0.2), value: session.isHUDVisible)
+        .animation(.easeInOut(duration: 0.2), value: session.isHoldFlipping)
         .animation(.easeInOut(duration: 0.2), value: session.isAutoTurning)
     }
 }
@@ -293,7 +308,9 @@ struct ReaderPageTimerBadge: View {
                     // a percentage; nothing on screen shows a number.
                     .accessibilityValue("\(Int((progress * 100).rounded()))%")
                 }
-                .padding(.bottom, 80)
+                // Apple TV: the row above the page number, one gap over it
+                // (at 80 the badge sat on the page number when both showed).
+                .padding(.bottom, platformValue(tv: ReaderPill.secondRowInset, touch: 80))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
                 .transition(.opacity)
             }
@@ -352,7 +369,8 @@ enum ReaderHUDPolicy {
     static func showsPageNumber(_ session: ReaderSession) -> Bool {
         // iPhone/iPad: the tap shows the page bar, which has the page
         // number; a second one under it only crowded the home indicator.
-        alwaysShowPageNumber || (session.isHUDVisible && Platform.isTV)
+        // Also while a held arrow flips pages, so it's clear where you are.
+        alwaysShowPageNumber || ((session.isHUDVisible || session.isHoldFlipping) && Platform.isTV)
     }
 }
 

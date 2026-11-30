@@ -109,9 +109,14 @@ public struct PosterBadges: Equatable, Sendable {
     /// agrees with the series' poster and changes as soon as the page
     /// reloads after reading. Nil for a series with no chapters.
     public static func readText(detail: SeriesDetail, summary: SeriesSummary) -> String? {
+        readPercent(detail: detail, summary: summary).map { "\($0) read" }
+    }
+
+    /// Just the "42%" of `readText`, for the series page's detail line.
+    public static func readPercent(detail: SeriesDetail, summary: SeriesSummary) -> String? {
         guard !detail.chapters.isEmpty else { return nil }
         let current = SeriesProgressOverride(detail: detail).applied(to: summary)
-        return readFraction(current).map { "\(percentText($0)) read" }
+        return readFraction(current).map(percentText)
     }
 
     /// "40%" next to a progress bar. Never "0%" once something is read or
