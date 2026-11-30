@@ -209,7 +209,7 @@ private struct BrowseBar<Actions: View>: ViewModifier {
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
-                .toolbar { ToolbarItemGroup(placement: .topBarTrailing) { actions } }
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions) } }
         } else if alwaysTitled {
             // A pushed page (a server's library): the title is drawn as the
             // bar's leading item, after the back button, on the icons' row.
@@ -223,15 +223,47 @@ private struct BrowseBar<Actions: View>: ViewModifier {
                 .toolbar(removing: .title)
                 .toolbar {
                     BarTitle(title: title, room: room)
-                    ToolbarItemGroup(placement: .topBarTrailing) { actions }
+                    ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions) }
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
         } else {
             content
                 .navigationTitle(title)
                 .toolbarTitleDisplayMode(.inlineLarge)
-                .toolbar { ToolbarItemGroup(placement: .topBarTrailing) { actions } }
+                .toolbar { ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions) } }
         }
+    }
+}
+
+/// A browse bar's icons as one item: 44 pt targets side by side with no
+/// gap, in one glass capsule on iOS 26, much tighter than the system's
+/// own group (John, 2026-11-30: give the title the room).
+private struct BarActionGroup<Actions: View>: View {
+    let actions: Actions
+
+    var body: some View {
+        HStack(spacing: 0) { actions }
+            .labelStyle(.iconOnly)
+            .menuStyle(.button)
+            .buttonStyle(BarIconButtonStyle())
+    }
+}
+
+/// An icon in `BarActionGroup`: the whole 44 pt square takes the touch.
+/// Primary on iOS 26's glass and tinted before, like the system's bar
+/// buttons.
+private struct BarIconButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .imageScale(.large)
+            .foregroundStyle(Self.iconStyle)
+            .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.4 : 1)
+    }
+
+    private static var iconStyle: AnyShapeStyle {
+        if #available(iOS 26.0, *) { AnyShapeStyle(.primary) } else { AnyShapeStyle(.tint) }
     }
 }
 
@@ -247,26 +279,40 @@ private struct HiddenSystemTitle: View {
 
 /// How much of a browse bar's row a drawn title may take.
 enum BrowseBarMetrics {
-    /// One icon in the bar's trailing group, with its share of the group's
-    /// padding (iOS 26 glass group: 55–57 pt each on iPhone and iPad).
-    static let actionWidth: CGFloat = 58
+    /// One icon in the bar's trailing group (`BarActionGroup`).
+    static let actionWidth: CGFloat = Size.minTarget
+    /// The glass capsule around the group, past its icons on each side
+    /// (measured 4–4.7 pt on iOS 27).
+    static let groupInset: CGFloat = 5
+    /// Kept clear between the title and the icons' group. With 10 pt the
+    /// toolbar judged them too tight and moved the whole group into its
+    /// own overflow menu (iPhone 17 Pro, long name).
+    static let titleGap: CGFloat = Space.l + Space.xs
     /// The iPad top tab bar, centered in the row (481 pt on iOS 27).
     static let topTabBarWidth: CGFloat = 500
     /// Beside the top tab bar a title is never held under this (it was a
     /// fixed width before the bar's room was measured).
     static let minBesideTabBar: CGFloat = 150
 
+    /// How far the bar's back button and trailing group sit from the
+    /// screen's edges: the content margin on iPhone, 10 pt on iPad
+    /// (measured, iOS 27).
+    static func barEdge(width: CGFloat, sizeClass: UserInterfaceSizeClass?) -> CGFloat {
+        sizeClass == .regular ? 10 : Layout.contentMargin(width: width, sizeClass: sizeClass)
+    }
+
     /// The width left for the title after the back button and `actionCount`
-    /// trailing icons, with a gap on each side of the title; beside the
-    /// iPad top tab bar, at most the room to its leading side (at 220 pt
+    /// trailing icons, keeping `titleGap` clear of the icons' group; beside
+    /// the iPad top tab bar, at most the room to its leading side (at 220 pt
     /// on a 1032 pt bar a long name made the toolbar move the title itself
     /// into its overflow menu). Zero before the bar's width is known.
     static func titleRoom(barWidth: CGFloat, sizeClass: UserInterfaceSizeClass?, actionCount: Int,
                           besideTabBar: Bool = false) -> CGFloat {
         guard barWidth > 0 else { return 0 }
-        let margin = Layout.contentMargin(width: barWidth, sizeClass: sizeClass)
-        let leading = margin + Size.minTarget + Space.m
-        let trailing = margin + (actionCount > 0 ? CGFloat(actionCount) * actionWidth + Space.m : 0)
+        let edge = barEdge(width: barWidth, sizeClass: sizeClass)
+        let leading = edge + Size.minTarget + Space.m
+        let group = CGFloat(actionCount) * actionWidth + 2 * groupInset
+        let trailing = edge + (actionCount > 0 ? group + titleGap : 0)
         let room = max(0, barWidth - leading - trailing)
         guard besideTabBar else { return room }
         let besideBar = (barWidth - topTabBarWidth) / 2 - leading - Space.m
