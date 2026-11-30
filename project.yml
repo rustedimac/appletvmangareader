@@ -128,6 +128,8 @@ targets:
         # shown at the bottom of Settings with the version and build.
         MRGitCommit: ""
         UIApplicationSupportsIndirectInputEvents: true
+        # Mac: the App Store category (and Finder's "Kind" grouping).
+        LSApplicationCategoryType: public.app-category.books
         # Split View and Slide Over on iPad.
         UIRequiresFullScreen: false
         # iPhone: no upside-down portrait (HIG; Face ID iPhones never rotate
@@ -159,8 +161,20 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.rustedimac.MangaReader
         MR_ICLOUD_CONTAINER: ""
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
-        TARGETED_DEVICE_FAMILY: "1,2"
-        SUPPORTS_MACCATALYST: NO
+        # 6 = Mac: the Mac Catalyst build is "Optimize Interface for Mac"
+        # (real Mac sizes and controls, not the iPad scaled to 77 %).
+        # docs/MAC.md.
+        TARGETED_DEVICE_FAMILY: "1,2,6"
+        SUPPORTS_MACCATALYST: YES
+        # Same bundle id on the Mac (no "maccatalyst." prefix), for
+        # Universal Purchase with the iPhone, iPad and Apple TV apps.
+        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
+        # The Mac build runs in the App Sandbox (its files in its own
+        # container) with network and user-picked file access. iOS keeps no
+        # entitlements (see below).
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: App/MangaReaderMac.entitlements
+        # "Sign to Run Locally" until the paid membership (docs/MAC.md §5).
+        CODE_SIGN_IDENTITY[sdk=macosx*]: "-"
         SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD: NO
         CODE_SIGN_STYLE: Automatic
     # No entitlements: a free Personal Team profile can't hold App Groups or

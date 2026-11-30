@@ -102,6 +102,9 @@ look.a11y,"Look, accessibility and privacy","Follows Reduce Motion, Reduce Trans
 look.privacy,"Look, accessibility and privacy","No ads, no tracking, no account; privacy manifests; logins in the Keychain only",Y,Y,Y,shipped,#109,Y,
 look.limits,"Look, accessibility and privacy",Character limits on every text field,Y,Y,Y,shipped,#115,N,
 look.version,"Look, accessibility and privacy","Version, build and commit at the bottom of Settings",Y,Y,Y,shipped,#115,N,
+mac.app,Mac,"Mac app: the iPad app built for the Mac (Mac Catalyst, sized for the Mac)",-,-,-,open-pr,docs/MAC.md,Y,"Same code as iPad; runs signed locally until the paid membership"
+mac.controls,Mac,"Reader on keyboard and trackpad: swipe and scroll to turn, pinch and Command +/- zoom, Reader menu in the menu bar",-,-,-,planned,docs/MAC.md,Y,"Arrow, Page Up/Down, Space and Enter keys work as on iPad"
+mac.windows,Mac,"Mac windows: resizable window with a minimum size, full-screen reader, Settings on Command-comma",-,-,-,planned,docs/MAC.md,N,
 no.downloads,Not built by choice,Offline downloads and browsing online sources,N,N,N,not-planned,requirements,N,John: not wanted
 no.favsync,Not built by choice,Favorites written to server lists (Want to Read etc.),N,N,N,not-planned,requirements,N,Favorites are app-only by design
 no.translate,Not built by choice,Page re-translation or cloud AI,N,N,N,not-planned,learner mode,N,On-device helpers only

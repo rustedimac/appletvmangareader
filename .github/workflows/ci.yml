@@ -147,7 +147,7 @@ jobs:
   ios:
     name: iOS app build and smoke tests
     runs-on: macos-15
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
@@ -199,6 +199,27 @@ jobs:
           status=${PIPESTATUS[0]}
           set -e
           if [ $status -ne 0 ]; then tail -80 build/ios-test.log; fi
+          exit $status
+      # The Mac app is this same target built with Mac Catalyst
+      # (docs/MAC.md). Built in this job rather than its own so it takes no
+      # extra macOS runner (at most 5 at once, docs/CI.md). Unsigned: the
+      # Mac build signs to run locally, and CI has no identity at all.
+      - name: Mac app build
+        if: success() || failure()
+        run: |
+          mkdir -p build
+          set +e
+          xcodebuild build \
+            -project MangaReader.xcodeproj \
+            -scheme MangaReaderiOS \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build/mac-build.log \
+            | grep --line-buffered -E "error:|\*\* BUILD"
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ $status -ne 0 ]; then tail -80 build/mac-build.log; fi
           exit $status
       - name: Upload results
         if: failure() || cancelled()

@@ -13,6 +13,7 @@ runs in the UI lint job).
 | UI lint (Linux, seconds) | yes | yes |
 | MangaCore unit tests (`swift test`, about 1 min) | yes | yes |
 | tvOS UI tests | **smoke set** (about 20 min with build) | **full suite** (about 55 min at 125 tests) |
+| iOS smoke UI tests, then the Mac app build (Mac Catalyst, same job, [MAC.md](MAC.md)) | yes | yes |
 
 - **Smoke set**: the classes in `tools/ui_smoke_tests.txt`, plus every UI test file the PR adds or changes (so a PR's new tests always run on it). A PR that changes `App/UITests/UITestHelpers.swift` or `project.yml` runs the full suite. `tools/select_ui_tests.py` makes the choice and the job log prints the classes it picked.
 - **Full suite on a PR**: start the workflow by hand on the PR's branch (Actions, CI, Run workflow). Do this for changes that reach screens the smoke set doesn't cover, such as settings layout, Home rows, or server editors.

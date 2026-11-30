@@ -143,7 +143,7 @@ a{color:var(--ink)}
   <div class="controls">
     <input id="q" type="search" placeholder="Search features" aria-label="Search features">
     <select id="fCat" aria-label="Category"></select>
-    <select id="fPlat" aria-label="Platform"><option value="">All platforms</option><option value="tvos">Apple TV</option><option value="iphone">iPhone</option><option value="ipad">iPad</option></select>
+    <select id="fPlat" aria-label="Platform"><option value="">All platforms</option><option value="tvos">Apple TV</option><option value="iphone">iPhone</option><option value="ipad">iPad</option><option value="mac">Mac</option></select>
     <select id="fStat" aria-label="Status"></select>
     <span class="count" id="fCount"></span>
   </div>
@@ -218,7 +218,7 @@ function drawFeatures(){
   if(fsort.k){const k=fsort.k;rows=[...rows].sort((a,b)=>{const x=k==='status'?order.indexOf(a[k]):a[k],y=k==='status'?order.indexOf(b[k]):b[k];return (x>y?1:x<y?-1:0)*fsort.dir;});}
   $('fCount').textContent=rows.length+' of '+D.features.length;
   $('ft').innerHTML='<colgroup><col class="cF"><col class="cC"><col class="cP"><col class="cS"></colgroup><thead><tr>'+fcols.map(([k,l])=>k==='plat'?`<th class="nosort">${l}</th>`:`<th data-k="${k}" aria-sort="${fsort.k===k?(fsort.dir>0?'ascending':'descending'):'none'}">${l}</th>`).join('')+'</tr></thead><tbody>'+
-    rows.map(f=>`<tr><td><b class="fn">${esc(f.feature)}</b>${f.notes?`<span class="note fnote">${esc(f.notes)}</span>`:''}${f.refs?`<span class="refs">${esc(f.refs)}</span>`:''}<span class="pill mstat s-${esc(f.status)}">${esc(D.status[f.status])}</span></td><td class="cat">${esc(f.category)}</td><td class="plat">${chip(f.tvos,'TV')}${chip(f.iphone,'iPhone')}${chip(f.ipad,'iPad')}</td><td><span class="pill s-${esc(f.status)}">${esc(D.status[f.status])}</span></td></tr>`).join('')+'</tbody>';
+    rows.map(f=>`<tr><td><b class="fn">${esc(f.feature)}</b>${f.notes?`<span class="note fnote">${esc(f.notes)}</span>`:''}${f.refs?`<span class="refs">${esc(f.refs)}</span>`:''}<span class="pill mstat s-${esc(f.status)}">${esc(D.status[f.status])}</span></td><td class="cat">${esc(f.category)}</td><td class="plat">${chip(f.tvos,'TV')}${chip(f.iphone,'iPhone')}${chip(f.ipad,'iPad')}${chip(f.mac,'Mac')}</td><td><span class="pill s-${esc(f.status)}">${esc(D.status[f.status])}</span></td></tr>`).join('')+'</tbody>';
   $('ft').querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;fsort={k,dir:fsort.k===k?-fsort.dir:1};drawFeatures();});
 }
 ['q','fCat','fPlat','fStat'].forEach(id=>$(id).addEventListener('input',drawFeatures));

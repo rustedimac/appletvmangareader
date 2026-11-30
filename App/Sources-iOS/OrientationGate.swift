@@ -21,7 +21,9 @@ enum OrientationGate {
         mask = next
         for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
             scene.windows.first?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+            #if !targetEnvironment(macCatalyst)
             scene.requestGeometryUpdate(.iOS(interfaceOrientations: next)) { _ in }
+            #endif
         }
     }
 }
