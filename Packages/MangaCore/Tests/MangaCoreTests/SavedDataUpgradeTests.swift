@@ -68,6 +68,10 @@ enum SavedFormats {
         // Mihon-style tap zone layouts (`tapZones` gets new values) and
         // adds `tapZoneInvert` to reader settings.
         "appstate-v1-2026-11-29-tapzone-layouts",
+        // Adds a profile's `activity` (Collection tab: reading log per day
+        // and device, History hides and clear date). Built on the tap zone
+        // layouts fixture.
+        "appstate-v1-2026-11-30-activity",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -188,6 +192,13 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .latestChapter, ascending: true))
         XCTAssertEqual(data.webtoonAutoScrollLevel, 7)
         XCTAssertEqual(data.recentSeries?[tide.storageKey]?.title, "Tidewater Notes")
+        let activity = try XCTUnwrap(data.activity)
+        XCTAssertEqual(activity.deviceID, "7D2C1E4F-0000-4A7B-9C3D-0000000000D1")
+        XCTAssertEqual(activity.day("2026-11-30"), ReadingDay(seconds: 850, pages: 43, chapters: 1))
+        XCTAssertEqual(activity.total.pages, 127)
+        XCTAssertEqual(activity.total.chapters, 4)
+        XCTAssertEqual(activity.hiddenFromHistory[lantern.storageKey], Date(timeIntervalSinceReferenceDate: 786100000))
+        XCTAssertEqual(activity.historyClearedAt, Date(timeIntervalSinceReferenceDate: 786000000))
 
         let browse = try XCTUnwrap(data.browse)
         XCTAssertEqual(browse.home.serverRows, .perServer)
