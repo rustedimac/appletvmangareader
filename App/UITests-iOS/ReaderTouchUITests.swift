@@ -441,6 +441,20 @@ final class ReaderTouchUITests: XCTestCase {
         menuItem.tap()
         let removed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Remove Bookmark'"), object: bookmark)
         XCTAssertEqual(XCTWaiter().wait(for: [removed], timeout: 5), .completed, "Page wasn't bookmarked")
+        // With the bars hidden, a small ribbon marks the page, inside the
+        // safe area at the trailing margin (John, 2026-11-30: it was huge).
+        point(0.5, 0.5).tap()
+        let ribbon = element("reader.bookmarked")
+        XCTAssertTrue(ribbon.waitForExistence(timeout: 5), "No bookmark ribbon with the bars hidden")
+        let r: CGRect = ribbon.frame
+        let screen: CGRect = window.frame
+        XCTAssertLessThanOrEqual(r.height, 30, "The ribbon is too big: \(r)")
+        XCTAssertLessThanOrEqual(r.maxX, screen.maxX - 16, "The ribbon sits outside the margin: \(r)")
+        XCTAssertGreaterThanOrEqual(r.minY, 20, "The ribbon sits under the status bar: \(r)")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "bookmark-ribbon"
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     func testOrientationLockTurnsTheReader() throws {

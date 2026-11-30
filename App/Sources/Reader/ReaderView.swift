@@ -91,6 +91,11 @@ struct ReaderView: View {
                 .ignoresSafeArea()
                 .tapZoneOverlay(session: session?.isTutorial == true ? nil : session)
                 .zIndex(10)
+            if let session, !chromeVisible, !session.isMenuPresented, session.isShowingBookmarkedPage {
+                // The top bar's bookmark is filled while the bars are up.
+                ReaderBookmarkRibbon()
+                    .transition(.opacity)
+            }
             if let session, chromeVisible || session.isMenuPresented {
                 ReaderTouchChrome(title: session.series.title, subtitle: session.chapter.title,
                                   subtitleDetail: session.timeLeftLabel,
@@ -488,7 +493,8 @@ struct ReaderBookmarkOverlay: View {
 
     var body: some View {
         ZStack {
-            if session.isShowingBookmarkedPage, !session.isMenuPresented {
+            // iPhone/iPad: `ReaderBookmarkRibbon`, inside the safe area.
+            if Platform.isTV, session.isShowingBookmarkedPage, !session.isMenuPresented {
                 Image(systemName: "bookmark.fill")
                     .font(.system(size: 44))
                     .foregroundStyle(.red)
@@ -517,6 +523,33 @@ struct ReaderBookmarkOverlay: View {
         .ignoresSafeArea()
     }
 }
+
+#if os(iOS)
+/// The bookmarked-page ribbon on iPhone and iPad: small, inside the safe
+/// area (under the status bar, clear of the notch and rounded corners) at
+/// the trailing content margin (John, 2026-11-30: the TV-sized one was far
+/// too big). Apple TV keeps the large one in `ReaderBookmarkOverlay`.
+struct ReaderBookmarkRibbon: View {
+    static let size: CGFloat = 20
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var width: CGFloat = 0
+
+    var body: some View {
+        Image(systemName: "bookmark.fill")
+            .font(.system(size: Self.size))
+            .foregroundStyle(.red)
+            .shadow(color: .black.opacity(0.3), radius: 2)
+            .padding(.top, Space.xs)
+            .padding(.trailing, Layout.contentMargin(width: width, sizeClass: sizeClass))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .allowsHitTesting(false)
+            .accessibilityElement()
+            .accessibilityLabel("Bookmarked page")
+            .accessibilityIdentifier("reader.bookmarked")
+    }
+}
+#endif
 
 /// "Hold Play/Pause for reader options · …" at the top of the screen the first few
 /// times a reader mode opens (`ReaderHintTracker`), so the route to the
