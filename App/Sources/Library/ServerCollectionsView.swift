@@ -227,6 +227,9 @@ struct CollectionSeriesView: View {
 /// not finished; each row opens its chapter, and its "…" goes to the series.
 struct ReadingListView: View {
     @Environment(AppModel.self) private var model
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
     let server: ServerConfig
     let list: ServerCollection
 
@@ -332,11 +335,32 @@ struct ReadingListView: View {
                 SeriesDetailView(series: entry.seriesSummary)
             } label: {
                 Image(systemName: "ellipsis")
+                    #if os(iOS)
+                    // The whole trailing end of the row, full height, not
+                    // just the glyph (John, 2026-11-29: "…" too hard to hit).
+                    // The glyph keeps the row inset; the target goes on
+                    // through the card's padding to its edge, like a
+                    // chapter row's "…".
+                    .padding(.trailing, RowCardMetrics.inset)
+                    .frame(width: RowCardMetrics.trailingTarget(sizeClass), alignment: .trailing)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    #endif
                     .accessibilityLabel("Go to \(entry.seriesTitle)")
             }
+            #if os(iOS)
+            .padding(.trailing, -RowCardMetrics.inset)
+            #endif
             .accessibilityIdentifier("readingList.series.\(entry.itemID)")
         }
+        #if os(iOS)
+        // Lets the "…" target take the row's height. The row fills its card
+        // (like a chapter row): a capped row left the "…" in the middle of
+        // a wide iPad card, short of its edge.
+        .fixedSize(horizontal: false, vertical: true)
+        #else
         .frame(maxWidth: Size.formColumn + Size.heroColumn)
+        #endif
     }
 
     /// Loads the chapter's series (for the reader's chapter list and
