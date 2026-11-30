@@ -87,3 +87,18 @@ never saved, so guests leave no history or stats behind.
   the section tabs (`BookmarksUITests.testCollectionHistoryAndStatsOpen`).
 - Caught Up counts series with read chapters whose summary says nothing is
   unread, as of the server's last count.
+
+## Bookmark notes and search
+
+- `Bookmark.note` (MangaCore/Storage/Bookmarks.swift): the reader's own note,
+  empty when there is none, at most `TextLimit.bookmarkNote` (500)
+  characters. App-only: Kavita and Suwayomi only store the page or chapter,
+  and `BookmarkSync.merge` keeps the local copy (note included). The note is
+  part of the bookmark's iCloud record and backup entry.
+- Added or edited from the note button on each row (Collection > Bookmarks and
+  the reader's Bookmarks tab), the long-press menu, and on Apple TV the
+  reader menu header's Add Note beside Remove Bookmark. The editor applies
+  as you type (`BookmarkNoteEditor`); no Save button.
+- The search box above both lists filters with `Bookmark.matches`: every word
+  must appear in the note, chapter name, series title or page label, ignoring
+  case and accents.
