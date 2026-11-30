@@ -32,24 +32,15 @@ struct LibraryOptionsSheet: View {
                 }
                 defaultsSection
             }
-            // The tabs are the sheet's title: pinned, and no inset band
-            // under the bar (its blur covered the first rows at half height).
+            // The tabs are the sheet's title, in a header of our own, not
+            // the navigation bar: as the bar's principal item the picker sat
+            // at the very top of the sheet, over the grabber (John,
+            // 2026-11-29). The header leaves the grabber its room and is
+            // solid, so rows scroll under it cleanly at half height.
+            .safeAreaInset(edge: .top, spacing: 0) { header }
             .navigationTitle(category.name)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Picker("\(category.name) options", selection: $tab) {
-                        ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: 320)
-                    .accessibilityIdentifier("libraryOptions.tabs")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                        .accessibilityIdentifier("libraryOptions.done")
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
         }
         .presentationDetents([.medium, .large])
         // The grid behind stays usable (and visible) at half height.
@@ -59,6 +50,35 @@ struct LibraryOptionsSheet: View {
         // through the rows and made them hard to read.
         .presentationBackground(Color(uiColor: .systemGroupedBackground))
         .accessibilityIdentifier("libraryOptions.sheet")
+    }
+
+    /// The tabs, centered, with Done at the trailing margin; a hidden copy
+    /// of Done on the leading side keeps the tabs centered.
+    private var header: some View {
+        HStack(spacing: Space.m) {
+            doneButton.hidden().accessibilityHidden(true)
+            Picker("\(category.name) options", selection: $tab) {
+                ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .frame(maxWidth: LibraryOptionsSheetMetrics.tabsMaxWidth)
+            .frame(maxWidth: .infinity)
+            .accessibilityIdentifier("libraryOptions.tabs")
+            doneButton
+                .accessibilityIdentifier("libraryOptions.done")
+        }
+        .padding(.horizontal, Space.l)
+        .padding(.top, LibraryOptionsSheetMetrics.grabberRoom)
+        .padding(.bottom, Space.s)
+        .background(Color(uiColor: .systemGroupedBackground))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("libraryOptions.header")
+    }
+
+    private var doneButton: some View {
+        Button("Done") { dismiss() }
+            .fontWeight(.semibold)
+            .frame(minHeight: Size.minTarget)
     }
 
     private var options: LibraryOptions { model.libraryOptions(server, category) }
@@ -192,13 +212,13 @@ struct LibraryOptionsSheet: View {
                          choices: GridOrder.allCases.map { MenuChoice(id: $0, title: $0.title) },
                          selected: options.gridOrder ?? defaults.gridOrder,
                          pick: { value in model.updateLibraryOptions(server, category) { $0.gridOrder = value } },
-                         identifier: "libraryOptions.gridOrder")
+                         identifier: "libraryOptions.gridOrder", formRow: true)
             MenuValueRow(title: "Reading Direction",
                          choices: [MenuChoice<LibraryReadingStyle?>(id: nil, title: "My Default")]
                              + LibraryReadingStyle.allCases.map { MenuChoice(id: $0, title: $0.title) },
                          selected: options.readingStyle,
                          pick: { value in model.updateLibraryOptions(server, category) { $0.readingStyle = value } },
-                         identifier: "libraryOptions.readingStyle")
+                         identifier: "libraryOptions.readingStyle", formRow: true)
         } header: {
             SettingsHeader("This Library")
         } footer: {
@@ -209,7 +229,7 @@ struct LibraryOptionsSheet: View {
                          choices: PosterCaption.allCases.map { MenuChoice(id: $0, title: $0.title) },
                          selected: model.posterCaption,
                          pick: { value in model.updateBrowse { $0.posterCaption = value } },
-                         identifier: "libraryOptions.caption")
+                         identifier: "libraryOptions.caption", formRow: true)
             Toggle("Show Percentage Read", isOn: Binding(
                 get: { model.browsePreferences.showsProgressPercent },
                 set: { on in model.updateBrowse { $0.showsProgressPercent = on } }))
@@ -268,6 +288,13 @@ struct LibraryOptionsSheet: View {
     }
 }
 
+enum LibraryOptionsSheetMetrics {
+    /// Room above the header's controls for the sheet's grabber (5 pt
+    /// tall, 5 pt from the top edge) with clear space under it.
+    static let grabberRoom: CGFloat = 20
+    static let tabsMaxWidth: CGFloat = 320
+}
+
 /// A row that turns an option on: a checkbox for options that combine
 /// (filters you can tick several of), a radio mark for one-of choices.
 /// The label stays in the primary color; it's a setting, not a link.
@@ -282,18 +309,21 @@ struct OptionRow: View {
 
     var body: some View {
         Button(action: action) {
+            // The form gives the row its height, the same as the toggle and
+            // link rows of the sheet; the target reaches into its padding.
             HStack(spacing: Space.m) {
                 Image(systemName: symbol)
                     .font(.title3)
                     .foregroundStyle(isOn ? Color.accentColor : Color.secondary)
-                    .frame(width: Size.icon)
+                    // No height of its own: the title sets the row's height
+                    // (the larger symbol made these rows 53 pt beside 52).
+                    .frame(width: Size.icon, height: 0)
                     .accessibilityHidden(true)
                 Text(title)
                     .foregroundStyle(.primary)
                 Spacer(minLength: 0)
             }
-            .frame(minHeight: Size.minTarget)
-            .contentShape(Rectangle())
+            .formRowTouchTarget()
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(identifier)

@@ -232,6 +232,10 @@ public enum MangaServerFactory {
                                  categoryScope: categoryScope, transport: transport)
         case .freeLibrary:
             return FreeLibraryClient(config: config, categoryScope: categoryScope, transport: transport)
+        case .folder:
+            return FolderLibraryClient(config: config,
+                                       source: FolderSources.make(config: config, credential: credential, transport: transport),
+                                       categoryScope: categoryScope)
         }
     }
 }
