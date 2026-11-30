@@ -14,7 +14,7 @@ it; see the end of this page).
 | Open PR | 2 |
 | In progress | 2 |
 | Built, off until paid membership | 3 |
-| Planned | 6 |
+| Planned | 11 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -145,10 +145,10 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Kavita reading lists, collections and smart filters | Yes | Yes | Yes | Shipped | #71 | Read-only |
 | Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home | Yes | Yes | Yes | Shipped | #115 |  |
 | Series counts under server names and on category buttons | Yes | Yes | Yes | Shipped | #108 |  |
-| Plain folders over WebDAV or SMB (NAS shares) | No | No | No | Planned | docs/SERVERS.md | Ranked next in docs/SERVERS.md; biggest group not served |
+| Plain folders over WebDAV or SMB (NAS shares) | No | No | No | Planned | docs/SERVERS.md | Thread started 2026-11-30 (with local files and CBR/RAR) |
 | Native Codex and Stump clients (progress sync) | No | No | No | Planned | docs/SERVERS.md | OPDS already reads them |
-| CBR/RAR and CB7 archives | No | No | No | Planned | docs/BOOKS-AND-PDF.md | CBZ/ZIP only today |
-| Open files from the Files app (on-device source) | n/a | No | No | Planned | docs/IOS.md §5 | iPhone/iPad phase 2 |
+| CBR/RAR and CB7 archives | No | No | No | Planned | docs/BOOKS-AND-PDF.md | Comes with NAS and local files (thread started 2026-11-30) |
+| Open files from the Files app (on-device source) | n/a | No | No | Planned | docs/IOS.md §5 | Thread started 2026-11-30 with NAS folders |
 | Kavita and Suwayomi clients hardened against live API shapes | Yes | Yes | Yes | Open PR | #7 |  |
 
 ### Home
@@ -191,6 +191,8 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server) | Yes | Yes | Yes | Shipped | #27 | Never written to servers by design |
 | Search across all servers, grouped by server | Yes | Yes | Yes | Shipped | #5 |  |
 | Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | Shipped | #8 #15 |  |
+| Offline downloads of chapters and books | No | No | No | Planned | thread | John 2026-11-30: wanted; iPhone/iPad first, Apple TV only if John asks |
+| One personal tab: Favorites and Bookmarks merged, with reading history and stats | No | No | No | Planned | thread | John 2026-11-30; per-profile privacy rules needed (profiles share one Apple TV) |
 
 ### Page reader
 
@@ -215,7 +217,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Double Tap to Zoom: Off, Center Only, Everywhere | n/a | Yes | Yes | In progress | branch | Opens after #118 (merged) |
 | Slide up or down on the page for screen brightness | n/a | Yes | Yes | Open PR | #131 |  |
 | Orientation lock per series | n/a | Yes | Yes | Shipped | #87 |  |
-| Panel-by-panel (guided) view | No | No | No | Not planned | docs/READER_FEATURE_DECISIONS.md | Conflicts with the zoomed page-turn rule (#72); opt-in only if John asks |
+| Panel-by-panel (guided) view | No | No | No | Not planned | docs/READER_FEATURE_DECISIONS.md | John 2026-11-30: leave out |
 
 ### Vertical (webtoon) reader
 
@@ -247,6 +249,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Natural (number-aware) sort for pages, chapters and files | Yes | Yes | Yes | Shipped | #23 |  |
 | Apple Pencil annotations as layers | n/a | No | No | In progress | #138 | Model and storage merged; reader UI next |
 | Japanese learner mode (on-device OCR and dictionary) | n/a | No | No | Planned | research | Prototype stage; iPhone/iPad only |
+| Clean-up for old scans: upscaling and faded-page fix | No | No | No | Planned | sheet | John 2026-11-30: wanted eventually |
 
 ### Controls and input
 
@@ -286,6 +289,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Silent push so other devices update at once | Yes | Yes | Yes | Built, off until paid membership | #104 |  |
 | Backup and restore: Wi-Fi backup page (Apple TV), Files export/import (iPhone/iPad) | Yes | Yes | Yes | Shipped | #29 #86 | Same backup format both ways |
 | Upgrade-safety tests: saved data from every past version still opens | Yes | Yes | Yes | Shipped | #70 |  |
+| AniList and MyAnimeList trackers | No | No | No | Planned | sheet | John 2026-11-30: wanted eventually |
 
 ### Apple TV system integration
 
@@ -304,12 +308,13 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | No ads, no tracking, no account; privacy manifests; logins in the Keychain only | Yes | Yes | Yes | Shipped | #109 |  |
 | Character limits on every text field | Yes | Yes | Yes | Shipped | #115 |  |
 | Version, build and commit at the bottom of Settings | Yes | Yes | Yes | Shipped | #115 |  |
+| Mac app | n/a | n/a | n/a | Planned | sheet | John 2026-11-30: wanted eventually; on the iOS target seam |
 
 ### Not built by choice
 
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Offline downloads and browsing online sources | No | No | No | Not planned | requirements | John: not wanted |
+| Browsing online sources | No | No | No | Not planned | requirements | Library only by design; offline downloads moved to planned (dl.offline) |
 | Favorites written to server lists (Want to Read etc.) | No | No | No | Not planned | requirements | Favorites are app-only by design |
 | Page re-translation or cloud AI | No | No | No | Not planned | learner mode | On-device helpers only |
 

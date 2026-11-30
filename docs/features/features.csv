@@ -13,10 +13,10 @@ srv.scope,Servers and sources,Servers for all users or one profile only; each pr
 srv.collections,Servers and sources,"Kavita reading lists, collections and smart filters",Y,Y,Y,shipped,#71,Y,Read-only
 srv.status,Servers and sources,"Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home",Y,Y,Y,shipped,#115,N,
 srv.counts,Servers and sources,Series counts under server names and on category buttons,Y,Y,Y,shipped,#108,N,
-srv.webdav,Servers and sources,Plain folders over WebDAV or SMB (NAS shares),N,N,N,planned,docs/SERVERS.md,N,Ranked next in docs/SERVERS.md; biggest group not served
+srv.webdav,Servers and sources,Plain folders over WebDAV or SMB (NAS shares),N,N,N,planned,docs/SERVERS.md,N,Thread started 2026-11-30 (with local files and CBR/RAR)
 srv.codex,Servers and sources,Native Codex and Stump clients (progress sync),N,N,N,planned,docs/SERVERS.md,N,OPDS already reads them
-srv.cbr,Servers and sources,CBR/RAR and CB7 archives,N,N,N,planned,docs/BOOKS-AND-PDF.md,N,CBZ/ZIP only today
-srv.files,Servers and sources,Open files from the Files app (on-device source),-,N,N,planned,docs/IOS.md §5,N,iPhone/iPad phase 2
+srv.cbr,Servers and sources,CBR/RAR and CB7 archives,N,N,N,planned,docs/BOOKS-AND-PDF.md,N,Comes with NAS and local files (thread started 2026-11-30)
+srv.files,Servers and sources,Open files from the Files app (on-device source),-,N,N,planned,docs/IOS.md §5,N,Thread started 2026-11-30 with NAS folders
 srv.harden,Servers and sources,Kavita and Suwayomi clients hardened against live API shapes,Y,Y,Y,open-pr,#7,N,
 home.rows,Home,"Home rows: Continue Reading, Recently Updated, Newly Added, Favorites",Y,Y,Y,shipped,#5 #27,Y,
 home.merged,Home,Merged rows across servers (default) or one row set per server,Y,Y,Y,shipped,#44,N,
@@ -39,6 +39,8 @@ ser.unreadbadge,Series page,Kavita unread-chapter badge on posters,Y,Y,Y,shipped
 fav.favorites,"Search, favorites and bookmarks","Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server)",Y,Y,Y,shipped,#27,Y,Never written to servers by design
 fav.search,"Search, favorites and bookmarks","Search across all servers, grouped by server",Y,Y,Y,shipped,#5,Y,
 fav.bookmarks,"Search, favorites and bookmarks","Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters)",Y,Y,Y,shipped,#8 #15,Y,
+dl.offline,"Search, favorites and bookmarks",Offline downloads of chapters and books,N,N,N,planned,thread,N,"John 2026-11-30: wanted; iPhone/iPad first, Apple TV only if John asks"
+me.hub,"Search, favorites and bookmarks","One personal tab: Favorites and Bookmarks merged, with reading history and stats",N,N,N,planned,thread,N,John 2026-11-30; per-profile privacy rules needed (profiles share one Apple TV)
 pg.spreads,Page reader,"Two-page spreads drawn edge to edge, no seam",Y,Y,Y,shipped,#6,Y,Two Pages default on Apple TV
 pg.pairing,Page reader,"Automatic spread pairing: wide pages alone, First Page Alone fixes offset pairs",Y,Y,Y,shipped,#58,Y,
 pg.layout,Page reader,"Page Layout: Single Page, Two Pages, Automatic (follows rotation)",P,Y,Y,shipped,#130,N,Automatic is touch only
@@ -58,7 +60,7 @@ pg.taps,Page reader,"Tap zones: L-Shape, Kindle, Edge, Right and Left, Off, with
 pg.doubletap,Page reader,"Double Tap to Zoom: Off, Center Only, Everywhere",-,Y,Y,in-progress,branch,N,Opens after #118 (merged)
 pg.brightness,Page reader,Slide up or down on the page for screen brightness,-,Y,Y,open-pr,#131,N,
 pg.orient,Page reader,Orientation lock per series,-,Y,Y,shipped,#87,N,
-pg.panel,Page reader,Panel-by-panel (guided) view,N,N,N,not-planned,docs/READER_FEATURE_DECISIONS.md,N,Conflicts with the zoomed page-turn rule (#72); opt-in only if John asks
+pg.panel,Page reader,Panel-by-panel (guided) view,N,N,N,not-planned,docs/READER_FEATURE_DECISIONS.md,N,John 2026-11-30: leave out
 web.strip,Vertical (webtoon) reader,"Seamless vertical strip, pages joined with no seams",Y,Y,Y,shipped,#10,Y,
 web.width,Vertical (webtoon) reader,Column width and scroll step settings,Y,Y,Y,shipped,#10,N,
 web.auto,Vertical (webtoon) reader,Auto-scroll with named speed steps,Y,Y,Y,shipped,#16,Y,
@@ -75,6 +77,7 @@ pic.progress,Picture and page tools,"Progress never lost: saved every page, exac
 pic.sort,Picture and page tools,"Natural (number-aware) sort for pages, chapters and files",Y,Y,Y,shipped,#23,N,
 pic.annot,Picture and page tools,Apple Pencil annotations as layers,-,N,N,in-progress,#138,N,Model and storage merged; reader UI next
 pic.learner,Picture and page tools,Japanese learner mode (on-device OCR and dictionary),-,N,N,planned,research,N,Prototype stage; iPhone/iPad only
+pic.cleanup,Picture and page tools,Clean-up for old scans: upscaling and faded-page fix,N,N,N,planned,sheet,N,John 2026-11-30: wanted eventually
 in.remote,Controls and input,"Siri Remote: one input per action, hold Play/Pause for options, documented button map",Y,-,-,shipped,#67,Y,
 in.tutorial,Controls and input,Controls tutorial and in-app Remote and Controller page,Y,-,-,shipped,#67 #84,N,
 in.gamepad,Controls and input,"Game controllers (Xbox, PlayStation, MFi): shoulders turn pages, triggers change chapters, sticks scroll",Y,Y,Y,shipped,#16,Y,
@@ -94,6 +97,7 @@ sync.icloud,Sync and backup,"iCloud sync of profiles, servers, favorites, progre
 sync.push,Sync and backup,Silent push so other devices update at once,Y,Y,Y,paid,#104,N,
 sync.backup,Sync and backup,"Backup and restore: Wi-Fi backup page (Apple TV), Files export/import (iPhone/iPad)",Y,Y,Y,shipped,#29 #86,Y,Same backup format both ways
 sync.upgrade,Sync and backup,Upgrade-safety tests: saved data from every past version still opens,Y,Y,Y,shipped,#70,N,
+sync.trackers,Sync and backup,AniList and MyAnimeList trackers,N,N,N,planned,sheet,N,John 2026-11-30: wanted eventually
 tv.topshelf,Apple TV system integration,Top Shelf: Continue Reading on the Apple TV home screen,Y,-,-,shipped,#33 #103,Y,
 tv.focus,Apple TV system integration,"Built to tvOS HIG: focus engine, 60 pt safe area, choice panels from the right, value rows",Y,-,-,shipped,#102 #127,N,
 tv.deeplink,Apple TV system integration,Deep links (mangareader://),Y,Y,Y,shipped,#33,N,
@@ -102,6 +106,7 @@ look.a11y,"Look, accessibility and privacy","Follows Reduce Motion, Reduce Trans
 look.privacy,"Look, accessibility and privacy","No ads, no tracking, no account; privacy manifests; logins in the Keychain only",Y,Y,Y,shipped,#109,Y,
 look.limits,"Look, accessibility and privacy",Character limits on every text field,Y,Y,Y,shipped,#115,N,
 look.version,"Look, accessibility and privacy","Version, build and commit at the bottom of Settings",Y,Y,Y,shipped,#115,N,
-no.downloads,Not built by choice,Offline downloads and browsing online sources,N,N,N,not-planned,requirements,N,John: not wanted
+look.mac,"Look, accessibility and privacy",Mac app,-,-,-,planned,sheet,N,John 2026-11-30: wanted eventually; on the iOS target seam
+no.downloads,Not built by choice,Browsing online sources,N,N,N,not-planned,requirements,N,Library only by design; offline downloads moved to planned (dl.offline)
 no.favsync,Not built by choice,Favorites written to server lists (Want to Read etc.),N,N,N,not-planned,requirements,N,Favorites are app-only by design
 no.translate,Not built by choice,Page re-translation or cloud AI,N,N,N,not-planned,learner mode,N,On-device helpers only

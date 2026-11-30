@@ -1,7 +1,7 @@
 key,group,label,feature_ids,ours,kmreader,comink,versa,chunky,bibliofuse,panels,yacreader,tachimanga,komic,mangura,suwatte,paperback
 appletv,Platforms,Apple TV app,tv.focus,Y,Y,Y,Y,Y,Y,N,N,N,N,N,N,N
 ios,Platforms,iPhone and iPad app,,Y,Y,Y,Y,Y,Y,Y,Y,Y,Y,Y,Y,Y
-mac,Platforms,Mac app,,N,Y,N,Y,Y,Y,Y,N,N,N,N,N,N
+mac,Platforms,Mac app,look.mac,N,Y,N,Y,Y,Y,Y,N,N,N,N,N,N
 kavita,Servers,Kavita (native),srv.kavita,Y,N,Y,Pro,?,Y,OPDS,?,?,Y,Y,Y,?
 komga,Servers,Komga (native),srv.komga,Y,Y,Y,Pro,?,Y,OPDS,?,Y,Y,Y,Y,Y
 suwayomi,Servers,Suwayomi,srv.suwayomi,Y,N,Y,?,?,?,?,?,?,?,Y,?,?
@@ -22,15 +22,15 @@ crop,Reader,Crop borders,pg.fitzoom,Y,Y,Y,?,Y,?,Y,Y,?,?,?,?,?
 picture,Reader,"Picture controls (brightness, contrast, colour)",pic.controls,Y,?,Y,Pro,Y,?,Pro,Y,?,?,?,?,?
 split,Reader,Split wide pages,pg.split,Y,?,?,?,?,?,?,?,?,?,?,?,?
 panel,Reader,Panel-by-panel view,pg.panel,N,Y,Y,?,?,?,Y,Y,?,?,?,?,?
-upscale,Reader,Upscaling or AI enhancement,,N,Y,Y,Pro,Y,?,?,?,?,?,?,?,?
+upscale,Reader,Upscaling or AI enhancement,pic.cleanup,N,Y,Y,Pro,Y,?,?,?,?,?,?,?,?
 translate,Reader,On-device translation,no.translate,N,Y,Y,?,?,Pro,?,Y,?,?,?,?,?
 annot,Reader,Annotations or notes on pages,pic.annot,N,?,?,?,?,Y,?,?,?,?,?,?,?
-downloads,Library,Offline downloads,no.downloads,N,Y,Y,Pro,Y,Y,Y,Y,?,Y,Y,Y,?
+downloads,Library,Offline downloads,dl.offline,N,Y,Y,Pro,Y,Y,Y,Y,?,Y,Y,Y,?
 filters,Library,Library filters and sorts,lib.filters,Y,Y,?,?,?,?,?,?,?,?,Y,Y,?
 collections,Library,Server reading lists and collections,srv.collections,Y,Y,?,?,?,?,?,?,?,?,?,?,?
 serversync,Sync,Progress syncs to the server,sync.server,Y,Y,?,?,?,Y,?,P,?,Y,?,?,?
 icloud,Sync,iCloud sync between devices,sync.icloud,Paid,?,Y,Y,Y,Y,Y,?,?,?,Y,Y,?
-trackers,Sync,AniList or MyAnimeList trackers,,N,Y,?,?,?,?,?,?,?,?,Y,?,?
+trackers,Sync,AniList or MyAnimeList trackers,sync.trackers,N,Y,?,?,?,?,?,?,?,?,Y,?,?
 profiles,Household,Profiles for different people,prof.inapp prof.tvusers,Y,?,P,?,?,?,?,?,?,?,?,?,?
 parental,Household,Parental PIN or content filters,par.filters par.pin,Y,P,Y,P,Y,?,Y,?,?,?,?,?,?
 guest,Household,Guest or incognito reading,prof.guest,Y,Y,?,?,?,?,Y,?,?,?,?,?,?
