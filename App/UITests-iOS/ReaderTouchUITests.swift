@@ -400,6 +400,19 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertTrue(element("demo.openReader").waitForExistence(timeout: 5), "Swipe down didn't close the reader")
     }
 
+    /// Vertical reader: a swipe right closes it (down scrolls there); a
+    /// slanted scroll doesn't (John, 2026-11-30).
+    func testSwipeRightClosesTheVerticalReader() {
+        launch(["-readerDemoCover", "-readerMode", "webtoon"])
+        let strip = element("reader.webtoon.strip")
+        XCTAssertTrue(strip.waitForExistence(timeout: 5))
+        point(0.5, 0.7).press(forDuration: 0.05, thenDragTo: point(0.6, 0.3))
+        sleep(1)
+        XCTAssertTrue(strip.exists, "A slanted scroll closed the reader")
+        point(0.15, 0.5).press(forDuration: 0.05, thenDragTo: point(0.85, 0.52))
+        XCTAssertTrue(element("demo.openReader").waitForExistence(timeout: 5), "Swipe right didn't close the reader")
+    }
+
     /// Automatic: one page upright, two side by side once the device turns.
     func testAutomaticShowsOnePageUprightTwoSideways() {
         XCUIDevice.shared.orientation = .portrait

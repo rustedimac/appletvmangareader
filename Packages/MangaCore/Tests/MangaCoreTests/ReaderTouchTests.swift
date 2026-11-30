@@ -317,4 +317,13 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertTrue(ReaderTouch.isCloseDrag(dx: 10, dy: 30))
         XCTAssertFalse(ReaderTouch.isCloseDrag(dx: 30, dy: 30))
     }
+
+    func testSwipeRightClosesTheVerticalReaderOnlyWhenMostlyHorizontal() {
+        XCTAssertTrue(ReaderTouch.swipeRightCloses(dx: 150, dy: 10, velocity: 100, width: 400))
+        XCTAssertTrue(ReaderTouch.swipeRightCloses(dx: 60, dy: 5, velocity: 1200, width: 400))
+        XCTAssertFalse(ReaderTouch.swipeRightCloses(dx: 60, dy: 5, velocity: 200, width: 400))
+        XCTAssertFalse(ReaderTouch.swipeRightCloses(dx: -200, dy: 0, velocity: -1500, width: 400))
+        // A slanted scroll never closes.
+        XCTAssertFalse(ReaderTouch.swipeRightCloses(dx: 150, dy: 140, velocity: 1500, width: 400))
+    }
 }

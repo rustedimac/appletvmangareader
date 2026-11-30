@@ -240,6 +240,28 @@ public enum ReaderTouch {
         dy > 0 && dy >= abs(dx) * 1.5
     }
 
+    /// Vertical reader: how far right (a fraction of the screen width) a
+    /// mostly horizontal swipe has to go to close the reader. Fast swipes
+    /// use `closeSwipeVelocity`.
+    public static let closeSideSwipeDistance = 0.3
+
+    /// Whether a mostly horizontal swipe to the right closes the vertical
+    /// reader (John, 2026-11-30). Down scrolls there, so the close swipe is
+    /// sideways; it must lean 1.5 : 1 toward horizontal so a slanted scroll
+    /// never closes.
+    public static func swipeRightCloses(dx: Double, dy: Double, velocity: Double, width: Double) -> Bool {
+        guard width > 0, isSideCloseDrag(dx: dx, dy: dy) else { return false }
+        let far = dx >= width * closeSideSwipeDistance
+        let fast = velocity >= closeSwipeVelocity && dx > 40
+        return far || fast
+    }
+
+    /// The drag leans right enough to be (the start of) a swipe to close the
+    /// vertical reader, so the strip follows the finger sideways.
+    public static func isSideCloseDrag(dx: Double, dy: Double) -> Bool {
+        dx > 0 && dx >= abs(dy) * 1.5
+    }
+
     /// Pinch result kept in range.
     public static func clampedZoom(_ zoom: Double) -> Double {
         guard zoom.isFinite else { return 1 }

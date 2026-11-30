@@ -227,8 +227,10 @@ pulls it down, shrinking and fading like the Photos viewer; let go far
 enough down (or quickly) and the reader closes, otherwise the page springs
 back. It only counts when the swipe leans clearly vertical (a slanted swipe
 turns the page), never while the page is zoomed in or bigger than the screen
-(there a drag pans), and not while Look Up is open. The vertical reader
-scrolls with that swipe instead.
+(there a drag pans), and not while Look Up is open. In the vertical reader, where a swipe
+down scrolls, **swipe right** to close instead: the strip slides with the
+finger and fades, and closes if you let go far enough (a third of the
+screen) or quickly. A swipe that leans vertical scrolls as before.
 
 **Reader options** (the sliders button in the top bar) never cover the page,
 so changes show as you make them: on an upright iPhone a half-height sheet

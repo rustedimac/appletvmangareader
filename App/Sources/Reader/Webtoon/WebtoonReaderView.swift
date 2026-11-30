@@ -94,12 +94,18 @@ private struct WebtoonStripRepresentable: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WebtoonContainerView {
         let controller = context.coordinator
+        #if os(iOS)
+        controller.onClose = context.environment.readerClose
+        #endif
         controller.sync()
         return controller.container
     }
 
     func updateUIView(_ view: WebtoonContainerView, context: Context) {
         let controller = context.coordinator
+        #if os(iOS)
+        controller.onClose = context.environment.readerClose
+        #endif
         controller.sync()
         if !state.menuPresented {
             // Take focus back when the menu closes.
