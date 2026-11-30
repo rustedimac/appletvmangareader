@@ -10,9 +10,14 @@ final class KeepNextUnreadTests: XCTestCase {
     var ref: SeriesRef { SeriesRef(serverID: server, seriesID: "12") }
 
     func detail(read: Int, total: Int = 12, lastPageOfNext: Int = 0) -> SeriesDetail {
-        let chapters = (1...total).map { n in
-            Chapter(id: "c\(n)", seriesRef: ref, title: "Chapter \(n)", number: Double(n), pageCount: 20,
-                    lastPageRead: n == read + 1 ? lastPageOfNext : (n <= read ? 19 : 0), isRead: n <= read)
+        var chapters: [Chapter] = []
+        for n in 1...total {
+            let isRead: Bool = n <= read
+            var lastPage: Int = isRead ? 19 : 0
+            if n == read + 1 { lastPage = lastPageOfNext }
+            let chapter = Chapter(id: "c\(n)", seriesRef: ref, title: "Chapter \(n)", number: Double(n),
+                                  pageCount: 20, lastPageRead: lastPage, isRead: isRead)
+            chapters.append(chapter)
         }
         return SeriesDetail(summary: SeriesSummary(ref: ref, title: "Lantern", coverURL: nil), synopsis: nil,
                             authors: [], genres: [], status: nil, chapters: chapters)
