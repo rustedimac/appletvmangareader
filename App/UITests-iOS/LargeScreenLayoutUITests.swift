@@ -146,4 +146,39 @@ final class LargeScreenLayoutUITests: XCTestCase {
         app.buttons["libraryOptions.done"].tap()
         XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Done didn't close the sheet")
     }
+    /// A reading-list entry's "…" (go to the series): the row's trailing
+    /// end, full height, out to the card's edge, on a row that fills its
+    /// card (a capped row left the "…" mid-card on an iPad).
+    func testReadingListOptionsTargetReachesTheCardEdge() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers"])
+        let library = tab("Library")
+        XCTAssertTrue(library.waitForExistence(timeout: 15), "No Library tab:\n\(app.debugDescription)")
+        library.tap()
+        let server = app.buttons["library.server.Demo Kavita"]
+        XCTAssertTrue(server.waitForExistence(timeout: 10), "No Demo Kavita:\n\(app.debugDescription)")
+        server.tap()
+        let link = app.descendants(matching: .any)["library.collections.readingList"].firstMatch
+        let more = app.descendants(matching: .any)["library.more"].firstMatch
+        if !link.waitForExistence(timeout: 3), more.exists { more.tap() }
+        XCTAssertTrue(link.waitForExistence(timeout: 5), "No Reading Lists link:\n\(app.debugDescription)")
+        link.tap()
+        let list = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'collection.'")).firstMatch
+        XCTAssertTrue(list.waitForExistence(timeout: 10), "No reading lists:\n\(app.debugDescription)")
+        list.tap()
+        let entry = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'readingList.entry.'")).firstMatch
+        let series = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'readingList.series.'")).firstMatch
+        XCTAssertTrue(series.waitForExistence(timeout: 10), "No reading-list entries:\n\(app.debugDescription)")
+        let row: CGRect = entry.frame
+        let target: CGRect = series.frame
+        let window: CGRect = app.windows.firstMatch.frame
+        XCTAssertGreaterThanOrEqual(target.width, 64, "Target too narrow: \(target)")
+        XCTAssertEqual(target.height, row.height, accuracy: 1, "Target isn't the row's height: \(target) vs \(row)")
+        XCTAssertLessThanOrEqual(row.maxX, target.minX + 0.5, "The entry and its \"…\" overlap: \(row) \(target)")
+        // The card's edge is the screen margin (16 or 20 pt).
+        XCTAssertGreaterThanOrEqual(target.maxX, window.maxX - 20.5, "Target stops short of the card's edge: \(target) in \(window)")
+        // A tap near the far corner goes to the series.
+        series.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.9)).tap()
+        XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(timeout: 5), "The \"…\" didn't open the series")
+    }
 }

@@ -114,7 +114,7 @@ John tested on a 13-inch iPad (`LargeScreenLayoutUITests`, TESTING_GUIDE IOS-31)
 
 - Welcome: `centeredFormColumn()` centers the 700 pt column (there is no title to line up with); on regular width the emblem is 96 pt instead of 72 and there is more room above it.
 - Series page: the "…" button is as tall as Favorite and Oldest First (hidden zero-width copies of their labels set its height).
-- Chapter rows: the "…" target is the row's trailing `RowCardMetrics.trailingTarget` (64 pt, 88 pt regular) at full row height, out to the card edge; the glyph didn't move. Reading-list entries' "…" got the same treatment.
+- Chapter rows: the "…" target is the row's trailing `RowCardMetrics.trailingTarget` (64 pt, 88 pt regular) at full row height, out to the card edge; the glyph didn't move. Reading-list entries' "…" got the same treatment, out through the card's padding, and on iPhone and iPad the entry row fills its card (it was capped at the 700 pt form column, which left the "…" mid-card on a 13-inch iPad).
 - Sort & View sheet: the Filter / Sort / Display tabs and Done are a header of the sheet's own under the grabber; the navigation bar is hidden on the sheet's root (pushed pages keep theirs).
 - Reader Pages panel: the Bookmarked Pages Only toggle takes taps on its whole 44 pt square, not only the glyph.
 - CI runs `LargeScreenLayoutUITests` and `WelcomeLayoutUITests` on an iPad Pro 13-inch and an iPad mini as well as the iPhone.
