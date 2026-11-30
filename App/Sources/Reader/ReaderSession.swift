@@ -25,6 +25,12 @@ protocol WebtoonInputTarget: AnyObject {
     func stickMoved(y: Double)
     /// Scrolls one step (`webtoonScrollStep` of a screen), like a remote click.
     func scrollStep(forward: Bool)
+    #if os(iOS)
+    /// A tap (fractions of the reader's frame, which the strip fills) landed
+    /// on Japanese text Look Up has read: selects it and returns true
+    /// (docs/LOOKUP.md).
+    func lookUp(at location: TapLocation) -> Bool
+    #endif
 }
 
 /// State shared by every reader mode for one reading session: the series,
@@ -154,6 +160,10 @@ final class ReaderSession {
     var pageJump: PageJump?
 
     @ObservationIgnored let model: AppModel
+    #if os(iOS)
+    /// Japanese Look Up for this reader (docs/LOOKUP.md). iPhone and iPad only.
+    @ObservationIgnored private(set) lazy var lookup = LookupSession(isGuest: model.isGuest)
+    #endif
     /// Loads the whole open chapter and, near its end, the next one
     /// (docs/PRELOADING.md). Nil when preloading is off, for the tutorial,
     /// or with an image loader that has no chapter cache.

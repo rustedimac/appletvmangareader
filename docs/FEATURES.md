@@ -10,11 +10,11 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 89 |
+| Shipped | 90 |
 | Open PR | 2 |
-| In progress | 5 |
+| In progress | 6 |
 | Built, off until paid membership | 3 |
-| Planned | 7 |
+| Planned | 6 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -85,6 +85,7 @@ library.
 - Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series
 - Whole-chapter preload, next chapter at 70%, last 3 chapters kept
 - Progress never lost: saved every page, exact resume, survives upgrades
+- Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) (iPhone, iPad)
 
 **Controls and input**
 
@@ -250,7 +251,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Progress never lost: saved every page, exact resume, survives upgrades | Yes | Yes | Yes | Shipped | #21 #70 |  |
 | Natural (number-aware) sort for pages, chapters and files | Yes | Yes | Yes | Shipped | #23 |  |
 | Apple Pencil annotations as layers | n/a | No | No | In progress | #138 | Model and storage merged; reader UI next |
-| Japanese learner mode (on-device OCR and dictionary) | n/a | No | No | Planned | research | Prototype stage; iPhone/iPad only |
+| Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) | n/a | Yes | Yes | Shipped | #143 | JMdict/KANJIDIC2 dictionary downloaded on first use; vertical text needs iOS 26; sentence translation needs iOS 18 and Apple's on-device languages; saved words and Anki later |
 
 ### Controls and input
 
@@ -290,6 +291,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Silent push so other devices update at once | Yes | Yes | Yes | Built, off until paid membership | #104 |  |
 | Backup and restore: Wi-Fi backup page (Apple TV), Files export/import (iPhone/iPad) | Yes | Yes | Yes | Shipped | #29 #86 | Same backup format both ways |
 | Upgrade-safety tests: saved data from every past version still opens | Yes | Yes | Yes | Shipped | #70 |  |
+| AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered | Yes | Yes | Yes | In progress |  | Core logic in PR 1; sign-in and the Track sheet follow (docs/TRACKERS.md) |
 
 ### Apple TV system integration
 

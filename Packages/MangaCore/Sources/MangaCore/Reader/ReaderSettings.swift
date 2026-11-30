@@ -261,6 +261,10 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// out; the next page opens zoomed at its start (`PagedViewport`
     /// `arriving`). Off by default.
     public var keepZoom: Bool
+    /// iPhone and iPad: a tap on Japanese text opens Look Up (word lookup,
+    /// docs/LOOKUP.md) instead of turning the page. Off by default.
+    /// Ignored on Apple TV.
+    public var lookUp: Bool
 
     public init(mode: ReadingMode = .paged,
                 direction: ReadingDirection = .rightToLeft,
@@ -279,7 +283,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 tapZoneInvert: TapZoneInvert = .none,
                 orientationLock: OrientationLock = .auto,
                 showsDirectionCue: Bool = true,
-                keepZoom: Bool = false) {
+                keepZoom: Bool = false,
+                lookUp: Bool = false) {
         self.mode = mode
         self.direction = direction
         self.layout = layout
@@ -298,6 +303,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.orientationLock = orientationLock
         self.showsDirectionCue = showsDirectionCue
         self.keepZoom = keepZoom
+        self.lookUp = lookUp
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -305,6 +311,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case webtoonWidth, webtoonScrollStep, cropBorders, fit, zoomScale, splitWidePages, picture
         case tapZones, tapZoneInvert, orientationLock, showsDirectionCue
         case keepZoom
+        case lookUp
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -334,6 +341,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         orientationLock = value(.orientationLock, d.orientationLock)
         showsDirectionCue = value(.showsDirectionCue, d.showsDirectionCue)
         keepZoom = value(.keepZoom, d.keepZoom)
+        lookUp = value(.lookUp, d.lookUp)
     }
 
     public static let `default` = ReaderSettings()
