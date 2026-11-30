@@ -46,11 +46,23 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
 - Readings are hiragana only, never romaji. Sound effects (ゴゴゴ) and names
   the dictionary doesn't know show as plain text, not chips.
 
+## Which iOS
+
+| | iOS 18 | iOS 26 and later |
+| --- | --- | --- |
+| Horizontal text | Read | Read |
+| Vertical text (most manga bubbles) | Not read: in the iOS 18.5 simulator the system's text recognition returns nothing for vertical columns (CI, 2026-11-30). Not yet checked on a real iOS 18 device. | Read (iOS 26.2 simulators, macOS 26) |
+| Translate Sentence | iOS 18 route (system download sheet) | iOS 26.4: high-fidelity model where Apple Intelligence is on |
+
+`LookupUITests.testVerticalBubbleShowsTheDictionaryForm` runs on iOS 26
+and later only and says why when skipped; the other Look Up UI tests use
+the horizontal bubble so they run on every supported iOS.
+
 ## How it works
 
 | Step | Where | Notes |
 | --- | --- | --- |
-| Read the page | `PageTextRecognizer` (iOS) | Vision's `RecognizeTextRequest` (iOS 18), accurate level, Japanese. It reads vertical columns, which the older `VNRecognizeTextRequest` can't. A page is scanned once it is on screen and Look Up is on for it. |
+| Read the page | `PageTextRecognizer` (iOS) | Vision's `RecognizeTextRequest` (iOS 18), accurate level, Japanese. On iOS 26 it reads vertical columns, which the older `VNRecognizeTextRequest` can't (see Which iOS). A page is scanned once it is on screen and Look Up is on for it. |
 | Long strips | `PageTextTiling` (MangaCore) | A page taller than 1.5 screens is read in tiles 1.5 screens tall with 20 % overlap; a line two tiles both read is kept once. The vertical reader keeps pages as column-width tiles (`WebtoonPageImage`); `WebtoonLookup.render` draws one scan tile at a time from them, never one huge bitmap. |
 | Group into bubbles | `PageTextGrouping` | Vertical columns read right to left, horizontal lines top to bottom; lines without Japanese are dropped. |
 | Cache | `PageTextCache` | In memory and in Caches/LookUpPageText under a hashed page key, trimmed by size; `PageText.currentVersion` redoes older entries. A guest keeps nothing on disk. |

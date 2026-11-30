@@ -64,14 +64,13 @@ final class LookupUITests: XCTestCase {
     // MARK: Paged reader
 
     /// The reader option turns Look Up on; a tap on a bubble then opens the
-    /// panel (and doesn't turn the page), the card shows the dictionary
-    /// form, how the printed form is built and a hiragana reading.
+    /// panel with its card, and doesn't turn the page.
     func testReaderOptionTurnsLookUpOnAndATapOpensTheCard() {
         launchReader([])
         XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 15), "Reader did not appear")
         // Off by default: the page has no tap targets on its text.
         sleep(2)
-        XCTAssertFalse(bubble(containing: "集").exists, "Look Up was on before it was turned on")
+        XCTAssertFalse(bubble(containing: "魚").exists, "Look Up was on before it was turned on")
 
         // The first touch after launch can go to putting away the
         // reading-direction arrow: try again until the options are up.
@@ -87,6 +86,27 @@ final class LookupUITests: XCTestCase {
         row.tap()
         closeOptions()
 
+        // The horizontal bubble: every supported iOS reads it.
+        let target = bubble(containing: "魚")
+        XCTAssertTrue(target.waitForExistence(timeout: Self.scanTimeout), "The horizontal bubble wasn't read:\n\(app.debugDescription)")
+        open(target)
+        XCTAssertTrue(element("lookup.sentence").label.contains("猫"), "Sentence: \(element("lookup.sentence").label)")
+        XCTAssertTrue(element("lookup.card.word").exists, "No card")
+
+        // A tap on text never turned the page.
+        closePanel()
+        expectPage("1 / 6")
+    }
+
+    /// Vertical Japanese and a conjugated verb: the card shows the
+    /// dictionary form, how the printed form is built and a hiragana reading.
+    /// The system's text recognition reads vertical lines from iOS 26; on
+    /// iOS 18 it returns nothing for them (docs/LOOKUP.md, "Which iOS").
+    func testVerticalBubbleShowsTheDictionaryForm() throws {
+        guard #available(iOS 26, *) else {
+            throw XCTSkip("iOS 18's text recognition doesn't read vertical Japanese; Look Up reads it from iOS 26")
+        }
+        launchReader(["-readerLookUp", "1"])
         let target = bubble(containing: "集め")
         XCTAssertTrue(target.waitForExistence(timeout: Self.scanTimeout), "The vertical bubble wasn't read:\n\(app.debugDescription)")
         open(target)
@@ -136,7 +156,7 @@ final class LookupUITests: XCTestCase {
     /// that isn't out yet says so.
     func testWithoutTheDictionaryThePanelAsksForIt() {
         launchReader(["-readerLookUp", "1"], dictionary: false)
-        let target = bubble(containing: "集め")
+        let target = bubble(containing: "魚")
         XCTAssertTrue(target.waitForExistence(timeout: Self.scanTimeout), "The bubble wasn't read:\n\(app.debugDescription)")
         open(target)
         XCTAssertTrue(element("lookup.needsDictionary").exists, "No dictionary prompt:\n\(app.debugDescription)")
@@ -159,15 +179,16 @@ final class LookupUITests: XCTestCase {
         let page = app.descendants(matching: .any)
             .matching(NSPredicate(format: "identifier BEGINSWITH 'reader.webtoon.page.' AND identifier ENDSWITH '.0'")).firstMatch
         XCTAssertTrue(page.waitForExistence(timeout: 15), "No first strip page:\n\(app.debugDescription)")
-        // The vertical bubble's middle (`DemoJapanesePage`: x 0.62–0.86, y 0.08–0.40 of the page).
-        let spot = page.coordinate(withNormalizedOffset: CGVector(dx: 0.74, dy: 0.22))
+        // The horizontal bubble's middle (`DemoJapanesePage`: starts at x 0.08, y 0.62 of the page),
+        // which every supported iOS reads.
+        let spot = page.coordinate(withNormalizedOffset: CGVector(dx: 0.30, dy: 0.67))
         let deadline = Date().addingTimeInterval(Self.scanTimeout)
         while !element("lookup.panel").exists, Date() < deadline {
             spot.tap()
             if element("lookup.panel").waitForExistence(timeout: 3) { break }
         }
         waitForPanel()
-        XCTAssertTrue(element("lookup.sentence").label.contains("材料"), "Sentence: \(element("lookup.sentence").label)")
+        XCTAssertTrue(element("lookup.sentence").label.contains("猫"), "Sentence: \(element("lookup.sentence").label)")
         XCTAssertTrue(element("lookup.card.word").exists, "No card")
     }
 
