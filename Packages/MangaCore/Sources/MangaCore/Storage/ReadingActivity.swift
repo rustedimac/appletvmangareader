@@ -116,7 +116,8 @@ public struct ReadingActivity: Codable, Hashable, Sendable {
     public mutating func add(_ reading: ReadingDay, at date: Date, calendar: Calendar = .current) {
         guard !reading.isEmpty else { return }
         let key = Self.dayKey(for: date, calendar: calendar)
-        days[key, default: [:]][deviceID, default: .zero] = (days[key]?[deviceID] ?? .zero) + reading
+        let current = days[key]?[deviceID] ?? .zero
+        days[key, default: [:]][deviceID] = current + reading
     }
 
     /// Every device's reading on one day.
@@ -177,22 +178,22 @@ public struct ReadingClock: Sendable {
     /// A page is on screen. Returns the time since the previous change and
     /// whether the previous page was read past.
     public mutating func pageShown(chapterID: String, page: Int, at now: Date = Date()) -> ReadingDay {
-        defer { last = (chapterID, page, now) }
-        guard let last else { return .zero }
-        guard last.chapterID != chapterID || last.page != page else {
-            // The same page again (a re-save): keep timing from its first show.
-            self.last = last
+        guard let previous = last else {
+            last = (chapterID, page, now)
             return .zero
         }
-        return ReadingDay(seconds: Self.span(from: last.at, to: now), pages: 1)
+        // The same page again (a re-save): keep timing from its first show.
+        guard previous.chapterID != chapterID || previous.page != page else { return .zero }
+        last = (chapterID, page, now)
+        return ReadingDay(seconds: Self.span(from: previous.at, to: now), pages: 1)
     }
 
     /// The reader closed or went to the background: counts the page that
     /// was on screen.
     public mutating func stop(at now: Date = Date()) -> ReadingDay {
-        defer { last = nil }
-        guard let last else { return .zero }
-        let seconds = Self.span(from: last.at, to: now)
+        guard let previous = last else { return .zero }
+        last = nil
+        let seconds = Self.span(from: previous.at, to: now)
         return ReadingDay(seconds: seconds, pages: seconds >= Self.lastPageMinimum ? 1 : 0)
     }
 
