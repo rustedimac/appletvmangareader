@@ -50,6 +50,7 @@ final class LookupModel {
     /// `-lookupDictionary <file.sqlite>` uses that dictionary file;
     /// `-lookupDictionaryFixture <fixture.json>` builds one from the test
     /// fixture (UI tests). Debug builds only; the simulator can read the Mac's files.
+    /// `-lookupDictionaryRelease unpublished` fakes a release that isn't out yet.
     private static func debugDictionaryPath(_ defaults: UserDefaults) -> String? {
         if let path = defaults.string(forKey: "lookupDictionary") { return path }
         guard let fixture = defaults.string(forKey: "lookupDictionaryFixture"),
@@ -176,6 +177,11 @@ final class LookupModel {
     }
 
     private func fetchManifest() async throws -> LookupDictionaryManifest {
+        #if DEBUG
+        // `-lookupDictionaryRelease unpublished`: answer as if no dictionary
+        // has been published yet, without the network (UI tests).
+        if defaults.string(forKey: "lookupDictionaryRelease") == "unpublished" { throw LookupDictionaryInstallError.notPublished }
+        #endif
         var request = URLRequest(url: LookupDictionaryRelease.manifestURL)
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.timeoutInterval = 30
