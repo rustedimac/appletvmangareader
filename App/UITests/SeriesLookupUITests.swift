@@ -89,7 +89,8 @@ final class SeriesLookupUITests: XCTestCase {
     private func assertSearchTab(for text: String, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'shelf.search.'"))
             .firstMatch.waitForExistence(timeout: 15), "Search in App didn't search in the Search tab", file: file, line: line)
-        XCTAssertTrue(app.tabBars.buttons["Search"].isSelected, "Search isn't the selected tab", file: file, line: line)
+        // Only the Search tab has these shelves (tvOS hides the tab bar and
+        // its selection while the content has focus).
         let field = app.searchFields.firstMatch
         XCTAssertTrue(field.exists, file: file, line: line)
         XCTAssertTrue((field.value as? String)?.contains(text) == true || field.label.contains(text),
