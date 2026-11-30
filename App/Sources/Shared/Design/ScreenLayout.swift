@@ -114,7 +114,9 @@ private struct MarginRule: ViewModifier {
     private func ruled(_ content: Content, margin: CGFloat) -> some View {
         switch kind {
         case .screen:
-            content.safeAreaPadding(.horizontal, margin)
+            content
+                .pageScrollIndicatorHidden()
+                .safeAreaPadding(.horizontal, margin)
         case .form:
             let trailing = Layout.readableTrailingInset(available: room.available, sizeClass: sizeClass)
             // The leading side always keeps the form's own inset (it lines
@@ -133,6 +135,7 @@ private struct MarginRule: ViewModifier {
             let trailing = Layout.readableTrailingInset(available: room.available, sizeClass: sizeClass,
                                                         column: column)
             content
+                .pageScrollIndicatorHidden()
                 .safeAreaPadding(.leading, margin)
                 .safeAreaPadding(.trailing, trailing)
         }
@@ -145,6 +148,7 @@ extension View {
     /// large title starts. Safe-area padding, so scroll views and shelves
     /// still scroll under the margin to the window edge. Something that
     /// belongs in the margin (the A–Z index) goes in an overlay on top.
+    /// Hides the vertical scroll indicator (`pageScrollIndicatorHidden`).
     @ViewBuilder func screenMargins() -> some View {
         #if os(tvOS)
         self
@@ -395,6 +399,21 @@ extension View {
 }
 
 #if os(iOS)
+private extension View {
+    /// The one scroll-indicator rule for pages laid out with safe-area
+    /// padding (`screenMargins()`, `readableScrollColumn()`): no vertical
+    /// indicator, like Netflix's Home. UIKit insets the indicator by the
+    /// horizontal safe area, so it ran down the page 16–40 pt inside the
+    /// window edge, over the poster rows and edge-to-edge shelves (John
+    /// 2026-11-30). Applied to the scroll view itself, inside any
+    /// screen-level `scrollIndicators`, so it wins over it. Forms
+    /// (`readableFormColumn()`) use content margins instead, so their
+    /// indicator stays at the window edge, clear of the cards, and is kept.
+    func pageScrollIndicatorHidden() -> some View {
+        scrollIndicators(.hidden, axes: .vertical)
+    }
+}
+
 /// See `edgeToEdgeStrip()`. Reads the margin where it's applied, inside the
 /// screen's `screenMargins()`.
 private struct EdgeToEdgeStrip: ViewModifier {

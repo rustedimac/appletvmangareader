@@ -165,11 +165,10 @@ struct ServerLibraryView: View {
             #else
             // iPhone/iPad: like the system section index, the letters hug
             // the screen's trailing edge over the margin, so the grid keeps
-            // equal margins on both sides; the scroll indicator is hidden
-            // while the index shows (it ran through the category tabs, John
-            // 2026-11-28).
+            // equal margins on both sides. `screenMargins()` hides the
+            // scroll indicator (it ran through the category tabs, John
+            // 2026-11-28, and over the posters).
             scrollContent(proxy)
-                .scrollIndicators(showsJumpBar ? .hidden : .automatic)
                 .screenMargins()
                 .coordinateSpace(.named(LibraryLayout.page))
                 .overlay(alignment: .trailing) {
