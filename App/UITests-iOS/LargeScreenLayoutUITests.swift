@@ -68,7 +68,8 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let trailing: CGFloat = window.maxX - card.maxX
         XCTAssertGreaterThanOrEqual(leading, 16, "Welcome column at the edge (\(orientation)): \(card) in \(window)")
         // At most the 700 pt column. A window only a little wider than the
-        // column plus its margins (iPhone Pro landscape, iPad mini portrait)
+        // column plus its margins (iPhone Pro landscape, whose window width
+        // includes 62 pt safe areas; iPad mini portrait, 744 pt)
         // keeps the form's plain insets (`Layout.centeredColumnInset`), so
         // there the card may be up to 40 pt wider; any wider window must
         // center the column.
