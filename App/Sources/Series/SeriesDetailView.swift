@@ -776,6 +776,7 @@ private struct ChapterRow: View {
                         FormatBadge(text: badge)
                     }
                 }
+                .padding(.vertical, RowCardMetrics.verticalInset)
                 .frame(maxWidth: .infinity, minHeight: Size.minTarget)
                 .contentShape(Rectangle())
                 #endif

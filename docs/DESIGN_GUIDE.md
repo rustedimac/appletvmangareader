@@ -90,6 +90,12 @@ the system row inset inside the card.
   title, a secondary subtitle, an accent-tinted icon in the `Size.icon`
   column and a trailing chevron (`rowChevron()`; forms draw their own). Row
   buttons use `listRowButtonStyle()`: primary label, full width, 44 pt tall.
+- A row with a title over a detail line pads its text by
+  `RowCardMetrics.verticalInset` (8 pt) above and below, so the text sits
+  centered between the separators with the same room in every list
+  (chapters, servers, series list, reading lists). Never a literal, and
+  never none: chapter rows had no padding and their titles touched the line
+  above (John, 2026-11-30).
   Only buttons that act (Start Reading, Add Another Address) use the accent
   color, on their label. Destructive actions are red (`role: .destructive`).
 - Never give something that isn't a button a button's look. Information

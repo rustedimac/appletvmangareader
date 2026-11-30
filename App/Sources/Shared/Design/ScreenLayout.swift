@@ -294,6 +294,14 @@ enum RowCardMetrics {
     /// Row content inset inside a card (the system's cell margin).
     static let inset: CGFloat = Space.l
 
+    /// iPhone and iPad: space between a row's text and the separators above
+    /// and below it, in every card row with a title over a detail line
+    /// (chapters, servers, series list, reading lists), so the text sits
+    /// centered between the lines with the same room in every list. Chapter
+    /// rows had none and their titles almost touched the line above (John,
+    /// 2026-11-30).
+    static let verticalInset: CGFloat = Space.s
+
     /// iPhone and iPad: width of the touch target for a small trailing
     /// control in a row (a chapter's or reading-list entry's "…"), from the
     /// card's edge inward, the row's full height. The glyph stays at the
