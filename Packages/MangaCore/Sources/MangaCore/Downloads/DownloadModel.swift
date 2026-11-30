@@ -1,0 +1,346 @@
+import Foundation
+
+// Offline downloads for iPhone and iPad (docs/DOWNLOADS.md). This file is
+// the saved model: what is downloaded, for whom, and how far along. It has
+// no disk or network code (`DownloadStore` does the disk work, the app's
+// `DownloadManager` the downloading), so it is tested on every platform.
+
+/// One downloaded (or queued) chapter on one server.
+public struct DownloadKey: Codable, Hashable, Sendable, Comparable {
+    public var serverID: UUID
+    public var seriesID: String
+    public var chapterID: String
+
+    public init(serverID: UUID, seriesID: String, chapterID: String) {
+        self.serverID = serverID
+        self.seriesID = seriesID
+        self.chapterID = chapterID
+    }
+
+    public init(_ chapter: Chapter) {
+        self.init(serverID: chapter.seriesRef.serverID, seriesID: chapter.seriesRef.seriesID, chapterID: chapter.id)
+    }
+
+    public var seriesRef: SeriesRef { SeriesRef(serverID: serverID, seriesID: seriesID) }
+
+    public static func < (a: DownloadKey, b: DownloadKey) -> Bool {
+        (a.serverID.uuidString, a.seriesID, a.chapterID) < (b.serverID.uuidString, b.seriesID, b.chapterID)
+    }
+}
+
+/// Where a download is.
+public enum DownloadState: String, Codable, Sendable, CaseIterable {
+    /// Waiting for its turn.
+    case queued
+    /// Pages are being fetched.
+    case downloading
+    /// The person paused it.
+    case paused
+    /// Starting it would go over the storage limit or leave too little
+    /// free room on the device (`DownloadSpace`).
+    case waitingForSpace
+    /// No usable network: offline, cellular with Download over Cellular
+    /// off, or Low Data Mode.
+    case waitingForNetwork
+    /// Gave up after its retries; `DownloadEntry.lastError` says why.
+    case failed
+    /// Every page is on disk and decodes. Only complete chapters open
+    /// offline.
+    case complete
+
+    /// Still to do: the queue starts these when it can.
+    public var isPending: Bool {
+        switch self {
+        case .queued, .downloading, .waitingForSpace, .waitingForNetwork: return true
+        case .paused, .failed, .complete: return false
+        }
+    }
+}
+
+/// A saved chapter: what the Downloads screen lists and the queue runs.
+public struct DownloadEntry: Codable, Hashable, Sendable, Identifiable {
+    public var key: DownloadKey
+    public var seriesTitle: String
+    public var chapterTitle: String
+    /// Reading-order sort key (`Chapter.number`).
+    public var chapterNumber: Double
+    /// Profiles that asked for it. A profile only sees its own downloads;
+    /// the files go when the last owner removes it.
+    public var owners: Set<UUID>
+    public var state: DownloadState
+    /// Pages on disk, and pages in the chapter (0 until the page list has
+    /// been fetched).
+    public var pagesDone: Int
+    public var pageCount: Int
+    /// Bytes on disk for this chapter's pages.
+    public var bytes: Int
+    public var addedAt: Date
+    public var completedAt: Date?
+    /// Why the last attempt failed, for the queue row.
+    public var lastError: String?
+    /// The server no longer lists the chapter. It stays readable until the
+    /// person deletes it.
+    public var removedFromServer: Bool
+
+    public var id: DownloadKey { key }
+
+    public init(key: DownloadKey, seriesTitle: String, chapterTitle: String, chapterNumber: Double,
+                owners: Set<UUID>, state: DownloadState = .queued, pagesDone: Int = 0, pageCount: Int = 0,
+                bytes: Int = 0, addedAt: Date, completedAt: Date? = nil, lastError: String? = nil,
+                removedFromServer: Bool = false) {
+        self.key = key
+        self.seriesTitle = seriesTitle
+        self.chapterTitle = chapterTitle
+        self.chapterNumber = chapterNumber
+        self.owners = owners
+        self.state = state
+        self.pagesDone = pagesDone
+        self.pageCount = pageCount
+        self.bytes = bytes
+        self.addedAt = addedAt
+        self.completedAt = completedAt
+        self.lastError = lastError
+        self.removedFromServer = removedFromServer
+    }
+
+    /// 0...1, for the progress ring. 0 until the page list is known.
+    public var fraction: Double {
+        guard pageCount > 0 else { return state == .complete ? 1 : 0 }
+        return min(1, Double(pagesDone) / Double(pageCount))
+    }
+
+    /// Average bytes per page so far, or nil before the first page.
+    public var bytesPerPage: Int? { pagesDone > 0 ? bytes / pagesDone : nil }
+
+    enum CodingKeys: String, CodingKey {
+        case key, seriesTitle, chapterTitle, chapterNumber, owners, state, pagesDone, pageCount, bytes,
+             addedAt, completedAt, lastError, removedFromServer
+    }
+
+    /// Tolerant, like every saved type (docs/UPGRADE_SAFETY.md): only the
+    /// key is required. An unknown state from a newer build reads as
+    /// queued, so the queue checks it again rather than losing it.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        key = try c.decode(DownloadKey.self, forKey: .key)
+        seriesTitle = c.tolerant(.seriesTitle, default: "")
+        chapterTitle = c.tolerant(.chapterTitle, default: "")
+        chapterNumber = c.tolerant(.chapterNumber, default: 0)
+        owners = c.tolerant(.owners, default: [])
+        state = c.tolerant(.state, default: .queued)
+        pagesDone = c.tolerant(.pagesDone, default: 0)
+        pageCount = c.tolerant(.pageCount, default: 0)
+        bytes = c.tolerant(.bytes, default: 0)
+        addedAt = c.tolerant(.addedAt, default: .distantPast)
+        completedAt = c.tolerant(.completedAt)
+        lastError = c.tolerant(.lastError)
+        removedFromServer = c.tolerant(.removedFromServer, default: false)
+    }
+}
+
+/// Every download on the device (`index.json`).
+public struct DownloadIndex: Codable, Hashable, Sendable {
+    public private(set) var entries: [DownloadKey: DownloadEntry] = [:]
+    /// Queue order: keys in the order they were asked for. Complete
+    /// entries stay in it harmlessly; `nextToStart` skips them.
+    public private(set) var order: [DownloadKey] = []
+
+    public init() {}
+
+    public subscript(key: DownloadKey) -> DownloadEntry? { entries[key] }
+
+    // MARK: Adding and removing
+
+    /// Queues chapters of one series for `owner`. A chapter already on the
+    /// device (or queued) only gains the owner, so two profiles never
+    /// download it twice. Text books (EPUB, text) are skipped: they use
+    /// the book store (a later PR). Returns the keys that were newly
+    /// queued.
+    @discardableResult
+    public mutating func enqueue(_ chapters: [Chapter], seriesTitle: String, owner: UUID,
+                                 now: Date = Date()) -> [DownloadKey] {
+        var added: [DownloadKey] = []
+        for chapter in chapters where !(chapter.format?.isText ?? false) {
+            let key = DownloadKey(chapter)
+            if var existing = entries[key] {
+                existing.owners.insert(owner)
+                // Asking again retries a failed or paused one.
+                if existing.state == .failed || existing.state == .paused {
+                    existing.state = .queued
+                    existing.lastError = nil
+                    order.removeAll { $0 == key }
+                    order.append(key)
+                }
+                entries[key] = existing
+                continue
+            }
+            entries[key] = DownloadEntry(key: key, seriesTitle: seriesTitle, chapterTitle: chapter.title,
+                                         chapterNumber: chapter.number, owners: [owner], pageCount: chapter.pageCount > 0 ? chapter.pageCount : 0,
+                                         addedAt: now)
+            order.append(key)
+            added.append(key)
+        }
+        return added
+    }
+
+    /// `owner` no longer wants these. Returns the keys nobody owns any
+    /// more: delete their files.
+    @discardableResult
+    public mutating func remove(_ keys: [DownloadKey], owner: UUID) -> [DownloadKey] {
+        var orphaned: [DownloadKey] = []
+        for key in keys {
+            guard var entry = entries[key] else { continue }
+            entry.owners.remove(owner)
+            if entry.owners.isEmpty {
+                drop(key)
+                orphaned.append(key)
+            } else {
+                entries[key] = entry
+            }
+        }
+        return orphaned
+    }
+
+    /// A profile was deleted: it owns nothing now. Returns the keys left
+    /// with no owner.
+    @discardableResult
+    public mutating func removeOwner(_ owner: UUID) -> [DownloadKey] {
+        remove(entries.values.filter { $0.owners.contains(owner) }.map(\.key), owner: owner)
+    }
+
+    /// A server was removed: everything on it goes, whoever owns it.
+    @discardableResult
+    public mutating func removeServer(_ serverID: UUID) -> [DownloadKey] {
+        let keys = entries.keys.filter { $0.serverID == serverID }.sorted()
+        for key in keys { drop(key) }
+        return keys
+    }
+
+    /// Delete All Downloads.
+    @discardableResult
+    public mutating func removeAll() -> [DownloadKey] {
+        let keys = entries.keys.sorted()
+        entries = [:]
+        order = []
+        return keys
+    }
+
+    private mutating func drop(_ key: DownloadKey) {
+        entries[key] = nil
+        order.removeAll { $0 == key }
+    }
+
+    // MARK: Progress
+
+    public mutating func update(_ key: DownloadKey, _ change: (inout DownloadEntry) -> Void) {
+        guard var entry = entries[key] else { return }
+        change(&entry)
+        entries[key] = entry
+    }
+
+    public mutating func setState(_ state: DownloadState, for key: DownloadKey, error: String? = nil, now: Date = Date()) {
+        update(key) { entry in
+            entry.state = state
+            entry.lastError = state == .failed ? error : nil
+            if state == .complete { entry.completedAt = entry.completedAt ?? now }
+        }
+    }
+
+    /// The person paused or resumed one download, or the whole queue.
+    public mutating func pause(_ keys: [DownloadKey]) {
+        for key in keys where entries[key]?.state.isPending == true { setState(.paused, for: key) }
+    }
+
+    public mutating func resume(_ keys: [DownloadKey]) {
+        for key in keys {
+            guard let state = entries[key]?.state, state == .paused || state == .failed else { continue }
+            setState(.queued, for: key)
+        }
+    }
+
+    /// An app launch: nothing is mid-download any more.
+    public mutating func resetInterrupted() {
+        for (key, entry) in entries where entry.state == .downloading { entries[key]?.state = .queued }
+    }
+
+    /// The queue's conditions changed (network back, room freed): waiting
+    /// downloads get another look.
+    public mutating func requeueWaiting() {
+        for (key, entry) in entries where entry.state == .waitingForSpace || entry.state == .waitingForNetwork {
+            entries[key]?.state = .queued
+        }
+    }
+
+    // MARK: Reading
+
+    /// The downloads `profile` sees, on the servers it can use.
+    public func entries(for profile: UUID, servers: Set<UUID>? = nil) -> [DownloadEntry] {
+        entries.values.filter { $0.owners.contains(profile) && (servers?.contains($0.key.serverID) ?? true) }
+    }
+
+    /// `profile`'s downloads grouped by series, newest download first, each
+    /// series' chapters in reading order.
+    public func series(for profile: UUID, servers: Set<UUID>? = nil) -> [DownloadedSeries] {
+        let grouped = Dictionary(grouping: entries(for: profile, servers: servers), by: \.key.seriesRef)
+        return grouped.map { ref, items in
+            DownloadedSeries(ref: ref, title: items.first?.seriesTitle ?? "",
+                             chapters: items.sorted { ($0.chapterNumber, $0.key.chapterID) < ($1.chapterNumber, $1.key.chapterID) })
+        }
+        .sorted { ($0.latestAddedAt, $0.ref.seriesID) > ($1.latestAddedAt, $1.ref.seriesID) }
+    }
+
+    /// Whether `profile` can open this chapter offline.
+    public func isComplete(_ key: DownloadKey, for profile: UUID) -> Bool {
+        guard let entry = entries[key] else { return false }
+        return entry.state == .complete && entry.owners.contains(profile)
+    }
+
+    /// Bytes on disk for every download (all profiles: the device's room).
+    public var totalBytes: Int { entries.values.reduce(0) { $0 + $1.bytes } }
+
+    /// The pending downloads in queue order.
+    public var pending: [DownloadEntry] { order.compactMap { entries[$0] }.filter { $0.state.isPending } }
+
+    /// The next downloads to start, in queue order, so that at most
+    /// `concurrent` run at once.
+    public func nextToStart(concurrent: Int) -> [DownloadKey] {
+        let running = entries.values.filter { $0.state == .downloading }.count
+        let room = max(0, concurrent - running)
+        guard room > 0 else { return [] }
+        return Array(order.filter { entries[$0]?.state == .queued }.prefix(room))
+    }
+
+    // MARK: Saving
+
+    enum CodingKeys: String, CodingKey { case entries, order }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let list: [DownloadEntry] = c.tolerantArray(.entries)
+        for entry in list { entries[entry.key] = entry }
+        let savedOrder: [DownloadKey] = c.tolerantArray(.order)
+        var seen = Set<DownloadKey>()
+        order = savedOrder.filter { entries[$0] != nil && seen.insert($0).inserted }
+        // Entries the order lost (a newer build, a partial write) go last.
+        order += entries.keys.filter { !seen.contains($0) }.sorted()
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(entries.values.sorted { $0.key < $1.key }, forKey: .entries)
+        try c.encode(order, forKey: .order)
+    }
+}
+
+/// One series on the Downloads screen.
+public struct DownloadedSeries: Hashable, Sendable, Identifiable {
+    public var ref: SeriesRef
+    public var title: String
+    /// Reading order.
+    public var chapters: [DownloadEntry]
+
+    public var id: SeriesRef { ref }
+    public var bytes: Int { chapters.reduce(0) { $0 + $1.bytes } }
+    public var completeCount: Int { chapters.filter { $0.state == .complete }.count }
+    public var latestAddedAt: Date { chapters.map(\.addedAt).max() ?? .distantPast }
+}
