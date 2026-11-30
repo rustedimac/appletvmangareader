@@ -72,6 +72,10 @@ enum SavedFormats {
         // per-series override, iPhone/iPad downloads). Built on the tap
         // zone layouts fixture.
         "appstate-v1-2026-11-30-downloads",
+        // Adds Keep Next Unread Downloaded (`keepNextUnread`, and a
+        // per-series count) to a profile's `downloads`. Built on the
+        // downloads fixture.
+        "appstate-v1-2026-11-30-keep-next",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -198,6 +202,9 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(s.removeAfterReadingDefault(profile: me), .oneDay)
         XCTAssertEqual(s.removeAfterReading(for: lantern, profile: me).value, .afterFinishing)
         XCTAssertEqual(s.removeAfterReading(for: tide, profile: me).value, .oneDay)
+        XCTAssertEqual(s.keepNextUnreadDefault(profile: me), 3)
+        XCTAssertEqual(s.keepNextUnread(for: lantern, profile: me).value, 5)
+        XCTAssertEqual(s.keepNextUnread(for: tide, profile: me), KeepNextUnreadChoice(value: 3, isOverride: false, profileDefault: 3))
         XCTAssertEqual(data.recentSeries?[tide.storageKey]?.title, "Tidewater Notes")
 
         let browse = try XCTUnwrap(data.browse)

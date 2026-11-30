@@ -68,6 +68,14 @@ struct HomeView: View {
     }
 
     private var isMultiServer: Bool { model.servers.count > 1 }
+    /// Offline mode says what's going on itself (iPhone, iPad).
+    private var showsOfflineHome: Bool {
+        #if os(iOS)
+        model.showsOfflineHome
+        #else
+        false
+        #endif
+    }
     private var mergesServers: Bool { model.homeServerRows == .merged }
     /// Rows loaded for the current servers, libraries and profile. Rows
     /// from before a change in Settings aren't shown while the new ones
@@ -88,6 +96,10 @@ struct HomeView: View {
                           message: "Add a Kavita or Suwayomi server in Settings to start reading.",
                           systemImage: "server.rack")
         }
+        #if os(iOS)
+        // Offline: the downloaded series first, and what can't be reached.
+        OfflineHomeSection()
+        #endif
         // A server that can't load shows nothing here: the Library tab
         // gets a "!" badge and its rows say what's wrong (`ServerIssue`).
         ForEach(model.homeLayout.visibleRows) { kind in
@@ -95,7 +107,7 @@ struct HomeView: View {
         }
         if isLoading {
             ProgressView().frame(maxWidth: .infinity).padding(80)
-        } else if !model.servers.isEmpty && !hasAnyRow {
+        } else if !model.servers.isEmpty && !hasAnyRow && !showsOfflineHome {
             BrowseMessage(title: "Nothing here yet",
                           message: model.homeLayout.visibleRows.isEmpty
                               ? "Every Home row is hidden. Choose Customize Home to bring them back."

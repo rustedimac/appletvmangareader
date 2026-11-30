@@ -220,6 +220,13 @@ public struct ProfileData: Codable, Hashable, Sendable {
 
 public extension SeriesRef {
     var storageKey: String { "\(serverID.uuidString)|\(seriesID)" }
+
+    /// The ref a `storageKey` was made from (series ids may hold "|").
+    init?(storageKey: String) {
+        guard let bar = storageKey.firstIndex(of: "|"),
+              let server = UUID(uuidString: String(storageKey[..<bar])) else { return nil }
+        self.init(serverID: server, seriesID: String(storageKey[storageKey.index(after: bar)...]))
+    }
 }
 
 /// The app's persisted, non-secret state. Value type with pure mutations so
