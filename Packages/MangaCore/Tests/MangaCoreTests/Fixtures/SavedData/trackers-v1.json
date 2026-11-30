@@ -1,0 +1,51 @@
+{
+  "0E5B8C3A-1111-4A7B-9C3D-000000000001" : {
+    "accounts" : {
+      "anilist" : {
+        "needsSignIn" : false,
+        "service" : "anilist",
+        "userID" : 42,
+        "userName" : "harbor-reader"
+      },
+      "myanimelist" : {
+        "needsSignIn" : true,
+        "service" : "myanimelist",
+        "userID" : 7,
+        "userName" : "harbor_mal"
+      }
+    },
+    "autoUpdate" : false,
+    "links" : {
+      "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12" : {
+        "anilist" : {
+          "fromServerMetadata" : true,
+          "linkedAt" : 785001000,
+          "mediaID" : 30013,
+          "service" : "anilist",
+          "title" : "Star Harbor",
+          "totalChapters" : 120,
+          "totalVolumes" : 12
+        },
+        "myanimelist" : {
+          "fromServerMetadata" : false,
+          "linkedAt" : 785001050,
+          "mediaID" : 13,
+          "service" : "myanimelist",
+          "title" : "Star Harbor"
+        }
+      }
+    },
+    "pending" : [
+      {
+        "at" : 785001100,
+        "mediaID" : 13,
+        "seriesKey" : "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12",
+        "service" : "myanimelist",
+        "target" : {
+          "chapters" : 14,
+          "volumes" : 2
+        }
+      }
+    ]
+  }
+}
