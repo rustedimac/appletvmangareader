@@ -191,7 +191,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server) | Yes | Yes | Yes | Shipped | #27 | Never written to servers by design |
 | Search across all servers, grouped by server | Yes | Yes | Yes | Shipped | #5 |  |
 | Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | Shipped | #8 #15 |  |
-| Offline downloads of chapters and books | No | No | No | Planned | thread | John 2026-11-30: wanted; iPhone/iPad first, Apple TV only if John asks |
+| Offline downloads of chapters and books | No | No | No | Planned | thread | John 2026-11-30: iPhone and iPad only; never on Apple TV |
 | One personal tab: Favorites and Bookmarks merged, with reading history and stats | No | No | No | Planned | thread | John 2026-11-30; per-profile privacy rules needed (profiles share one Apple TV) |
 
 ### Page reader
