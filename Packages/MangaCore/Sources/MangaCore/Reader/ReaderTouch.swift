@@ -216,6 +216,30 @@ public enum ReaderTouch {
         return dx > 0 ? .left : .right
     }
 
+    /// Paged reader: how far down (a fraction of the screen height) a
+    /// mostly vertical swipe has to go to close the reader, or…
+    public static let closeSwipeDistance = 0.18
+    /// …how fast (points per second) a shorter one has to be going.
+    public static let closeSwipeVelocity = 800.0
+
+    /// Whether a mostly vertical downward drag is a swipe to close the
+    /// page reader (John, 2026-11-30: like the Photos viewer). The drag must
+    /// lean at least 1.5 : 1 toward vertical, so a slightly slanted page-turn
+    /// swipe never closes. Callers only ask when the page isn't zoomed or
+    /// being panned, and never in the vertical reader (down scrolls there).
+    public static func swipeDownCloses(dx: Double, dy: Double, velocity: Double, height: Double) -> Bool {
+        guard height > 0, dy > 0, isCloseDrag(dx: dx, dy: dy) else { return false }
+        let far = dy >= height * closeSwipeDistance
+        let fast = velocity >= closeSwipeVelocity && dy > 40
+        return far || fast
+    }
+
+    /// The drag leans vertical and down enough to be (the start of) a swipe
+    /// to close, so the page follows the finger down instead of sideways.
+    public static func isCloseDrag(dx: Double, dy: Double) -> Bool {
+        dy > 0 && dy >= abs(dx) * 1.5
+    }
+
     /// Pinch result kept in range.
     public static func clampedZoom(_ zoom: Double) -> Double {
         guard zoom.isFinite else { return 1 }

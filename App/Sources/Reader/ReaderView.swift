@@ -68,6 +68,8 @@ struct ReaderView: View {
                 ReaderContent(session: session)
                     #if os(iOS)
                     .readerTapRegions { location in handleTap(location, session: session) }
+                    // Swipe down on a page closes the reader (PagedReaderView).
+                    .environment(\.readerClose, closeReader)
                     .readerPageMenu(session: session)
                     .ignoresSafeArea()
                     // Portrait: single pages, full-width column (ReaderTouch).
@@ -229,11 +231,11 @@ struct ReaderView: View {
         switch action {
         case .toggleChrome:
             chromeVisible.toggle()
+        // A turn leaves the bars as they are: up after a tap showed them,
+        // until the next Menu tap (John, 2026-11-30; docs/CONTROLS.md).
         case .turn(let direction):
-            chromeVisible = false
             session.turn(direction)
         case .scroll(let forward):
-            chromeVisible = false
             session.scrollStep(forward: forward)
         case .none:
             break
@@ -522,6 +524,11 @@ struct ReaderBookmarkOverlay: View {
         .allowsHitTesting(false)
         .ignoresSafeArea()
     }
+}
+
+extension EnvironmentValues {
+    /// Closes the reader (the page reader's swipe down, iPhone and iPad).
+    @Entry var readerClose: () -> Void = {}
 }
 
 #if os(iOS)

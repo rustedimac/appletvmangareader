@@ -64,14 +64,28 @@ final class ReaderTouchUITests: XCTestCase {
         expectPage("1 / 6")
     }
 
-    func testSideTapsTurnAndHideTheControls() {
+    /// A turn leaves the bars as they are (John, 2026-11-30): up after a
+    /// tap showed them, through tap and swipe turns, until the next centre
+    /// tap; hidden stays hidden.
+    func testTurnsLeaveTheControlsAsTheyAre() {
         launch()
         expectPage("1 / 6")
+        XCTAssertTrue(element("reader.chrome").exists)
         point(0.1, 0.5).tap()
-        XCTAssertTrue(element("reader.chrome").waitForNonExistence(timeout: 3), "A turn should hide the controls")
+        expectPage("2 / 6")
+        XCTAssertTrue(element("reader.chrome").exists, "A tap turn hid the controls")
+        element("reader.paged").swipeRight()
+        expectPage("3 / 6")
+        XCTAssertTrue(element("reader.chrome").exists, "A swipe turn hid the controls")
+        point(0.5, 0.5).tap()
+        XCTAssertTrue(element("reader.chrome").waitForNonExistence(timeout: 3), "The centre tap didn't hide them")
+        sleep(1)
+        point(0.1, 0.5).tap()
+        sleep(1)
+        XCTAssertFalse(element("reader.chrome").exists, "A turn showed the controls")
         point(0.5, 0.5).tap()
         XCTAssertTrue(element("reader.chrome").waitForExistence(timeout: 3))
-        expectPage("2 / 6")
+        expectPage("4 / 6")
     }
 
     /// IOS-18: side thirds have no double-tap, so a tap there turns at once
@@ -364,6 +378,26 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertTrue(element("reader.chrome.close").waitForExistence(timeout: 5))
         element("reader.chrome.close").tap()
         XCTAssertTrue(element("demo.openReader").waitForExistence(timeout: 5), "Reader didn't close")
+    }
+
+    /// Paged reader: a short or slanted drag down doesn't close it (the page
+    /// springs back); a long straight swipe down does (John, 2026-11-30).
+    func testSwipeDownClosesThePageReader() {
+        launch(["-readerDemoCover"])
+        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 5))
+        expectPage("1 / 6")
+        // A short pull springs back.
+        let start = point(0.5, 0.4)
+        start.press(forDuration: 0.05, thenDragTo: point(0.5, 0.45))
+        sleep(1)
+        XCTAssertTrue(element("reader.paged").exists, "A short pull closed the reader")
+        // A slanted swipe turns the page, never closes.
+        point(0.2, 0.5).press(forDuration: 0.05, thenDragTo: point(0.85, 0.6))
+        expectPage("2 / 6")
+        XCTAssertTrue(element("reader.paged").exists, "A slanted swipe closed the reader")
+        // A long swipe down closes it.
+        point(0.5, 0.3).press(forDuration: 0.05, thenDragTo: point(0.5, 0.85))
+        XCTAssertTrue(element("demo.openReader").waitForExistence(timeout: 5), "Swipe down didn't close the reader")
     }
 
     /// Automatic: one page upright, two side by side once the device turns.

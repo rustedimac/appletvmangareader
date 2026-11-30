@@ -56,15 +56,14 @@ enum ReaderKeyboard {
         guard let action = ReaderKeyMapping.action(for: key, shift: shift, mode: session.settings.mode,
                                                    direction: session.settings.direction,
                                                    menuOpen: session.isMenuPresented) else { return nil }
+        // A key turn leaves the bars as they are, like a tap turn
+        // (docs/CONTROLS.md).
         switch action {
         case .turn(let direction):
-            chromeVisible.wrappedValue = false
             guard case .moved = session.turn(direction) else { return nil }
         case .scroll(let forward):
-            chromeVisible.wrappedValue = false
             session.scrollStep(forward: forward)
         case .jumpPage(let forward):
-            chromeVisible.wrappedValue = false
             session.jumpWebtoonPage(forward: forward)
         case .back:
             if session.isMenuPresented { session.isMenuPresented = false } else { onClose() }
@@ -80,7 +79,6 @@ enum ReaderKeyboard {
                                                    menuOpen: session.isMenuPresented) else { return nil }
         switch action {
         case .turn(let direction):
-            chromeVisible.wrappedValue = false
             Task { await session.turn(forward: direction == .right) }
         case .back:
             if session.isMenuPresented { session.isMenuPresented = false } else { onClose() }

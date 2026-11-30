@@ -107,6 +107,7 @@ final class TapZonesUITests: XCTestCase {
         expectPage("1 / 6")
         point(0.08, 0.5).tap()
         XCTAssertTrue(element("reader.chrome").waitForNonExistence(timeout: 3), "A tap should hide the controls")
+        sleep(1)
         point(0.92, 0.78).tap()
         XCTAssertTrue(element("reader.chrome").waitForExistence(timeout: 3), "A tap should show the controls")
         expectPage("1 / 6")

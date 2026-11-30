@@ -171,7 +171,7 @@ Vertical (webtoon) reader:
 | Hold a key | Keep scrolling |
 | Esc | Close the options, then close the reader |
 
-A key turn hides the controls, as a tap turn does. With the reader options
+A key turn leaves the controls as they are, as a tap turn does. With the reader options
 open only Esc does anything, so the keys never turn pages behind them. Keys
 held with Command, Control or Option are left to the system.
 
@@ -215,6 +215,20 @@ bookmark button in the top bar.
 | Swipe the strip | Scroll through the chapter's pages |
 | Tap a thumbnail | Open that page (and close Pages) |
 | Tap Pages again, drag the panel down, or tap anywhere outside it | Close Pages |
+
+**The bars stay as they are when pages turn.** A tap on the middle (a Menu
+zone) shows or hides the top and bottom bars. Turning pages, by a tap on a
+side, a swipe, a key or a page turner, never hides them or brings them back,
+so once they're up they stay up until you tap the middle again (John,
+2026-11-30). The same rule is meant for Apple TV's page number.
+
+**Swipe down to close** (page reader only). A swipe straight down on the page
+pulls it down, shrinking and fading like the Photos viewer; let go far
+enough down (or quickly) and the reader closes, otherwise the page springs
+back. It only counts when the swipe leans clearly vertical (a slanted swipe
+turns the page), never while the page is zoomed in or bigger than the screen
+(there a drag pans), and not while Look Up is open. The vertical reader
+scrolls with that swipe instead.
 
 **Reader options** (the sliders button in the top bar) never cover the page,
 so changes show as you make them: on an upright iPhone a half-height sheet
