@@ -267,7 +267,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | --- | --- | --- | --- | --- | --- | --- |
 | Each Apple TV user is a profile automatically | Yes | n/a | n/a | Built, off until paid membership | #18 | Needs the paid membership (User Management entitlement) |
 | In-app profiles (Who's reading?) with name, symbol and colour | Yes | Yes | Yes | Shipped | #4 | iPhone, iPad and Mac: only with Shared Device on (off by default; profiles are kept while it's off) |
-| Shared Device switch: one person's iPhone or iPad has no profiles until it's on | n/a | Yes | Yes | Shipped |  | Settings → Advanced; a device setting, never synced or backed up; on after an upgrade that already has several profiles |
+| Shared Device switch: one person's iPhone or iPad has no profiles until it's on | n/a | Yes | Yes | Shipped | #173 | Settings → Advanced; a device setting, never synced or backed up; on after an upgrade that already has several profiles |
 | Guest session: read without touching anyone's progress | Yes | Yes | Yes | Shipped | #69 | iPhone, iPad and Mac: with Shared Device on |
 | First-run welcome with Free Library picks | Yes | Yes | Yes | Shipped | #43 #91 |  |
 
