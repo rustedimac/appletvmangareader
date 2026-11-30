@@ -62,7 +62,7 @@ John chose on 2026-11-30: the tvOS full UI suite for each **merge to main** runs
 - **Off switch:** `bash tools/mac_runner_setup.sh off` (or set `MAC_RUNNER` to `off` under Settings, Secrets and variables, Actions). Merges go back to GitHub's runners on the next run. `remove` unregisters the runner.
 - **PR code never runs on the Mac.** Only `push` runs on `main` pick the Mac, and fork PRs need approval before any workflow runs.
 - **Mac asleep:** a merge's tvOS job waits in the queue until the Mac is back (up to 24 hours). Nothing is skipped; the nightly GitHub run still covers main.
-- On the Mac the job checks for 10 GB free, waits for any local `xcodebuild` to finish (one simulator job at a time), uses `_derived/MangaReader-ci` and its own "CI Apple TV" simulator (never the maintainer's), and shuts the simulator down and deletes its result bundle afterwards.
+- On the Mac the job checks for 10 GB free, waits for any local `xcodebuild` to finish (one simulator job at a time), uses `_derived/MangaReader-ci` and its own "CI Apple TV" simulator (never the maintainer's), and always shuts the simulator down (pass, fail or cancel) and deletes its result bundle afterwards.
 
 ## Quick tests: the maintainer's Mac
 
@@ -90,6 +90,11 @@ them ran three simulators at once. On the Mac:
 - **One simulator test job at a time.** Boot one simulator, run, shut it
   down, then the next. Check `pgrep -fl xcodebuild` before starting; a
   running job owns the shared DerivedData.
+- **Shut simulators down as soon as a run ends** (John, 2026-11-30: a booted
+  simulator keeps using the Mac's CPU). `xcrun simctl shutdown <udid>` for
+  every simulator the run booted, right after the last test, pass or fail;
+  never leave one booted while waiting or reporting. Never delete the
+  GameScanner simulators.
 - **Clean up at the end of every run**: delete the `.xcresult` bundles once
   the screenshots or failures are copied out, and delete the throwaway
   simulators the run created (`xcrun simctl delete <udid>`). Keep the
