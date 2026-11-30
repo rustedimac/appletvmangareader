@@ -416,6 +416,132 @@ final class LibraryBrowsingUITests: XCTestCase {
         XCTAssertGreaterThan(first.frame.width, standardWidth * 1.1, "large posters")
     }
 
+    // MARK: Shuffle button and List layout
+
+    /// The ids of the posters or list rows on screen, in reading order.
+    private func visibleSeriesIDs() -> [String] {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
+            .map { (id: $0.identifier, frame: $0.frame) }
+            .filter { $0.frame.height > 0 }
+            .sorted { ($0.frame.minY, $0.frame.minX) < ($1.frame.minY, $1.frame.minX) }
+            .map(\.id)
+    }
+
+    /// Random is its own icon button on the server's row, before Sort &
+    /// View (John, 2026-11-29): a click shuffles the library, another
+    /// reshuffles, and focus stays on the button.
+    func testShuffleButtonReordersTheLibrary() {
+        launch()
+        openKavitaLibrary()
+        let random = app.buttons["library.random"]
+        let options = app.buttons["library.options"]
+        XCTAssertTrue(random.waitForExistence(timeout: 10), "no shuffle button")
+        // One of the icons: same box, same line, one icon gap before Sort & View.
+        XCTAssertEqual(random.frame.midY, options.frame.midY, accuracy: 1, "shuffle isn't on the icons' line")
+        XCTAssertEqual(random.frame.width, options.frame.width, accuracy: 1, "shuffle isn't the icons' width")
+        XCTAssertEqual(random.frame.height, options.frame.height, accuracy: 1, "shuffle isn't the icons' height")
+        XCTAssertEqual(options.frame.minX - random.frame.maxX, 40, accuracy: 2, "gap between shuffle and Sort & View")
+        let choose = app.buttons["library.chooseCategories"]
+        XCTAssertLessThan(random.frame.maxX, choose.frame.minX, "shuffle comes first")
+        XCTAssertLessThanOrEqual(random.frame.maxY, app.buttons["category.all"].frame.minY,
+                                 "shuffle shares the libraries' row")
+
+        XCTAssertTrue(app.buttons["library.jump.M"].waitForExistence(timeout: 10), "no A–Z bar in title order")
+        let titleOrder = visibleSeriesIDs()
+        XCTAssertFalse(titleOrder.isEmpty)
+
+        moveFocus(to: random)
+        wait(app.staticTexts["library.optionName"], "label == 'Random Order'")
+        remote.press(.select)
+        wait(random, "value == 'on'")
+        wait(app.staticTexts["library.optionName"], "label == 'Shuffle Again'")
+        wait(app.buttons["library.jump.M"], "exists == false")
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+            .waitForExistence(timeout: 10), "the shuffled grid never loaded")
+        Thread.sleep(forTimeInterval: 1)
+        let shuffled = visibleSeriesIDs()
+        XCTAssertFalse(shuffled.isEmpty)
+        XCTAssertNotEqual(shuffled, titleOrder, "the shuffle button didn't change the order")
+        XCTAssertTrue(isFocused(random), "focus left the shuffle button. Focus: \(focusedDescription())")
+
+        remote.press(.select)
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+            .waitForExistence(timeout: 10))
+        XCTAssertNotEqual(visibleSeriesIDs(), shuffled, "a second click didn't reshuffle")
+        XCTAssertTrue(isFocused(random), "focus left the shuffle button. Focus: \(focusedDescription())")
+    }
+
+    /// Layout → List: two columns of rows from margin to margin, on the
+    /// lines of the server name (leading) and the option icons (trailing),
+    /// every row the same size, the A–Z bar still in the margin.
+    func testListLayoutRowsAndMargins() {
+        launch()
+        openKavitaLibrary()
+        pickOption("libraryOptions.density.list")
+        XCTAssertTrue(app.element("series.list").waitForExistence(timeout: 10), "the library didn't switch to the list")
+        let first = app.buttons["poster.1"], second = app.buttons["poster.9"]
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+        XCTAssertTrue(second.waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 0.5)
+
+        let screen = app.windows.firstMatch.frame
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
+            .map(\.frame).filter { $0.height > 0 && $0.maxY <= screen.maxY }
+        XCTAssertGreaterThanOrEqual(rows.count, 6, "rows on screen: \(rows)")
+        let lefts = Set(rows.map { Int($0.minX.rounded()) }).sorted()
+        XCTAssertEqual(lefts.count, 2, "two columns, got starts at \(lefts)")
+        let leftColumn = rows.filter { Int($0.minX.rounded()) == lefts[0] }.sorted { $0.minY < $1.minY }
+        let rightColumn = rows.filter { Int($0.minX.rounded()) == lefts[1] }.sorted { $0.minY < $1.minY }
+        let left = leftColumn[0].minX, right = rightColumn[0].maxX
+
+        // Margin lines: the server name's leading edge, the icons' trailing
+        // edge, and the same distance from both screen edges.
+        let heading = app.staticTexts["Demo Kavita"]
+        XCTAssertEqual(left, heading.frame.minX, accuracy: 2, "list isn't on the server name's leading line")
+        XCTAssertEqual(right, app.buttons["library.chooseCategories"].frame.maxX, accuracy: 2,
+                       "list doesn't end on the option icons' trailing line")
+        XCTAssertEqual(left - screen.minX, screen.maxX - right, accuracy: 2,
+                       "list margins: \(left - screen.minX) left, \(screen.maxX - right) right")
+
+        // Equal columns one focus gap apart; every row the same size.
+        XCTAssertEqual(rightColumn[0].minX - leftColumn[0].maxX, 40, accuracy: 2, "gap between the columns")
+        for row in rows {
+            XCTAssertEqual(row.width, rows[0].width, accuracy: 1, "row widths differ: \(rows)")
+            XCTAssertEqual(row.height, rows[0].height, accuracy: 1, "row heights differ: \(rows)")
+        }
+        XCTAssertGreaterThanOrEqual(rows[0].height, 66, "rows are below the minimum target height")
+        for column in [leftColumn, rightColumn] {
+            for (upper, lower) in zip(column, column.dropFirst()) {
+                XCTAssertEqual(lower.minY - upper.maxY, 24, accuracy: 2, "space between rows: \(column)")
+            }
+        }
+        XCTAssertEqual(leftColumn[0].minY, rightColumn[0].minY, accuracy: 1, "columns start at different heights")
+
+        // Read across, then down.
+        XCTAssertEqual(first.frame.minY, second.frame.minY, accuracy: 1)
+        XCTAssertLessThan(first.frame.minX, second.frame.minX, "left to right by default")
+
+        // The A–Z bar keeps its place in the margin.
+        let letter = app.buttons["library.jump.M"]
+        XCTAssertTrue(letter.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(letter.frame.minX, right, "the A–Z bar overlaps the list")
+        XCTAssertLessThan(letter.frame.maxX, screen.maxX, "the A–Z bar runs off the screen")
+
+        // A row takes focus and opens its series.
+        moveFocus(to: first)
+        remote.press(.select)
+        XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10), "a list row didn't open its series")
+        remote.press(.menu)
+        XCTAssertTrue(first.waitForExistence(timeout: 10))
+
+        // Right-to-left grid order starts the list at the top right.
+        pickOption("libraryOptions.gridOrder.rightToLeft")
+        XCTAssertTrue(second.waitForExistence(timeout: 10))
+        XCTAssertGreaterThan(first.frame.minX, second.frame.minX, "first series in the right column")
+        XCTAssertEqual(first.frame.maxX, right, accuracy: 2, "right column moved")
+    }
+
     // MARK: Poster caption (one test per mode)
 
     /// Demo series 1 has 4 chapters of 20 pages, none read.

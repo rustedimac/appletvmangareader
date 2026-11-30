@@ -433,15 +433,8 @@ enum PosterGridMetrics {
     static let cellAlignment: Alignment = Platform.isTV ? .top : .topLeading
 }
 
-extension GridDensity {
-    /// The layouts a picker offers here. Apple TV has no List layout yet,
-    /// so it offers the grids only (a saved List shows the grid there).
-    static var offered: [GridDensity] {
-        Platform.isTV ? allCases.filter { !$0.isList } : allCases
-    }
-}
-
-/// A vertical poster grid sized by the profile's poster size. `onShow`
+/// A vertical poster grid sized by the profile's poster size, or the
+/// List layout's rows (`SeriesList`). `onShow`
 /// fires as each item appears, for infinite paging. Each poster has its
 /// `SeriesRef` as scroll id, so a `ScrollViewReader` can jump to it.
 struct SeriesGrid: View {
@@ -459,15 +452,12 @@ struct SeriesGrid: View {
 
     var body: some View {
         let density = display ?? model.gridDensity
-        #if os(iOS)
         if density.isList {
-            SeriesList(series: series, showsServer: showsServer, onShow: onShow)
+            SeriesList(series: series, showsServer: showsServer, rightToLeft: rightToLeft, focus: focus,
+                       onShow: onShow)
         } else {
             grid(density)
         }
-        #else
-        grid(density)
-        #endif
     }
 
     @ViewBuilder private func grid(_ density: GridDensity) -> some View {
