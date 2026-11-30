@@ -71,9 +71,13 @@ re-list the share on every screen.
   client registers itself, so the image pipeline and the archive cache
   read them like any other URL. The version part changes when the file
   does, so caches never serve an old copy.
-- CBR/RAR and CB7 files are listed, but only open today when they're really
-  ZIPs inside (common). Real RAR and 7z support is the next step
-  (vendored libarchive).
+- CBR/RAR (RAR 4 and RAR 5) and CB7 open through libarchive, vendored as
+  the `CArchive` target (BSD licence, readers for RAR, ZIP and 7z only).
+  A "CBR" that is really a ZIP still goes through `ZipArchive`. 7z files
+  compressed with LZMA (most CB7s) and password-protected archives show
+  an error that says so. Covers and ComicInfo for these come from the
+  start of the file (4 MB, growing to 64 MB), since RAR has no central
+  directory to read with `Range`.
 
 ## Covers
 
@@ -118,7 +122,7 @@ its bookmark.
 ## Not yet
 
 - Opening a file from another app's share sheet straight into the app.
-- CBR/RAR and CB7 (libarchive, BSD licence).
+- CB7 with LZMA compression (needs an lzma library in `CArchive`).
 - SMB on Apple TV, with a native client (the common SMB libraries are LGPL,
   which doesn't suit an App Store app).
 - PDF and EPUB covers.

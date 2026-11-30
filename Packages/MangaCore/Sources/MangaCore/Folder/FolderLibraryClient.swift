@@ -193,12 +193,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
                 PageDescriptor(index: index, url: fileURL(entry))
             }
         }
-        let book = try await downloadedBook(id)
-        do {
-            return try await book.pages()
-        } catch ZipArchive.ZipError.notAZip where ["cbr", "rar", "cb7", "7z"].contains((id.path as NSString).pathExtension.lowercased()) {
-            throw FolderError("RAR and 7z archives open in a coming update. This one isn't a ZIP inside, so it can't be read yet.")
-        }
+        return try await downloadedBook(id).pages()
     }
 
     public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
@@ -391,10 +386,34 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         guard FolderLayout.kind(of: FolderEntry(name: FolderPath.name(id.path), path: id.path, isDirectory: false)) == .archive else {
             throw MangaError.notFound
         }
-        let zip = try await rangedZip(id.path)
-        guard let page = zip.imageEntries.first else { throw MangaError.notFound }
-        return try await zip.extract(page)
+        if let zip = try? await rangedZip(id.path) {
+            guard let page = zip.imageEntries.first else { throw MangaError.notFound }
+            return try await zip.extract(page)
+        }
+        // CBR/RAR or CB7: the first page is near the start of the file.
+        guard let page = try await archiveStart(id.path).cover else { throw MangaError.notFound }
+        return page
     }
+
+    /// The first page and ComicInfo.xml of a RAR or 7z archive, read from
+    /// its first few MB (more if needed, up to `archivePrefixLimit`) rather
+    /// than the whole file.
+    func archiveStart(_ path: String) async throws -> (cover: Data?, comicInfo: Data?) {
+        let size = try await source.size(of: path)
+        var length = Self.archivePrefixStart
+        while true {
+            let isWhole = length >= size
+            let data = try await source.read(path, range: 0..<min(size, length))
+            let found = LibArchive.coverAndComicInfo(data, isWhole: isWhole)
+            if found.cover != nil || isWhole || length >= Self.archivePrefixLimit { return found }
+            length *= 4
+        }
+    }
+
+    /// The first read of a RAR or 7z for its cover.
+    static let archivePrefixStart = 4 * 1024 * 1024
+    /// The most read for a cover before giving up.
+    static let archivePrefixLimit = 64 * 1024 * 1024
 
     func rangedZip(_ path: String) async throws -> RangedZip {
         let size = try await source.size(of: path)
@@ -433,9 +452,14 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
             }
         }
         guard let archivePath else { return ComicInfo() }
-        // A RAR or a damaged file has no readable ComicInfo: unrated.
-        guard let zip = try? await rangedZip(archivePath), let entry = zip.entry(named: "ComicInfo.xml") else { return ComicInfo() }
-        return ComicInfo.parse(try await zip.extract(entry)) ?? ComicInfo()
+        if let zip = try? await rangedZip(archivePath) {
+            guard let entry = zip.entry(named: "ComicInfo.xml") else { return ComicInfo() }
+            return ComicInfo.parse(try await zip.extract(entry)) ?? ComicInfo()
+        }
+        // CBR/RAR or CB7: ComicInfo.xml is usually near the start. A damaged
+        // file, or one where it isn't found, is unrated.
+        guard let xml = try? await archiveStart(archivePath).comicInfo else { return ComicInfo() }
+        return ComicInfo.parse(xml) ?? ComicInfo()
     }
 
     /// Metadata of many series, a few at a time, by series id.

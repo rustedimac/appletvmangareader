@@ -51,7 +51,8 @@ Enter the catalog URL, or just the host: the client tries
 | Calibre-Web | `/opds` | No: downloads the file | Live against Calibre-Web 0.6.27 (CBZ, EPUB, PDF), 2026-11-28 |
 | Calibre content server | `/opds` | No: downloads the file | Live against calibre 9.19 with Digest login; the native Calibre type is better (series grouping) |
 
-Limits today: CBR/RAR archives aren't supported, MOBI/AZW3 aren't read,
+Limits today: CBR/RAR opens (RAR 4 and 5, through the bundled libarchive)
+but LZMA-compressed CB7 and password-protected archives don't, MOBI/AZW3 aren't read,
 and OPDS has no standard way to write progress back.
 
 ### Test servers

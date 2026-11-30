@@ -10,7 +10,7 @@ calibre,Servers,Calibre,srv.calibre,Y,N,?,?,OPDS,Y,?,?,?,?,?,?,?
 nas,Servers,NAS folders (SMB or WebDAV),srv.webdav,P,N,Y,Y,Y,?,Y,?,?,?,?,?,?
 localfiles,Servers,Files on the device or cloud drives,srv.files,P,?,Y,Y,Y,Y,Y,Y,Y,?,Y,Y,?
 multiserver,Servers,"Several servers at once, mixed types",srv.multi,Y,P,Y,?,?,Y,?,?,?,Y,?,?,?
-cbr,Formats,Opens CBR/RAR files itself (servers already convert them),srv.cbr,N,?,Y,Y,Y,Y,Y,Y,?,Y,Y,Y,?
+cbr,Formats,Opens CBR/RAR files itself (servers already convert them),srv.cbr,P,?,Y,Y,Y,Y,Y,Y,?,Y,Y,Y,?
 epub,Formats,EPUB and text books,book.epub,Y,P,Y,Y,?,Y,P,?,Y,Y,Y,Y,?
 pdf,Formats,PDF,book.pdf,Y,P,Y,Y,Y,Y,Y,Y,?,Y,?,Y,?
 spreads,Reader,Two-page spreads,pg.spreads,Y,Y,Y,Y,Y,Y,?,Y,?,?,Y,?,?

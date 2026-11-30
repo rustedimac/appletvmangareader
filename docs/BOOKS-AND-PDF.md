@@ -156,4 +156,5 @@ inside it are saved like Kavita books.
   Calibre's own reader.
 - Footnote pop-ups (`epub:type="noteref"`), and CSS beyond bold, italic and
   alignment.
-- CBR/RAR and CB7 archives.
+- CB7 files compressed with LZMA (most of them), and password-protected
+  archives. CBR/RAR now opens through the bundled libarchive.
