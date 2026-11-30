@@ -70,6 +70,56 @@ final class GameControllerHub {
         handlers.removeAll { $0.owner == id }
     }
 
+    // MARK: D-pad, A and B as keys (iPhone and iPad)
+
+    #if os(iOS)
+    // Apple TV turns the d-pad, A and B into arrow, select and Menu
+    // presses by itself. iPhone and iPad don't, so there the hub reports
+    // them as reader keys (`GamepadKeys`): the d-pad is the arrow keys, A
+    // goes forward like Enter, B goes back like Escape. Held buttons repeat
+    // the way held keys do.
+    private struct KeyHandler {
+        let owner: ObjectIdentifier
+        let onKey: (ReaderKey, _ pressed: Bool) -> Void
+    }
+
+    private var keyHandlers: [KeyHandler] = []
+    private var dpadKeys: [ObjectIdentifier: ReaderKey] = [:]
+
+    func pushKeys(owner: AnyObject, onKey: @escaping (ReaderKey, _ pressed: Bool) -> Void) {
+        start()
+        removeKeys(owner: owner)
+        keyHandlers.append(KeyHandler(owner: ObjectIdentifier(owner), onKey: onKey))
+    }
+
+    func removeKeys(owner: AnyObject) {
+        let id = ObjectIdentifier(owner)
+        keyHandlers.removeAll { $0.owner == id }
+    }
+
+    private func key(_ key: ReaderKey, pressed: Bool) {
+        keyHandlers.last?.onKey(key, pressed)
+    }
+
+    private func dpad(_ id: ObjectIdentifier, x: Double, y: Double) {
+        let now = GamepadKeys.dpadKey(x: x, y: y)
+        let before = dpadKeys[id]
+        guard now != before else { return }
+        if let before { key(before, pressed: false) }
+        dpadKeys[id] = now
+        if let now { key(now, pressed: true) }
+    }
+
+    private func configureKeys(_ pad: GCExtendedGamepad, id: ObjectIdentifier) {
+        pad.buttonA.pressedChangedHandler = { _, _, pressed in
+            MainActor.assumeIsolated { GameControllerHub.shared.key(GamepadKeys.buttonA, pressed: pressed) }
+        }
+        pad.buttonB.pressedChangedHandler = { _, _, pressed in
+            MainActor.assumeIsolated { GameControllerHub.shared.key(GamepadKeys.buttonB, pressed: pressed) }
+        }
+    }
+    #endif
+
     // MARK: Controllers
 
     private func configure(_ controller: GCController) {
@@ -93,9 +143,15 @@ final class GameControllerHub {
         }
         let id = ObjectIdentifier(controller)
         pad.dpad.valueChangedHandler = { _, x, y in
+            #if os(iOS)
+            MainActor.assumeIsolated { GameControllerHub.shared.dpad(id, x: Double(x), y: Double(y)) }
+            #endif
             guard x != 0 || y != 0 else { return }
             MainActor.assumeIsolated { GameControllerHub.shared.lastDpadActivity = CACurrentMediaTime() }
         }
+        #if os(iOS)
+        configureKeys(pad, id: id)
+        #endif
         pad.leftThumbstick.valueChangedHandler = { _, x, y in
             MainActor.assumeIsolated { GameControllerHub.shared.stick(id, left: (Double(x), Double(y))) }
         }
@@ -106,6 +162,9 @@ final class GameControllerHub {
 
     private func disconnected(_ controller: GCController) {
         sticks[ObjectIdentifier(controller)] = nil
+        #if os(iOS)
+        if let held = dpadKeys.removeValue(forKey: ObjectIdentifier(controller)) { key(held, pressed: false) }
+        #endif
         report()
     }
 

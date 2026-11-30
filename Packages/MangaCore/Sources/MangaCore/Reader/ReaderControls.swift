@@ -82,6 +82,30 @@ public enum ReaderControls {
         Entry("Either stick", "Scroll smoothly (vertical reader)"),
     ]
 
+    /// Keyboard keys on iPhone and iPad: external keyboards and Bluetooth
+    /// page turners or foot pedals, which pair as a keyboard. Matches
+    /// `ReaderKeyMapping`. The book reader uses the page reader's keys.
+    public static func keyboard(for mode: ReadingMode) -> [Entry] {
+        switch mode {
+        case .paged:
+            return [
+                Entry("← / →", "Turn the page on that side (follows the reading direction, like the tap zones)"),
+                Entry("↓, Page Down, Space, Enter", "Next page, whatever the reading direction"),
+                Entry("↑, Page Up, Shift-Space, Shift-Enter", "Previous page"),
+                Entry("Hold a key", "Keep turning pages"),
+                Entry("Esc", "Close the options, then close the reader"),
+            ]
+        case .webtoon:
+            return [
+                Entry("↓, Page Down, Space, Enter", "Scroll down a step; while auto-scrolling, faster"),
+                Entry("↑, Page Up, Shift-Space, Shift-Enter", "Scroll up a step; while auto-scrolling, slower"),
+                Entry("← / →", "Previous or next page"),
+                Entry("Hold a key", "Keep scrolling"),
+                Entry("Esc", "Close the options, then close the reader"),
+            ]
+        }
+    }
+
     /// Chapter list controls on a series page.
     public static let chapterList: [Entry] = [
         Entry("Click", "Read the chapter"),

@@ -75,6 +75,8 @@ struct BookReaderView: View {
         #if os(iOS)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .readerSystemOverlays(visible: chromeVisible)
+        .bookReaderKeyboardShortcuts(session: session, chromeVisible: $chromeVisible,
+                                     onClose: { session?.close(); dismiss() })
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         #else

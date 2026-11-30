@@ -32,7 +32,7 @@ instead of the Siri Remote. Status of each step is in section 9.
 - **iPad**: the same `TabView` with `.sidebarAdaptable`: a tab bar at the top that the person can turn into a sidebar listing servers and libraries. In Split View and Slide Over the window gets compact width and the app switches to the iPhone layout by size class, not by device.
 - The reader opens as a `fullScreenCover` from series detail on both (it already does on tvOS). On iPad the cover takes the whole window, never a sheet.
 - Swipe back works everywhere (no custom back buttons). Swipe down on the reader's chrome-hidden page does nothing (no accidental dismiss); the close button and the chrome's back arrow close it.
-- iPad hardware keyboard: ← / → / space turn pages, ↑ / ↓ scroll the vertical reader, Esc closes the reader options then the reader, ⌘F opens Search, ⌘, Settings (`.keyboardShortcut`).
+- Hardware keyboards, Bluetooth page turners and foot pedals in the readers: arrows, Page Up / Page Down, Space, Enter and Esc, with key repeat (docs/CONTROLS.md, "Keyboards and page turners"; `ReaderKeyMapping`, caught by `ReaderKeyCatcher`). ⌘F opens Search, ⌘, Settings (`.keyboardShortcut`).
 
 ## 3. Reader on touch
 
