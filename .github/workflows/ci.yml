@@ -16,13 +16,45 @@ on:
     - cron: "0 8 * * *"   # 3 AM US Eastern
   workflow_dispatch:
 
-# One run per PR (or branch). A new push cancels the PR's stale run.
-# main is never cancelled, so every merge is fully tested.
+# One run per PR (or branch): a new push cancels the PR's stale run, queued
+# or running. Runs on main (merges, nightly, manual) each get a group of
+# their own, so none is ever cancelled or replaced. A shared group with
+# cancel-in-progress off still let a newer main run replace a queued one
+# (runs 46363171417 and 46366617535, 2026-11-30), so those merges never got
+# a full run.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.ref == 'refs/heads/main' && format('main-{0}', github.run_id) || github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # Which macOS jobs a PR needs, from the files it changes
+  # (tools/ci_changes.py): docs-only and features.csv-only PRs skip them,
+  # iPhone/iPad-only PRs skip the tvOS job, and so on. Anything else (main,
+  # nightly, manual runs) runs every job. A skipped job shows as "Skipped",
+  # which GitHub counts as passing for a required check.
+  changes:
+    name: Choose jobs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      core: ${{ steps.pick.outputs.core }}
+      tvos: ${{ steps.pick.outputs.tvos }}
+      ios: ${{ steps.pick.outputs.ios }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            python3 tools/ci_changes.py --self-test
+            python3 tools/ci_changes.py HEAD^1 >> "$GITHUB_OUTPUT"
+          else
+            echo "Every job (${{ github.event_name }})"
+            printf 'core=true\ntvos=true\nios=true\n' >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
   # Seconds on Linux: catches screen titles or headers that would stay pinned
   # over scrolling rows (see tools/check_pinned_headers.py).
   ui-lint:
@@ -50,6 +82,10 @@ jobs:
 
   core-tests:
     name: MangaCore unit tests
+    # Waits for the Linux checks (under a minute) so a PR with a lint error
+    # doesn't hold one of the 5 macOS runners for nothing.
+    needs: [changes, ui-lint]
+    if: needs.changes.outputs.core == 'true'
     runs-on: macos-15
     timeout-minutes: 15
     steps:
@@ -62,6 +98,10 @@ jobs:
 
   app:
     name: tvOS app build and UI tests
+    # Waits for the Linux checks (under a minute) so a PR with a lint error
+    # doesn't hold one of the 5 macOS runners for nothing.
+    needs: [changes, ui-lint]
+    if: needs.changes.outputs.tvos == 'true'
     runs-on: macos-15
     # The full UI suite took 52 minutes at 125 tests (run 372); the PR smoke
     # set about 18. Tests run one at a time on purpose: parallel simulator
@@ -146,6 +186,10 @@ jobs:
   # plus the iOS smoke UI tests (App/UITests-iOS) on an iPhone simulator.
   ios:
     name: iOS app build and smoke tests
+    # Waits for the Linux checks (under a minute) so a PR with a lint error
+    # doesn't hold one of the 5 macOS runners for nothing.
+    needs: [changes, ui-lint]
+    if: needs.changes.outputs.ios == 'true'
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -212,7 +256,7 @@ jobs:
   # run the smoke UI tests, so this is how a break in the rest gets seen.
   main-status:
     name: Report main status
-    needs: [ui-lint, core-tests, app, ios]
+    needs: [changes, ui-lint, core-tests, app, ios]
     if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -221,7 +265,8 @@ jobs:
     steps:
       - uses: actions/github-script@v7
         env:
-          FAILED: ${{ contains(needs.*.result, 'failure') }}
+          # A skipped job on main means one it needs failed, so count it too.
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'skipped') }}
         with:
           script: |
             const title = 'CI is red on main';

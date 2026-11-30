@@ -12,7 +12,25 @@ runs in the UI lint job).
 |---|---|---|
 | UI lint (Linux, seconds) | yes | yes |
 | MangaCore unit tests (`swift test`, about 1 min) | yes | yes |
-| tvOS UI tests | **smoke set** (about 20 min with build) | **full suite** (about 55 min at 125 tests) |
+| tvOS UI tests | **smoke set** (about 20 min with build), when the PR can affect the tvOS app | **full suite** (about 55 min at 125 tests) |
+| iOS build and UI tests | yes, when the PR can affect the iPhone/iPad app | yes |
+
+### Which macOS jobs a PR runs
+
+The first job, *Choose jobs*, runs `tools/ci_changes.py` on Linux and skips the macOS jobs a PR's files can't affect. Main, nightly and manual runs always run every job.
+
+| The PR changes | MangaCore tests | tvOS job | iOS job |
+|---|---|---|---|
+| Only docs, Markdown, `docs/features/*.csv`, `tools/check_*.py`, `tools/features.py` | skipped | skipped | skipped |
+| `App/Sources-iOS/`, `App/UITests-iOS/`, `App/iOS-Info.plist` | skipped | skipped | runs |
+| `App/UITests/`, `TopShelf/`, tvOS plists and entitlements, the smoke list | skipped | runs | skipped |
+| `App/Sources/`, `App/Resources/`, `project.yml` | skipped | runs | runs |
+| `Packages/MangaCore/`, a workflow, or anything the script doesn't know | runs | runs | runs |
+
+- UI lint and the Features check run on every PR, whatever it changes.
+- The macOS jobs wait for UI lint (under a minute), so a PR with a lint error doesn't hold a macOS runner until the lint is fixed.
+- A skipped job shows as "Skipped" on the PR. That counts as passing: GitHub treats a skipped required check as passed. The main branch has no required checks today (no branch protection or rulesets); if some are added, require the job names above, not *Choose jobs*.
+- When adding a folder or a file a target builds from, add it to the lists in `tools/ci_changes.py`; `python3 tools/ci_changes.py --self-test` checks the rules (it also runs in CI). Until then the script runs every job for it.
 
 - **Smoke set**: the classes in `tools/ui_smoke_tests.txt`, plus every UI test file the PR adds or changes (so a PR's new tests always run on it). A PR that changes `App/UITests/UITestHelpers.swift` or `project.yml` runs the full suite. `tools/select_ui_tests.py` makes the choice and the job log prints the classes it picked.
 - **Full suite on a PR**: start the workflow by hand on the PR's branch (Actions, CI, Run workflow). Do this for changes that reach screens the smoke set doesn't cover, such as settings layout, Home rows, or server editors.
@@ -29,7 +47,7 @@ The repository gets at most **5 macOS runners at once** (GitHub free plan). With
 - The UI tests themselves are the cost: 43 minutes at 91 tests on main (run 280). A few take far longer than the rest, e.g. `CategorySelectionUITests.testServerEditorListsCategoriesAndSavesTicks` (170 s), `DesignLayoutUITests.testSettingsScreens` (127 s), `FreeLibraryUITests.testSettingsShowsCreditsAndCanRemoveAndRestore` (82 s). Speeding those up is where further time comes from. That cost is also why PRs run only the smoke set.
 
 
-Push runs happen only on `main`. Each PR gets one run per push, and a new push cancels the previous run for that PR.
+Push runs happen only on `main`. Each PR gets one run per push, and a new push cancels the previous run for that PR, queued or running. Runs on main (merges, nightly, manual) each get a concurrency group of their own, so none is ever cancelled or replaced: every merge gets its full run. (Before 2026-11-30 they shared a group, and a newer merge silently replaced a queued main run.)
 
 A run that sits in "queued" for a long time is waiting for a free macOS runner. It has not hung. To check, compare each job's `created_at` with its `started_at`. Don't re-run superseded runs.
 
