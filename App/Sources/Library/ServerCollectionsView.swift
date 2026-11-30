@@ -227,6 +227,9 @@ struct CollectionSeriesView: View {
 /// not finished; each row opens its chapter, and its "…" goes to the series.
 struct ReadingListView: View {
     @Environment(AppModel.self) private var model
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
     let server: ServerConfig
     let list: ServerCollection
 
@@ -332,10 +335,22 @@ struct ReadingListView: View {
                 SeriesDetailView(series: entry.seriesSummary)
             } label: {
                 Image(systemName: "ellipsis")
+                    #if os(iOS)
+                    // The whole trailing end of the row, full height, not
+                    // just the glyph (John, 2026-11-29: "…" too hard to hit).
+                    .frame(width: RowCardMetrics.trailingTarget(sizeClass) - RowCardMetrics.inset,
+                           alignment: .trailing)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    #endif
                     .accessibilityLabel("Go to \(entry.seriesTitle)")
             }
             .accessibilityIdentifier("readingList.series.\(entry.itemID)")
         }
+        #if os(iOS)
+        // Lets the "…" target take the row's height.
+        .fixedSize(horizontal: false, vertical: true)
+        #endif
         .frame(maxWidth: Size.formColumn + Size.heroColumn)
     }
 

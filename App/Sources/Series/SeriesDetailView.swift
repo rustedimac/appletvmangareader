@@ -567,16 +567,18 @@ private struct SeriesDetailContent: View {
                 #if os(iOS)
                 // As tall as Favorite and the sort button beside it: the
                 // ellipsis alone is a few points high, which made a shorter
-                // capsule (John, 2026-11-29). The hidden copies are what
-                // gives the neighbours their height.
+                // capsule (John, 2026-11-29). Hidden, zero-width copies of
+                // the neighbours' labels give it their height; the ellipsis
+                // gives the width, at least a square button.
                 ZStack {
-                    Group {
-                        Text("More")
-                        Image(systemName: "heart")
-                        Image(systemName: "arrow.up.arrow.down")
-                    }
-                    .hidden()
+                    Label("Favorite", systemImage: "heart")
+                        .hidden()
+                        .frame(width: 0)
+                    Label("Oldest First", systemImage: "arrow.up.arrow.down")
+                        .hidden()
+                        .frame(width: 0)
                     Image(systemName: "ellipsis")
+                        .frame(minWidth: SeriesActionMetrics.moreGlyphWidth)
                 }
                 .accessibilityElement()
                 .accessibilityLabel("More")
@@ -679,14 +681,10 @@ private struct SeriesDetailContent: View {
 }
 
 #if os(iOS)
-enum ChapterRowMetrics {
-    /// Width of the "…" touch target at the trailing end of a chapter row,
-    /// from the card's edge inward; the row's height is its height. The
-    /// glyph sits at the row inset, where it always was. Wider where the
-    /// row has the room (iPad).
-    static func optionsTarget(_ sizeClass: UserInterfaceSizeClass?) -> CGFloat {
-        sizeClass == .regular ? 88 : 64
-    }
+enum SeriesActionMetrics {
+    /// The "…" button's glyph box: with the bordered button's padding the
+    /// capsule is about as wide as it is tall.
+    static let moreGlyphWidth: CGFloat = 22
 }
 #endif
 
@@ -712,13 +710,13 @@ private struct ChapterRow: View {
         }
         #else
         // Touch: the "…" target is the whole trailing end of the row, full
-        // height and out to the card's edge (`ChapterRowMetrics`), much
+        // height and out to the card's edge (`RowCardMetrics.trailingTarget`), much
         // larger than the glyph, which stays where it was (John,
         // 2026-11-29: too hard to hit).
         openButton
             // The target reaches `RowCardMetrics.inset` further, into the
             // card's padding.
-            .padding(.trailing, ChapterRowMetrics.optionsTarget(sizeClass) - RowCardMetrics.inset)
+            .padding(.trailing, RowCardMetrics.trailingTarget(sizeClass) - RowCardMetrics.inset)
             .overlay(alignment: .trailing) {
                 optionsMenu
                     .padding(.trailing, -RowCardMetrics.inset)
@@ -803,7 +801,7 @@ private struct ChapterRow: View {
             #endif
         }
         #if os(iOS)
-        .frame(width: ChapterRowMetrics.optionsTarget(sizeClass))
+        .frame(width: RowCardMetrics.trailingTarget(sizeClass))
         #endif
         .accessibilityIdentifier("chapterOptions.\(chapter.id)")
         .accessibilityLabel("Options for \(chapter.title)")

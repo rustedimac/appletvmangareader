@@ -30,21 +30,46 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(timeout: 10), "No series page")
     }
 
-    func testWelcomeColumnIsCentered() {
+    override func tearDown() {
+        XCUIDevice.shared.orientation = .portrait
+        super.tearDown()
+    }
+
+    /// The Library tab in the bottom bar, the iPad top bar or the sidebar.
+    private func tab(_ title: String) -> XCUIElement {
+        let inBar = app.tabBars.buttons[title]
+        if inBar.waitForExistence(timeout: 15) { return inBar }
+        return app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
+    }
+
+    func testWelcomeColumnIsCenteredInBothOrientations() {
+        XCUIDevice.shared.orientation = .portrait
         launch(["-welcome"])
-        let start = app.buttons["welcome.start"]
         let title = app.staticTexts["welcome.title"]
         XCTAssertTrue(title.waitForExistence(timeout: 15), "No welcome:\n\(app.debugDescription)")
-        for _ in 0..<6 where !(start.exists && start.isHittable) { app.swipeUp() }
-        XCTAssertTrue(start.exists, "No Start Reading:\n\(app.debugDescription)")
+        checkWelcomeColumn("portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        checkWelcomeColumn("landscape")
+    }
+
+    /// The collection rows' card: equal space on both sides, at most the
+    /// readable column wide, at least the margin from the edges.
+    private func checkWelcomeColumn(_ orientation: String) {
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'welcome.collection.'")).firstMatch
+        for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeDown() }
+        XCTAssertTrue(row.exists, "No collection rows (\(orientation)):\n\(app.debugDescription)")
+        // The row's cell is the card's width; the button alone may report
+        // only its label.
+        let cell = app.cells.containing(.button, identifier: row.identifier).firstMatch
+        let card: CGRect = cell.exists ? cell.frame : row.frame
         let window: CGRect = app.windows.firstMatch.frame
-        // A form button's frame is its whole row cell: the card's edges.
-        let row: CGRect = start.frame
-        let leading: CGFloat = row.minX - window.minX
-        let trailing: CGFloat = window.maxX - row.maxX
-        XCTAssertEqual(leading, trailing, accuracy: 2, "Welcome column isn't centered: \(row) in \(window)")
-        XCTAssertGreaterThanOrEqual(leading, 16, "Welcome column at the screen edge: \(row)")
-        XCTAssertLessThanOrEqual(row.width, 702, "Welcome column wider than the readable column: \(row)")
+        let leading: CGFloat = card.minX - window.minX
+        let trailing: CGFloat = window.maxX - card.maxX
+        XCTAssertGreaterThanOrEqual(leading, 16, "Welcome column at the edge (\(orientation)): \(card) in \(window)")
+        XCTAssertLessThanOrEqual(card.width, 702, "Welcome column wider than the readable column (\(orientation)): \(card)")
+        XCTAssertEqual(leading, trailing, accuracy: 2,
+                       "Welcome column isn't centered (\(orientation)): \(card) in \(window)")
     }
 
     func testSeriesMoreButtonMatchesItsNeighbours() {
@@ -79,18 +104,18 @@ final class LargeScreenLayoutUITests: XCTestCase {
         // A tap well away from the glyph, near the target's leading edge,
         // still opens the menu.
         options.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.15)).tap()
-        let item = app.buttons["chapter.actions.read"]
-        let other = app.buttons["chapter.actions.unread"]
-        let opened = item.waitForExistence(timeout: 5) || other.exists
+        let item = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.actions.' OR label == 'Mark as Read'")).firstMatch
+        let opened: Bool = item.waitForExistence(timeout: 5)
         XCTAssertTrue(opened, "A tap inside the options target didn't open the menu:\n\(app.debugDescription)")
     }
 
     func testSortAndViewTabsClearTheGrabber() {
         launch(["-demoServers"])
-        let library = app.tabBars.buttons["Library"]
+        let library = tab("Library")
         XCTAssertTrue(library.waitForExistence(timeout: 15), "No Library tab:\n\(app.debugDescription)")
         library.tap()
-        let server = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Demo Kavita'")).firstMatch
+        let server = app.buttons["library.server.Demo Kavita"]
         XCTAssertTrue(server.waitForExistence(timeout: 10), "No Demo Kavita:\n\(app.debugDescription)")
         server.tap()
         let open = app.buttons["library.options"]
@@ -104,13 +129,20 @@ final class LargeScreenLayoutUITests: XCTestCase {
         // for the control itself).
         let first: CGRect = tabs.buttons.element(boundBy: 0).frame
         let last: CGRect = tabs.buttons.element(boundBy: tabs.buttons.count - 1).frame
-        let sheet: CGRect = app.descendants(matching: .any)["libraryOptions.sheet"].firstMatch.frame
-        // The grabber is 5 pt tall, 5 pt under the sheet's top edge.
-        XCTAssertGreaterThanOrEqual(first.minY - sheet.minY, 14, "The tabs sit over the grabber: \(first) in \(sheet)")
+        let header: CGRect = app.descendants(matching: .any)["libraryOptions.header"].firstMatch.frame
+        // The header starts at the sheet's top edge; the grabber is 5 pt
+        // tall, 5 pt under it.
+        XCTAssertGreaterThanOrEqual(first.minY - header.minY, 14, "The tabs sit over the grabber: \(first) in \(header)")
+        let grabber = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'grabber'")).firstMatch
+        if grabber.exists {
+            let g: CGRect = grabber.frame
+            XCTAssertLessThanOrEqual(g.maxY, first.minY, "The tabs overlap the grabber: \(g) \(first)")
+        }
         XCTAssertLessThanOrEqual(last.maxX, done.minX, "The tabs run under Done: \(last) \(done)")
+        XCTAssertEqual(done.midY, first.midY, accuracy: 2, "Done isn't on the tabs' line: \(done) \(first)")
         // Centered in the sheet.
         let mid: CGFloat = (first.minX + last.maxX) / 2
-        XCTAssertEqual(mid, sheet.midX, accuracy: 2, "The tabs aren't centered: \(first) … \(last) in \(sheet)")
+        XCTAssertEqual(mid, header.midX, accuracy: 2, "The tabs aren't centered: \(first) … \(last) in \(header)")
         app.buttons["libraryOptions.done"].tap()
         XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Done didn't close the sheet")
     }

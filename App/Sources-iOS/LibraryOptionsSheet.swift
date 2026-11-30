@@ -69,8 +69,10 @@ struct LibraryOptionsSheet: View {
         }
         .padding(.horizontal, Space.l)
         .padding(.top, LibraryOptionsSheetMetrics.grabberRoom)
-        .padding(.bottom, Space.m)
+        .padding(.bottom, Space.s)
         .background(Color(uiColor: .systemGroupedBackground))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("libraryOptions.header")
     }
 
     private var doneButton: some View {

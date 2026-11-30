@@ -75,6 +75,9 @@ struct ReaderPageGrid: View {
                 Label("Bookmarked Pages Only", systemImage: bookmarkedOnly ? "bookmark.fill" : "bookmark")
                     .labelStyle(.iconOnly)
                     .frame(width: Size.minTarget, height: Size.minTarget)
+                    // A plain button only takes taps on the glyph's pixels;
+                    // the whole 44 pt square is the target.
+                    .contentShape(Rectangle())
             }
             .toggleStyle(.button)
             .buttonStyle(.plain)

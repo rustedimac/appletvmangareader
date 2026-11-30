@@ -108,6 +108,17 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 - Series page bookmarks are small cards (`cardButtonStyle()`) instead of accent-tinted text.
 - Poster grids reach both margins (fixed columns, spare width shared as spacing, from PR #106); the collections grid puts each cover at the leading edge of its adaptive column (`PosterGridMetrics.cellAlignment`).
 
+### As built (large iPads, 2026-11-30)
+
+John tested on a 13-inch iPad (`LargeScreenLayoutUITests`, TESTING_GUIDE IOS-31):
+
+- Welcome: `centeredFormColumn()` centers the 700 pt column (there is no title to line up with); on regular width the emblem is 96 pt instead of 72 and there is more room above it.
+- Series page: the "…" button is as tall as Favorite and Oldest First (hidden zero-width copies of their labels set its height).
+- Chapter rows: the "…" target is the row's trailing `RowCardMetrics.trailingTarget` (64 pt, 88 pt regular) at full row height, out to the card edge; the glyph didn't move. Reading-list entries' "…" got the same treatment.
+- Sort & View sheet: the Filter / Sort / Display tabs and Done are a header of the sheet's own under the grabber; the navigation bar is hidden on the sheet's root (pushed pages keep theirs).
+- Reader Pages panel: the Bookmarked Pages Only toggle takes taps on its whole 44 pt square, not only the glyph.
+- CI runs `LargeScreenLayoutUITests` and `WelcomeLayoutUITests` on an iPad Pro 13-inch and an iPad mini as well as the iPhone.
+
 ### As built (step 4)
 
 - `FilesBackupView` (App/Sources-iOS): Export Backup (`fileExporter`, a `.json` file named "Manga Reader Backup <date>", so Files, AirDrop and Mail open it without a custom type) and Restore from a Backup File (`fileImporter`). Same `MangaBackup` format as the Apple TV page.

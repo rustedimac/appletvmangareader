@@ -46,7 +46,7 @@ struct WelcomeView: View {
                             .multilineTextAlignment(.center)
                     }
                     .frame(maxWidth: .infinity)
-                    .padding(.top, Space.l)
+                    .padding(.top, heroTopPadding)
                     .listRowBackground(Color.clear)
                     #else
                     explanation
@@ -116,6 +116,18 @@ struct WelcomeView: View {
         }
     }
 
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// More room above the emblem on a big screen (regular width and
+    /// height: an iPad held either way), so the page doesn't hug the top of
+    /// a 13-inch display.
+    private var heroTopPadding: CGFloat {
+        sizeClass == .regular && verticalSizeClass == .regular ? Space.xxl * 2 : Space.l
+    }
+    #endif
+
     /// Plain text on the page, not a row: no platter, so it doesn't read as
     /// a button (DESIGN_GUIDE "Information isn't focusable"). Default insets
     /// keep it lined up with the header and row text below.
@@ -179,7 +191,15 @@ struct WelcomeView: View {
 /// three fanned pages in the accent color with a stack of books on the
 /// front one.
 private struct WelcomeEmblem: View {
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// iPad (regular width) draws the emblem a third larger so it holds its
+    /// own beside the wider column (John, 2026-11-29: it looked small on a
+    /// 13-inch iPad). iPhone keeps 72 pt.
+    private var height: CGFloat { Size.heroSymbol * (sizeClass == .regular ? 1 : 0.75) }
+    #else
     private let height = Size.heroSymbol * 0.75
+    #endif
     private var width: CGFloat { height * 0.7 }
 
     var body: some View {

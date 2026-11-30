@@ -293,6 +293,14 @@ private struct CardRowModifier: ViewModifier {
 enum RowCardMetrics {
     /// Row content inset inside a card (the system's cell margin).
     static let inset: CGFloat = Space.l
+
+    /// iPhone and iPad: width of the touch target for a small trailing
+    /// control in a row (a chapter's or reading-list entry's "…"), from the
+    /// card's edge inward, the row's full height. The glyph stays at the
+    /// row inset; only the target grows. Wider where the row has the room.
+    static func trailingTarget(_ sizeClass: UserInterfaceSizeClass?) -> CGFloat {
+        sizeClass == .regular ? 88 : 64
+    }
 }
 
 /// A row-card header: the same look as a form's section header, lined up
