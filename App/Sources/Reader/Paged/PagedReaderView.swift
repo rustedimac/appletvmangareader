@@ -491,19 +491,25 @@ struct PagedReaderView: View {
     }
 
     /// Double-tap zooms only where a single tap doesn't turn (MangaCore
-    /// `ReaderTouch.doubleTapZooms`): a double-tap gesture over the side
-    /// thirds would hold every side tap back by the double-tap interval.
+    /// `ReaderTouch.doubleTapZooms`): the Menu cells of the tap-zone grid.
+    /// A double-tap gesture over a turning zone would hold every tap there
+    /// back by the double-tap interval.
     private var doubleTapZones: some View {
         let zoomed = viewport.isZoomed
-        let zones = settings.tapZones
-        return HStack(spacing: 0) {
-            ForEach([TapRegion.left, .center, .right], id: \.self) { region in
-                if ReaderTouch.doubleTapZooms(region, zones: zones, zoomed: zoomed) {
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onTapGesture(count: 2, perform: doubleTapZoom)
-                } else {
-                    Color.clear.allowsHitTesting(false)
+        let grid = TapZoneGrid(zones: settings.tapZones, mode: .paged, direction: settings.direction,
+                               invert: settings.tapZoneInvert)
+        return VStack(spacing: 0) {
+            ForEach(0..<3, id: \.self) { row in
+                HStack(spacing: 0) {
+                    ForEach(0..<3, id: \.self) { col in
+                        if zoomed || grid.cells[row][col] == .menu {
+                            Color.clear
+                                .contentShape(Rectangle())
+                                .onTapGesture(count: 2, perform: doubleTapZoom)
+                        } else {
+                            Color.clear.allowsHitTesting(false)
+                        }
+                    }
                 }
             }
         }

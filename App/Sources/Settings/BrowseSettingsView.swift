@@ -64,7 +64,7 @@ struct BrowseSettingsView: View {
                                options: PosterServerLabel.allCases) { $0.title }
                     .accessibilityIdentifier("homeLayout.serverLabel")
                 SettingsPicker("Poster Size", selection: binding(\.gridDensity),
-                               options: GridDensity.offered) { $0.title }
+                               options: GridDensity.allCases) { $0.title }
                     .accessibilityIdentifier("browse.density")
                 SettingsPicker("Under Each Poster", selection: binding(\.posterCaption),
                                options: PosterCaption.allCases) { $0.title }
@@ -140,8 +140,9 @@ struct BrowseSettingsView: View {
                                footnote: "Shows which server a series is from in rows and grids that mix servers.") { $0.title }
                     .accessibilityIdentifier("homeLayout.serverLabel")
                 SettingsPicker("Poster Size", selection: binding(\.gridDensity),
-                               options: GridDensity.offered, systemImage: "square.grid.3x2",
-                               footnote: Platform.isTV ? "Large Grid shows bigger posters." : "List fits more series on screen.") { $0.title }
+                               options: GridDensity.allCases, systemImage: "square.grid.3x2",
+                               footnote: Platform.isTV ? "List shows rows with a small cover, in Library and Favorites."
+                                                     : "List fits more series on screen.") { $0.title }
                     .accessibilityIdentifier("browse.density")
                 SettingsPicker("Under Each Poster", selection: binding(\.posterCaption),
                                options: PosterCaption.allCases, systemImage: "text.below.photo",
