@@ -71,15 +71,12 @@ enum SavedFormats {
         // Adds `lookUp` to reader settings (Japanese Look Up on iPhone and iPad).
         // Built on the tap zone layouts fixture.
         "appstate-v1-2026-11-29-look-up",
-<<<<<<< HEAD
-        // Adds the series page Bookmarks section's default and per-series
-        // choices to browse. Built on the look-up fixture.
-        "appstate-v1-2026-11-30-bookmarks-section",
-=======
         // Adds old-scan clean-up to reader picture settings (`tone`,
         // `denoise`). Built on the Look Up fixture.
         "appstate-v1-2026-11-30-old-scans",
->>>>>>> origin/main
+        // Adds the series page Bookmarks section's default and per-series
+        // choices to browse. Built on the old-scans fixture.
+        "appstate-v1-2026-11-30-bookmarks-section",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
