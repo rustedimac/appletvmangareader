@@ -66,6 +66,9 @@ Planned for step 3:
   pages, window resize keeps the layout) on the runner, and a pass on the
   maintainer's Mac at the 1,280 × 820 default, the minimum size and full
   screen. TESTING_GUIDE.md gets `MAC-xx` check IDs.
+- On the maintainer's Mac, shut down every simulator a run booted
+  (`xcrun simctl shutdown <udid>`) as soon as the run ends; the Mac app
+  itself needs none. Never delete the GameScanner simulators.
 
 ## 5. Getting it on a Mac
 

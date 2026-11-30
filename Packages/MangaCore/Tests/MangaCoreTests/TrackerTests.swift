@@ -1,0 +1,438 @@
+import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+@testable import MangaCore
+
+final class TrackerProgressTests: XCTestCase {
+    private let ref = SeriesRef(serverID: UUID(), seriesID: "s1")
+
+    private func chapter(_ title: String, read: Bool = true, _ n: Double = 1) -> Chapter {
+        Chapter(id: title, seriesRef: ref, title: title, number: n, pageCount: 10, isRead: read)
+    }
+
+    func testNumbersInTitles() {
+        func n(_ t: String) -> TrackerProgress.Numbers { TrackerProgress.numbers(inTitle: t) }
+        XCTAssertEqual(n("Chapter 12").chapter, 12)
+        XCTAssertEqual(n("Chapter 12.5: The Return").chapter, 12.5)
+        XCTAssertEqual(n("Ch. 7").chapter, 7)
+        XCTAssertEqual(n("Vol. 3 Ch. 20"), .init(chapter: 20, volume: 3))
+        XCTAssertEqual(n("Volume 3"), .init(chapter: nil, volume: 3))
+        XCTAssertEqual(n("Episode 40").chapter, 40)
+        XCTAssertEqual(n("#105").chapter, 105)
+        XCTAssertEqual(n("第12話").chapter, 12)
+        XCTAssertEqual(n("第３巻").volume, 3)
+        XCTAssertEqual(n("제12화").chapter, 12)
+        XCTAssertEqual(n("27").chapter, 27)
+        // A word that merely ends in "ch" isn't a chapter marker.
+        XCTAssertNil(n("How Much 5 Costs").chapter)
+        XCTAssertEqual(n("Prologue"), .init(chapter: nil, volume: nil))
+    }
+
+    func testTargetIsTheHighestFinishedWholeChapter() {
+        let chapters = [chapter("Chapter 1"), chapter("Chapter 2"), chapter("Chapter 10.5"),
+                        chapter("Chapter 11", read: false), chapter("Vol. 2 Ch. 9")]
+        XCTAssertEqual(TrackerProgress.target(finished: chapters), .init(chapters: 10, volumes: 2))
+        XCTAssertTrue(TrackerProgress.target(finished: [chapter("Prologue")]).isEmpty)
+        XCTAssertTrue(TrackerProgress.target(finished: [chapter("Chapter 3", read: false)]).isEmpty)
+    }
+
+    func testUpdateNeverLowersAndMovesStatus() {
+        typealias T = TrackerProgress.Target
+        // Not on the list: added as Reading.
+        XCTAssertEqual(TrackerProgress.update(current: nil, mediaID: 5, target: T(chapters: 3), totalChapters: nil, totalVolumes: nil),
+                       TrackerEntry(mediaID: 5, status: .reading, progress: 3))
+        // Plan to Read becomes Reading.
+        XCTAssertEqual(TrackerProgress.update(current: TrackerEntry(mediaID: 5, status: .planning), mediaID: 5,
+                                              target: T(chapters: 1), totalChapters: nil, totalVolumes: nil)?.status, .reading)
+        // Further along already: nothing to write.
+        XCTAssertNil(TrackerProgress.update(current: TrackerEntry(mediaID: 5, status: .reading, progress: 40), mediaID: 5,
+                                            target: T(chapters: 12), totalChapters: nil, totalVolumes: nil))
+        // Volumes go up on their own.
+        XCTAssertEqual(TrackerProgress.update(current: TrackerEntry(mediaID: 5, status: .reading, progress: 40, progressVolumes: 1),
+                                              mediaID: 5, target: T(chapters: 12, volumes: 3), totalChapters: nil, totalVolumes: nil),
+                       TrackerEntry(mediaID: 5, status: .reading, progress: 40, progressVolumes: 3))
+        // Paused, dropped and completed entries are left alone.
+        for status in [TrackerStatus.paused, .dropped, .completed] {
+            XCTAssertNil(TrackerProgress.update(current: TrackerEntry(mediaID: 5, status: status, progress: 1), mediaID: 5,
+                                                target: T(chapters: 9), totalChapters: nil, totalVolumes: nil))
+        }
+        // Rereading only gets the number raised.
+        XCTAssertEqual(TrackerProgress.update(current: TrackerEntry(mediaID: 5, status: .rereading, progress: 2), mediaID: 5,
+                                              target: T(chapters: 9), totalChapters: 9, totalVolumes: nil)?.status, .rereading)
+        // Reaching the known total completes it; extra chapters are capped.
+        XCTAssertEqual(TrackerProgress.update(current: TrackerEntry(mediaID: 5, status: .reading, progress: 8), mediaID: 5,
+                                              target: T(chapters: 12), totalChapters: 10, totalVolumes: nil),
+                       TrackerEntry(mediaID: 5, status: .completed, progress: 10))
+        // A volume-only series completes on volumes.
+        XCTAssertEqual(TrackerProgress.update(current: nil, mediaID: 5, target: T(volumes: 4), totalChapters: nil, totalVolumes: 4)?.status,
+                       .completed)
+        XCTAssertNil(TrackerProgress.update(current: nil, mediaID: 5, target: T(), totalChapters: nil, totalVolumes: nil))
+    }
+
+    func testWebLinks() {
+        let ids = TrackerWebLinks.mediaIDs(inCommaSeparated:
+            "https://anilist.co/manga/30013/One-Piece/, https://myanimelist.net/manga/13/One_Piece,https://example.com/manga/1")
+        XCTAssertEqual(ids, [.aniList: 30013, .myAnimeList: 13])
+        XCTAssertEqual(TrackerWebLinks.mediaIDs(in: [URL(string: "https://anilist.co/anime/1")!]), [:])
+    }
+}
+
+final class TrackerAuthTests: XCTestCase {
+    let config = TrackerConfiguration(aniListClientID: "123", myAnimeListClientID: "abc")
+    let start = Date(timeIntervalSince1970: 1_000_000)
+
+    func testConfigurationIgnoresUnsetBuildSettings() {
+        let c = TrackerConfiguration(infoDictionary: ["ANILIST_CLIENT_ID": "$(ANILIST_CLIENT_ID)", "MAL_CLIENT_ID": " 9 "])
+        XCTAssertNil(c.aniListClientID)
+        XCTAssertEqual(c.availableServices, [.myAnimeList])
+        XCTAssertEqual(TrackerConfiguration(infoDictionary: nil).availableServices, [])
+    }
+
+    func testAuthorizeURLs() throws {
+        let a = TrackerSignIn(service: .aniList, returnTo: .app, now: start, nonce: "N")
+        let aURL = try a.authorizeURL(configuration: config).absoluteString
+        XCTAssertTrue(aURL.hasPrefix("https://anilist.co/api/v2/oauth/authorize?"))
+        XCTAssertTrue(aURL.contains("client_id=123") && aURL.contains("response_type=token") && aURL.contains("state=anilist.N.app"))
+        XCTAssertNil(a.codeVerifier)
+
+        let tv = URL(string: "http://192.168.1.20:8791/ABCD")!
+        let m = TrackerSignIn(service: .myAnimeList, returnTo: .localNetwork(tv), now: start, nonce: "M")
+        let verifier = try XCTUnwrap(m.codeVerifier)
+        XCTAssertEqual(verifier.count, 64)
+        let items = URLComponents(url: try m.authorizeURL(configuration: config), resolvingAgainstBaseURL: false)!.queryItems!
+        let q = Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") })
+        XCTAssertEqual(q["code_challenge"], verifier)
+        XCTAssertEqual(q["code_challenge_method"], "plain")
+        XCTAssertEqual(q["redirect_uri"], TrackerConfiguration.defaultRedirectURL.absoluteString)
+        XCTAssertEqual(TrackerSignIn.nonce(inState: q["state"]!), "M")
+        // The return address is base64url in the state.
+        let encoded = String(q["state"]!.split(separator: ".")[2])
+        var b64 = encoded.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        while b64.count % 4 != 0 { b64 += "=" }
+        XCTAssertEqual(String(decoding: Data(base64Encoded: b64)!, as: UTF8.self), tv.absoluteString)
+
+        XCTAssertThrowsError(try a.authorizeURL(configuration: TrackerConfiguration(aniListClientID: nil, myAnimeListClientID: nil)))
+    }
+
+    func testAcceptsOnlyItsOwnFreshResult() throws {
+        let a = TrackerSignIn(service: .aniList, returnTo: .app, now: start, nonce: "N")
+        let url = URL(string: "mangareader-tracker://callback#access_token=tok&token_type=Bearer&expires_in=31536000&state=anilist.N.app")!
+        let params = TrackerSignIn.parameters(in: url)
+        XCTAssertEqual(try a.accept(params, now: start.addingTimeInterval(30)),
+                       .token(TrackerToken(accessToken: "tok", expiresAt: start.addingTimeInterval(30 + 31_536_000))))
+        // Another attempt's nonce, too late, or an error from the service.
+        var other = params; other["state"] = "anilist.X.app"
+        XCTAssertThrowsError(try a.accept(other, now: start))
+        XCTAssertThrowsError(try a.accept(params, now: start.addingTimeInterval(TrackerSignIn.lifetime + 1)))
+        XCTAssertThrowsError(try a.accept(["error": "access_denied", "state": "anilist.N.app"], now: start))
+        // A MyAnimeList result can't finish an AniList attempt.
+        XCTAssertThrowsError(try a.accept(["code": "c", "state": "myanimelist.N.app"], now: start))
+
+        let m = TrackerSignIn(service: .myAnimeList, returnTo: .app, now: start, nonce: "M")
+        let mp = TrackerSignIn.parameters(in: URL(string: "mangareader-tracker://callback?code=xyz&state=myanimelist.M.app")!)
+        XCTAssertEqual(try m.accept(mp, now: start), .code("xyz"))
+    }
+
+    func testRandomStringsAreUnreserved() {
+        let s = TrackerSignIn.randomString(count: 128)
+        XCTAssertEqual(s.count, 128)
+        XCTAssertTrue(s.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" || $0 == "_" })
+        XCTAssertNotEqual(s, TrackerSignIn.randomString(count: 128))
+    }
+}
+
+final class TrackerClientTests: XCTestCase {
+    static let aniMedia = """
+    {"id":30013,"title":{"romaji":"ONE PIECE","english":"One Piece","native":"ONE PIECE","userPreferred":"ONE PIECE"},
+     "synonyms":["OP"],"coverImage":{"large":"https://s4.anilist.co/c.jpg"},"startDate":{"year":1997},
+     "format":"MANGA","chapters":null,"volumes":null}
+    """
+
+    func testAniListSearchAndUser() async throws {
+        let t = MockTransport()
+        t.onBody("POST", "graphql.anilist.co", bodyContains: "Viewer", body: #"{"data":{"Viewer":{"id":42,"name":"reader"}}}"#)
+        t.onBody("POST", "graphql.anilist.co", bodyContains: "Page(", body: #"{"data":{"Page":{"media":[\#(Self.aniMedia)]}}}"#)
+        let c = AniListClient(token: "tok", transport: t)
+        let user = try await c.currentUser()
+        XCTAssertEqual(user, TrackerAccount(service: .aniList, userID: 42, userName: "reader"))
+        XCTAssertEqual(t.requests.first?.value(forHTTPHeaderField: "Authorization"), "Bearer tok")
+        let results = try await c.search("One Piece")
+        XCTAssertEqual(results.first?.title, "ONE PIECE")
+        XCTAssertEqual(results.first?.alternativeTitles, ["One Piece", "OP"])
+        XCTAssertEqual(results.first?.year, 1997)
+        XCTAssertEqual(results.first?.format, "Manga")
+        XCTAssertNil(results.first?.totalChapters)
+        let vars = jsonBody(t.lastRequest(containing: "Page("))["variables"] as? [String: Any]
+        XCTAssertEqual(vars?["search"] as? String, "One Piece")
+    }
+
+    func testAniListPushReadsThenWritesHigherProgressOnly() async throws {
+        let t = MockTransport()
+        t.onBody("POST", "graphql.anilist.co", bodyContains: "MediaList(", body:
+            #"{"data":{"MediaList":{"mediaId":30013,"status":"PLANNING","progress":2,"progressVolumes":0}}}"#)
+        t.onBody("POST", "graphql.anilist.co", bodyContains: "SaveMediaListEntry", body: #"{"data":{"SaveMediaListEntry":{"id":1}}}"#)
+        let c = AniListClient(token: "tok", userID: 42, transport: t)
+        let written = try await c.push(.init(chapters: 5), mediaID: 30013, totalChapters: nil, totalVolumes: nil)
+        XCTAssertEqual(written, TrackerEntry(mediaID: 30013, status: .reading, progress: 5))
+        let vars = jsonBody(t.lastRequest(containing: "SaveMediaListEntry"))["variables"] as? [String: Any]
+        XCTAssertEqual(vars?["status"] as? String, "CURRENT")
+        XCTAssertEqual(vars?["progress"] as? Int, 5)
+        XCTAssertEqual((jsonBody(t.lastRequest(containing: "MediaList(mediaId"))["variables"] as? [String: Any])?["userId"] as? Int, 42)
+
+        // Already further along on AniList: read, but nothing written.
+        let t2 = MockTransport()
+        t2.onBody("POST", "graphql.anilist.co", bodyContains: "MediaList(", body:
+            #"{"data":{"MediaList":{"mediaId":30013,"status":"CURRENT","progress":9,"progressVolumes":0}}}"#)
+        let none = try await AniListClient(token: "tok", userID: 42, transport: t2)
+            .push(.init(chapters: 5), mediaID: 30013, totalChapters: nil, totalVolumes: nil)
+        XCTAssertNil(none)
+        XCTAssertEqual(t2.requests.count, 1)
+    }
+
+    func testAniListNotOnListAndBadToken() async throws {
+        let t = MockTransport()
+        t.onBody("POST", "graphql.anilist.co", bodyContains: "MediaList(", status: 404,
+                 body: #"{"data":{"MediaList":null},"errors":[{"message":"Not Found.","status":404}]}"#)
+        t.onBody("POST", "graphql.anilist.co", bodyContains: "Viewer", status: 400,
+                 body: #"{"data":null,"errors":[{"message":"Invalid token","status":400}]}"#)
+        let c = AniListClient(token: "tok", userID: 1, transport: t)
+        let entry = try await c.entry(mediaID: 9)
+        XCTAssertNil(entry)
+        do { _ = try await c.currentUser(); XCTFail("expected sign-in error") } catch {
+            XCTAssertEqual(error as? TrackerError, .signInRequired)
+        }
+    }
+
+    func testMyAnimeList() async throws {
+        let t = MockTransport()
+        t.on("GET", "/users/@me", body: #"{"id":7,"name":"mal-reader"}"#)
+        t.on("GET", "/v2/manga?", body: """
+        {"data":[{"node":{"id":13,"title":"One Piece","main_picture":{"medium":"m.jpg","large":"https://cdn.myanimelist.net/l.jpg"},
+         "alternative_titles":{"synonyms":[],"en":"One Piece","ja":"ONE PIECE"},"start_date":"1997-07-22",
+         "media_type":"manga","num_chapters":0,"num_volumes":0}}]}
+        """)
+        t.on("GET", "/v2/manga/13?fields=my_list_status", body:
+            #"{"id":13,"my_list_status":{"status":"reading","num_chapters_read":3,"num_volumes_read":0,"is_rereading":false}}"#)
+        t.on("PATCH", "/v2/manga/13/my_list_status", body: #"{"status":"reading"}"#)
+        let c = MyAnimeListClient(token: "tok", transport: t)
+        let user = try await c.currentUser()
+        XCTAssertEqual(user.userName, "mal-reader")
+        let found = try await c.search("One Piece")
+        XCTAssertEqual(found.first?.alternativeTitles, ["ONE PIECE"])
+        XCTAssertNil(found.first?.totalChapters, "0 means unknown on MAL")
+        XCTAssertEqual(found.first?.year, 1997)
+        // Too short for MAL: no request.
+        let short = try await c.search("A")
+        XCTAssertEqual(short, [])
+
+        let written = try await c.push(.init(chapters: 8), mediaID: 13, totalChapters: nil, totalVolumes: nil)
+        XCTAssertEqual(written?.progress, 8)
+        let patch = try XCTUnwrap(t.lastRequest(containing: "my_list_status"))
+        XCTAssertEqual(patch.httpMethod, "PATCH")
+        let form = String(decoding: patch.httpBody ?? Data(), as: UTF8.self)
+        XCTAssertTrue(form.contains("num_chapters_read=8") && form.contains("status=reading"), form)
+    }
+
+    func testMyAnimeListTokenExchangeAndRefresh() async throws {
+        let t = MockTransport()
+        t.onBody("POST", "oauth2/token", bodyContains: "grant_type=authorization_code",
+                 body: #"{"token_type":"Bearer","expires_in":2415600,"access_token":"a1","refresh_token":"r1"}"#)
+        t.onBody("POST", "oauth2/token", bodyContains: "refresh_token=r1",
+                 body: #"{"token_type":"Bearer","expires_in":3600,"access_token":"a2","refresh_token":"r2"}"#)
+        t.onBody("POST", "oauth2/token", bodyContains: "refresh_token=dead", status: 400, body: #"{"error":"invalid_grant"}"#)
+        let now = Date(timeIntervalSince1970: 0)
+        let auth = MyAnimeListAuth(clientID: "abc", transport: t)
+        let token = try await auth.exchange(code: "c0de", verifier: "v", now: now)
+        XCTAssertEqual(token, TrackerToken(accessToken: "a1", refreshToken: "r1", expiresAt: now.addingTimeInterval(2_415_600)))
+        let form = String(decoding: t.requests.last?.httpBody ?? Data(), as: UTF8.self)
+        XCTAssertTrue(form.contains("client_id=abc") && form.contains("code_verifier=v") && !form.contains("client_secret"), form)
+        let refreshed = try await auth.refresh(token, now: now)
+        XCTAssertEqual(refreshed.accessToken, "a2")
+        do { _ = try await auth.refresh(TrackerToken(accessToken: "x", refreshToken: "dead"), now: now); XCTFail() } catch {
+            XCTAssertEqual(error as? TrackerError, .signInRequired)
+        }
+    }
+}
+
+/// A tracker that remembers what it was told.
+final class FakeTracker: TrackerClient, @unchecked Sendable {
+    let service: TrackerService
+    var entries: [Int: TrackerEntry] = [:]
+    var failWith: Error?
+    var saves: [TrackerEntry] = []
+    init(_ service: TrackerService) { self.service = service }
+    func currentUser() async throws -> TrackerAccount { TrackerAccount(service: service, userID: 1, userName: "me") }
+    func search(_ title: String) async throws -> [TrackerMedia] { [] }
+    func media(id: Int) async throws -> TrackerMedia { TrackerMedia(service: service, id: id, title: "") }
+    func entry(mediaID: Int) async throws -> TrackerEntry? {
+        if let failWith { throw failWith }
+        return entries[mediaID]
+    }
+    func save(_ entry: TrackerEntry) async throws {
+        if let failWith { throw failWith }
+        entries[entry.mediaID] = entry
+        saves.append(entry)
+    }
+}
+
+final class TrackerSyncTests: XCTestCase {
+    let profile = UUID()
+    let ref = SeriesRef(serverID: UUID(), seriesID: "42")
+    let config = TrackerConfiguration(aniListClientID: "1", myAnimeListClientID: "m")
+
+    private func makeSync(_ fakes: [TrackerService: FakeTracker], transport: HTTPTransport = MockTransport())
+        -> (TrackerSync, InMemoryTrackerTokenStore, TrackerStore) {
+        let tokens = InMemoryTrackerTokenStore()
+        let store = TrackerStore(backing: InMemoryKeyValueStore())
+        let sync = TrackerSync(configuration: config, tokens: tokens, store: store, transport: transport) { service, _, _, _ in
+            fakes[service]!
+        }
+        return (sync, tokens, store)
+    }
+
+    private func signIn(_ sync: TrackerSync, _ service: TrackerService) async throws {
+        let attempt = TrackerSignIn(service: service, returnTo: .app)
+        try await sync.completeSignIn(attempt, outcome: .token(TrackerToken(accessToken: "t")), profile: profile, isGuest: false)
+    }
+
+    private func chapters(_ titles: [String]) -> [Chapter] {
+        titles.enumerated().map { Chapter(id: "\($0.offset)", seriesRef: ref, title: $0.element, number: Double($0.offset + 1),
+                                          pageCount: 5, isRead: true) }
+    }
+
+    func testSignInSavesTokenInTheTokenStoreOnly() async throws {
+        let ani = FakeTracker(.aniList)
+        let (sync, tokens, store) = makeSync([.aniList: ani])
+        try await signIn(sync, .aniList)
+        XCTAssertEqual(tokens.token(profile: profile, service: .aniList)?.accessToken, "t")
+        XCTAssertEqual(store.data(profile: profile).accounts["anilist"]?.userName, "me")
+        sync.signOut(.aniList, profile: profile)
+        XCTAssertNil(tokens.token(profile: profile, service: .aniList))
+        XCTAssertFalse(store.data(profile: profile).isActive(.aniList))
+    }
+
+    func testTokenNeverReachesTheSavedStore() async throws {
+        let backing = InMemoryKeyValueStore()
+        let store = TrackerStore(backing: backing)
+        let tokens = InMemoryTrackerTokenStore()
+        let ani = FakeTracker(.aniList)
+        let sync = TrackerSync(configuration: config, tokens: tokens, store: store) { _, _, _, _ in ani }
+        try await sync.completeSignIn(TrackerSignIn(service: .aniList, returnTo: .app),
+                                      outcome: .token(TrackerToken(accessToken: "secret-token-value")), profile: profile, isGuest: false)
+        let saved = String(decoding: backing.data(forKey: TrackerStore.key) ?? Data(), as: UTF8.self)
+        XCTAssertTrue(saved.contains("anilist"))
+        XCTAssertFalse(saved.contains("secret-token-value"))
+    }
+
+    func testGuestNeverSignsInOrWrites() async throws {
+        let ani = FakeTracker(.aniList)
+        let (sync, _, store) = makeSync([.aniList: ani])
+        do {
+            try await sync.completeSignIn(TrackerSignIn(service: .aniList, returnTo: .app),
+                                          outcome: .token(TrackerToken(accessToken: "t")), profile: profile, isGuest: true)
+            XCTFail("guest signed in")
+        } catch {}
+        try await signIn(sync, .aniList)
+        store.update(profile: profile) { $0.setLink(TrackerLink(service: .aniList, mediaID: 5, title: "S"), service: .aniList, for: ref) }
+        await sync.recordFinished(series: ref, chapters: chapters(["Chapter 1"]), profile: profile, isGuest: true)
+        let guestClient = await sync.client(.aniList, profile: profile, isGuest: true)
+        XCTAssertNil(guestClient)
+        XCTAssertEqual(ani.saves, [])
+        XCTAssertEqual(store.data(profile: profile).pending, [])
+    }
+
+    func testFinishedChapterPushesToEveryLinkedTracker() async throws {
+        let ani = FakeTracker(.aniList), mal = FakeTracker(.myAnimeList)
+        mal.entries[13] = TrackerEntry(mediaID: 13, status: .reading, progress: 10)
+        let (sync, _, store) = makeSync([.aniList: ani, .myAnimeList: mal])
+        try await signIn(sync, .aniList)
+        try await signIn(sync, .myAnimeList)
+        store.update(profile: profile) {
+            $0.setLink(TrackerLink(service: .aniList, mediaID: 30013, title: "S"), service: .aniList, for: ref)
+            $0.setLink(TrackerLink(service: .myAnimeList, mediaID: 13, title: "S"), service: .myAnimeList, for: ref)
+        }
+        await sync.recordFinished(series: ref, chapters: chapters(["Chapter 1", "Chapter 2"]), profile: profile, isGuest: false)
+        XCTAssertEqual(ani.saves, [TrackerEntry(mediaID: 30013, status: .reading, progress: 2)])
+        XCTAssertEqual(mal.saves, [], "MAL is already further along")
+        XCTAssertEqual(store.data(profile: profile).pending, [])
+    }
+
+    func testUnlinkedOrAutomaticOffDoesNothing() async throws {
+        let ani = FakeTracker(.aniList)
+        let (sync, _, store) = makeSync([.aniList: ani])
+        try await signIn(sync, .aniList)
+        await sync.recordFinished(series: ref, chapters: chapters(["Chapter 1"]), profile: profile, isGuest: false)
+        store.update(profile: profile) {
+            $0.setLink(TrackerLink(service: .aniList, mediaID: 5, title: "S"), service: .aniList, for: ref)
+            $0.autoUpdate = false
+        }
+        await sync.recordFinished(series: ref, chapters: chapters(["Chapter 1"]), profile: profile, isGuest: false)
+        XCTAssertEqual(ani.saves, [])
+    }
+
+    func testFailedPushStaysQueuedAndRefusedTokenSignsOut() async throws {
+        let ani = FakeTracker(.aniList)
+        let (sync, _, store) = makeSync([.aniList: ani])
+        try await signIn(sync, .aniList)
+        store.update(profile: profile) { $0.setLink(TrackerLink(service: .aniList, mediaID: 5, title: "S"), service: .aniList, for: ref) }
+
+        ani.failWith = URLError(.notConnectedToInternet)
+        await sync.recordFinished(series: ref, chapters: chapters(["Chapter 1"]), profile: profile, isGuest: false)
+        await sync.recordFinished(series: ref, chapters: chapters(["Chapter 1", "Chapter 2"]), profile: profile, isGuest: false)
+        XCTAssertEqual(store.data(profile: profile).pending.map(\.target.chapters), [2], "one per series, newest")
+
+        ani.failWith = TrackerError.signInRequired
+        let report = await sync.pushPending(profile: profile, isGuest: false)
+        XCTAssertEqual(report.signedOut, [.aniList])
+        XCTAssertTrue(store.data(profile: profile).accounts["anilist"]?.needsSignIn == true)
+        XCTAssertEqual(store.data(profile: profile).pending.count, 1, "kept for after signing in again")
+
+        ani.failWith = nil
+        try await signIn(sync, .aniList)
+        let sent = await sync.pushPending(profile: profile, isGuest: false)
+        XCTAssertEqual(sent.sent, 1)
+        XCTAssertEqual(ani.saves.last?.progress, 2)
+        XCTAssertEqual(store.data(profile: profile).pending, [])
+    }
+
+    func testExpiredMyAnimeListTokenIsRefreshed() async throws {
+        let t = MockTransport()
+        t.onBody("POST", "oauth2/token", bodyContains: "refresh_token=r1",
+                 body: #"{"expires_in":3600,"access_token":"a2","refresh_token":"r2"}"#)
+        let mal = FakeTracker(.myAnimeList)
+        let (sync, tokens, store) = makeSync([.myAnimeList: mal], transport: t)
+        store.update(profile: profile) { $0.accounts["myanimelist"] = TrackerAccount(service: .myAnimeList, userID: 1, userName: "me") }
+        let now = Date(timeIntervalSince1970: 10_000)
+        tokens.setToken(TrackerToken(accessToken: "a1", refreshToken: "r1", expiresAt: now.addingTimeInterval(-5)),
+                        profile: profile, service: .myAnimeList)
+        let client = await sync.client(.myAnimeList, profile: profile, isGuest: false, now: now)
+        XCTAssertNotNil(client)
+        XCTAssertEqual(tokens.token(profile: profile, service: .myAnimeList)?.refreshToken, "r2")
+
+        // An expired AniList token can't be refreshed: sign in again.
+        store.update(profile: profile) { $0.accounts["anilist"] = TrackerAccount(service: .aniList, userID: 1, userName: "me") }
+        tokens.setToken(TrackerToken(accessToken: "x", expiresAt: now.addingTimeInterval(-5)), profile: profile, service: .aniList)
+        let ani = await sync.client(.aniList, profile: profile, isGuest: false, now: now)
+        XCTAssertNil(ani)
+        XCTAssertTrue(store.data(profile: profile).accounts["anilist"]?.needsSignIn == true)
+    }
+
+    func testRemovingAProfileForgetsEverything() async throws {
+        let ani = FakeTracker(.aniList)
+        let (sync, tokens, store) = makeSync([.aniList: ani])
+        try await signIn(sync, .aniList)
+        sync.removeProfile(profile)
+        XCTAssertNil(tokens.token(profile: profile, service: .aniList))
+        XCTAssertEqual(store.data(profile: profile), TrackerProfileData())
+    }
+
+    func testUnlinkDropsQueuedPushes() {
+        var data = TrackerProfileData()
+        data.setLink(TrackerLink(service: .aniList, mediaID: 5, title: "S"), service: .aniList, for: ref)
+        data.queue(TrackerPush(service: .aniList, seriesKey: ref.storageKey, mediaID: 5, target: .init(chapters: 1), at: Date()))
+        data.setLink(nil, service: .aniList, for: ref)
+        XCTAssertEqual(data.pending, [])
+        XCTAssertEqual(data.links, [:])
+    }
+}

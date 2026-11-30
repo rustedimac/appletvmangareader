@@ -51,6 +51,25 @@ the Internet Archive, plus the Pepper&Carrot webcomic by David Revoy (CC BY
 `Packages/MangaCore/Sources/MangaCore/FreeLibrary/catalog.json`; see
 [docs/FREE_LIBRARY.md](docs/FREE_LIBRARY.md) for the rules.
 
+## Japanese Look Up (iPhone and iPad)
+
+For reading manga in Japanese to learn it: with **Look Up** on (reader
+options, or Settings > Default Reader Settings), a tap on a speech bubble
+shows its words with hiragana readings, how a conjugated form is built, the
+meanings and the kanji. Everything runs on the device; only the dictionary
+is downloaded, once. See [docs/LOOKUP.md](docs/LOOKUP.md).
+
+**Dictionary data and licence.** The dictionary is built by
+`tools/learner-dict` from JMdict and KANJIDIC2 (property of the Electronic
+Dictionary Research and Development Group, used under the Group's licence,
+[CC BY-SA 4.0](https://www.edrdg.org/edrdg/licence.html)), Kanjium pitch
+accents by Uros O. (CC BY-SA 4.0) and unofficial JLPT levels from Jonathan
+Waller's JLPT Resources (CC BY) as prepared by stephenmk (CC BY-SA 4.0). The
+dictionary file and the test fixture made from it are **CC BY-SA 4.0**, not
+under the app's licence; they ship as release assets with their own
+`NOTICE.md`, never inside the app binary, and the app credits them under
+Japanese Look Up > Dictionary > Dictionary Sources.
+
 ## Game controllers
 
 Xbox, PlayStation and MFi controllers work everywhere the remote does

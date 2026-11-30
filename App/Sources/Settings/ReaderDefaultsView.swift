@@ -51,6 +51,22 @@ struct ReaderDefaultsView: View {
             } footer: {
                 Text("Tap Zones choose where a tap turns back or forward; the rest of the page shows or hides the controls. Default is Right and Left for pages and L-Shape for vertical scrolling. Right-to-left books mirror the zones. The reader shows the zones for a moment when you change them. Orientation keeps the reader upright or sideways while it's open.")
             }
+
+            // Japanese word lookup (docs/LOOKUP.md): iPhone and iPad only.
+            Section {
+                Toggle(ReaderMenuItem.lookUp.title, isOn: settings.lookUp)
+                    .accessibilityIdentifier("readerDefaults.lookUp")
+                NavigationLink {
+                    LookupSettingsView()
+                } label: {
+                    Label("Dictionary", systemImage: "character.book.closed")
+                }
+                .accessibilityIdentifier("readerDefaults.lookUpDictionary")
+            } header: {
+                SettingsHeader("Japanese Look Up")
+            } footer: {
+                Text("With Look Up on, a tap on Japanese text in a page shows the words of that speech bubble with their readings and meanings, instead of turning the page. Taps anywhere else work as before. It needs a dictionary, downloaded once.")
+            }
             #endif
 
             Section {
@@ -98,6 +114,14 @@ struct ReaderDefaultsView: View {
                 SettingsPicker(PictureMenuItem.color.title, selection: settings.picture.color,
                                options: PictureColorMode.allCases, systemImage: "paintpalette") { $0.title }
                     .accessibilityIdentifier("readerDefaults.color")
+                SettingsPicker(PictureMenuItem.tone.title, selection: settings.picture.tone,
+                               options: PictureTone.allCases, systemImage: "doc.plaintext",
+                               footnote: PictureFootnotes.tone) { $0.title }
+                    .accessibilityIdentifier("readerDefaults.tone")
+                SettingsPicker(PictureMenuItem.denoise.title, selection: settings.picture.denoise,
+                               options: PictureDenoise.allCases, systemImage: "aqi.medium",
+                               footnote: PictureFootnotes.denoise) { $0.title }
+                    .accessibilityIdentifier("readerDefaults.denoise")
                 SettingsPicker(PictureMenuItem.sharpen.title, selection: settings.picture.sharpen,
                                options: PictureSharpen.allCases, systemImage: "wand.and.stars") { $0.title }
                     .accessibilityIdentifier("readerDefaults.sharpen")
@@ -108,7 +132,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Picture")
             } footer: {
-                Text("Sharpen and Upscaling apply in the paged reader. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
+                Text("Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
             }
 
             Section(settingsHeader: "Vertical Scroll") {

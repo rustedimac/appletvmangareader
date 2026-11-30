@@ -143,7 +143,8 @@ jobs:
           path: build/
 
   # iPhone/iPad app (docs/IOS.md): build for the simulator on every run,
-  # plus the iOS smoke UI tests (App/UITests-iOS) on an iPhone simulator.
+  # plus the iOS UI tests (App/UITests-iOS) on an iPhone simulator, and the
+  # large-screen layout tests on an iPad Pro 13-inch and an iPad mini.
   ios:
     name: iOS app build and smoke tests
     runs-on: macos-15
@@ -198,8 +199,41 @@ jobs:
             | grep --line-buffered -iE "error:|Test Case .*(passed|failed)|\*\* (BUILD|TEST)"
           status=${PIPESTATUS[0]}
           set -e
-          if [ $status -ne 0 ]; then tail -80 build/ios-test.log; fi
-          exit $status
+          if [ $status -ne 0 ]; then tail -80 build/ios-test.log; exit $status; fi
+          # The large-screen layout checks again on the two iPads John
+          # tests on (docs/IOS.md "As built (large iPads)"): a 13-inch iPad
+          # Pro and an iPad mini, same iOS 18 runtime. Skipped with a note if
+          # the runner image has no such simulator.
+          for kind in "iPad Pro 13" "iPad mini"; do
+            IPAD=$(python3 -c '
+          import json,sys
+          d=json.load(open(sys.argv[1]))["devices"]
+          c=[(r,x) for r,v in d.items() if "iOS-18" in r for x in v if x["name"].startswith(sys.argv[2])]
+          c.sort(key=lambda t:t[0])
+          print(c[-1][1]["udid"] if c else "")' "$RUNNER_TEMP/sims.json" "$kind")
+            if [ -z "$IPAD" ]; then echo "::warning::No iOS 18 $kind simulator on this runner"; continue; fi
+            echo "Simulator ($kind): $IPAD"
+            xcrun simctl shutdown "$UDID" || true
+            xcrun simctl bootstatus "$IPAD" -b
+            log="build/ios-test-$(echo "$kind" | tr ' ' '-').log"
+            set +e
+            xcodebuild test-without-building \
+              -project MangaReader.xcodeproj \
+              -scheme MangaReaderiOS \
+              -destination "id=$IPAD" \
+              -derivedDataPath "$DD" \
+              -resultBundlePath "build/iOSResults-$(echo "$kind" | tr ' ' '-').xcresult" \
+              -only-testing:MangaReaderiOSUITests/LargeScreenLayoutUITests \
+              -only-testing:MangaReaderiOSUITests/WelcomeLayoutUITests \
+              CODE_SIGNING_ALLOWED=NO \
+              2>&1 | tee "$log" \
+              | grep --line-buffered -iE "error:|Test Case .*(passed|failed)|\*\* (BUILD|TEST)"
+            status=${PIPESTATUS[0]}
+            set -e
+            xcrun simctl shutdown "$IPAD" || true
+            UDID="$IPAD"
+            if [ $status -ne 0 ]; then tail -80 "$log"; exit $status; fi
+          done
       # The Mac app is this same target built with Mac Catalyst
       # (docs/MAC.md). Built in this job rather than its own so it takes no
       # extra macOS runner (at most 5 at once, docs/CI.md). Unsigned: the

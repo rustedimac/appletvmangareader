@@ -116,6 +116,7 @@ struct ReaderView: View {
         .readerKeyboardShortcuts(session: session, isActive: remoteIsOurs,
                                  chromeVisible: $chromeVisible, onClose: closeReader)
         .readerOrientationLock(session?.settings.orientationLock)
+        .readerLookup(session: session)
         // Reading shouldn't dim and lock the screen.
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
@@ -149,7 +150,13 @@ struct ReaderView: View {
         }
         .task {
             guard session == nil else { return }
-            guard let client = server ?? model.client(for: series.ref) else { return }
+            guard let base = server ?? model.client(for: series.ref) else { return }
+            #if os(iOS)
+            // Downloaded chapters read from the device (docs/DOWNLOADS.md §5).
+            let client = tutorial == nil ? model.downloads?.offlineWrapped(base) ?? base : base
+            #else
+            let client = base
+            #endif
             let s = ReaderSession(model: model, server: client, series: series, chapters: chapters,
                                   start: start, startPage: startPage, tutorial: tutorial,
                                   pipeline: pipeline,
@@ -205,6 +212,10 @@ struct ReaderView: View {
         // A tap on a page that failed to load retries it first.
         if session.retryVisibleFailedPages() { return }
         let settings = session.settings
+        // Vertical reader with Look Up: a tap on text it has read opens the
+        // panel (the page reader's text takes its own taps, LookupPageOverlay).
+        if settings.mode == .webtoon,
+           session.webtoonInput?.lookUp(at: location) == true { return }
         let action = ReaderTouch.tap(location, zones: settings.tapZones, invert: settings.tapZoneInvert,
                                      mode: settings.mode, direction: settings.direction, zoomed: session.isZoomed)
         switch action {
