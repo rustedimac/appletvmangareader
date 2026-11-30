@@ -10,7 +10,7 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 91 |
+| Shipped | 92 |
 | Open PR | 2 |
 | In progress | 5 |
 | Built, off until paid membership | 3 |
