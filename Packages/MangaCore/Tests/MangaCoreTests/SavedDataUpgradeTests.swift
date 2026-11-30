@@ -112,6 +112,10 @@ enum SavedFormats {
         "profileData.*.browse.home.order[]", "profileData.*.browse.home.hidden[]",
         "profileData.*.browse.libraries.*.filter.statuses[]",
         "profileData.*.browse.libraryDefaults.filter.statuses[]",
+        // A series' Bookmarks section choice this build doesn't know is
+        // dropped: the series follows the default again (a view choice,
+        // not data).
+        "profileData.*.browse.seriesBookmarksSection.*",
     ]
 
     /// A different unknown value for each string, so sets keep their size.
