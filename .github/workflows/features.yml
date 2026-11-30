@@ -1,0 +1,31 @@
+# Feature list check (tools/features.py): docs/features/*.csv are valid,
+# docs/FEATURES.md is regenerated, and a PR that changes app code either
+# updates docs/features/features.csv or says "Features: none" on its own
+# line in the description. Runs on description edits too, in seconds on
+# Linux, so fixing the description re-runs only this check.
+name: Features
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+
+concurrency:
+  group: features-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  features:
+    name: Feature list (docs/FEATURES.md)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check the feature list
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          FEATURES_DIFF_BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 tools/features.py --check

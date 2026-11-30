@@ -1,0 +1,94 @@
+{
+  "checked": "2026-11-30",
+  "headline": "On Apple TV, no other listing covers as many server types with household features",
+  "finding": "Six Apple TV readers turned up in about 1,400 App Store listings, this app included. Only Comink also claims Kavita, Komga, Suwayomi and OPDS, and its listing doesn't say which features work on the TV. KMReader goes deeper but reads only Komga. None of the others mention Top Shelf, Apple TV users as profiles, or blurring titles for some viewers.",
+  "appleTv": [
+    {
+      "app": "comink",
+      "verdict": "Closest rival. Claims Kavita, Komga, Suwayomi, OPDS, SMB/WebDAV and cloud drives on iPhone, iPad and Apple TV, plus AI colouring, on-device translation, panels, downloads and a Kids Mode. After a 7-day trial the free tier allows 3 chapters a day. The listing doesn't say which features exist on the Apple TV app."
+    },
+    {
+      "app": "kmreader",
+      "verdict": "The deepest reader, but Komga only. On Apple TV it reads page (DIVINA) books; EPUB and PDF are iPhone, iPad and Mac only. It has trackers, stats, panel mode and AI upscaling on iPhone and iPad."
+    },
+    {
+      "app": "versa",
+      "verdict": "A file and NAS reader. Its Apple TV app shows the bookshelf with spreads. Casting to the TV and Komga/Kavita are Pro, and the free tier has ads."
+    },
+    {
+      "app": "chunky",
+      "verdict": "Lists Apple TV as a platform, but its description covers only iPhone, iPad and Mac. It reads OPDS, WebDAV and local files."
+    },
+    {
+      "app": "bibliofuse",
+      "verdict": "A general ebook and comic reader that lists Apple TV and Vision Pro. It connects Kavita, Komga, Calibre and OPDS. Its description is iPhone and iPad focused."
+    }
+  ],
+  "strengths": [
+    "Every major self-hosted server reads natively on the TV: Kavita, Komga, Suwayomi, Calibre and OPDS, mixed, with progress written back to Kavita, Komga and Suwayomi.",
+    "Built for the household: Apple TV users as profiles (once the paid membership is active), in-app profiles, a guest session, per-profile content filters with Visible, Blurred or Hidden, and one parental PIN, which can also be entered blind on the remote.",
+    "Built for the remote: one input per action, hold Play/Pause for options, hold-to-flip, hold-to-zoom, game controllers, a controls tutorial and a full button map.",
+    "Apple TV home screen: Top Shelf continue reading.",
+    "Zero setup: a built-in Free Library of public-domain comics, phone setup by QR code, and several addresses per server with automatic failover.",
+    "Free, with no ads, no tracking and no account; every reader feature is included. Most rivals keep features behind Pro, a subscription or a daily chapter limit."
+  ],
+  "unique": [
+    "Top Shelf continue reading (no other listing mentions it)",
+    "Button PIN: a parental PIN typed as remote presses that never shows on screen",
+    "Visible, Blurred or Hidden content levels shared by every profile",
+    "Apple TV users as profiles (built, off until the paid membership)",
+    "Phone setup by QR code that stays on the LAN",
+    "Several addresses per server with failover",
+    "Suwayomi on Apple TV (Comink is the only other listing that claims it)",
+    "Kavita reading lists, collections and smart filters on the TV"
+  ],
+  "gaps": [
+    {
+      "title": "Folders on a NAS (SMB or WebDAV) and files on the device",
+      "why": "Comink, Versa, Chunky and Panels read these. It is the largest group of people with no server, and it's already ranked next in docs/SERVERS.md.",
+      "who": "Comink, Versa, Chunky, Panels"
+    },
+    {
+      "title": "CBR, RAR and CB7 files",
+      "why": "Every file-based rival opens them. Servers already convert them, so this matters only once NAS or local folders exist.",
+      "who": "Comink, Versa, Chunky, Panels, YACReader"
+    },
+    {
+      "title": "Offline downloads on iPhone and iPad",
+      "why": "Nearly every phone reader has it. It was turned down for the Apple TV, but on a phone away from home it is the most common ask. Worth asking John again for iPhone and iPad only.",
+      "who": "Almost all"
+    },
+    {
+      "title": "Panel-by-panel reading as an opt-in mode",
+      "why": "KMReader, Comink, Panels and YACReader have it. It was held back because it broke the edge page-turn rule; as an off-by-default mode on iPhone it wouldn't touch that rule.",
+      "who": "KMReader, Comink, Panels, YACReader"
+    },
+    {
+      "title": "Clean-up for old scans (upscaling, faded-page fix)",
+      "why": "KMReader, Comink, Chunky and Versa advertise it. It suits the public-domain Free Library well.",
+      "who": "KMReader, Comink, Chunky, Versa"
+    },
+    {
+      "title": "Reading history and stats",
+      "why": "KMReader (heatmap, streaks), Mangura and the Aidoku-named listing show reading time. A per-profile calendar needs privacy rules first, since profiles share one TV.",
+      "who": "KMReader, Mangura"
+    },
+    {
+      "title": "AniList and MyAnimeList trackers",
+      "why": "KMReader and Mangura sync to trackers. Users coming from Mihon and Tachiyomi expect it.",
+      "who": "KMReader, Mangura"
+    },
+    {
+      "title": "A Mac app",
+      "why": "KMReader, Versa, Chunky, BiblioFuse and Panels run on the Mac. The iOS target is already the seam for it.",
+      "who": "KMReader, Versa, Chunky, BiblioFuse, Panels"
+    }
+  ],
+  "method": [
+    "App Store search through Apple's public search API for 28 terms (comic, manga, Kavita, Komga, OPDS, CBZ, webtoon and others), about 1,400 unique apps. Each likely reader's App Store page (692 + 380) was opened to read its platform list, because the API doesn't report Apple TV.",
+    "Features come only from each app's App Store description, plus Komga's KMReader guide and KMReader's README. Nothing was installed or tried. Not stated means the listing doesn't say; it doesn't mean the app lacks it.",
+    "Apple Books and Kindle were left out: they sell their own stores and don't connect to self-hosted servers. Mihon runs on Android only; the App Store app named \"Mihon: Manga Reader\" (Devnaro LLC) and the one named \"Aidoku - Manga Reader\" are from publishers other than those open-source projects, as far as their listings show.",
+    "Recent listings: readers first listed since 2026-06-01 whose descriptions name Kavita, Komga, Suwayomi, OPDS or Calibre. Servers and formats are a keyword scan of the description."
+  ],
+  "page_url": "https://claude.ai/artifact/4G6me1rTDDy8CX7wkTXCni"
+}
