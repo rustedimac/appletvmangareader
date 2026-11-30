@@ -13,7 +13,7 @@ srv.scope,Servers and sources,Servers for all users or one profile only; each pr
 srv.collections,Servers and sources,"Kavita reading lists, collections and smart filters",Y,Y,Y,shipped,#71,Y,Read-only
 srv.status,Servers and sources,"Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home",Y,Y,Y,shipped,#115,N,
 srv.counts,Servers and sources,Series counts under server names and on category buttons,Y,Y,Y,shipped,#108,N,
-srv.webdav,Servers and sources,Plain folders over WebDAV or SMB (NAS shares),N,N,N,planned,docs/SERVERS.md,N,Ranked next in docs/SERVERS.md; biggest group not served
+srv.webdav,Servers and sources,Plain folders over WebDAV or SMB (NAS shares),N,N,N,in-progress,docs/FOLDERS.md,N,Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters. Core client first; settings UI next; SMB after
 srv.codex,Servers and sources,Native Codex and Stump clients (progress sync),N,N,N,planned,docs/SERVERS.md,N,OPDS already reads them
 srv.cbr,Servers and sources,CBR/RAR and CB7 archives,N,N,N,planned,docs/BOOKS-AND-PDF.md,N,CBZ/ZIP only today
 srv.files,Servers and sources,Open files from the Files app (on-device source),-,N,N,planned,docs/IOS.md §5,N,iPhone/iPad phase 2
