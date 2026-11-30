@@ -126,10 +126,16 @@ while scrolling. Actions: Home has Customize Home and, with more than one
 profile, the profile avatar (switch profile); Favorites has Bookmarks; a
 server's library has Random (shuffle) and Sort & View, then its reading
 lists, collections, smart filters and Choose Libraries: each its own icon in
-a regular-width window without the top tab bar (iPad mini in portrait), in
-a "…" menu otherwise (iPhone, Split View, and beside the iPad top tab bar,
-which shares the row), so a long server name truncates with "…" and the icons never
-wrap or clip (iPhone SE). Icon-only buttons keep their names for VoiceOver
+a regular-width window without the top tab bar when they fit beside the
+whole server name (iPad mini in portrait), in a "…" menu otherwise (iPhone,
+Split View, a long name, and beside the iPad top tab bar, which shares the
+row). A drawn title (a server's library, a pushed results page) asks for
+its text's width, capped by the room the back button and icons leave it
+(`BrowseBarMetrics.titleRoom`; beside the top tab bar, the room to the tab
+bar's leading side): the toolbar otherwise gave it next to no width and
+"Demo Kavita" showed as "D…". A short name shows in full on every iPhone and
+iPad; only a long one truncates with "…", and the icons never wrap or clip
+(iPhone SE). Icon-only buttons keep their names for VoiceOver
 and as a tooltip. Under the bar a server's library shows only its category
 chips, left-justified: they start at the content margin, on the title's and
 the grid's edge, even when they all fit, and scroll when they don't. Settings keeps the standard large title (it's a settings list, like
@@ -480,7 +486,11 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   never puts a control in the navigation bar's principal slot (a segmented
   picker there sat on the grabber). Use a header of its own under the grabber
   (`LibraryOptionsSheet`: 20 pt of room above the tabs, Done on the same
-  line).
+  line). Rows scrolling under that header fade out, never a hard cut: on
+  iOS 26 the header is a safe-area bar with no background of its own and the
+  form has the system's soft top scroll edge (`scrollEdgeEffectStyle(.soft)`),
+  like a navigation bar; before iOS 26 the header is solid and fades into
+  the rows below it.
 - `DesignLayoutUITests` checks every audited screen: focusable items side by
   side may differ by at most 4 pt (`assertUniformRowHeights`).
 

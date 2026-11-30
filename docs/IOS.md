@@ -119,6 +119,12 @@ John tested on a 13-inch iPad (`LargeScreenLayoutUITests`, TESTING_GUIDE IOS-31)
 - Reader Pages panel: the Bookmarked Pages Only toggle takes taps on its whole 44 pt square, not only the glyph.
 - CI runs `LargeScreenLayoutUITests` and `WelcomeLayoutUITests` on an iPad Pro 13-inch and an iPad mini as well as the iPhone.
 
+### As built (bar titles and sheet edge, 2026-11-30)
+
+- Browse bar: a drawn title (a server's library, a results page) asks for its text's width, capped by `BrowseBarMetrics.titleRoom` (the bar's measured width minus the back button and the icons; beside the iPad top tab bar, the room to its leading side, at least 150 pt). Before, the toolbar gave the leading title next to no width, so "Demo Kavita" showed as "D…" on iPhone, iPad mini portrait and every pushed results page.
+- Server library: the list buttons are bar icons on a regular-width window only when they fit beside the whole name (iPad mini portrait with "Demo Kavita"); a long name moves them into "…".
+- Sort & View sheet: on iOS 26 the header is a `safeAreaBar` over a soft top scroll edge (no background of its own); before iOS 26 a solid header that fades into the rows. No hard cut under the tabs.
+
 ### As built (step 4)
 
 - `FilesBackupView` (App/Sources-iOS): Export Backup (`fileExporter`, a `.json` file named "Manga Reader Backup <date>", so Files, AirDrop and Mail open it without a custom type) and Restore from a Backup File (`fileImporter`). Same `MangaBackup` format as the Apple TV page.
