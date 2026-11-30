@@ -15,6 +15,7 @@ struct ServerEditorView: View {
     @Environment(\.dismiss) private var dismiss
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     #endif
 
     let editing: ServerConfig?
@@ -393,13 +394,13 @@ struct ServerEditorView: View {
         }
     }
 
-    /// The server types as segments; at compact width (iPhones) six don't
+    /// The server types as segments; on an iPhone in portrait six don't
     /// fit ("Suwayomi" was cut off), so it's a menu row there, as Apple
-    /// suggests for more than five segments. Picking another type empties
+    /// suggests for more than five segments. Landscape has room for them. Picking another type empties
     /// the form (switchKind).
     @ViewBuilder private var kindPicker: some View {
         #if os(iOS)
-        if horizontalSizeClass == .compact {
+        if horizontalSizeClass == .compact && verticalSizeClass != .compact {
             MenuValueRow(title: "Type",
                          choices: ServerKind.userAddable.map { MenuChoice(id: $0, title: $0.displayName) },
                          selected: draft.kind, pick: { draft.switchKind(to: $0) },
@@ -434,13 +435,14 @@ struct ServerEditorView: View {
     @ViewBuilder private var folderPickerSection: some View {
         Section {
             if let url = draft.resolvedURL, draft.isLocalFolder {
-                Label {
-                    Text(url == LocalFolderAccess.onThisDeviceURL ? "Manga Reader Folder" : url.lastPathComponent)
-                        .lineLimit(1)
-                } icon: {
-                    Image(systemName: "folder").accessibilityHidden(true)
-                }
-                .accessibilityIdentifier("serverEditor.folderName")
+                let folderName = url == LocalFolderAccess.onThisDeviceURL ? "Manga Reader Folder" : url.lastPathComponent
+                // One element read as the name: the folder symbol's own
+                // label ("Move") isn't read.
+                Label(folderName, systemImage: "folder")
+                    .lineLimit(1)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(folderName)
+                    .accessibilityIdentifier("serverEditor.folderName")
             }
             Button(draft.isLocalFolder ? "Choose Another Folder…" : "Choose a Folder in Files…") { pickingFolder = true }
                 .accessibilityIdentifier("serverEditor.chooseFolder")

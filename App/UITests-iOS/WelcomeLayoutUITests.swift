@@ -61,7 +61,7 @@ final class WelcomeLayoutUITests: XCTestCase {
         // On iOS 18 the picker's own frame is the whole cell too; its
         // segment buttons show where the track is. With the old zero-inset
         // rows the track started at the cell edge.
-        // On an iPhone the type is a menu row instead.
+        // On an iPhone in portrait the type is a menu row instead.
         let menu = app.buttons["serverEditor.kind"]
         if menu.exists {
             let f: CGRect = menu.frame

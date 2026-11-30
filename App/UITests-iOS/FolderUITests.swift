@@ -56,7 +56,7 @@ final class FolderUITests: XCTestCase {
 
     // MARK: Helpers
 
-    /// The Folder type: a segment, or on an iPhone an item in
+    /// The Folder type: a segment, or on an iPhone in portrait an item in
     /// the Type menu.
     private func pickFolderType() {
         let segment = app.segmentedControls["serverEditor.kind"].buttons["Folder"]

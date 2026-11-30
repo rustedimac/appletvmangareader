@@ -103,8 +103,8 @@ Plain folders have nowhere to write progress, so it stays on the device
 
 ## Add Server
 
-Folder is the last Server Type (a segment, or on iPhones, where six
-segments don't fit, an item in the Type menu). On every device the form takes a
+Folder is the last Server Type (a segment, or on an iPhone in portrait,
+where six segments don't fit, an item in the Type menu). On every device the form takes a
 WebDAV address plus an optional login, like the other types. On iPhone and
 iPad a **Folder** section comes first: **Choose a Folder in Files…** (the
 Files picker also reaches iCloud Drive, USB drives and SMB servers

@@ -104,7 +104,7 @@ final class ScreenMarginsUITests: XCTestCase {
         // track: the card edge is the side margin (16-20 pt), so a segment
         // in an inset row starts past 28 pt; the old zero-inset row put it
         // at the card edge.
-        // On an iPhone the type is a menu row: its value
+        // On an iPhone in portrait the type is a menu row: its value
         // button ends inside the card on the trailing side.
         let menu = app.buttons["serverEditor.kind"]
         if menu.exists {
