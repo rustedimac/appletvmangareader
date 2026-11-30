@@ -1,0 +1,77 @@
+name: Look Up dictionary
+
+# Builds the Japanese Look Up dictionary (docs/LOOKUP.md) from JMdict,
+# KANJIDIC2, Kanjium pitch accents and JLPT word lists, and publishes it as
+# release assets: a dated release (learner-dict-YYYYMMDD) and the fixed
+# learner-dict-latest release the app downloads from. The database is
+# CC BY-SA 4.0 (tools/learner-dict/NOTICE.md goes with it). Runs on Linux.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 9 3 * *"   # the 3rd of each month
+
+permissions:
+  contents: write
+
+concurrency:
+  group: learner-dict
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build and publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download sources
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: tools/learner-dict/fetch_sources.sh sources
+      - name: Build
+        id: build
+        run: |
+          version="$(date -u +%Y%m%d)"
+          python3 tools/learner-dict/build.py \
+            --jmdict sources/jmdict-eng.json --kanjidic sources/kanjidic2-en.json \
+            --pitch sources/accents.txt --jlpt sources/jlpt \
+            --out out --version "$version" --min-entries 150000
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Check the database
+        run: |
+          python3 - <<'PY'
+          import gzip, hashlib, json, sqlite3
+          manifest = json.load(open("out/learner-dict.json"))
+          data = gzip.open("out/learner-dict.sqlite.gz").read()
+          assert len(data) == manifest["bytes"], "size differs from the manifest"
+          assert hashlib.sha256(data).hexdigest() == manifest["sha256"], "checksum differs from the manifest"
+          db = sqlite3.connect("out/learner-dict.sqlite")
+          assert db.execute("select value from meta where key='schema'").fetchone()[0] == manifest["schema"]
+          for word in ("食べる", "猫", "する"):
+              assert db.execute("select count(*) from form where text=?", (word,)).fetchone()[0] > 0, word
+          assert db.execute("select count(*) from kanji").fetchone()[0] > 5000
+          assert db.execute("select count(*) from pitch").fetchone()[0] > 50000
+          assert db.execute("select count(*) from jlpt").fetchone()[0] > 5000
+          print("ok", manifest)
+          PY
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          notes="Japanese Look Up dictionary for Manga Reader, built $VERSION. Licence: CC BY-SA 4.0, credits in NOTICE.md (JMdict and KANJIDIC2 © Electronic Dictionary Research and Development Group; Kanjium pitch accents; unofficial JLPT levels). Not an app release."
+          files=(out/learner-dict.sqlite.gz out/learner-dict.json out/NOTICE.md)
+          # The dated release.
+          if gh release view "learner-dict-$VERSION" >/dev/null 2>&1; then
+            gh release upload "learner-dict-$VERSION" "${files[@]}" --clobber
+          else
+            gh release create "learner-dict-$VERSION" "${files[@]}" --title "Look Up dictionary $VERSION" --notes "$notes" --latest=false
+          fi
+          # The fixed release the app reads. The database goes up before the
+          # manifest, so the manifest never names a file that isn't there yet.
+          if ! gh release view learner-dict-latest >/dev/null 2>&1; then
+            gh release create learner-dict-latest --title "Look Up dictionary (latest)" --notes "$notes" --latest=false
+          fi
+          gh release upload learner-dict-latest out/learner-dict.sqlite.gz out/NOTICE.md --clobber
+          gh release upload learner-dict-latest out/learner-dict.json --clobber
+          gh release edit learner-dict-latest --notes "$notes"

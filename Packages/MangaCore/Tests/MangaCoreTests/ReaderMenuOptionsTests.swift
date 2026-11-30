@@ -45,6 +45,27 @@ final class ReaderMenuOptionsTests: XCTestCase {
         XCTAssertEqual(decoded, on)
     }
 
+    /// Look Up is the last touch row, in both readers, and never on Apple TV.
+    func testLookUpIsATouchRow() {
+        XCTAssertEqual(ReaderMenuOptions.items(for: .default, touch: true).last, .lookUp)
+        XCTAssertEqual(ReaderMenuOptions.items(for: .webtoonDefault, touch: true).last, .lookUp)
+        XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.lookUp))
+        XCTAssertFalse(ReaderMenuOptions.items(for: .webtoonDefault).contains(.lookUp))
+        XCTAssertEqual(ReaderMenuItem.lookUp.title, "Look Up")
+    }
+
+    func testLookUpIsOffByDefaultAndSurvivesOlderSaves() throws {
+        XCTAssertFalse(ReaderSettings.default.lookUp)
+        let old = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"mode":"paged","keepZoom":true}"#.utf8))
+        XCTAssertFalse(old.lookUp)
+        let garbage = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"lookUp":3}"#.utf8))
+        XCTAssertFalse(garbage.lookUp)
+        let on = ReaderSettings.default.with(\.lookUp, true)
+        let decoded = try JSONDecoder().decode(ReaderSettings.self, from: JSONEncoder().encode(on))
+        XCTAssertTrue(decoded.lookUp)
+        XCTAssertEqual(decoded, on)
+    }
+
     func testZoomLabel() {
         XCTAssertEqual(ReaderMenuOptions.zoomLabel(2), "2×")
         XCTAssertEqual(ReaderMenuOptions.zoomLabel(1.5), "1.5×")

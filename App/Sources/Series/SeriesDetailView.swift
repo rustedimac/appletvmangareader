@@ -585,10 +585,33 @@ private struct SeriesDetailContent: View {
                 .disabled(!detail.hasProgress)
                 .accessibilityIdentifier("series.more.unread")
             } label: {
+                #if os(iOS)
+                // As tall as Favorite and the sort button beside it: the
+                // ellipsis alone is a few points high, which made a shorter
+                // capsule (John, 2026-11-29). Hidden, zero-width copies of
+                // the neighbours' labels give it their height; the ellipsis
+                // gives the width, at least a square button.
+                ZStack {
+                    // fixedSize first: proposed zero width, a label would
+                    // wrap a letter per line and grow very tall.
+                    Label("Favorite", systemImage: "heart")
+                        .lineLimit(1)
+                        .fixedSize()
+                        .hidden()
+                        .frame(width: 0)
+                    Label("Oldest First", systemImage: "arrow.up.arrow.down")
+                        .lineLimit(1)
+                        .fixedSize()
+                        .hidden()
+                        .frame(width: 0)
+                    Image(systemName: "ellipsis")
+                        .frame(minWidth: SeriesActionMetrics.moreGlyphWidth)
+                }
+                .accessibilityElement()
+                .accessibilityLabel("More")
+                #else
                 Label("More", systemImage: "ellipsis")
-                    #if os(iOS)
-                    .labelStyle(.iconOnly)
-                    #endif
+                #endif
             }
             .accessibilityIdentifier("series.more")
         }
@@ -765,6 +788,14 @@ private struct SeriesDetailContent: View {
     }
 }
 
+#if os(iOS)
+enum SeriesActionMetrics {
+    /// The "…" button's glyph box: with the bordered button's padding the
+    /// capsule is about as wide as it is tall.
+    static let moreGlyphWidth: CGFloat = 22
+}
+#endif
+
 private struct ChapterRow: View {
     let chapter: Chapter
     let seriesHasProgress: Bool
@@ -779,10 +810,39 @@ private struct ChapterRow: View {
     @Environment(\.chapterDownload) private var download
     /// When a swipe last moved this row (`ChapterSwipeAction`).
     @State private var lastSwipe = Date.distantPast
+    @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
 
     var body: some View {
+        #if os(tvOS)
         HStack(spacing: Space.m) {
+            openButton
+            optionsMenu
+        }
+        #else
+        // Touch: the "…" target is the whole trailing end of the row, full
+        // height and out to the card's edge (`RowCardMetrics.trailingTarget`), much
+        // larger than the glyph, which stays where it was (John,
+        // 2026-11-29: too hard to hit).
+        // The download ring sits just left of that target, outside it, so
+        // the target keeps its full size.
+        HStack(spacing: Space.m) {
+            openButton
+            downloadControl
+        }
+        // The target reaches `RowCardMetrics.inset` further, into the
+        // card's padding.
+        .padding(.trailing, RowCardMetrics.trailingTarget(sizeClass) - RowCardMetrics.inset)
+        .overlay(alignment: .trailing) {
+            optionsMenu
+                .padding(.trailing, -RowCardMetrics.inset)
+        }
+        .modifier(swipe)
+        #endif
+    }
+
+    private var openButton: some View {
+        Group {
             Button(action: tapped) {
                 #if os(tvOS)
                 HStack(spacing: 24) {
@@ -840,30 +900,18 @@ private struct ChapterRow: View {
             .accessibilityIdentifier("chapter.\(chapter.id)")
             .accessibilityValue(chapter.readState == .read ? "read" : chapter.readState == .unread ? "unread" : "in progress")
             .contextMenu { items(prefix: "chapter.menu") }
-
-            #if os(iOS)
-            if let download, download.canDownload || download.state.isOnDevice {
-                ChapterDownloadButton(chapter: chapter, state: download.state, download: download.download,
-                                      delete: download.delete, retry: download.retry)
-            }
-            #endif
-
-            // The same items without a long press: move right, then click.
-            Menu {
-                items(prefix: "chapter.actions")
-            } label: {
-                Label("Chapter Options", systemImage: "ellipsis")
-                    .labelStyle(.iconOnly)
-            }
-            .accessibilityIdentifier("chapterOptions.\(chapter.id)")
-            .accessibilityLabel("Options for \(chapter.title)")
         }
-        #if os(iOS)
-        .modifier(swipe)
-        #endif
     }
 
     #if os(iOS)
+    /// The download ring, just left of the "…" target.
+    @ViewBuilder private var downloadControl: some View {
+        if let download, download.canDownload || download.state.isOnDevice {
+            ChapterDownloadButton(chapter: chapter, state: download.state, download: download.download,
+                                  delete: download.delete, retry: download.retry)
+        }
+    }
+
     /// Swipe left: Download, or Delete Download once it's on the device.
     private var swipe: ChapterSwipeAction {
         let onDevice = download?.state.isOnDevice ?? false
@@ -907,6 +955,29 @@ private struct ChapterRow: View {
         .accessibilityIdentifier("\(prefix).deleteDownload")
     }
     #endif
+
+    /// The same items without a long press: move right, then click (tvOS);
+    /// tap the trailing end of the row (touch).
+    private var optionsMenu: some View {
+        Menu {
+            items(prefix: "chapter.actions")
+        } label: {
+            #if os(tvOS)
+            Label("Chapter Options", systemImage: "ellipsis")
+                .labelStyle(.iconOnly)
+            #else
+            Image(systemName: "ellipsis")
+                .padding(.trailing, RowCardMetrics.inset)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                .contentShape(Rectangle())
+            #endif
+        }
+        #if os(iOS)
+        .frame(width: RowCardMetrics.trailingTarget(sizeClass))
+        #endif
+        .accessibilityIdentifier("chapterOptions.\(chapter.id)")
+        .accessibilityLabel("Options for \(chapter.title)")
+    }
 
     @ViewBuilder
     private func items(prefix: String) -> some View {
