@@ -12,7 +12,7 @@ it; see the end of this page).
 | --- | --- |
 | Shipped | 89 |
 | Open PR | 2 |
-| In progress | 2 |
+| In progress | 3 |
 | Built, off until paid membership | 3 |
 | Planned | 6 |
 | Not planned | 4 |
@@ -285,6 +285,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | iCloud sync of profiles, servers, favorites, progress, bookmarks, settings | Yes | Yes | Yes | Built, off until paid membership | #29 #104 | Built and tested against a fake store; off until the paid membership |
 | Silent push so other devices update at once | Yes | Yes | Yes | Built, off until paid membership | #104 |  |
 | Backup and restore: Wi-Fi backup page (Apple TV), Files export/import (iPhone/iPad) | Yes | Yes | Yes | Shipped | #29 #86 | Same backup format both ways |
+| AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered | Yes | Yes | Yes | In progress |  | Core logic in PR 1; sign-in and the Track sheet follow (docs/TRACKERS.md) |
 | Upgrade-safety tests: saved data from every past version still opens | Yes | Yes | Yes | Shipped | #70 |  |
 
 ### Apple TV system integration
