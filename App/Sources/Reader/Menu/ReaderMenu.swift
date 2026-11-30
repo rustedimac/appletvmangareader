@@ -416,6 +416,14 @@ struct ReaderMenu: View {
             case .color:
                 return spec(key, item.title, PictureColorMode.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: picture.color) { set(\.picture.color, $0) }
+            case .tone:
+                return spec(key, item.title, PictureTone.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: picture.tone,
+                            footnote: PictureFootnotes.tone) { set(\.picture.tone, $0) }
+            case .denoise:
+                return spec(key, item.title, PictureDenoise.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: picture.denoise,
+                            footnote: PictureFootnotes.denoise) { set(\.picture.denoise, $0) }
             case .sharpen:
                 return spec(key, item.title, PictureSharpen.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: picture.sharpen) { set(\.picture.sharpen, $0) }
@@ -679,7 +687,7 @@ struct ReaderMenu: View {
                     set(\.picture.contrast, $0)
                 }
             }
-        case .color, .sharpen:
+        case .color, .tone, .denoise, .sharpen:
             pickerRow(.picture(item))
         case .upscaling:
             pickerRow(.picture(item))

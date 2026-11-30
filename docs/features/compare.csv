@@ -22,7 +22,7 @@ crop,Reader,Crop borders,pg.fitzoom,Y,Y,Y,?,Y,?,Y,Y,?,?,?,?,?
 picture,Reader,"Picture controls (brightness, contrast, colour)",pic.controls,Y,?,Y,Pro,Y,?,Pro,Y,?,?,?,?,?
 split,Reader,Split wide pages,pg.split,Y,?,?,?,?,?,?,?,?,?,?,?,?
 panel,Reader,Panel-by-panel view,pg.panel,N,Y,Y,?,?,?,Y,Y,?,?,?,?,?
-upscale,Reader,Upscaling or AI enhancement,,N,Y,Y,Pro,Y,?,?,?,?,?,?,?,?
+upscale,Reader,Upscaling or AI enhancement,pic.cleanup,P,Y,Y,Pro,Y,?,?,?,?,?,?,?,?
 translate,Reader,On-device translation,no.translate,N,Y,Y,?,?,Pro,?,Y,?,?,?,?,?
 annot,Reader,Annotations or notes on pages,pic.annot,N,?,?,?,?,Y,?,?,?,?,?,?,?
 downloads,Library,Offline downloads,no.downloads,N,Y,Y,Pro,Y,Y,Y,Y,?,Y,Y,Y,?

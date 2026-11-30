@@ -68,6 +68,9 @@ enum SavedFormats {
         // Mihon-style tap zone layouts (`tapZones` gets new values) and
         // adds `tapZoneInvert` to reader settings.
         "appstate-v1-2026-11-29-tapzone-layouts",
+        // Adds old-scan clean-up to reader picture settings (`tone`,
+        // `denoise`). Built on the tap zone layouts fixture.
+        "appstate-v1-2026-11-30-old-scans",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -213,6 +216,8 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertTrue(reader.splitWidePages)
         XCTAssertEqual(reader.picture.color, .grayscale)
         XCTAssertEqual(reader.picture.upscaling, .lanczos)
+        XCTAssertEqual(reader.picture.tone, .restoreFaded)
+        XCTAssertEqual(reader.picture.denoise, .low)
     }
 
     /// Tap zones saved before the Mihon-style layouts keep what they did.

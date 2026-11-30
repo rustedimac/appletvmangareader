@@ -25,8 +25,9 @@ private struct InvertIf: ViewModifier {
 }
 
 /// Re-renders page images for the picture controls that need real pixels:
-/// Lanczos upscaling (for scans smaller than a 4K screen) and luminance
-/// sharpening. Runs Core Image on the GPU (Metal) off the main thread and
+/// old-scan clean-up (page tone and noise reduction), Lanczos upscaling
+/// (for scans smaller than a 4K screen) and luminance sharpening. All on
+/// the device: no network, no model downloads. Runs Core Image on the GPU (Metal) off the main thread and
 /// caches results, so turning back to a page doesn't redo the work.
 final class PictureProcessor: @unchecked Sendable {
     static let shared = PictureProcessor()
@@ -46,11 +47,13 @@ final class PictureProcessor: @unchecked Sendable {
     struct Request: Hashable {
         var url: URL
         var targetPixels: PageSize
+        var tone: PictureTone = .original
+        var denoise: PictureDenoise = .off
         var sharpen: PictureSharpen
         var upscale: Bool
 
         var key: NSString {
-            "\(url.absoluteString)|\(Int(targetPixels.width))x\(Int(targetPixels.height))|\(sharpen.rawValue)|\(upscale)" as NSString
+            "\(url.absoluteString)|\(Int(targetPixels.width))x\(Int(targetPixels.height))|\(tone.rawValue)|\(denoise.rawValue)|\(sharpen.rawValue)|\(upscale)" as NSString
         }
     }
 
@@ -60,8 +63,11 @@ final class PictureProcessor: @unchecked Sendable {
         let decoded = PageSize(width: Double(image.width), height: Double(image.height))
         let frame = PageSize(width: framePixels.width.rounded(), height: framePixels.height.rounded())
         let upscale = picture.shouldUpscale(decoded: decoded, toFill: frame)
-        guard upscale || picture.sharpen != .off else { return nil }
-        return Request(url: url, targetPixels: upscale ? frame : decoded, sharpen: picture.sharpen, upscale: upscale)
+        guard upscale || picture.sharpen != .off || picture.tone != .original || picture.denoise != .off else {
+            return nil
+        }
+        return Request(url: url, targetPixels: upscale ? frame : decoded, tone: picture.tone,
+                       denoise: picture.denoise, sharpen: picture.sharpen, upscale: upscale)
     }
 
     func cached(_ request: Request) -> CGImage? {
@@ -72,6 +78,20 @@ final class PictureProcessor: @unchecked Sendable {
         if let hit = cached(request) { return hit }
         let result = await Task.detached(priority: .userInitiated) { [context] () -> CGImage? in
             var output = CIImage(cgImage: image)
+            if request.tone != .original {
+                let levels = Self.toneLevels(image, request.tone)
+                if !levels.isIdentity { output = Self.applyLevels(levels, to: output) }
+            }
+            if request.denoise != .off {
+                // Before upscaling: JPEG blocks and grain are smallest at
+                // the scan's own size.
+                let noise = CIFilter.noiseReduction()
+                noise.inputImage = output
+                noise.noiseLevel = Float(request.denoise.noiseLevel)
+                noise.sharpness = Float(request.denoise.sharpness)
+                if let smoothed = noise.outputImage { output = smoothed.cropped(to: output.extent) }
+            }
+            guard !Task.isCancelled else { return nil }
             if request.upscale {
                 let scale = request.targetPixels.height / Double(image.height)
                 let aspect = (request.targetPixels.width / Double(image.width)) / scale
@@ -96,4 +116,61 @@ final class PictureProcessor: @unchecked Sendable {
         if let result { cache.setObject(CGImageBox(result), forKey: request.key) }
         return result
     }
+
+    // MARK: Page tone
+
+    /// The longest side of the copy the paper and ink are measured on.
+    private static let analysisSide = 160.0
+
+    /// Paper and ink levels for one page, measured on a small copy of its
+    /// middle 80 %, so black or white scan borders don't count as ink or
+    /// paper.
+    static func toneLevels(_ image: CGImage, _ tone: PictureTone) -> ToneLevels {
+        let full = CGRect(x: 0, y: 0, width: image.width, height: image.height)
+        let inner = full.insetBy(dx: full.width * 0.1, dy: full.height * 0.1).integral
+        guard let region = image.cropping(to: inner), region.width > 0, region.height > 0 else { return .identity }
+        let fit = min(1, analysisSide / Double(max(region.width, region.height)))
+        let width = max(1, Int((Double(region.width) * fit).rounded()))
+        let height = max(1, Int((Double(region.height) * fit).rounded()))
+        var pixels = [UInt8](repeating: 0, count: width * height * 4)
+        let drawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+                  let context = CGContext(data: buffer.baseAddress, width: width, height: height,
+                                          bitsPerComponent: 8, bytesPerRow: width * 4, space: space,
+                                          bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return false }
+            context.interpolationQuality = .medium
+            context.draw(region, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        guard drawn else { return .identity }
+        return PageToneAnalysis.levels(for: tone, rgba: pixels, width: width, height: height)
+    }
+
+    /// Applies `levels` in sRGB-encoded values (where they were measured):
+    /// Core Image works in linear light, so convert there and back.
+    private static func applyLevels(_ levels: ToneLevels, to image: CIImage) -> CIImage {
+        let encoded = image.applyingFilter("CILinearToSRGBToneCurve")
+        let matrix = CIFilter.colorMatrix()
+        matrix.inputImage = encoded
+        let scale = levels.scale.map { CGFloat($0) }
+        let bias = levels.bias.map { CGFloat($0) }
+        matrix.rVector = CIVector(x: scale[0], y: 0, z: 0, w: 0)
+        matrix.gVector = CIVector(x: 0, y: scale[1], z: 0, w: 0)
+        matrix.bVector = CIVector(x: 0, y: 0, z: scale[2], w: 0)
+        matrix.aVector = CIVector(x: 0, y: 0, z: 0, w: 1)
+        matrix.biasVector = CIVector(x: bias[0], y: bias[1], z: bias[2], w: 0)
+        guard var output = matrix.outputImage else { return image }
+        output = output.applyingFilter("CIColorClamp")
+        if levels.gamma != 1 {
+            output = output.applyingFilter("CIGammaAdjust", parameters: ["inputPower": levels.gamma])
+        }
+        return output.applyingFilter("CISRGBToneCurveToLinear").cropped(to: image.extent)
+    }
+}
+
+/// Explanations shown with the old-scan clean-up choices, in the reader
+/// options and Default Reader Settings alike.
+enum PictureFootnotes {
+    static let tone = "Whiten Paper turns yellowed or gray paper white. Restore Faded Scan also darkens faded ink. Both measure each page on this device."
+    static let denoise = "Smooths scan grain and blocky JPEG patches on old or heavily compressed scans, keeping line art sharp."
 }
