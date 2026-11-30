@@ -31,7 +31,7 @@ lib.shuffle,Library and browsing,Shuffle button for a random order,Y,Y,Y,shipped
 lib.rtlgrid,Library and browsing,Reading direction default per library; right-to-left grids for manga,Y,Y,Y,shipped,#27,N,
 lib.badges,Library and browsing,"Poster badges: unread count, finished check, percent read, PDF/EPUB tags",Y,Y,Y,shipped,#41 #49 #55 #74,N,
 lib.cover,Library and browsing,Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad),Y,Y,Y,shipped,#115 #116,N,
-lib.downloads,Library and browsing,"Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online",-,N,N,in-progress,docs/DOWNLOADS.md,Y,"Never on Apple TV (John 2026-11-30). Core model PR 1; app PRs follow"
+lib.downloads,Library and browsing,"Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online",-,N,N,in-progress,docs/DOWNLOADS.md,Y,"Never on Apple TV (John 2026-11-30). PR 1 core model; PR 2 download engine, offline reading and series page download buttons; Downloads screen, settings and offline Home follow"
 ser.detail,Series page,"Series page: cover, synopsis (2 lines, expand), genres and tags, chapter list with read state, Continue/Start",Y,Y,Y,shipped,#5 #115 #116,N,
 ser.lookup,Series page,"Tap title, author or tag to search in the app or on the web",Y,Y,Y,shipped,#115 #116,N,
 ser.mark,Series page,"Mark chapters read or unread, chapter options button",Y,Y,Y,shipped,#11 #45,N,
@@ -70,6 +70,7 @@ book.pdf,Book reader,PDF read as pages in the page and vertical readers,Y,Y,Y,sh
 book.imageepub,Book reader,Picture-only EPUBs open in the image readers,Y,Y,Y,shipped,#93,N,
 book.footnotes,Book reader,"Footnote pop-ups, paragraph-exact Kavita resume",N,N,N,planned,docs/BOOKS-AND-PDF.md,N,
 pic.controls,Picture and page tools,"Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series",Y,Y,Y,shipped,#35,Y,
+pic.cleanup,Picture and page tools,"Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series",Y,Y,Y,shipped,#35 #149,Y,"Paged reader only; no AI service, nothing leaves the device"
 pic.preload,Picture and page tools,"Whole-chapter preload, next chapter at 70%, last 3 chapters kept",Y,Y,Y,shipped,#6 #9 #120,Y,
 pic.retry,Picture and page tools,"Failed pages retry in place, never kick you out of the chapter",Y,Y,Y,shipped,#23,N,
 pic.progress,Picture and page tools,"Progress never lost: saved every page, exact resume, survives upgrades",Y,Y,Y,shipped,#21 #70,Y,

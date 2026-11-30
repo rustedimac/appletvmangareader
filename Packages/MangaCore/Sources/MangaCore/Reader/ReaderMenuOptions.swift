@@ -59,6 +59,10 @@ public enum PictureMenuItem: String, CaseIterable, Sendable, Identifiable {
     case brightness
     case contrast
     case color
+    /// Old-scan clean-up: paper and ink.
+    case tone
+    /// Old-scan clean-up: grain and JPEG blocks.
+    case denoise
     case sharpen
     case upscaling
 
@@ -69,6 +73,8 @@ public enum PictureMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .brightness: return "Brightness"
         case .contrast: return "Contrast"
         case .color: return "Color"
+        case .tone: return "Page Tone"
+        case .denoise: return "Noise Reduction"
         case .sharpen: return "Sharpen"
         case .upscaling: return "Upscaling"
         }
@@ -119,8 +125,8 @@ public enum ReaderMenuOptions {
         return "\(text)×"
     }
 
-    /// Rows of the Picture tab. Sharpening and upscaling re-render page
-    /// images, which only the paged reader does.
+    /// Rows of the Picture tab. Page tone, noise reduction, sharpening and
+    /// upscaling re-render page images, which only the paged reader does.
     /// `brightness: false` leaves out the Brightness row: on iPhone and
     /// iPad the screen's own brightness does that job (a slide up or down
     /// in the paged reader, Control Center anywhere).

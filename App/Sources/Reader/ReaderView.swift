@@ -165,7 +165,13 @@ struct ReaderView: View {
         }
         .task {
             guard session == nil else { return }
-            guard let client = server ?? model.client(for: series.ref) else { return }
+            guard let base = server ?? model.client(for: series.ref) else { return }
+            #if os(iOS)
+            // Downloaded chapters read from the device (docs/DOWNLOADS.md §5).
+            let client = tutorial == nil ? model.downloads?.offlineWrapped(base) ?? base : base
+            #else
+            let client = base
+            #endif
             let s = ReaderSession(model: model, server: client, series: series, chapters: chapters,
                                   start: start, startPage: startPage, tutorial: tutorial,
                                   pipeline: pipeline,

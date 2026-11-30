@@ -152,7 +152,7 @@ final class PictureAndSplitTests: XCTestCase {
     /// and a saved picture brightness doesn't apply there.
     func testPictureTabWithoutBrightness() {
         XCTAssertEqual(ReaderMenuOptions.pictureItems(for: ReaderSettings(mode: .paged), brightness: false),
-                       [.contrast, .color, .sharpen, .upscaling])
+                       [.contrast, .color, .tone, .denoise, .sharpen, .upscaling])
         XCTAssertEqual(ReaderMenuOptions.pictureItems(for: ReaderSettings(mode: .webtoon), brightness: false),
                        [.contrast, .color])
         let saved = PictureSettings(brightness: -0.4, contrast: 1.2, color: .grayscale)
@@ -191,9 +191,31 @@ final class PictureAndSplitTests: XCTestCase {
         XCTAssertEqual(s.picture.sharpen, .high)
     }
 
+    func testOldScanFieldsDecodeTolerantly() throws {
+        // Before old-scan clean-up: both fields missing.
+        let old = try JSONDecoder().decode(PictureSettings.self, from: Data(#"{"brightness":0.1,"sharpen":"low"}"#.utf8))
+        XCTAssertEqual(old.tone, .original)
+        XCTAssertEqual(old.denoise, .off)
+        XCTAssertEqual(old.sharpen, .low)
+        // A newer build's value this build doesn't know costs only that field.
+        let newer = try JSONDecoder().decode(PictureSettings.self,
+                                             from: Data(#"{"tone":"neural","denoise":"high","contrast":1.2}"#.utf8))
+        XCTAssertEqual(newer.tone, .original)
+        XCTAssertEqual(newer.denoise, .high)
+        XCTAssertEqual(newer.contrast, 1.2)
+    }
+
+    func testOldScanCleanUpNeedsProcessing() {
+        XCTAssertTrue(PictureSettings(tone: .whitenPaper).needsProcessing)
+        XCTAssertTrue(PictureSettings(denoise: .low).needsProcessing)
+        XCTAssertFalse(PictureSettings(tone: .whitenPaper).isDefault)
+        XCTAssertFalse(PictureSettings(brightness: 0.1, color: .grayscale).needsProcessing)
+    }
+
     func testSettingsRoundTrip() throws {
         let s = ReaderSettings(layout: .single, splitWidePages: true,
                                picture: PictureSettings(brightness: -0.3, contrast: 1.2, color: .inverted,
+                                                        tone: .restoreFaded, denoise: .high,
                                                         sharpen: .low, upscaling: .lanczos))
         let back = try JSONDecoder().decode(ReaderSettings.self, from: JSONEncoder().encode(s))
         XCTAssertEqual(back, s)
@@ -206,7 +228,8 @@ final class PictureAndSplitTests: XCTestCase {
         var source = SyncFixtures.populated()
         let p = source.activeProfile!.id
         let ref = SeriesRef(serverID: source.servers[0].id, seriesID: "1")
-        let picture = PictureSettings(brightness: -0.2, contrast: 1.3, color: .grayscale, sharpen: .high, upscaling: .lanczos)
+        let picture = PictureSettings(brightness: -0.2, contrast: 1.3, color: .grayscale, tone: .whitenPaper,
+                                      denoise: .low, sharpen: .high, upscaling: .lanczos)
         source.setReaderSettings(ReaderSettings(layout: .single, splitWidePages: true, picture: picture), for: ref, profile: p)
         source.setDefaultReaderSettings(ReaderSettings(picture: PictureSettings(color: .inverted)), profile: p)
 
