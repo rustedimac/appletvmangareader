@@ -125,6 +125,9 @@ struct ServerLibraryView: View {
     /// iPhone/iPad: the bottom of the category strip in the page, so the
     /// A–Z index starts below it instead of over its trailing chips.
     @State private var stripBottom: CGFloat = 0
+    /// The category strip's bottom in the scroll content (iPhone/iPad):
+    /// where the scroll indicator starts.
+    @State private var stripContentBottom: CGFloat = 0
     #if os(tvOS)
     /// Sort & View is open: a drawer over the right of the library, so
     /// the grid changes live beside it (`LibraryOptionsDrawer`).
@@ -167,11 +170,13 @@ struct ServerLibraryView: View {
             #else
             // iPhone/iPad: like the system section index, the letters hug
             // the screen's trailing edge over the margin, so the grid keeps
-            // equal margins on both sides; the scroll indicator is hidden
-            // while the index shows (it ran through the category tabs, John
-            // 2026-11-28).
+            // equal margins on both sides. The scroll indicator starts
+            // below the category chips (it ran through them, John
+            // 2026-11-28) and, beside the index, just inside its letters.
             scrollContent(proxy)
-                .scrollIndicators(showsJumpBar ? .hidden : .automatic)
+                .contentMargins(.top, stripContentBottom, for: .scrollIndicators)
+                .contentMargins(.trailing, showsJumpBar ? AlphabetJumpMetrics.letterWidth : 0, // margin-ok: the scroll indicator beside the A–Z letters, not a side margin
+                                for: .scrollIndicators)
                 .screenMargins()
                 .coordinateSpace(.named(LibraryLayout.page))
                 .overlay(alignment: .trailing) {
@@ -372,6 +377,9 @@ struct ServerLibraryView: View {
                 }
             }
             .padding(.bottom, 60)
+            #if os(iOS)
+            .coordinateSpace(.named(LibraryLayout.content))
+            #endif
         }
     }
 
@@ -420,6 +428,11 @@ struct ServerLibraryView: View {
             proxy.frame(in: .named(LibraryLayout.page)).maxY
         } action: { bottom in
             stripBottom = bottom
+        }
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.frame(in: .named(LibraryLayout.content)).maxY
+        } action: { bottom in
+            stripContentBottom = max(0, bottom)
         }
         #endif
         .tvFocusSection()
@@ -577,6 +590,9 @@ private struct CategoryGridView: View {
     /// Random order: the whole category, shuffled, paged locally.
     @State private var shuffled: [SeriesSummary]?
     @State private var isJumping = false
+    /// The jump in progress; a newer letter (sliding along the index)
+    /// cancels it.
+    @State private var jumpTask: Task<Void, Never>?
     @FocusState private var focused: SeriesRef?
 
     private var sort: LibrarySort { options.sort ?? .default }
@@ -616,7 +632,12 @@ private struct CategoryGridView: View {
         .task { await loadMore() }
         .onChange(of: jump) { _, request in
             guard let request else { return }
+            #if os(iOS)
+            jumpTask?.cancel()
+            jumpTask = Task { await perform(request) }
+            #else
             Task { await perform(request) }
+            #endif
         }
     }
 
@@ -653,7 +674,9 @@ private struct CategoryGridView: View {
         defer { isJumping = false }
         var target: Int?
         var attempts = 0
+        var loadedMore = false
         while target == nil, attempts < 500 {
+            if Task.isCancelled { return }
             attempts += 1
             switch AlphabetIndex.jump(to: request.letter, in: pager.items.map(\.title),
                                       descending: sort == .titleDescending, hasMore: pager.hasMore) {
@@ -663,6 +686,7 @@ private struct CategoryGridView: View {
                 return
             case .needsMore:
                 if pager.errorMessage != nil { return }
+                loadedMore = true
                 if pager.isLoading {
                     try? await Task.sleep(for: .milliseconds(100))
                 } else {
@@ -670,8 +694,18 @@ private struct CategoryGridView: View {
                 }
             }
         }
-        guard let target, pager.items.indices.contains(target) else { return }
+        guard !Task.isCancelled, let target, pager.items.indices.contains(target) else { return }
         let ref = pager.items[target].ref
+        #if os(iOS)
+        // Like the system section index: straight there, no animation, as
+        // the finger slides. Items from a page that just arrived aren't
+        // laid out yet, so scroll again once they are.
+        proxy.scrollTo(ref, anchor: .top)
+        try? await Task.sleep(for: .milliseconds(loadedMore ? 300 : 80))
+        guard !Task.isCancelled else { return }
+        proxy.scrollTo(ref, anchor: .top)
+        #else
+        _ = loadedMore
         // Posters from a page that just arrived aren't laid out yet; give
         // the grid a moment, then scroll again once they are.
         try? await Task.sleep(for: .milliseconds(150))
@@ -680,6 +714,7 @@ private struct CategoryGridView: View {
         proxy.scrollTo(ref, anchor: .top)
         try? await Task.sleep(for: .milliseconds(150))
         focused = ref
+        #endif
     }
 }
 
@@ -706,6 +741,8 @@ enum LibraryMenuRoute: Hashable, Identifiable {
 enum LibraryLayout {
     /// The coordinate space of a server's library page (iPhone/iPad).
     static let page = "library.page"
+    /// The coordinate space of the page's scroll content (iPhone/iPad).
+    static let content = "library.content"
     #if os(tvOS)
     /// The box every option icon on the server's row is drawn in.
     static let optionIcon: CGFloat = 36
