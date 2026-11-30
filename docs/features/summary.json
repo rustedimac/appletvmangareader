@@ -65,7 +65,7 @@
       "title": "Clean-up for old scans (upscaling, faded-page fix)",
       "why": "KMReader, Comink, Chunky and Versa advertise it. It suits the public-domain Free Library well.",
       "who": "KMReader, Comink, Chunky, Versa",
-      "status": "Planned (John: eventually)."
+      "status": "Shipped on iPhone, iPad and Apple TV (#149), paged reader."
     },
     {
       "title": "Reading history and stats",
