@@ -397,6 +397,43 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(positions.count, 2)
     }
 
+    /// Tracker accounts (not the tokens: those are in the Keychain), links
+    /// from series to tracker entries, and queued tracker pushes.
+    func testTrackers() throws {
+        // A tracker this build doesn't know can't be shown or pushed to.
+        let services: Set<String> = ["*.accounts.anilist.service", "*.accounts.myanimelist.service",
+                                     "*.links.*.anilist.service", "*.links.*.myanimelist.service",
+                                     "*.pending[].service"]
+        try checkFormat("trackers-v1", as: [String: TrackerProfileData].self,
+                        required: services.union(["*.links.*.anilist.mediaID", "*.links.*.myanimelist.mediaID",
+                                                  "*.pending[].seriesKey", "*.pending[].mediaID", "*.pending[].target"]),
+                        unknownLosses: services, via: TrackerStore.decode)
+        let backing = InMemoryKeyValueStore()
+        backing.set(try SavedJSON.load("trackers-v1"), forKey: TrackerStore.key)
+        let data = TrackerStore(backing: backing).data(profile: UUID(uuidString: F.meID)!)
+        XCTAssertTrue(data.isActive(.aniList))
+        XCTAssertFalse(data.isActive(.myAnimeList))
+        XCTAssertFalse(data.updatesAutomatically)
+        let ref = SeriesRef(serverID: UUID(uuidString: "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A")!, seriesID: "12")
+        XCTAssertEqual(data.links(for: ref)[.aniList]?.mediaID, 30013)
+        XCTAssertEqual(data.pending.first?.target, TrackerProgress.Target(chapters: 14, volumes: 2))
+    }
+
+    func testOneBadTrackerLinkCostsOnlyThatLink() throws {
+        let original = try SavedJSON.parse(SavedJSON.load("trackers-v1"))
+        guard var all = original as? [String: Any], var me = all[F.meID] as? [String: Any],
+              var links = me["links"] as? [String: Any],
+              var series = links["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12"] as? [String: Any] else { return XCTFail("shape") }
+        series["anilist"] = ["service": "anilist", "mediaID": "not a number"]
+        links["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12"] = series
+        me["links"] = links
+        all[F.meID] = me
+        let decoded = TrackerStore.decode(try SavedJSON.data(all))
+        let kept = decoded[F.meID]?.links["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12"]
+        XCTAssertEqual(kept?.keys.sorted(), ["myanimelist"])
+        XCTAssertEqual(decoded[F.meID]?.accounts.count, 2)
+    }
+
     /// The iCloud offline queue: changes not yet uploaded.
     func testSyncJournal() throws {
         try checkFormat("sync-journal-v1", as: SyncJournal.self,

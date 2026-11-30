@@ -107,6 +107,11 @@ final class SyncCoverageTests: XCTestCase {
         "ServerCredential": ["apiKey", "username", "password", "suwayomiLogin"],
         // The iCloud offline queue itself.
         "SyncJournal": ["deviceID", "pending", "lastSuccessAt", "lastError"],
+        // Tracker sign-ins stay in this device's Keychain (docs/TRACKERS.md).
+        "TrackerToken": ["accessToken", "refreshToken", "expiresAt"],
+        // Tracker accounts, links and queue (`TrackerStore`): device-local
+        // for now, each Apple TV user signs in on their own.
+        "TrackerProfileData": ["accounts", "links", "pending", "autoUpdate"],
     ]
 
     /// Saved outside `AppState` and should sync, but has no domain yet.
@@ -129,6 +134,8 @@ final class SyncCoverageTests: XCTestCase {
             "ServerCredential": jsonKeys(of: ServerCredential(apiKey: "k", username: "u", password: "p", suwayomiLogin: .basic)),
             "SyncJournal": jsonKeys(of: journal),
             "BookPosition": jsonKeys(of: BookPosition(section: 1, fraction: 0.5, updatedAt: Date(timeIntervalSince1970: 3))),
+            "TrackerToken": jsonKeys(of: TrackerToken(accessToken: "a", refreshToken: "r", expiresAt: Date(timeIntervalSince1970: 4))),
+            "TrackerProfileData": jsonKeys(of: TrackerProfileData(autoUpdate: true)),
         ]
         for (type, keys) in encoded {
             let classified = (Self.localSavedFields[type] ?? []).union(Self.otherSyncGaps[type] ?? [])
