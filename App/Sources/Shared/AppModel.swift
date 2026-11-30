@@ -64,6 +64,11 @@ final class AppModel {
     /// saved one, untouched, until the session ends.
     private(set) var guestSession: GuestSession?
     @ObservationIgnored var ownerState: AppState?
+    #if os(iOS)
+    /// Offline downloads (docs/DOWNLOADS.md). Set up by `live()`; nil in
+    /// previews. iPhone and iPad only.
+    @ObservationIgnored var downloads: DownloadManager?
+    #endif
     /// A guest's book positions, in memory only.
     @ObservationIgnored var guestBookPositions = BookPositionStore(backing: InMemoryKeyValueStore())
 
@@ -113,6 +118,9 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-liveServers") { model.installLiveServersFromEnvironment() }
             if ProcessInfo.processInfo.arguments.contains("-largePosters") { model.updateBrowse { $0.gridDensity = .large } }
             model.applyUITestingHomeLayout()
+            #if os(iOS)
+            model.installDownloads(uiTesting: true)
+            #endif
             return model
         }
         let model = AppModel(stateStore: StateStore(backing: UserDefaultsStore()), secrets: KeychainSecretStore(),
@@ -122,6 +130,7 @@ final class AppModel {
         model.installFreeLibraryIfNeeded()
         #if os(iOS)
         model.adoptSinglePageDefault(flags: .standard)
+        model.installDownloads(uiTesting: false)
         #endif
         #if DEBUG
         model.addServersFromLaunchEnvironment()
@@ -247,6 +256,9 @@ final class AppModel {
         }
         locks.lock(id)
         update { $0.removeProfile(id) }
+        #if os(iOS)
+        downloads?.removeOwner(id)
+        #endif
         resetClients()
     }
 
@@ -415,6 +427,9 @@ final class AppModel {
         } else {
             update { $0.removeServer(server.id) }
         }
+        #if os(iOS)
+        downloads?.removeServer(server.id)
+        #endif
         resetClients()
     }
 
@@ -658,7 +673,19 @@ final class AppModel {
     /// are pushed.
     func seriesDetail(_ ref: SeriesRef) async throws -> SeriesDetail {
         guard let client = client(for: ref) else { throw MangaError.notFound }
-        let detail = try await client.seriesDetail(ref.seriesID)
+        let detail: SeriesDetail
+        do {
+            detail = try await client.seriesDetail(ref.seriesID)
+        } catch {
+            #if os(iOS)
+            // Can't reach the server: the copy saved with its downloads.
+            if let saved = savedSeriesDetail(ref, after: error) { return saved }
+            #endif
+            throw error
+        }
+        #if os(iOS)
+        noteServerSeriesDetail(detail)
+        #endif
         let profile = activeProfile.id
         guard syncsProgress(to: ref.serverID) else {
             // What the server says is the owner's reading, not the guest's.
