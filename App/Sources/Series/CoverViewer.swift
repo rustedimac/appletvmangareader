@@ -3,7 +3,8 @@ import MangaCore
 
 /// The series cover enlarged over a dimmed series page, like Suwayomi's
 /// web UI (John, 2026-11-29: "not its own page or fullscreen, enlarged view
-/// only"). Tap outside the cover to close; on tvOS, Menu closes it. On
+/// only"). Tap outside the cover to close; on tvOS, Menu or Select closes
+/// it. On
 /// iPhone/iPad the cover pinches up to 4x, pans while zoomed, and a
 /// double-tap zooms to 2x and back; closing resets the zoom. Presented
 /// without the system's slide (`CoverViewer.present`), it fades and grows
@@ -25,8 +26,9 @@ struct CoverViewer: View {
 
     var body: some View {
         GeometryReader { geo in
-            let maxWidth = min(geo.size.width * 0.85, 520)
-            let maxHeight = geo.size.height * 0.8
+            // On a TV the cover can be bigger: most of the safe height.
+            let maxWidth = min(geo.size.width * 0.85, platformValue(tv: 900, touch: 520))
+            let maxHeight = geo.size.height * platformValue(tv: 0.85, touch: 0.8)
             ZStack {
                 Color.black
                     .opacity(shown ? 0.65 : 0)
@@ -54,6 +56,14 @@ struct CoverViewer: View {
                     .accessibilityAddTraits(.isImage)
                     .accessibilityHint("Tap outside the cover to close")
                     .accessibilityIdentifier("series.coverViewer.image")
+                    #if os(tvOS)
+                    // Back closes it, and so does the center button (John,
+                    // 2026-11-29): the cover holds focus so Select reaches
+                    // it. After the identifier, so the image stays its own
+                    // accessibility element. No zoom on the TV.
+                    .focusable() // focus-ok: an enlarged cover whose only action is closing
+                    .onTapGesture(perform: close)
+                    #endif
             }
             .frame(width: geo.size.width, height: geo.size.height)
         }
