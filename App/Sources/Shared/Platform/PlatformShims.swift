@@ -190,9 +190,13 @@ extension View {
 #if os(iOS)
 private struct BrowseBar<Actions: View>: ViewModifier {
     @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
+    @Environment(\.horizontalSizeClass) private var sizeClass
     let title: String
     let alwaysTitled: Bool
     let actions: Actions
+    /// The screen's content line (`ContentLinePreference`), in window
+    /// coordinates: a tab root's title is drawn on it.
+    @State private var contentLine: CGFloat?
 
     func body(content: Content) -> some View {
         if tabBarNamesScreen && !alwaysTitled {
@@ -203,25 +207,40 @@ private struct BrowseBar<Actions: View>: ViewModifier {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
                 .toolbar { ToolbarItemGroup(placement: .topBarTrailing) { actions } }
-        } else if alwaysTitled {
-            // A pushed page (a server's library): the title is drawn as the
-            // bar's leading item, after the back button, on the icons' row.
-            // `.inlineLarge` put it on a second row under the back button
-            // on iOS 18 (the band this bar removes).
+        } else {
+            // The title is the bar's leading item, on the icons' row. A
+            // pushed page (a server's library) has it after the back button
+            // (`.inlineLarge` put it on a second row under the back button
+            // on iOS 18, the band this bar removes). A tab root has it
+            // large and on the content line: the system's own inline-large
+            // title sits at the bar's margin, 38 pt from the window edge in
+            // every iPhone landscape (content: 78 pt beside the Dynamic
+            // Island, 20 pt on an iPhone SE) and 10 pt on an iPad mini in
+            // portrait (content: 20 pt).
             content
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
                 .toolbar {
-                    BarTitle(title: title, sharesRowWithTabBar: tabBarNamesScreen)
+                    BarTitle(title: title, isLarge: !alwaysTitled, contentLine: contentLine,
+                             maxWidth: maxTitleWidth)
                     ToolbarItemGroup(placement: .topBarTrailing) { actions }
                 }
-        } else {
-            content
-                .navigationTitle(title)
-                .toolbarTitleDisplayMode(.inlineLarge)
-                .toolbar { ToolbarItemGroup(placement: .topBarTrailing) { actions } }
+                .onPreferenceChange(ContentLinePreference.self) { newLine in
+                    contentLine = newLine
+                }
         }
+    }
+
+    /// The widest a pushed page's title gets before it truncates with "…",
+    /// so the trailing icons keep their room. Beside the iPad top tab bar
+    /// 150 pt (at 220 a long name no longer fit and the toolbar moved the
+    /// title into its overflow menu, iPad Pro portrait). A tab root's
+    /// title is one short word and is never capped.
+    private var maxTitleWidth: CGFloat {
+        if !alwaysTitled { return .infinity }
+        if tabBarNamesScreen { return 150 }
+        return sizeClass == .regular ? 320 : 180
     }
 }
 
@@ -235,19 +254,13 @@ private struct HiddenSystemTitle: View {
     }
 }
 
-/// A page's title as the bar's leading item: bold, one line, truncated
-/// with "…" before the trailing icons give way. No glass platter behind
-/// it on iOS 26 and later (it's a title, not a button).
+/// A page's title as the bar's leading item: bold, one line. No glass
+/// platter behind it on iOS 26 and later (it's a title, not a button).
 private struct BarTitle: ToolbarContent {
     let title: String
-    /// Beside the iPad top tab bar the toolbar offers a leading item next to
-    /// no width ("Demo Kavita" showed as "D…"); there it gets the width its
-    /// text needs, up to `maxSharedWidth`, and truncates past that (at 220
-    /// pt a long name no longer fit and the toolbar moved the title itself
-    /// into its overflow menu, iPad Pro portrait).
-    var sharesRowWithTabBar = false
-
-    static let maxSharedWidth: CGFloat = 150
+    let isLarge: Bool
+    let contentLine: CGFloat?
+    let maxWidth: CGFloat
 
     var body: some ToolbarContent {
         #if compiler(>=6.2)
@@ -264,24 +277,56 @@ private struct BarTitle: ToolbarContent {
         #endif
     }
 
-    @ViewBuilder
     private var label: some View {
-        let text = Text(title)
-            .font(.title3.bold())
+        BarTitleLabel(title: title, isLarge: isLarge, contentLine: isLarge ? contentLine : nil,
+                      maxWidth: maxWidth)
+    }
+}
+
+/// The title text in its bar slot. As wide as its text, up to `maxWidth`
+/// (truncated with "…" past that): the toolbar otherwise offers a leading
+/// item next to no width on iOS 26 ("Demo Kavita" showed as "D…").
+///
+/// With a `contentLine` (a tab root) it moves from where the bar put it
+/// onto that line, so it starts exactly where the posters, chips or cards
+/// below start, in every orientation. The bar's slot is measured on the
+/// outside of the item, which the move doesn't shift (no feedback loop):
+/// to the trailing side it's leading padding (the bar makes room for it),
+/// to the leading side, into the bar's own margin, an offset.
+private struct BarTitleLabel: View {
+    let title: String
+    let isLarge: Bool
+    let contentLine: CGFloat?
+    let maxWidth: CGFloat
+    /// The slot's leading edge in window coordinates.
+    @State private var slot: CGFloat?
+
+    var body: some View {
+        Text(title)
+            .font(isLarge ? .largeTitle.bold() : .title3.bold())
             .lineLimit(1)
             .truncationMode(.tail)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("browseBar.title")
-        if sharesRowWithTabBar {
-            text.frame(width: min(Self.textWidth(title), Self.maxSharedWidth), alignment: .leading)
-        } else {
-            text
-        }
+            .frame(width: min(Self.textWidth(title, style: isLarge ? .largeTitle : .title3), maxWidth),
+                   alignment: .leading)
+            .padding(.leading, max(0, shift))
+            .onGeometryChange(for: CGFloat.self) { proxy in
+                proxy.frame(in: .global).minX
+            } action: { newSlot in
+                slot = newSlot
+            }
+            .offset(x: min(0, shift))
     }
 
-    /// The title's width in the bold `.title3` font, rounded up.
-    private static func textWidth(_ title: String) -> CGFloat {
-        let base = UIFont.preferredFont(forTextStyle: .title3)
+    private var shift: CGFloat {
+        guard let contentLine, let slot else { return 0 }
+        return contentLine - slot
+    }
+
+    /// The title's width in the bold font of `style`, rounded up.
+    static func textWidth(_ title: String, style: UIFont.TextStyle) -> CGFloat {
+        let base = UIFont.preferredFont(forTextStyle: style)
         let font = UIFont(descriptor: base.fontDescriptor.withSymbolicTraits(.traitBold) ?? base.fontDescriptor,
                           size: base.pointSize)
         return ceil((title as NSString).size(withAttributes: [.font: font]).width) + 1
