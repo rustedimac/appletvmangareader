@@ -101,11 +101,53 @@ struct MenuValueRow<ID: Hashable>: View {
 }
 
 enum MenuValueRowMetrics {
-    /// Empty space inside the up/down chevron symbol's frame, after its ink.
-    static let chevronBearing: CGFloat = 3.6
+    /// How far the up/down chevron is pulled toward the row's trailing edge
+    /// so its ink ends on the form's trailing line: the empty space inside
+    /// the symbol's frame after its ink (3.6 pt) minus
+    /// `FormRowMetrics.switchInset`.
+    static let chevronBearing: CGFloat = 3.6 - FormRowMetrics.switchInset
 }
 
+/// The trailing line of an iPhone/iPad settings form: where the system puts
+/// a link row's chevron and a checkmark (about 22 pt from the row's edge).
+/// Switches and value-row chevrons are moved in to end on it too, so every
+/// trailing control of a form ends on one vertical line
+/// (docs/DESIGN_GUIDE.md "Form rows on iPhone and iPad").
+enum FormRowMetrics {
+    /// How far a form `Toggle`'s switch is moved in from where the system
+    /// puts it (18 pt from the row's edge) to the link chevron line.
+    static let switchInset: CGFloat = 4.5
+    /// Trimmed from the top and bottom of a segmented picker row so it is
+    /// as tall as the other rows.
+    static let segmentedTrim: CGFloat = 4.5
+}
+
+/// A form `Toggle` with its switch on the form's trailing line
+/// (`FormRowMetrics.switchInset`). Applied to every settings page with
+/// `.formRowTrailingLine()`; the label, the switch, its accessibility and
+/// the row height stay the system's.
+struct FormRowToggleStyle: ToggleStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        HStack(spacing: Space.m) {
+            configuration.label
+            Spacer(minLength: 0)
+            // `.switch`: the inner toggle must not take this style again.
+            Toggle(isOn: configuration.$isOn) { configuration.label }
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .padding(.trailing, FormRowMetrics.switchInset)
+        }
+    }
+}
+
+
 extension View {
+    /// Every `Toggle` in this form ends on the form's trailing line, with
+    /// the link chevrons and checkmarks (`FormRowToggleStyle`).
+    func formRowTrailingLine() -> some View {
+        toggleStyle(FormRowToggleStyle())
+    }
+
     /// A 44 pt touch target for a control in a `Form` row that doesn't make
     /// the row taller: the control takes its own height in the row, and its
     /// target reaches into the row's padding. Every form row then has the

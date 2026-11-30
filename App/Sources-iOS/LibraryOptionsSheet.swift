@@ -32,6 +32,7 @@ struct LibraryOptionsSheet: View {
                 }
                 defaultsSection
             }
+            .formRowTrailingLine()
             // The tabs are the sheet's title: pinned, and no inset band
             // under the bar (its blur covered the first rows at half height).
             .navigationTitle(category.name)
@@ -187,6 +188,7 @@ struct LibraryOptionsSheet: View {
                 ForEach(GridDensity.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
+            .settingsSegmentedRow()
             .accessibilityIdentifier("libraryOptions.layout")
             MenuValueRow(title: "Grid Order",
                          choices: GridOrder.allCases.map { MenuChoice(id: $0, title: $0.title) },
