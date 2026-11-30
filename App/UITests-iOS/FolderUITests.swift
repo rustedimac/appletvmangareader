@@ -10,7 +10,8 @@ final class FolderUITests: XCTestCase {
     override func setUp() {
         continueAfterFailure = false
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-demoServers"]
+        // No demo servers: their stand-in client would answer Test Connection.
+        app.launchArguments = ["-uiTesting"]
         app.launch()
     }
 

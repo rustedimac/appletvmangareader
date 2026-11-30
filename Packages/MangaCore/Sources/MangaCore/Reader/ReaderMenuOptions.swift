@@ -23,6 +23,8 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     case tapZones
     case tapZoneInvert
     case orientationLock
+    /// iPhone and iPad: Japanese word lookup (docs/LOOKUP.md).
+    case lookUp
 
     public var id: String { rawValue }
 
@@ -44,6 +46,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .tapZones: return "Tap Zones"
         case .tapZoneInvert: return "Invert Tap Zones"
         case .orientationLock: return "Orientation"
+        case .lookUp: return "Look Up"
         }
     }
 }
@@ -96,6 +99,7 @@ public enum ReaderMenuOptions {
             // Nothing to mirror when every tap only toggles the controls.
             if settings.tapZones != .disabled { items.append(.tapZoneInvert) }
             items.append(.orientationLock)
+            items.append(.lookUp)
         }
         return items
     }
