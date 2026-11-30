@@ -90,6 +90,28 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(frame.width, frame.height, "More is narrower than it is tall: \(frame)")
     }
 
+    /// The series page's Bookmarks start collapsed to their header (with
+    /// the count); the whole 44 pt header opens and closes them.
+    func testSeriesBookmarksCollapse() {
+        launch(["-demoServers", "-demoFavorites", "-uiTestingTab", "favorites"])
+        let poster = app.buttons["poster.1"]
+        XCTAssertTrue(poster.waitForExistence(timeout: 15), "No favorite posters:\n\(app.debugDescription)")
+        poster.tap()
+        let header = app.descendants(matching: .any)["series.bookmarks"]
+        XCTAssertTrue(header.waitForExistence(timeout: 10), "No Bookmarks header:\n\(app.debugDescription)")
+        let card = app.descendants(matching: .any)["series.bookmark.1-2.4"]
+        XCTAssertFalse(card.exists, "Bookmarks should start collapsed")
+        XCTAssertTrue(String(describing: header.value ?? "").hasPrefix("Collapsed"), "Header value: \(String(describing: header.value))")
+        XCTAssertGreaterThanOrEqual(header.frame.height, 44, "Header target too short: \(header.frame)")
+        header.tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "Tapping the header didn't show the bookmarks")
+        XCTAssertEqual(header.value as? String, "Expanded")
+        header.tap()
+        let gone = NSPredicate(format: "exists == false")
+        expectation(for: gone, evaluatedWith: card)
+        waitForExpectations(timeout: 5)
+    }
+
     func testChapterOptionsTargetIsTheRowsTrailingEnd() {
         openSeries()
         let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.'")).firstMatch

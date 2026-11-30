@@ -40,6 +40,7 @@ ser.unreadbadge,Series page,Kavita unread-chapter badge on posters,Y,Y,Y,shipped
 fav.favorites,"Search, favorites and bookmarks","Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server)",Y,Y,Y,shipped,#27,Y,Never written to servers by design
 fav.search,"Search, favorites and bookmarks","Search across all servers, grouped by server",Y,Y,Y,shipped,#5,Y,
 fav.bookmarks,"Search, favorites and bookmarks","Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters)",Y,Y,Y,shipped,#8 #15,Y,
+fav.bookmarkscollapse,"Search, favorites and bookmarks","Series page Bookmarks section collapses to its header with the count; default in Settings, remembered per series, with reset",-,P,P,open-pr,#169,N,"iPhone and iPad (Apple TV keeps the strip open); collapsed by default (John 2026-11-30)"
 pg.spreads,Page reader,"Two-page spreads drawn edge to edge, no seam",Y,Y,Y,shipped,#6,Y,Two Pages default on Apple TV
 pg.pairing,Page reader,"Automatic spread pairing: wide pages alone, First Page Alone fixes offset pairs",Y,Y,Y,shipped,#58,Y,
 pg.layout,Page reader,"Page Layout: Single Page, Two Pages, Automatic (follows rotation)",P,Y,Y,shipped,#130,N,Automatic is touch only
