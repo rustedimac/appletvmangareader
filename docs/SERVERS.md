@@ -162,7 +162,7 @@ Kavita and Komga ones, with fixtures and UI tests.
 | 1 | ~~PDF/EPUB from OPDS~~ | Done | | EPUB, PDF and TXT files from OPDS, Calibre and Komga open on device (2026-11-28). |
 | 2 | **Codex** native | Medium | Medium | Popular with comic readers and has a REST API with per-user progress and filters. OPDS already works, so a native client mainly adds progress sync. |
 | 3 | **Stump** native | Medium | Medium | Young but growing; GraphQL and REST APIs with per-user progress. OPDS already works. |
-| 4 | **Plain folders over WebDAV or SMB** (NAS shares of CBZ/PDF/EPUB); in progress, see `docs/FOLDERS.md` | High | Large | Many people have no server at all, just a NAS. WebDAV is plain HTTP (doable with `URLSession`); SMB needs a library such as AMSMB2. Folder names become series; files become chapters; CBZ pages unpack through `LocalArchiveCache`. Progress stays local. |
+| 4 | **Plain folders over WebDAV or SMB** (NAS shares of CBZ/PDF/EPUB); see `docs/FOLDERS.md` | High | Large | Many people have no server at all, just a NAS. WebDAV is plain HTTP (`URLSession`); SMB 2 is our own client (the common libraries are LGPL). Folder names become series; files become chapters; CBZ pages unpack through `LocalArchiveCache`. Progress stays local. |
 | 5 | ~~Calibre content server native~~ | Done | | `CalibreClient` (2026-11-28). |
 | 6 | **Audiobookshelf** (ebooks only) | Low to medium | Medium | Mainly audiobooks and podcasts; its ebook support (EPUB/PDF/CBZ) is secondary. Only worth it after the book reader, and only for its ebook libraries. |
 | 7 | **Ubooquity** | Low | Small | Older and little maintained. OPDS covers it fully. |
