@@ -61,7 +61,9 @@ final class OfflineHomeUITests: XCTestCase {
         XCTAssertEqual(posters.count, 1, "Only the downloaded series is on Home now")
         // The caption counts what's on the device, not the series' chapters.
         let seriesID = String(posters.firstMatch.identifier.dropFirst("poster.".count))
-        XCTAssertEqual(element("poster.caption.\(seriesID)").label, "1 downloaded")
+        // With several servers the caption adds the server name ("1 downloaded · Demo Kavita").
+        let caption = element("poster.caption.\(seriesID)").label
+        XCTAssertTrue(caption.hasPrefix("1 downloaded"), caption)
 
         posters.firstMatch.tap()
         expect(element("series.downloads"), label: "Offline")
