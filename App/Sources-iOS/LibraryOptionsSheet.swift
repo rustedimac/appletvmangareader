@@ -32,24 +32,15 @@ struct LibraryOptionsSheet: View {
                 }
                 defaultsSection
             }
-            // The tabs are the sheet's title: pinned, and no inset band
-            // under the bar (its blur covered the first rows at half height).
+            // The tabs are the sheet's title, in a header of our own, not
+            // the navigation bar: as the bar's principal item the picker sat
+            // at the very top of the sheet, over the grabber (John,
+            // 2026-11-29). The header leaves the grabber its room and is
+            // solid, so rows scroll under it cleanly at half height.
+            .safeAreaInset(edge: .top, spacing: 0) { header }
             .navigationTitle(category.name)
             .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Picker("\(category.name) options", selection: $tab) {
-                        ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .frame(maxWidth: 320)
-                    .accessibilityIdentifier("libraryOptions.tabs")
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }
-                        .accessibilityIdentifier("libraryOptions.done")
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
         }
         .presentationDetents([.medium, .large])
         // The grid behind stays usable (and visible) at half height.
@@ -59,6 +50,35 @@ struct LibraryOptionsSheet: View {
         // through the rows and made them hard to read.
         .presentationBackground(Color(uiColor: .systemGroupedBackground))
         .accessibilityIdentifier("libraryOptions.sheet")
+    }
+
+    /// The tabs, centered, with Done at the trailing margin; a hidden copy
+    /// of Done on the leading side keeps the tabs centered.
+    private var header: some View {
+        HStack(spacing: Space.m) {
+            doneButton.hidden().accessibilityHidden(true)
+            Picker("\(category.name) options", selection: $tab) {
+                ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .frame(maxWidth: LibraryOptionsSheetMetrics.tabsMaxWidth)
+            .frame(maxWidth: .infinity)
+            .accessibilityIdentifier("libraryOptions.tabs")
+            doneButton
+                .accessibilityIdentifier("libraryOptions.done")
+        }
+        .padding(.horizontal, Space.l)
+        .padding(.top, LibraryOptionsSheetMetrics.grabberRoom)
+        .padding(.bottom, Space.s)
+        .background(Color(uiColor: .systemGroupedBackground))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("libraryOptions.header")
+    }
+
+    private var doneButton: some View {
+        Button("Done") { dismiss() }
+            .fontWeight(.semibold)
+            .frame(minHeight: Size.minTarget)
     }
 
     private var options: LibraryOptions { model.libraryOptions(server, category) }
@@ -266,6 +286,13 @@ struct LibraryOptionsSheet: View {
             Text("What every library without its own settings uses.")
         }
     }
+}
+
+enum LibraryOptionsSheetMetrics {
+    /// Room above the header's controls for the sheet's grabber (5 pt
+    /// tall, 5 pt from the top edge) with clear space under it.
+    static let grabberRoom: CGFloat = 20
+    static let tabsMaxWidth: CGFloat = 320
 }
 
 /// A row that turns an option on: a checkbox for options that combine
