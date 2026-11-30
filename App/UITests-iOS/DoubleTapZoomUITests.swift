@@ -42,15 +42,26 @@ final class DoubleTapZoomUITests: XCTestCase {
 
     private var zoomBadge: XCUIElement { element("reader.zoom") }
 
+    /// Two taps on the left side, back to back. Close enough to count as a
+    /// double tap (in Everywhere they zoom), but two touches: on iOS 27
+    /// XCUITest's `doubleTap()` arrives as one touch with a tap count of 2,
+    /// which a single-tap gesture sees once, so it can't count turns.
+    private func quickSideTaps() {
+        point(0.1, 0.5).tap()
+        point(0.1, 0.5).tap()
+    }
+
     // MARK: Center Only (the default)
 
     func testCenterOnlyZoomsInTheMiddleAndSidesTurnAtOnce() {
         launch()
         expectPage("1 / 6")
         // Two quick side taps are two turns, never a zoom.
+        quickSideTaps()
+        XCTAssertFalse(zoomBadge.waitForExistence(timeout: 1), "Two quick side taps zoomed")
+        expectPage("3 / 6")
         point(0.1, 0.5).doubleTap()
         XCTAssertFalse(zoomBadge.waitForExistence(timeout: 1), "A side double tap zoomed")
-        expectPage("3 / 6")
         // The middle zooms in and back out.
         sleep(1)
         point(0.5, 0.5).doubleTap()
@@ -68,9 +79,11 @@ final class DoubleTapZoomUITests: XCTestCase {
         sleep(1)
         point(0.5, 0.5).doubleTap()
         XCTAssertFalse(zoomBadge.waitForExistence(timeout: 1.5), "Double tap zoomed with the setting off")
+        quickSideTaps()
+        XCTAssertFalse(zoomBadge.waitForExistence(timeout: 1), "Two quick side taps zoomed with the setting off")
+        expectPage("3 / 6")
         point(0.1, 0.5).doubleTap()
         XCTAssertFalse(zoomBadge.waitForExistence(timeout: 1), "A side double tap zoomed with the setting off")
-        expectPage("3 / 6")
         // Pinch always works.
         element("reader.paged").pinch(withScale: 2.5, velocity: 2)
         XCTAssertTrue(zoomBadge.waitForExistence(timeout: 5), "Pinch didn't zoom with double tap off")
@@ -168,8 +181,19 @@ final class DoubleTapZoomUITests: XCTestCase {
         sleep(1)
     }
 
+    /// Drags the options up inside the part of the panel that's on screen.
+    /// Not `swipeUp()`: on iPad mini with iOS 27 the popover's scroll view
+    /// reports an empty visible frame and XCUITest refuses to swipe it.
     private func scrollTo(_ row: XCUIElement) {
-        for _ in 0..<8 where !row.isHittable { element("reader.menu").swipeUp(velocity: .slow) }
+        for _ in 0..<8 where !(row.exists && row.isHittable) {
+            let win: CGRect = window.frame
+            let panel: CGRect = element("reader.options.panel").frame.intersection(win)
+            let x: CGFloat = (panel.midX - win.minX) / win.width
+            let y0: CGFloat = (panel.maxY - 40 - win.minY) / win.height
+            let y1: CGFloat = (panel.minY + 80 - win.minY) / win.height
+            point(x, y0).press(forDuration: 0.05, thenDragTo: point(x, max(y1, y0 - 0.3)),
+                               withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
     }
 
     private func attachScreenshot(_ name: String) {
