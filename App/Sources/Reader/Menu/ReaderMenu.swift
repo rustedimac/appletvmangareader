@@ -309,6 +309,9 @@ struct ReaderMenu: View {
                 set(\.showsDirectionCue, !settings.showsDirectionCue)
             }
             PanelFootnote("Shows which way the book reads for a moment when it opens.")
+        case .lookUp:
+            toggleRow(item, isOn: settings.lookUp) { set(\.lookUp, !settings.lookUp) }
+            PanelFootnote("Tap Japanese text on a page to look up its words.")
         case .webtoonWidth:
             stepperSection(item.title) { widthStepper }
         case .autoScroll:
@@ -406,7 +409,7 @@ struct ReaderMenu: View {
                 return spec(item, OrientationLock.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.orientationLock) { set(\.orientationLock, $0) }
             case .firstPageAlone, .cropBorders, .keepZoom, .splitWidePages, .directionCue, .webtoonWidth,
-                 .autoScroll:
+                 .autoScroll, .lookUp:
                 // Toggles and steppers never open a list.
                 return PickerSpec(key: item.rawValue, title: item.title, choices: [], selected: "", pick: { _ in })
             }

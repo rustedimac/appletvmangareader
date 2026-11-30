@@ -68,9 +68,12 @@ enum SavedFormats {
         // Mihon-style tap zone layouts (`tapZones` gets new values) and
         // adds `tapZoneInvert` to reader settings.
         "appstate-v1-2026-11-29-tapzone-layouts",
+        // Adds `lookUp` to reader settings (Japanese Look Up on iPhone and iPad).
+        // Built on the tap zone layouts fixture.
+        "appstate-v1-2026-11-29-look-up",
         // Adds a profile's `downloads` (Remove After Reading default and a
-        // per-series override, iPhone/iPad downloads). Built on the tap
-        // zone layouts fixture.
+        // per-series override, iPhone/iPad downloads). Built on the look
+        // up fixture.
         "appstate-v1-2026-11-30-downloads",
         // Adds Keep Next Unread Downloaded (`keepNextUnread`, and a
         // per-series count) to a profile's `downloads`. Built on the
