@@ -274,9 +274,11 @@ final class ReaderTouchTests: XCTestCase {
 
     func testMenuShowsTapZonesOnlyOnTouch() {
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.tapZones))
-        XCTAssertEqual(ReaderMenuOptions.touchSections(for: .default).last?.items.prefix(2),
+        XCTAssertEqual(ReaderMenuOptions.touchSections(for: .default).first { $0.section == .touch }?.items.prefix(2),
                        [.tapZones, .tapZoneInvert])
         XCTAssertTrue(ReaderMenuOptions.items(for: .default, touch: true).contains(.orientationLock))
+        XCTAssertTrue(ReaderMenuOptions.items(for: .default, touch: true).contains(.lookUp))
+        XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.lookUp))
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.orientationLock))
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.tapZoneInvert))
         // Nothing to invert when taps only toggle the controls.
@@ -389,14 +391,14 @@ final class ReaderTouchTests: XCTestCase {
             [.mode, .direction],
             [.layout, .firstPageAlone, .splitWidePages],
             [.fit, .cropBorders, .background, .directionCue, .orientationLock],
-            [.tapZones, .tapZoneInvert, .doubleTapZoom, .zoom],
+            [.tapZones, .tapZoneInvert, .lookUp, .doubleTapZoom, .zoom],
         ])
         let webtoon = ReaderMenuOptions.touchSections(for: .webtoonDefault)
         XCTAssertEqual(webtoon.map(\.section), [.reading, .display, .touch, .verticalScroll])
         XCTAssertEqual(webtoon.map(\.items), [
             [.mode],
             [.background, .directionCue, .orientationLock],
-            [.tapZones, .tapZoneInvert],
+            [.tapZones, .tapZoneInvert, .lookUp],
             [.webtoonWidth, .autoScroll],
         ])
         // The same titles, in the same order, as Default Reader Settings.

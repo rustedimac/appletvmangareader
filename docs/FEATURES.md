@@ -10,11 +10,11 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 91 |
+| Shipped | 92 |
 | Open PR | 2 |
-| In progress | 2 |
+| In progress | 3 |
 | Built, off until paid membership | 3 |
-| Planned | 6 |
+| Planned | 4 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -85,6 +85,7 @@ library.
 - Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series
 - Whole-chapter preload, next chapter at 70%, last 3 chapters kept
 - Progress never lost: saved every page, exact resume, survives upgrades
+- Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) (iPhone, iPad)
 
 **Controls and input**
 
@@ -145,7 +146,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Kavita reading lists, collections and smart filters | Yes | Yes | Yes | Shipped | #71 | Read-only |
 | Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home | Yes | Yes | Yes | Shipped | #115 |  |
 | Series counts under server names and on category buttons | Yes | Yes | Yes | Shipped | #108 |  |
-| Plain folders over WebDAV or SMB (NAS shares) | No | No | No | Planned | docs/SERVERS.md | Ranked next in docs/SERVERS.md; biggest group not served |
+| Plain folders over WebDAV or SMB (NAS shares) | No | No | No | In progress | docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters. Core client first; settings UI next; SMB after |
 | Native Codex and Stump clients (progress sync) | No | No | No | Planned | docs/SERVERS.md | OPDS already reads them |
 | CBR/RAR and CB7 archives | No | No | No | Planned | docs/BOOKS-AND-PDF.md | CBZ/ZIP only today |
 | Open files from the Files app (on-device source) | n/a | No | No | Planned | docs/IOS.md §5 | iPhone/iPad phase 2 |
@@ -247,7 +248,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Progress never lost: saved every page, exact resume, survives upgrades | Yes | Yes | Yes | Shipped | #21 #70 |  |
 | Natural (number-aware) sort for pages, chapters and files | Yes | Yes | Yes | Shipped | #23 |  |
 | Apple Pencil annotations as layers | n/a | No | No | In progress | #138 | Model and storage merged; reader UI next |
-| Japanese learner mode (on-device OCR and dictionary) | n/a | No | No | Planned | research | Prototype stage; iPhone/iPad only |
+| Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) | n/a | Yes | Yes | Shipped | #143 | JMdict/KANJIDIC2 dictionary downloaded on first use; vertical text needs iOS 26; sentence translation needs iOS 18 and Apple's on-device languages; saved words and Anki later |
 
 ### Controls and input
 

@@ -25,6 +25,8 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     case orientationLock
     /// Touch screens, paged reader: where a double tap zooms.
     case doubleTapZoom
+    /// iPhone and iPad: Japanese word lookup (docs/LOOKUP.md).
+    case lookUp
 
     public var id: String { rawValue }
 
@@ -47,6 +49,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .tapZoneInvert: return "Invert Tap Zones"
         case .orientationLock: return "Orientation"
         case .doubleTapZoom: return "Double Tap to Zoom"
+        case .lookUp: return "Look Up"
         }
     }
 
@@ -141,7 +144,8 @@ public enum ReaderMenuOptions {
 
     /// The reader options on iPhone and iPad, grouped: Reading (how the
     /// book is read), Pages (paged layout), Display (how the page is
-    /// drawn), Taps and Zoom (what fingers do), Vertical Scroll (the
+    /// drawn), Taps and Zoom (what taps do: zones, Look Up, double-tap
+    /// zoom), Vertical Scroll (the
     /// vertical reader's column and auto-scroll). Related rows sit together
     /// and a row that depends on another comes right after it. Rows that
     /// can't affect what's on screen are left out, as on Apple TV, and a
@@ -154,6 +158,8 @@ public enum ReaderMenuOptions {
         var vertical: [ReaderMenuItem] = []
         // Nothing to mirror when every tap only toggles the controls.
         if settings.tapZones != .disabled { touch.append(.tapZoneInvert) }
+        // A tap on Japanese text opens Look Up instead of its zone.
+        touch.append(.lookUp)
         switch settings.mode {
         case .paged:
             reading.append(.direction)

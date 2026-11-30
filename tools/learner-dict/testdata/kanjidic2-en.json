@@ -1,0 +1,551 @@
+{
+ "version": "3.6.2",
+ "characters": [
+  {
+   "literal": "集",
+   "misc": {
+    "grade": 3,
+    "strokeCounts": [
+     12
+    ],
+    "variants": [],
+    "frequency": 210,
+    "radicalNames": [],
+    "jlptLevel": 3
+   },
+   "readingMeaning": {
+    "groups": [
+     {
+      "readings": [
+       {
+        "type": "pinyin",
+        "onType": null,
+        "status": null,
+        "value": "ji2"
+       },
+       {
+        "type": "korean_r",
+        "onType": null,
+        "status": null,
+        "value": "jib"
+       },
+       {
+        "type": "korean_h",
+        "onType": null,
+        "status": null,
+        "value": "집"
+       },
+       {
+        "type": "vietnam",
+        "onType": null,
+        "status": null,
+        "value": "Tập"
+       },
+       {
+        "type": "ja_on",
+        "onType": null,
+        "status": null,
+        "value": "シュウ"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "あつ.まる"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "あつ.める"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "つど.う"
+       }
+      ],
+      "meanings": [
+       {
+        "lang": "en",
+        "value": "gather"
+       },
+       {
+        "lang": "en",
+        "value": "meet"
+       },
+       {
+        "lang": "en",
+        "value": "congregate"
+       },
+       {
+        "lang": "en",
+        "value": "swarm"
+       },
+       {
+        "lang": "en",
+        "value": "flock"
+       }
+      ]
+     }
+    ],
+    "nanori": [
+     "あつまり",
+     "ず"
+    ]
+   }
+  },
+  {
+   "literal": "食",
+   "misc": {
+    "grade": 2,
+    "strokeCounts": [
+     9
+    ],
+    "variants": [],
+    "frequency": 328,
+    "radicalNames": [],
+    "jlptLevel": 4
+   },
+   "readingMeaning": {
+    "groups": [
+     {
+      "readings": [
+       {
+        "type": "pinyin",
+        "onType": null,
+        "status": null,
+        "value": "shi2"
+       },
+       {
+        "type": "pinyin",
+        "onType": null,
+        "status": null,
+        "value": "si4"
+       },
+       {
+        "type": "korean_r",
+        "onType": null,
+        "status": null,
+        "value": "sig"
+       },
+       {
+        "type": "korean_r",
+        "onType": null,
+        "status": null,
+        "value": "sa"
+       },
+       {
+        "type": "korean_h",
+        "onType": null,
+        "status": null,
+        "value": "식"
+       },
+       {
+        "type": "korean_h",
+        "onType": null,
+        "status": null,
+        "value": "사"
+       },
+       {
+        "type": "vietnam",
+        "onType": null,
+        "status": null,
+        "value": "Thực"
+       },
+       {
+        "type": "vietnam",
+        "onType": null,
+        "status": null,
+        "value": "Tự"
+       },
+       {
+        "type": "ja_on",
+        "onType": null,
+        "status": null,
+        "value": "ショク"
+       },
+       {
+        "type": "ja_on",
+        "onType": null,
+        "status": null,
+        "value": "ジキ"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "く.う"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "く.らう"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "た.べる"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "は.む"
+       }
+      ],
+      "meanings": [
+       {
+        "lang": "en",
+        "value": "eat"
+       },
+       {
+        "lang": "en",
+        "value": "food"
+       }
+      ]
+     }
+    ],
+    "nanori": [
+     "ぐい"
+    ]
+   }
+  },
+  {
+   "literal": "日",
+   "misc": {
+    "grade": 1,
+    "strokeCounts": [
+     4
+    ],
+    "variants": [],
+    "frequency": 1,
+    "radicalNames": [],
+    "jlptLevel": 4
+   },
+   "readingMeaning": {
+    "groups": [
+     {
+      "readings": [
+       {
+        "type": "pinyin",
+        "onType": null,
+        "status": null,
+        "value": "ri4"
+       },
+       {
+        "type": "korean_r",
+        "onType": null,
+        "status": null,
+        "value": "il"
+       },
+       {
+        "type": "korean_h",
+        "onType": null,
+        "status": null,
+        "value": "일"
+       },
+       {
+        "type": "vietnam",
+        "onType": null,
+        "status": null,
+        "value": "Nhật"
+       },
+       {
+        "type": "ja_on",
+        "onType": null,
+        "status": null,
+        "value": "ニチ"
+       },
+       {
+        "type": "ja_on",
+        "onType": null,
+        "status": null,
+        "value": "ジツ"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "ひ"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "-び"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "-か"
+       }
+      ],
+      "meanings": [
+       {
+        "lang": "en",
+        "value": "day"
+       },
+       {
+        "lang": "en",
+        "value": "sun"
+       },
+       {
+        "lang": "en",
+        "value": "Japan"
+       },
+       {
+        "lang": "en",
+        "value": "counter for days"
+       }
+      ]
+     }
+    ],
+    "nanori": [
+     "あ",
+     "あき",
+     "いる",
+     "く",
+     "くさ",
+     "こう",
+     "す",
+     "たち",
+     "に",
+     "にっ",
+     "につ",
+     "へ"
+    ]
+   }
+  },
+  {
+   "literal": "猫",
+   "misc": {
+    "grade": 8,
+    "strokeCounts": [
+     11
+    ],
+    "variants": [
+     {
+      "type": "jis212",
+      "value": "1-63-05"
+     }
+    ],
+    "frequency": 1702,
+    "radicalNames": [],
+    "jlptLevel": 2
+   },
+   "readingMeaning": {
+    "groups": [
+     {
+      "readings": [
+       {
+        "type": "pinyin",
+        "onType": null,
+        "status": null,
+        "value": "mao1"
+       },
+       {
+        "type": "pinyin",
+        "onType": null,
+        "status": null,
+        "value": "mao2"
+       },
+       {
+        "type": "korean_r",
+        "onType": null,
+        "status": null,
+        "value": "myo"
+       },
+       {
+        "type": "korean_h",
+        "onType": null,
+        "status": null,
+        "value": "묘"
+       },
+       {
+        "type": "vietnam",
+        "onType": null,
+        "status": null,
+        "value": "Miêu"
+       },
+       {
+        "type": "ja_on",
+        "onType": null,
+        "status": null,
+        "value": "ビョウ"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "ねこ"
+       }
+      ],
+      "meanings": [
+       {
+        "lang": "en",
+        "value": "cat"
+       }
+      ]
+     }
+    ],
+    "nanori": []
+   }
+  },
+  {
+   "literal": "明",
+   "misc": {
+    "grade": 2,
+    "strokeCounts": [
+     8
+    ],
+    "variants": [
+     {
+      "type": "jis212",
+      "value": "1-34-82"
+     }
+    ],
+    "frequency": 67,
+    "radicalNames": [],
+    "jlptLevel": 3
+   },
+   "readingMeaning": {
+    "groups": [
+     {
+      "readings": [
+       {
+        "type": "pinyin",
+        "onType": null,
+        "status": null,
+        "value": "ming2"
+       },
+       {
+        "type": "korean_r",
+        "onType": null,
+        "status": null,
+        "value": "myeong"
+       },
+       {
+        "type": "korean_h",
+        "onType": null,
+        "status": null,
+        "value": "명"
+       },
+       {
+        "type": "vietnam",
+        "onType": null,
+        "status": null,
+        "value": "Minh"
+       },
+       {
+        "type": "ja_on",
+        "onType": null,
+        "status": null,
+        "value": "メイ"
+       },
+       {
+        "type": "ja_on",
+        "onType": null,
+        "status": null,
+        "value": "ミョウ"
+       },
+       {
+        "type": "ja_on",
+        "onType": null,
+        "status": null,
+        "value": "ミン"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "あ.かり"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "あか.るい"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "あか.るむ"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "あか.らむ"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "あき.らか"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "あ.ける"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "-あ.け"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "あ.く"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "あ.くる"
+       },
+       {
+        "type": "ja_kun",
+        "onType": null,
+        "status": null,
+        "value": "あ.かす"
+       }
+      ],
+      "meanings": [
+       {
+        "lang": "en",
+        "value": "bright"
+       },
+       {
+        "lang": "en",
+        "value": "light"
+       }
+      ]
+     }
+    ],
+    "nanori": [
+     "あきら",
+     "あけ",
+     "あす",
+     "きら",
+     "け",
+     "さや",
+     "さやか",
+     "とし",
+     "はる",
+     "み",
+     "め"
+    ]
+   }
+  }
+ ]
+}

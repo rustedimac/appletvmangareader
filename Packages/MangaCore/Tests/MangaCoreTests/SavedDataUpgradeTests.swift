@@ -68,8 +68,12 @@ enum SavedFormats {
         // Mihon-style tap zone layouts (`tapZones` gets new values) and
         // adds `tapZoneInvert` to reader settings.
         "appstate-v1-2026-11-29-tapzone-layouts",
+        // Adds `lookUp` to reader settings (Japanese Look Up on iPhone and iPad).
+        // Built on the tap zone layouts fixture.
+        "appstate-v1-2026-11-29-look-up",
         // Adds `doubleTapZoom` to reader settings (where a double tap
-        // zooms on iPhone/iPad: off, center, everywhere).
+        // zooms on iPhone/iPad: off, center, everywhere). Built on the
+        // look-up fixture, so the newest covers both.
         "appstate-v1-2026-11-30-double-tap-zoom",
     ]
     static var newestAppState: String { appStateFixtures.last! }

@@ -148,6 +148,7 @@
         "doubleTapZoom" : "everywhere",
         "keepZoom" : false,
         "layout" : "double",
+        "lookUp" : false,
         "mode" : "paged",
         "orientationLock" : "landscape",
         "picture" : {
@@ -270,6 +271,7 @@
           "doubleTapZoom" : "off",
           "keepZoom" : true,
           "layout" : "automatic",
+          "lookUp" : true,
           "mode" : "webtoon",
           "orientationLock" : "auto",
           "picture" : {
@@ -361,6 +363,7 @@
         "doubleTapZoom" : "center",
         "keepZoom" : false,
         "layout" : "double",
+        "lookUp" : false,
         "mode" : "paged",
         "orientationLock" : "auto",
         "picture" : {

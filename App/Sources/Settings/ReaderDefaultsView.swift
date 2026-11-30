@@ -165,6 +165,16 @@ struct ReaderDefaultsView: View {
                                    options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right") { $0.title }
                         .accessibilityIdentifier("readerDefaults.tapZoneInvert")
                 }
+                // Japanese word lookup (docs/LOOKUP.md): a tap on Japanese
+                // text opens it instead of its zone, so it sits with the taps.
+                Toggle(ReaderMenuItem.lookUp.title, isOn: settings.lookUp)
+                    .accessibilityIdentifier("readerDefaults.lookUp")
+                NavigationLink {
+                    LookupSettingsView()
+                } label: {
+                    Text("Look Up Dictionary")
+                }
+                .accessibilityIdentifier("readerDefaults.lookUpDictionary")
                 SettingsPicker(ReaderMenuItem.doubleTapZoom.title, selection: settings.doubleTapZoom,
                                options: DoubleTapZoom.allCases, systemImage: "hand.tap") { $0.title }
                     .accessibilityIdentifier("readerDefaults.doubleTapZoom")
@@ -179,7 +189,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.touch.title)
             } footer: {
-                Text("Tap Zones set where a tap turns back or forward; the rest of the page shows the controls. Default uses Right and Left for pages and L-Shape for vertical scrolling, mirrored for right-to-left books. Double Tap to Zoom: Center Only keeps page turns instant, Everywhere makes them wait a moment for a second tap, Off leaves zooming to a pinch.")
+                Text("Tap Zones set where a tap turns back or forward; the rest of the page shows the controls. Default uses Right and Left for pages and L-Shape for vertical scrolling, mirrored for right-to-left books. Look Up: a tap on Japanese text shows that bubble's words, readings and meanings instead of turning the page (it needs a dictionary, downloaded once). Double Tap to Zoom: Center Only keeps page turns instant, Everywhere makes them wait a moment for a second tap, Off leaves zooming to a pinch.")
             }
 
             Section(settingsHeader: ReaderMenuSection.verticalScroll.title) {
