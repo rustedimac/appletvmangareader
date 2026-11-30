@@ -392,13 +392,16 @@ final class ReaderTouchTests: XCTestCase {
             [.tapZones, .tapZoneInvert, .doubleTapZoom, .zoom],
         ])
         let webtoon = ReaderMenuOptions.touchSections(for: .webtoonDefault)
-        XCTAssertEqual(webtoon.map(\.section), [.reading, .display, .touch])
+        XCTAssertEqual(webtoon.map(\.section), [.reading, .display, .touch, .verticalScroll])
         XCTAssertEqual(webtoon.map(\.items), [
-            [.mode, .webtoonWidth, .autoScroll],
+            [.mode],
             [.background, .directionCue, .orientationLock],
             [.tapZones, .tapZoneInvert],
+            [.webtoonWidth, .autoScroll],
         ])
-        XCTAssertEqual(ReaderMenuSection.allCases.map(\.title), ["Reading", "Pages", "Display", "Taps and Zoom"])
+        // The same titles, in the same order, as Default Reader Settings.
+        XCTAssertEqual(ReaderMenuSection.allCases.map(\.title),
+                       ["Reading", "Pages", "Display", "Taps and Zoom", "Vertical Scroll"])
     }
 
     func testTouchRowsAppearOnceAndFlattenToItems() {

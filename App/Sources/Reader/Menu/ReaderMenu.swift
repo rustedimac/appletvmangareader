@@ -267,7 +267,7 @@ struct ReaderMenu: View {
             Divider().padding(.vertical, Space.s)
             #else
             // iPhone/iPad: titled groups (Reading, Pages, Display, Taps and
-            // Zoom), each closed by a divider like Picture below, so the
+            // Zoom, Vertical Scroll), each closed by a divider like Picture below, so the
             // list reads as groups however long it grows.
             ForEach(ReaderMenuOptions.touchSections(for: settings)) { group in
                 sectionTitle(group.section.title, identifier: "reader.menu.section.\(group.id)")
@@ -306,7 +306,7 @@ struct ReaderMenu: View {
             pickerRow(.setting(item))
         case .doubleTapZoom:
             pickerRow(.setting(item))
-            PanelFootnote(settings.doubleTapZoom.detail)
+            PanelFootnote(settings.doubleTapZoom.detail, leading: MenuMetrics.captionLeading)
                 .accessibilityIdentifier("reader.menu.doubleTapZoom.hint")
         case .firstPageAlone:
             // The one pairing control. It is saved per series, so it also
@@ -315,21 +315,21 @@ struct ReaderMenu: View {
             toggleRow(item, isOn: settings.showsFirstPageAlone) {
                 session.updateSettings(settings.withFirstPageAlone(!settings.showsFirstPageAlone))
             }
-            PanelFootnote("If the two halves of a spread land on different screens, switch this.")
+            PanelFootnote("If the two halves of a spread land on different screens, switch this.", leading: MenuMetrics.captionLeading)
                 .accessibilityIdentifier("reader.menu.firstPageAlone.hint")
         case .cropBorders:
             toggleRow(item, isOn: settings.cropBorders) { set(\.cropBorders, !settings.cropBorders) }
         case .keepZoom:
             toggleRow(item, isOn: settings.keepZoom) { set(\.keepZoom, !settings.keepZoom) }
-            PanelFootnote("Stays zoomed in when the page turns.")
+            PanelFootnote("Stays zoomed in when the page turns.", leading: MenuMetrics.captionLeading)
         case .splitWidePages:
             toggleRow(item, isOn: settings.splitWidePages) { set(\.splitWidePages, !settings.splitWidePages) }
-            PanelFootnote("Shows a scanned two-page spread one half at a time, in reading order.")
+            PanelFootnote("Shows a scanned two-page spread one half at a time, in reading order.", leading: MenuMetrics.captionLeading)
         case .directionCue:
             toggleRow(item, isOn: settings.showsDirectionCue) {
                 set(\.showsDirectionCue, !settings.showsDirectionCue)
             }
-            PanelFootnote("Shows which way the book reads for a moment when it opens.")
+            PanelFootnote("Shows which way the book reads for a moment when it opens.", leading: MenuMetrics.captionLeading)
         case .webtoonWidth:
             stepperSection(item.title) { widthStepper }
         case .autoScroll:
@@ -712,7 +712,7 @@ struct ReaderMenu: View {
             pickerRow(.picture(item))
         case .upscaling:
             pickerRow(.picture(item))
-            PanelFootnote("Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen with crisper line art.")
+            PanelFootnote("Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen with crisper line art.", leading: MenuMetrics.captionLeading)
         }
     }
 

@@ -231,9 +231,14 @@ extension View {
 /// style as a form footer.
 struct PanelFootnote: View {
     let text: String
+    /// The rows' text line by default; the touch reader options pass their
+    /// caption margin (`ReaderMenu.MenuMetrics.captionLeading`), as their
+    /// rows have no platter.
+    let leading: CGFloat
 
-    init(_ text: String) {
+    init(_ text: String, leading: CGFloat = RowMetrics.textLeading) {
         self.text = text
+        self.leading = leading
     }
 
     var body: some View {
@@ -241,7 +246,7 @@ struct PanelFootnote: View {
             .font(.caption)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, RowMetrics.textLeading)
+            .padding(.horizontal, leading)
     }
 }
 

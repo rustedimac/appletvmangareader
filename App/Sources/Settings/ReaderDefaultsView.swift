@@ -179,10 +179,10 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.touch.title)
             } footer: {
-                Text("Tap Zones choose where a tap turns back or forward; the rest of the page shows or hides the controls. Default is Right and Left for pages and L-Shape for vertical scrolling, and right-to-left books mirror the zones. Double Tap to Zoom: Center Only zooms where a tap shows the controls, so taps that turn the page act at once; Everywhere makes those taps wait a moment for a second tap; Off leaves zooming to a pinch, which always works.")
+                Text("Tap Zones set where a tap turns back or forward; the rest of the page shows the controls. Default uses Right and Left for pages and L-Shape for vertical scrolling, mirrored for right-to-left books. Double Tap to Zoom: Center Only keeps page turns instant, Everywhere makes them wait a moment for a second tap, Off leaves zooming to a pinch.")
             }
 
-            Section(settingsHeader: "Vertical Scroll") {
+            Section(settingsHeader: ReaderMenuSection.verticalScroll.title) {
                 SettingsPicker(ReaderMenuItem.webtoonWidth.title, selection: settings.webtoonWidth,
                                options: Self.options(Self.widths, current: model.defaultReaderSettings.webtoonWidth),
                                systemImage: "arrow.left.and.right") { Self.percent($0) }
