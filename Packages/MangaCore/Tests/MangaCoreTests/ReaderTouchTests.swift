@@ -266,8 +266,8 @@ final class ReaderTouchTests: XCTestCase {
 
     func testMenuShowsTapZonesOnlyOnTouch() {
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.tapZones))
-        XCTAssertEqual(ReaderMenuOptions.items(for: .default, touch: true).suffix(3),
-                       [.tapZones, .tapZoneInvert, .orientationLock])
+        XCTAssertEqual(ReaderMenuOptions.items(for: .default, touch: true).suffix(4),
+                       [.tapZones, .tapZoneInvert, .orientationLock, .lookUp])
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.orientationLock))
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.tapZoneInvert))
         // Nothing to invert when taps only toggle the controls.

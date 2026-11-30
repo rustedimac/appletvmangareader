@@ -45,7 +45,8 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 | Swipe left / right | turn page (interactive, follows the finger) | — | turn page |
 | Pinch | zoom 1x to 4x, page pans while zoomed, turns disabled until back at 1x | zoom the strip (columns stay joined) | text size |
 | Double-tap (centre third; anywhere while zoomed) | zoom to 2x / back to fit | same | — |
-| Long-press a page | page menu: bookmark this page, share the page image | same | — |
+| Long-press a page | page menu: bookmark this page, share the page image, Look Up (Japanese text on the pages on screen, [LOOKUP.md](LOOKUP.md)) | same | — |
+| Tap Japanese text (Look Up on) | Look Up panel for that bubble instead of the tap zone ([LOOKUP.md](LOOKUP.md)) | same | — |
 | Drag the bottom slider | scrub pages (the tvOS scrubber's thumbnails above it) | jump | jump |
 
 - Tap zones are reader settings modeled on Mihon/Suwayomi (John, 2026-11-29: "L-shape needs to be implemented"), per series with a global default in Default Reader Settings, shown in the options on iOS only:
@@ -68,6 +69,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 - Swiping draws the neighbouring spread (or the chapter card) beside the current one (`ReaderNavigator.neighbor(toward:)`). A swipe that turns slides it the rest of the way in, then turns with no animation, so nothing snaps back; a short swipe slides back. Reduce Motion turns at once.
 - Reader Pages view (iOS): `ReaderPagePanel`, a glass panel that slides up above the page bar to about the middle of the screen (42% of the height, at least 280 pt, at most 70%), holding `ReaderPageGrid`: rows following the reading direction, bookmarked pages marked, and a header bookmark toggle for bookmarked pages only (replacing the TV bottom strip). The bar's Pages button toggles it, and a drag down on its top edge closes it; the X still closes the reader. The top bar's title opens a popover with the full series title and chapter.
 - Series page (iOS): the title and each author name (links in the meta line) open a choice of Search in App (`SeriesQueryView`, every server's search) or Search the Web (a Google search in the browser). Genres and tags are wrapping capsules (`TagChips`, `FlowLayout`); a tag opens every series with it on that server (MangaCore `GenreSearch`: the library genre filter across every library, or a text search where the server can't filter). The synopsis shows 2 lines, the second fading, with a chevron to expand (`ExpandableText`). The meta line wraps only after a dot (`MetaLine`) and carries "(42%)" after the read count when Show Percentage Read is on. tvOS keeps plain text.
+- Look Up (Japanese word lookup, docs/LOOKUP.md): `ReaderSettings.lookUp`, per series with its default in Default Reader Settings > Japanese Look Up, the last row of the reader options on iOS (`ReaderMenuItem.lookUp`). Bubbles take their own taps; the double-tap zoom layer leaves them out (`LookupBubbleFramesKey`).
 - Books use the profile's default Tap Zones and Invert, read left to right (books have no per-series reader settings). Book pages use touch geometry (`BookPageGeometry.touch`: half the TV text size, width-based margins, two columns only when each is 400 pt or wider, docs/BOOKS-AND-PDF.md).
 - The vertical reader scrolls with a finger (its pan recognizer takes direct touches on iOS, gain 1); side taps scroll `webtoonScrollStep` of a screen.
 - Choices on iOS (reader options and every `SettingsPicker`) are `MenuValueRow`s: name on the left, value and an up/down chevron on the right, opening the system pop-up menu with a checkmark, like iOS Settings. The TV's slide-in choices panel (`PanelChoiceList` on `.choicePanel`, `SettingsChoicesPanel`) is tvOS only.
@@ -107,6 +109,17 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 - iPad tab bar: five tabs (Home, Library, Favorites, Settings, Search); Bookmarks is not a tab (Favorites' bar opens it), because iOS 27 fit just four tabs plus Search in the top bar at 1,032 pt (iPad Pro 13" portrait) and 1,133 pt (iPad mini landscape) and hid Settings behind the overflow arrow. The top bar needs about 1,000 pt (`IOSTabMetrics.topBarMinWidth`); narrower regular-width windows get the bottom tab bar (the tab view sees a compact size class; screens keep the real one).
 - Series page bookmarks are small cards (`cardButtonStyle()`) instead of accent-tinted text.
 - Poster grids reach both margins (fixed columns, spare width shared as spacing, from PR #106); the collections grid puts each cover at the leading edge of its adaptive column (`PosterGridMetrics.cellAlignment`).
+
+### As built (large iPads, 2026-11-30)
+
+John tested on a 13-inch iPad (`LargeScreenLayoutUITests`, TESTING_GUIDE IOS-31):
+
+- Welcome: `centeredFormColumn()` centers the 700 pt column (there is no title to line up with); on regular width the emblem is 96 pt instead of 72 and there is more room above it.
+- Series page: the "…" button is as tall as Favorite and Oldest First (hidden zero-width copies of their labels set its height).
+- Chapter rows: the "…" target is the row's trailing `RowCardMetrics.trailingTarget` (64 pt, 88 pt regular) at full row height, out to the card edge; the glyph didn't move. Reading-list entries' "…" got the same treatment, out through the card's padding, and on iPhone and iPad the entry row fills its card (it was capped at the 700 pt form column, which left the "…" mid-card on a 13-inch iPad).
+- Sort & View sheet: the Filter / Sort / Display tabs and Done are a header of the sheet's own under the grabber; the navigation bar is hidden on the sheet's root (pushed pages keep theirs).
+- Reader Pages panel: the Bookmarked Pages Only toggle takes taps on its whole 44 pt square, not only the glyph.
+- CI runs `LargeScreenLayoutUITests` and `WelcomeLayoutUITests` on an iPad Pro 13-inch and an iPad mini as well as the iPhone.
 
 ### As built (step 4)
 

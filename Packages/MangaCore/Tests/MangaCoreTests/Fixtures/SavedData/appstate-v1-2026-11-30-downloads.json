@@ -147,6 +147,7 @@
         "fit" : "screen",
         "keepZoom" : false,
         "layout" : "double",
+        "lookUp" : false,
         "mode" : "paged",
         "orientationLock" : "landscape",
         "picture" : {
@@ -274,6 +275,7 @@
           "fit" : "width",
           "keepZoom" : true,
           "layout" : "automatic",
+          "lookUp" : true,
           "mode" : "webtoon",
           "orientationLock" : "auto",
           "picture" : {
@@ -364,6 +366,7 @@
         "fit" : "screen",
         "keepZoom" : false,
         "layout" : "double",
+        "lookUp" : false,
         "mode" : "paged",
         "orientationLock" : "auto",
         "picture" : {

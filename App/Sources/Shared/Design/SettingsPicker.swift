@@ -50,7 +50,7 @@ struct SettingsPicker<Value: Hashable>: View {
         let choices: [MenuChoice<Int>] = options.indices.map { MenuChoice(id: $0, title: label(options[$0])) }
         let current: Int = options.firstIndex(of: selection) ?? 0
         MenuValueRow(title: title, choices: choices, selected: current,
-                     pick: { selection = options[$0] })
+                     pick: { selection = options[$0] }, formRow: !outsideForm)
         #else
         tvBody
         #endif
