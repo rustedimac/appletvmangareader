@@ -44,20 +44,26 @@ private struct SeriesDetailContent: View {
     @State private var markError: MarkError?
     /// Which libraries/categories of its server the series is in.
     @State private var placement: SeriesPlacement?
-    #if os(iOS)
     /// A tapped title or author waiting for Search in App / Search the Web.
     @State private var lookup: Lookup?
     /// The results page a lookup or tag opened.
     @State private var query: SeriesQuery?
     /// The cover enlarged over the page.
     @State private var showsCover = false
+    #if os(iOS)
     @Environment(\.openURL) private var openURL
+    #endif
 
     private struct Lookup: Identifiable {
         let id = UUID()
         var text: String
+        #if os(tvOS)
+        /// What had focus, to put it back when the panel closes.
+        var origin: Field = .title
+        /// The panel shows the web search QR code instead of the choices.
+        var showsWebCode = false
+        #endif
     }
-    #endif
 
     private struct MarkError: Identifiable {
         let id = UUID()
@@ -69,7 +75,15 @@ private struct SeriesDetailContent: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
 
-    private enum Field: Hashable { case primary }
+    private enum Field: Hashable {
+        case primary
+        #if os(tvOS)
+        case title
+        case chip(String)
+        case lookupApp
+        case lookupWeb
+        #endif
+    }
 
     var body: some View {
         ScrollView(.vertical) {
@@ -101,8 +115,16 @@ private struct SeriesDetailContent: View {
                 if let url = Self.webSearchURL(item.text) { openURL(url) }
             }
         }
-        .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
         #endif
+        #if os(tvOS)
+        // Title and author lookups slide in on the choices panel; Menu
+        // closes it first (docs/DESIGN_GUIDE.md "Choices panel").
+        .choicePanel(isPresented: lookup != nil) { lookupPanel }
+        // The floating tab bar would sit over the panel's top edge.
+        .toolbar(lookup != nil ? .hidden : .automatic, for: .tabBar)
+        .onRemoteExit(perform: lookup == nil ? nil : closeLookup)
+        #endif
+        .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
         .task { await load() }
         .fullScreenCover(item: $reader, onDismiss: {
             // After the reader's last save lands, or the server answers
@@ -138,7 +160,7 @@ private struct SeriesDetailContent: View {
     private var header: some View {
         #if os(tvOS)
         HStack(alignment: .top, spacing: 60) {
-            cover(width: 360)
+            coverButton(width: 360)
             VStack(alignment: .leading, spacing: 20) {
                 titleBlock
                 aboutBlock
@@ -172,6 +194,25 @@ private struct SeriesDetailContent: View {
         }
         #endif
     }
+
+    #if os(tvOS)
+    /// The cover takes focus like any poster; a click shows it enlarged
+    /// over the dimmed page (`CoverViewer`, John, 2026-11-29). Menu or
+    /// Select closes it and focus comes back here.
+    private func coverButton(width: CGFloat) -> some View {
+        Button { showsCover = true } label: {
+            PosterImage(url: summary.coverURL, server: model.client(for: series.ref), title: summary.title)
+                .frame(width: width, height: width * 1.5)
+                .clipShape(RoundedRectangle(cornerRadius: Radius.poster))
+        }
+        .buttonStyle(.card)
+        .accessibilityLabel("Cover of \(summary.title)")
+        .accessibilityHint("Shows the cover larger")
+        .accessibilityIdentifier("series.cover")
+        .coverViewer(isPresented: $showsCover, url: summary.coverURL,
+                     server: model.client(for: series.ref), title: summary.title)
+    }
+    #endif
 
     @ViewBuilder
     private func cover(width: CGFloat) -> some View {
@@ -215,14 +256,26 @@ private struct SeriesDetailContent: View {
                 .accessibilityIdentifier("series.meta")
         }
         #else
-        Text(summary.title)
-            .font(.title2.bold())
-            .lineLimit(2)
-            .accessibilityIdentifier("series.title")
-        if let line = metaLine, !line.isEmpty {
-            Text(line)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("series.meta")
+        // Click the title for Search in App or a web search on the phone
+        // (John, 2026-11-29). Plain text until it has focus.
+        Button { openLookup(summary.title, from: .title) } label: {
+            Text(summary.title)
+                .font(.title2.bold())
+                .lineLimit(2)
+        }
+        .buttonStyle(LookupTextStyle())
+        .focused($focus, equals: .title)
+        .accessibilityHint("Search for this title")
+        .accessibilityIdentifier("series.title")
+        // Authors are chips under the title block (`lookupChips`), so the
+        // line holds status, format and how much is read.
+        if let detail {
+            let line = MetaLine.join(metaDetails(detail))
+            if !line.isEmpty {
+                Text(line)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("series.meta")
+            }
         }
         #endif
         if let server = model.state.server(series.ref.serverID),
@@ -233,7 +286,7 @@ private struct SeriesDetailContent: View {
             // instead of cutting off (John, 2026-11-29).
             Label(MetaLine.wrapping(location), systemImage: server.kind.symbolName)
                 .foregroundStyle(.secondary)
-                .lineLimit(Int(platformValue(tv: 1, touch: 3)))
+                .lineLimit(3)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(location)
                 .accessibilityIdentifier("series.location")
@@ -243,42 +296,26 @@ private struct SeriesDetailContent: View {
     /// Genres, synopsis and how much is read.
     @ViewBuilder
     private var aboutBlock: some View {
+        #if os(iOS)
         if let genres = detail?.genres, !genres.isEmpty {
-            #if os(iOS)
             // Each tag opens every series with it on this server.
             TagChips(tags: genres) { query = .genre($0, serverID: series.ref.serverID) }
-            #else
-            Text(genres.joined(separator: " · "))
-                .font(.callout)
-                .foregroundStyle(.secondary)
-            #endif
         }
+        #else
+        lookupChips
+        #endif
         if let synopsis = detail?.synopsis.map(SeriesDetailView.plainText), !synopsis.isEmpty {
-            #if os(tvOS)
-            Text(synopsis)
-                .font(.callout)
-                .lineLimit(5)
-                .frame(maxWidth: 1100, alignment: .leading)
-                .accessibilityIdentifier("series.synopsis")
-            #else
-            // Two lines, the second fading, with a chevron to open the rest
+            // Two lines, the second fading, with More (a chevron on iPhone/iPad) to open the rest
             // (John, 2026-11-29: five lines was too long and still cut off).
             ExpandableText(text: synopsis, identifier: "series.synopsis")
                 .font(.callout)
-                .frame(maxWidth: 1100, alignment: .leading)
-            #endif
+                .frame(maxWidth: Size.readableText, alignment: .leading)
         }
     }
 
-    private var metaLine: String? {
-        guard let detail else { return nil }
-        var parts: [String] = []
-        if !detail.authors.isEmpty { parts.append(detail.authors.joined(separator: ", ")) }
-        return MetaLine.join(parts + metaDetails(detail))
-    }
-
     #if os(iOS)
-    /// `metaLine` with each author name a link to search for them.
+    /// Authors, then `metaDetails`, with each author name a link to search
+    /// for them.
     private var metaText: AttributedString? {
         guard let detail else { return nil }
         var out = AttributedString()
@@ -313,11 +350,115 @@ private struct SeriesDetailContent: View {
         return .handled
     }
 
-    /// A web search for a title or author, in the default browser.
+    #endif
+
+    /// A web search for a title or author: the default browser on iPhone
+    /// and iPad, a QR code for the phone on Apple TV.
     static func webSearchURL(_ text: String) -> URL? {
         var parts = URLComponents(string: "https://www.google.com/search")
         parts?.queryItems = [URLQueryItem(name: "q", value: text)]
         return parts?.url
+    }
+
+    #if os(tvOS)
+    /// Authors, then genres and tags, as focusable chips.
+    @ViewBuilder
+    private var lookupChips: some View {
+        if let detail {
+            let chips = detail.authors.map { LookupChip(kind: .author, text: $0) }
+                + detail.genres.map { LookupChip(kind: .tag, text: $0) }
+            if !chips.isEmpty {
+                TagChips(chips: chips.reduce(into: [LookupChip]()) { if !$0.contains($1) { $0.append($1) } },
+                         focus: $focus, focusKey: { Field.chip($0.id) }) { chip in
+                    switch chip.kind {
+                    case .author: openLookup(chip.text, from: .chip(chip.id))
+                    case .tag: query = .genre(chip.text, serverID: series.ref.serverID)
+                    }
+                }
+            }
+        }
+    }
+
+    private func openLookup(_ text: String, from origin: Field) {
+        lookup = Lookup(text: text, origin: origin)
+        // tvOS drops a focus change made in the pass the panel appears.
+        DispatchQueue.main.async { focus = .lookupApp }
+    }
+
+    private func closeLookup() {
+        let origin = lookup?.origin
+        lookup = nil
+        DispatchQueue.main.async { focus = origin }
+    }
+
+    /// The lookup panel: Search in App, or a QR code that opens a web
+    /// search on the phone (Apple TV has no web browser).
+    @ViewBuilder
+    private var lookupPanel: some View {
+        if let lookup {
+            VStack(alignment: .leading, spacing: Space.s) {
+                Image(systemName: "magnifyingglass")
+                    .font(.title2)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+                Text(lookup.text)
+                    .font(.headline)
+                    .lineLimit(2)
+                    .padding(.bottom, Space.xs)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("series.lookup.title")
+                if lookup.showsWebCode, let url = Self.webSearchURL(lookup.text),
+                   let code = WiFiBackupView.qrImage(url.absoluteString) {
+                    Text("Scan with your phone's camera to search the web.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Image(uiImage: code)
+                        .interpolation(.none)
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 360, height: 360)
+                        .padding(Space.s)
+                        .background(Color.white, in: RoundedRectangle(cornerRadius: Radius.small))
+                        .padding(.top, Space.s)
+                        .accessibilityLabel("QR code for a web search for \(lookup.text)")
+                        .accessibilityIdentifier("series.lookup.qr")
+                    lookupButton("Close", systemImage: "xmark", field: .lookupWeb,
+                                 identifier: "series.lookup.close") { closeLookup() }
+                        .padding(.top, Space.s)
+                } else {
+                    lookupButton("Search in App", systemImage: "magnifyingglass", field: .lookupApp,
+                                 identifier: "series.lookup.app") {
+                        let text = lookup.text
+                        self.lookup = nil
+                        query = .text(text)
+                    }
+                    lookupButton("Search the Web on Phone", systemImage: "qrcode", field: .lookupWeb,
+                                 identifier: "series.lookup.web") {
+                        self.lookup?.showsWebCode = true
+                        DispatchQueue.main.async { focus = .lookupWeb }
+                    }
+                    Text("Press Menu to go back.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, Space.xs)
+                }
+            }
+            .tvFocusSection()
+            .defaultFocus($focus, lookup.showsWebCode ? .lookupWeb : .lookupApp)
+        }
+    }
+
+    private func lookupButton(_ title: String, systemImage: String, field: Field, identifier: String,
+                              action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label(title, systemImage: systemImage)
+                .lineLimit(1)
+                .padding(.vertical, RowMetrics.textInset)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .focused($focus, equals: field)
+        .accessibilityIdentifier(identifier)
     }
     #endif
 

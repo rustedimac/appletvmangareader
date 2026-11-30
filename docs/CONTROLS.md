@@ -138,6 +138,68 @@ own buttons. Nothing needs L2 / R2, so small controllers work fully.
 Mapping code: `GamepadMapping` and `GamepadStick` in
 `Packages/MangaCore/Sources/MangaCore/Reader/ReaderInput.swift`.
 
+## Keyboards and page turners (iPhone and iPad)
+
+Bluetooth page turners and foot pedals pair as a keyboard (Settings >
+Bluetooth) and send ordinary keys; which ones depends on the pedal's mode
+switch (arrows, Page Up / Page Down, Space or Enter). Every mode works, and
+so does any external keyboard. Nothing needs to be turned on in the app.
+
+**Left / Right** are sides of the screen, like the tap zones and the Siri
+Remote, so in a right-to-left book Left goes forward. **Down, Page Down,
+Space and Enter always go forward and Up, Page Up, Shift-Space and
+Shift-Enter always go back**, whatever the reading direction: a pedal's
+"next" stays "next" in manga. The vertical reader is never mirrored.
+
+Page reader and book reader (books read left to right):
+
+| Key | Does |
+| --- | --- |
+| ← / → | Turn the page on that side (follows the reading direction) |
+| ↓, Page Down, Space, Enter | Next page |
+| ↑, Page Up, Shift-Space, Shift-Enter | Previous page |
+| Hold a key | Keep turning (five pages a second). It stops at the chapter's end card; press again to open the next chapter |
+| Esc | Close the options, then close the reader |
+
+Vertical (webtoon) reader:
+
+| Key | Does |
+| --- | --- |
+| ↓, Page Down, Space, Enter | Scroll down a step (the Scroll Step setting). While auto-scrolling: faster |
+| ↑, Page Up, Shift-Space, Shift-Enter | Scroll up a step. While auto-scrolling: slower |
+| ← / → | Previous / next page |
+| Hold a key | Keep scrolling |
+| Esc | Close the options, then close the reader |
+
+A key turn hides the controls, as a tap turn does. With the reader options
+open only Esc does anything, so the keys never turn pages behind them. Keys
+held with Command, Control or Option are left to the system.
+
+**Game controllers on iPhone and iPad.** The d-pad is the arrow keys, A goes
+forward like Enter (a small controller works as a one-button page turner)
+and B goes back like Esc. The other buttons are as in the table above.
+
+**Clickers that tap or swipe.** Ring and "scroll" remotes that pair as a
+pointer and tap or swipe the screen work through the tap zones and swipes.
+
+**Not supported, on purpose:**
+
+- *Volume buttons* (camera-shutter clickers). iOS gives apps no key event
+  for them. Apps that turn pages with them watch the system volume change,
+  keep an audio session active and hide the volume display with an off-screen
+  system volume view, then put the volume back. That fights music playing
+  while you read, can't be checked in the Simulator, and App Review has
+  rejected apps for changing what the volume buttons do. Clickers with a
+  mode switch can be set to arrows or Page Up / Page Down instead.
+- *Media keys* (next / previous track). iOS only sends them to the app that
+  is playing audio, so catching them would take the controls away from your
+  music.
+
+Mapping code: `ReaderKeyMapping` and `GamepadKeys` in
+`Packages/MangaCore/Sources/MangaCore/Reader/ReaderKeys.swift`; the catcher
+is `App/Sources-iOS/ReaderKeyboard.swift`. Apple TV is unchanged: its remote
+and controllers go through the focus engine as before.
+
 ## Chapter list (series page)
 
 | Siri Remote | Does |

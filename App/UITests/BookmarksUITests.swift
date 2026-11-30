@@ -182,7 +182,7 @@ final class BookmarksUITests: XCTestCase {
         launchLibrary(tab: "favorites")
         let poster = app.buttons["poster.1"]
         choose(poster)
-        XCTAssertTrue(app.staticTexts["series.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10))
         XCTAssertTrue(element("series.bookmarks").waitForExistence(timeout: 10))
         let card = element("series.bookmark.1-2.4")
         XCTAssertTrue(card.exists)
