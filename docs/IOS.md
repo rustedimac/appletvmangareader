@@ -125,6 +125,8 @@ John tested on a 13-inch iPad (`LargeScreenLayoutUITests`, TESTING_GUIDE IOS-31)
 
 - Browse bar: a drawn title (a server's library, a results page) asks for its text's width, capped by `BrowseBarMetrics.titleRoom` (the bar's measured width minus the back button and the icons; beside the iPad top tab bar, the room to its leading side, at least 150 pt). Before, the toolbar gave the leading title next to no width, so "Demo Kavita" showed as "D…" on iPhone, iPad mini portrait and every pushed results page.
 - Server library: the list buttons are bar icons on a regular-width window only when they fit beside the whole name (iPad mini portrait with "Demo Kavita"); a long name moves them into "…".
+- Bar icons: one `BarActionGroup` item (44 pt targets, no gaps, one capsule) on every browse bar: iPhone 17 Pro 165 → 140 pt for three icons, iPad mini portrait 337 → 272 pt for six; the freed width goes to the title. It keeps 20 pt clear of the group (`BrowseBarMetrics.titleGap`; at 10 pt the toolbar moved the whole group into its own overflow menu) on open, after a push and pop, and after rotating.
+- A–Z index (iPhone, iPad): touch and slide to scrub, with a selection haptic; 44 pt touch area; letters 12 pt wide, so a gap stays before the grid; jumps land on the first matching row in the List layout too. The scroll indicator is back, starting below the category chips, just inside the index.
 - Sort & View sheet: on iOS 26 the header is a `safeAreaBar` over a soft top scroll edge (no background of its own); before iOS 26 a solid header that fades into the rows. No hard cut under the tabs.
 
 ### As built (step 4)

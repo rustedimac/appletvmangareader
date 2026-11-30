@@ -69,7 +69,14 @@ narrow Split View gets the iPhone margin.
 | Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it) |
 
 The A–Z index is an overlay in the trailing margin, like the system section
-index, so a grid keeps equal margins on both sides; poster grids spread their
+index, so a grid keeps equal margins on both sides. Its letters are a 12 pt
+column at the screen edge, leaving a gap before the grid; its touch area is
+44 pt wide, reaching into the content's edge. Touch it and slide: the grid
+or list jumps to each letter as the finger reaches it, with a selection
+haptic, and a letter with no titles lands on the next one ("#" holds digits,
+symbols and non-Latin titles). The scroll indicator shows (it starts below
+the category chips and, beside the index, sits just inside its letters).
+Poster grids spread their
 spare width as column spacing so the first and last columns sit on the
 margins. Numbers only the TV layout has go through `tvPadding(_:_:)`.
 `check_design_tokens.py` rule `screen-margin` fails a literal side padding
@@ -129,7 +136,10 @@ lists, collections, smart filters and Choose Libraries: each its own icon in
 a regular-width window without the top tab bar when they fit beside the
 whole server name (iPad mini in portrait), in a "…" menu otherwise (iPhone,
 Split View, a long name, and beside the iPad top tab bar, which shares the
-row). A drawn title (a server's library, a pushed results page) asks for
+row). The icons are one tight group (`BarActionGroup`): 44 pt targets side
+by side in one glass capsule, about 140 pt for three (the system's own group
+was 165), on the same trailing margin. A drawn title (a server's library, a
+pushed results page) asks for
 its text's width, capped by the room the back button and icons leave it
 (`BrowseBarMetrics.titleRoom`; beside the top tab bar, the room to the tab
 bar's leading side): the toolbar otherwise gave it next to no width and

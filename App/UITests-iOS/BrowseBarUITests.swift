@@ -158,6 +158,120 @@ final class BrowseBarUITests: XCTestCase {
         }
     }
 
+    /// A medium server name takes the free width beside the icons, keeping
+    /// clear of them, when the library opens, after a page was pushed over
+    /// it and popped (the toolbar resized the title then: it ran under the
+    /// icons, John 2026-11-30), and after rotating.
+    func testTitleKeepsItsRoomAfterGoingBack() {
+        let name = "kavita-en.home"
+        launch(["-demoKavitaName", name])
+        openServer(name)
+        checkTitleRoom(name, "on open")
+        // Series → tag → results, then back twice.
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(timeout: 10), "No posters")
+        poster.tap()
+        let tag = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'")).firstMatch
+        XCTAssertTrue(tag.waitForExistence(timeout: 10), "No tag chips:\n\(app.debugDescription)")
+        tag.tap()
+        sleep(2)
+        for _ in 0..<2 {
+            let back = app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch
+            XCTAssertTrue(back.waitForExistence(timeout: 5), "No back button:\n\(app.debugDescription)")
+            back.tap()
+            sleep(1)
+        }
+        XCTAssertTrue(app.buttons["category.all"].waitForExistence(timeout: 10), "Didn't get back to the library")
+        checkTitleRoom(name, "after going back")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        checkTitleRoom(name, "in landscape")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+        checkTitleRoom(name, "back in portrait")
+    }
+
+    /// The title ends at least 8 pt before the first bar icon, and isn't
+    /// cut short when the free width holds it.
+    private func checkTitleRoom(_ name: String, _ when: String) {
+        let title = barTitle(name)
+        let frame: CGRect = title.frame
+        let icons = barActionIDs().map { app.buttons[$0].frame }.filter { $0.width > 0 }
+        guard let first = icons.min(by: { $0.minX < $1.minX }) else {
+            XCTFail("No bar icons (\(when)):\n\(app.debugDescription)")
+            return
+        }
+        XCTAssertLessThanOrEqual(frame.maxX + 8, first.minX + Self.tolerance,
+                                 "The title runs into the icons (\(when)): \(frame), first icon \(first)")
+        // The icons' glass group starts about 5 pt before the first icon.
+        let free = first.minX - 5 - 8 - frame.minX
+        let needed = Self.titleWidth(name)
+        if needed <= free - Self.titleSlack {
+            XCTAssertGreaterThanOrEqual(frame.width, needed - Self.tolerance,
+                                        "\(name) is cut short with room to spare (\(when)): \(frame), free \(free)")
+        }
+    }
+
+    /// How much of the free width the bar's estimate may leave unused.
+    private static let titleSlack: CGFloat = 12
+
+    /// Touch the A–Z index in the List layout: a tap beside a letter (in
+    /// the touch area, not on the letter), a letter with no titles, and a
+    /// slide along the index each land on the first matching row.
+    func testIndexJumpsInTheListLayoutByTouch() {
+        launch()
+        openServer("Demo Kavita")
+        showList()
+        let index = app.descendants(matching: .any)["library.jump"].firstMatch
+        XCTAssertTrue(index.waitForExistence(timeout: 5), "No A–Z index:\n\(app.debugDescription)")
+        let m: CGRect = app.descendants(matching: .any)["library.jump.M"].firstMatch.frame
+        // 20 pt left of the letter's centre: in the touch area, off the glyph.
+        let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        origin.withOffset(CGVector(dx: m.midX - 20, dy: m.midY)).tap()
+        checkTopRow(startsWith: "Meadow", "tap beside M")
+        // No N titles: the next letter's.
+        app.descendants(matching: .any)["library.jump.N"].firstMatch.tap()
+        checkTopRow(startsWith: "Orbit", "tap N")
+        // Slide from E to T (no T titles): Willow.
+        let e: CGRect = app.descendants(matching: .any)["library.jump.E"].firstMatch.frame
+        let t: CGRect = app.descendants(matching: .any)["library.jump.T"].firstMatch.frame
+        origin.withOffset(CGVector(dx: e.midX, dy: e.midY))
+            .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: t.midX, dy: t.midY)))
+        checkTopRow(startsWith: "Willow", "slide E to T")
+    }
+
+    /// Display → List in Sort & View.
+    private func showList() {
+        let options = app.buttons["library.options"]
+        XCTAssertTrue(options.waitForExistence(timeout: 10))
+        options.tap()
+        let tabs = app.segmentedControls["libraryOptions.tabs"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 5), "Sort & View didn't open")
+        tabs.buttons["Display"].tap()
+        let layout = app.segmentedControls["libraryOptions.layout"]
+        XCTAssertTrue(layout.waitForExistence(timeout: 5), "No Layout picker")
+        layout.buttons["List"].tap()
+        app.buttons["libraryOptions.done"].tap()
+        XCTAssertTrue(app.descendants(matching: .any)["series.list"].waitForExistence(timeout: 5), "No list")
+        sleep(1)
+    }
+
+    /// The first row fully below the bar starts with `word`.
+    private func checkTopRow(startsWith word: String, _ when: String) {
+        sleep(2)
+        let bar: CGRect = app.navigationBars.firstMatch.frame
+        let window: CGRect = app.windows.firstMatch.frame
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
+            .map { ($0.label, $0.frame as CGRect) }
+            .filter { $0.1.minY >= bar.maxY - 2 && $0.1.maxY <= window.maxY && $0.1.height > 0 }
+            .sorted { $0.1.minY < $1.1.minY }
+        guard let top = rows.first else {
+            XCTFail("No rows on screen (\(when)):\n\(app.debugDescription)")
+            return
+        }
+        XCTAssertTrue(top.0.hasPrefix(word), "The top row is \"\(top.0)\", not \(word)… (\(when))")
+    }
+
     /// The bar title's width in its font (bold title 3).
     private static func titleWidth(_ title: String) -> CGFloat {
         let base = UIFont.preferredFont(forTextStyle: .title3)
