@@ -120,7 +120,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                               id: "reader.chrome.bookmark", action: onBookmark)
                 }
                 if let isAnnotating {
-                    barButton(isAnnotating ? "pencil.tip.crop.circle.fill" : "pencil.tip.crop.circle",
+                    // A plain outline like the bookmark and options glyphs; filled
+                    // when on, as the bookmark is.
+                    barButton(isAnnotating ? "pencil.circle.fill" : "pencil",
                               label: isAnnotating ? "Stop Annotating" : "Annotate",
                               id: "reader.chrome.annotate", action: onAnnotate)
                         .accessibilityAddTraits(isAnnotating ? .isSelected : [])
