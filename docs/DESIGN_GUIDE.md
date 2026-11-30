@@ -64,7 +64,8 @@ narrow Split View gets the iPhone margin.
 | Screen | Modifier |
 | --- | --- |
 | Browse screens, poster grids, series page, collections, profile picker | `screenMargins()`: safe-area padding, so shelves and chip strips still scroll to the window edge |
-| `Form` (Settings and its pages via `SettingsPage`, Customize Home, Welcome, Back Up and Restore) | `readableFormColumn()`: cards always start at the system inset, under the large title (also beside the iPad sidebar); on wide windows they are at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side, never centered (a centered column leaves the title hanging at the edge). Content margins, so the scroll indicator stays at the window edge |
+| `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `readableFormColumn()`: cards always start at the system inset, under the large title (also beside the iPad sidebar); on wide windows they are at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side, never centered (a centered column leaves the title hanging at the edge). Content margins, so the scroll indicator stays at the window edge |
+| A `Form` with no navigation title to line up with (the first-run Welcome) | `centeredFormColumn()`: the same 700 pt column, centered with equal space on both sides once the window is wide enough (13-inch iPad, iPad mini landscape); narrower windows keep the plain insets. A leading column there left a third of a 13-inch iPad empty (John, 2026-11-29) |
 | Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it) |
 
 The A–Z index is an overlay in the trailing margin, like the system section
@@ -470,7 +471,21 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   inside its platter, on top of the system button padding.
 - Buttons side by side are the **same height**. An icon-only button beside a
   text button uses `.lineHeightLabel()`, which gives the icon one text line's
-  height plus the inset.
+  height plus the inset. On iPhone and iPad, where the neighbours have no
+  extra inset (the series page's Favorite, Oldest First and "…"), the icon's
+  label holds hidden, zero-width copies of the neighbours' labels, so the
+  capsules match to the point (`LargeScreenLayoutUITests`).
+- **Small trailing controls in a row** ("…" on a chapter or a reading-list
+  entry) on iPhone and iPad: the glyph stays where it is, but the touch target
+  is the row's full height and `RowCardMetrics.trailingTarget` wide (64 pt
+  compact, 88 pt regular), out to the card's edge, never just the glyph. An
+  icon button with `.buttonStyle(.plain)` takes taps only on its pixels, so
+  give its framed label `.contentShape(Rectangle())`.
+- **Sheet grabbers stay clear.** A half-height sheet with a drag indicator
+  never puts a control in the navigation bar's principal slot (a segmented
+  picker there sat on the grabber). Use a header of its own under the grabber
+  (`LibraryOptionsSheet`: 20 pt of room above the tabs, Done on the same
+  line).
 - `DesignLayoutUITests` checks every audited screen: focusable items side by
   side may differ by at most 4 pt (`assertUniformRowHeights`).
 

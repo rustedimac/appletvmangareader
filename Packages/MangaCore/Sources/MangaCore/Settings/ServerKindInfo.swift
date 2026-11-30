@@ -6,6 +6,7 @@ public extension ServerKind {
         switch self {
         case .kavita, .komga, .calibre: return "library"
         case .opds: return "section"
+        case .folder: return "folder"
         case .suwayomi: return "category"
         case .freeLibrary: return "collection"
         }
@@ -14,7 +15,7 @@ public extension ServerKind {
     /// Whether the server can keep reading progress. OPDS is read-only,
     /// Calibre's positions belong to its own viewer, and the Free Library
     /// has no accounts, so their progress stays on the Apple TV.
-    var canSyncProgress: Bool { self != .opds && self != .freeLibrary && self != .calibre }
+    var canSyncProgress: Bool { self != .opds && self != .freeLibrary && self != .calibre && self != .folder }
 
     /// Whether the server can't be used without a login (Suwayomi's and
     /// OPDS's are optional).

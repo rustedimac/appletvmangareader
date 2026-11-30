@@ -1,0 +1,59 @@
+import XCTest
+@testable import MangaCore
+
+#if os(macOS)
+/// Runs tools/learner-dict/build.py on its small test inputs and reads the
+/// result with the app's reader, installer included: the Python builder and
+/// the Swift reader must agree on one schema.
+final class LookupDictionaryBuilderTests: XCTestCase {
+    func testTheBuilderWritesWhatTheAppReads() throws {
+        let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let tool = repo.appendingPathComponent("tools/learner-dict")
+        let data = tool.appendingPathComponent("testdata")
+        let out = FileManager.default.temporaryDirectory.appendingPathComponent("learner-dict-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: out) }
+
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/env")
+        process.arguments = ["python3", tool.appendingPathComponent("build.py").path,
+                             "--jmdict", data.appendingPathComponent("jmdict-eng.json").path,
+                             "--kanjidic", data.appendingPathComponent("kanjidic2-en.json").path,
+                             "--pitch", data.appendingPathComponent("accents.txt").path,
+                             "--jlpt", data.appendingPathComponent("jlpt").path,
+                             "--out", out.path, "--version", "20261129"]
+        let pipe = Pipe()
+        process.standardOutput = pipe; process.standardError = pipe
+        do { try process.run() } catch { throw XCTSkip("python3 isn't available: \(error)") }
+        process.waitUntilExit()
+        let log = String(decoding: pipe.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
+        XCTAssertEqual(process.terminationStatus, 0, log)
+
+        // The manifest passes the app's rules and the gzip installs.
+        let manifest = try LookupDictionaryFiles.decodeManifest(Data(contentsOf: out.appendingPathComponent("learner-dict.json")))
+        XCTAssertEqual(manifest.schema, LookupDictionarySchema.version, "bump SCHEMA in build.py together with LookupDictionarySchema.version")
+        XCTAssertEqual(manifest.version, "20261129")
+        XCTAssertEqual(manifest.file, "learner-dict.sqlite.gz")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: out.appendingPathComponent("NOTICE.md").path))
+        let files = LookupDictionaryFiles(directory: out.appendingPathComponent("installed"))
+        try files.install(compressed: out.appendingPathComponent(manifest.file), manifest: manifest)
+
+        let dictionary = try LookupDictionary(path: files.database.path)
+        XCTAssertEqual(dictionary.meta("built"), "20261129")
+        XCTAssertTrue(dictionary.meta("licence")?.contains("CC BY-SA 4.0") ?? false)
+        let finder = WordFinder(dictionary: dictionary)
+        let match = try XCTUnwrap(finder.lookup("集めてる").first)
+        XCTAssertEqual(match.lemma, "集める")
+        let card = LookupCard(match: match, dictionary: dictionary)
+        XCTAssertEqual(card.reading, "あつめる")
+        XCTAssertEqual(card.formDescription, "集めてる = 集める + て-form + progressive (てる)")
+        XCTAssertEqual(card.jlpt, 4)
+        XCTAssertEqual(card.pitch.first?.accent, 3)
+        XCTAssertEqual(card.kanji.first?.strokes, 12)
+        XCTAssertTrue(card.senses[0].partsOfSpeech.contains("ichidan verb"))
+        XCTAssertEqual(dictionary.kanji("猫")?.meanings, ["cat"])
+        let ashita = try XCTUnwrap(finder.lookup("明日").first)
+        XCTAssertEqual(ashita.entry.readings.map(\.text).prefix(2), ["あした", "あす"])
+    }
+}
+#endif
