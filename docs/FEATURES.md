@@ -10,7 +10,7 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 90 |
+| Shipped | 91 |
 | Open PR | 2 |
 | In progress | 5 |
 | Built, off until paid membership | 3 |
@@ -83,6 +83,7 @@ library.
 **Picture and page tools**
 
 - Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series
+- Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series
 - Whole-chapter preload, next chapter at 70%, last 3 chapters kept
 - Progress never lost: saved every page, exact resume, survives upgrades
 - Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) (iPhone, iPad)
@@ -174,7 +175,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Reading direction default per library; right-to-left grids for manga | Yes | Yes | Yes | Shipped | #27 |  |
 | Poster badges: unread count, finished check, percent read, PDF/EPUB tags | Yes | Yes | Yes | Shipped | #41 #49 #55 #74 |  |
 | Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad) | Yes | Yes | Yes | Shipped | #115 #116 |  |
-| Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | No | No | In progress | docs/DOWNLOADS.md | Never on Apple TV (John 2026-11-30). Core model PR 1; app PRs follow |
+| Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | No | No | In progress | docs/DOWNLOADS.md | Never on Apple TV (John 2026-11-30). PR 1 core model; PR 2 download engine, offline reading and series page download buttons; Downloads screen, settings and offline Home follow |
 
 ### Series page
 
@@ -243,6 +244,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series | Yes | Yes | Yes | Shipped | #35 |  |
+| Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series | Yes | Yes | Yes | Shipped | #35 #149 | Paged reader only; no AI service, nothing leaves the device |
 | Whole-chapter preload, next chapter at 70%, last 3 chapters kept | Yes | Yes | Yes | Shipped | #6 #9 #120 |  |
 | Failed pages retry in place, never kick you out of the chapter | Yes | Yes | Yes | Shipped | #23 |  |
 | Progress never lost: saved every page, exact resume, survives upgrades | Yes | Yes | Yes | Shipped | #21 #70 |  |
