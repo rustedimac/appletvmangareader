@@ -10,7 +10,7 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 89 |
+| Shipped | 91 |
 | Open PR | 2 |
 | In progress | 2 |
 | Built, off until paid membership | 3 |
@@ -173,6 +173,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Reading direction default per library; right-to-left grids for manga | Yes | Yes | Yes | Shipped | #27 |  |
 | Poster badges: unread count, finished check, percent read, PDF/EPUB tags | Yes | Yes | Yes | Shipped | #41 #49 #55 #74 |  |
 | Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad) | Yes | Yes | Yes | Shipped | #115 #116 |  |
+| Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | No | No | In progress | docs/DOWNLOADS.md | Never on Apple TV (John 2026-11-30). Core model PR 1; app PRs follow |
 
 ### Series page
 
@@ -212,7 +213,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Go back to the page you were on after a jump | Yes | Yes | Yes | Shipped | #133 |  |
 | Time left in chapter at your own pace; clock on Apple TV | Yes | Yes | Yes | Shipped | #132 |  |
 | Tap zones: L-Shape, Kindle, Edge, Right and Left, Off, with Invert and a zone overlay | n/a | Yes | Yes | Shipped | #118 |  |
-| Double Tap to Zoom: Off, Center Only, Everywhere | n/a | Yes | Yes | In progress | branch | Opens after #118 (merged) |
+| Double Tap to Zoom: Off, Center Only, Everywhere | n/a | Yes | Yes | Shipped | PR | Center Only (default) keeps side taps instant; Zoom Level sits under it |
 | Slide up or down on the page for screen brightness | n/a | Yes | Yes | Open PR | #131 |  |
 | Orientation lock per series | n/a | Yes | Yes | Shipped | #87 |  |
 | Panel-by-panel (guided) view | No | No | No | Not planned | docs/READER_FEATURE_DECISIONS.md | Conflicts with the zoomed page-turn rule (#72); opt-in only if John asks |
@@ -258,6 +259,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Bluetooth page turners, keyboards and controller keys | n/a | Yes | Yes | Shipped | #137 |  |
 | Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom | n/a | Yes | Yes | Shipped | #85 #115 |  |
 | Reader options change live while reading, per series with global defaults and reset | Yes | Yes | Yes | Shipped | #8 #45 #59 | Every per-series setting has a global default |
+| iPhone/iPad reader options and Default Reader Settings grouped the same way: Reading, Pages, Display, Taps and Zoom, Picture | n/a | Yes | Yes | Shipped | PR | New touch settings join their group instead of the end of the list |
 
 ### Profiles and household
 
@@ -309,7 +311,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Offline downloads and browsing online sources | No | No | No | Not planned | requirements | John: not wanted |
+| Browsing online sources (Suwayomi extensions) and Apple TV downloads | No | No | No | Not planned | requirements | John: not wanted; iPhone/iPad downloads are lib.downloads |
 | Favorites written to server lists (Want to Read etc.) | No | No | No | Not planned | requirements | Favorites are app-only by design |
 | Page re-translation or cloud AI | No | No | No | Not planned | learner mode | On-device helpers only |
 

@@ -31,6 +31,7 @@ lib.shuffle,Library and browsing,Shuffle button for a random order,Y,Y,Y,shipped
 lib.rtlgrid,Library and browsing,Reading direction default per library; right-to-left grids for manga,Y,Y,Y,shipped,#27,N,
 lib.badges,Library and browsing,"Poster badges: unread count, finished check, percent read, PDF/EPUB tags",Y,Y,Y,shipped,#41 #49 #55 #74,N,
 lib.cover,Library and browsing,Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad),Y,Y,Y,shipped,#115 #116,N,
+lib.downloads,Library and browsing,"Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online",-,N,N,in-progress,docs/DOWNLOADS.md,Y,"Never on Apple TV (John 2026-11-30). Core model PR 1; app PRs follow"
 ser.detail,Series page,"Series page: cover, synopsis (2 lines, expand), genres and tags, chapter list with read state, Continue/Start",Y,Y,Y,shipped,#5 #115 #116,N,
 ser.lookup,Series page,"Tap title, author or tag to search in the app or on the web",Y,Y,Y,shipped,#115 #116,N,
 ser.mark,Series page,"Mark chapters read or unread, chapter options button",Y,Y,Y,shipped,#11 #45,N,
@@ -55,7 +56,7 @@ pg.keepzoom,Page reader,Keep Zoom across page turns,Y,N,N,shipped,#135,N,iPhone/
 pg.return,Page reader,Go back to the page you were on after a jump,Y,Y,Y,shipped,#133,N,
 pg.timeleft,Page reader,Time left in chapter at your own pace; clock on Apple TV,Y,Y,Y,shipped,#132,Y,
 pg.taps,Page reader,"Tap zones: L-Shape, Kindle, Edge, Right and Left, Off, with Invert and a zone overlay",-,Y,Y,shipped,#118,N,
-pg.doubletap,Page reader,"Double Tap to Zoom: Off, Center Only, Everywhere",-,Y,Y,in-progress,branch,N,Opens after #118 (merged)
+pg.doubletap,Page reader,"Double Tap to Zoom: Off, Center Only, Everywhere",-,Y,Y,shipped,PR,N,"Center Only (default) keeps side taps instant; Zoom Level sits under it"
 pg.brightness,Page reader,Slide up or down on the page for screen brightness,-,Y,Y,open-pr,#131,N,
 pg.orient,Page reader,Orientation lock per series,-,Y,Y,shipped,#87,N,
 pg.panel,Page reader,Panel-by-panel (guided) view,N,N,N,not-planned,docs/READER_FEATURE_DECISIONS.md,N,Conflicts with the zoomed page-turn rule (#72); opt-in only if John asks
@@ -81,6 +82,7 @@ in.gamepad,Controls and input,"Game controllers (Xbox, PlayStation, MFi): should
 in.keys,Controls and input,"Bluetooth page turners, keyboards and controller keys",-,Y,Y,shipped,#137,Y,
 in.touch,Controls and input,"Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom",-,Y,Y,shipped,#85 #115,N,
 in.livemenu,Controls and input,"Reader options change live while reading, per series with global defaults and reset",Y,Y,Y,shipped,#8 #45 #59,Y,Every per-series setting has a global default
+in.optgroups,Controls and input,"iPhone/iPad reader options and Default Reader Settings grouped the same way: Reading, Pages, Display, Taps and Zoom, Picture",-,Y,Y,shipped,PR,N,New touch settings join their group instead of the end of the list
 prof.tvusers,Profiles and household,Each Apple TV user is a profile automatically,Y,-,-,paid,#18,Y,Needs the paid membership (User Management entitlement)
 prof.inapp,Profiles and household,"In-app profiles (Who's reading?) with name, symbol and colour",Y,Y,Y,shipped,#4,Y,
 prof.guest,Profiles and household,Guest session: read without touching anyone's progress,Y,Y,Y,shipped,#69,Y,
@@ -102,6 +104,6 @@ look.a11y,"Look, accessibility and privacy","Follows Reduce Motion, Reduce Trans
 look.privacy,"Look, accessibility and privacy","No ads, no tracking, no account; privacy manifests; logins in the Keychain only",Y,Y,Y,shipped,#109,Y,
 look.limits,"Look, accessibility and privacy",Character limits on every text field,Y,Y,Y,shipped,#115,N,
 look.version,"Look, accessibility and privacy","Version, build and commit at the bottom of Settings",Y,Y,Y,shipped,#115,N,
-no.downloads,Not built by choice,Offline downloads and browsing online sources,N,N,N,not-planned,requirements,N,John: not wanted
+no.downloads,Not built by choice,Browsing online sources (Suwayomi extensions) and Apple TV downloads,N,N,N,not-planned,requirements,N,John: not wanted; iPhone/iPad downloads are lib.downloads
 no.favsync,Not built by choice,Favorites written to server lists (Want to Read etc.),N,N,N,not-planned,requirements,N,Favorites are app-only by design
 no.translate,Not built by choice,Page re-translation or cloud AI,N,N,N,not-planned,learner mode,N,On-device helpers only
