@@ -55,7 +55,7 @@ private struct SeriesDetailContent: View {
     /// Where in the meta line the last tap landed, so the author choices
     /// point at the name that was tapped, not the middle of the page.
     @State private var metaTap: CGPoint?
-    /// The same for the title, which can wrap onto a short second line.
+    /// Where the title was tapped (its x places the choices).
     @State private var titleTap: CGPoint?
     #endif
 
@@ -243,7 +243,7 @@ private struct SeriesDetailContent: View {
         // The choices hang off the title itself, so their arrow points at
         // it (they used to hang off the whole page and point at nothing).
         // A wrapped title's frame is as wide as its longer line, so the
-        // choices hang under the tapped line at the finger, like authors.
+        // choices hang at the finger's x, like authors.
         Button { DispatchQueue.main.async { lookup = Lookup(text: summary.title, source: .title) } } label: {
             Text(summary.title)
                 .font(.title2.bold())
@@ -252,8 +252,15 @@ private struct SeriesDetailContent: View {
         }
         .buttonStyle(.plain)
         .simultaneousGesture(SpatialTapGesture().onEnded { titleTap = $0.location })
-        .overlay(alignment: .topLeading) {
-            lookupAnchor(.title, tap: titleTap, lineHeight: Self.lineHeight(.title2, bold: true))
+        // Under the whole title (not the tapped line), so the choices
+        // never hide its second line.
+        .overlay(alignment: .bottomLeading) {
+            Color.clear
+                .frame(width: 1, height: 1)
+                .modifier(lookupChoices(for: .title))
+                .padding(.leading, max(1, titleTap?.x ?? 12))
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
         }
         .accessibilityHint("Search for this title")
         .accessibilityIdentifier("series.title")
@@ -917,13 +924,21 @@ private struct LookupChoices: ViewModifier {
 
     func body(content: Content) -> some View {
         content.confirmationDialog(
-            lookup?.text ?? "",
+            Self.header(lookup?.text ?? ""),
             isPresented: Binding(get: { lookup?.source == source }, set: { if !$0 { lookup = nil } }),
             titleVisibility: .visible, presenting: lookup
         ) { item in
             Button("Search in App") { searchInApp(item.text) }
             Button("Search the Web") { searchWeb(item.text) }
         }
+    }
+
+    /// A long title as the header makes the popover too tall to fit under
+    /// the title in iPhone landscape, so iOS turns it sideways over the page.
+    static func header(_ text: String) -> String {
+        let limit = 40
+        guard text.count > limit else { return text }
+        return String(text.prefix(limit - 1)).trimmingCharacters(in: .whitespaces) + "…"
     }
 }
 #endif
