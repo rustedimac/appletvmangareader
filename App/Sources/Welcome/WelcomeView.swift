@@ -88,7 +88,9 @@ struct WelcomeView: View {
             }
             #if os(iOS)
             .formStyle(.grouped)
-            .readableFormColumn()
+            // Centered: there is no navigation title to line up with, and a
+            // leading column left a third of a 13-inch iPad empty.
+            .centeredFormColumn()
             .toolbar(.hidden, for: .navigationBar)
             #else
             .settingsPage(Self.title) { WelcomeEmblem() }

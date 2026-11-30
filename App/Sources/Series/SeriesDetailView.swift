@@ -564,10 +564,25 @@ private struct SeriesDetailContent: View {
                 .disabled(!detail.hasProgress)
                 .accessibilityIdentifier("series.more.unread")
             } label: {
+                #if os(iOS)
+                // As tall as Favorite and the sort button beside it: the
+                // ellipsis alone is a few points high, which made a shorter
+                // capsule (John, 2026-11-29). The hidden copies are what
+                // gives the neighbours their height.
+                ZStack {
+                    Group {
+                        Text("More")
+                        Image(systemName: "heart")
+                        Image(systemName: "arrow.up.arrow.down")
+                    }
+                    .hidden()
+                    Image(systemName: "ellipsis")
+                }
+                .accessibilityElement()
+                .accessibilityLabel("More")
+                #else
                 Label("More", systemImage: "ellipsis")
-                    #if os(iOS)
-                    .labelStyle(.iconOnly)
-                    #endif
+                #endif
             }
             .accessibilityIdentifier("series.more")
         }
@@ -663,6 +678,18 @@ private struct SeriesDetailContent: View {
     }
 }
 
+#if os(iOS)
+enum ChapterRowMetrics {
+    /// Width of the "…" touch target at the trailing end of a chapter row,
+    /// from the card's edge inward; the row's height is its height. The
+    /// glyph sits at the row inset, where it always was. Wider where the
+    /// row has the room (iPad).
+    static func optionsTarget(_ sizeClass: UserInterfaceSizeClass?) -> CGFloat {
+        sizeClass == .regular ? 88 : 64
+    }
+}
+#endif
+
 private struct ChapterRow: View {
     let chapter: Chapter
     let seriesHasProgress: Bool
@@ -673,9 +700,34 @@ private struct ChapterRow: View {
     let markUnread: () -> Void
     let markPreviousRead: () -> Void
     let markSeriesUnread: () -> Void
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
 
     var body: some View {
+        #if os(tvOS)
         HStack(spacing: Space.m) {
+            openButton
+            optionsMenu
+        }
+        #else
+        // Touch: the "…" target is the whole trailing end of the row, full
+        // height and out to the card's edge (`ChapterRowMetrics`), much
+        // larger than the glyph, which stays where it was (John,
+        // 2026-11-29: too hard to hit).
+        openButton
+            // The target reaches `RowCardMetrics.inset` further, into the
+            // card's padding.
+            .padding(.trailing, ChapterRowMetrics.optionsTarget(sizeClass) - RowCardMetrics.inset)
+            .overlay(alignment: .trailing) {
+                optionsMenu
+                    .padding(.trailing, -RowCardMetrics.inset)
+            }
+        #endif
+    }
+
+    private var openButton: some View {
+        Group {
             Button(action: open) {
                 #if os(tvOS)
                 HStack(spacing: 24) {
@@ -731,16 +783,30 @@ private struct ChapterRow: View {
             .accessibilityValue(chapter.readState == .read ? "read" : chapter.readState == .unread ? "unread" : "in progress")
             .contextMenu { items(prefix: "chapter.menu") }
 
-            // The same items without a long press: move right, then click.
-            Menu {
-                items(prefix: "chapter.actions")
-            } label: {
-                Label("Chapter Options", systemImage: "ellipsis")
-                    .labelStyle(.iconOnly)
-            }
-            .accessibilityIdentifier("chapterOptions.\(chapter.id)")
-            .accessibilityLabel("Options for \(chapter.title)")
         }
+    }
+
+    /// The same items without a long press: move right, then click (tvOS);
+    /// tap the trailing end of the row (touch).
+    private var optionsMenu: some View {
+        Menu {
+            items(prefix: "chapter.actions")
+        } label: {
+            #if os(tvOS)
+            Label("Chapter Options", systemImage: "ellipsis")
+                .labelStyle(.iconOnly)
+            #else
+            Image(systemName: "ellipsis")
+                .padding(.trailing, RowCardMetrics.inset)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                .contentShape(Rectangle())
+            #endif
+        }
+        #if os(iOS)
+        .frame(width: ChapterRowMetrics.optionsTarget(sizeClass))
+        #endif
+        .accessibilityIdentifier("chapterOptions.\(chapter.id)")
+        .accessibilityLabel("Options for \(chapter.title)")
     }
 
     @ViewBuilder
