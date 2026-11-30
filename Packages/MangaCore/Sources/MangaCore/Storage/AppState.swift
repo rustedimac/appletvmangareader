@@ -388,7 +388,10 @@ public struct AppState: Codable, Hashable, Sendable {
             data.recentSeries = data.recentSeries?.filter { !$0.key.hasPrefix(prefix) }
             data.browse?.removeServer(id)
             // Time already read stays in the stats; only its History choices go.
-            data.activity?.hiddenFromHistory = data.activity?.hiddenFromHistory.filter { !$0.key.hasPrefix(prefix) } ?? [:]
+            if var activity = data.activity {
+                activity.hiddenFromHistory = activity.hiddenFromHistory.filter { !$0.key.hasPrefix(prefix) }
+                data.activity = activity
+            }
             profileData[key] = data
         }
     }
