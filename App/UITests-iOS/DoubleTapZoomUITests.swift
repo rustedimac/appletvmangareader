@@ -144,7 +144,7 @@ final class DoubleTapZoomUITests: XCTestCase {
     /// test log and the failure message (they include the test runner's own
     /// overhead).
     ///
-    /// Compared by the fastest of six turns, not the median: a loaded CI
+    /// Compared by the fastest of five turns (the demo book has six pages), not the median: a loaded CI
     /// runner adds hundreds of ms to some XCUITest queries at random
     /// (2026-11-30: Off's median came out above Everywhere's on CI), while
     /// Everywhere's double-tap wait is added to every one of its turns, so
@@ -154,9 +154,9 @@ final class DoubleTapZoomUITests: XCTestCase {
             let sorted = values.sorted()
             return sorted[sorted.count / 2]
         }
-        let center = turnTimes([], count: 6)
-        let off = turnTimes(["-readerDoubleTap", "off"], count: 6)
-        let everywhere = turnTimes(["-readerDoubleTap", "everywhere"], count: 6)
+        let center = turnTimes([], count: 5)
+        let off = turnTimes(["-readerDoubleTap", "off"], count: 5)
+        let everywhere = turnTimes(["-readerDoubleTap", "everywhere"], count: 5)
         func text(_ values: [TimeInterval]) -> String {
             values.map { String(format: "%.0f", $0 * 1000) }.joined(separator: ", ")
         }
