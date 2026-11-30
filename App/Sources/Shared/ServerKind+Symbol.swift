@@ -9,6 +9,7 @@ extension ServerKind {
         case .opds: return "antenna.radiowaves.left.and.right"
         case .calibre: return "books.vertical.circle.fill"
         case .freeLibrary: return FreeLibrarySymbol.name
+        case .folder: return "folder.fill"
         }
     }
 }

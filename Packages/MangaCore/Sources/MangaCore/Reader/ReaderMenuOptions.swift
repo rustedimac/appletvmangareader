@@ -25,6 +25,8 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     /// Paged reader: slide up or down for the screen's brightness.
     case brightnessSlide
     case orientationLock
+    /// iPhone and iPad: Japanese word lookup (docs/LOOKUP.md).
+    case lookUp
 
     public var id: String { rawValue }
 
@@ -47,6 +49,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .tapZoneInvert: return "Invert Tap Zones"
         case .brightnessSlide: return "Slide for Brightness"
         case .orientationLock: return "Orientation"
+        case .lookUp: return "Look Up"
         }
     }
 }
@@ -101,6 +104,7 @@ public enum ReaderMenuOptions {
             // The vertical reader scrolls with that slide.
             if settings.mode == .paged { items.append(.brightnessSlide) }
             items.append(.orientationLock)
+            items.append(.lookUp)
         }
         return items
     }

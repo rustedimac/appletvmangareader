@@ -331,6 +331,9 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             return view
         }
         let view = WebtoonPageView()
+        #if os(iOS)
+        view.lookupSession = session
+        #endif
         scrollView.addSubview(view)
         return view
     }
@@ -638,6 +641,27 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         updateVisible()
     }
+
+    #if os(iOS)
+    // MARK: Look Up (docs/LOOKUP.md)
+
+    func lookUp(at location: TapLocation) -> Bool {
+        guard !session.isTutorial else { return false }
+        let point = CGPoint(x: location.x * container.bounds.width, y: location.y * container.bounds.height)
+        for view in pageViews.values where !view.isHidden {
+            guard let page = view.url?.absoluteString,
+                  session.lookup.isActive(page: page, setting: session.settings.lookUp) else { continue }
+            let local = container.convert(point, to: view)
+            guard view.bounds.contains(local),
+                  let hit = session.lookup.bubble(page: page, at: local, size: view.bounds.size) else { continue }
+            session.lookup.select(page: page, bubble: hit.bubble,
+                                  x: Double(local.x / view.bounds.width), y: Double(local.y / view.bounds.height),
+                                  frame: view.convert(hit.rect, to: nil))
+            return true
+        }
+        return false
+    }
+    #endif
 }
 
 fileprivate extension Array {

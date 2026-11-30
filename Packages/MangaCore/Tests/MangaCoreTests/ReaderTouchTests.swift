@@ -266,8 +266,8 @@ final class ReaderTouchTests: XCTestCase {
 
     func testMenuShowsTapZonesOnlyOnTouch() {
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.tapZones))
-        XCTAssertEqual(ReaderMenuOptions.items(for: .default, touch: true).suffix(4),
-                       [.tapZones, .tapZoneInvert, .brightnessSlide, .orientationLock])
+        XCTAssertEqual(ReaderMenuOptions.items(for: .default, touch: true).suffix(5),
+                       [.tapZones, .tapZoneInvert, .brightnessSlide, .orientationLock, .lookUp])
         // Slide for Brightness: paged reader on touch screens only.
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.brightnessSlide))
         XCTAssertFalse(ReaderMenuOptions.items(for: .webtoonDefault, touch: true).contains(.brightnessSlide))

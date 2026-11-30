@@ -264,6 +264,10 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// Touch screens, paged reader: sliding up or down on a page sets the
     /// screen's brightness. On by default. Ignored on Apple TV.
     public var brightnessSlide: Bool
+    /// iPhone and iPad: a tap on Japanese text opens Look Up (word lookup,
+    /// docs/LOOKUP.md) instead of turning the page. Off by default.
+    /// Ignored on Apple TV.
+    public var lookUp: Bool
 
     public init(mode: ReadingMode = .paged,
                 direction: ReadingDirection = .rightToLeft,
@@ -283,7 +287,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 orientationLock: OrientationLock = .auto,
                 showsDirectionCue: Bool = true,
                 keepZoom: Bool = false,
-                brightnessSlide: Bool = true) {
+                brightnessSlide: Bool = true,
+                lookUp: Bool = false) {
         self.mode = mode
         self.direction = direction
         self.layout = layout
@@ -303,6 +308,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.showsDirectionCue = showsDirectionCue
         self.keepZoom = keepZoom
         self.brightnessSlide = brightnessSlide
+        self.lookUp = lookUp
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -310,6 +316,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case webtoonWidth, webtoonScrollStep, cropBorders, fit, zoomScale, splitWidePages, picture
         case tapZones, tapZoneInvert, orientationLock, showsDirectionCue
         case keepZoom, brightnessSlide
+        case lookUp
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -340,6 +347,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         showsDirectionCue = value(.showsDirectionCue, d.showsDirectionCue)
         keepZoom = value(.keepZoom, d.keepZoom)
         brightnessSlide = value(.brightnessSlide, d.brightnessSlide)
+        lookUp = value(.lookUp, d.lookUp)
     }
 
     public static let `default` = ReaderSettings()

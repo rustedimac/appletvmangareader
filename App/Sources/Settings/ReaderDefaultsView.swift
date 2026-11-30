@@ -55,6 +55,22 @@ struct ReaderDefaultsView: View {
                 Text("Tap Zones choose where a tap turns back or forward; the rest of the page shows or hides the controls. Default is Right and Left for pages and L-Shape for vertical scrolling. Right-to-left books mirror the zones. The reader shows the zones for a moment when you change them. Slide for Brightness makes the screen brighter or dimmer when you slide up or down on a page in the paged reader."
                      + (Platform.canLockOrientation ? " Orientation keeps the reader upright or sideways while it's open." : ""))
             }
+
+            // Japanese word lookup (docs/LOOKUP.md): iPhone and iPad only.
+            Section {
+                Toggle(ReaderMenuItem.lookUp.title, isOn: settings.lookUp)
+                    .accessibilityIdentifier("readerDefaults.lookUp")
+                NavigationLink {
+                    LookupSettingsView()
+                } label: {
+                    Label("Dictionary", systemImage: "character.book.closed")
+                }
+                .accessibilityIdentifier("readerDefaults.lookUpDictionary")
+            } header: {
+                SettingsHeader("Japanese Look Up")
+            } footer: {
+                Text("With Look Up on, a tap on Japanese text in a page shows the words of that speech bubble with their readings and meanings, instead of turning the page. Taps anywhere else work as before. It needs a dictionary, downloaded once.")
+            }
             #endif
 
             Section {
