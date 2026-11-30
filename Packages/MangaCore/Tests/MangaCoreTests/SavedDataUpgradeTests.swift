@@ -71,9 +71,15 @@ enum SavedFormats {
         // Adds `lookUp` to reader settings (Japanese Look Up on iPhone and iPad).
         // Built on the tap zone layouts fixture.
         "appstate-v1-2026-11-29-look-up",
+<<<<<<< HEAD
         // Adds the series page Bookmarks section's default and per-series
         // choices to browse. Built on the look-up fixture.
         "appstate-v1-2026-11-30-bookmarks-section",
+=======
+        // Adds old-scan clean-up to reader picture settings (`tone`,
+        // `denoise`). Built on the Look Up fixture.
+        "appstate-v1-2026-11-30-old-scans",
+>>>>>>> origin/main
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -223,6 +229,8 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertTrue(reader.splitWidePages)
         XCTAssertEqual(reader.picture.color, .grayscale)
         XCTAssertEqual(reader.picture.upscaling, .lanczos)
+        XCTAssertEqual(reader.picture.tone, .restoreFaded)
+        XCTAssertEqual(reader.picture.denoise, .low)
     }
 
     /// Tap zones saved before the Mihon-style layouts keep what they did.
