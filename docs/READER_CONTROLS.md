@@ -95,6 +95,11 @@ Handled in UIKit (`WebtoonStripController.handlePress`, own pan recognizer).
 | Play/Pause | Close | Close |
 | Back | Close the drawer (when it works) | **Closes everything**, not back to the drawer (`isMenuPresented = false` drops both) |
 
+iPhone and iPad add a **Look Up** toggle as the options' last row
+(`ReaderMenuItem.lookUp`): a tap on Japanese text then opens the Look Up
+panel instead of the tap zone (docs/LOOKUP.md, docs/CONTROLS.md). Apple TV
+doesn't list it.
+
 ### 1.6 Game controller today (`GamepadMapping`, `GameControllerHub`)
 
 tvOS turns the d-pad, A and B into arrow, Select and Back presses, so they act

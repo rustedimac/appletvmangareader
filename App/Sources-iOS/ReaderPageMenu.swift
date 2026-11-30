@@ -39,11 +39,24 @@ private struct ReaderPageMenu: ViewModifier {
                 .accessibilityIdentifier("reader.pageMenu.bookmark")
                 Button("Share Page") { Task { await share() } }
                     .accessibilityIdentifier("reader.pageMenu.share")
+                // Japanese word lookup for the pages on screen, whatever the
+                // Look Up setting says (docs/LOOKUP.md).
+                Button("Look Up") { lookUp() }
+                    .accessibilityIdentifier("reader.pageMenu.lookUp")
             }
             .sheet(item: $sharing) { page in
                 ActivitySheet(items: [page.image])
                     .presentationDetents([.medium, .large])
             }
+    }
+
+    /// Makes the Japanese text on the pages on screen tappable until the reader moves on.
+    private func lookUp() {
+        let pages = session.visiblePages.compactMap { session.page($0)?.url.absoluteString }
+        session.lookup.arm(pages: pages)
+        if !session.lookup.needsDictionary {
+            session.show(ReaderNotice(text: "Tap Japanese text to look it up", systemImage: "character.book.closed"))
+        }
     }
 
     /// Loads the page on screen at a good sharing size and opens the share sheet.

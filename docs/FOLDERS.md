@@ -1,0 +1,111 @@
+# Folders: books from a NAS share or this device
+
+The **Folder** server type reads books straight from plain folders, with no
+Kavita, Komga or other server in between. It's for people who keep their
+manga and comics on a NAS or a computer share, or on the iPhone/iPad itself.
+
+Code: `Packages/MangaCore/Sources/MangaCore/Folder/`. Tests:
+`FolderLibraryTests`, `WebDAVSourceTests` (TESTING_GUIDE SRV-16).
+
+## Where the files come from
+
+`FolderLibraryClient` (a `MangaServer` like every other type) reads through a
+`FolderSource`, picked from the server's address (`FolderSources.make`):
+
+| Address | Source | Status |
+| --- | --- | --- |
+| `http://` / `https://` | `WebDAVSource`: `PROPFIND` (Depth 1) to list, `GET` to read, `Range` for parts of files. Optional login, Basic or Digest (`PasswordAuthTransport`). | Core done; Add Server form next |
+| `file://` | `LocalFolderSource`: a folder on this device (the app's own files, or one picked in the Files app). | Core done; Files picker next (iPhone/iPad) |
+| `smb://` | Native SMB client | Planned. Until then the source explains that WebDAV works. |
+
+Because it's a normal server type, everything else applies unchanged:
+profiles, **All Users / Only me**, the per-profile library picks, the
+parental PIN, guest sessions and content filters.
+
+## How folders become libraries, series and chapters
+
+`FolderLayout`:
+
+- Each top-level folder is either a **library** (`MangaCategory.id` = its
+  path) or a series of its own, judged from its listing and its first
+  subfolder's (`FolderLibraryClient.isSeriesFolder`):
+  - no subfolders: a series when it holds books or pictures;
+  - a first subfolder holding books: a library (`Manga/Alpha/Vol 1.cbz`);
+  - a first subfolder of pictures: a series of chapter folders;
+  - otherwise: a series when it holds books or pictures itself.
+
+  With more than 20 top-level folders they're all taken as series without
+  looking inside (the usual `Manga/<series>` share, where probing would cost
+  a request per series). A top-level series split into volume folders of
+  archives reads as a library; point the server one folder higher or lower
+  if that happens.
+- Top-level series and loose books form one more library (id `/`), named
+  after the server, or **Other** when there are real libraries too.
+- A folder in a library is a **series**. Its chapters, in natural order
+  ("Vol 2" before "Vol 10", extensions ignored):
+  - CBZ, ZIP, CBR, RAR, CB7 and 7Z archives, PDFs, EPUBs and TXT files;
+  - archives one folder down (`Vol 1/Ch 1.cbz` becomes "Vol 1 · Ch 1");
+  - each subfolder of pictures;
+  - pictures right in the series folder (other than its cover) as one
+    chapter.
+- A book file lying directly in a library is a series of one.
+- Hidden files and NAS leftovers (`@eaDir`, `#recycle`, `$RECYCLE.BIN`,
+  `__MACOSX`, `Thumbs.db`…) are skipped.
+
+Ids are paths from the root (`d:Manga/Alpha` for a folder, `f:Manga/Alpha/Vol 1.cbz`
+for a file), so **renaming or moving a folder loses its progress and
+favorites**, as it would on Kavita after a rescan.
+
+Listings are kept for five minutes (`FolderState`), so browsing doesn't
+re-list the share on every screen.
+
+## Reading
+
+- Archives, PDFs, EPUBs and text files open the same way OPDS and Calibre
+  downloads do (`DownloadedBook`): the file is read whole into
+  `LocalArchiveCache` and unpacked or drawn there. The 600 MB limit applies.
+- A folder of pictures reads page by page; on this device the page URLs
+  are the files themselves.
+- Files on a share are addressed as `mangafolder://<server id>/file?p=<path>&v=<size-mtime>`.
+  `URLSessionTransport` hands these to `FolderRoutes`, where each Folder
+  client registers itself, so the image pipeline and the archive cache
+  read them like any other URL. The version part changes when the file
+  does, so caches never serve an old copy.
+- CBR/RAR and CB7 files are listed, but only open today when they're really
+  ZIPs inside (common). Real RAR and 7z support is the next step
+  (vendored libarchive).
+
+## Covers
+
+`mangafolder://<server id>/cover?s=<series id>&v=…`: a `cover`, `folder`,
+`poster` or `series` picture in the series folder, else the first page of
+its first chapter. For a CBZ only the central directory and that one page
+are read, with `Range` requests (`RangedZip`), never the whole archive.
+PDFs and EPUBs have no cover yet (the poster shows its placeholder).
+
+## Content filters
+
+Metadata comes from `ComicInfo.xml`: one in the series folder, else the one
+inside its first CBZ (read with `RangedZip`). Genres and tags feed the genre
+and tag filters; `AgeRating` (ComicInfo's list, the same as Kavita's) feeds
+the age limit. A series without ComicInfo is **unrated**, so the profile's
+**Hide Unrated** setting decides whether it shows: a child's profile with an
+age limit and Hide Unrated on sees only tagged, allowed series.
+
+The first filter check reads every series' ComicInfo (six at a time) and
+keeps it in Caches (`FolderMetadataStore`, one JSON file per server), keyed
+by the folder's modified date, so later launches only read changed folders.
+
+## Progress
+
+Plain folders have nowhere to write progress, so it stays on the device
+(`ServerKind.canSyncProgress` is false), like OPDS and Calibre.
+
+## Not yet
+
+- Add Server form, Files folder picker and an "On This iPhone/iPad" source
+  for files opened in or shared to the app.
+- CBR/RAR and CB7 (libarchive, BSD licence).
+- SMB, with a native client (the common SMB libraries are LGPL, which
+  doesn't suit an App Store app).
+- PDF and EPUB covers.

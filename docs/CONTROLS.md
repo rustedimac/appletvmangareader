@@ -200,6 +200,20 @@ Mapping code: `ReaderKeyMapping` and `GamepadKeys` in
 is `App/Sources-iOS/ReaderKeyboard.swift`. Apple TV is unchanged: its remote
 and controllers go through the focus engine as before.
 
+## Japanese Look Up (iPhone and iPad)
+
+**Look Up** is the last row of the reader options (and in Settings >
+Default Reader Settings > Japanese Look Up). With it on:
+
+| Touch | Does |
+| --- | --- |
+| Tap Japanese text on a page | Opens the Look Up panel for that bubble (page and vertical reader); taps elsewhere use the tap zones as before |
+| Tap another bubble, or a word chip in the panel | Shows that word's card |
+| Long-press a page > **Look Up** | Look Up for the pages on screen only, without the setting |
+| Drag the sheet down, or tap the panel's X | Closes the panel |
+
+Not on Apple TV. How it works: [LOOKUP.md](LOOKUP.md).
+
 ## Chapter list (series page)
 
 | Siri Remote | Does |
