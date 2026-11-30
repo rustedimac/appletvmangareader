@@ -427,10 +427,42 @@ struct SeriesShelf: View {
 }
 
 enum PosterGridMetrics {
-    /// Where a poster sits in its adaptive column (columns can be up to
-    /// 20 pt wider than the poster). iPhone and iPad: leading, so the first
-    /// column starts at the content margin like the title above it.
-    static let cellAlignment: Alignment = Platform.isTV ? .top : .topLeading
+    /// How a poster grid fills `available` points. iPhone and iPad: as many
+    /// columns as fit at the poster size (`minimum`), then the posters grow
+    /// to share the leftover, so the gap stays `spacing` and the first and
+    /// last columns sit on the margins. Fixed posters with the leftover put
+    /// in the gaps gave a 70 pt gap between two Large posters on a 402 pt
+    /// iPhone, over four times the 16 pt side margins (John, 2026-11-30).
+    /// TV: the HIG poster width, the leftover shared out as spacing.
+    /// Before the first measure (`available` 0): adaptive columns.
+    static func fit(available: CGFloat, minimum: CGFloat, spacing: CGFloat) -> PosterGridFit {
+        guard available > 0 else {
+            return PosterGridFit(columns: [GridItem(.adaptive(minimum: minimum, maximum: minimum + 20),
+                                                    spacing: spacing, alignment: .top)],
+                                 posterWidth: minimum)
+        }
+        let count = max(1, Int((available + spacing) / (minimum + spacing)))
+        let width: CGFloat
+        if Platform.isTV {
+            width = minimum
+        } else {
+            // Whole points, so poster edges land on pixels; the few
+            // points left over go to the gaps.
+            width = max(minimum.rounded(.down),
+                        ((available - CGFloat(count - 1) * spacing) / CGFloat(count)).rounded(.down))
+        }
+        let gap = count > 1 ? max(spacing, (available - CGFloat(count) * width) / CGFloat(count - 1)) : 0
+        return PosterGridFit(columns: Array(repeating: GridItem(.fixed(width), spacing: gap, alignment: .top),
+                                            count: count),
+                             posterWidth: width)
+    }
+}
+
+/// The columns of a poster grid and the width each poster is drawn at
+/// (`PosterGridMetrics.fit`).
+struct PosterGridFit {
+    let columns: [GridItem]
+    let posterWidth: CGFloat
 }
 
 /// A vertical poster grid sized by the profile's poster size, or the
@@ -461,9 +493,9 @@ struct SeriesGrid: View {
     }
 
     @ViewBuilder private func grid(_ density: GridDensity) -> some View {
-        let width = density.points
-        LazyVGrid(columns: columns(width: width, spacing: density.spacingPoints),
-                  alignment: .leading, spacing: density.spacingPoints + 8) {
+        let fit = PosterGridMetrics.fit(available: available, minimum: density.points,
+                                        spacing: density.spacingPoints)
+        LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
                 SeriesPoster(series: item, showsServer: showsServer, focus: focus)
                     .id(item.ref)
@@ -477,26 +509,10 @@ struct SeriesGrid: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
         // Lazy grids can keep cells at their old size; rebuild on a new one.
         .id(density)
-        .environment(\.posterWidth, width)
+        .environment(\.posterWidth, fit.posterWidth)
         .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
         .padding(.vertical, platformValue(tv: 30, touch: Space.s))
         .tvFocusSection()
-    }
-}
-
-extension SeriesGrid {
-    /// As many fixed poster columns as fit, with the leftover
-    /// width shared out as spacing, so the first and last columns sit on
-    /// both margins. Adaptive columns capped at poster width + 20 left the
-    /// spare width on the trailing side (85 pt on an iPad Air in portrait,
-    /// so the grid leaned left).
-    fileprivate func columns(width: CGFloat, spacing: CGFloat) -> [GridItem] {
-        if available > 0 {
-            let count = max(1, Int((available + spacing) / (width + spacing)))
-            let gap = count > 1 ? max(spacing, (available - CGFloat(count) * width) / CGFloat(count - 1)) : 0
-            return Array(repeating: GridItem(.fixed(width), spacing: gap, alignment: .top), count: count)
-        }
-        return [GridItem(.adaptive(minimum: width, maximum: width + 20), spacing: spacing, alignment: .top)]
     }
 }
 

@@ -9,6 +9,7 @@ import XCTest
 /// - A chapter row's "…" target is the trailing end of the row: full row
 ///   height, at least 64 pt wide, out to the card's edge.
 /// - The Sort & View sheet's tabs sit below the grabber, not over it.
+/// - Poster grids keep the spacing token between posters (2026-11-30).
 final class LargeScreenLayoutUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -152,6 +153,60 @@ final class LargeScreenLayoutUITests: XCTestCase {
         app.buttons["libraryOptions.done"].tap()
         XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Done didn't close the sheet")
     }
+    /// A library's poster grid: posters grow to fill the row, so the gap
+    /// between them stays the spacing token (12 pt, Large 16 pt) instead of
+    /// taking the spare width (a 70 pt gap between two Large posters on a
+    /// 402 pt iPhone, John 2026-11-30), and the last column ends at the
+    /// margin. Both poster sizes, both orientations.
+    func testPosterGridGapsStayTheSpacing() {
+        for large in [false, true] {
+            XCUIDevice.shared.orientation = .portrait
+            launch(["-demoServers"] + (large ? ["-largePosters"] : []))
+            let library = tab("Library")
+            XCTAssertTrue(library.waitForExistence(timeout: 15), "No Library tab:\n\(app.debugDescription)")
+            library.tap()
+            let server = app.buttons["library.server.Demo Kavita"]
+            XCTAssertTrue(server.waitForExistence(timeout: 10), "No Demo Kavita:\n\(app.debugDescription)")
+            server.tap()
+            let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+            XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters in the library")
+            checkPosterRow(large: large, orientation: "portrait")
+            XCUIDevice.shared.orientation = .landscapeLeft
+            sleep(2)
+            checkPosterRow(large: large, orientation: "landscape")
+            app.terminate()
+        }
+    }
+
+    private func checkPosterRow(large: Bool, orientation: String) {
+        sleep(1)
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "Library grid \(large ? "Large" : "Grid") \(orientation)"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let window: CGRect = app.windows.firstMatch.frame
+        let frames: [CGRect] = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+            .allElementsBoundByIndex.map(\.frame)
+            .filter { $0.width > 0 && $0.minY >= window.minY && $0.maxY <= window.maxY }
+        guard let top = frames.map(\.minY).min() else { return XCTFail("No visible posters (\(orientation))") }
+        let row = frames.filter { abs($0.minY - top) < 2 }.sorted { $0.minX < $1.minX }
+        guard row.count > 1 else { return XCTFail("One poster per row (\(orientation)): \(row)") }
+        let spacing: CGFloat = large ? 16 : 12
+        for (a, b) in zip(row, row.dropFirst()) {
+            let gap: CGFloat = b.minX - a.maxX
+            XCTAssertGreaterThanOrEqual(gap, spacing - 1, "Posters overlap or touch (\(orientation)): \(a) \(b)")
+            XCTAssertLessThanOrEqual(gap, spacing + 3, "Gap of \(gap) pt between posters (\(orientation)): \(a) \(b)")
+            XCTAssertEqual(a.width, b.width, accuracy: 0.5, "Posters differ in width (\(orientation))")
+        }
+        // The last column ends at the side margin (16-20 pt), not inside it
+        // (landscape adds the safe area on a phone, so only the floor).
+        let trailing: CGFloat = window.maxX - row.last!.maxX
+        XCTAssertGreaterThanOrEqual(trailing, 15, "The last column runs into the margin (\(orientation)): \(row.last!)")
+        if orientation == "portrait" {
+            XCTAssertLessThanOrEqual(trailing, 21, "Spare width after the last column (\(orientation)): \(trailing) pt")
+        }
+    }
+
     /// A reading-list entry's "…" (go to the series): the row's trailing
     /// end, full height, out to the card's edge, on a row that fills its
     /// card (a capped row left the "…" mid-card on an iPad).

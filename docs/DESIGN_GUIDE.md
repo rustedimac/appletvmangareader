@@ -69,9 +69,14 @@ narrow Split View gets the iPhone margin.
 | Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it) |
 
 The A–Z index is an overlay in the trailing margin, like the system section
-index, so a grid keeps equal margins on both sides; poster grids spread their
-spare width as column spacing so the first and last columns sit on the
-margins. Numbers only the TV layout has go through `tvPadding(_:_:)`.
+index, so a grid keeps equal margins on both sides. Poster grids
+(`PosterGridMetrics.fit`) fit as many columns as the poster size allows and,
+on iPhone and iPad, grow the posters to share the spare width, so the gap
+stays the `GridDensity` spacing (12 pt, Large 16 pt) and the first and last
+columns sit on the margins. Never put the spare width in the gaps: two Large
+posters on a 402 pt iPhone got a 70 pt gap beside 16 pt margins (John,
+2026-11-30). Apple TV keeps the HIG poster width and spreads the spare width
+as spacing. Numbers only the TV layout has go through `tvPadding(_:_:)`.
 `check_design_tokens.py` rule `screen-margin` fails a literal side padding
 (`.padding(.horizontal, 20)`), `safeAreaPadding` or `contentMargins` in
 screen code; padding inside a small control (a badge) ends with

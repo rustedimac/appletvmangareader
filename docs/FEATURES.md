@@ -14,7 +14,7 @@ it; see the end of this page).
 | Open PR | 2 |
 | In progress | 4 |
 | Built, off until paid membership | 3 |
-| Planned | 5 |
+| Planned | 4 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -165,10 +165,10 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Library: server, then libraries/categories, then poster grid with infinite paging | Yes | Yes | Yes | Shipped | #5 |  |
+| Library: server, then libraries/categories, then poster grid with infinite paging | Yes | Yes | Yes | Shipped | #5 | iPhone/iPad: posters grow to fill each row, gaps stay small and even |
 | Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults | Yes | Yes | Yes | Shipped | #56 |  |
 | Sort and View: sort options, poster size, captions, per-library defaults with Reset | Yes | Yes | Yes | Shipped | #27 #116 | Live preview drawer on Apple TV, sheet on iPhone |
-| A to Z jump index for big libraries | Yes | Yes | Yes | Shipped | #27 #116 |  |
+| A to Z jump index for big libraries | Yes | Yes | Yes | Shipped | #27 #116 | Korean/Japanese titles sorted before or after the Latin ones don't throw off the letters |
 | List layout as well as poster grid | Yes | Yes | Yes | Shipped | #123 #141 |  |
 | Shuffle button for a random order | Yes | Yes | Yes | Shipped | #123 #141 |  |
 | Reading direction default per library; right-to-left grids for manga | Yes | Yes | Yes | Shipped | #27 |  |

@@ -22,10 +22,10 @@ home.rows,Home,"Home rows: Continue Reading, Recently Updated, Newly Added, Favo
 home.merged,Home,Merged rows across servers (default) or one row set per server,Y,Y,Y,shipped,#44,N,
 home.custom,Home,"Customize Home: reorder and hide rows, remove from Continue Reading, Caught Up shelf",Y,Y,Y,shipped,#27,Y,
 home.live,Home,"Home updates while you read, after closing a book and on return, no relaunch",Y,Y,Y,shipped,#125,N,
-lib.grid,Library and browsing,"Library: server, then libraries/categories, then poster grid with infinite paging",Y,Y,Y,shipped,#5,N,
+lib.grid,Library and browsing,"Library: server, then libraries/categories, then poster grid with infinite paging",Y,Y,Y,shipped,#5,N,"iPhone/iPad: posters grow to fill each row, gaps stay small and even"
 lib.filters,Library and browsing,"Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults",Y,Y,Y,shipped,#56,Y,
 lib.sort,Library and browsing,"Sort and View: sort options, poster size, captions, per-library defaults with Reset",Y,Y,Y,shipped,#27 #116,Y,"Live preview drawer on Apple TV, sheet on iPhone"
-lib.az,Library and browsing,A to Z jump index for big libraries,Y,Y,Y,shipped,#27 #116,Y,
+lib.az,Library and browsing,A to Z jump index for big libraries,Y,Y,Y,shipped,#27 #116,Y,"Korean/Japanese titles sorted before or after the Latin ones don't throw off the letters"
 lib.list,Library and browsing,List layout as well as poster grid,Y,Y,Y,shipped,#123 #141,N,
 lib.shuffle,Library and browsing,Shuffle button for a random order,Y,Y,Y,shipped,#123 #141,N,
 lib.rtlgrid,Library and browsing,Reading direction default per library; right-to-left grids for manga,Y,Y,Y,shipped,#27,N,

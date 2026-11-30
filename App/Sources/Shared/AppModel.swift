@@ -111,6 +111,7 @@ final class AppModel {
                 model.useFreeLibraryDemoTransport()
             }
             if ProcessInfo.processInfo.arguments.contains("-liveServers") { model.installLiveServersFromEnvironment() }
+            if ProcessInfo.processInfo.arguments.contains("-largePosters") { model.updateBrowse { $0.gridDensity = .large } }
             model.applyUITestingHomeLayout()
             return model
         }
