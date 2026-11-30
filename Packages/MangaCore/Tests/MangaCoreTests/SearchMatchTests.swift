@@ -119,8 +119,8 @@ private extension MockTransport {
     /// FilterV2 answers: people statements (field 17) get `people`, genre
     /// and tag statements (18, 6) get `genres`.
     func routesPeopleAndGenres(people: String, genres: String) {
-        routes(post: "api/Series/v2", bodyContains: "\"field\":17", body: people)
-        routes(post: "api/Series/v2", bodyContains: "\"field\":18", body: genres)
+        onBody("POST", "api/Series/v2", bodyContains: "\"field\":17", body: people)
+        onBody("POST", "api/Series/v2", bodyContains: "\"field\":18", body: genres)
     }
 }
 

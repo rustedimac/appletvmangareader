@@ -32,10 +32,14 @@ final class MockTransport: HTTPTransport, @unchecked Sendable {
         }, status: status, body: body))
     }
 
-    /// Any request `match` accepts (request, body text).
-    func on(match: @escaping (URLRequest, String) -> Bool, status: Int = 200, body: String) {
-        lock.lock(); defer { lock.unlock() }
-        routes.append(Route(match: match, status: status, body: body))
+    /// Matches a URL substring and a substring of the request body (APIs
+    /// with one GraphQL endpoint, such as AniList's).
+    func onBody(_ method: String, _ urlContains: String, bodyContains: String, status: Int = 200, body: String,
+                headers: [String: String]? = nil) {
+        routes.append(Route(match: { req, bodyText in
+            req.httpMethod == method && (req.url?.absoluteString.contains(urlContains) ?? false)
+                && bodyText.contains(bodyContains)
+        }, status: status, body: body, headers: headers))
     }
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
@@ -62,14 +66,4 @@ func jsonBody(_ request: URLRequest?) -> [String: Any] {
     guard let data = request?.httpBody,
           let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return [:] }
     return obj
-}
-
-extension MockTransport {
-    /// A POST to a path whose body contains `bodyContains`.
-    func routes(post pathContains: String, bodyContains: String, status: Int = 200, body: String) {
-        on(match: { req, bodyText in
-            req.httpMethod == "POST" && (req.url?.absoluteString.contains(pathContains) ?? false)
-                && bodyText.contains(bodyContains)
-        }, status: status, body: body)
-    }
 }

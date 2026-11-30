@@ -219,6 +219,7 @@ server behaviour is worth a look.
 | SYN-03 | S | Quit mid-chapter | Quit from the app switcher, reopen: same page | manual |
 | SYN-04 | A | iCloud and Wi-Fi backup | Sync is off with an explanation without iCloud; Wi-Fi backup shows an address; sync engine, mapper and merge rules hold; bookmarks, book settings, Favorites sort, auto-scroll and Free Library removal sync | `ICloudSyncUITests`, `CloudSyncAvailabilityTests`, `SyncEngineTests`, `SyncMapperTests`, `SyncMergeTests`, `SyncCoverageTests`, `SyncDomainsTests`, `BackupWebServerTests` |
 | SYN-05 | A | Backup files | Export, then restore into a fresh install, brings everything back | `MangaBackupTests` |
+| SYN-06 | A | Tracker logic | AniList and MyAnimeList sign-in URLs and callbacks check their own nonce and time; tokens go to the Keychain store only; pushes never lower a tracker's chapters, leave Paused/Dropped/Completed alone, queue on failure, stop on a refused token; a guest never signs in or writes | `TrackerTests` |
 | DAT-01 | A | Upgrade safety | Every saved-data fixture loads; missing or unknown fields lose nothing; the newest fixture covers every field | `SavedDataUpgradeTests`, `AppStateUpgradeTests`, `AppStateTests` |
 | DAT-02 | S | Install over the old build | Installing the new build over the maintainer's app keeps servers, logins, profiles, progress, favorites, bookmarks | manual |
 
