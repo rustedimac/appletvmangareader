@@ -94,9 +94,7 @@ struct PagedReaderView: View {
                 #if os(iOS)
                 // Swipe down to close: the page follows the finger down,
                 // shrinking a little and fading, like the Photos viewer.
-                .offset(y: closeOffset)
-                .scaleEffect(1 - min(0.15, closeOffset / max(1, geo.size.height) * 0.4))
-                .opacity(1 - min(0.5, Double(closeOffset / max(1, geo.size.height))))
+                .modifier(CloseDragEffect(offset: closeOffset, height: geo.size.height))
                 #endif
                 if session.loadState == .loaded, session.pageCount > 0,
                    ReaderHUDPolicy.showsPageNumber(session) || viewport.isZoomed {
@@ -1086,6 +1084,26 @@ private struct DoubleTapArea: Shape {
         var cut = Path()
         holes.forEach { cut.addRect($0) }
         return area.subtracting(cut)
+    }
+}
+#endif
+
+#if os(iOS)
+/// Swipe down to close: the page follows the finger down, shrinking a
+/// little and fading. A modifier of its own so the reader's body stays
+/// quick to type-check.
+private struct CloseDragEffect: ViewModifier {
+    let offset: CGFloat
+    let height: CGFloat
+
+    func body(content: Content) -> some View {
+        let fraction: CGFloat = offset / max(1, height)
+        let scale: CGFloat = 1 - min(0.15, fraction * 0.4)
+        let opacity: Double = 1 - min(0.5, Double(fraction))
+        return content
+            .offset(y: offset)
+            .scaleEffect(scale)
+            .opacity(opacity)
     }
 }
 #endif
