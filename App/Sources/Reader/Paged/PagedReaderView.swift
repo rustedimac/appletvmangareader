@@ -314,8 +314,11 @@ struct PagedReaderView: View {
         let start = dragStart ?? viewport
         dragStart = start
         guard max(abs(translation.width), abs(translation.height)) > Self.dragThreshold else { return }
+        // Apple TV: the view goes the way the finger goes unless Natural
+        // Scrolling is on (John, 2026-11-30: "ditch natural scrolling").
         let next = start.dragged(dx: Double(translation.width), dy: Double(translation.height),
-                                 gain: Self.dragGain, canvas: currentCanvas, screen: screen)
+                                 gain: Self.dragGain, natural: settings.naturalScrolling,
+                                 canvas: currentCanvas, screen: screen)
         guard next != viewport else { return }
         viewport = next
         lastDragMove = Date()

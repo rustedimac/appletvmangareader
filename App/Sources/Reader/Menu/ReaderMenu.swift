@@ -300,7 +300,12 @@ struct ReaderMenu: View {
             toggleRow(item, isOn: settings.cropBorders) { set(\.cropBorders, !settings.cropBorders) }
         case .keepZoom:
             toggleRow(item, isOn: settings.keepZoom) { set(\.keepZoom, !settings.keepZoom) }
-            PanelFootnote("Stays zoomed in when the page turns.")
+            PanelFootnote("Stays zoomed in when the page turns, starting the next page at its first corner.")
+        case .naturalScrolling:
+            toggleRow(item, isOn: settings.naturalScrolling) { set(\.naturalScrolling, !settings.naturalScrolling) }
+            PanelFootnote(settings.naturalScrolling
+                          ? "A swipe on a zoomed page drags the page with your finger, like a phone."
+                          : "A swipe on a zoomed page moves the view the way your finger goes.")
         case .splitWidePages:
             toggleRow(item, isOn: settings.splitWidePages) { set(\.splitWidePages, !settings.splitWidePages) }
             PanelFootnote("Shows a scanned two-page spread one half at a time, in reading order.")
@@ -408,8 +413,8 @@ struct ReaderMenu: View {
             case .orientationLock:
                 return spec(item, OrientationLock.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.orientationLock) { set(\.orientationLock, $0) }
-            case .firstPageAlone, .cropBorders, .keepZoom, .splitWidePages, .directionCue, .webtoonWidth,
-                 .autoScroll, .lookUp:
+            case .firstPageAlone, .cropBorders, .keepZoom, .naturalScrolling, .splitWidePages, .directionCue,
+                 .webtoonWidth, .autoScroll, .lookUp:
                 // Toggles and steppers never open a list.
                 return PickerSpec(key: item.rawValue, title: item.title, choices: [], selected: "", pick: { _ in })
             }
