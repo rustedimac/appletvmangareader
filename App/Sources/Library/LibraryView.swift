@@ -49,7 +49,8 @@ private struct ServerListView: View {
                         }
                         .listRowButtonStyle()
                         .accessibilityIdentifier("library.server.\(server.name)")
-                        .accessibilityValue(model.serverCaption(server))
+                        .accessibilityValue([model.serverIssue(for: server)?.title, model.serverCaption(server)]
+                            .compactMap { $0 }.joined(separator: ", "))
                         // Counts load behind the list (`LibraryStatsStore`).
                         .task(id: model.libraryStatsKey(for: server)) { model.refreshLibraryStats(for: server) }
                     }
@@ -72,12 +73,13 @@ private struct ServerListView: View {
                 .frame(width: 50)
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: Space.s) {
-                    Text(server.name)
+                    Text(server.name).lineLimit(1)
                     ServerScopeBadge(server: server)
                 }
                 Text(model.serverCaption(server))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
             }
             Spacer()
             Image(systemName: "chevron.right").foregroundStyle(.secondary) // row-ok: the TV layout
@@ -92,12 +94,13 @@ private struct ServerListView: View {
                 .frame(width: Size.icon)
             VStack(alignment: .leading, spacing: Space.xxs) {
                 HStack(spacing: Space.s) {
-                    Text(server.name)
+                    Text(server.name).lineLimit(1)
                     ServerScopeBadge(server: server)
                 }
                 Text(model.serverCaption(server))
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
             }
             .padding(.vertical, Space.s)
         }
@@ -122,6 +125,15 @@ struct ServerLibraryView: View {
     /// iPhone/iPad: the bottom of the category strip in the page, so the
     /// A–Z index starts below it instead of over its trailing chips.
     @State private var stripBottom: CGFloat = 0
+    #if os(tvOS)
+    /// Sort & View is open: a drawer over the right of the library, so
+    /// the grid changes live beside it (`LibraryOptionsDrawer`).
+    @State private var showsOptions = false
+    /// Which icon button on the server's row has focus (its name shows
+    /// beside the icons).
+    @FocusState private var focusedOption: LibraryOption?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #endif
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
@@ -134,12 +146,22 @@ struct ServerLibraryView: View {
     var body: some View {
         ScrollViewReader { proxy in
             #if os(tvOS)
-            HStack(alignment: .center, spacing: 10) {
-                scrollContent(proxy)
-                if showsJumpBar {
-                    AlphabetJumpBar { jump = LetterJump(letter: $0) }
+            // The A–Z bar sits in the trailing screen margin, over nothing,
+            // so the grid keeps the full width with equal margins on both
+            // sides (John, 2026-11-29: it pushed the posters left). Layout,
+            // not an offset, so focus finds it where it's drawn.
+            scrollContent(proxy)
+                .overlay(alignment: .trailing) {
+                    if showsJumpBar {
+                        AlphabetJumpBar { jump = LetterJump(letter: $0) }
+                            // Centred in a margin-wide box that starts at
+                            // the grid's edge: padding by the box's whole
+                            // width leaves a 0 pt view, so the box lies
+                            // entirely in the margin (measured, 2026-11-29).
+                            .frame(width: LibraryLayout.jumpBarBox)
+                            .padding(.trailing, -LibraryLayout.jumpBarBox)
+                    }
                 }
-            }
             #else
             // iPhone/iPad: like the system section index, the letters hug
             // the screen's trailing edge over the margin, so the grid keeps
@@ -164,6 +186,20 @@ struct ServerLibraryView: View {
                 }
             #endif
         }
+        #if os(tvOS)
+        // The library stays in view, but locked, while Sort & View is open.
+        .disabled(showsOptions)
+        .overlay {
+            if showsOptions, let selected {
+                LibraryOptionsDrawer(server: server, category: selected) { closeOptions() }
+                    .transition(.panelSlide(from: .trailing, reduceMotion: reduceMotion))
+            }
+        }
+        .animation(ChoicePanelMetrics.slide, value: showsOptions)
+        // The floating tab bar would sit over the drawer's top edge.
+        .toolbar(showsOptions ? .hidden : .automatic, for: .tabBar)
+        .onChange(of: selected?.id) { _, _ in showsOptions = false }
+        #endif
         .task(id: model.contentKey(for: server)) {
             // After a change in Settings, show loading rather than the
             // libraries from before it.
@@ -267,12 +303,26 @@ struct ServerLibraryView: View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: platformValue(tv: 20, touch: Space.m)) {
                 #if os(tvOS)
-                VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(server.name)
-                        .font(.title3.bold())
-                    ServerStatsLine(server: server)
+                // The server's options are icons on its name's row, at the
+                // trailing side, a row above the libraries, which get their
+                // row to themselves (John, 2026-11-29). A long name shortens
+                // with "…" before the icons move.
+                HStack(alignment: .center, spacing: Space.l) {
+                    serverHeading
+                    Spacer(minLength: 0)
+                    optionButtons
                 }
+                .tvFocusSection()
                 #endif
+                // Why Home left this server out (the "!" on the Library tab).
+                if errorMessage == nil, let issue = model.serverIssue(for: server) {
+                    ServerIssueNotice(issue: issue) {
+                        Task {
+                            await model.reloadHome()
+                            await load()
+                        }
+                    }
+                }
                 if let errorMessage {
                     BrowseMessage(title: "Couldn't reach \(server.name)", message: errorMessage,
                                   systemImage: "wifi.exclamationmark") { Task { await load() } }
@@ -339,26 +389,6 @@ struct ServerLibraryView: View {
                     .accessibilityIdentifier("category.\(category.id)")
                     .accessibilityValue(isSelected ? "selected" : "")
                 }
-                #if os(tvOS)
-                if let selected {
-                    let filters = model.resolvedLibraryOptions(server, selected).activeFilter
-                        .limited(to: model.client(for: server).libraryFilterSupport).activeCount
-                    NavigationLink {
-                        LibraryOptionsView(server: server, category: selected)
-                    } label: {
-                        Label(filters == 0 ? "Sort & View" : "Sort & View (\(filters == 1 ? "1 filter" : "\(filters) filters"))",
-                              systemImage: filters == 0 ? "slider.horizontal.3" : "line.3.horizontal.decrease.circle.fill")
-                    }
-                    .chipStyle()
-                    .accessibilityIdentifier("library.options")
-                    .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
-                }
-                // Reading lists, collections and smart filters (Kavita).
-                ServerCollectionLinks(server: server)
-                    .chipStyle()
-                chooseLink
-                    .chipStyle()
-                #endif
             }
             .padding(.vertical, platformValue(tv: 20, touch: 0))
         }
@@ -373,6 +403,95 @@ struct ServerLibraryView: View {
         #endif
         .tvFocusSection()
     }
+
+    #if os(tvOS)
+    private var serverHeading: some View {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            Text(server.name)
+                .font(.title3.bold())
+                .lineLimit(1)
+            ServerStatsLine(server: server)
+        }
+        // The focused icon's name gives way first.
+        .layoutPriority(1)
+    }
+
+    /// Icon-only buttons (John, 2026-11-29: "use icon only to save
+    /// space"), with the focused one's name beside them so it's clear what
+    /// a click does. Shown once the libraries have loaded.
+    @ViewBuilder
+    private var optionButtons: some View {
+        if loaded, errorMessage == nil, !categories.isEmpty, let selected {
+            let filters = model.resolvedLibraryOptions(server, selected).activeFilter
+                .limited(to: model.client(for: server).libraryFilterSupport).activeCount
+            let kinds = model.client(for: server).collectionSupport.kinds
+            HStack(spacing: Space.l) {
+                Text(focusedOption.map { optionTitle($0, filters: filters) } ?? "")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("library.optionName")
+                HStack(spacing: Space.l) {
+                    Button { showsOptions = true } label: {
+                        optionIcon(filters == 0 ? "slider.horizontal.3" : "line.3.horizontal.decrease.circle.fill")
+                    }
+                    .focused($focusedOption, equals: .sortAndView)
+                    .accessibilityLabel(optionTitle(.sortAndView, filters: filters))
+                    .accessibilityIdentifier("library.options")
+                    .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
+                    ForEach(kinds, id: \.self) { kind in
+                        NavigationLink {
+                            ServerCollectionsView(server: server, kind: kind)
+                        } label: {
+                            optionIcon(kind.symbolName)
+                        }
+                        .focused($focusedOption, equals: .collections(kind))
+                        .accessibilityLabel(kind.title)
+                        .accessibilityIdentifier("library.collections.\(kind.rawValue)")
+                    }
+                    NavigationLink {
+                        PINGate(reason: "Enter the parental PIN to change what this profile imports.") {
+                            CategorySelectionView(server: server)
+                        }
+                    } label: {
+                        optionIcon("checklist")
+                    }
+                    .focused($focusedOption, equals: .chooseLibraries)
+                    .accessibilityLabel(optionTitle(.chooseLibraries, filters: filters))
+                    .accessibilityIdentifier("library.chooseCategories")
+                }
+                .fixedSize()
+            }
+        }
+    }
+
+    /// Every icon in the same box, so the buttons share one size whatever
+    /// the symbol's own proportions (Collections' symbol is taller).
+    private func optionIcon(_ systemName: String) -> some View {
+        Image(systemName: systemName)
+            .font(.body.weight(.semibold))
+            .frame(width: LibraryLayout.optionIcon, height: LibraryLayout.optionIcon)
+    }
+
+    private func optionTitle(_ option: LibraryOption, filters: Int) -> String {
+        switch option {
+        case .sortAndView:
+            return filters == 0 ? "Sort & View" : "Sort & View (\(filters == 1 ? "1 filter" : "\(filters) filters"))"
+        case .collections(let kind):
+            return kind.title
+        case .chooseLibraries:
+            return "Choose \(server.kind.categoryNoun)"
+        }
+    }
+    #endif
+
+    #if os(tvOS)
+    /// Closes Sort & View and puts focus back on its button.
+    private func closeOptions() {
+        showsOptions = false
+        DispatchQueue.main.async { focusedOption = .sortAndView }
+    }
+    #endif
 
     private func load() async {
         let key = model.contentKey(for: server)
@@ -528,6 +647,15 @@ private struct CategoryGridView: View {
     }
 }
 
+#if os(tvOS)
+/// The icon buttons on a server's library row (tvOS).
+enum LibraryOption: Hashable {
+    case sortAndView
+    case collections(ServerCollectionKind)
+    case chooseLibraries
+}
+#endif
+
 #if os(iOS)
 /// Pages the server library's "…" menu opens.
 enum LibraryMenuRoute: Hashable, Identifiable {
@@ -541,4 +669,14 @@ enum LibraryMenuRoute: Hashable, Identifiable {
 enum LibraryLayout {
     /// The coordinate space of a server's library page (iPhone/iPad).
     static let page = "library.page"
+    #if os(tvOS)
+    /// The box every option icon on the server's row is drawn in.
+    static let optionIcon: CGFloat = 36
+    /// The box the A–Z bar is centred in, from the grid's trailing edge
+    /// (x 1840) to past the screen's: 36 pt letters plus the bar's own
+    /// 10 pt trailing padding centred in 90 pt puts the letters' centre at
+    /// x 1880, the middle of the 80 pt margin, so a focused letter keeps
+    /// about 17 pt from the last poster column and from the screen edge.
+    static let jumpBarBox: CGFloat = Layout.safeSide + 10
+    #endif
 }

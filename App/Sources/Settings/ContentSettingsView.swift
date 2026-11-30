@@ -10,6 +10,15 @@ import MangaCore
 /// Opened through `PINGate`, so it asks for the PIN every time.
 /// Every change saves right away.
 struct ContentSettingsView: View {
+    /// "Content & PIN" on Apple TV; iPhone and iPad have no PIN settings.
+    #if os(tvOS)
+    static let title = "Content & PIN"
+    static let symbol = "lock.shield"
+    #else
+    static let title = "Content Filters"
+    static let symbol = "eye.slash"
+    #endif
+
     @Environment(AppModel.self) private var model
     @State private var facets: ContentFacets?
     /// A Blurred choice waiting for a parental PIN to be set first.
@@ -46,7 +55,11 @@ struct ContentSettingsView: View {
 
     var body: some View {
         Form {
+            // The parental PIN is Apple TV only (John 2026-11-29): iPhone
+            // and iPad keep the filters but have no PIN setup.
+            #if os(tvOS)
             pinSection
+            #endif
             targetSection
             ageSection
             librariesSection
@@ -62,7 +75,9 @@ struct ContentSettingsView: View {
                 }
             }
         }
-        .settingsPage("Content & PIN", systemImage: "lock.shield")
+        .settingsPage(ContentSettingsView.title, systemImage: ContentSettingsView.symbol)
+        // Setting a PIN is Apple TV only (John 2026-11-29).
+        #if os(tvOS)
         .alert("Set a Parental PIN First", isPresented: Binding(get: { pendingBlur != nil && !setsPINForBlur },
                                                                  // The buttons decide what happens next.
                                                                  set: { _ in })) {
@@ -79,6 +94,7 @@ struct ContentSettingsView: View {
             }
         }
         .onChange(of: setsPINForBlur) { _, showing in if !showing { pendingBlur = nil } }
+        #endif
         #if os(tvOS)
         .navigationDestination(item: $categoriesServer) { CategoryLevelsView(server: $0, change: changeRules) }
         #endif
@@ -115,7 +131,14 @@ struct ContentSettingsView: View {
     }
 
     private func ask(blurring: Bool, _ write: @escaping () -> Void) {
-        if blurring && !model.hasParentalPIN {
+        #if os(tvOS)
+        let needsPIN = blurring && !model.hasParentalPIN
+        #else
+        // No PIN setup on iPhone or iPad: Blurred applies as is (a blurred
+        // series opens without a PIN when none is set).
+        let needsPIN = false
+        #endif
+        if needsPIN {
             pendingBlur = PendingBlur(write: write)
         } else {
             write()
@@ -175,7 +198,7 @@ struct ContentSettingsView: View {
                         CategoryLevelsView(server: server, change: changeRules)
                     } label: {
                         HStack {
-                            Text(server.name)
+                            Text(server.name).lineLimit(1)
                             Spacer()
                             Text(summary)
                                 .foregroundStyle(.secondary)

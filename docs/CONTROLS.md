@@ -30,11 +30,13 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Play/Pause | Turn pages on a timer (start or stop) |
 | Tap the touch surface | Show the page number |
 | Swipe or click left / right | Turn the page (follows the reading direction); pans first when zoomed |
+| Hold left / right | Flip through pages: after half a second about 3 pages a second, then 5, then 10. The page number shows while flipping. Stops on the chapter's first or last page |
 | Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). A swipe never bookmarks |
 | Click down | Page thumbnails (pans down first when zoomed). A swipe never opens them |
 | Swipe while zoomed (or Fit Width / Fit Height) | The page follows your finger; it stops at the page's own edges, never showing the black bars beside it |
 | Hold Select | Zoom in, as soon as the hold time (0.5 s) passes, while still held. Letting go keeps the zoom |
 | Click | Zoom out, right away (retries a page that didn't load) |
+| Click after jumping pages | Go back to the page you were on, while "Click to go back to page 12" shows |
 | Menu (Back) | Close the options or thumbnails, hide the page number, zoom out, stop the timer, then close the reader |
 
 ## Vertical (webtoon) reader
@@ -48,11 +50,38 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Click up / down | Scroll a step; hold to keep scrolling. While auto-scrolling: faster / slower. |
 | Click left / right | Previous / next page |
 | Click | Retry a page that didn't load |
+| Click after jumping pages | Go back to the page you were on, while "Click to go back to page 12" shows |
 | Menu (Back) | Close the options, hide the page number, stop auto-scroll, then close the reader |
 
 The reader options set the speed for auto-scroll (vertical) and the page
 timer (page reader). There is no Start button there: Play/Pause in the reader
 starts and stops both (the ▶ button in the chrome on iPhone and iPad).
+
+**Flipping fast.** In the page reader, keep left or right held (a click held
+on the edge of the touch surface, the ring of the click pad, or a controller's
+d-pad). The first press turns one page as usual; after half a second pages
+flip on their own, about 3 a second for the first few, then 5, then 10, until
+you let go. The page number shows while they flip and for a moment after.
+Flipping stops on the first or last page of the chapter: the chapter card and
+the next chapter need a press of their own. It doesn't run while the page is
+zoomed or has more to pan to (there, the arrows pan). A swipe never flips.
+**Going back after a jump.** Opening a page 3 or more pages away with the
+page thumbnails (or the page slider or page grid on iPhone and iPad) remembers
+the page you were reading. On Apple TV "Click to go back to page 12" shows
+above the page number for 8 seconds, and again whenever a tap shows the page
+number; a click while it shows goes back. In the thumbnails that page is
+marked "Before". On iPhone and iPad a small ↩ button with the page number sits
+above the page bar while the controls are up. Going back swaps the two pages,
+so the same press returns to where you looked. Looking further ahead keeps the
+first page, the one you were reading. Reading on for 5 pages, or opening
+another chapter, forgets it.
+
+**Keep Zoom.** A page turn normally zooms back out. With Keep Zoom on (reader
+options, under Click to Zoom; default in Default Reader Settings, off) the
+next page opens at the same zoom, at the corner reading starts from (top
+right for manga), and turning back opens the page before at its end. Menu or a
+click still zooms out. Apple TV only for now: on iPhone and iPad a zoomed page
+doesn't turn.
 
 **Direction arrow.** When a book opens, a see-through arrow shows in the
 middle of the screen for about a second and a half, pointing the way the book
@@ -97,7 +126,7 @@ own buttons. Nothing needs L2 / R2, so small controllers work fully.
 | Button | Does |
 | --- | --- |
 | ☰ Menu / Options / Start | Reader options (open and close) |
-| D-pad | Navigate: turn pages (page reader, left / right) or scroll (vertical reader, up / down) |
+| D-pad | Navigate: turn pages (page reader, left / right; hold to flip fast) or scroll (vertical reader, up / down) |
 | A | Same as a click; hold to zoom in, press again to zoom out |
 | B | Same as Menu (Back) |
 | Y | Bookmark the page |
@@ -108,6 +137,68 @@ own buttons. Nothing needs L2 / R2, so small controllers work fully.
 
 Mapping code: `GamepadMapping` and `GamepadStick` in
 `Packages/MangaCore/Sources/MangaCore/Reader/ReaderInput.swift`.
+
+## Keyboards and page turners (iPhone and iPad)
+
+Bluetooth page turners and foot pedals pair as a keyboard (Settings >
+Bluetooth) and send ordinary keys; which ones depends on the pedal's mode
+switch (arrows, Page Up / Page Down, Space or Enter). Every mode works, and
+so does any external keyboard. Nothing needs to be turned on in the app.
+
+**Left / Right** are sides of the screen, like the tap zones and the Siri
+Remote, so in a right-to-left book Left goes forward. **Down, Page Down,
+Space and Enter always go forward and Up, Page Up, Shift-Space and
+Shift-Enter always go back**, whatever the reading direction: a pedal's
+"next" stays "next" in manga. The vertical reader is never mirrored.
+
+Page reader and book reader (books read left to right):
+
+| Key | Does |
+| --- | --- |
+| ← / → | Turn the page on that side (follows the reading direction) |
+| ↓, Page Down, Space, Enter | Next page |
+| ↑, Page Up, Shift-Space, Shift-Enter | Previous page |
+| Hold a key | Keep turning (five pages a second). It stops at the chapter's end card; press again to open the next chapter |
+| Esc | Close the options, then close the reader |
+
+Vertical (webtoon) reader:
+
+| Key | Does |
+| --- | --- |
+| ↓, Page Down, Space, Enter | Scroll down a step (the Scroll Step setting). While auto-scrolling: faster |
+| ↑, Page Up, Shift-Space, Shift-Enter | Scroll up a step. While auto-scrolling: slower |
+| ← / → | Previous / next page |
+| Hold a key | Keep scrolling |
+| Esc | Close the options, then close the reader |
+
+A key turn hides the controls, as a tap turn does. With the reader options
+open only Esc does anything, so the keys never turn pages behind them. Keys
+held with Command, Control or Option are left to the system.
+
+**Game controllers on iPhone and iPad.** The d-pad is the arrow keys, A goes
+forward like Enter (a small controller works as a one-button page turner)
+and B goes back like Esc. The other buttons are as in the table above.
+
+**Clickers that tap or swipe.** Ring and "scroll" remotes that pair as a
+pointer and tap or swipe the screen work through the tap zones and swipes.
+
+**Not supported, on purpose:**
+
+- *Volume buttons* (camera-shutter clickers). iOS gives apps no key event
+  for them. Apps that turn pages with them watch the system volume change,
+  keep an audio session active and hide the volume display with an off-screen
+  system volume view, then put the volume back. That fights music playing
+  while you read, can't be checked in the Simulator, and App Review has
+  rejected apps for changing what the volume buttons do. Clickers with a
+  mode switch can be set to arrows or Page Up / Page Down instead.
+- *Media keys* (next / previous track). iOS only sends them to the app that
+  is playing audio, so catching them would take the controls away from your
+  music.
+
+Mapping code: `ReaderKeyMapping` and `GamepadKeys` in
+`Packages/MangaCore/Sources/MangaCore/Reader/ReaderKeys.swift`; the catcher
+is `App/Sources-iOS/ReaderKeyboard.swift`. Apple TV is unchanged: its remote
+and controllers go through the focus engine as before.
 
 ## Chapter list (series page)
 

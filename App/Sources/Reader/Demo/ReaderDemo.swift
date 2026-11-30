@@ -115,6 +115,7 @@ enum ReaderDemo {
                     settings.splitWidePages = true
                 }
                 if defaults.string(forKey: "readerDirectionCueOff") == "1" { settings.showsDirectionCue = false }
+                if defaults.string(forKey: "readerKeepZoom") == "1" { settings.keepZoom = true }
                 model.setReaderSettings(settings, for: DemoMangaServer.series.ref)
                 ready = true
             }

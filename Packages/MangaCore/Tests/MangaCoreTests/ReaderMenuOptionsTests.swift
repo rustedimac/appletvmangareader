@@ -6,19 +6,43 @@ final class ReaderMenuOptionsTests: XCTestCase {
         let s = ReaderSettings(mode: .paged, layout: .double)
         XCTAssertEqual(ReaderMenuOptions.items(for: s),
                        [.mode, .layout, .direction, .firstPageAlone,
-                        .fit, .cropBorders, .zoom, .background, .directionCue])
+                        .fit, .cropBorders, .zoom, .keepZoom, .background, .directionCue])
     }
 
     func testPagedSingleHidesPairingRows() {
         let s = ReaderSettings(mode: .paged, layout: .single)
         XCTAssertEqual(ReaderMenuOptions.items(for: s),
-                       [.mode, .layout, .direction, .fit, .cropBorders, .zoom, .splitWidePages, .background,
-                        .directionCue])
+                       [.mode, .layout, .direction, .fit, .cropBorders, .zoom, .keepZoom, .splitWidePages,
+                        .background, .directionCue])
     }
 
     func testWebtoonShowsWidthAndHidesPagedRows() {
         let s = ReaderSettings(mode: .webtoon, layout: .double)
         XCTAssertEqual(ReaderMenuOptions.items(for: s), [.mode, .webtoonWidth, .autoScroll, .background, .directionCue])
+    }
+
+    /// Keep Zoom follows Click to Zoom on Apple TV. Touch screens don't
+    /// offer it yet: a zoomed page doesn't turn there.
+    func testKeepZoomIsAnAppleTVPagedRow() {
+        let paged = ReaderMenuOptions.items(for: .default)
+        let zoom = paged.firstIndex(of: .zoom)
+        XCTAssertNotNil(zoom)
+        XCTAssertEqual(zoom.map { paged[$0 + 1] }, .keepZoom)
+        XCTAssertFalse(ReaderMenuOptions.items(for: .default, touch: true).contains(.keepZoom))
+        XCTAssertFalse(ReaderMenuOptions.items(for: .webtoonDefault).contains(.keepZoom))
+        XCTAssertEqual(ReaderMenuItem.keepZoom.title, "Keep Zoom")
+    }
+
+    func testKeepZoomIsOffByDefaultAndSurvivesOlderSaves() throws {
+        XCTAssertFalse(ReaderSettings.default.keepZoom)
+        let old = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"mode":"paged"}"#.utf8))
+        XCTAssertFalse(old.keepZoom)
+        let garbage = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"keepZoom":"yes please"}"#.utf8))
+        XCTAssertFalse(garbage.keepZoom)
+        let on = ReaderSettings.default.with(\.keepZoom, true)
+        let decoded = try JSONDecoder().decode(ReaderSettings.self, from: JSONEncoder().encode(on))
+        XCTAssertTrue(decoded.keepZoom)
+        XCTAssertEqual(decoded, on)
     }
 
     func testZoomLabel() {

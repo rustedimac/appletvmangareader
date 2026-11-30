@@ -110,6 +110,10 @@ final class ReaderControlsUITests: XCTestCase {
         let filled = ringPercent(timer)
         XCTAssertGreaterThan(filled, 5, "the ring fills while the timer runs (Slow is 20 s a page)")
         XCTAssertLessThan(filled, 100)
+        // The badge sits in the row above the page number, clear of it.
+        XCTAssertGreaterThanOrEqual(indicator.frame.minY - timer.frame.maxY, 12,
+                                    "page timer \(timer.frame) is on the page number \(indicator.frame)")
+        XCTAssertEqual(timer.frame.midX, indicator.frame.midX, accuracy: 40)
         // Turning the page yourself gives the new page a full interval.
         remote.press(.left) // right to left: left is the next page
         wait(indicator, "label == '2 / 6'")
@@ -135,6 +139,25 @@ final class ReaderControlsUITests: XCTestCase {
         let hold = element("controls.reader.remote.Hold Play/Pause")
         XCTAssertTrue(hold.exists)
         XCTAssertTrue(hold.label.contains("Reader options"), hold.label)
+    }
+
+    /// The legend is taller than the screen: moving down through it brings
+    /// its last row fully on screen.
+    func testTheWholeLegendCanBeReached() {
+        launchReader("paged")
+        remote.holdPlayPause()
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        let last = element("controls.reader.remote.Menu (Back)")
+        XCTAssertTrue(last.waitForExistence(timeout: 5))
+        let screen = app.windows.firstMatch.frame
+        // One stop at a time (a game controller adds stops after this row).
+        var presses = 0
+        while presses < 40, !screen.contains(last.frame) {
+            remote.press(.down)
+            presses += 1
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        XCTAssertTrue(screen.contains(last.frame), "the last legend row never came fully on screen: \(last.frame)")
     }
 
     // MARK: Back

@@ -63,6 +63,14 @@ public enum ReaderTouch {
         }
     }
 
+    /// Whether a double-tap zooms where this tap landed: only where a single
+    /// tap doesn't turn (the middle third, every side tap while zoomed, or
+    /// with Tap Zones off). Side taps that turn then act at once instead of
+    /// waiting out the double-tap interval (John, 2026-11-29: taps felt late).
+    public static func doubleTapZooms(_ region: TapRegion, zones: TapZones, zoomed: Bool = false) -> Bool {
+        region == .center || zones == .off || zoomed
+    }
+
     /// The page turn a finished horizontal swipe asks for, if any. `dx` is
     /// the finger's travel (positive = to the right), `velocity` its speed
     /// at release, `width` the reader's width. Dragging the page to the

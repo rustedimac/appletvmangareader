@@ -48,14 +48,12 @@ final class ServerCollectionsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["category.all"].waitForExistence(timeout: 10))
     }
 
-    /// Focuses a button in the category bar (it sits right of the
-    /// categories) and opens it.
+    /// Focuses an icon button on the server-name row (above the
+    /// categories, at the top right) and opens it.
     private func openBarButton(_ id: String) {
         let button = app.buttons[id]
         XCTAssertTrue(button.waitForExistence(timeout: 10), "\(id) missing")
-        if !press(.right, until: button, max: 10) {
-            XCTAssertTrue(press(.left, until: button, max: 10), "couldn't focus \(id). Focus: \(focusedDescription())")
-        }
+        XCTAssertTrue(focusLibraryOption(button), "couldn't focus \(id). Focus: \(focusedDescription())")
         remote.press(.select)
     }
 
@@ -92,8 +90,8 @@ final class ServerCollectionsUITests: XCTestCase {
         XCTAssertTrue(press(.down, until: entries[1], max: 4))
         XCTAssertTrue(press(.right, until: series, max: 2))
         remote.press(.select)
-        XCTAssertTrue(app.staticTexts["series.title"].waitForExistence(timeout: 10))
-        XCTAssertEqual(app.staticTexts["series.title"].label, "Harbor Chronicles 2")
+        XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10))
+        XCTAssertEqual(app.element("series.title").label, "Harbor Chronicles 2")
     }
 
     func testCollectionAndSmartFilterShowTheirSeries() {

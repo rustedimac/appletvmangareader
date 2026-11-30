@@ -17,6 +17,12 @@ struct AlphabetJumpBar: View {
     }
     #endif
 
+    #if os(tvOS)
+    /// Narrow enough that a focused letter (1.3x) stays clear of the grid
+    /// and the screen edge in the 80 pt margin it sits in.
+    static let tvLetterWidth: CGFloat = 36
+    #endif
+
     var body: some View {
         VStack(spacing: platformValue(tv: 2, touch: 0)) {
             ForEach(AlphabetIndex.letters, id: \.self) { letter in
@@ -26,7 +32,7 @@ struct AlphabetJumpBar: View {
                     #if os(tvOS)
                     Text(letter)
                         .font(.system(size: 23, weight: .semibold)) // design-ok: fixed 28 pt rows so 27 letters fit; 23 pt is the HIG minimum
-                        .frame(width: 48, height: 28)
+                        .frame(width: AlphabetJumpBar.tvLetterWidth, height: 28)
                     #else
                     // Like the iOS section index: small letters in a column
                     // as narrow as the 16 pt screen margin it sits in, so it
