@@ -687,8 +687,15 @@ struct ReaderMenu: View {
                     set(\.picture.contrast, $0)
                 }
             }
-        case .color, .tone, .denoise, .sharpen:
+        case .color, .tone, .sharpen:
             pickerRow(.picture(item))
+        case .denoise:
+            pickerRow(.picture(item))
+            #if os(iOS)
+            // The system pop-up menu has no room for the choice panel's
+            // footnotes, so iPhone and iPad explain both clean-up rows here.
+            PanelFootnote(PictureFootnotes.cleanUp)
+            #endif
         case .upscaling:
             pickerRow(.picture(item))
             PanelFootnote("Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen with crisper line art.")

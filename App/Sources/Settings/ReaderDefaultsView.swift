@@ -99,10 +99,12 @@ struct ReaderDefaultsView: View {
                                options: PictureColorMode.allCases, systemImage: "paintpalette") { $0.title }
                     .accessibilityIdentifier("readerDefaults.color")
                 SettingsPicker(PictureMenuItem.tone.title, selection: settings.picture.tone,
-                               options: PictureTone.allCases, systemImage: "doc.plaintext") { $0.title }
+                               options: PictureTone.allCases, systemImage: "doc.plaintext",
+                               footnote: PictureFootnotes.tone) { $0.title }
                     .accessibilityIdentifier("readerDefaults.tone")
                 SettingsPicker(PictureMenuItem.denoise.title, selection: settings.picture.denoise,
-                               options: PictureDenoise.allCases, systemImage: "aqi.medium") { $0.title }
+                               options: PictureDenoise.allCases, systemImage: "aqi.medium",
+                               footnote: PictureFootnotes.denoise) { $0.title }
                     .accessibilityIdentifier("readerDefaults.denoise")
                 SettingsPicker(PictureMenuItem.sharpen.title, selection: settings.picture.sharpen,
                                options: PictureSharpen.allCases, systemImage: "wand.and.stars") { $0.title }

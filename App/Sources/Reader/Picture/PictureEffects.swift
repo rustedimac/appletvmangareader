@@ -172,5 +172,7 @@ final class PictureProcessor: @unchecked Sendable {
 /// options and Default Reader Settings alike.
 enum PictureFootnotes {
     static let tone = "Whiten Paper turns yellowed or gray paper white. Restore Faded Scan also darkens faded ink. Both measure each page on this device."
-    static let denoise = "Smooths scan grain and blocky JPEG patches on old or heavily compressed scans, keeping line art sharp."
+    static let denoise = "Smooths scan grain and blocky JPEG patches on old or heavily compressed scans."
+    /// Both clean-up rows at once, under them in the iPhone and iPad options.
+    static let cleanUp = "Whiten Paper turns yellowed or gray paper white; Restore Faded Scan also darkens faded ink. Noise Reduction smooths scan grain and blocky JPEG patches."
 }
