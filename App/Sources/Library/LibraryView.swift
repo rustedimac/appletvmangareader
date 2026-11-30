@@ -110,7 +110,7 @@ private struct ServerListView: View {
 }
 
 /// One server: a row of category buttons above the selected category's
-/// grid, with an A–Z jump bar beside title-sorted grids.
+/// grid or list, with an A–Z jump bar beside title-sorted ones.
 struct ServerLibraryView: View {
     @Environment(AppModel.self) private var model
     let server: ServerConfig
@@ -422,21 +422,34 @@ struct ServerLibraryView: View {
     @ViewBuilder
     private var optionButtons: some View {
         if loaded, errorMessage == nil, !categories.isEmpty, let selected {
-            let filters = model.resolvedLibraryOptions(server, selected).activeFilter
+            let options = model.resolvedLibraryOptions(server, selected)
+            let filters = options.activeFilter
                 .limited(to: model.client(for: server).libraryFilterSupport).activeCount
             let kinds = model.client(for: server).collectionSupport.kinds
+            let isRandom = options.sort == .random
             HStack(spacing: Space.l) {
-                Text(focusedOption.map { optionTitle($0, filters: filters) } ?? "")
+                Text(focusedOption.map { optionTitle($0, filters: filters, isRandom: isRandom) } ?? "")
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .accessibilityIdentifier("library.optionName")
                 HStack(spacing: Space.l) {
+                    // Its own button, first like on iPhone and iPad (John,
+                    // 2026-11-29): a click sorts the library in Random
+                    // order, another reshuffles. Focus stays here while the
+                    // grid reloads below.
+                    Button { model.reshuffle(server, selected) } label: {
+                        optionIcon("shuffle")
+                    }
+                    .focused($focusedOption, equals: .random)
+                    .accessibilityLabel(optionTitle(.random, filters: filters, isRandom: isRandom))
+                    .accessibilityIdentifier("library.random")
+                    .accessibilityValue(isRandom ? "on" : "")
                     Button { showsOptions = true } label: {
                         optionIcon(filters == 0 ? "slider.horizontal.3" : "line.3.horizontal.decrease.circle.fill")
                     }
                     .focused($focusedOption, equals: .sortAndView)
-                    .accessibilityLabel(optionTitle(.sortAndView, filters: filters))
+                    .accessibilityLabel(optionTitle(.sortAndView, filters: filters, isRandom: isRandom))
                     .accessibilityIdentifier("library.options")
                     .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
                     ForEach(kinds, id: \.self) { kind in
@@ -457,7 +470,7 @@ struct ServerLibraryView: View {
                         optionIcon("checklist")
                     }
                     .focused($focusedOption, equals: .chooseLibraries)
-                    .accessibilityLabel(optionTitle(.chooseLibraries, filters: filters))
+                    .accessibilityLabel(optionTitle(.chooseLibraries, filters: filters, isRandom: isRandom))
                     .accessibilityIdentifier("library.chooseCategories")
                 }
                 .fixedSize()
@@ -473,8 +486,10 @@ struct ServerLibraryView: View {
             .frame(width: LibraryLayout.optionIcon, height: LibraryLayout.optionIcon)
     }
 
-    private func optionTitle(_ option: LibraryOption, filters: Int) -> String {
+    private func optionTitle(_ option: LibraryOption, filters: Int, isRandom: Bool) -> String {
         switch option {
+        case .random:
+            return isRandom ? "Shuffle Again" : "Random Order"
         case .sortAndView:
             return filters == 0 ? "Sort & View" : "Sort & View (\(filters == 1 ? "1 filter" : "\(filters) filters"))"
         case .collections(let kind):
@@ -650,6 +665,7 @@ private struct CategoryGridView: View {
 #if os(tvOS)
 /// The icon buttons on a server's library row (tvOS).
 enum LibraryOption: Hashable {
+    case random
     case sortAndView
     case collections(ServerCollectionKind)
     case chooseLibraries
