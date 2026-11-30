@@ -162,12 +162,14 @@ extension View {
     /// title is left out (`titled` false); a server's library and pushed
     /// pages pass `titled: true`, their title adds information. tvOS tabs
     /// have no title (the tab bar names the screen) and no actions here.
-    @ViewBuilder func browseBar<Actions: View>(_ title: String, titled: Bool = false,
+    /// `actionCount` is how many icons `actions` puts in the bar, so a
+    /// drawn title (`titled`) gets the room the icons leave it.
+    @ViewBuilder func browseBar<Actions: View>(_ title: String, titled: Bool = false, actionCount: Int = 0,
                                                @ViewBuilder actions: () -> Actions) -> some View {
         #if os(tvOS)
         self
         #else
-        modifier(BrowseBar(title: title, alwaysTitled: titled, actions: actions()))
+        modifier(BrowseBar(title: title, alwaysTitled: titled, actionCount: actionCount, actions: actions()))
         #endif
     }
 
@@ -190,9 +192,14 @@ extension View {
 #if os(iOS)
 private struct BrowseBar<Actions: View>: ViewModifier {
     @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
+    @Environment(\.horizontalSizeClass) private var sizeClass
     let title: String
     let alwaysTitled: Bool
+    let actionCount: Int
     let actions: Actions
+    /// The screen's width, which the bar spans (beside the iPad sidebar,
+    /// the detail column's).
+    @State private var barWidth: CGFloat = 0
 
     func body(content: Content) -> some View {
         if tabBarNamesScreen && !alwaysTitled {
@@ -208,14 +215,17 @@ private struct BrowseBar<Actions: View>: ViewModifier {
             // bar's leading item, after the back button, on the icons' row.
             // `.inlineLarge` put it on a second row under the back button
             // on iOS 18 (the band this bar removes).
+            let room = BrowseBarMetrics.titleRoom(barWidth: barWidth, sizeClass: sizeClass,
+                                                  actionCount: actionCount, besideTabBar: tabBarNamesScreen)
             content
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
                 .toolbar {
-                    BarTitle(title: title, sharesRowWithTabBar: tabBarNamesScreen)
+                    BarTitle(title: title, room: room)
                     ToolbarItemGroup(placement: .topBarTrailing) { actions }
                 }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
         } else {
             content
                 .navigationTitle(title)
@@ -235,19 +245,51 @@ private struct HiddenSystemTitle: View {
     }
 }
 
+/// How much of a browse bar's row a drawn title may take.
+enum BrowseBarMetrics {
+    /// One icon in the bar's trailing group, with its share of the group's
+    /// padding (iOS 26 glass group: 55–57 pt each on iPhone and iPad).
+    static let actionWidth: CGFloat = 58
+    /// The iPad top tab bar, centered in the row (481 pt on iOS 27).
+    static let topTabBarWidth: CGFloat = 500
+    /// Beside the top tab bar a title is never held under this (it was a
+    /// fixed width before the bar's room was measured).
+    static let minBesideTabBar: CGFloat = 150
+
+    /// The width left for the title after the back button and `actionCount`
+    /// trailing icons, with a gap on each side of the title; beside the
+    /// iPad top tab bar, at most the room to its leading side (at 220 pt
+    /// on a 1032 pt bar a long name made the toolbar move the title itself
+    /// into its overflow menu). Zero before the bar's width is known.
+    static func titleRoom(barWidth: CGFloat, sizeClass: UserInterfaceSizeClass?, actionCount: Int,
+                          besideTabBar: Bool = false) -> CGFloat {
+        guard barWidth > 0 else { return 0 }
+        let margin = Layout.contentMargin(width: barWidth, sizeClass: sizeClass)
+        let leading = margin + Size.minTarget + Space.m
+        let trailing = margin + (actionCount > 0 ? CGFloat(actionCount) * actionWidth + Space.m : 0)
+        let room = max(0, barWidth - leading - trailing)
+        guard besideTabBar else { return room }
+        let besideBar = (barWidth - topTabBarWidth) / 2 - leading - Space.m
+        return min(room, max(minBesideTabBar, besideBar))
+    }
+
+    /// A title's width in the bar's font (bold `.title3`), rounded up.
+    static func textWidth(_ title: String) -> CGFloat {
+        let base = UIFont.preferredFont(forTextStyle: .title3)
+        let font = UIFont(descriptor: base.fontDescriptor.withSymbolicTraits(.traitBold) ?? base.fontDescriptor,
+                          size: base.pointSize)
+        return ceil((title as NSString).size(withAttributes: [.font: font]).width) + 1
+    }
+}
+
 /// A page's title as the bar's leading item: bold, one line, truncated
 /// with "…" before the trailing icons give way. No glass platter behind
 /// it on iOS 26 and later (it's a title, not a button).
 private struct BarTitle: ToolbarContent {
     let title: String
-    /// Beside the iPad top tab bar the toolbar offers a leading item next to
-    /// no width ("Demo Kavita" showed as "D…"); there it gets the width its
-    /// text needs, up to `maxSharedWidth`, and truncates past that (at 220
-    /// pt a long name no longer fit and the toolbar moved the title itself
-    /// into its overflow menu, iPad Pro portrait).
-    var sharesRowWithTabBar = false
-
-    static let maxSharedWidth: CGFloat = 150
+    /// The width the bar leaves it (`BrowseBarMetrics.titleRoom`), zero
+    /// while unknown.
+    let room: CGFloat
 
     var body: some ToolbarContent {
         #if compiler(>=6.2)
@@ -272,19 +314,13 @@ private struct BarTitle: ToolbarContent {
             .truncationMode(.tail)
             .accessibilityAddTraits(.isHeader)
             .accessibilityIdentifier("browseBar.title")
-        if sharesRowWithTabBar {
-            text.frame(width: min(Self.textWidth(title), Self.maxSharedWidth), alignment: .leading)
-        } else {
-            text
-        }
-    }
-
-    /// The title's width in the bold `.title3` font, rounded up.
-    private static func textWidth(_ title: String) -> CGFloat {
-        let base = UIFont.preferredFont(forTextStyle: .title3)
-        let font = UIFont(descriptor: base.fontDescriptor.withSymbolicTraits(.traitBold) ?? base.fontDescriptor,
-                          size: base.pointSize)
-        return ceil((title as NSString).size(withAttributes: [.font: font]).width) + 1
+        // The toolbar offers a leading item next to no width unless it asks
+        // for one ("Demo Kavita" showed as "D…" even with no icons beside
+        // it, iOS 26 and 27): the title asks for its text's width, up to
+        // the room the bar leaves it.
+        let width = BrowseBarMetrics.textWidth(title)
+        let cap = room > 0 ? room : BrowseBarMetrics.minBesideTabBar
+        text.frame(width: min(width, cap), alignment: .leading)
     }
 }
 

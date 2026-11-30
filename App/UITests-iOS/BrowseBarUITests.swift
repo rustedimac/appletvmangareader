@@ -17,6 +17,14 @@ final class BrowseBarUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = true
+        // A run that ended in landscape put the iPad sidebar beside every
+        // screen and moved the margins these tests check.
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() {
+        XCUIDevice.shared.orientation = .portrait
+        super.tearDown()
     }
 
     private func launch(_ extra: [String] = []) {
@@ -129,6 +137,33 @@ final class BrowseBarUITests: XCTestCase {
             abs($0.frame.midY - chip.frame.midY) < 4 && !$0.identifier.hasPrefix("category.") && $0.frame.width > 1
         }
         XCTAssertTrue(stripRow.isEmpty, "Other buttons share the chips' row: \(stripRow.map(\.identifier))")
+    }
+
+    /// A short server name shows in full beside the icons, in both
+    /// orientations: the toolbar gave the leading title next to no width
+    /// ("Demo Kavita" as "D…" on iPhone and iPad mini, 2026-11-30).
+    func testShortServerNameShowsInFull() {
+        launch()
+        openServer("Demo Kavita")
+        let needed = Self.titleWidth("Demo Kavita")
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            sleep(2)
+            let ids = barActionIDs()
+            let title = barTitle("Demo Kavita")
+            let frame: CGRect = title.frame
+            XCTAssertGreaterThanOrEqual(frame.width, needed - Self.tolerance,
+                                        "\"Demo Kavita\" is cut short (\(orientation.rawValue)): \(frame), needs \(needed)")
+            checkBarRow(title: title, actions: ids)
+        }
+    }
+
+    /// The bar title's width in its font (bold title 3).
+    private static func titleWidth(_ title: String) -> CGFloat {
+        let base = UIFont.preferredFont(forTextStyle: .title3)
+        let font = UIFont(descriptor: base.fontDescriptor.withSymbolicTraits(.traitBold) ?? base.fontDescriptor,
+                          size: base.pointSize)
+        return ceil((title as NSString).size(withAttributes: [.font: font]).width)
     }
 
     func testLongServerNamesTruncateAndKeepTheIcons() {

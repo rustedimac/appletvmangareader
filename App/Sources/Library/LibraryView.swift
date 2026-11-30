@@ -141,6 +141,8 @@ struct ServerLibraryView: View {
     @State private var showsOptions = false
     /// A page opened from the bar's "…" menu.
     @State private var menuRoute: LibraryMenuRoute?
+    /// The screen's width, which the bar spans.
+    @State private var barWidth: CGFloat = 0
     #endif
 
     var body: some View {
@@ -210,7 +212,8 @@ struct ServerLibraryView: View {
             await load()
         }
         #if os(iOS)
-        .browseBar(server.name, titled: true) { barActions }
+        .browseBar(server.name, titled: true, actionCount: barActionCount) { barActions }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
         .sheet(isPresented: $showsOptions) {
             if let selected {
                 LibraryOptionsSheet(server: server, category: selected)
@@ -233,10 +236,10 @@ struct ServerLibraryView: View {
 
     #if os(iOS)
     /// Every library option as an icon in the bar, beside the title (John
-    /// 2026-11-29): Random and Sort & View always; on a regular-width
-    /// window (iPad) the server's lists and Choose Libraries too, and in a
-    /// compact one (iPhone, Split View) those go into a "…" menu, so a long
-    /// server name truncates instead of pushing icons out of the bar.
+    /// 2026-11-29): Random and Sort & View always; the server's lists and
+    /// Choose Libraries too where they fit beside the whole name
+    /// (`showsListButtons`), otherwise in a "…" menu. A name too long even
+    /// beside three icons truncates instead of pushing icons out of the bar.
     @ViewBuilder
     private var barActions: some View {
         if loaded, errorMessage == nil, let selected {
@@ -261,10 +264,7 @@ struct ServerLibraryView: View {
             .accessibilityIdentifier("library.options")
             .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
         }
-        // The iPad top tab bar shares this row with the title and icons
-        // (the title truncated to "D…" on an iPad Pro in portrait with six
-        // icons): there the extras go into "…" too.
-        if sizeClass == .regular && !tabBarNamesScreen {
+        if showsListButtons {
             listButtons
         } else {
             Menu {
@@ -274,6 +274,27 @@ struct ServerLibraryView: View {
             }
             .accessibilityIdentifier("library.more")
         }
+    }
+
+    /// How many list buttons (`listButtons`) there are.
+    private var listButtonCount: Int { model.client(for: server).collectionSupport.kinds.count + 1 }
+
+    /// The list buttons are icons in the bar on a regular-width window
+    /// whose row fits them beside the whole server name (13-inch iPad,
+    /// iPad mini landscape); otherwise they're in "…". The iPad top tab bar
+    /// shares the row, so beside it they're always in "…" (the title
+    /// truncated to "D…" on an iPad Pro in portrait with six icons).
+    private var showsListButtons: Bool {
+        guard sizeClass == .regular, !tabBarNamesScreen else { return false }
+        let room = BrowseBarMetrics.titleRoom(barWidth: barWidth, sizeClass: sizeClass,
+                                              actionCount: 2 + listButtonCount)
+        return room >= BrowseBarMetrics.textWidth(server.name)
+    }
+
+    /// The icons `barActions` puts in the bar.
+    private var barActionCount: Int {
+        let shared = loaded && errorMessage == nil && selected != nil ? 2 : 0
+        return shared + (showsListButtons ? listButtonCount : 1)
     }
 
     /// The server's reading lists, collections and smart filters, and the
