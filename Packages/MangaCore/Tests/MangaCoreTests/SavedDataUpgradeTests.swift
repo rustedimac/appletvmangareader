@@ -71,6 +71,9 @@ enum SavedFormats {
         // Adds `lookUp` to reader settings (Japanese Look Up on iPhone and iPad).
         // Built on the tap zone layouts fixture.
         "appstate-v1-2026-11-29-look-up",
+        // Adds `lookUpLanguage` to reader settings (Look Up's target
+        // language; empty follows the device). Built on the look-up fixture.
+        "appstate-v1-2026-11-30-look-up-language",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
