@@ -231,9 +231,13 @@ extension View {
 /// style as a form footer.
 struct PanelFootnote: View {
     let text: String
+    /// Where the text starts: the text line (`RowMetrics.textLeading`)
+    /// unless a screen's rows draw their titles somewhere else.
+    var leading: CGFloat = RowMetrics.textLeading
 
-    init(_ text: String) {
+    init(_ text: String, leading: CGFloat = RowMetrics.textLeading) {
         self.text = text
+        self.leading = leading
     }
 
     var body: some View {
@@ -241,7 +245,8 @@ struct PanelFootnote: View {
             .font(TextStyle.detail)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
-            .padding(.horizontal, RowMetrics.textLeading)
+            .padding(.leading, leading)
+            .padding(.trailing, RowMetrics.textLeading)
     }
 }
 

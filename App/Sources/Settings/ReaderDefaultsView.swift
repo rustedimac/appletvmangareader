@@ -114,6 +114,14 @@ struct ReaderDefaultsView: View {
                 SettingsPicker(PictureMenuItem.color.title, selection: settings.picture.color,
                                options: PictureColorMode.allCases, systemImage: "paintpalette") { $0.title }
                     .accessibilityIdentifier("readerDefaults.color")
+                SettingsPicker(PictureMenuItem.tone.title, selection: settings.picture.tone,
+                               options: PictureTone.allCases, systemImage: "doc.plaintext",
+                               footnote: PictureFootnotes.tone) { $0.title }
+                    .accessibilityIdentifier("readerDefaults.tone")
+                SettingsPicker(PictureMenuItem.denoise.title, selection: settings.picture.denoise,
+                               options: PictureDenoise.allCases, systemImage: "aqi.medium",
+                               footnote: PictureFootnotes.denoise) { $0.title }
+                    .accessibilityIdentifier("readerDefaults.denoise")
                 SettingsPicker(PictureMenuItem.sharpen.title, selection: settings.picture.sharpen,
                                options: PictureSharpen.allCases, systemImage: "wand.and.stars") { $0.title }
                     .accessibilityIdentifier("readerDefaults.sharpen")
@@ -124,7 +132,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Picture")
             } footer: {
-                SettingsFooter("Sharpen and Upscaling apply in the paged reader. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
+                SettingsFooter("Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
             }
 
             Section(settingsHeader: "Vertical Scroll") {

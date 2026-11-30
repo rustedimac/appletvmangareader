@@ -151,11 +151,17 @@ final class ReaderPictureScrubberUITests: XCTestCase {
         wait(menuItem("picture.contrast.value"), "label == '110%'")
         menu.pick("picture.color.inverted")
         menu.expectValue("picture.color", "Night (Invert)")
+        menu.pick("picture.tone.restoreFaded")
+        menu.expectValue("picture.tone", "Restore Faded Scan")
+        menu.pick("picture.denoise.low")
+        menu.expectValue("picture.denoise", "Low")
         menu.pick("picture.upscaling.lanczos")
         menu.expectValue("picture.upscaling", "Sharp (Lanczos)")
         choose("picture.reset")
         wait(menuItem("picture.brightness.value"), "label == '0'")
         menu.expectValue("picture.color", "Normal")
+        menu.expectValue("picture.tone", "Original")
+        menu.expectValue("picture.denoise", "Off")
         menu.expectValue("picture.upscaling", "Standard")
         wait(element("reader.page.0"), "value == 'loaded'")
     }
@@ -168,6 +174,8 @@ final class ReaderPictureScrubberUITests: XCTestCase {
         XCTAssertTrue(menuItem("picture.color").exists)
         XCTAssertFalse(menuItem("picture.sharpen").exists)
         XCTAssertFalse(menuItem("picture.upscaling").exists)
+        XCTAssertFalse(menuItem("picture.tone").exists)
+        XCTAssertFalse(menuItem("picture.denoise").exists)
     }
 
     // MARK: Page scrubber
