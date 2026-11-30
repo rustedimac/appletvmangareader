@@ -137,8 +137,8 @@ struct PagedReaderView: View {
         .accessibilityIdentifier("reader.paged")
         .onRemoteMove(perform: handleMove)
         #if os(iOS)
-        .gesture(touchDrag)
-        .simultaneousGesture(pinch)
+        .gesture(touchDrag, including: readerGestures)
+        .simultaneousGesture(pinch, including: readerGestures)
         #endif
         // tvOS: holding Select zooms in and a click zooms out (or retries
         // failed pages), both in `SelectHoldCatcher` in the background.
@@ -239,6 +239,12 @@ struct PagedReaderView: View {
             .offset(x: swipeOffset)
             .allowsHitTesting(annotations.takesInput && !session.isMenuPresented)
             .accessibilityHidden(true)
+    }
+
+    /// Off while ink takes the touch (`ReaderAnnotations.blocksReaderGestures`);
+    /// the double-tap zones and the ink canvases below keep theirs.
+    private var readerGestures: GestureMask {
+        annotations?.blocksReaderGestures == true ? .subviews : .all
     }
 
     /// A spread sliding in shows its ink too (it takes no input).

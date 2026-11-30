@@ -20,15 +20,18 @@ private struct ReaderPageMenu: ViewModifier {
     @State private var sharing: SharedPage?
     @State private var loadingShare = false
 
+    private func openMenu() {
+        guard session.loadState == .loaded, session.edge == nil, !session.isMenuPresented,
+              !session.isTutorial, annotations?.inkTouchIsRecent != true,
+              annotations?.fingerDraws != true else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        showsMenu = true
+    }
+
     func body(content: Content) -> some View {
         content
-            .onLongPressGesture(minimumDuration: 0.5) {
-                guard session.loadState == .loaded, session.edge == nil, !session.isMenuPresented,
-                      !session.isTutorial, annotations?.inkTouchIsRecent != true,
-                      annotations?.fingerDraws != true else { return }
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                showsMenu = true
-            }
+            .gesture(LongPressGesture(minimumDuration: 0.5).onEnded { _ in openMenu() },
+                     including: annotations?.blocksReaderGestures == true ? .subviews : .all)
             .confirmationDialog("Page \(session.currentPage + 1)", isPresented: $showsMenu, titleVisibility: .visible) {
                 Button(session.isShowingBookmarkedPage ? "Remove Bookmark" : "Bookmark This Page") {
                     session.toggleBookmark()

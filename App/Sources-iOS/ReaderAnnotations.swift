@@ -32,7 +32,10 @@ final class ReaderAnnotations {
     /// drawing with one), so the reader's own tap and swipe handlers leave
     /// that touch alone.
     @ObservationIgnored private var lastInkTouch: Date = .distantPast
-    @ObservationIgnored private var inkTouchesDown = false
+    /// An ink canvas has a touch now. Observed: while it does (or while a
+    /// finger draws) the reader's own gestures are switched off, so they
+    /// can't take the stroke from the canvas (`blocksReaderGestures`).
+    private(set) var inkTouchesDown = false
 
     struct InkKey: Hashable {
         var layer: UUID
@@ -51,6 +54,10 @@ final class ReaderAnnotations {
     /// Whether the Pencil draws now (John, 2026-11-29: always, the moment it
     /// touches a page).
     var pencilDraws: Bool { Self.isPad }
+    /// The reader's swipe, pinch, tap zones and long press are off: a
+    /// finger draws, or a Pencil is on the page. Ancestor SwiftUI gestures
+    /// would otherwise win the touch and cancel the stroke (iOS 18).
+    var blocksReaderGestures: Bool { session != nil && (fingerDraws || inkTouchesDown) }
     /// Whether any overlay takes input now.
     var takesInput: Bool { session != nil && (pencilDraws || fingerDraws) }
 
@@ -159,7 +166,7 @@ final class ReaderAnnotations {
 
     /// A touch went down on (or lifted from) an ink canvas.
     func inkTouchChanged(down: Bool) {
-        inkTouchesDown = down
+        if inkTouchesDown != down { inkTouchesDown = down }
         lastInkTouch = Date()
     }
 

@@ -118,6 +118,10 @@ stroke.
 - Touches the canvases take are watched without being taken
   (`InkTouchWatcher`); the tap zones, swipe, double-tap and long press
   ignore them (`inkTouchIsRecent`).
+- While a finger draws, or a Pencil is on the page, the reader's own
+  swipe, pinch, tap zones and long press are switched off
+  (`blocksReaderGestures`, a `GestureMask`): on iOS 18 those ancestor
+  SwiftUI gestures otherwise win the touch and cancel the stroke.
 - A spread sliding in during a swipe shows its ink, display only.
 - Ink sits above the picture controls, so filters never recolor it.
 - The top bar's Annotate button shows the tool palette and keeps the bar

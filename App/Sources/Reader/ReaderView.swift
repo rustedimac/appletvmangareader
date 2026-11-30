@@ -69,7 +69,9 @@ struct ReaderView: View {
             if let session {
                 ReaderContent(session: session)
                     #if os(iOS)
-                    .readerTapRegions { location in handleTap(location, session: session) }
+                    .readerTapRegions(isEnabled: !annotations.blocksReaderGestures) { location in
+                        handleTap(location, session: session)
+                    }
                     .readerPageMenu(session: session, annotations: annotations)
                     .environment(annotations)
                     .ignoresSafeArea()
