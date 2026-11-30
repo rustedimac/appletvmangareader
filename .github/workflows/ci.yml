@@ -235,7 +235,7 @@ jobs:
             if [ $status -ne 0 ]; then tail -80 "$log"; exit $status; fi
           done
       - name: Upload results
-        if: always()  # TEMP: screenshots for review, revert before merge
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v4
         with:
           name: ios-results
