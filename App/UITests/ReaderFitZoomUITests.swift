@@ -213,6 +213,44 @@ final class ReaderFitZoomUITests: XCTestCase {
         XCTAssertFalse(element("reader.zoom").exists)
     }
 
+    /// Keep Zoom on: the page turns at the edge as before, and the next
+    /// spread opens at the same zoom, at its start (top right for manga).
+    /// Turning back opens the page before at its end.
+    func testKeepZoomStaysZoomedAcrossPageTurns() {
+        launch(["-readerZoom", "3", "-readerKeepZoom", "1"])
+        holdToZoom()
+        expectViewport("zoom 3.00 x 0.50 y 0.50")
+        remote.press(.left)
+        expectViewport("x 0.00")
+        remote.press(.left)
+        expectIndicator("2–3 / 6")
+        expectViewport("zoom 3.00 x 1.00 y 0.00")
+        XCTAssertTrue(element("reader.zoom").exists, "still zoomed on the new page")
+        // Back: right to the right edge is where it already is, so the
+        // page turns back and opens at its end, still zoomed.
+        remote.press(.right)
+        expectIndicator("1 / 6")
+        expectViewport("zoom 3.00 x 0.00 y 1.00")
+        // Menu still zooms out.
+        remote.press(.menu)
+        expectViewport("zoom 1.00")
+        expectIndicator("1 / 6")
+    }
+
+    /// The row sits under Click to Zoom in the reader options and in
+    /// Default Reader Settings, off until switched on.
+    func testKeepZoomRowInTheOptions() {
+        launch()
+        openMenu()
+        let row = menuItem("keepZoom")
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "No Keep Zoom row:\n\(app.debugDescription)")
+        let zoomRow = menuItem("zoom")
+        XCTAssertGreaterThan(row.frame.minY, zoomRow.frame.minY, "under Click to Zoom")
+        XCTAssertEqual(row.frame.minX, zoomRow.frame.minX, accuracy: 1, "rows share their leading edge")
+        XCTAssertEqual(row.frame.width, zoomRow.frame.width, accuracy: 1, "and their width")
+        XCTAssertEqual(row.frame.height, zoomRow.frame.height, accuracy: 1, "and their height")
+    }
+
     func testZoomLevelFromTheMenu() {
         launch()
         openMenu()

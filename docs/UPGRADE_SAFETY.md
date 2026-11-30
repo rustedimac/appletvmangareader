@@ -12,6 +12,8 @@ app saves, the rules for changing it, and the tests that enforce them.
 | Servers shared by every Apple TV user, with the first login for each | user-independent keychain | `SharedServerDirectory` | `shared-servers-v1.json`, `shared-servers-v2.json`, `shared-servers-v3.json` |
 | Logins, per profile and server | keychain | `ServerCredential` | `credentials-v1.json` |
 | Place inside a book chapter | UserDefaults `mangareader.bookpositions.v1` | `[String: BookPosition]` | `book-positions-v1.json` |
+| Annotation layers of a book (docs/ANNOTATIONS.md) | file `Application Support/Annotations/<profile>/<book>/book.json` | `AnnotationBook` | `annotation-book-v1.json` |
+| Annotation ink, one file per layer and page | file beside it, `<layer>/<page>.ink` | PencilKit drawing data, read only by PencilKit | none (Apple's format) |
 | iCloud offline queue | UserDefaults `mangareader.sync.journal.v1` | `SyncJournal` | `sync-journal-v1.json` |
 | Backup files people export | a file | `MangaBackup` | `backup-v1.json` |
 

@@ -257,6 +257,10 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// Show an arrow for a moment when a book opens, pointing the way it
     /// reads (left, right, or down for vertical scroll). On by default.
     public var showsDirectionCue: Bool
+    /// Paged reader: a page turn keeps the zoom instead of zooming back
+    /// out; the next page opens zoomed at its start (`PagedViewport`
+    /// `arriving`). Off by default.
+    public var keepZoom: Bool
     /// Touch screens, paged reader: sliding up or down on a page sets the
     /// screen's brightness. On by default. Ignored on Apple TV.
     public var brightnessSlide: Bool
@@ -278,6 +282,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 tapZoneInvert: TapZoneInvert = .none,
                 orientationLock: OrientationLock = .auto,
                 showsDirectionCue: Bool = true,
+                keepZoom: Bool = false,
                 brightnessSlide: Bool = true) {
         self.mode = mode
         self.direction = direction
@@ -296,13 +301,15 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.tapZoneInvert = tapZoneInvert
         self.orientationLock = orientationLock
         self.showsDirectionCue = showsDirectionCue
+        self.keepZoom = keepZoom
         self.brightnessSlide = brightnessSlide
     }
 
     private enum CodingKeys: String, CodingKey {
         case mode, direction, layout, firstPageAlone, shiftPairing, background
         case webtoonWidth, webtoonScrollStep, cropBorders, fit, zoomScale, splitWidePages, picture
-        case tapZones, tapZoneInvert, orientationLock, showsDirectionCue, brightnessSlide
+        case tapZones, tapZoneInvert, orientationLock, showsDirectionCue
+        case keepZoom, brightnessSlide
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -331,6 +338,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         tapZoneInvert = value(.tapZoneInvert, d.tapZoneInvert)
         orientationLock = value(.orientationLock, d.orientationLock)
         showsDirectionCue = value(.showsDirectionCue, d.showsDirectionCue)
+        keepZoom = value(.keepZoom, d.keepZoom)
         brightnessSlide = value(.brightnessSlide, d.brightnessSlide)
     }
 
