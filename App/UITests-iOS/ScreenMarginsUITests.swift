@@ -104,6 +104,15 @@ final class ScreenMarginsUITests: XCTestCase {
         // track: the card edge is the side margin (16-20 pt), so a segment
         // in an inset row starts past 28 pt; the old zero-inset row put it
         // at the card edge.
+        // On an iPhone the type is a menu row: its value
+        // button ends inside the card on the trailing side.
+        let menu = app.buttons["serverEditor.kind"]
+        if menu.exists {
+            let menuFrame: CGRect = menu.frame
+            XCTAssertLessThanOrEqual(menuFrame.maxX, window.maxX - 28 + Self.tolerance,
+                                     "Server type menu isn't inset in its card: \(menuFrame)")
+            return
+        }
         let segments = app.segmentedControls["serverEditor.kind"].buttons
         XCTAssertGreaterThan(segments.count, 1, "No server type segments:\n\(app.debugDescription)")
         let firstSegment: CGRect = segments.element(boundBy: 0).frame

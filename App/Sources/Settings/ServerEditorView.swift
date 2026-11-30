@@ -13,6 +13,9 @@ import UniformTypeIdentifiers
 struct ServerEditorView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    #endif
 
     let editing: ServerConfig?
     @State private var draft = ServerDraft(kavitaMethod: .password)
@@ -41,14 +44,7 @@ struct ServerEditorView: View {
         Form {
             if editing == nil {
                 Section(settingsHeader: "Server Type") {
-                    // Picking another type empties the form (switchKind).
-                    Picker("Type", selection: Binding(get: { draft.kind },
-                                                      set: { draft.switchKind(to: $0) })) {
-                        ForEach(ServerKind.userAddable) { Text($0.displayName).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityIdentifier("serverEditor.kind")
-                    .settingsSegmentedRow()
+                    kindPicker
                 }
             }
 
@@ -397,9 +393,38 @@ struct ServerEditorView: View {
         }
     }
 
+    /// The server types as segments; at compact width (iPhones) six don't
+    /// fit ("Suwayomi" was cut off), so it's a menu row there, as Apple
+    /// suggests for more than five segments. Picking another type empties
+    /// the form (switchKind).
+    @ViewBuilder private var kindPicker: some View {
+        #if os(iOS)
+        if horizontalSizeClass == .compact {
+            MenuValueRow(title: "Type",
+                         choices: ServerKind.userAddable.map { MenuChoice(id: $0, title: $0.displayName) },
+                         selected: draft.kind, pick: { draft.switchKind(to: $0) },
+                         identifier: "serverEditor.kind", formRow: true)
+        } else {
+            kindSegments
+        }
+        #else
+        kindSegments
+        #endif
+    }
+
+    private var kindSegments: some View {
+        Picker("Type", selection: Binding(get: { draft.kind },
+                                          set: { draft.switchKind(to: $0) })) {
+            ForEach(ServerKind.userAddable) { Text($0.displayName).tag($0) }
+        }
+        .pickerStyle(.segmented)
+        .accessibilityIdentifier("serverEditor.kind")
+        .settingsSegmentedRow()
+    }
+
     private var addressHeader: String {
         guard draft.kind == .folder else { return "\(draft.kind.displayName) Server" }
-        return draft.isLocalFolder ? "Name" : "WebDAV Share"
+        return draft.isLocalFolder ? "Server Name" : "WebDAV Share"
     }
 
     #if os(iOS)
@@ -409,16 +434,18 @@ struct ServerEditorView: View {
     @ViewBuilder private var folderPickerSection: some View {
         Section {
             if let url = draft.resolvedURL, draft.isLocalFolder {
-                Label(url == LocalFolderAccess.onThisDeviceURL ? "Manga Reader folder on this \(Platform.deviceName)"
-                                                              : url.lastPathComponent,
-                      systemImage: "folder")
-                    .settingsInfoText()
-                    .accessibilityIdentifier("serverEditor.folderName")
+                Label {
+                    Text(url == LocalFolderAccess.onThisDeviceURL ? "Manga Reader Folder" : url.lastPathComponent)
+                        .lineLimit(1)
+                } icon: {
+                    Image(systemName: "folder").accessibilityHidden(true)
+                }
+                .accessibilityIdentifier("serverEditor.folderName")
             }
             Button(draft.isLocalFolder ? "Choose Another Folder…" : "Choose a Folder in Files…") { pickingFolder = true }
                 .accessibilityIdentifier("serverEditor.chooseFolder")
             if draft.resolvedURL != LocalFolderAccess.onThisDeviceURL {
-                Button("Use the Manga Reader Folder on This \(Platform.deviceName)") {
+                Button("Use the App's Own Folder") {
                     draft.address = LocalFolderAccess.onThisDeviceURL.absoluteString
                     if draft.name.isEmpty { draft.name = onThisDeviceName }
                 }
@@ -469,7 +496,7 @@ struct ServerEditorView: View {
         case .suwayomi: return "Address, e.g. suwayomi.local:4567"
         case .opds: return "Catalog URL or address, e.g. books.local:8083/opds"
         case .calibre: return "Address, e.g. calibre.local:8080"
-        case .folder: return "WebDAV address, e.g. nas.local:5006/manga"
+        case .folder: return "Address, e.g. nas.local:5006/manga"
         case .freeLibrary: return ""
         }
     }

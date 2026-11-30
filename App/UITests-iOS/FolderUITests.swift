@@ -17,9 +17,7 @@ final class FolderUITests: XCTestCase {
 
     func testOnThisDeviceFolderHidesTheNetworkRows() {
         openAddServer()
-        let segment = app.segmentedControls["serverEditor.kind"].buttons["Folder"]
-        XCTAssertTrue(segment.waitForExistence(timeout: 5), "No Folder type:\n\(app.debugDescription)")
-        segment.tap()
+        pickFolderType()
 
         let choose = app.buttons["serverEditor.chooseFolder"]
         XCTAssertTrue(choose.waitForExistence(timeout: 5), "No Choose a Folder button")
@@ -37,13 +35,17 @@ final class FolderUITests: XCTestCase {
         XCTAssertTrue(app.buttons["serverEditor.useWebDAV"].exists)
         let name = app.textFields["serverEditor.name"]
         XCTAssertTrue((name.value as? String)?.hasPrefix("On This") == true, "name not filled in: \(String(describing: name.value))")
+        XCTAssertTrue(folder.label.contains("Manga Reader Folder"), "folder row: \(folder.label)")
 
         // The app's folder is empty in a fresh simulator, which still connects.
         let test = app.buttons["serverEditor.test"]
         XCTAssertTrue(scrollTo(test), "No Test Connection")
         test.tap()
+        // The result is in the footer under the row, which can be below
+        // the fold (and so not built yet) on an iPhone.
         let connected = app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH 'Connected'")).firstMatch
-        XCTAssertTrue(connected.waitForExistence(timeout: 10), "Test didn't connect:\n\(app.debugDescription)")
+        for _ in 0..<4 where !connected.waitForExistence(timeout: 3) { app.swipeUp() }
+        XCTAssertTrue(connected.waitForExistence(timeout: 5), "Test didn't connect:\n\(app.debugDescription)")
 
         // Back to WebDAV brings the address field back.
         let webdav = app.buttons["serverEditor.useWebDAV"]
@@ -53,6 +55,22 @@ final class FolderUITests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    /// The Folder type: a segment, or on an iPhone an item in
+    /// the Type menu.
+    private func pickFolderType() {
+        let segment = app.segmentedControls["serverEditor.kind"].buttons["Folder"]
+        if segment.waitForExistence(timeout: 3) {
+            segment.tap()
+            return
+        }
+        let menu = app.buttons["serverEditor.kind"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 5), "No server type picker:\n\(app.debugDescription)")
+        menu.tap()
+        let item = app.buttons["Folder"]
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "No Folder in the Type menu:\n\(app.debugDescription)")
+        item.tap()
+    }
 
     private func openAddServer() {
         let settings = tab("Settings")
