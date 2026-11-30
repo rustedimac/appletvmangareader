@@ -104,6 +104,13 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
     /// screen go first. Returns the page's original pixel size.
     @discardableResult
     public func preloadPage(_ url: URL, server: MangaServer, thumbnailSize: CGSize?) async throws -> PageSize {
+        // A downloaded page is already on disk: nothing to preload or copy.
+        if url.isFileURL {
+            if let size = cachedPixelSize(for: url) { return size }
+            guard let size = ImageDecoder.pixelSize(of: try Self.readFile(url)) else { throw ImagePipelineError.undecodable }
+            recordSize(size, url: url)
+            return size
+        }
         let key = Self.cacheKey(url)
         // Already done (an earlier visit to this chapter): nothing to read.
         if let chapterCache, chapterCache.contains(url) {
@@ -206,10 +213,49 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
     /// Bytes in the disk cache.
     public var diskUsage: Int { disk?.size ?? 0 }
 
+    // MARK: Offline downloads
+
+    /// One page's encoded bytes for an offline download (docs/DOWNLOADS.md
+    /// §4): from the preload or disk cache when a reader already loaded it,
+    /// otherwise downloaded in a low-priority slot, so pages on screen go
+    /// first, with the usual retries. Nothing is stored in the caches (the
+    /// download keeps its own copy), and only bytes ImageIO can read are
+    /// returned.
+    public func downloadPage(_ url: URL, server: MangaServer) async throws -> Data {
+        let key = Self.cacheKey(url)
+        if let cached = chapterCache?.data(for: key) ?? disk?.data(for: key) { return cached }
+        let data = try await retryPolicy.run(timingEachAttempt: false, sleep: retrySleep) { [self] _ in
+            await limiter.acquire(key: key, high: false)
+            let result: Result<Data, Error>
+            do {
+                try Task.checkCancellation()
+                let policy = retryPolicy
+                result = .success(try await RetryPolicy.withTimeout(policy.attemptTimeout) { [self] in
+                    try await fetch(url, server: server)
+                })
+            } catch {
+                result = .failure(error)
+            }
+            await limiter.release()
+            return try result.get()
+        }
+        guard let size = ImageDecoder.pixelSize(of: data) else { throw ImagePipelineError.undecodable }
+        recordSize(size, url: url)
+        return data
+    }
+
+    /// A downloaded page's bytes, read straight from its file.
+    static func readFile(_ url: URL) throws -> Data {
+        do { return try Data(contentsOf: url) } catch { throw MangaError.notFound }
+    }
+
     // MARK: Internals
 
     /// Encoded bytes from disk, or one shared, rate-limited download.
+    /// A file URL (a downloaded page) is read from its file: no transport,
+    /// no download slot, and never copied into the other caches.
     func data(for url: URL, server: MangaServer, high: Bool) async throws -> Data {
+        if url.isFileURL { return try Self.readFile(url) }
         let key = Self.cacheKey(url)
         if let cached = chapterCache?.data(for: key) ?? disk?.data(for: key) { return cached }
         if high { await limiter.promote(key) }
