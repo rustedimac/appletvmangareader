@@ -51,6 +51,10 @@ private struct SeriesDetailContent: View {
     /// The cover enlarged over the page.
     @State private var showsCover = false
     #if os(iOS)
+    /// Delete Downloads asks first.
+    @State private var confirmsDeleteDownloads = false
+    #endif
+    #if os(iOS)
     @Environment(\.openURL) private var openURL
     /// Where in the meta line the last tap landed, so the author choices
     /// point at the name that was tapped, not the middle of the page.
@@ -126,6 +130,19 @@ private struct SeriesDetailContent: View {
         .onRemoteExit(perform: lookup == nil ? nil : closeLookup)
         #endif
         .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
+        #if os(iOS)
+        .toolbar {
+            if let detail, let downloads = model.downloads, downloads.canDownload {
+                ToolbarItem(placement: .primaryAction) { downloadMenu(detail, downloads: downloads) }
+            }
+        }
+        .confirmationDialog(deleteDownloadsTitle, isPresented: $confirmsDeleteDownloads, titleVisibility: .visible) {
+            Button("Delete Downloads", role: .destructive) { model.downloads?.deleteAll(of: series.ref) }
+                .accessibilityIdentifier("series.download.deleteConfirm")
+        } message: {
+            Text("They can be downloaded again.")
+        }
+        #endif
         .task { await load() }
         .fullScreenCover(item: $reader, onDismiss: {
             // After the reader's last save lands, or the server answers
@@ -573,6 +590,10 @@ private struct SeriesDetailContent: View {
                     #endif
             }
             .focused($focus, equals: .primary)
+            #if os(iOS)
+            // Offline, Continue opens only a downloaded chapter.
+            .disabled(model.downloads.map { $0.isShowingSavedCopy(series.ref) && !$0.isDownloaded(action.chapter) } ?? false)
+            #endif
             .accessibilityIdentifier("series.continue")
         }
     }
@@ -659,10 +680,18 @@ private struct SeriesDetailContent: View {
         } else {
             let chapters = detail.displayChapters(newestFirst: newestFirst)
             LazyVStack(alignment: .leading, spacing: platformValue(tv: 12, touch: 0)) {
+                #if os(iOS)
+                VStack(alignment: .leading, spacing: Space.xs) {
+                    RowCardHeader("Chapters")
+                    if let downloads = model.downloads {
+                        SeriesDownloadsLine(summary: downloads.summaryLine(for: series.ref),
+                                            isOffline: downloads.isShowingSavedCopy(series.ref))
+                    }
+                }
+                .padding(.bottom, Space.s)
+                #else
                 RowCardHeader("Chapters")
-                    #if os(iOS)
-                    .padding(.bottom, Space.s)
-                    #endif
+                #endif
                 ForEach(chapters) { chapter in
                     let earlier = detail.chapters(before: chapter)
                     ChapterRow(chapter: chapter, seriesHasProgress: detail.hasProgress,
@@ -672,6 +701,9 @@ private struct SeriesDetailContent: View {
                                markUnread: { markUnread([chapter]) },
                                markPreviousRead: { markRead(earlier.filter { !$0.isRead }) },
                                markSeriesUnread: { markUnread(nil) })
+                        #if os(iOS)
+                        .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
+                        #endif
                         .cardRow(first: chapter.id == chapters.first?.id, last: chapter.id == chapters.last?.id,
                                  separatorLeading: Size.icon + Space.m)
                 }
@@ -680,8 +712,75 @@ private struct SeriesDetailContent: View {
         }
     }
 
+    #if os(iOS)
+    /// What the row needs for its download control.
+    private func downloadContext(_ chapter: Chapter, detail: SeriesDetail) -> ChapterDownloadContext? {
+        guard let downloads = model.downloads else { return nil }
+        let offline = downloads.isShowingSavedCopy(series.ref)
+        let canDownload = downloads.canDownload && !(chapter.format?.isText ?? false)
+        return ChapterDownloadContext(
+            state: downloads.rowState(for: chapter),
+            canDownload: canDownload && !offline,
+            // Offline only downloaded chapters open.
+            isAvailable: !offline || downloads.isDownloaded(chapter),
+            download: { downloads.download([chapter], of: detail) },
+            delete: { downloads.delete([chapter]) },
+            retry: { downloads.retry(chapter) })
+    }
+
+    private var deleteDownloadsTitle: String {
+        let n = model.downloads?.entries(of: series.ref).count ?? 0
+        return n == 1 ? "Delete 1 downloaded chapter?" : "Delete \(n) downloaded chapters?"
+    }
+
+    /// The toolbar's Download menu: Next 5 / Next 10 Unread, Unread, All,
+    /// and Delete Downloads.
+    private func downloadMenu(_ detail: SeriesDetail, downloads: DownloadManager) -> some View {
+        let offline = downloads.isShowingSavedCopy(series.ref)
+        return Menu {
+            Section {
+                ForEach(DownloadChoice.menu, id: \.self) { choice in
+                    let picked = choice.chapters(in: detail)
+                    Button {
+                        downloads.download(choice, of: detail)
+                    } label: {
+                        Label(choice.title, systemImage: "arrow.down.circle")
+                    }
+                    .disabled(offline || picked.allSatisfy { downloads.rowState(for: $0).isOnDevice })
+                    .accessibilityIdentifier("series.download.\(Self.identifier(choice))")
+                }
+            }
+            Section {
+                Button(role: .destructive) {
+                    confirmsDeleteDownloads = true
+                } label: {
+                    Label("Delete Downloads", systemImage: "trash")
+                }
+                .disabled(downloads.entries(of: series.ref).isEmpty)
+                .accessibilityIdentifier("series.download.delete")
+            }
+        } label: {
+            Label("Download", systemImage: "arrow.down.circle")
+        }
+        .accessibilityIdentifier("series.download")
+    }
+
+    private static func identifier(_ choice: DownloadChoice) -> String {
+        switch choice {
+        case .all: return "all"
+        case .unread: return "unread"
+        case .nextUnread(let n): return "next\(n)"
+        }
+    }
+    #endif
+
     private func open(_ chapter: Chapter, page: Int? = nil) {
         guard let detail else { return }
+        #if os(iOS)
+        if let downloads = model.downloads, downloads.isShowingSavedCopy(series.ref), !downloads.isDownloaded(chapter) {
+            return
+        }
+        #endif
         reader = ReaderRoute(series: summary, chapters: detail.chapters, start: chapter, startPage: page)
     }
 
@@ -726,6 +825,9 @@ private struct SeriesDetailContent: View {
             let loaded = try await model.seriesDetail(series.ref)
             detail = loaded
             model.noteSeriesDetail(loaded, summary: summary)
+            #if os(iOS)
+            DownloadsDemo.seedStatesIfNeeded(loaded, model: model)
+            #endif
             errorMessage = nil
             if firstLoad { focus = .primary }
             if let client = model.client(for: series.ref),
@@ -760,6 +862,9 @@ private struct ChapterRow: View {
     let markPreviousRead: () -> Void
     let markSeriesUnread: () -> Void
     #if os(iOS)
+    @Environment(\.chapterDownload) private var download
+    /// When a swipe last moved this row (`ChapterSwipeAction`).
+    @State private var lastSwipe = Date.distantPast
     @Environment(\.horizontalSizeClass) private var sizeClass
     #endif
 
@@ -774,20 +879,26 @@ private struct ChapterRow: View {
         // height and out to the card's edge (`RowCardMetrics.trailingTarget`), much
         // larger than the glyph, which stays where it was (John,
         // 2026-11-29: too hard to hit).
-        openButton
-            // The target reaches `RowCardMetrics.inset` further, into the
-            // card's padding.
-            .padding(.trailing, RowCardMetrics.trailingTarget(sizeClass) - RowCardMetrics.inset)
-            .overlay(alignment: .trailing) {
-                optionsMenu
-                    .padding(.trailing, -RowCardMetrics.inset)
-            }
+        // The download ring sits just left of that target, outside it, so
+        // the target keeps its full size.
+        HStack(spacing: Space.m) {
+            openButton
+            downloadControl
+        }
+        // The target reaches `RowCardMetrics.inset` further, into the
+        // card's padding.
+        .padding(.trailing, RowCardMetrics.trailingTarget(sizeClass) - RowCardMetrics.inset)
+        .overlay(alignment: .trailing) {
+            optionsMenu
+                .padding(.trailing, -RowCardMetrics.inset)
+        }
+        .modifier(swipe)
         #endif
     }
 
     private var openButton: some View {
         Group {
-            Button(action: open) {
+            Button(action: tapped) {
                 #if os(tvOS)
                 HStack(spacing: 24) {
                     Image(systemName: icon)
@@ -837,13 +948,68 @@ private struct ChapterRow: View {
             }
             #if os(iOS)
             .buttonStyle(PressDimButtonStyle())
+            // Offline, a chapter that isn't downloaded can't open.
+            .disabled(download?.isAvailable == false)
+            .opacity(download?.isAvailable == false ? 0.45 : 1)
             #endif
             .accessibilityIdentifier("chapter.\(chapter.id)")
             .accessibilityValue(chapter.readState == .read ? "read" : chapter.readState == .unread ? "unread" : "in progress")
             .contextMenu { items(prefix: "chapter.menu") }
-
         }
     }
+
+    #if os(iOS)
+    /// The download ring, just left of the "…" target.
+    @ViewBuilder private var downloadControl: some View {
+        if let download, download.canDownload || download.state.isOnDevice {
+            ChapterDownloadButton(chapter: chapter, state: download.state, download: download.download,
+                                  delete: download.delete, retry: download.retry)
+        }
+    }
+
+    /// Swipe left: Download, or Delete Download once it's on the device.
+    private var swipe: ChapterSwipeAction {
+        let onDevice = download?.state.isOnDevice ?? false
+        return ChapterSwipeAction(title: onDevice ? "Delete Download" : "Download",
+                                  systemImage: onDevice ? "trash" : "arrow.down.circle",
+                                  tint: onDevice ? .red : .accentColor,
+                                  isEnabled: download.map { onDevice || $0.canDownload } ?? false,
+                                  lastSwipe: $lastSwipe,
+                                  action: { onDevice ? download?.delete() : download?.download() })
+    }
+
+    private func tapped() {
+        // The finger lifting at the end of a swipe isn't a tap.
+        guard Date().timeIntervalSince(lastSwipe) > 0.4 else { return }
+        open()
+    }
+
+    @ViewBuilder
+    private func downloadItems(prefix: String) -> some View {
+        if let download {
+            switch download.state {
+            case .none:
+                if download.canDownload {
+                    Button(action: download.download) { Label("Download", systemImage: "arrow.down.circle") }
+                        .accessibilityIdentifier("\(prefix).download")
+                }
+            case .failed, .paused:
+                Button(action: download.retry) { Label("Retry Download", systemImage: "arrow.clockwise") }
+                    .accessibilityIdentifier("\(prefix).retryDownload")
+                deleteDownloadItem(prefix: prefix, download: download)
+            case .queued, .downloading, .downloaded:
+                deleteDownloadItem(prefix: prefix, download: download)
+            }
+        }
+    }
+
+    private func deleteDownloadItem(prefix: String, download: ChapterDownloadContext) -> some View {
+        Button(role: .destructive, action: download.delete) {
+            Label(download.state == .downloaded ? "Delete Download" : "Stop Download", systemImage: "trash")
+        }
+        .accessibilityIdentifier("\(prefix).deleteDownload")
+    }
+    #endif
 
     /// The same items without a long press: move right, then click (tvOS);
     /// tap the trailing end of the row (touch).
@@ -893,7 +1059,14 @@ private struct ChapterRow: View {
         }
         .disabled(!seriesHasProgress)
         .accessibilityIdentifier("\(prefix).seriesUnread")
+        #if os(iOS)
+        Section { downloadItems(prefix: prefix) }
+        #endif
     }
+
+    #if os(tvOS)
+    private func tapped() { open() }
+    #endif
 
     #if os(iOS)
     /// "20 pages · Nov 15, 2023"
