@@ -10,11 +10,11 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 90 |
+| Shipped | 91 |
 | Open PR | 2 |
-| In progress | 4 |
+| In progress | 5 |
 | Built, off until paid membership | 3 |
-| Planned | 5 |
+| Planned | 4 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -142,7 +142,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Pick which libraries or categories to import, per profile per server | Yes | Yes | Yes | Shipped | #12 |  |
 | Several addresses per server (LAN and remote) with automatic failover | Yes | Yes | Yes | Shipped | #34 | Remembers the last address that worked |
 | Set up a server from your phone by QR code (stays on the LAN) | Yes | n/a | n/a | Shipped | #34 | Not needed on iPhone/iPad, the phone is the keyboard |
-| Servers for all users or one profile only; each profile can turn a server off | Yes | Yes | Yes | Shipped | #107 |  |
+| Servers for all users or one profile only; each profile can turn a server off | Yes | Yes | Yes | Shipped | #107 | iPhone, iPad and Mac: Available To shows with Shared Device on; off, a server can still be turned off |
 | Kavita reading lists, collections and smart filters | Yes | Yes | Yes | Shipped | #71 | Read-only |
 | Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home | Yes | Yes | Yes | Shipped | #115 |  |
 | Series counts under server names and on category buttons | Yes | Yes | Yes | Shipped | #108 |  |
@@ -266,8 +266,9 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Each Apple TV user is a profile automatically | Yes | n/a | n/a | Built, off until paid membership | #18 | Needs the paid membership (User Management entitlement) |
-| In-app profiles (Who's reading?) with name, symbol and colour | Yes | Yes | Yes | Shipped | #4 |  |
-| Guest session: read without touching anyone's progress | Yes | Yes | Yes | Shipped | #69 |  |
+| In-app profiles (Who's reading?) with name, symbol and colour | Yes | Yes | Yes | Shipped | #4 | iPhone, iPad and Mac: only with Shared Device on (off by default; profiles are kept while it's off) |
+| Shared Device switch: one person's iPhone or iPad has no profiles until it's on | n/a | Yes | Yes | Shipped |  | Settings → Advanced; a device setting, never synced or backed up; on after an upgrade that already has several profiles |
+| Guest session: read without touching anyone's progress | Yes | Yes | Yes | Shipped | #69 | iPhone, iPad and Mac: with Shared Device on |
 | First-run welcome with Free Library picks | Yes | Yes | Yes | Shipped | #43 #91 |  |
 
 ### Parental controls
