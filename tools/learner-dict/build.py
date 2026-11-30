@@ -6,7 +6,12 @@ accents and the JLPT word lists. Output: one SQLite file in the schema that
 MangaCore's LookupDictionary reads, its gzip, a manifest and a NOTICE.
 
   build.py --jmdict jmdict-eng.json --kanjidic kanjidic2-en.json \
-           --pitch accents.txt --jlpt jlpt-dir --out out-dir [--version 20261129]
+           --pitch accents.txt --jlpt jlpt-dir --out out-dir [--version 20261129] \
+           [--jmdict-all jmdict-all.json --gloss-langs ger,fre,...]
+
+With --jmdict-all, each language in --gloss-langs also gets a small
+meanings file of its own (learner-gloss-<code>.sqlite.gz and its manifest
+learner-gloss-<code>.json): optional downloads in the app.
 
 The database is a derived work of the sources and is licensed CC BY-SA 4.0
 (NOTICE.md next to this script). Only the Python standard library is used.
@@ -24,6 +29,14 @@ import sys
 # Must equal LookupDictionarySchema.version in MangaCore. Bump both when the
 # tables or the JSON rows change shape.
 SCHEMA = "1"
+# Must equal LookupGlossSchema.version in MangaCore.
+GLOSS_SCHEMA = "g1"
+GLOSS_CREATE = """
+CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
+CREATE TABLE gloss(entry INTEGER PRIMARY KEY, json TEXT NOT NULL);
+"""
+# JMdict's meaning languages other than English.
+GLOSS_LANGS = ("dut", "fre", "ger", "hun", "rus", "slv", "spa", "swe")
 
 CREATE = """
 CREATE TABLE meta(key TEXT PRIMARY KEY, value TEXT) WITHOUT ROWID;
@@ -150,6 +163,88 @@ def add_jlpt(db, directory):
     return count
 
 
+def gloss_senses(word, lang):
+    """The entry's senses in one language, in the short keys LookupSense decodes.
+
+    JMdict gives non-English meanings senses of their own, usually without
+    parts of speech. A sense without them borrows the English senses' when
+    those all agree; otherwise it has none (the app shows no label).
+    """
+    senses = word.get("sense") or []
+    english_pos = [tuple(s.get("partOfSpeech") or []) for s in senses
+                   if any(g.get("lang", "eng") == "eng" for g in s.get("gloss") or [])]
+    shared_pos = list(english_pos[0]) if english_pos and all(p == english_pos[0] for p in english_pos) else []
+    out = []
+    for raw in senses:
+        glosses = [g["text"] for g in raw.get("gloss") or [] if g.get("lang", "eng") == lang]
+        if not glosses:
+            continue
+        item = {"p": raw.get("partOfSpeech") or shared_pos, "g": glosses}
+        for key, source in (("m", "misc"), ("f", "field")):
+            if raw.get(source):
+                item[key] = raw[source]
+        out.append(item)
+    return out
+
+
+def build_glosses(args, version):
+    """One meanings file per language from jmdict-all (all languages in one JSON)."""
+    with open(args.jmdict_all, encoding="utf-8") as f:
+        words = json.load(f)["words"]
+    manifests = []
+    for lang in [code.strip() for code in args.gloss_langs.split(",") if code.strip()]:
+        name = "learner-gloss-%s.sqlite" % lang
+        database = os.path.join(args.out, name)
+        if os.path.exists(database):
+            os.remove(database)
+        db = sqlite3.connect(database)
+        db.executescript("PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;" + GLOSS_CREATE)
+        count = 0
+        for word in words:
+            senses = gloss_senses(word, lang)
+            if senses:
+                db.execute("INSERT OR REPLACE INTO gloss VALUES (?,?)", (int(word["id"]), dumps(senses)))
+                count += 1
+        db.executemany("INSERT INTO meta VALUES (?,?)", {
+            "schema": GLOSS_SCHEMA, "lang": lang, "built": version, "entries": str(count),
+            "licence": "CC BY-SA 4.0. JMdict © Electronic Dictionary Research and Development Group "
+                       "(https://www.edrdg.org/edrdg/licence.html).",
+        }.items())
+        db.commit()
+        db.execute("VACUUM")
+        db.close()
+        if count < max(1, args.min_gloss_entries):
+            print("skipped %s: only %d entries" % (lang, count))
+            os.remove(database)
+            continue
+        manifest = compress(database, version, GLOSS_SCHEMA, count)
+        with open(os.path.join(args.out, "learner-gloss-%s.json" % lang), "w", encoding="utf-8") as f:
+            json.dump(manifest, f, indent=2)
+            f.write("\n")
+        print("built %s meanings: %d entries, %.1f MB (%.1f MB gzip)" % (
+            lang, count, manifest["bytes"] / 1e6, manifest["compressedBytes"] / 1e6))
+        manifests.append(manifest)
+    return manifests
+
+
+def compress(database, version, schema, entries):
+    """Gzips a database next to itself and returns its manifest."""
+    compressed = database + ".gz"
+    # No file name and no time in the header: the same input gives the same bytes.
+    with open(database, "rb") as source, open(compressed, "wb") as raw:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=9, mtime=0) as target:
+            shutil.copyfileobj(source, target, 1 << 20)
+    return {
+        "schema": schema,
+        "version": version,
+        "file": os.path.basename(compressed),
+        "compressedBytes": os.path.getsize(compressed),
+        "bytes": os.path.getsize(database),
+        "sha256": sha256(database),
+        "entries": entries,
+    }
+
+
 def sha256(path):
     digest = hashlib.sha256()
     with open(path, "rb") as f:
@@ -185,21 +280,7 @@ def build(args):
     db.execute("VACUUM")
     db.close()
 
-    compressed = database + ".gz"
-    # No file name and no time in the header: the same input gives the same bytes.
-    with open(database, "rb") as source, open(compressed, "wb") as raw:
-        with gzip.GzipFile(filename="", mode="wb", fileobj=raw, compresslevel=9, mtime=0) as target:
-            shutil.copyfileobj(source, target, 1 << 20)
-
-    manifest = {
-        "schema": SCHEMA,
-        "version": version,
-        "file": FILE_NAME + ".gz",
-        "compressedBytes": os.path.getsize(compressed),
-        "bytes": os.path.getsize(database),
-        "sha256": sha256(database),
-        "entries": entries,
-    }
+    manifest = compress(database, version, SCHEMA, entries)
     with open(os.path.join(args.out, MANIFEST_NAME), "w", encoding="utf-8") as f:
         json.dump(manifest, f, indent=2)
         f.write("\n")
@@ -209,6 +290,8 @@ def build(args):
         version, entries, forms, kanji, pitch, jlpt, manifest["bytes"] / 1e6, manifest["compressedBytes"] / 1e6))
     if entries < args.min_entries:
         sys.exit("error: only %d entries (expected at least %d); not publishing" % (entries, args.min_entries))
+    if args.jmdict_all:
+        build_glosses(args, version)
     return manifest
 
 
@@ -221,6 +304,9 @@ def main():
     parser.add_argument("--out", required=True, help="output folder")
     parser.add_argument("--version", help="YYYYMMDD (default: today, UTC)")
     parser.add_argument("--min-entries", type=int, default=0, help="fail below this many entries (the workflow uses 150000)")
+    parser.add_argument("--jmdict-all", help="jmdict-all-*.json from jmdict-simplified (every language), for --gloss-langs")
+    parser.add_argument("--gloss-langs", default=",".join(GLOSS_LANGS), help="JMdict codes to build meanings files for")
+    parser.add_argument("--min-gloss-entries", type=int, default=0, help="leave out a language with fewer entries")
     build(parser.parse_args())
 
 

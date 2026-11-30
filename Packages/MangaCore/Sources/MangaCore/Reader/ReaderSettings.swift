@@ -265,6 +265,11 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// docs/LOOKUP.md) instead of turning the page. Off by default.
     /// Ignored on Apple TV.
     public var lookUp: Bool
+    /// Look Up: the language sentence translations, meanings and the
+    /// panel's labels are shown in, as a BCP 47 identifier ("de",
+    /// "zh-Hans"); empty follows the device's language (`LookupLanguage`).
+    /// Ignored on Apple TV.
+    public var lookUpLanguage: String
 
     public init(mode: ReadingMode = .paged,
                 direction: ReadingDirection = .rightToLeft,
@@ -284,7 +289,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 orientationLock: OrientationLock = .auto,
                 showsDirectionCue: Bool = true,
                 keepZoom: Bool = false,
-                lookUp: Bool = false) {
+                lookUp: Bool = false,
+                lookUpLanguage: String = "") {
         self.mode = mode
         self.direction = direction
         self.layout = layout
@@ -304,6 +310,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.showsDirectionCue = showsDirectionCue
         self.keepZoom = keepZoom
         self.lookUp = lookUp
+        self.lookUpLanguage = lookUpLanguage
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -312,6 +319,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case tapZones, tapZoneInvert, orientationLock, showsDirectionCue
         case keepZoom
         case lookUp
+        case lookUpLanguage
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -342,6 +350,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         showsDirectionCue = value(.showsDirectionCue, d.showsDirectionCue)
         keepZoom = value(.keepZoom, d.keepZoom)
         lookUp = value(.lookUp, d.lookUp)
+        lookUpLanguage = value(.lookUpLanguage, d.lookUpLanguage)
     }
 
     public static let `default` = ReaderSettings()

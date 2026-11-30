@@ -26,10 +26,9 @@ protocol WebtoonInputTarget: AnyObject {
     /// Scrolls one step (`webtoonScrollStep` of a screen), like a remote click.
     func scrollStep(forward: Bool)
     #if os(iOS)
-    /// A tap (fractions of the reader's frame, which the strip fills) landed
-    /// on Japanese text Look Up has read: selects it and returns true
-    /// (docs/LOOKUP.md).
-    func lookUp(at location: TapLocation) -> Bool
+    /// The Japanese text Look Up has read under a point in window
+    /// coordinates, for a hold on text (docs/LOOKUP.md).
+    func lookupHit(atWindowPoint point: CGPoint) -> LookupSession.Hit?
     #endif
 }
 

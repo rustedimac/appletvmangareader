@@ -10,7 +10,11 @@ struct LookupPanel: View {
     /// Side margin: `defaultMargin` in the iPhone sheet and the side panel;
     /// the screen margin (`Layout.contentMargin`) in the iPad bottom panel.
     var margin: CGFloat = LookupPanel.defaultMargin
-    @State private var canTranslate = false
+    @State private var availability: LookupTranslation.Availability = .unsupported
+    /// The system's translation languages, for the language menu.
+    @State private var systemTargets: [String] = []
+
+    private var text: LookupText { lookup.text }
 
     var body: some View {
         ScrollView {
@@ -21,7 +25,8 @@ struct LookupPanel: View {
                     sentence(selection)
                     words(selection)
                     if let card = lookup.card {
-                        LookupCardView(card: card, lookup: lookup, candidates: selection.candidates, candidate: selection.candidate)
+                        LookupCardView(card: card, lookup: lookup, candidates: selection.candidates, candidate: selection.candidate,
+                                   canTranslateMeanings: !LookupTranslation.isSimulator)
                     }
                 }
             }
@@ -38,7 +43,7 @@ struct LookupPanel: View {
                         .frame(width: Size.minTarget, height: Size.minTarget)
                         .contentShape(Rectangle())
                 }
-                .accessibilityLabel("Close Look Up")
+                .accessibilityLabel(text(.close))
                 .accessibilityIdentifier("lookup.close")
                 // Centred on the sentence's kanji line (below its readings),
                 // and the glyph on the cards' trailing edge.
@@ -48,9 +53,18 @@ struct LookupPanel: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lookup.panel")
-        .modifier(LookupTranslationTask(lookup: lookup))
-        .task { canTranslate = await LookupTranslation.isSupported() }
+        .modifier(LookupTranslationTask(lookup: lookup, kind: .sentence))
+        .modifier(LookupTranslationTask(lookup: lookup, kind: .meanings))
+        .task(id: lookup.target) {
+            availability = await LookupTranslation.availability(to: lookup.target)
+        }
+        .task { systemTargets = await LookupTranslation.supportedTargets() }
     }
+
+    /// Translate Sentence shows when the device can translate into the
+    /// target (the system offers a download the first time). Never in the
+    /// simulator, which has no translation models.
+    private var canTranslate: Bool { availability != .unsupported && !LookupTranslation.isSimulator }
 
     /// The panel's side margin: the screen margin of a compact window.
     static let defaultMargin: CGFloat = 16
@@ -79,18 +93,20 @@ struct LookupPanel: View {
                     Button {
                         UIPasteboard.general.string = selection.bubble.text
                     } label: {
-                        Label("Copy Sentence", systemImage: "doc.on.doc")
+                        Label(text(.copySentence), systemImage: "doc.on.doc")
                     }
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(selection.bubble.text)
                 .accessibilityIdentifier("lookup.sentence")
-            HStack(spacing: Space.m) {
+            // Speak, Translate Sentence and the language: one size of
+            // button, wrapping onto a second line on a narrow screen.
+            LookupFlowLayout(spacing: Space.m, lineSpacing: Space.s) {
                 if LookupSession.canSpeak {
                     Button {
                         lookup.speak(selection.bubble.text)
                     } label: {
-                        Label("Speak", systemImage: "speaker.wave.2")
+                        Label(text(.speak), systemImage: "speaker.wave.2")
                     }
                     .accessibilityIdentifier("lookup.speakSentence")
                 }
@@ -98,41 +114,27 @@ struct LookupPanel: View {
                     Button {
                         lookup.requestTranslation()
                     } label: {
-                        Label("Translate Sentence", systemImage: "translate")
+                        Label(text(.translateSentence), systemImage: "translate")
                     }
                     .accessibilityIdentifier("lookup.translate")
                 }
+                LookupLanguageMenu(lookup: lookup, systemTargets: systemTargets)
             }
             .buttonStyle(.bordered)
             .controlSize(.small)
+            if !canTranslate, !LookupTranslation.isSimulator {
+                Text(text(.translateUnsupported))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("lookup.translate.unsupported")
+            }
             translation
         }
     }
 
-    @ViewBuilder
     private var translation: some View {
-        switch lookup.translation {
-        case .none:
-            EmptyView()
-        case .working:
-            ProgressView()
-                .accessibilityIdentifier("lookup.translation.working")
-        case .done(let text):
-            VStack(alignment: .leading, spacing: Space.xs) {
-                Text(text)
-                    .font(.body)
-                    .textSelection(.enabled)
-                    .accessibilityIdentifier("lookup.translation")
-                Text("Machine translation")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        case .failed:
-            Text("Couldn't translate this sentence.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .accessibilityIdentifier("lookup.translation.failed")
-        }
+        LookupTranslationResult(lookup: lookup, result: lookup.translation, id: "lookup.translation")
     }
 
     // MARK: Words
@@ -288,6 +290,9 @@ struct LookupCardView: View {
     let lookup: LookupSession
     let candidates: [WordMatch]
     let candidate: Int
+    var canTranslateMeanings = true
+
+    private var text: LookupText { lookup.text }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
@@ -299,6 +304,9 @@ struct LookupCardView: View {
                     .accessibilityIdentifier("lookup.card.form")
             }
             senses
+            if card.meaningSource.isFallback {
+                LookupMeaningNote(lookup: lookup, card: card, canTranslate: canTranslateMeanings)
+            }
             if !card.kanji.isEmpty { kanji }
             if candidates.count > 1 { others }
         }
@@ -331,7 +339,7 @@ struct LookupCardView: View {
                             .frame(width: Size.minTarget, height: Size.minTarget)
                             .contentShape(Rectangle())
                     }
-                    .accessibilityLabel("Speak")
+                    .accessibilityLabel(text(.speak))
                     .accessibilityIdentifier("lookup.card.speak")
                     // The 44 pt target reaches into the card's padding; the glyph lines up with the text.
                     .padding(.vertical, -Space.m)
@@ -353,8 +361,8 @@ struct LookupCardView: View {
     /// "Common word · JLPT N4 (unofficial)": plain text, not badges.
     private var tagLine: String? {
         var parts: [String] = []
-        if card.isCommon { parts.append("Common word") }
-        if let level = card.jlpt { parts.append("JLPT N\(level) (unofficial)") }
+        if card.isCommon { parts.append(text(.commonWord)) }
+        if let level = card.jlpt { parts.append(text(.jlpt, String(level))) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
@@ -364,7 +372,7 @@ struct LookupCardView: View {
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     let labels = sense.partsOfSpeech + sense.notes
                     if !labels.isEmpty, index == 0 || labels != card.senses[index - 1].partsOfSpeech + card.senses[index - 1].notes {
-                        Text(labels.joined(separator: ", "))
+                        Text(labels.map { text.term($0) }.joined(separator: ", "))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -392,7 +400,7 @@ struct LookupCardView: View {
                         Text(Self.readings(info))
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        if let detail = Self.detail(info) {
+                        if let detail = Self.detail(info, text) {
                             Text(detail)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -400,6 +408,11 @@ struct LookupCardView: View {
                     }
                 }
                 .accessibilityElement(children: .combine)
+            }
+            if text.language != "en" {
+                Text(text(.kanjiInEnglish))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .accessibilityIdentifier("lookup.card.kanji")
@@ -409,10 +422,10 @@ struct LookupCardView: View {
         (info.on.prefix(3) + info.kun.prefix(4)).joined(separator: "・")
     }
 
-    static func detail(_ info: KanjiInfo) -> String? {
+    static func detail(_ info: KanjiInfo, _ text: LookupText = LookupText("en")) -> String? {
         var parts: [String] = []
-        if let strokes = info.strokes { parts.append("\(strokes) strokes") }
-        if let grade = info.grade { parts.append(grade <= 6 ? "taught in grade \(grade)" : "taught in secondary school") }
+        if let strokes = info.strokes { parts.append(text(.strokes, String(strokes))) }
+        if let grade = info.grade { parts.append(grade <= 6 ? text(.grade, String(grade)) : text(.secondary)) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
@@ -420,7 +433,7 @@ struct LookupCardView: View {
     private var others: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             Divider()
-            Text("Could also be")
+            Text(text(.couldAlsoBe))
                 .font(.caption)
                 .foregroundStyle(.secondary)
             LookupFlowLayout(spacing: Space.s, lineSpacing: Space.s) {

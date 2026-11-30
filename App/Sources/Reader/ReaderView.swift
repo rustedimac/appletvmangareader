@@ -134,7 +134,7 @@ struct ReaderView: View {
         .readerKeyboardShortcuts(session: session, isActive: remoteIsOurs,
                                  chromeVisible: $chromeVisible, onClose: closeReader)
         .readerOrientationLock(session?.settings.orientationLock)
-        .readerLookup(session: session)
+        .readerLookup(session: session, chromeVisible: chromeVisible)
         // Reading shouldn't dim and lock the screen.
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
@@ -229,12 +229,9 @@ struct ReaderView: View {
         // A tap on a page that failed to load retries it first.
         if session.retryVisibleFailedPages() { return }
         let settings = session.settings
-        // Vertical reader with Look Up: a tap on text it has read opens the
-        // panel (the page reader's text takes its own taps, LookupPageOverlay).
-        if settings.mode == .webtoon,
-           session.webtoonInput?.lookUp(at: location) == true { return }
-        // Look Up open: a tap on the page anywhere but a bubble closes it
-        // and does nothing else (SlideUpSheet.swift).
+        // Look Up open: a tap on the page closes it and does nothing else
+        // (SlideUpSheet.swift). Text is looked up with a hold, never a tap
+        // (ReaderPageMenu, docs/LOOKUP.md).
         if session.lookup.isPanelPresented {
             session.lookup.dismiss()
             return

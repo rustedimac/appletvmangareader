@@ -194,12 +194,38 @@ public enum FileChecksum {
 /// manifest it was installed from, in a folder under Application Support
 /// that is left out of backups (it can always be downloaded again).
 public struct LookupDictionaryFiles: Sendable {
+    /// The main dictionary, or one language's meanings (`LookupGlosses.swift`).
+    public enum Kind: Sendable, Equatable {
+        case dictionary
+        /// JMdict code ("ger").
+        case glosses(String)
+    }
+
     public let directory: URL
+    public let kind: Kind
 
-    public init(directory: URL) { self.directory = directory }
+    public init(directory: URL, kind: Kind = .dictionary) {
+        self.directory = directory
+        self.kind = kind
+    }
 
-    public var database: URL { directory.appendingPathComponent("dictionary.sqlite") }
-    public var manifestFile: URL { directory.appendingPathComponent("dictionary.json") }
+    private var stem: String {
+        switch kind {
+        case .dictionary: return "dictionary"
+        case .glosses(let code): return "glosses-\(code)"
+        }
+    }
+
+    /// The schema a manifest must name for this kind of file.
+    public var schema: String {
+        switch kind {
+        case .dictionary: return LookupDictionarySchema.version
+        case .glosses: return LookupGlossSchema.version
+        }
+    }
+
+    public var database: URL { directory.appendingPathComponent("\(stem).sqlite") }
+    public var manifestFile: URL { directory.appendingPathComponent("\(stem).json") }
 
     /// The installed dictionary's manifest, when the database is there too.
     public var installed: LookupDictionaryManifest? {
@@ -207,12 +233,12 @@ public struct LookupDictionaryFiles: Sendable {
         return try? JSONDecoder().decode(LookupDictionaryManifest.self, from: data)
     }
 
-    public static func decodeManifest(_ data: Data) throws -> LookupDictionaryManifest {
+    public static func decodeManifest(_ data: Data, schema: String = LookupDictionarySchema.version) throws -> LookupDictionaryManifest {
         guard let manifest = try? JSONDecoder().decode(LookupDictionaryManifest.self, from: data),
               manifest.hasSafeFileName, manifest.sha256.count == 64, manifest.bytes > 0 else {
             throw LookupDictionaryInstallError.badManifest
         }
-        guard manifest.isReadable else { throw LookupDictionaryInstallError.needsNewerApp }
+        guard manifest.schema == schema else { throw LookupDictionaryInstallError.needsNewerApp }
         return manifest
     }
 
@@ -222,14 +248,19 @@ public struct LookupDictionaryFiles: Sendable {
     public func install(compressed: URL, manifest: LookupDictionaryManifest, progress: ((Double) -> Void)? = nil) throws {
         let fm = FileManager.default
         try fm.createDirectory(at: directory, withIntermediateDirectories: true)
-        let staging = directory.appendingPathComponent("dictionary.sqlite.new")
+        let staging = directory.appendingPathComponent("\(stem).sqlite.new")
         try? fm.removeItem(at: staging)
         defer { try? fm.removeItem(at: staging) }
         do { try Gzip.inflate(compressed, to: staging, progress: progress) } catch { throw LookupDictionaryInstallError.badDownload }
         guard (try? FileChecksum.sha256(of: staging)) == manifest.sha256.lowercased() else {
             throw LookupDictionaryInstallError.checksumMismatch
         }
-        do { _ = try LookupDictionary(path: staging.path) } catch LookupDictionaryError.wrongSchema {
+        do {
+            switch kind {
+            case .dictionary: _ = try LookupDictionary(path: staging.path)
+            case .glosses: _ = try LookupGlossDictionary(path: staging.path)
+            }
+        } catch LookupDictionaryError.wrongSchema {
             throw LookupDictionaryInstallError.needsNewerApp
         } catch {
             throw LookupDictionaryInstallError.notADictionary

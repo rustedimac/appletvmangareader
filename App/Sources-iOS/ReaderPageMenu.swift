@@ -2,11 +2,14 @@ import SwiftUI
 import UIKit
 import MangaCore
 
-// Long-press a page (docs/IOS.md §3): bookmark it or look up its text.
-// Share Page is in the reader options' header (`ReaderShareButton`).
+// Holding a page (docs/IOS.md §3, docs/LOOKUP.md): with Look Up on, a hold
+// on Japanese text it has read opens Look Up on that bubble; a hold anywhere
+// else bookmarks the page (or removes its bookmark). Look Up off, nothing of
+// Look Up runs: every hold bookmarks. Share Page is in the reader options'
+// header (`ReaderShareButton`).
 
 extension View {
-    /// Adds the long-press page menu to an image reader.
+    /// Adds the page hold to an image reader.
     func readerPageMenu(session: ReaderSession) -> some View {
         modifier(ReaderPageMenu(session: session))
     }
@@ -14,7 +17,13 @@ extension View {
 
 private struct ReaderPageMenu: ViewModifier {
     let session: ReaderSession
-    @State private var showsMenu = false
+    /// Where the finger came down, while it's down (global coordinates).
+    @State private var touch: CGPoint?
+    /// Opens Look Up when a hold on text lasts `LookupSession.holdDuration`.
+    @State private var holdTask: Task<Void, Never>?
+
+    /// A finger that moves further than this is scrolling or swiping, not holding.
+    private static let holdSlop: CGFloat = 10
 
     func body(content: Content) -> some View {
         content
@@ -22,38 +31,66 @@ private struct ReaderPageMenu: ViewModifier {
             // finger still down: as a plain long press it waited for the
             // page's tap gesture to fail, which only happens on release.
             .simultaneousGesture(LongPressGesture(minimumDuration: ReaderTouch.holdDuration).onEnded { _ in
-                guard session.loadState == .loaded, session.edge == nil, !session.isMenuPresented,
-                      !session.isTutorial else { return }
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                guard canHold else { return }
                 // The finger's release must not also count as a tap on the
-                // page (turn, bars). The menu's buttons never get it: a
-                // touch stays with the view it started on.
+                // page (turn, bars).
                 session.holdConsumesRelease = true
-                showsMenu = true
+                // A hold on text belongs to Look Up, which opens a moment
+                // later: it never bookmarks.
+                guard session.lookup.pressing == nil else { return }
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                session.toggleBookmark()
             })
-            // When the finger lifts, the release has been ignored; later taps work.
-            .simultaneousGesture(DragGesture(minimumDistance: 0).onEnded { _ in
-                guard session.holdConsumesRelease else { return }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { session.holdConsumesRelease = false }
-            })
-            .confirmationDialog("Page \(session.currentPage + 1)", isPresented: $showsMenu, titleVisibility: .visible) {
-                Button(session.isShowingBookmarkedPage ? "Remove Bookmark" : "Bookmark This Page") {
-                    session.toggleBookmark()
+            // Where the finger is, for a hold on text; when it lifts, the
+            // release has been ignored and later taps work.
+            .simultaneousGesture(DragGesture(minimumDistance: 0, coordinateSpace: .global)
+                .onChanged { value in
+                    if touch == nil {
+                        touch = value.startLocation
+                        pressBegan(at: value.startLocation)
+                    } else if hypot(value.translation.width, value.translation.height) > Self.holdSlop {
+                        cancelPress()
+                    }
                 }
-                .accessibilityIdentifier("reader.pageMenu.bookmark")
-                // Japanese word lookup for the pages on screen, whatever the
-                // Look Up setting says (docs/LOOKUP.md).
-                Button("Look Up") { lookUp() }
-                    .accessibilityIdentifier("reader.pageMenu.lookUp")
-            }
+                .onEnded { _ in
+                    touch = nil
+                    cancelPress()
+                    guard session.holdConsumesRelease else { return }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { session.holdConsumesRelease = false }
+                })
     }
 
-    /// Makes the Japanese text on the pages on screen tappable until the reader moves on.
-    private func lookUp() {
-        let pages = session.visiblePages.compactMap { session.page($0)?.url.absoluteString }
-        session.lookup.arm(pages: pages)
-        if !session.lookup.needsDictionary {
-            session.show(ReaderNotice(text: "Tap Japanese text to look it up", systemImage: "character.book.closed"))
+    private var canHold: Bool {
+        session.loadState == .loaded && session.edge == nil && !session.isMenuPresented && !session.isTutorial
+    }
+
+    /// A finger on text Look Up has read: the bubble fills in, and if the
+    /// finger stays, Look Up opens on it. Look Up off: nothing happens here.
+    private func pressBegan(at point: CGPoint) {
+        guard session.settings.lookUp, canHold, let hit = lookupHit(at: point) else { return }
+        session.lookup.beginPress(hit)
+        holdTask?.cancel()
+        holdTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(LookupSession.holdDuration))
+            guard !Task.isCancelled, session.lookup.pressing == hit else { return }
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+            session.holdConsumesRelease = true
+            session.lookup.select(hit)
+        }
+    }
+
+    private func cancelPress() {
+        holdTask?.cancel()
+        holdTask = nil
+        session.lookup.endPress()
+    }
+
+    /// The bubble under the finger: the vertical reader asks its strip
+    /// (UIKit), the page reader the pages' overlays.
+    private func lookupHit(at point: CGPoint) -> LookupSession.Hit? {
+        switch session.settings.mode {
+        case .webtoon: return session.webtoonInput?.lookupHit(atWindowPoint: point)
+        case .paged: return session.lookup.hit(atScreen: point)
         }
     }
 }
