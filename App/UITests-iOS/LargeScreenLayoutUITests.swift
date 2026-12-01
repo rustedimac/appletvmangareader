@@ -201,12 +201,13 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let column: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? min(top.width + 12, 701) : top.width + 12
         XCTAssertLessThanOrEqual(strip.width, column,
                                  "Pages is wider than the bars' column (\(orientation)): \(strip) \(top)")
-        // The current page's thumbnail is whole and inside the panel.
+        // The current page's thumbnail is whole and inside the panel (half a
+        // point for frame rounding: 309.0 vs 308.99999 on an iPhone 17 Pro).
         XCTAssertTrue(thumb.isHittable, "Current page isn't on screen (\(orientation))")
-        XCTAssertGreaterThanOrEqual(first.minY, panel.minY, "Thumbnail sticks out of the top (\(orientation))")
-        XCTAssertLessThanOrEqual(first.maxY, panel.maxY, "Thumbnail sticks out of the bottom (\(orientation))")
-        XCTAssertGreaterThanOrEqual(first.minX, strip.minX, "Thumbnail clipped (\(orientation)): \(first) \(strip)")
-        XCTAssertLessThanOrEqual(first.maxX, strip.maxX, "Thumbnail clipped (\(orientation)): \(first) \(strip)")
+        XCTAssertGreaterThanOrEqual(first.minY, panel.minY - 0.5, "Thumbnail sticks out of the top (\(orientation))")
+        XCTAssertLessThanOrEqual(first.maxY, panel.maxY + 0.5, "Thumbnail sticks out of the bottom (\(orientation))")
+        XCTAssertGreaterThanOrEqual(first.minX, strip.minX - 0.5, "Thumbnail clipped (\(orientation)): \(first) \(strip)")
+        XCTAssertLessThanOrEqual(first.maxX, strip.maxX + 0.5, "Thumbnail clipped (\(orientation)): \(first) \(strip)")
         XCTAssertLessThanOrEqual(strip.maxX, window.maxX)
         // A tap on the page above it closes it, the bars stay.
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
