@@ -717,7 +717,8 @@ private struct SeriesDetailContent: View {
     private func downloadContext(_ chapter: Chapter, detail: SeriesDetail) -> ChapterDownloadContext? {
         guard let downloads = model.downloads else { return nil }
         let offline = downloads.isShowingSavedCopy(series.ref)
-        let canDownload = downloads.canDownload && !(chapter.format?.isText ?? false)
+        // Books download as one file, from servers that hand them out.
+        let canDownload = downloads.canDownload && (!(chapter.format?.isText ?? false) || model.offersBookFiles(series.ref))
         return ChapterDownloadContext(
             state: downloads.rowState(for: chapter),
             canDownload: canDownload && !offline,
@@ -1030,6 +1031,12 @@ private struct ChapterRow: View {
         if let download, download.canDownload || download.state.isOnDevice {
             ChapterDownloadButton(chapter: chapter, state: download.state, download: download.download,
                                   delete: download.delete, retry: download.retry)
+        } else if let download, !download.isAvailable {
+            // Offline the other rows have no control: keep its slot so the
+            // format badges stay in one column.
+            Color.clear
+                .frame(width: Size.icon, height: Size.minTarget)
+                .accessibilityHidden(true)
         }
     }
 
