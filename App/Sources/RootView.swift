@@ -80,9 +80,15 @@ struct RootView: View {
     }
 
     /// Nothing for the splash to wait for: Home has loaded for what's on
-    /// screen, there are no servers to load, or another tab is open.
+    /// screen, there are no servers to load, another tab is open, or the
+    /// device is offline (Home then shows its downloads at once).
     private var homeReady: Bool {
-        model.servers.isEmpty || model.home.isLoaded(model.contentKey) || tab != "home"
+        if model.servers.isEmpty || model.home.isLoaded(model.contentKey) || tab != "home" { return true }
+        #if os(iOS)
+        // No network at all: Home's offline rows are ready right away.
+        if model.hasNoNetwork { return true }
+        #endif
+        return false
     }
 
     /// Puts the splash back up for a Home that has yet to load, with a

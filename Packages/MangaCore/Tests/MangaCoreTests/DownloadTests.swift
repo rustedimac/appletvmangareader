@@ -22,11 +22,12 @@ final class DownloadTests: XCTestCase {
 
     // MARK: Index
 
-    func testEnqueueSkipsTextBooksAndSharesFilesBetweenProfiles() {
+    func testEnqueueTakesBooksTooAndSharesFilesBetweenProfiles() {
         var index = DownloadIndex()
-        let added = index.enqueue([chapter(1), chapter(2, format: .epub), chapter(3, format: .pdf)],
+        let added = index.enqueue([chapter(1), chapter(2, format: .epub), chapter(3, format: .pdf), chapter(4, format: .text)],
                                   seriesTitle: "Harbor Lights", owner: alice, now: now)
-        XCTAssertEqual(added.map(\.chapterID), ["c1", "c3"])
+        // Books download as one file since PR 5 (docs/DOWNLOADS.md §7).
+        XCTAssertEqual(added.map(\.chapterID), ["c1", "c2", "c3", "c4"])
         // Bob asking for the same chapter downloads nothing new.
         XCTAssertEqual(index.enqueue([chapter(1)], seriesTitle: "Harbor Lights", owner: bob, now: now), [])
         XCTAssertEqual(index[DownloadKey(chapter(1))]?.owners, [alice, bob])
@@ -133,10 +134,11 @@ final class DownloadTests: XCTestCase {
     func testChoices() {
         let d = detail([chapter(1, read: true), chapter(2, lastPage: 4), chapter(3), chapter(4, format: .epub),
                         chapter(5), chapter(6, read: true), chapter(7)])
-        XCTAssertEqual(DownloadChoice.all.chapters(in: d).map(\.id), ["c1", "c2", "c3", "c5", "c6", "c7"])
-        XCTAssertEqual(DownloadChoice.unread.chapters(in: d).map(\.id), ["c2", "c3", "c5", "c7"])
+        // Books (c4) are picked like any chapter.
+        XCTAssertEqual(DownloadChoice.all.chapters(in: d).map(\.id), ["c1", "c2", "c3", "c4", "c5", "c6", "c7"])
+        XCTAssertEqual(DownloadChoice.unread.chapters(in: d).map(\.id), ["c2", "c3", "c4", "c5", "c7"])
         // From the half-read chapter on.
-        XCTAssertEqual(DownloadChoice.nextUnread(3).chapters(in: d).map(\.id), ["c2", "c3", "c5"])
+        XCTAssertEqual(DownloadChoice.nextUnread(3).chapters(in: d).map(\.id), ["c2", "c3", "c4"])
         XCTAssertEqual(DownloadChoice.nextUnread(0).chapters(in: d), [])
         XCTAssertEqual(DownloadChoice.nextUnread(5).title, "Next 5 Unread")
     }

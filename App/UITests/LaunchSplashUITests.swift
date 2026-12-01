@@ -41,7 +41,7 @@ final class LaunchSplashUITests: XCTestCase {
         attachScreenshot(app, name: "Home after the splash")
     }
 
-    func testServerThatDoesNotAnswerInTimeFlagsTheLibraryTab() {
+    func testServerThatDoesNotAnswerInTimeIsFlaggedInLibrary() {
         let app = XCUIApplication()
         // Every demo call takes 6 s, Home waits 1 s for each server.
         app.launchArguments = ["-uiTesting", "-demoServers", "-splash", "-demoLatency", "6000",
@@ -49,12 +49,20 @@ final class LaunchSplashUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(splash(app).waitForExistence(timeout: 5))
         waitUntilGone(splash(app), timeout: 8)
-        // The badge is a real tab badge now (`TVTabBadge`), not "!" in the title.
-        let library = app.tabBars.buttons["Library"]
-        XCTAssertTrue(library.waitForExistence(timeout: 5), "No Library tab:\n\(app.debugDescription)")
-        let badged = NSPredicate(format: "value CONTAINS '!'")
-        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: badged, object: library)], timeout: 5), .completed,
-                       "No badge on the Library tab: value \(library.value ?? "nil")")
         attachScreenshot(app, name: "Home with no server in time")
+        // The tab's badge (`TVTabBadge`) isn't in the accessibility tree;
+        // the server's Library row says the same thing.
+        let remote = XCUIRemote.shared
+        for _ in 0..<4 where !app.tabBars.buttons["Home"].hasFocus {
+            remote.press(.up)
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        remote.press(.right)
+        Thread.sleep(forTimeInterval: 1)
+        let row = app.buttons["library.server.Demo Kavita"]
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "No Demo Kavita row in Library:\n\(app.debugDescription)")
+        XCTAssertTrue((row.value as? String ?? "").hasPrefix("Can't connect"),
+                      "the row doesn't flag the server: \(row.value ?? "nil")")
+        attachScreenshot(app, name: "Library with the servers flagged")
     }
 }

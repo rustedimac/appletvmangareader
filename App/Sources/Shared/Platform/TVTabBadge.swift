@@ -54,10 +54,39 @@ struct TVTabBadge: UIViewControllerRepresentable {
         private func set(_ items: [UITabBarItem]) {
             guard items.indices.contains(badge.index) else { return }
             let item = items[badge.index]
+            if plainTitle == nil { plainTitle = item.title }
             guard item.badgeValue != badge.value else { return }
             item.badgeValue = badge.value
             item.badgeColor = .systemRed
+            // tvOS pins the badge to the title's top right corner, where it
+            // covered the last letter of a text-only tab. Trying two ways
+            // to move it clear (`-tvBadgeStyle pad|offset|plain`, pad by
+            // default) until one is picked from screenshots.
+            let style = UserDefaults.standard.string(forKey: "tvBadgeStyle") ?? "pad"
+            switch style {
+            case "offset":
+                let appearance = UITabBarAppearance()
+                appearance.configureWithDefaultBackground()
+                for layout in [appearance.stackedLayoutAppearance, appearance.inlineLayoutAppearance,
+                               appearance.compactInlineLayoutAppearance] {
+                    layout.normal.badgePositionAdjustment = UIOffset(horizontal: 26, vertical: 0)
+                }
+                item.standardAppearance = badge.value == nil ? nil : appearance
+            case "pad":
+                // Room after the title for the badge (no-break spaces,
+                // which UIKit doesn't trim).
+                if let plainTitle {
+                    item.title = badge.value == nil ? plainTitle : plainTitle + "\u{00A0}\u{00A0}\u{00A0}"
+                    item.accessibilityLabel = plainTitle
+                }
+            default:
+                break
+            }
+            item.accessibilityValue = badge.value == nil ? nil : "Server problem"
         }
+
+        /// The tab's title without the room made for the badge.
+        private var plainTitle: String?
 
         private func tabBarController() -> UITabBarController? {
             guard let root = view.window?.rootViewController else { return nil }

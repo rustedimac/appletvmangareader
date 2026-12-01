@@ -44,7 +44,8 @@ struct LaunchSplash: View {
         }
         // Dark like the launch screen in either appearance.
         .environment(\.colorScheme, .dark)
-        .accessibilityElement(children: .combine)
+        // A container, so UI tests find both it and the name inside it.
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("launchSplash")
         .task {
             try? await Task.sleep(for: Self.markDelay)
