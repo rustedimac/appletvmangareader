@@ -6,6 +6,7 @@ srv.calibre,Servers and sources,"Calibre content server: series grouping, CBZ/EP
 srv.opds,Servers and sources,"OPDS 1.2 and 2.0 catalogs (Calibre-Web, Stump, Codex, Ubooquity), page streaming via OPDS-PSE and DiViNa",Y,Y,Y,shipped,#24 #94,Y,Host-only address probes the usual catalog paths
 srv.free,Servers and sources,Built-in Free Library: curated public-domain comics (Internet Archive) and Pepper&Carrot (CC BY 4.0),Y,Y,Y,shipped,#28,Y,Zero setup; can be removed
 srv.multi,Servers and sources,"Any number of servers of any type, mixed",Y,Y,Y,shipped,#4,Y,
+srv.manage,Servers and sources,"Add or remove servers from the Library tab (same list as Settings, behind the parental PIN)",-,Y,Y,open-pr,thread,N,
 srv.libpick,Servers and sources,"Pick which libraries or categories to import, per profile per server",Y,Y,Y,shipped,#12,Y,
 srv.addresses,Servers and sources,Several addresses per server (LAN and remote) with automatic failover,Y,Y,Y,shipped,#34,Y,Remembers the last address that worked
 srv.qr,Servers and sources,Set up a server from your phone by QR code (stays on the LAN),Y,-,-,shipped,#34,Y,"Not needed on iPhone/iPad, the phone is the keyboard"
@@ -40,6 +41,7 @@ ser.progress,Series page,Series progress: chapters read and percent read,Y,Y,Y,s
 ser.unreadbadge,Series page,Kavita unread-chapter badge on posters,Y,Y,Y,shipped,#74,N,
 fav.favorites,"Search, favorites and bookmarks","Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server)",Y,Y,Y,shipped,#27,Y,Never written to servers by design
 fav.search,"Search, favorites and bookmarks","Search across all servers by title, author or genre, best title match first, grouped by server",Y,Y,Y,shipped,#5,Y,
+fav.voice,"Search, favorites and bookmarks","Search by voice: one tap on the microphone in the Search bar and what you say fills the field (on device where the language allows)",-,Y,Y,open-pr,thread,Y,Apple TV uses the Siri Remote microphone
 fav.bookmarks,"Search, favorites and bookmarks","Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters)",Y,Y,Y,shipped,#8 #15,Y,
 fav.collection,"Search, favorites and bookmarks","Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile",Y,Y,Y,in-progress,,Y,"Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data"
 fav.history,"Search, favorites and bookmarks","Reading history: every series read, newest first, with chapters read; remove from History without losing progress",Y,Y,Y,in-progress,,Y,Built from saved progress

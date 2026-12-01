@@ -189,18 +189,24 @@ extension View {
     /// have no title (the tab bar names the screen) and no actions here.
     /// `actionCount` is how many icons `actions` puts in the bar, so a
     /// drawn title (`titled`) gets the room the icons leave it.
+    /// `showsActions` false leaves the trailing item out: iOS 26 draws an
+    /// empty glass circle for an item with nothing in it (Library and
+    /// Search, 2026-12-01), so a screen whose actions can all be hidden
+    /// says when.
     @ViewBuilder func browseBar<Actions: View>(_ title: String, titled: Bool = false, actionCount: Int = 0,
+                                               showsActions: Bool = true,
                                                @ViewBuilder actions: () -> Actions) -> some View {
         #if os(tvOS)
         self
         #else
-        modifier(BrowseBar(title: title, alwaysTitled: titled, actionCount: actionCount, actions: actions()))
+        modifier(BrowseBar(title: title, alwaysTitled: titled, actionCount: actionCount,
+                           showsActions: showsActions, actions: actions()))
         #endif
     }
 
-    /// A browse bar without actions.
+    /// A browse bar without actions: no trailing item at all.
     func browseBar(_ title: String, titled: Bool = false) -> some View {
-        browseBar(title, titled: titled) { EmptyView() }
+        browseBar(title, titled: titled, showsActions: false) { EmptyView() }
     }
 
     /// A tab's root with a standard large title (Settings): no title when
@@ -221,6 +227,7 @@ private struct BrowseBar<Actions: View>: ViewModifier {
     let title: String
     let alwaysTitled: Bool
     let actionCount: Int
+    let showsActions: Bool
     let actions: Actions
     /// The screen's width, which the bar spans (beside the iPad sidebar,
     /// the detail column's).
@@ -234,7 +241,11 @@ private struct BrowseBar<Actions: View>: ViewModifier {
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions) } }
+                .toolbar {
+                    if showsActions {
+                        ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions) }
+                    }
+                }
         } else {
             // The title is the bar's leading item, on the icons' row. A
             // pushed page (a server's library) has it after the back button
@@ -255,7 +266,9 @@ private struct BrowseBar<Actions: View>: ViewModifier {
                 .toolbar(removing: .title)
                 .toolbar {
                     BarTitle(title: title, isLarge: !alwaysTitled, room: room)
-                    ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions) }
+                    if showsActions {
+                        ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions) }
+                    }
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
         }
