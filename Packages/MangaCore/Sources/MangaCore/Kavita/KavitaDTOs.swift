@@ -69,6 +69,20 @@ struct KavitaRecentlyUpdatedDTO: Decodable {
 
 struct KavitaSearchResultGroupDTO: Decodable {
     var series: [KavitaSearchSeriesDTO]?
+    /// People whose name (or alias) contains the query, any role.
+    var persons: [KavitaSearchItemDTO]?
+    var genres: [KavitaSearchItemDTO]?
+    var tags: [KavitaSearchItemDTO]?
+}
+
+/// A person, genre or tag in a search result: `id` plus `name` (people)
+/// or `title` (genres, tags).
+struct KavitaSearchItemDTO: Decodable {
+    var id: Int
+    var name: String?
+    var title: String?
+
+    var label: String { name ?? title ?? "" }
 }
 
 struct KavitaSearchSeriesDTO: Decodable {
@@ -177,6 +191,8 @@ struct KavitaFilterV2: Encodable {
     /// `FilterField`.
     enum Field {
         static let publicationStatus = 2
+        static let penciller = 16
+        static let writers = 17
         static let genres = 18
         static let libraries = 19
         static let readProgress = 20

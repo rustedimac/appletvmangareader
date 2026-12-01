@@ -57,6 +57,8 @@ struct ReaderDefaultsView: View {
                 if Platform.isTV {
                     Toggle(ReaderMenuItem.keepZoom.title, isOn: settings.keepZoom)
                         .accessibilityIdentifier("readerDefaults.keepZoom")
+                    Toggle(ReaderMenuItem.naturalScrolling.title, isOn: settings.naturalScrolling)
+                        .accessibilityIdentifier("readerDefaults.naturalScrolling")
                 }
                 Toggle(ReaderMenuItem.splitWidePages.title, isOn: settings.splitWidePages)
                     .accessibilityIdentifier("readerDefaults.splitWidePages")
@@ -67,11 +69,15 @@ struct ReaderDefaultsView: View {
             }
 
             Section {
-                SettingsPicker(PictureMenuItem.brightness.title, selection: settings.picture.brightness,
-                               options: Self.options(PictureSettings.brightnessSteps,
-                                                     current: model.defaultReaderSettings.picture.brightness),
-                               systemImage: "sun.max") { PictureSettings.brightnessLabel($0) }
-                    .accessibilityIdentifier("readerDefaults.brightness")
+                // Apple TV only: iPhone and iPad use the screen's own
+                // brightness (a slide up or down on a paged page).
+                if Platform.isTV {
+                    SettingsPicker(PictureMenuItem.brightness.title, selection: settings.picture.brightness,
+                                   options: Self.options(PictureSettings.brightnessSteps,
+                                                         current: model.defaultReaderSettings.picture.brightness),
+                                   systemImage: "sun.max") { PictureSettings.brightnessLabel($0) }
+                        .accessibilityIdentifier("readerDefaults.brightness")
+                }
                 SettingsPicker(PictureMenuItem.contrast.title, selection: settings.picture.contrast,
                                options: Self.options(PictureSettings.contrastSteps,
                                                      current: model.defaultReaderSettings.picture.contrast),
@@ -98,7 +104,9 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Picture")
             } footer: {
-                SettingsFooter("Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
+                SettingsFooter(Platform.isTV
+                     ? "Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen."
+                     : "Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill the screen.")
             }
 
             Section(settingsHeader: "Vertical Scroll") {
@@ -176,6 +184,8 @@ struct ReaderDefaultsView: View {
                                    options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right") { $0.title }
                         .accessibilityIdentifier("readerDefaults.tapZoneInvert")
                 }
+                Toggle(ReaderMenuItem.brightnessSlide.title, isOn: settings.brightnessSlide)
+                    .accessibilityIdentifier("readerDefaults.brightnessSlide")
                 SettingsPicker(ReaderMenuItem.doubleTapZoom.title, selection: settings.doubleTapZoom,
                                options: DoubleTapZoom.allCases, systemImage: "hand.tap") { $0.title }
                     .accessibilityIdentifier("readerDefaults.doubleTapZoom")
@@ -190,7 +200,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.touch.title)
             } footer: {
-                SettingsFooter("Tap Zones set where a tap turns back or forward; the rest of the page shows the controls. Default uses Right and Left for pages and L-Shape for vertical scrolling, mirrored for right-to-left books. Double Tap to Zoom: Center Only keeps page turns instant, Everywhere makes them wait a moment for a second tap, Off leaves zooming to a pinch.")
+                SettingsFooter("Tap Zones set where a tap turns back or forward; the rest of the page shows the controls. Default uses Right and Left for pages and L-Shape for vertical scrolling, mirrored for right-to-left books. Slide for Brightness: slide up or down along a page's side edge to set the screen's brightness. Double Tap to Zoom: Center Only keeps page turns instant, Everywhere makes them wait a moment for a second tap, Off leaves zooming to a pinch.")
             }
 
             // Japanese word lookup (docs/LOOKUP.md): iPhone and iPad only.

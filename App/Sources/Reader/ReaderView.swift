@@ -97,6 +97,11 @@ struct ReaderView: View {
                 .ignoresSafeArea()
                 .tapZoneOverlay(session: session?.isTutorial == true ? nil : session)
                 .zIndex(10)
+            // The brightness level while a finger slides up or down on a
+            // paged page.
+            ReaderBrightnessIndicator()
+                .ignoresSafeArea()
+                .zIndex(11)
             if let session, !chromeVisible, !session.isMenuPresented, session.isShowingBookmarkedPage {
                 // The top bar's bookmark is filled while the bars are up.
                 ReaderBookmarkRibbon()
@@ -165,7 +170,17 @@ struct ReaderView: View {
         .readerLookup(session: session, chromeVisible: chromeVisible)
         // Reading shouldn't dim and lock the screen.
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            // The brightness set by sliding belongs to the reader.
+            ReaderScreenBrightness.shared.readerClosed()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Only the background: Control Center and the app switcher
+            // (inactive) leave the level as it is.
+            if phase == .background { ReaderScreenBrightness.shared.appLeft() }
+            if phase == .active { ReaderScreenBrightness.shared.appReturned() }
+        }
         #else
         .ignoresSafeArea()
         #endif
@@ -454,8 +469,9 @@ struct PageTimerRing: View {
     }
 }
 
-/// When the page number shows. It hides by default and a tap on the touch
-/// surface shows it for a few seconds (John, 2026-11-26). UI tests read the
+/// When the page number shows. It hides by default; a tap on the touch
+/// surface shows it until the next tap or Menu, page turns included
+/// (John, 2026-11-30; it used to hide after 3 seconds). UI tests read the
 /// page number constantly, so under `-uiTesting` it stays on unless a test
 /// passes `-readerHUDOnTap`.
 enum ReaderHUDPolicy {
@@ -465,8 +481,8 @@ enum ReaderHUDPolicy {
     }()
 
     /// `-readerHUDPinned`: what a tap shows (title, clock, hint) is up from
-    /// the start and stays, for UI tests and screenshots; XCUITest can't tap
-    /// the touch surface without clicking.
+    /// the start, as if tapped, for UI tests and screenshots; XCUITest can't
+    /// tap the touch surface without clicking.
     static let pinned = ProcessInfo.processInfo.arguments.contains("-readerHUDPinned")
 
     @MainActor

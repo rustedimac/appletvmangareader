@@ -385,7 +385,14 @@ struct ReaderMenu: View {
             toggleRow(item, isOn: settings.cropBorders) { set(\.cropBorders, !settings.cropBorders) }
         case .keepZoom:
             toggleRow(item, isOn: settings.keepZoom) { set(\.keepZoom, !settings.keepZoom) }
-            PanelFootnote("Stays zoomed in when the page turns.", leading: MenuMetrics.footnoteLeading)
+            PanelFootnote("Stays zoomed in when the page turns, starting the next page at its first corner.",
+                          leading: MenuMetrics.footnoteLeading)
+        case .naturalScrolling:
+            toggleRow(item, isOn: settings.naturalScrolling) { set(\.naturalScrolling, !settings.naturalScrolling) }
+            PanelFootnote(settings.naturalScrolling
+                          ? "A swipe on a zoomed page drags the page with your finger, like a phone."
+                          : "A swipe on a zoomed page moves the view the way your finger goes.",
+                          leading: MenuMetrics.footnoteLeading)
         case .splitWidePages:
             toggleRow(item, isOn: settings.splitWidePages) { set(\.splitWidePages, !settings.splitWidePages) }
             PanelFootnote("Shows a scanned two-page spread one half at a time, in reading order.", leading: MenuMetrics.footnoteLeading)
@@ -394,6 +401,10 @@ struct ReaderMenu: View {
                 set(\.showsDirectionCue, !settings.showsDirectionCue)
             }
             PanelFootnote("Shows which way the book reads for a moment when it opens.", leading: MenuMetrics.footnoteLeading)
+        case .brightnessSlide:
+            toggleRow(item, isOn: settings.brightnessSlide) {
+                set(\.brightnessSlide, !settings.brightnessSlide)
+            }
         case .lookUp:
             toggleRow(item, isOn: settings.lookUp) { set(\.lookUp, !settings.lookUp) }
             PanelFootnote("Tap Japanese text on a page to look up its words.", leading: MenuMetrics.footnoteLeading)
@@ -502,8 +513,9 @@ struct ReaderMenu: View {
             case .pencilDraws:
                 return spec(item, ApplePencilDraws.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.pencilDraws) { set(\.pencilDraws, $0) }
-            case .firstPageAlone, .cropBorders, .keepZoom, .splitWidePages, .directionCue, .webtoonWidth,
-                 .autoScroll, .lookUp:
+            case .firstPageAlone, .cropBorders, .keepZoom, .naturalScrolling, .splitWidePages, .directionCue,
+                 .brightnessSlide,
+                 .webtoonWidth, .autoScroll, .lookUp:
                 // Toggles and steppers never open a list.
                 return PickerSpec(key: item.rawValue, title: item.title, choices: [], selected: "", pick: { _ in })
             }
@@ -796,13 +808,21 @@ struct ReaderMenu: View {
     private var picturePane: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             sectionTitle("Picture", identifier: "reader.menu.picture")
-            ForEach(ReaderMenuOptions.pictureItems(for: settings)) { item in
+            // iPhone and iPad: no Brightness row; a slide up or down on
+            // the page sets the screen's brightness (ReaderBrightness.swift).
+            ForEach(ReaderMenuOptions.pictureItems(for: settings, brightness: Platform.isTV)) { item in
                 pictureRow(item)
             }
-            Button { set(\.picture, .default) } label: {
+            Button {
+                // iPhone and iPad have no Brightness row; the value saved
+                // for Apple TV stays as it is.
+                var reset = PictureSettings.default
+                if !Platform.isTV { reset.brightness = picture.brightness }
+                set(\.picture, reset)
+            } label: {
                 Text("Reset Picture").lineLimit(1).padding(.vertical, RowMetrics.textInset)
             }
-                .disabled(picture.isDefault)
+                .disabled(picture.onThisDevice.isDefault)
                 .font(.callout)
                 .focused($focus, equals: "picture.reset")
                 .accessibilityIdentifier("reader.menu.picture.reset")
@@ -844,7 +864,10 @@ struct ReaderMenu: View {
             #endif
         case .upscaling:
             pickerRow(.picture(item))
-            PanelFootnote("Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen with crisper line art.", leading: MenuMetrics.footnoteLeading)
+            PanelFootnote(Platform.isTV
+                          ? "Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen with crisper line art."
+                          : "Sharp (Lanczos) enlarges low-resolution scans to fill the screen with crisper line art.",
+                          leading: MenuMetrics.footnoteLeading)
         }
     }
 

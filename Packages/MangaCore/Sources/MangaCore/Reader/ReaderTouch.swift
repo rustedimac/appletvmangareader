@@ -240,6 +240,67 @@ public enum ReaderTouch {
         return dx > 0 ? .left : .right
     }
 
+    /// What a one-finger drag does in the paged reader. Decided once, when
+    /// the drag starts, and kept until the finger lifts, so a page turn
+    /// that wanders up or down never changes the brightness and a
+    /// brightness slide never turns the page or closes the reader.
+    public enum PagedDrag: Hashable, Sendable {
+        /// Move a spread that's bigger than the screen (zoomed, Fit Width).
+        case pan
+        /// Swipe sideways to turn.
+        case turn
+        /// Slide up or down on a side edge for the screen's brightness.
+        case brightness
+    }
+
+    /// The job of a drag whose first movement was `dx`, `dy`, starting
+    /// `startX` points from the reader's leading edge in a reader `width`
+    /// points wide. A spread that can be moved is always panned (up and
+    /// down scroll it there). At fit, a drag that starts more up-and-down
+    /// than sideways sets the brightness when it starts on a side edge
+    /// (`brightnessEdge` of the width on the left or right); in the middle
+    /// it's left to the page turn and swipe-down-to-close rules (John,
+    /// 2026-12-01: both gestures, split by where the finger lands).
+    /// Anything else, ties included, is a page-turn swipe. With
+    /// `brightness` off (the Slide for Brightness setting) an up-and-down
+    /// drag is never brightness.
+    public static func pagedDrag(dx: Double, dy: Double, canPan: Bool,
+                                 startX: Double, width: Double, brightness: Bool = true) -> PagedDrag {
+        if canPan { return .pan }
+        guard brightness, abs(dy) > abs(dx), isBrightnessEdge(startX: startX, width: width) else { return .turn }
+        return .brightness
+    }
+
+    /// Share of the reader's width, on each side, where an up-and-down
+    /// slide sets the brightness.
+    public static let brightnessEdge = 0.25
+
+    /// Whether `startX` lies in the left or right brightness strip.
+    public static func isBrightnessEdge(startX: Double, width: Double) -> Bool {
+        guard width > 0, startX.isFinite else { return false }
+        let edge = width * brightnessEdge
+        return startX <= edge || startX >= width - edge
+    }
+
+    /// Sliding this share of the reader's height covers the whole
+    /// brightness range, so one comfortable stroke goes from dim to full.
+    public static let brightnessTravel = 0.6
+
+    /// The screen brightness (0...1) for a slide that began at `start` and
+    /// has moved `dy` points (negative = up) in a reader `height` points
+    /// tall. Up is brighter, down is dimmer.
+    public static func brightness(start: Double, dy: Double, height: Double) -> Double {
+        let from = start.isFinite ? min(1, max(0, start)) : 0.5
+        guard height > 0, dy.isFinite else { return from }
+        return min(1, max(0, from - dy / (height * brightnessTravel)))
+    }
+
+    /// "45%" for the brightness indicator.
+    public static func brightnessLabel(_ level: Double) -> String {
+        let clamped = level.isFinite ? min(1, max(0, level)) : 0
+        return "\(Int((clamped * 100).rounded()))%"
+    }
+
     /// Paged reader: how far down (a fraction of the screen height) a
     /// mostly vertical swipe has to go to close the reader, or…
     public static let closeSwipeDistance = 0.18

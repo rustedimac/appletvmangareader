@@ -279,10 +279,86 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertTrue(ReaderMenuOptions.items(for: .default, touch: true).contains(.orientationLock))
         XCTAssertTrue(ReaderMenuOptions.items(for: .default, touch: true).contains(.lookUp))
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.lookUp))
+        // Slide for Brightness: paged reader on touch screens only, with the taps.
+        XCTAssertEqual(ReaderMenuOptions.touchSections(for: .default).first { $0.section == .touch }?.items.prefix(3),
+                       [.tapZones, .tapZoneInvert, .brightnessSlide])
+        XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.brightnessSlide))
+        XCTAssertFalse(ReaderMenuOptions.items(for: .webtoonDefault, touch: true).contains(.brightnessSlide))
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.orientationLock))
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.tapZoneInvert))
         // Nothing to invert when taps only toggle the controls.
         XCTAssertFalse(ReaderMenuOptions.items(for: ReaderSettings(tapZones: .disabled), touch: true).contains(.tapZoneInvert))
+    }
+
+    func testPagedDragIsDecidedByItsFirstMovement() {
+        func drag(_ dx: Double, _ dy: Double, pan: Bool = false, at x: Double = 20, on: Bool = true) -> ReaderTouch.PagedDrag {
+            ReaderTouch.pagedDrag(dx: dx, dy: dy, canPan: pan, startX: x, width: 400, brightness: on)
+        }
+        // A spread bigger than the screen is panned, whichever way.
+        XCTAssertEqual(drag(0, -14, pan: true), .pan)
+        XCTAssertEqual(drag(14, 0, pan: true), .pan)
+        // At fit on a side edge: up or down is brightness, sideways turns.
+        XCTAssertEqual(drag(3, -14), .brightness)
+        XCTAssertEqual(drag(-3, 14, at: 380), .brightness)
+        XCTAssertEqual(drag(-14, 3), .turn)
+        XCTAssertEqual(drag(14, -6), .turn)
+        // A dead diagonal stays a page turn.
+        XCTAssertEqual(drag(10, 10), .turn)
+        XCTAssertEqual(drag(-10, -10), .turn)
+        // The middle half is never brightness: a swipe down there closes
+        // the reader (John, 2026-12-01).
+        XCTAssertEqual(drag(0, 14, at: 200), .turn)
+        XCTAssertEqual(drag(0, -14, at: 101), .turn)
+        XCTAssertEqual(drag(0, -14, at: 299), .turn)
+        // The strips are a quarter of the width on each side, edges included.
+        XCTAssertEqual(drag(0, -14, at: 100), .brightness)
+        XCTAssertEqual(drag(0, -14, at: 300), .brightness)
+        XCTAssertEqual(drag(0, -14, at: 0), .brightness)
+        XCTAssertEqual(drag(0, -14, at: 400), .brightness)
+        // No width yet (first layout) or a bad position: never brightness.
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 0, dy: -14, canPan: false, startX: 10, width: 0), .turn)
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 0, dy: -14, canPan: false, startX: .nan, width: 400), .turn)
+    }
+
+    /// Slide for Brightness off: an up-and-down drag is never brightness.
+    func testBrightnessSlideSettingOff() throws {
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 3, dy: -14, canPan: false, startX: 20, width: 400, brightness: false), .turn)
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: -14, dy: 3, canPan: false, startX: 20, width: 400, brightness: false), .turn)
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 0, dy: 14, canPan: true, startX: 20, width: 400, brightness: false), .pan)
+        // On by default, also for settings saved before it existed.
+        XCTAssertTrue(ReaderSettings.default.brightnessSlide)
+        XCTAssertTrue(try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"layout":"single"}"#.utf8)).brightnessSlide)
+        XCTAssertTrue(try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"brightnessSlide":"maybe"}"#.utf8)).brightnessSlide)
+        let off = ReaderSettings(brightnessSlide: false)
+        let decoded = try JSONDecoder().decode(ReaderSettings.self, from: JSONEncoder().encode(off))
+        XCTAssertFalse(decoded.brightnessSlide)
+    }
+
+    func testBrightnessSlide() {
+        let full = 800 * ReaderTouch.brightnessTravel
+        // Up is brighter, down is dimmer.
+        XCTAssertEqual(ReaderTouch.brightness(start: 0.5, dy: -full / 4, height: 800), 0.75, accuracy: 0.0001)
+        XCTAssertEqual(ReaderTouch.brightness(start: 0.5, dy: full / 4, height: 800), 0.25, accuracy: 0.0001)
+        XCTAssertEqual(ReaderTouch.brightness(start: 0.5, dy: 0, height: 800), 0.5)
+        // One stroke of `brightnessTravel` of the height covers the range.
+        XCTAssertEqual(ReaderTouch.brightness(start: 0, dy: -full, height: 800), 1, accuracy: 0.0001)
+        XCTAssertEqual(ReaderTouch.brightness(start: 1, dy: full, height: 800), 0, accuracy: 0.0001)
+        // Stops at the ends.
+        XCTAssertEqual(ReaderTouch.brightness(start: 0.9, dy: -2000, height: 800), 1)
+        XCTAssertEqual(ReaderTouch.brightness(start: 0.1, dy: 2000, height: 800), 0)
+        // Bad input leaves the level alone.
+        XCTAssertEqual(ReaderTouch.brightness(start: 0.4, dy: -100, height: 0), 0.4)
+        XCTAssertEqual(ReaderTouch.brightness(start: 0.4, dy: .nan, height: 800), 0.4)
+        XCTAssertEqual(ReaderTouch.brightness(start: .nan, dy: 0, height: 800), 0.5)
+        XCTAssertEqual(ReaderTouch.brightness(start: 3, dy: 0, height: 800), 1)
+    }
+
+    func testBrightnessLabel() {
+        XCTAssertEqual(ReaderTouch.brightnessLabel(0), "0%")
+        XCTAssertEqual(ReaderTouch.brightnessLabel(0.456), "46%")
+        XCTAssertEqual(ReaderTouch.brightnessLabel(1), "100%")
+        XCTAssertEqual(ReaderTouch.brightnessLabel(7), "100%")
+        XCTAssertEqual(ReaderTouch.brightnessLabel(.nan), "0%")
     }
 
     func testDoubleTapOnlyWhereATapDoesNotTurn() {
@@ -391,7 +467,7 @@ final class ReaderTouchTests: XCTestCase {
             [.mode, .direction],
             [.layout, .firstPageAlone, .splitWidePages],
             [.fit, .cropBorders, .background, .directionCue, .orientationLock],
-            [.tapZones, .tapZoneInvert, .lookUp, .doubleTapZoom, .zoom],
+            [.tapZones, .tapZoneInvert, .brightnessSlide, .lookUp, .doubleTapZoom, .zoom],
         ])
         let webtoon = ReaderMenuOptions.touchSections(for: .webtoonDefault)
         XCTAssertEqual(webtoon.map(\.section), [.reading, .display, .touch, .verticalScroll])
@@ -438,7 +514,7 @@ final class ReaderTouchTests: XCTestCase {
     func testAppleTVRowsUnchanged() {
         XCTAssertEqual(ReaderMenuOptions.items(for: ReaderSettings(layout: .double)),
                        [.mode, .layout, .direction, .firstPageAlone, .fit, .cropBorders, .zoom, .keepZoom,
-                        .background, .directionCue])
+                        .naturalScrolling, .background, .directionCue])
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.doubleTapZoom))
         XCTAssertEqual(ReaderMenuItem.zoom.title, "Click to Zoom")
     }

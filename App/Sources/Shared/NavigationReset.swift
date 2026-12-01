@@ -17,6 +17,8 @@ final class NavigationReset {
     let delay: Duration
     private(set) var generations: [String: Int] = [:]
     @ObservationIgnored private var pending: [String: Task<Void, Never>] = [:]
+    /// Tabs left for a Search in App: they keep their screens.
+    @ObservationIgnored private var kept: Set<String> = []
 
     init(delay: Duration = UITestingSeed.navigationResetDelay ?? .seconds(10)) {
         self.delay = delay
@@ -30,11 +32,19 @@ final class NavigationReset {
         pending[new] = nil
         guard old != new else { return }
         pending[old]?.cancel()
+        pending[old] = nil
+        if kept.remove(old) != nil { return }
         pending[old] = Task { [weak self, delay] in
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
             self?.reset(old)
         }
+    }
+
+    /// The next time `tab` is left it keeps its screens (Search in App
+    /// leaves a series page for the Search tab; going back finds it).
+    func keep(_ tab: String) {
+        kept.insert(tab)
     }
 
     /// Pops `tab` back to its root now.

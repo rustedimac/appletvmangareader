@@ -130,7 +130,11 @@ enum ReaderDemo {
                     settings.tapZoneInvert = i
                 }
                 if defaults.string(forKey: "readerDirectionCueOff") == "1" { settings.showsDirectionCue = false }
-                if defaults.string(forKey: "readerKeepZoom") == "1" { settings.keepZoom = true }
+                if let keep = defaults.string(forKey: "readerKeepZoom") { settings.keepZoom = keep == "1" }
+                if let natural = defaults.string(forKey: "readerNaturalScrolling") {
+                    settings.naturalScrolling = natural == "1"
+                }
+                if defaults.string(forKey: "readerBrightnessSlideOff") == "1" { settings.brightnessSlide = false }
                 if let d = defaults.string(forKey: "readerDoubleTap").flatMap(DoubleTapZoom.init(rawValue:)) {
                     settings.doubleTapZoom = d
                 }
