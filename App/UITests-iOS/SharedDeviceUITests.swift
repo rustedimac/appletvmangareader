@@ -1,0 +1,86 @@
+import XCTest
+
+/// iPhone, iPad and Mac are one person's by default: no profile rows, no
+/// Guest, no "Who's reading?". Settings → Advanced → Shared Device brings
+/// them back, and an upgrade that already has several profiles starts with
+/// it on (docs/IOS.md, "Profiles").
+final class SharedDeviceUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+    }
+
+    func testProfilesHiddenUntilSharedDeviceIsOn() {
+        app.launchArguments = ["-uiTesting", "-demoServers"]
+        app.launch()
+        openSettings()
+        let shared = element("settings.sharedDevice")
+        scrollTo(shared)
+        XCTAssertEqual(shared.value as? String, "0", "Shared Device should start off")
+        XCTAssertFalse(element("settings.switchProfile").exists, "Switch Profile showed with Shared Device off")
+        XCTAssertFalse(element("settings.manageProfiles").exists, "Manage Profiles showed with Shared Device off")
+        XCTAssertFalse(element("settings.startGuest").exists, "Read as Guest showed with Shared Device off")
+
+        tapSwitch(shared)
+        XCTAssertTrue(element("settings.startGuest").waitForExistence(timeout: 5), "Read as Guest didn't come back")
+        scrollTo(element("settings.manageProfiles"), up: true)
+        XCTAssertTrue(element("settings.manageProfiles").exists, "Manage Profiles didn't come back")
+
+        // Off again hides them without a relaunch.
+        scrollTo(shared)
+        tapSwitch(shared)
+        XCTAssertFalse(element("settings.startGuest").waitForExistence(timeout: 2))
+        XCTAssertFalse(element("settings.manageProfiles").exists)
+    }
+
+    func testSeveralProfilesKeepPickerAfterUpgrade() {
+        // Two saved profiles and no choice made yet: Shared Device starts on.
+        app.launchArguments = ["-uiTesting", "-uiTestingSeed", "profiles"]
+        app.launch()
+        XCTAssertTrue(element("profilePicker.Kid").waitForExistence(timeout: 15),
+                      "\"Who's reading?\" didn't show with two profiles:\n\(app.debugDescription)")
+    }
+
+    func testSharedDeviceArgumentTurnsProfilesOn() {
+        app.launchArguments = ["-uiTesting", "-demoServers", "-sharedDevice"]
+        app.launch()
+        openSettings()
+        XCTAssertTrue(element("settings.switchProfile").waitForExistence(timeout: 10),
+                      "Switch Profile missing with -sharedDevice")
+    }
+
+    // MARK: Helpers
+
+    private func element(_ id: String) -> XCUIElement {
+        app.descendants(matching: .any)[id].firstMatch
+    }
+
+    private func openSettings() {
+        let inBar = app.tabBars.buttons["Settings"]
+        if inBar.waitForExistence(timeout: 15) {
+            inBar.tap()
+        } else {
+            let other = app.buttons.matching(NSPredicate(format: "label == 'Settings'")).firstMatch
+            XCTAssertTrue(other.waitForExistence(timeout: 5), "No Settings tab:\n\(app.debugDescription)")
+            other.tap()
+        }
+        XCTAssertTrue(element("settings.readerDefaults").waitForExistence(timeout: 10), "Settings didn't open")
+    }
+
+    private func scrollTo(_ target: XCUIElement, up: Bool = false) {
+        for _ in 0..<8 where !(target.exists && target.isHittable) {
+            if up { app.swipeDown() } else { app.swipeUp() }
+        }
+        XCTAssertTrue(target.exists && target.isHittable, "Couldn't scroll to \(target):\n\(app.debugDescription)")
+    }
+
+    /// Taps the switch itself: a tap on the middle of a wide toggle row can
+    /// land on the label, which doesn't flip it on every iOS version.
+    private func tapSwitch(_ toggle: XCUIElement) {
+        let control = toggle.switches.firstMatch.exists ? toggle.switches.firstMatch : toggle
+        control.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        sleep(1)
+    }
+}

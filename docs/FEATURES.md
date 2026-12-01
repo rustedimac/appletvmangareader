@@ -10,11 +10,11 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 91 |
+| Shipped | 92 |
 | Open PR | 3 |
-| In progress | 5 |
+| In progress | 6 |
 | Built, off until paid membership | 3 |
-| Planned | 6 |
+| Planned | 8 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -143,7 +143,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Pick which libraries or categories to import, per profile per server | Yes | Yes | Yes | No | Shipped | #12 |  |
 | Several addresses per server (LAN and remote) with automatic failover | Yes | Yes | Yes | No | Shipped | #34 | Remembers the last address that worked |
 | Set up a server from your phone by QR code (stays on the LAN) | Yes | n/a | n/a | n/a | Shipped | #34 | Not needed on iPhone/iPad, the phone is the keyboard |
-| Servers for all users or one profile only; each profile can turn a server off | Yes | Yes | Yes | No | Shipped | #107 |  |
+| Servers for all users or one profile only; each profile can turn a server off | Yes | Yes | Yes | No | Shipped | #107 | iPhone, iPad and Mac: Available To shows with Shared Device on; off, a server can still be turned off |
 | Kavita reading lists, collections and smart filters | Yes | Yes | Yes | No | Shipped | #71 | Read-only |
 | Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home | Yes | Yes | Yes | No | Shipped | #115 |  |
 | Series counts under server names and on category buttons | Yes | Yes | Yes | No | Shipped | #108 |  |
@@ -194,6 +194,9 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server) | Yes | Yes | Yes | No | Shipped | #27 | Never written to servers by design |
 | Search across all servers, grouped by server | Yes | Yes | Yes | No | Shipped | #5 |  |
 | Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | No | Shipped | #8 #15 |  |
+| Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile | Yes | Yes | Yes | No | Planned |  | Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data |
+| Reading history: every series read, newest first, with chapter and page; remove from History without losing progress | Yes | Yes | Yes | No | Planned |  | Built from saved progress |
+| Reading stats: time read, pages, chapters, series finished, streak, last 30 days | Yes | Yes | Yes | No | In progress |  | App-only, per profile; time and pages counted from this update on, merged across devices by day |
 
 ### Page reader
 
@@ -249,7 +252,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Failed pages retry in place, never kick you out of the chapter | Yes | Yes | Yes | No | Shipped | #23 |  |
 | Progress never lost: saved every page, exact resume, survives upgrades | Yes | Yes | Yes | No | Shipped | #21 #70 |  |
 | Natural (number-aware) sort for pages, chapters and files | Yes | Yes | Yes | No | Shipped | #23 |  |
-| Apple Pencil annotations as layers | n/a | No | No | No | In progress | #138 | Model and storage merged; reader UI next |
+| Apple Pencil ink over CBZ and PDF pages: draws the moment it touches on iPad, Annotate on iPhone | n/a | Yes | Yes | No | In progress | #138 #146 | Ink in the page reader (#146); layers page, export next |
 | Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) | n/a | Yes | Yes | No | Shipped | #143 | JMdict/KANJIDIC2 dictionary downloaded on first use; vertical text needs iOS 26; sentence translation needs iOS 18 and Apple's on-device languages; saved words and Anki later |
 
 ### Controls and input
@@ -268,8 +271,9 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Each Apple TV user is a profile automatically | Yes | n/a | n/a | n/a | Built, off until paid membership | #18 | Needs the paid membership (User Management entitlement) |
-| In-app profiles (Who's reading?) with name, symbol and colour | Yes | Yes | Yes | No | Shipped | #4 |  |
-| Guest session: read without touching anyone's progress | Yes | Yes | Yes | No | Shipped | #69 |  |
+| In-app profiles (Who's reading?) with name, symbol and colour | Yes | Yes | Yes | No | Shipped | #4 | iPhone, iPad and Mac: only with Shared Device on (off by default; profiles are kept while it's off) |
+| Shared Device switch: one person's iPhone or iPad has no profiles until it's on | n/a | Yes | Yes | No | Shipped | #173 | Settings → Advanced; a device setting, never synced or backed up; on after an upgrade that already has several profiles |
+| Guest session: read without touching anyone's progress | Yes | Yes | Yes | No | Shipped | #69 | iPhone, iPad and Mac: with Shared Device on |
 | First-run welcome with Free Library picks | Yes | Yes | Yes | No | Shipped | #43 #91 |  |
 
 ### Parental controls
