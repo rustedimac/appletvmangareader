@@ -79,10 +79,10 @@ literal number to line them up; both come from this rule.
 
 | Screen | Modifier |
 | --- | --- |
-| Browse screens, poster grids, series page, collections, profile picker | `screenMargins()`: safe-area padding, so shelves and chip strips still scroll to the window edge |
+| Browse screens, poster grids, series page, collections, profile picker | `screenMargins()`: safe-area padding, so shelves and chip strips still scroll to the window edge. No vertical scroll indicator (UIKit would inset it by the margin, over the posters) |
 | `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `readableFormColumn()`: cards always start at the system inset, under the large title (also beside the iPad sidebar); on wide windows they are at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side, never centered (a centered column leaves the title hanging at the edge). Content margins, so the scroll indicator stays at the window edge |
 | A `Form` with no navigation title to line up with (the first-run Welcome) | `centeredFormColumn()`: the same 700 pt column, centered with equal space on both sides once the window is wide enough (13-inch iPad, iPad mini landscape); narrower windows keep the plain insets. A leading column there left a third of a 13-inch iPad empty (John, 2026-11-29) |
-| Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it) |
+| Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it). No vertical scroll indicator either |
 
 The A–Z index is an overlay in the trailing margin, like the system section
 index, so a grid keeps equal margins on both sides. Poster grids
@@ -322,7 +322,9 @@ server's name in a grid that mixes servers (Favorites). No count, page count or 
 2026-11-30: the corner badge already has the unread count, the bar along
 the cover's bottom edge the progress, and the posters get the room). The
 saved `PosterCaption` is kept for old data but nothing reads it; List rows
-keep their "42 chapters" detail line. Don't add lines under a poster.
+keep their "42 chapters" detail line. Don't add lines under a poster. Every progress bar (cover bar, List rows) fills with `ProgressBarStyle.fill`
+(system blue), never `.tint`: on Apple TV the tint inside a focusable card is grey and
+the bar disappeared on its dark track.
 
 Posters (`SeriesPoster`):
 
@@ -452,7 +454,10 @@ system puts a link row's chevron and a checkmark. Switches are moved in to
 it (`FormRowToggleStyle`, applied to every settings page by
 `.formRowTrailingLine()`; a form outside `SettingsPage` such as the Sort &
 View sheet applies it itself), and the up/down chevron's ink ends on it
-(`MenuValueRowMetrics.chevronBearing`). Segmented picker rows trim their
+(`MenuValueRowMetrics.chevronBearing`). The moved switch takes no height in
+the row (on iOS 27 a switch inside custom row content made toggle rows 58 pt
+beside 52 pt value rows), so the form sizes toggle rows from their label like
+every other row. Segmented picker rows trim their
 vertical inset (`.settingsSegmentedRow()`) so they are as tall as the rest.
 Toggle labels stay one line on the smallest iPhone: name the setting
 ("Sync Reading Progress") and put the detail in the footer.
@@ -617,6 +622,31 @@ browser); a tag opens every series with it on that server. A description
 longer than two lines fades its second line and shows More; a click opens
 it in place and Less closes it. Text that fits stays plain, unfocusable
 text.
+
+### Slide-up sheets (iPhone and iPad)
+
+Every sheet or panel that slides up from the bottom (reader Pages, reader
+options on iPhone, Sort & View, share) behaves the same way, from
+`App/Sources-iOS/SlideUpSheet.swift` (John, 2026-11-30):
+
+- It shows a grabber and can be dragged down. A swipe on its content scrolls
+  the content; it never grows the sheet (only the grabber resizes it).
+- A sheet you change settings in leaves the page in view: the reader options
+  are `.slideUpSheet([.medium])` on an upright iPhone and a popover on a
+  sideways iPhone (every sheet is full height there) and on iPad.
+- **A tap anywhere outside it closes it**, including on the page or grid
+  behind it, and that tap does nothing else (no page turn, no bars toggled,
+  no series opened). The content behind stays visible, not usable.
+- System sheets: `.slideUpSheet()` (half height and full height, grabber,
+  background interaction off). Never `.presentationBackgroundInteraction(.enabled…)`.
+- Panels the app draws: `TapOutsideToClose(action:)` behind the panel, under
+  the bars so their buttons still work.
+- Stepper rows in the reader options (Page Timer, Column Width, Brightness,
+  Contrast) are one row on iPhone and iPad: title left, − value + right,
+  the + glyph on the rows' trailing line. tvOS keeps the title above.
+- The one exception is Look Up, whose bubbles stay tappable under its sheet;
+  any other tap on the page closes it.
+- `tools/check_sheets.py` (CI) enforces this; `// sheet-ok: <reason>` allows a line.
 
 ### Motion
 

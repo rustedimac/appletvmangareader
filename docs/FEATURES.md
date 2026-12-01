@@ -10,7 +10,7 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 94 |
+| Shipped | 95 |
 | Open PR | 4 |
 | In progress | 5 |
 | Built, off until paid membership | 3 |
@@ -69,7 +69,7 @@ library.
 - Right-to-left and left-to-right, per series with a global default
 - Fit width/height/screen, zoom and pan, crop borders
 - Split wide scanned double pages in single-page layout
-- Page scrubber with thumbnails; page grid sheet on iPhone/iPad
+- Page scrubber with thumbnails; horizontal Pages strip on iPhone/iPad
 - Time left in chapter at your own pace; clock on Apple TV
 
 **Vertical (webtoon) reader**
@@ -163,6 +163,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Merged rows across servers (default) or one row set per server | Yes | Yes | Yes | Shipped | #44 |  |
 | Customize Home: reorder and hide rows, remove from Continue Reading, Caught Up shelf | Yes | Yes | Yes | Shipped | #27 |  |
 | Home updates while you read, after closing a book and on return, no relaunch | Yes | Yes | Yes | Shipped | #125 |  |
+| Launch splash; Home appears whole once every server has loaded, 8 s limit per server, unreachable ones flagged with "!" in Library | Yes | Yes | Yes | Shipped | #184 | Splash at launch and after picking a profile; config changes reload behind the old rows and swap them in at once |
 
 ### Library and browsing
 
@@ -211,7 +212,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Reading-direction arrow when a book opens | Yes | Yes | Yes | Shipped | #117 |  |
 | Fit width/height/screen, zoom and pan, crop borders | Yes | Yes | Yes | Shipped | #17 |  |
 | Split wide scanned double pages in single-page layout | Yes | Yes | Yes | Shipped | #35 |  |
-| Page scrubber with thumbnails; page grid sheet on iPhone/iPad | Yes | Yes | Yes | Shipped | #35 #115 |  |
+| Page scrubber with thumbnails; horizontal Pages strip on iPhone/iPad | Yes | Yes | Yes | Shipped | #35 #115 #168 | Every iPhone/iPad slide-up sheet closes on a tap outside it, which does nothing else |
 | Chapter transition card and next chapter loading | Yes | Yes | Yes | Shipped | #6 |  |
 | Page timer (auto page turn) with countdown ring | Yes | Yes | Yes | Shipped | #100 |  |
 | Hold Select to zoom while held, drag to pan | Yes | n/a | n/a | Shipped | #101 |  |

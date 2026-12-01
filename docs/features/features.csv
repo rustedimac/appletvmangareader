@@ -22,6 +22,7 @@ home.rows,Home,"Home rows: Continue Reading, Recently Updated, Newly Added, Favo
 home.merged,Home,Merged rows across servers (default) or one row set per server,Y,Y,Y,shipped,#44,N,
 home.custom,Home,"Customize Home: reorder and hide rows, remove from Continue Reading, Caught Up shelf",Y,Y,Y,shipped,#27,Y,
 home.live,Home,"Home updates while you read, after closing a book and on return, no relaunch",Y,Y,Y,shipped,#125,N,
+home.splash,Home,"Launch splash; Home appears whole once every server has loaded, 8 s limit per server, unreachable ones flagged with ""!"" in Library",Y,Y,Y,shipped,#184,N,"Splash at launch and after picking a profile; config changes reload behind the old rows and swap them in at once"
 lib.grid,Library and browsing,"Library: server, then libraries/categories, then poster grid with infinite paging",Y,Y,Y,shipped,#5,N,"iPhone/iPad: posters grow to fill each row, gaps stay small and even"
 lib.filters,Library and browsing,"Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults",Y,Y,Y,shipped,#56,Y,
 lib.sort,Library and browsing,"Sort and View: sort options, poster size, per-library defaults with Reset",Y,Y,Y,shipped,#27 #116,Y,"Live preview drawer on Apple TV, sheet on iPhone"
@@ -50,7 +51,7 @@ pg.direction,Page reader,"Right-to-left and left-to-right, per series with a glo
 pg.cue,Page reader,Reading-direction arrow when a book opens,Y,Y,Y,shipped,#117,N,
 pg.fitzoom,Page reader,"Fit width/height/screen, zoom and pan, crop borders",Y,Y,Y,shipped,#17,Y,
 pg.split,Page reader,Split wide scanned double pages in single-page layout,Y,Y,Y,shipped,#35,Y,
-pg.scrubber,Page reader,Page scrubber with thumbnails; page grid sheet on iPhone/iPad,Y,Y,Y,shipped,#35 #115,Y,
+pg.scrubber,Page reader,Page scrubber with thumbnails; horizontal Pages strip on iPhone/iPad,Y,Y,Y,shipped,#35 #115 #168,Y,"Every iPhone/iPad slide-up sheet closes on a tap outside it, which does nothing else"
 pg.transition,Page reader,Chapter transition card and next chapter loading,Y,Y,Y,shipped,#6,N,
 pg.timer,Page reader,Page timer (auto page turn) with countdown ring,Y,Y,Y,shipped,#100,N,
 pg.holdzoom,Page reader,"Hold Select to zoom while held, drag to pan",Y,-,-,shipped,#101,N,
