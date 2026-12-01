@@ -14,6 +14,15 @@ final class SystemUITests: XCTestCase {
         return app
     }
 
+    /// Waits for Settings, then scrolls to the Servers group (it sits below
+    /// the Profile and Downloads groups, and forms build rows lazily).
+    private func waitForServersRow(in app: XCUIApplication) -> Bool {
+        let add = app.buttons["settings.addServer"]
+        guard app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 10) else { return false }
+        for _ in 0..<6 where !add.exists { app.swipeUp() }
+        return add.waitForExistence(timeout: 5)
+    }
+
     /// Scrolls until the element is on screen (forms load rows lazily).
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         for _ in 0..<8 where !(element.exists && element.isHittable) { app.swipeUp() }
@@ -21,7 +30,7 @@ final class SystemUITests: XCTestCase {
 
     func testBackupUsesFiles() {
         let app = launchSettings()
-        XCTAssertTrue(app.buttons["settings.addServer"].waitForExistence(timeout: 10))
+        XCTAssertTrue(waitForServersRow(in: app), "No Add Server row:\n\(app.debugDescription)")
         let icloud = app.buttons["settings.icloud"]
         reveal(icloud, in: app)
         XCTAssertTrue(icloud.exists, "No iCloud row:\n\(app.debugDescription)")
@@ -40,7 +49,7 @@ final class SystemUITests: XCTestCase {
 
     func testNoPhoneSetupOrRemoteHelp() {
         let app = launchSettings()
-        XCTAssertTrue(app.buttons["settings.addServer"].waitForExistence(timeout: 10))
+        XCTAssertTrue(waitForServersRow(in: app), "No Add Server row:\n\(app.debugDescription)")
         XCTAssertFalse(app.buttons["settings.controls"].exists, "Remote help shouldn't show on iOS")
         let add = app.buttons["settings.addServer"]
         reveal(add, in: app)
