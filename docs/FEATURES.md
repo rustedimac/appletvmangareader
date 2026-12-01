@@ -51,7 +51,7 @@ library.
 **Library and browsing**
 
 - Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults
-- Sort and View: sort options, poster size, captions, per-library defaults with Reset
+- Sort and View: sort options, poster size, per-library defaults with Reset
 - A to Z jump index for big libraries
 - Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online (iPhone, iPad)
 
@@ -167,14 +167,14 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Library: server, then libraries/categories, then poster grid with infinite paging | Yes | Yes | Yes | Shipped | #5 |  |
+| Library: server, then libraries/categories, then poster grid with infinite paging | Yes | Yes | Yes | Shipped | #5 | iPhone/iPad: posters grow to fill each row, gaps stay small and even |
 | Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults | Yes | Yes | Yes | Shipped | #56 |  |
-| Sort and View: sort options, poster size, captions, per-library defaults with Reset | Yes | Yes | Yes | Shipped | #27 #116 | Live preview drawer on Apple TV, sheet on iPhone |
-| A to Z jump index for big libraries | Yes | Yes | Yes | Shipped | #27 #116 |  |
+| Sort and View: sort options, poster size, per-library defaults with Reset | Yes | Yes | Yes | Shipped | #27 #116 | Live preview drawer on Apple TV, sheet on iPhone |
+| A to Z jump index for big libraries | Yes | Yes | Yes | Shipped | #27 #116 | Korean/Japanese titles sorted before or after the Latin ones don't throw off the letters |
 | List layout as well as poster grid | Yes | Yes | Yes | Shipped | #123 #141 |  |
 | Shuffle button for a random order | Yes | Yes | Yes | Shipped | #123 #141 |  |
 | Reading direction default per library; right-to-left grids for manga | Yes | Yes | Yes | Shipped | #27 |  |
-| Poster badges: unread count, finished check, percent read, PDF/EPUB tags | Yes | Yes | Yes | Shipped | #41 #49 #55 #74 |  |
+| Poster badges: unread count, finished check, percent read, PDF/EPUB tags | Yes | Yes | Yes | Shipped | #41 #49 #55 #74 | Only the title under a poster (Home adds Server · Library); progress is the bar on the cover with an optional % badge in its corner, off by default |
 | Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad) | Yes | Yes | Yes | Shipped | #115 #116 |  |
 | Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | Yes | Yes | Shipped | #150 #155 #157 #158 #159 | Never on Apple TV (John 2026-11-30); design in docs/DOWNLOADS.md. PR 1 core model; PR 2 download engine, offline reading and series page download buttons; PR 3 Downloads screen (from Favorites), Settings > Downloads and Remove After Reading; PR 4 offline Home (Downloaded row), sync when back online, Keep Next Unread Downloaded; PR 5 background URLSession and EPUB/text downloads. |
 

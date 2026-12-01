@@ -43,6 +43,28 @@ final class AlphabetIndexTests: XCTestCase {
         XCTAssertEqual(AlphabetIndex.jump(to: "P", in: titles, descending: true, hasMore: false), .index(2))
         XCTAssertEqual(AlphabetIndex.jump(to: "B", in: titles, descending: true, hasMore: true), .needsMore)
     }
+
+    /// Kavita sorts Korean and Japanese titles after Z (John's Light Novel
+    /// library, 2026-11-30): they must not count as past any letter.
+    func testJumpWithNonLatinTitlesAfterZ() {
+        let titles = ["4부 프롤로그", "ePapyrus PDF Document", "Full page photo", "pdf", "Untitled",
+                      "고블린 슬레이어", "夜の港"]
+        XCTAssertEqual(AlphabetIndex.jump(to: "#", in: titles, hasMore: true), .index(0))
+        XCTAssertEqual(AlphabetIndex.jump(to: "F", in: titles, hasMore: true), .index(2))
+        XCTAssertEqual(AlphabetIndex.jump(to: "G", in: titles, hasMore: true), .index(3), "missing letter lands on the next")
+        XCTAssertEqual(AlphabetIndex.jump(to: "V", in: titles, hasMore: true), .index(5),
+                       "past the last Latin title: just after it, without loading every page")
+        XCTAssertEqual(AlphabetIndex.jump(to: "Z", in: titles, hasMore: false), .index(5))
+    }
+
+    func testJumpDescendingWithNonLatinTitlesFirst() {
+        let titles = ["夜の港", "고블린", "Zephyr", "Willow", "Meadow", "Ember", "3 Moons"]
+        XCTAssertEqual(AlphabetIndex.jump(to: "W", in: titles, descending: true, hasMore: false), .index(3),
+                       "the non-Latin titles at the top don't match every letter")
+        XCTAssertEqual(AlphabetIndex.jump(to: "B", in: titles, descending: true, hasMore: true), .index(6))
+        XCTAssertEqual(AlphabetIndex.jump(to: "#", in: titles, descending: true, hasMore: false), .index(0))
+        XCTAssertEqual(AlphabetIndex.jump(to: "B", in: Array(titles.prefix(5)), descending: true, hasMore: true), .needsMore)
+    }
 }
 
 final class LibrarySortTests: XCTestCase {
