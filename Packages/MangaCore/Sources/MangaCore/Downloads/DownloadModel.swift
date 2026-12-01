@@ -162,14 +162,14 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
 
     /// Queues chapters of one series for `owner`. A chapter already on the
     /// device (or queued) only gains the owner, so two profiles never
-    /// download it twice. Text books (EPUB, text) are skipped: they use
-    /// the book store (a later PR). Returns the keys that were newly
+    /// download it twice. Books (EPUB, text) download as one file
+    /// (`ChapterDownloader.runBook`). Returns the keys that were newly
     /// queued.
     @discardableResult
     public mutating func enqueue(_ chapters: [Chapter], seriesTitle: String, owner: UUID,
                                  now: Date = Date()) -> [DownloadKey] {
         var added: [DownloadKey] = []
-        for chapter in chapters where !(chapter.format?.isText ?? false) {
+        for chapter in chapters {
             let key = DownloadKey(chapter)
             if var existing = entries[key] {
                 existing.owners.insert(owner)

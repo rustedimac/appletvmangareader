@@ -19,10 +19,9 @@ public enum DownloadChoice: Hashable, Sendable {
         }
     }
 
-    /// The chapters this choice picks, in reading order. Text books are
-    /// left out (they download through the book store, a later PR).
+    /// The chapters this choice picks, in reading order, books included.
     public func chapters(in detail: SeriesDetail) -> [Chapter] {
-        let images = detail.chapters.filter { !($0.format?.isText ?? false) }
+        let images = detail.chapters
         switch self {
         case .all:
             return images

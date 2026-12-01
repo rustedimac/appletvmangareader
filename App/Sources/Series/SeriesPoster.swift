@@ -44,6 +44,9 @@ struct SeriesPoster: View {
     var onRemoveFromContinueReading: (() -> Void)? = nil
     /// Lets a grid move focus to this poster (A–Z jump).
     var focus: FocusState<SeriesRef?>.Binding? = nil
+    /// Replaces the line under the title whatever the caption setting
+    /// (Home's Downloaded row: "3 downloaded").
+    var captionOverride: String? = nil
     @State private var markError: String?
     /// Whether this poster's button has focus (moves the title down).
     @FocusState private var isPosterFocused: Bool
@@ -90,6 +93,10 @@ struct SeriesPoster: View {
                 // squeeze a long title onto one truncated line.
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("poster.title.\(id)")
+            if let captionOverride {
+                let text = [captionOverride, underTitle ? serverName : nil].compactMap { $0 }.joined(separator: " · ")
+                secondaryLine(text, identifier: "poster.caption.\(id)")
+            } else {
             switch style {
             case .chapters, .pages:
                 // The server name shares the count's line, so a merged row
@@ -104,6 +111,7 @@ struct SeriesPoster: View {
                 if underTitle {
                     secondaryLine(serverName ?? "", identifier: "poster.server.\(id)")
                 }
+            }
             }
         }
     }
@@ -394,6 +402,8 @@ struct SeriesShelf: View {
     var showsServer = false
     /// When set, posters offer "Remove from Continue Reading".
     var onRemove: ((SeriesSummary) -> Void)? = nil
+    /// When set, the line under each title (`SeriesPoster.captionOverride`).
+    var caption: ((SeriesSummary) -> String?)? = nil
 
     var body: some View {
         // Shelves follow the profile's poster size too, and change as soon
@@ -407,7 +417,8 @@ struct SeriesShelf: View {
                 LazyHStack(alignment: .top, spacing: density.spacingPoints) {
                     ForEach(series) { item in
                         SeriesPoster(series: item, showsServer: showsServer,
-                                     onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) })
+                                     onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) },
+                                     captionOverride: caption?(item))
                     }
                 }
                 // Lazy stacks can keep cells at their old size; rebuild.
