@@ -54,15 +54,17 @@ A run that sits in "queued" for a long time is waiting for a free macOS runner. 
 
 A PR with merge conflicts gets no `pull_request` run. Merge `main` into the branch and push.
 
-## Merges to main on the maintainer's Mac (self-hosted runner)
+## CI on the maintainer's Mac (self-hosted runners)
 
-John chose on 2026-11-30: the tvOS full UI suite for each **merge to main** runs on his MacBook (about 24 minutes instead of about 55, and it frees a GitHub runner for an hour per merge). Everything else stays on GitHub: PRs, the nightly run (it still checks main with GitHub's Xcode 16, while the Mac uses its own newer Xcode), manual runs, MangaCore tests and the iOS job.
+John chose "Mac for merges" on 2026-11-30, and since 2026-12-01 the Mac does most macOS CI. While the repository variable `MAC_RUNNER` is `on`, the MangaCore, tvOS and iOS jobs of **merges to main and PRs from this repository** run on his MacBook. Fork PRs, the nightly run (it still checks main with GitHub's Xcode 16, while the Mac uses its own newer Xcode) and manual runs stay on GitHub.
 
-- **Setup, once, on the Mac:** `bash tools/mac_runner_setup.sh`. It registers a runner labelled `mangareader-mac` that starts at login, makes every outside contributor's workflow run wait for approval, and sets the repository variable `MAC_RUNNER` to `on`.
-- **Off switch:** `bash tools/mac_runner_setup.sh off` (or set `MAC_RUNNER` to `off` under Settings, Secrets and variables, Actions). Merges go back to GitHub's runners on the next run. `remove` unregisters the runner.
-- **PR code never runs on the Mac.** Only `push` runs on `main` pick the Mac, and fork PRs need approval before any workflow runs.
-- **Mac asleep:** a merge's tvOS job waits in the queue until the Mac is back (up to 24 hours). Nothing is skipped; the nightly GitHub run still covers main.
-- On the Mac the job checks for 10 GB free, runs its tests through the shared queue (`tools/mac_slot.py`), uses `_derived/MangaReader-ci` and its own "CI Apple TV" simulator (never the maintainer's), and always shuts the simulator down (pass, fail or cancel) and deletes its result bundle afterwards.
+- **Four runners:** `mangareader`, `mangareader-2`, `mangareader-3` and `mangareader-4`, all labelled `mangareader-mac`, so up to four macOS jobs run at once. Each runner has its own simulators, named with its number: "CI Apple TV", "CI Apple TV 2", "CI iPhone 3" and so on.
+- **Simulators on the newest OS:** each run picks the newest tvOS or iOS runtime that the Mac's Xcode can run (iOS/tvOS 27.2 on 2026-12-01), so CI tests the current look (Liquid Glass). Some runtimes support only one device, such as an iOS 27.2 build that only runs the iPhone Duo, and they carry the same version number as the general one. So runtimes of the same version are ranked by how many device types they support, and the general one wins. The device is a regular one: the newest plain numbered iPhone (no Duo, Air, e, Plus or Max, judged by the device type ID) and an Apple TV 4K (3rd generation). A runner's simulator is made again when a newer runtime is installed, or when it's on the wrong runtime or device type. It never uses the maintainer's own simulators.
+- **Setup, once per runner, on the Mac:** `bash tools/mac_runner_setup.sh`. It registers a runner labelled `mangareader-mac` that starts at login, makes every outside contributor's workflow run wait for approval, and sets `MAC_RUNNER` to `on`.
+- **Off switch:** `bash tools/mac_runner_setup.sh off` (or set `MAC_RUNNER` to `off` under Settings, Secrets and variables, Actions). Every job goes back to GitHub's runners on the next run. `remove` unregisters the runner.
+- **Fork code never runs on the Mac.** Only `push` runs on `main` and PRs whose branch is in this repository pick the Mac, and fork PRs need approval before any workflow runs.
+- **Mac asleep:** jobs wait in the queue until the Mac is back (up to 24 hours). Nothing is skipped; the nightly GitHub run still covers main.
+- On the Mac a job checks for 10 GB free and runs its simulator tests through the shared queue (`tools/mac_slot.py`, 4 at once). It always shuts its simulator down (pass, fail or cancel) and deletes its result bundle afterwards.
 
 ## Quick tests: the maintainer's Mac
 
@@ -90,8 +92,11 @@ them ran three simulators at once. On the Mac:
 - **A shared DerivedData is locked while a job uses it.** The queue finds
   it from `-derivedDataPath` (also inside a `bash -c "..."` script), from an
   `-xctestrun …/Build/Products/x.xctestrun` path, or from `--lock DIR`
-  (`--dd DIR` is for a throwaway it deletes afterwards). If it can't find
-  one it warns, and the job is neither locked nor commit-checked: a
+  (`--dd DIR` is a throwaway: a `run` deletes it when it ends, unless another
+  queued or running job still names it; on `build` it's kept, as `--lock`).
+  A test run whose DerivedData has no built app exits 3 instead of
+  reporting 0 tests. If it can't find a DerivedData it warns, and the job is
+  neither locked nor commit-checked: a
   build or test run waits while another running job uses the same folder.
   Before a `run` starts, the queue checks the commit stamped in the built
   app (`MRGitCommit`) against `git rev-parse --short HEAD` in the job's
@@ -105,7 +110,7 @@ them ran three simulators at once. On the Mac:
   under 20 GB free (`MAC_SLOT_MIN_FREE_GB`).
 - **Every simulator test run goes through the queue**
   `python3 ~/Developer/Agentic/_ci/mac_slot.py run --sim <udid> -- xcodebuild test-without-building ...`
-  (the same file as `tools/mac_slot.py`). At most 3 run at once (John, 2026-12-01; change it with a number in `~/Developer/Agentic/_ci/slots`), first come
+  (the same file as `tools/mac_slot.py`). At most 4 run at once (John, 2026-12-01; change it with a number in `~/Developer/Agentic/_ci/slots`), first come
   first served; it shuts the `--sim` simulators down when the run ends, pass
   or fail, and deletes a throwaway `--dd` DerivedData. `mac_slot.py status`
   shows who is running and waiting. Boot your simulator only once you hold
