@@ -77,9 +77,10 @@ struct RootView: View {
     @ViewBuilder
     private var mainTabs: some View {
             // Titles only, like Apple's own tvOS apps: with a symbol next to
-            // every title the six tabs no longer fit the bar and it scrolls
-            // sideways (Settings ends up cut off). TabBarLayoutUITests checks
-            // that all six fit.
+            // every title the tabs no longer fit the bar and it scrolls
+            // sideways (Settings ends up cut off). TabBarVisibilityUITests
+            // checks that all five fit. Favorites and Bookmarks are sections
+            // of Collection (docs/COLLECTION.md).
             TabView(selection: $tab) {
                 HomeView()
                     .tabItem { Text("Home") }
@@ -91,14 +92,10 @@ struct RootView: View {
                     .tabItem { model.serversWithIssues.isEmpty ? Text("Library") : Text("Library ") + Text("!").bold() }
                     .tag("library")
                     .navigationResetTab("library")
-                FavoritesView()
-                    .tabItem { Text("Favorites") }
-                    .tag("favorites")
-                    .navigationResetTab("favorites")
-                BookmarksView()
-                    .tabItem { Text("Bookmarks") }
-                    .tag("bookmarks")
-                    .navigationResetTab("bookmarks")
+                CollectionView()
+                    .tabItem { Text("Collection") }
+                    .tag(CollectionSection.tab)
+                    .navigationResetTab(CollectionSection.tab)
                 SearchView()
                     .tabItem { Text("Search") }
                     .tag("search")
