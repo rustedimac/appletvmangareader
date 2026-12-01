@@ -87,8 +87,11 @@ them ran three simulators at once. On the Mac:
   as `-derivedDataPath`; the scripts in `tools/` use it (override with
   `MR_DERIVED_DATA`). No per-thread `dd*` / `DD` / `build/DerivedData`
   folders.
-- **A shared DerivedData is locked while a job uses it.** Name it in the
-  command with `-derivedDataPath` (or `--dd`) so the queue can see it: a
+- **A shared DerivedData is locked while a job uses it.** The queue finds
+  it from `-derivedDataPath` (also inside a `bash -c "..."` script), from an
+  `-xctestrun …/Build/Products/x.xctestrun` path, or from `--lock DIR`
+  (`--dd DIR` is for a throwaway it deletes afterwards). If it can't find
+  one it warns, and the job is neither locked nor commit-checked: a
   build or test run waits while another running job uses the same folder.
   Before a `run` starts, the queue checks the commit stamped in the built
   app (`MRGitCommit`) against `git rev-parse --short HEAD` in the job's

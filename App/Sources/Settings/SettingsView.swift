@@ -27,7 +27,7 @@ struct SettingsView: View {
                                 VStack(alignment: .leading, spacing: Space.xxs) {
                                     #if os(tvOS)
                                     Text(model.activeProfile.name).lineLimit(1)
-                                    Text("Switch Profile").font(.caption).foregroundStyle(.secondary)
+                                    Text("Switch Profile").font(TextStyle.detail).foregroundStyle(.secondary)
                                     #else
                                     Text(model.activeProfile.name).lineLimit(1).foregroundStyle(Color(uiColor: .label))
                                     Text("Switch Profile").font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
@@ -68,7 +68,7 @@ struct SettingsView: View {
                                 #endif
                                 Spacer()
                                 Text(model.hasContentFilter ? "Filtered" : "Everything shown")
-                                    .font(.caption)
+                                    .font(TextStyle.detail)
                                     .foregroundStyle(.secondary)
                             }
                         }
@@ -131,8 +131,8 @@ struct SettingsView: View {
 
                 // Which build this is, last on the page (John, 2026-11-29).
                 Section {} footer: {
-                    Text(AppVersionLabel.text(info: Bundle.main.infoDictionary))
-                        .font(.caption)
+                    SettingsFooter(AppVersionLabel.text(info: Bundle.main.infoDictionary))
+                        .font(TextStyle.detail)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity)
@@ -189,9 +189,9 @@ struct SettingsView: View {
             SettingsHeader("Servers")
         } footer: {
             if model.settingsServers.isEmpty {
-                Text("Add a Kavita or Suwayomi server to start reading.")
+                SettingsFooter("Add a Kavita or Suwayomi server to start reading.")
             } else if model.showsProfiles {
-                Text("Logins are saved separately for each profile.")
+                SettingsFooter("Logins are saved separately for each profile.")
             }
         }
 
@@ -285,7 +285,7 @@ private struct ServerRow: View {
                     if turnedOff { ServerTurnedOffBadge() }
                 }
                 Text(subtitle)
-                    .font(.caption)
+                    .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
             }
             Spacer()
@@ -293,12 +293,12 @@ private struct ServerRow: View {
                 if let issue {
                     ServerIssueLabel(issue: issue)
                 } else if server.kind.requiresLogin && credential == nil {
-                    Text(server.kind == .kavita ? "Not signed in" : "No login").font(.caption).foregroundStyle(.orange)
+                    Text(server.kind == .kavita ? "Not signed in" : "No login").font(TextStyle.detail).foregroundStyle(.orange)
                 } else if let user = credential?.username {
-                    Text(user).font(.caption).foregroundStyle(.secondary)
+                    Text(user).font(TextStyle.detail).foregroundStyle(.secondary)
                 }
                 if !syncs && server.kind != .freeLibrary {
-                    Text("Progress saved locally").font(.caption).foregroundStyle(.secondary)
+                    Text("Progress saved locally").font(TextStyle.detail).foregroundStyle(.secondary)
                 }
             }
             .accessibilityElement(children: .combine)
