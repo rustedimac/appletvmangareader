@@ -16,7 +16,7 @@ Code: `Packages/MangaCore/Sources/MangaCore/Folder/`. Tests:
 | --- | --- | --- |
 | `http://` / `https://` | `WebDAVSource`: `PROPFIND` (Depth 1) to list, `GET` to read, `Range` for parts of files. Optional login, Basic or Digest (`PasswordAuthTransport`). | Every device: Add Server → Folder, type the WebDAV address |
 | `file://` | `LocalFolderSource`: a folder on this device. **Choose a Folder in Files…** keeps a security-scoped bookmark per server (`FolderBookmarks`, UserDefaults, this device only) that `LocalFolderAccess`'s resolver opens; the saved address is just for the name. **Use the App's Own Folder** saves `file:///on-this-device/`, which stands for the app's Documents folder (shown in Files → On My iPhone → Manga Reader, since `UIFileSharingEnabled`), because its real path changes with app updates. | iPhone and iPad |
-| `smb://` | Native SMB client | Planned. Until then the source explains that WebDAV works. |
+| `smb://` | `SMBSource`: our own SMB 2 client (`Folder/SMB/`, see below). `smb://server/share/folder`; a Windows path (`\\server\share`) typed in the address becomes the same. Optional login (`DOMAIN\user` works); no login tries anonymous, then Guest. | Every device, Apple TV included |
 
 Because it's a normal server type, everything else applies unchanged:
 profiles, **All Users / Only me**, the per-profile library picks, the
@@ -71,9 +71,13 @@ re-list the share on every screen.
   client registers itself, so the image pipeline and the archive cache
   read them like any other URL. The version part changes when the file
   does, so caches never serve an old copy.
-- CBR/RAR and CB7 files are listed, but only open today when they're really
-  ZIPs inside (common). Real RAR and 7z support is the next step
-  (vendored libarchive).
+- CBR/RAR (RAR 4 and RAR 5) and CB7 open through libarchive, vendored as
+  the `CArchive` target (BSD licence, readers for RAR, ZIP and 7z only).
+  A "CBR" that is really a ZIP still goes through `ZipArchive`. 7z files
+  compressed with LZMA (most CB7s) and password-protected archives show
+  an error that says so. Covers and ComicInfo for these come from the
+  start of the file (4 MB, growing to 64 MB), since RAR has no central
+  directory to read with `Range`.
 
 ## Covers
 
@@ -96,6 +100,31 @@ The first filter check reads every series' ComicInfo (six at a time) and
 keeps it in Caches (`FolderMetadataStore`, one JSON file per server), keyed
 by the folder's modified date, so later launches only read changed folders.
 
+## SMB
+
+`Folder/SMB/` is a small SMB 2 client written for the app, because the
+usual SMB libraries are LGPL, which doesn't suit an App Store app:
+
+- `SMB2Client` (an actor, one request at a time on one connection): SMB
+  2.0.2 and 2.1, NTLMv2 sign-in inside SPNEGO (`NTLM.swift`), HMAC-SHA256
+  signing when the server requires it, and only the reads a share needs:
+  list a folder (`QUERY_DIRECTORY`), read a file or a byte range (`READ`,
+  up to 1 MB at a time with SMB 2.1's large reads), its size.
+- `SMBSource` keeps the connection and opens a new one once when it drops.
+  `NWSMBStream` is the TCP side (Network.framework, 20 s timeouts).
+- `SMBCrypto`: MD4 and RC4 (NTLM's own algorithms, missing from CryptoKit)
+  and the HMACs.
+
+Not spoken yet: SMB 3 (AES signing and encryption). A server set to SMB 3
+only, or a share with encryption required, gets an error saying so, with
+WebDAV as the way round. Windows, macOS file sharing, Samba, Synology,
+QNAP and TrueNAS all accept SMB 2 by default.
+
+Tested against Samba 4.19 with signing mandatory and off, SMB 2.0.2 and 2.1,
+a guest share, a 2,500-file folder and a 3 MB file read whole and in parts
+(`SMBTests` covers NTLM with the MS-NLMP worked example, SPNEGO, addresses
+and listings).
+
 ## Progress
 
 Plain folders have nowhere to write progress, so it stays on the device
@@ -104,12 +133,13 @@ Plain folders have nowhere to write progress, so it stays on the device
 ## Add Server
 
 Folder is the last Server Type (a segment, or on an iPhone in portrait,
-where six segments don't fit, an item in the Type menu). On every device the form takes a
-WebDAV address plus an optional login, like the other types. On iPhone and
-iPad a **Folder** section comes first: **Choose a Folder in Files…** (the
-Files picker also reaches iCloud Drive, USB drives and SMB servers
-connected in Files under Browse → ⋯ → Connect to Server), **Use the App's
-Own Folder**, and, once a folder is chosen, **Use a WebDAV
+where six segments don't fit, an item in the Type menu). On every device
+the form takes an `smb://` or WebDAV address plus an optional login, like
+the other types (the address section is headed **Network Share**). On
+iPhone and iPad a **Folder** section comes first: **Choose a Folder in
+Files…** (the Files picker also reaches iCloud Drive, USB drives and SMB
+servers connected in Files under Browse → ⋯ → Connect to Server), **Use the
+App's Own Folder**, and, once a folder is chosen, **Use a Network
 Address Instead**. With a folder chosen the address, login and Other
 Addresses rows are hidden. A folder picked on one device shows "isn't on
 this device" on the others (Apple TV included); removing the server drops
@@ -118,7 +148,7 @@ its bookmark.
 ## Not yet
 
 - Opening a file from another app's share sheet straight into the app.
-- CBR/RAR and CB7 (libarchive, BSD licence).
-- SMB on Apple TV, with a native client (the common SMB libraries are LGPL,
-  which doesn't suit an App Store app).
+- CB7 with LZMA compression (needs an lzma library in `CArchive`).
+- SMB 3 (signing with AES-CMAC, encryption), and finding servers and
+  shares on the network instead of typing the address.
 - PDF and EPUB covers.

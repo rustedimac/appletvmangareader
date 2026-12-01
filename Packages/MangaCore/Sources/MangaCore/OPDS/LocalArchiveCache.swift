@@ -6,7 +6,7 @@ import FoundationNetworking
 import CryptoKit
 #endif
 
-/// Downloads a comic archive (CBZ/ZIP) that a server only offers as a whole
+/// Downloads a comic archive (CBZ/ZIP, CBR/RAR, CB7/7z) that a server only offers as a whole
 /// file, unpacks its pages into Caches, and hands back `file://` page URLs
 /// the image pipeline can read (`URLSessionTransport` serves file URLs).
 /// EPUBs and PDFs are kept the same way (`LocalBookFiles.swift`).
@@ -66,19 +66,34 @@ public actor LocalArchiveCache {
     }
 
     /// Writes every image in the archive to `folder` as 0000.ext, 0001.ext…
+    /// CBZ/ZIP through `ZipArchive`; CBR/RAR and CB7/7z (or a ZIP it can't
+    /// read) through libarchive (`LibArchive`).
     static func unpack(_ data: Data, into folder: URL) throws -> [URL] {
-        let archive = try ZipArchive(data: data)
-        let images = archive.imageEntries
-        guard !images.isEmpty else { throw MangaError.decoding("The archive has no pages.") }
+        var zip: ZipArchive?
+        if !LibArchive.looksLikeRARor7z(data) {
+            do {
+                zip = try ZipArchive(data: data)
+            } catch ZipArchive.ZipError.notAZip {
+                zip = nil
+            } catch ZipArchive.ZipError.unsupported {
+                zip = nil // ZIP64 or another method: libarchive reads those.
+            }
+        }
+        let images = zip?.imageEntries ?? []
+        if zip != nil, images.isEmpty { throw MangaError.decoding("The archive has no pages.") }
         let fm = FileManager.default
         let staging = folder.deletingLastPathComponent()
             .appendingPathComponent(folder.lastPathComponent + ".partial-\(UUID().uuidString)", isDirectory: true)
         try fm.createDirectory(at: staging, withIntermediateDirectories: true)
         do {
-            for (index, entry) in images.enumerated() {
-                let ext = (entry.path as NSString).pathExtension.lowercased()
-                let file = staging.appendingPathComponent(String(format: "%04d.%@", index, ext))
-                try archive.extract(entry).write(to: file)
+            if let zip {
+                for (index, entry) in images.enumerated() {
+                    let ext = (entry.path as NSString).pathExtension.lowercased()
+                    let file = staging.appendingPathComponent(String(format: "%04d.%@", index, ext))
+                    try zip.extract(entry).write(to: file)
+                }
+            } else {
+                _ = try LibArchive.unpackImages(data, into: staging)
             }
             try? fm.removeItem(at: folder)
             try fm.moveItem(at: staging, to: folder)

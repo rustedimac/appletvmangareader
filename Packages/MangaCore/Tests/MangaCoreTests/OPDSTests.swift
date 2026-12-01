@@ -124,7 +124,10 @@ final class OPDSParserTests: XCTestCase {
         XCTAssertEqual(ContentKind(mediaType: "", url: URL(string: "http://h/a.cbz")), .comicArchive)
         XCTAssertEqual(ContentKind(mediaType: "application/epub+zip", url: nil), .epub)
         XCTAssertEqual(ContentKind(mediaType: "application/octet-stream", url: URL(string: "http://h/a.pdf")), .pdf)
-        XCTAssertEqual(ContentKind(mediaType: "application/x-cbr", url: nil), .other)
+        // CBR/RAR opens through libarchive (`LibArchive`).
+        XCTAssertEqual(ContentKind(mediaType: "application/x-cbr", url: nil), .comicArchive)
+        XCTAssertEqual(ContentKind(mediaType: "application/octet-stream", url: URL(string: "http://h/a.cb7")), .comicArchive)
+        XCTAssertEqual(ContentKind(mediaType: "application/x-mobipocket-ebook", url: nil), .other)
         XCTAssertEqual(ContentKind(mediaType: "text/plain", url: nil), .text)
         XCTAssertEqual(ContentKind(mediaType: "", url: URL(string: "http://h/a.txt")), .text)
     }
