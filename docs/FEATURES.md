@@ -14,7 +14,7 @@ it; see the end of this page).
 | Open PR | 4 |
 | In progress | 6 |
 | Built, off until paid membership | 3 |
-| Planned | 3 |
+| Planned | 5 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -200,6 +200,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile | Yes | Yes | Yes | In progress |  | Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data |
 | Reading history: every series read, newest first, with chapters read; remove from History without losing progress | Yes | Yes | Yes | In progress |  | Built from saved progress |
 | Reading stats: time read, pages, chapters, series read and caught up, streak, last 30 days chart | Yes | Yes | Yes | In progress |  | App-only, per profile; time and pages counted from this update on, merged across devices by day |
+| One personal tab: Favorites and Bookmarks merged, with reading history and stats | No | No | No | Planned | thread | John 2026-11-30; thread started; per-profile privacy rules needed (profiles share one Apple TV) |
 
 ### Page reader
 
@@ -224,7 +225,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Double Tap to Zoom: Off, Center Only, Everywhere | n/a | Yes | Yes | In progress | branch | Opens after #118 (merged) |
 | Slide up or down on the page for screen brightness | n/a | Yes | Yes | Open PR | #131 |  |
 | Orientation lock per series | n/a | Yes | Yes | Shipped | #87 |  |
-| Panel-by-panel (guided) view | No | No | No | Not planned | docs/READER_FEATURE_DECISIONS.md | Conflicts with the zoomed page-turn rule (#72); opt-in only if John asks |
+| Panel-by-panel (guided) view | No | No | No | Not planned | docs/READER_FEATURE_DECISIONS.md | John 2026-11-30: leave out |
 
 ### Vertical (webtoon) reader
 
@@ -316,6 +317,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | No ads, no tracking, no account; privacy manifests; logins in the Keychain only | Yes | Yes | Yes | Shipped | #109 |  |
 | Character limits on every text field | Yes | Yes | Yes | Shipped | #115 |  |
 | Version, build and commit at the bottom of Settings | Yes | Yes | Yes | Shipped | #115 |  |
+| Mac app | n/a | n/a | n/a | Planned | sheet | John 2026-11-30: wanted eventually; on the iOS target seam |
 
 ### Not built by choice
 
