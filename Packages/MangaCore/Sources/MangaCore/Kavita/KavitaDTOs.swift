@@ -108,6 +108,8 @@ struct KavitaSeriesMetadataDTO: Decodable {
     var genres: [KavitaGenreDTO]?
     var writers: [KavitaPersonDTO]?
     var publicationStatus: Int?
+    /// Comma-separated URLs.
+    var webLinks: String?
 }
 
 struct KavitaChapterDTO: Decodable {

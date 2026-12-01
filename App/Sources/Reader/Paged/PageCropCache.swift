@@ -22,7 +22,7 @@ final class PageCropCache: @unchecked Sendable {
     func crop(for url: URL, image: CGImage) async -> CropInsets {
         if let hit = cached(url) { return hit }
         let insets = await Task.detached(priority: .userInitiated) {
-            BorderCropDetector.detect(in: image)
+            Signposts.interval("Border crop") { BorderCropDetector.detect(in: image) }
         }.value
         store(insets, for: url)
         return insets

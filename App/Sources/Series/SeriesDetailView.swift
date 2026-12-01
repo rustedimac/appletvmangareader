@@ -52,6 +52,8 @@ private struct SeriesDetailContent: View {
     @Environment(SearchHandoff.self) private var searchHandoff: SearchHandoff?
     /// The cover enlarged over the page.
     @State private var showsCover = false
+    /// The Tracking sheet (AniList / MyAnimeList links).
+    @State private var showsTracking = false
     #if os(iOS)
     /// Delete Downloads asks first.
     @State private var confirmsDeleteDownloads = false
@@ -155,6 +157,9 @@ private struct SeriesDetailContent: View {
             }
         }) { route in
             ReaderHost(route: route)
+        }
+        .sheet(isPresented: $showsTracking) {
+            SeriesTrackingView(series: summary)
         }
         .alert(markError?.title ?? "", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
             Button("OK", role: .cancel) {}
@@ -641,6 +646,15 @@ private struct SeriesDetailContent: View {
                 }
                 .disabled(!detail.hasProgress)
                 .accessibilityIdentifier("series.more.unread")
+                // Only with a tracker signed in (docs/TRACKERS.md).
+                if model.showsTrackers && model.hasActiveTracker {
+                    Button {
+                        showsTracking = true
+                    } label: {
+                        Label("Tracking", systemImage: "chart.line.uptrend.xyaxis")
+                    }
+                    .accessibilityIdentifier("series.more.tracking")
+                }
             } label: {
                 #if os(iOS)
                 // As tall as Favorite and the sort button beside it: the

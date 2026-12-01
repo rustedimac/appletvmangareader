@@ -118,7 +118,9 @@ public struct PageText: Codable, Hashable, Sendable {
     /// Bumped when recognition or grouping changes, so cached pages are redone.
     /// 2: vertical text read as rows is put back into columns
     /// (`PageTextGrouping.columnsFromRows`).
-    public static let currentVersion = 2
+    /// 3: furigana is left out and only lines of a similar size join
+    /// (`PageTextGrouping.separatingRuby`).
+    public static let currentVersion = 3
 
     public var version: Int
     public var bubbles: [PageTextBubble]
@@ -142,10 +144,84 @@ public enum PageTextGrouping {
         text.contains(where: JapaneseText.isJapanese)
     }
 
+    /// The size of a line's characters across the line (a column's glyph
+    /// width, a row's glyph height), in square-pixel page units. Kana and
+    /// punctuation boxes are narrower than kanji, so this is a high
+    /// percentile of the character boxes (the full-width characters), never
+    /// more than the line's own box.
+    static func glyphSize(_ line: PageTextLine, aspect: Double) -> Double {
+        let whole = line.isVertical ? line.box.width * aspect : line.box.height
+        let sizes = line.characterBoxes.compactMap { $0 }
+            .map { line.isVertical ? $0.width * aspect : $0.height }
+            .filter { $0 > 0 }
+            .sorted()
+        guard !sizes.isEmpty else { return whole }
+        let across = min(whole, sizes[min(sizes.count - 1, Int(Double(sizes.count) * 0.85))])
+        // How far apart the characters sit along the line: kana sit a full
+        // em apart however narrow recognition draws them, so a short kana
+        // column (って) still measures as big as its kanji neighbour.
+        let length = line.isVertical ? line.box.height : line.box.width * aspect
+        let pitch = line.text.count >= 2 ? length / Double(line.text.count) : 0
+        return max(across, min(pitch, whole * 1.6))
+    }
+
+    /// Splits recognised lines into the text and its furigana (ruby): small
+    /// kana-only lines set right beside the kanji of a column (on its right)
+    /// or of a row (above it), with characters well under the text's size
+    /// and shorter than the text. Furigana repeats a reading, so read into
+    /// the sentence it garbles it. A short kana line that is part of the
+    /// text (いいけど beside a longer column) sits beside no kanji, or is
+    /// as big as the text, and stays.
+    public static func separatingRuby(_ lines: [PageTextLine], aspect: Double) -> (text: [PageTextLine], ruby: [PageTextLine]) {
+        func square(_ b: TextBox) -> TextBox { TextBox(x: b.x * aspect, y: b.y, width: b.width * aspect, height: b.height) }
+        let sizes = lines.map { glyphSize($0, aspect: aspect) }
+        var isRuby = Array(repeating: false, count: lines.count)
+        for (i, line) in lines.enumerated() {
+            guard !line.text.isEmpty, line.text.allSatisfy({ JapaneseText.isKana($0) || $0 == "ー" }) else { continue }
+            let r = square(line.box)
+            isRuby[i] = lines.indices.contains { j in
+                let base = lines[j]
+                guard j != i, base.isVertical == line.isVertical, sizes[i] < 0.62 * sizes[j] else { return false }
+                let b = square(base.box)
+                let rLength = line.isVertical ? r.height : r.width
+                let bLength = line.isVertical ? b.height : b.width
+                guard rLength < 0.9 * bLength else { return false }
+                // Furigana is set small along the line too: its characters
+                // follow each other at well under the text's pitch.
+                let rPitch = rLength / Double(max(1, line.text.count))
+                let bPitch = bLength / Double(max(1, base.text.count))
+                guard rPitch < 0.75 * bPitch else { return false }
+                if line.isVertical {
+                    guard r.midX > b.midX, r.x - b.maxX < 0.6 * sizes[j] else { return false }
+                } else {
+                    guard r.midY < b.midY, b.y - r.maxY < 0.6 * sizes[j] else { return false }
+                }
+                // Most of it alongside the base's kanji.
+                let chars = Array(base.text)
+                var alongKanji = 0.0
+                for (k, box) in base.characterBoxes.enumerated() {
+                    guard k < chars.count, JapaneseText.isKanji(chars[k]), let box else { continue }
+                    let c = square(box)
+                    alongKanji += line.isVertical ? max(0, min(r.maxY, c.maxY) - max(r.y, c.y))
+                                                  : max(0, min(r.maxX, c.maxX) - max(r.x, c.x))
+                }
+                return alongKanji > 0.5 * rLength
+            }
+        }
+        return (lines.indices.filter { !isRuby[$0] }.map { lines[$0] }, lines.indices.filter { isRuby[$0] }.map { lines[$0] })
+    }
+
     /// Groups lines into bubbles: vertical columns standing side by side, or
-    /// horizontal lines stacked. `aspect` is the page's width over its height.
+    /// horizontal lines stacked, with characters of about the same size (a
+    /// caption's big lettering and the small narration beside it stay
+    /// apart). Furigana is left out. `aspect` is the page's width over its height.
     public static func bubbles(from lines: [PageTextLine], aspect: Double) -> [PageTextBubble] {
-        let lines = columnsFromRows(lines.map(withoutSpaces).filter { isLookUpText($0.text) }, aspect: aspect)
+        let read = columnsFromRows(lines.map(withoutSpaces).filter { isLookUpText($0.text) }, aspect: aspect)
+        let lines = separatingRuby(read, aspect: aspect).text
+        let sizes = lines.map { glyphSize($0, aspect: aspect) }
+        func similar(_ i: Int, _ j: Int) -> Bool {
+            min(sizes[i], sizes[j]) >= 0.6 * max(sizes[i], sizes[j])
+        }
         let n = lines.count
         var parent = Array(0..<n)
         func find(_ a: Int) -> Int {
@@ -157,6 +233,7 @@ public enum PageTextGrouping {
         func square(_ b: TextBox) -> TextBox { TextBox(x: b.x * aspect, y: b.y, width: b.width * aspect, height: b.height) }
         for i in 0..<n {
             for j in (i + 1)..<max(i + 1, n) {
+                guard similar(i, j) else { continue }
                 let a = square(lines[i].box), b = square(lines[j].box)
                 if lines[i].isVertical && lines[j].isVertical {
                     let gap = max(a.x, b.x) - min(a.maxX, b.maxX)

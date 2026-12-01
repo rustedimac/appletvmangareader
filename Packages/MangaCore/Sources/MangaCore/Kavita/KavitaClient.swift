@@ -232,6 +232,15 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     /// Series per author or genre in a search.
     static let searchPageSize = 60
 
+    /// Kavita keeps web links as one comma-separated string.
+    static func webLinks(_ text: String?) -> [URL] {
+        (text ?? "").split(separator: ",").compactMap {
+            let t = $0.trimmingCharacters(in: .whitespaces)
+            guard t.lowercased().hasPrefix("http") else { return nil }
+            return URL(string: t)
+        }
+    }
+
     public func seriesDetail(_ seriesID: String) async throws -> SeriesDetail {
         guard let id = Int(seriesID) else { throw MangaError.notFound }
         return try await withAuth { client in
@@ -251,6 +260,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
             )
             // Kavita sends 0001-01-01 for "never".
             detail.latestChapterAt = Self.realDate(series.lastChapterAdded)
+            detail.webLinks = Self.webLinks(metadata?.webLinks)
             if let library = series.libraryName, !library.isEmpty {
                 detail.placement = SeriesPlacement(categories: [library])
             }

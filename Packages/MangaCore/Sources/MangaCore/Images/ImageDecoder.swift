@@ -43,7 +43,16 @@ enum ImageDecoder {
         return max(1, Int(pixels.rounded(.up)))
     }
 
+    /// Decodes `data` downsampled for `targetSize`, in the display format
+    /// (`DisplayReady`), so Core Animation never converts it on the main
+    /// thread when it's first drawn.
     static func decode(_ data: Data, targetSize: CGSize?, scaling: ImageScaling) throws -> LoadedImage {
+        try Signposts.interval("Image decode") {
+            try decodeUnmarked(data, targetSize: targetSize, scaling: scaling)
+        }
+    }
+
+    private static func decodeUnmarked(_ data: Data, targetSize: CGSize?, scaling: ImageScaling) throws -> LoadedImage {
         if let pdf = OnePagePDF(data) {
             let longest = maxPixelSize(original: pdf.pixelSize, target: targetSize, scaling: scaling)
             guard let image = pdf.render(longSide: Double(longest)) else { throw ImagePipelineError.undecodable }
@@ -62,7 +71,7 @@ enum ImageDecoder {
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
             throw ImagePipelineError.undecodable
         }
-        return LoadedImage(cgImage: image, pixelSize: original)
+        return LoadedImage(cgImage: DisplayReady.make(image), pixelSize: original)
     }
 }
 

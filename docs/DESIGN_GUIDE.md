@@ -85,7 +85,13 @@ literal number to line them up; both come from this rule.
 | Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it). No vertical scroll indicator either |
 
 The A–Z index is an overlay in the trailing margin, like the system section
-index, so a grid keeps equal margins on both sides. Poster grids
+index, so a grid keeps equal margins on both sides. Its letters are a 12 pt
+column at the screen edge, leaving a gap before the grid; its touch area is
+44 pt wide, reaching into the content's edge. Touch it and slide: the grid
+or list jumps to each letter as the finger reaches it, with a selection
+haptic, and a letter with no titles lands on the next one ("#" holds digits,
+symbols and non-Latin titles). No scroll indicator beside the index (John
+2026-12-01: the index is the way to move through the library). Poster grids
 (`PosterGridMetrics.fit`) fit as many columns as the poster size allows and,
 on iPhone and iPad, grow the posters to share the spare width, so the gap
 stays the `GridDensity` spacing (12 pt, Large 16 pt) and the first and last
@@ -152,10 +158,19 @@ while scrolling. Actions: Home has Customize Home and, with more than one
 profile, the profile avatar (switch profile); a
 server's library has Random (shuffle) and Sort & View, then its reading
 lists, collections, smart filters and Choose Libraries: each its own icon in
-a regular-width window without the top tab bar (iPad mini in portrait), in
-a "…" menu otherwise (iPhone, Split View, and beside the iPad top tab bar,
-which shares the row), so a long server name truncates with "…" and the icons never
-wrap or clip (iPhone SE). Icon-only buttons keep their names for VoiceOver
+a regular-width window without the top tab bar when they fit beside the
+whole server name (iPad mini in portrait), in a "…" menu otherwise (iPhone,
+Split View, a long name, and beside the iPad top tab bar, which shares the
+row). The icons are one tight group (`BarActionGroup`): 44 pt targets side
+by side in one glass capsule, about 140 pt for three (the system's own group
+was 165), on the same trailing margin. A drawn title (a server's library, a
+pushed results page) asks for
+its text's width, capped by the room the back button and icons leave it
+(`BrowseBarMetrics.titleRoom`; beside the top tab bar, the room to the tab
+bar's leading side): the toolbar otherwise gave it next to no width and
+"Demo Kavita" showed as "D…". A short name shows in full on every iPhone and
+iPad; only a long one truncates with "…", and the icons never wrap or clip
+(iPhone SE). Icon-only buttons keep their names for VoiceOver
 and as a tooltip. Under the bar a server's library shows only its category
 chips, left-justified: they start at the content margin, on the title's and
 the grid's edge, even when they all fit, and scroll when they don't. Settings keeps the standard large title (it's a settings list, like
@@ -560,7 +575,12 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   picker there sat on the grabber). Use a header of its own under the grabber
   (`LibraryOptionsSheet`: `SheetMetrics.headerTop`, 32 pt from the sheet's
   top to the tabs, Done on the same line; 20 pt left the tabs touching the
-  grabber). Leaving the page closes its sheet at once, with no slide-down.
+  grabber). Rows scrolling under that header fade out, never a hard cut: on
+  iOS 26 the header is a safe-area bar with no background of its own and the
+  form has the system's soft top scroll edge (`scrollEdgeEffectStyle(.soft)`),
+  like a navigation bar; before iOS 26 the header is solid and fades into
+  the rows below it. Leaving the page closes its sheet at once, with no
+  slide-down.
 - `DesignLayoutUITests` checks every audited screen: focusable items side by
   side may differ by at most 4 pt (`assertUniformRowHeights`).
 

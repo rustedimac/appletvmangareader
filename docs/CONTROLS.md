@@ -234,15 +234,16 @@ screen) or quickly. A swipe that leans vertical scrolls as before.
 
 **Holds.** A hold acts as soon as the finger has been still for
 `ReaderTouch.holdDuration` (0.4 s), with a light tap of haptic feedback,
-while the finger is still down: holding a page opens the page menu
-(Bookmark, Look Up) right then, not when you let go. **Share Page** is the
-share button at the top right of the reader options. Lifting the
-finger afterwards does nothing more: it doesn't pick a menu item, turn the
-page or show the bars; pick an item with a fresh tap. Long-press menus
+while the finger is still down: holding a page bookmarks it (or removes
+its bookmark) right then, with the "Bookmarked" notice, not when you let go.
+With Look Up on, a hold on Japanese text it has read is Look Up's instead
+(below): it never bookmarks. **Share Page** is the share button at the top
+right of the reader options. Lifting the finger afterwards does nothing
+more: it doesn't turn the page or show the bars. Long-press menus
 elsewhere (posters, chapters, bookmarks) are the system's context menus,
 which work the same way.
 
-**Notices** ("Tap Japanese text to look it up", "Bookmarked") show at the top,
+**Notices** ("Bookmarked") show at the top,
 below the top bar while the bars are up and below the status bar while
 they're hidden, never under either.
 
@@ -262,17 +263,64 @@ closes the sheet: it never also turns the page, shows or hides the reader's
 bars, or opens a series. Dragging the grabber down still works too. On iPad
 the reader options are a popover, which a tap outside closes the same way.
 
+## Closing and going back (every screen)
+
+One set of rules, the same on every screen (John, 2026-11-30: "every
+screen, a consistent close gesture"). The shared pieces are
+`App/Sources-iOS/CloseGestures.swift` (`swipeDownToClose`,
+`closesOnEscape`, `modalCloseButton`), `SlideUpSheet.swift` (sheets and
+panels) and, on Apple TV, `onRemoteExit` / `ReaderSession.back()`.
+
+| What it is | iPhone and iPad | Mac (and a keyboard on iPad) | Apple TV |
+| --- | --- | --- | --- |
+| A pushed page (series, a server's library, collections, search results, Settings pages, server editor, PIN gates) | Back button, or swipe from the left edge (iOS 26: from anywhere on the page). The app never hides the system back button, so the swipe always works | Back button | Menu goes back one page; at a tab's top Menu moves to the tab bar, then to the Home Screen (the system's rule) |
+| A slide-up sheet (Sort & View, reader options on iPhone, Pages, Look Up on iPhone) | Drag down by the grabber, or tap anywhere outside it; that tap does nothing else | Escape | Menu (Sort & View drawer, reader options, thumbnails) |
+| A popover (reader options on iPad and sideways iPhone, the full title) | Tap outside | Escape, click outside | – |
+| Collection's Downloads sheet | Drag down | Escape | – |
+| The enlarged cover | Tap outside the cover, or swipe the cover down (it follows the finger, the page behind brightens) | Escape, click outside | Menu or Select |
+| Look Up panel (side or bottom on iPad) | Its ✕, or tap the page anywhere that isn't a bubble | Escape (before the reader's own Escape) | – |
+| Menus, context menus, alerts, confirmation dialogs | Tap outside, or Cancel (the system's) | Escape | Menu |
+| Page reader | Close (✕) in the top bar; swipe straight down | Escape (closes the options or Pages first) | Menu, one layer at a time: options or thumbnails, page number, zoom, timer, then the reader |
+| Vertical reader | Close (✕); swipe right (down scrolls) | Escape | Menu: options, page number, auto-scroll, then the reader |
+| Book reader (EPUB, text) | Close (✕); swipe straight down | Escape | Menu: the drawer, then the book |
+| A Top Shelf / `mangareader://` link's series page, PIN screen, loading or error screen | ✕ at the top leading corner | ✕, Escape | Menu |
+| Settings choice panel | – (system pop-up menu) | – | Menu |
+
+**Why these** (compared with the apps people already know). Photos, Books
+and Music close a full-screen picture, book or player with a swipe down, so
+the page and book readers and the enlarged cover do too; it's also the
+easiest move for a thumb on a big phone, where the top-left ✕ is the hardest
+place to reach. In a vertical (webtoon) reader down scrolls, so the close
+swipe there is to the right, the same direction as the system's swipe back.
+Every pushed page keeps the system's edge swipe back, as in Settings, Mail
+and Books' library: Paperback and Panels do the same, and Mihon on Android
+leans on the system Back gesture. Sheets follow Apple's own: drag down, tap
+outside on the dimmed page (Sort & View works like Suwayomi's web UI and
+Kavita, where a click outside or Escape closes a dialog). A full-screen page
+with no way to swipe it away gets a visible ✕ where iOS puts Cancel, as the
+Netflix and TV app players do, so it's never a dead end. On the Mac and with
+a keyboard, Escape closes whatever is on top, one thing at a time, like
+Menu on the Siri Remote, which steps out of one layer per press in every
+tvOS app and never skips straight out of the reader. Reading gestures win
+where they overlap: a swipe down only closes when it leans clearly
+vertical, never while zoomed or panning, and never in the vertical reader.
+
 ## Japanese Look Up (iPhone and iPad)
 
 **Look Up** is the last row of the reader options (and in Settings >
-Default Reader Settings > Japanese Look Up). With it on:
+Default Reader Settings > Japanese Look Up). While it's on, a **Look Up**
+button sits at the top of the page (below the bars while they show) and
+every bubble it has read has a faint dashed outline; the button's menu
+turns Look Up off for the series. Off, nothing of Look Up runs: no page is
+read and a hold only bookmarks (John, 2026-11-30). With it on:
 
 | Touch | Does |
 | --- | --- |
-| Tap Japanese text on a page | Opens the Look Up panel for that bubble (page and vertical reader); taps elsewhere use the tap zones as before |
-| Tap another bubble, or a word chip in the panel | Shows that word's card |
-| Tap the page anywhere else while the panel is open | Closes the panel (and nothing else: no page turn) |
-| Long-press a page > **Look Up** | Look Up for the pages on screen only, without the setting |
+| Tap anywhere, text included | What the tap zones say: turn the page or show the bars. A tap never looks anything up |
+| Hold Japanese text (0.8 s, Settings > Hold to Look Up) | The bubble fills in while you hold, then the Look Up panel opens on it at the word under your finger (page and vertical reader, zoomed or not) |
+| Hold the page off text (0.4 s) | Bookmarks the page, as with Look Up off |
+| Hold another bubble, or tap a word chip in the panel | Shows that word's card |
+| Tap the page while the panel is open | Closes the panel (and nothing else: no page turn) |
 | Drag the sheet down, or tap the panel's X | Closes the panel |
 
 Not on Apple TV. How it works: [LOOKUP.md](LOOKUP.md).

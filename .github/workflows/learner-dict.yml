@@ -3,7 +3,10 @@ name: Look Up dictionary
 # Builds the Japanese Look Up dictionary (docs/LOOKUP.md) from JMdict,
 # KANJIDIC2, Kanjium pitch accents and JLPT word lists, and publishes it as
 # release assets: a dated release (learner-dict-YYYYMMDD) and the fixed
-# learner-dict-latest release the app downloads from. The database is
+# learner-dict-latest release the app downloads from. JMdict's other
+# meaning languages (Dutch, French, German, Hungarian, Russian, Slovenian,
+# Spanish, Swedish) go up as small optional files of their own,
+# learner-gloss-<code>.sqlite.gz with a manifest each. The database is
 # CC BY-SA 4.0 (tools/learner-dict/NOTICE.md goes with it). Runs on Linux.
 on:
   workflow_dispatch:
@@ -35,7 +38,8 @@ jobs:
           python3 tools/learner-dict/build.py \
             --jmdict sources/jmdict-eng.json --kanjidic sources/kanjidic2-en.json \
             --pitch sources/accents.txt --jlpt sources/jlpt \
-            --out out --version "$version" --min-entries 150000
+            --out out --version "$version" --min-entries 150000 \
+            --jmdict-all sources/jmdict-all.json --min-gloss-entries 1000
           echo "version=$version" >> "$GITHUB_OUTPUT"
       - name: Check the database
         run: |
@@ -53,6 +57,16 @@ jobs:
           assert db.execute("select count(*) from pitch").fetchone()[0] > 50000
           assert db.execute("select count(*) from jlpt").fetchone()[0] > 5000
           print("ok", manifest)
+          import glob
+          packs = sorted(glob.glob("out/learner-gloss-*.json"))
+          assert packs, "no meanings files"
+          for path in packs:
+              pack = json.load(open(path))
+              data = gzip.open("out/" + pack["file"]).read()
+              assert hashlib.sha256(data).hexdigest() == pack["sha256"], path
+              gloss = sqlite3.connect(path[:-len(".json")] + ".sqlite")
+              assert gloss.execute("select value from meta where key='schema'").fetchone()[0] == pack["schema"]
+              print("ok", path, pack["entries"], "entries", round(pack["compressedBytes"] / 1e6, 1), "MB")
           PY
       - name: Publish
         env:
@@ -60,7 +74,7 @@ jobs:
           VERSION: ${{ steps.build.outputs.version }}
         run: |
           notes="Japanese Look Up dictionary for Manga Reader, built $VERSION. Licence: CC BY-SA 4.0, credits in NOTICE.md (JMdict and KANJIDIC2 © Electronic Dictionary Research and Development Group; Kanjium pitch accents; unofficial JLPT levels). Not an app release."
-          files=(out/learner-dict.sqlite.gz out/learner-dict.json out/NOTICE.md)
+          files=(out/learner-dict.sqlite.gz out/learner-dict.json out/NOTICE.md out/learner-gloss-*.sqlite.gz out/learner-gloss-*.json)
           # The dated release.
           if gh release view "learner-dict-$VERSION" >/dev/null 2>&1; then
             gh release upload "learner-dict-$VERSION" "${files[@]}" --clobber
@@ -72,6 +86,6 @@ jobs:
           if ! gh release view learner-dict-latest >/dev/null 2>&1; then
             gh release create learner-dict-latest --title "Look Up dictionary (latest)" --notes "$notes" --latest=false
           fi
-          gh release upload learner-dict-latest out/learner-dict.sqlite.gz out/NOTICE.md --clobber
-          gh release upload learner-dict-latest out/learner-dict.json --clobber
+          gh release upload learner-dict-latest out/learner-dict.sqlite.gz out/learner-gloss-*.sqlite.gz out/NOTICE.md --clobber
+          gh release upload learner-dict-latest out/learner-dict.json out/learner-gloss-*.json --clobber
           gh release edit learner-dict-latest --notes "$notes"

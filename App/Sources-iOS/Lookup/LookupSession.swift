@@ -39,7 +39,27 @@ final class LookupSession {
         case working
         case done(String)
         case failed
+        /// The language isn't on the device and it couldn't be downloaded (no connection).
+        case offline
     }
+
+    /// A bubble under a point on screen: what a hold on it would look up.
+    struct Hit: Equatable {
+        var page: String
+        var bubble: PageTextBubble
+        /// The point in page fractions (picks the word under the finger).
+        var x: Double
+        var y: Double
+        /// The bubble's frame on screen.
+        var frame: CGRect
+    }
+
+    /// How long a finger stays on text before Look Up opens (John,
+    /// 2026-11-30: "a second or two hold on text whenever I don't know").
+    /// Longer than the page hold (`ReaderTouch.holdDuration`, bookmark), so
+    /// a hold on text never bookmarks. Settings > Default Reader Settings >
+    /// Japanese Look Up > Hold to Look Up (`LookupHold`).
+    static var holdDuration: Double { LookupHold.duration }
 
     /// Text by page identity (the page image's address), for the pages scanned so far.
     private(set) var texts: [String: PageText] = [:]
@@ -47,17 +67,54 @@ final class LookupSession {
     private(set) var card: LookupCard?
     /// The tapped bubble's frame on screen, so the page can move clear of the sheet.
     var selectionFrame: CGRect?
-    /// Turned on from the page menu for the pages on screen, whatever the setting says.
-    private(set) var armedPages: Set<String> = []
+    /// The bubble a finger is holding, before the hold opens Look Up: the
+    /// page draws it filling in (`LookupPageOverlay`).
+    private(set) var pressing: Hit?
     /// The panel is open without a selection: the dictionary isn't on this device yet.
     private(set) var needsDictionary = false
     var translation: Translation = .none
     /// Bumped to ask the panel's translation task to run.
     private(set) var translationRequest = 0
+    /// The card's meanings machine-translated (languages JMdict has no meanings in).
+    var meaningTranslation: Translation = .none
+    private(set) var meaningTranslationRequest = 0
+    /// The series' Look Up language setting (`ReaderSettings.lookUpLanguage`; empty = device).
+    var languageSetting = LookupLanguage.device {
+        didSet {
+            guard languageSetting != oldValue else { return }
+            translation = .none
+            meaningTranslation = .none
+            refreshCard()
+        }
+    }
+
+    /// Saves a language picked in the panel: for this series, or as the
+    /// default for every series too (set by the reader, `ReaderLookupPresentation`).
+    @ObservationIgnored var onChooseLanguage: ((String, _ forAllSeries: Bool) -> Void)?
+
+    func chooseLanguage(_ language: String, forAllSeries: Bool) {
+        languageSetting = language
+        onChooseLanguage?(language, forAllSeries)
+    }
+
+    /// The language results are shown in (`LookupLanguage.resolve`).
+    var target: String { LookupLanguage.resolve(languageSetting) }
+    /// The panel's own words in `target`.
+    var text: LookupText { LookupText(target) }
 
     @ObservationIgnored private let model: LookupModel
     @ObservationIgnored private let isGuest: Bool
     @ObservationIgnored private var speech: AVSpeechSynthesizer?
+    /// Where each page overlay sits on screen, for hit-testing a hold.
+    @ObservationIgnored private var placements: [String: Placement] = [:]
+
+    private struct Placement {
+        var page: String
+        var frame: CGRect
+        var size: CGSize
+        var crop: CropInsets
+        var half: PageHalf?
+    }
 
     init(model: LookupModel? = nil, isGuest: Bool) {
         self.model = model ?? .shared
@@ -68,8 +125,6 @@ final class LookupSession {
 
     /// The selected word's character range in the bubble's text.
     var selectedRange: Range<Int>? { selection?.token?.range }
-
-    func isActive(page: String, setting: Bool) -> Bool { setting || armedPages.contains(page) }
 
     // MARK: Pages
 
@@ -91,10 +146,11 @@ final class LookupSession {
     }
 
     /// The bubble of a scanned page under a point in the page's frame
-    /// (`size` points), with the same margin the paged reader's tap targets have.
-    func bubble(page: String, at point: CGPoint, size: CGSize) -> (bubble: PageTextBubble, rect: CGRect)? {
+    /// (`size` points), with a little margin (`LookupPageOverlay.slop`).
+    func bubble(page: String, at point: CGPoint, size: CGSize, crop: CropInsets = .zero,
+                half: PageHalf? = nil) -> (bubble: PageTextBubble, rect: CGRect)? {
         guard let text = texts[page], size.width > 0, size.height > 0 else { return nil }
-        let placement = InkPlacement(frame: Extent(width: Double(size.width), height: Double(size.height)), crop: .zero, half: nil)
+        let placement = InkPlacement(frame: Extent(width: Double(size.width), height: Double(size.height)), crop: crop, half: half)
         for bubble in text.bubbles {
             let rect = LookupPageOverlay.rect(bubble.box, placement)
             if rect.insetBy(dx: -LookupPageOverlay.slop, dy: -LookupPageOverlay.slop).contains(point) { return (bubble, rect) }
@@ -102,15 +158,40 @@ final class LookupSession {
         return nil
     }
 
-    /// "Look Up" from the page menu: the pages on screen take taps on text until the reader moves on.
-    func arm(pages: [String]) {
-        armedPages = Set(pages)
-        if !model.isReady { needsDictionary = true }
+    /// A page overlay's place on screen (the paged reader; it moves with
+    /// page turns and zoom). `key` tells the halves of a split page apart.
+    func place(page: String, key: String, frame: CGRect, size: CGSize, crop: CropInsets, half: PageHalf?) {
+        placements[key] = Placement(page: page, frame: frame, size: size, crop: crop, half: half)
     }
 
-    func disarm(keeping pages: [String]) {
-        guard !armedPages.isEmpty, armedPages.isDisjoint(with: pages) else { return }
-        armedPages = []
+    func unplace(key: String) { placements[key] = nil }
+
+    /// The bubble under a point on screen in the paged reader.
+    func hit(atScreen point: CGPoint) -> Hit? {
+        for placement in placements.values where placement.frame.contains(point) {
+            let frame = placement.frame, size = placement.size
+            guard frame.width > 0, frame.height > 0 else { continue }
+            // The frame may be zoomed: back to the page's own points.
+            let local = CGPoint(x: (point.x - frame.minX) * size.width / frame.width,
+                                y: (point.y - frame.minY) * size.height / frame.height)
+            guard let found = bubble(page: placement.page, at: local, size: size, crop: placement.crop, half: placement.half) else { continue }
+            let ink = InkPlacement(frame: Extent(width: Double(size.width), height: Double(size.height)), crop: placement.crop, half: placement.half)
+            return Hit(page: placement.page, bubble: found.bubble,
+                       x: (Double(local.x) - ink.originX) / ink.width, y: (Double(local.y) - ink.originY) / ink.height,
+                       frame: LookupPageOverlay.onScreen(found.rect, in: frame, size: size))
+        }
+        return nil
+    }
+
+    /// A finger came down on text: draw the hold filling in.
+    func beginPress(_ hit: Hit) { pressing = hit }
+
+    func endPress() { if pressing != nil { pressing = nil } }
+
+    /// The hold on text lasted: open Look Up on it.
+    func select(_ hit: Hit) {
+        pressing = nil
+        select(page: hit.page, bubble: hit.bubble, x: hit.x, y: hit.y, frame: hit.frame)
     }
 
     // MARK: Selection
@@ -135,6 +216,7 @@ final class LookupSession {
         }
         stopSpeaking()
         translation = .none
+        meaningTranslation = .none
         let text = bubble.text
         let tokens = finder.segment(text)
         var next = Selection(page: page, bubble: bubble, tokens: tokens, furigana: WordFinder.furigana(tokens))
@@ -170,11 +252,17 @@ final class LookupSession {
 
     private func apply(_ next: Selection) {
         selection = next
-        if let match = next.match, let finder = model.finder {
-            card = LookupCard(match: match, dictionary: finder.dictionary)
-        } else {
-            card = nil
-        }
+        meaningTranslation = .none
+        refreshCard()
+    }
+
+    /// The selected word's card, with meanings in the target language when
+    /// the dictionary has them (`LookupModel.glosses(for:)`).
+    func refreshCard() {
+        guard let match = selection?.match, let finder = model.finder else { card = nil; return }
+        let code = LookupLanguage.jmdictCode(for: target)
+        card = LookupCard(match: match, dictionary: finder.dictionary,
+                          meaningLanguage: code ?? "", glosses: code.flatMap { model.glosses(for: $0) })
     }
 
     /// The dictionary arrived while the panel was asking for it.
@@ -188,7 +276,9 @@ final class LookupSession {
         card = nil
         selectionFrame = nil
         needsDictionary = false
+        pressing = nil
         translation = .none
+        meaningTranslation = .none
     }
 
     // MARK: Translate and speak
@@ -199,14 +289,28 @@ final class LookupSession {
         translationRequest += 1
     }
 
-    /// Reads Japanese aloud with the system voice.
-    func speak(_ text: String) {
+    /// Machine-translates the card's English meanings into the target language.
+    func requestMeaningTranslation() {
+        guard card != nil, meaningTranslation != .working else { return }
+        meaningTranslation = .working
+        meaningTranslationRequest += 1
+    }
+
+    /// The card's English meanings, one numbered line each, for `requestMeaningTranslation`.
+    var meaningsToTranslate: String? {
+        guard let card else { return nil }
+        return card.senses.enumerated().map { "\($0.offset + 1). " + $0.element.glosses.joined(separator: "; ") }.joined(separator: "\n")
+    }
+
+    /// Reads text aloud: Japanese with the chosen Japanese voice, a
+    /// translation with the best voice for its language (`LookupVoices`).
+    func speak(_ text: String, language: String = LookupVoices.japanese) {
         let synthesizer = speech ?? AVSpeechSynthesizer()
         speech = synthesizer
         synthesizer.stopSpeaking(at: .immediate)
         let utterance = AVSpeechUtterance(string: text)
-        utterance.voice = AVSpeechSynthesisVoice(language: "ja-JP")
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.9
+        utterance.voice = LookupVoices.voice(for: language)
+        utterance.rate = LookupVoices.rate
         synthesizer.speak(utterance)
     }
 
@@ -215,5 +319,5 @@ final class LookupSession {
     }
 
     /// A Japanese voice is installed (it is on every device by default; a person can remove it).
-    static var canSpeak: Bool { AVSpeechSynthesisVoice(language: "ja-JP") != nil }
+    static var canSpeak: Bool { LookupVoices.voice(for: LookupVoices.japanese) != nil }
 }

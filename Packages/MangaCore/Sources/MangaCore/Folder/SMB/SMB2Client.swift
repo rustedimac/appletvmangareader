@@ -1,0 +1,488 @@
+import Foundation
+
+/// A byte stream to an SMB server (TCP port 445). The app's is
+/// `NWSMBStream`; tests use their own.
+protocol SMBStream: Sendable {
+    func send(_ data: Data) async throws
+    /// Exactly `count` bytes, or an error when the connection ends first.
+    func receive(exactly count: Int) async throws -> Data
+    func close()
+}
+
+/// The connection broke or the server ended the session; `SMBSource`
+/// reconnects once when it sees this.
+struct SMBConnectionLost: Error {}
+
+/// A small SMB 2 client (MS-SMB2): dialects 2.0.2 and 2.1, NTLMv2 sign-in,
+/// signing when the server requires it, and only what reading a share
+/// needs (list a folder, read a file or part of one). One connection, one
+/// share, one request at a time.
+///
+/// SMB 3 (AES signing and encryption) isn't spoken yet; servers set to
+/// require it get a clear error, and WebDAV is the way round it.
+actor SMB2Client {
+    let host: String
+    let share: String
+    private let username: String
+    private let password: String
+    private let stream: SMBStream
+
+    private var messageID: UInt64 = 0
+    private var credits = 1
+    private var sessionID: UInt64 = 0
+    private var treeID: UInt32 = 0
+    private var signingKey: Data?
+    private(set) var dialect: UInt16 = 0
+    private var serverRequiresSigning = false
+    private var largeMTU = false
+    private var maxRead = 65536
+    private(set) var isGuest = false
+    private var connected = false
+
+    private var busy = false
+    private var waiters: [CheckedContinuation<Void, Never>] = []
+
+    enum Command {
+        static let negotiate: UInt16 = 0
+        static let sessionSetup: UInt16 = 1
+        static let logoff: UInt16 = 2
+        static let treeConnect: UInt16 = 3
+        static let create: UInt16 = 5
+        static let close: UInt16 = 6
+        static let read: UInt16 = 8
+        static let queryDirectory: UInt16 = 0x0E
+    }
+
+    enum Status {
+        static let success: UInt32 = 0
+        static let pending: UInt32 = 0x0000_0103
+        static let noMoreFiles: UInt32 = 0x8000_0006
+        static let moreProcessing: UInt32 = 0xC000_0016
+        static let endOfFile: UInt32 = 0xC000_0011
+        static let accessDenied: UInt32 = 0xC000_0022
+        static let objectNameNotFound: UInt32 = 0xC000_0034
+        static let objectPathNotFound: UInt32 = 0xC000_003A
+        static let logonFailure: UInt32 = 0xC000_006D
+        static let accountRestriction: UInt32 = 0xC000_006E
+        static let passwordExpired: UInt32 = 0xC000_0071
+        static let accountDisabled: UInt32 = 0xC000_0072
+        static let notSupported: UInt32 = 0xC000_00BB
+        static let badNetworkName: UInt32 = 0xC000_00CC
+        static let notADirectory: UInt32 = 0xC000_0103
+        static let fileIsADirectory: UInt32 = 0xC000_00BA
+        static let userSessionDeleted: UInt32 = 0xC000_0203
+        static let networkSessionExpired: UInt32 = 0xC000_035C
+        static let networkNameDeleted: UInt32 = 0xC000_00C9
+    }
+
+    static let dialects: [UInt16] = [0x0202, 0x0210]
+    static let chunk = 65536
+
+    init(host: String, share: String, username: String, password: String, stream: SMBStream) {
+        self.host = host
+        self.share = share
+        self.username = username
+        self.password = password
+        self.stream = stream
+    }
+
+    deinit { stream.close() }
+
+    // MARK: Public operations (one at a time)
+
+    struct Item: Equatable, Sendable {
+        var name: String
+        var isDirectory: Bool
+        var isHidden: Bool
+        var size: Int
+        var modified: Date?
+    }
+
+    func connect() async throws {
+        try await serialized { try await self.connectIfNeeded() }
+    }
+
+    /// The folder `path` (share-relative, "\"-separated, "" = the share).
+    func list(_ path: String) async throws -> [Item] {
+        try await serialized {
+            try await self.connectIfNeeded()
+            let handle = try await self.create(path, directory: true)
+            var items: [Item] = []
+            do {
+                var restart = true
+                while let batch = try await self.queryDirectory(handle.id, restart: restart) {
+                    items += batch
+                    restart = false
+                }
+            } catch {
+                try? await self.close(handle.id)
+                throw error
+            }
+            try? await self.close(handle.id)
+            return items.filter { $0.name != "." && $0.name != ".." }
+        }
+    }
+
+    func size(of path: String) async throws -> Int {
+        try await serialized {
+            try await self.connectIfNeeded()
+            let handle = try await self.create(path, directory: false)
+            try? await self.close(handle.id)
+            return handle.size
+        }
+    }
+
+    /// The bytes of `path` in `range` (all of it when nil), clamped to the file.
+    func read(_ path: String, range: Range<Int>?, limit: Int = .max) async throws -> Data {
+        try await serialized {
+            try await self.connectIfNeeded()
+            let handle = try await self.create(path, directory: false)
+            do {
+                let lower = max(0, range?.lowerBound ?? 0)
+                let upper = min(handle.size, range?.upperBound ?? handle.size)
+                var out = Data()
+                guard upper > lower else {
+                    try? await self.close(handle.id)
+                    return out
+                }
+                guard upper - lower <= limit else {
+                    throw FolderError("This file is too big to open.")
+                }
+                out.reserveCapacity(upper - lower)
+                var offset = lower
+                while offset < upper {
+                    let piece = try await self.read(handle.id, offset: offset, length: min(self.readSize(), upper - offset))
+                    if piece.isEmpty { break }
+                    out.append(piece)
+                    offset += piece.count
+                }
+                try? await self.close(handle.id)
+                return out
+            } catch {
+                try? await self.close(handle.id)
+                throw error
+            }
+        }
+    }
+
+    // MARK: Serializing
+
+    private func serialized<T>(_ body: () async throws -> T) async throws -> T {
+        if busy {
+            await withCheckedContinuation { waiters.append($0) }
+        } else {
+            busy = true
+        }
+        defer {
+            if waiters.isEmpty { busy = false } else { waiters.removeFirst().resume() }
+        }
+        return try await body()
+    }
+
+    // MARK: Setup
+
+    private func connectIfNeeded() async throws {
+        guard !connected else { return }
+        try await negotiate()
+        try await signIn()
+        try await treeConnect()
+        connected = true
+    }
+
+    private func negotiate() async throws {
+        var w = SMBWriter()
+        w.u16(36)
+        w.u16(UInt16(Self.dialects.count))
+        w.u16(1) // signing enabled
+        w.u16(0)
+        w.u32(0)
+        w.bytes(SMBCrypto.random(16))
+        w.u64(0)
+        for d in Self.dialects { w.u16(d) }
+        let r = try await request(Command.negotiate, w.data)
+        guard r.status == Status.success else {
+            if r.status == Status.notSupported {
+                throw FolderError("This server only accepts SMB 3, which the app doesn't speak yet. Allow SMB 2 on the server, or use its WebDAV address.")
+            }
+            throw Self.error(r.status, doing: "connecting")
+        }
+        let b = r.body
+        dialect = r.message.le16(b + 4)
+        guard Self.dialects.contains(dialect) else {
+            throw FolderError("This server only accepts SMB 3, which the app doesn't speak yet. Allow SMB 2 on the server, or use its WebDAV address.")
+        }
+        serverRequiresSigning = r.message.le16(b + 2) & 0x2 != 0
+        largeMTU = dialect >= 0x0210 && r.message.le32(b + 24) & 0x4 != 0
+        maxRead = max(Self.chunk, Int(r.message.le32(b + 32)))
+    }
+
+    private func signIn() async throws {
+        if username.isEmpty {
+            // No login: anonymous first, then the usual guest account.
+            do {
+                try await sessionSetup(user: "", password: "")
+            } catch let error as FolderError {
+                guard (try? await sessionSetup(user: "Guest", password: "")) != nil else { throw error }
+            }
+        } else {
+            try await sessionSetup(user: username, password: password)
+        }
+    }
+
+    private func sessionSetup(user: String, password: String) async throws {
+        sessionID = 0
+        signingKey = nil
+        var ntlm = NTLMClient(username: user, password: password)
+        let first = try await sessionSetupRequest(SPNEGO.initToken(ntlm.negotiate()))
+        guard first.status == Status.moreProcessing else { throw Self.error(first.status, doing: "signing in") }
+        sessionID = first.message.le64(40)
+        guard let challenge = SPNEGO.ntlmToken(in: Self.securityBlob(first)) else {
+            throw FolderError("The server's sign-in answer wasn't understood.")
+        }
+        let auth = try ntlm.authenticate(challengeMessage: challenge)
+        let anonymous = user.isEmpty && password.isEmpty
+        let mic = anonymous ? nil : ntlm.mic(over: SPNEGO.mechTypeList)
+        let second = try await sessionSetupRequest(SPNEGO.responseToken(auth, mic: mic))
+        guard second.status == Status.success else { throw Self.error(second.status, doing: "signing in") }
+        let flags = second.message.le16(second.body + 2)
+        isGuest = flags & 0x3 != 0
+        if serverRequiresSigning && !isGuest {
+            signingKey = ntlm.sessionKey
+        }
+    }
+
+    private func sessionSetupRequest(_ token: Data) async throws -> Response {
+        var w = SMBWriter()
+        w.u16(25)
+        w.u8(0)
+        w.u8(1) // signing enabled
+        w.u32(0)
+        w.u32(0)
+        w.u16(64 + 24)
+        w.u16(UInt16(token.count))
+        w.u64(0)
+        w.bytes(token)
+        return try await request(Command.sessionSetup, w.data)
+    }
+
+    private static func securityBlob(_ r: Response) -> Data {
+        let offset = Int(r.message.le16(r.body + 4)), length = Int(r.message.le16(r.body + 6))
+        return r.message.slice(offset, length)
+    }
+
+    private func treeConnect() async throws {
+        let path = "\\\\\(host)\\\(share)".utf16LEData
+        var w = SMBWriter()
+        w.u16(9)
+        w.u16(0)
+        w.u16(64 + 8)
+        w.u16(UInt16(path.count))
+        w.bytes(path)
+        let r = try await request(Command.treeConnect, w.data)
+        guard r.status == Status.success else {
+            if r.status == Status.badNetworkName {
+                throw FolderError("The server has no share named “\(share)”. Check the address: smb://server/share.")
+            }
+            throw Self.error(r.status, doing: "opening the share")
+        }
+        treeID = r.message.le32(36)
+        let shareFlags = r.message.le32(r.body + 4)
+        if shareFlags & 0x8000 != 0 {
+            throw FolderError("This share requires SMB 3 encryption, which the app doesn't support yet. Turn encryption off for the share, or use its WebDAV address.")
+        }
+    }
+
+    // MARK: Files
+
+    private struct Handle {
+        var id: Data
+        var size: Int
+        var isDirectory: Bool
+    }
+
+    private func create(_ path: String, directory: Bool) async throws -> Handle {
+        let name = path.utf16LEData
+        var w = SMBWriter()
+        w.u16(57)
+        w.u8(0) // security flags
+        w.u8(0) // no oplock
+        w.u32(2) // impersonation
+        w.u64(0)
+        w.u64(0)
+        w.u32(0x0012_0089) // read data, EA, attributes, control, synchronize
+        w.u32(0)
+        w.u32(7) // share read, write, delete
+        w.u32(1) // open existing
+        w.u32(directory ? 0x1 : 0x40)
+        w.u16(64 + 56)
+        w.u16(UInt16(name.count))
+        w.u32(0)
+        w.u32(0)
+        w.bytes(name.isEmpty ? Data(count: 1) : name)
+        let r = try await request(Command.create, w.data)
+        guard r.status == Status.success else {
+            switch r.status {
+            case Status.objectNameNotFound, Status.objectPathNotFound:
+                throw FolderError("“\(path.replacingOccurrences(of: "\\", with: "/"))” isn't on the share any more.")
+            case Status.notADirectory, Status.fileIsADirectory:
+                throw FolderError("“\(path.replacingOccurrences(of: "\\", with: "/"))” isn't a \(directory ? "folder" : "file").")
+            default:
+                throw Self.error(r.status, doing: "opening a file")
+            }
+        }
+        let b = r.body
+        return Handle(id: r.message.slice(b + 64, 16), size: Int(clamping: r.message.le64(b + 48)),
+                      isDirectory: r.message.le32(b + 56) & 0x10 != 0)
+    }
+
+    private func close(_ id: Data) async throws {
+        var w = SMBWriter()
+        w.u16(24)
+        w.u16(0)
+        w.u32(0)
+        w.bytes(id)
+        _ = try await request(Command.close, w.data)
+    }
+
+    /// One batch of entries, or nil when there are no more.
+    private func queryDirectory(_ id: Data, restart: Bool) async throws -> [Item]? {
+        let pattern = "*".utf16LEData
+        var w = SMBWriter()
+        w.u16(33)
+        w.u8(0x01) // FileDirectoryInformation
+        w.u8(restart ? 0x01 : 0)
+        w.u32(0)
+        w.bytes(id)
+        w.u16(64 + 32)
+        w.u16(UInt16(pattern.count))
+        w.u32(UInt32(Self.chunk))
+        w.bytes(pattern)
+        let r = try await request(Command.queryDirectory, w.data)
+        if r.status == Status.noMoreFiles { return nil }
+        guard r.status == Status.success else { throw Self.error(r.status, doing: "listing a folder") }
+        let offset = Int(r.message.le16(r.body + 2)), length = Int(r.message.le32(r.body + 4))
+        let buffer = r.message.slice(offset, length)
+        return Self.parseDirectoryInformation(buffer)
+    }
+
+    static func parseDirectoryInformation(_ buffer: Data) -> [Item] {
+        var items: [Item] = []
+        var o = 0
+        while o + 64 <= buffer.count {
+            let next = Int(buffer.le32(o))
+            let attributes = buffer.le32(o + 56)
+            let nameLength = Int(buffer.le32(o + 60))
+            let name = buffer.slice(o + 64, nameLength).utf16LE
+            items.append(Item(name: name, isDirectory: attributes & 0x10 != 0, isHidden: attributes & 0x2 != 0,
+                              size: Int(clamping: buffer.le64(o + 40)),
+                              modified: NTLMClient.date(fileTime: buffer.le64(o + 24))))
+            if next == 0 { break }
+            o += next
+        }
+        return items
+    }
+
+    private func readSize() -> Int {
+        guard largeMTU else { return Self.chunk }
+        return max(Self.chunk, min(maxRead, 1 << 20, max(1, credits) * Self.chunk))
+    }
+
+    private func read(_ id: Data, offset: Int, length: Int) async throws -> Data {
+        var w = SMBWriter()
+        w.u16(49)
+        w.u8(0x50)
+        w.u8(0)
+        w.u32(UInt32(length))
+        w.u64(UInt64(offset))
+        w.bytes(id)
+        w.u32(0)
+        w.u32(0)
+        w.u32(0)
+        w.u16(0)
+        w.u16(0)
+        w.u8(0)
+        let charge = largeMTU ? UInt16((length - 1) / Self.chunk + 1) : 1
+        let r = try await request(Command.read, w.data, charge: charge)
+        if r.status == Status.endOfFile { return Data() }
+        guard r.status == Status.success else { throw Self.error(r.status, doing: "reading a file") }
+        let dataOffset = Int(r.message[r.message.startIndex + r.body + 2])
+        let dataLength = Int(r.message.le32(r.body + 4))
+        return r.message.slice(dataOffset, dataLength)
+    }
+
+    // MARK: Messages
+
+    struct Response {
+        var status: UInt32
+        /// The whole SMB2 message, header first.
+        var message: Data
+        var body: Int { 64 }
+    }
+
+    private func request(_ command: UInt16, _ body: Data, charge: UInt16 = 1) async throws -> Response {
+        let id = messageID
+        messageID += UInt64(max(1, charge))
+        credits -= Int(max(1, charge))
+
+        var h = SMBWriter()
+        h.bytes(Data([0xFE, 0x53, 0x4D, 0x42]))
+        h.u16(64)
+        h.u16(dialect >= 0x0210 ? charge : 0)
+        h.u32(0)
+        h.u16(command)
+        h.u16(credits < 256 ? 256 : 16)
+        h.u32(signingKey != nil ? 0x8 : 0)
+        h.u32(0)
+        h.u64(id)
+        h.u32(0xFEFF)
+        h.u32(treeID)
+        h.u64(sessionID)
+        h.zeros(16)
+        var message = h.data + body
+        if let key = signingKey {
+            let signature = SMBCrypto.hmacSHA256(key: key, message).prefix(16)
+            message.replaceSubrange(48..<64, with: signature)
+        }
+        var frame = Data([0, UInt8((message.count >> 16) & 0xFF), UInt8((message.count >> 8) & 0xFF), UInt8(message.count & 0xFF)])
+        frame.append(message)
+
+        do {
+            try await stream.send(frame)
+            while true {
+                let head = try await stream.receive(exactly: 4)
+                let length = Int(head[head.startIndex + 1]) << 16 | Int(head[head.startIndex + 2]) << 8 | Int(head[head.startIndex + 3])
+                let reply = try await stream.receive(exactly: length)
+                guard reply.count >= 64, reply.starts(with: [0xFE, 0x53, 0x4D, 0x42]) else {
+                    throw FolderError("The server sent something that isn't SMB 2.")
+                }
+                credits += Int(reply.le16(14))
+                let status = reply.le32(8)
+                guard reply.le64(24) == id else { continue } // e.g. an oplock break
+                if status == Status.pending, reply.le32(16) & 0x2 != 0 { continue }
+                if status == Status.userSessionDeleted || status == Status.networkSessionExpired || status == Status.networkNameDeleted {
+                    connected = false
+                    throw SMBConnectionLost()
+                }
+                return Response(status: status, message: reply)
+            }
+        } catch let error as FolderError {
+            throw error
+        } catch {
+            connected = false
+            throw SMBConnectionLost()
+        }
+    }
+
+    static func error(_ status: UInt32, doing what: String) -> FolderError {
+        switch status {
+        case Status.logonFailure:
+            return FolderError("The server didn't accept that username and password.")
+        case Status.accountRestriction, Status.passwordExpired, Status.accountDisabled:
+            return FolderError("The server didn't let this account sign in (it may be disabled, or its password expired).")
+        case Status.accessDenied:
+            return FolderError("This account isn't allowed to read that on the server.")
+        default:
+            return FolderError("The server answered with error 0x\(String(status, radix: 16, uppercase: true)) while \(what).")
+        }
+    }
+}
