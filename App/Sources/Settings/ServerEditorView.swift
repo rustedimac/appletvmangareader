@@ -201,21 +201,19 @@ struct ServerEditorView: View {
                 }
             }
 
-            Section {
-                SettingsPicker("Available To", selection: $onlyForMe, options: [false, true],
-                               systemImage: "person.2") { $0 ? "Only \(model.activeProfile.name)" : "All Users" }
-                    .accessibilityIdentifier("serverEditor.scope")
-                if let editing {
-                    // Applies right away for this profile only, like the
-                    // library checklist when editing.
-                    Toggle("Show for \(model.activeProfile.name)", isOn: Binding(
+            if model.showsProfiles {
+                scopeSection
+            } else if let editing {
+                // One person's device (Shared Device off): no "Available
+                // To", and a saved server's scope is kept as it is.
+                Section {
+                    Toggle("Show This Server", isOn: Binding(
                         get: { !model.isServerTurnedOff(editing) },
                         set: { model.setServerTurnedOff(!$0, editing) }))
                         .accessibilityIdentifier("serverEditor.turnedOn")
+                } footer: {
+                    Text("Turn off to hide this server's series without removing the server.")
                 }
-            } footer: {
-                Text(scopeFooter)
-                    .accessibilityIdentifier("serverEditor.scopeFooter")
             }
 
             if categories != .idle {
@@ -331,6 +329,27 @@ struct ServerEditorView: View {
             return "The NAS account that can read this folder. Leave empty for a share without a login."
         case .freeLibrary:
             return "The Free Library needs no login."
+        }
+    }
+
+    /// Who has the server, and whether this profile shows it (Shared
+    /// Device on, and always on tvOS).
+    private var scopeSection: some View {
+        Section {
+            SettingsPicker("Available To", selection: $onlyForMe, options: [false, true],
+                           systemImage: "person.2") { $0 ? "Only \(model.activeProfile.name)" : "All Users" }
+                .accessibilityIdentifier("serverEditor.scope")
+            if let editing {
+                // Applies right away for this profile only, like the
+                // library checklist when editing.
+                Toggle("Show for \(model.activeProfile.name)", isOn: Binding(
+                    get: { !model.isServerTurnedOff(editing) },
+                    set: { model.setServerTurnedOff(!$0, editing) }))
+                    .accessibilityIdentifier("serverEditor.turnedOn")
+            }
+        } footer: {
+            Text(scopeFooter)
+                .accessibilityIdentifier("serverEditor.scopeFooter")
         }
     }
 
