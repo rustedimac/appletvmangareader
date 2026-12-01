@@ -57,6 +57,9 @@ struct PagedReaderView: View {
     /// A one-finger drag is panning a zoomed (or bigger than the screen)
     /// spread rather than swiping to turn.
     @State private var touchPanning = false
+    /// A one-finger drag that began up or down at fit is setting the
+    /// screen's brightness (`ReaderTouch.pagedDrag`), not turning.
+    @State private var slidingBrightness = false
     /// A swiped page is sliding the rest of the way in.
     @State private var settling = false
     /// How far a mostly vertical downward drag has pulled the page (swipe
@@ -354,8 +357,11 @@ struct PagedReaderView: View {
         let start = dragStart ?? viewport
         dragStart = start
         guard max(abs(translation.width), abs(translation.height)) > Self.dragThreshold else { return }
+        // Apple TV: the view goes the way the finger goes unless Natural
+        // Scrolling is on (John, 2026-11-30: "ditch natural scrolling").
         let next = start.dragged(dx: Double(translation.width), dy: Double(translation.height),
-                                 gain: Self.dragGain, canvas: currentCanvas, screen: screen)
+                                 gain: Self.dragGain, natural: settings.naturalScrolling,
+                                 canvas: currentCanvas, screen: screen)
         guard next != viewport else { return }
         viewport = next
         lastDragMove = Date()
@@ -477,6 +483,10 @@ struct PagedReaderView: View {
     /// otherwise swipes to turn: the spread follows the finger with the
     /// next one beside it, and a swipe that turns slides the next one all
     /// the way in (John, 2026-11-29: it snapped back showing the new page).
+    /// A drag that starts up or down on a side edge of a page at fit sets
+    /// the screen's brightness instead (up brighter, down dimmer); in the
+    /// middle a swipe down closes the reader. Which job a drag has gets
+    /// decided once, when it starts.
     private var touchDrag: some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
@@ -485,7 +495,18 @@ struct PagedReaderView: View {
                 if annotations?.inkTouchIsRecent == true, dragStart == nil { return }
                 if dragStart == nil {
                     dragStart = viewport
-                    touchPanning = session.edge == nil && viewport.canDrag(canvas: currentCanvas, screen: screen)
+                    let kind = ReaderTouch.pagedDrag(
+                        dx: Double(value.translation.width), dy: Double(value.translation.height),
+                        canPan: session.edge == nil && viewport.canDrag(canvas: currentCanvas, screen: screen),
+                        startX: Double(value.startLocation.x), width: Double(container.width),
+                        brightness: settings.brightnessSlide)
+                    touchPanning = kind == .pan
+                    slidingBrightness = kind == .brightness && !viewport.isZoomed
+                }
+                if slidingBrightness {
+                    ReaderScreenBrightness.shared.slide(dy: Double(value.translation.height),
+                                                        height: Double(container.height))
+                    return
                 }
                 if touchPanning, let start = dragStart {
                     viewport = start.dragged(dx: Double(value.translation.width),
@@ -508,6 +529,11 @@ struct PagedReaderView: View {
                 let panned = touchPanning
                 dragStart = nil
                 touchPanning = false
+                if slidingBrightness {
+                    slidingBrightness = false
+                    ReaderScreenBrightness.shared.slideEnded()
+                    return
+                }
                 guard !settling else { return }
                 if !panned, !viewport.isZoomed, closeDragAllowed,
                    ReaderTouch.swipeDownCloses(dx: Double(value.translation.width),
@@ -839,7 +865,7 @@ private struct PageImageView: View {
     /// VoiceOver and UI tests.
     private var accessibilityText: (label: String, value: String, hint: String) {
         let name = half.map { "Page \(index + 1), \($0.rawValue) half" } ?? "Page \(index + 1)"
-        let adjusted = session.settings.picture.isDefault ? "" : ", adjusted"
+        let adjusted = session.settings.picture.onThisDevice.isDefault ? "" : ", adjusted"
         if loaded != nil { return (name, (crop.isZero ? "loaded" : "cropped") + adjusted, "") }
         if failure != nil { return ("Page \(index + 1) didn't load", "failed", Platform.retryHint) }
         return (name, "loading", "")

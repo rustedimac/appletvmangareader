@@ -92,8 +92,8 @@ options gestures in the open touch PRs.
 
 ### 5. Keep Zoom across page turns, Apple TV (#135)
 
-A new reader option, off by default, with a global default in Default Reader
-Settings. When on, a zoomed page stays zoomed at the same level when the page
+A new reader option with a global default in Default Reader Settings; off
+at first, on by default since 2026-11-30 (John asked). When on, a zoomed page stays zoomed at the same level when the page
 turns, and the next page opens at its reading start.
 
 Why: when the text is too small on one page it is too small on the next, and

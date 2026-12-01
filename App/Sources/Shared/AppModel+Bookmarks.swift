@@ -130,6 +130,8 @@ extension AppModel {
             $0.updateBookmarkChapters(from: detail, profile: profile)
         }
         await syncBookmarks(for: detail)
+        // Series whose server names their AniList/MyAnimeList page.
+        await autoLinkTrackers(detail)
     }
 
     // MARK: Favorites sort

@@ -180,6 +180,7 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
             chapters: Self.chapters(from: books, seriesRef: ref)
         )
         if let name = library?.name, !name.isEmpty { detail.placement = SeriesPlacement(categories: [name]) }
+        detail.webLinks = (series.metadata?.links ?? []).compactMap { $0.url.flatMap(URL.init(string:)) }
         return detail
     }
 

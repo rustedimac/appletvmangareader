@@ -169,6 +169,7 @@
       },
       "defaultReaderSettings" : {
         "background" : "black",
+        "brightnessSlide" : false,
         "cropBorders" : false,
         "direction" : "rightToLeft",
         "firstPageAlone" : true,
@@ -178,6 +179,7 @@
         "holdLookUp" : false,
         "lookUpLanguage" : "",
         "mode" : "paged",
+        "naturalScrolling" : false,
         "orientationLock" : "landscape",
         "pencilDraws" : "always",
         "picture" : {
@@ -305,6 +307,7 @@
       "readerOverrides" : {
         "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12" : {
           "background" : "gray",
+          "brightnessSlide" : true,
           "cropBorders" : true,
           "direction" : "leftToRight",
           "firstPageAlone" : false,
@@ -314,6 +317,7 @@
           "holdLookUp" : true,
           "lookUpLanguage" : "de",
           "mode" : "webtoon",
+          "naturalScrolling" : true,
           "orientationLock" : "auto",
           "pencilDraws" : "whileAnnotating",
           "picture" : {
@@ -400,6 +404,7 @@
       },
       "defaultReaderSettings" : {
         "background" : "white",
+        "brightnessSlide" : true,
         "cropBorders" : false,
         "direction" : "leftToRight",
         "firstPageAlone" : true,
@@ -409,6 +414,7 @@
         "holdLookUp" : false,
         "lookUpLanguage" : "",
         "mode" : "paged",
+        "naturalScrolling" : false,
         "orientationLock" : "auto",
         "pencilDraws" : "always",
         "picture" : {

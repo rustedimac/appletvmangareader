@@ -329,6 +329,9 @@ public struct SeriesDetail: Codable, Hashable, Sendable {
     /// Which libraries/categories of its server the series is in, when the
     /// client knows their names. See `SeriesPlacement`.
     public var placement: SeriesPlacement? = nil
+    /// Links the server keeps for the series (Kavita's web links, Komga's
+    /// links), e.g. its AniList or MyAnimeList page (`TrackerWebLinks`).
+    public var webLinks: [URL] = []
 
     public init(summary: SeriesSummary, synopsis: String?, authors: [String], genres: [String],
                 status: String?, chapters: [Chapter]) {
