@@ -194,9 +194,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertEqual(strip.minX - window.minX, window.maxX - strip.maxX, accuracy: 1,
                        "Pages isn't centered (\(orientation)): \(strip) in \(window)")
         XCTAssertGreaterThanOrEqual(strip.minX - window.minX, 16, "Pages runs into the edge (\(orientation)): \(strip)")
-        // No wider than the top bar: the bars' column (at most 700 pt on
-        // iPad; a sideways iPhone's bars span between the safe areas).
-        XCTAssertLessThanOrEqual(strip.width, min(top.width, 700) + 1,
+        // No wider than the bars' column: at most 700 pt on iPad, between
+        // the safe areas on a sideways iPhone. The top bar's element frame
+        // is its buttons, a few points inside its glass, hence the slack.
+        XCTAssertLessThanOrEqual(strip.width, min(top.width + 12, 701),
                                  "Pages is wider than the bars' column (\(orientation)): \(strip) \(top)")
         // The current page's thumbnail is whole and inside the panel.
         XCTAssertTrue(thumb.isHittable, "Current page isn't on screen (\(orientation))")
