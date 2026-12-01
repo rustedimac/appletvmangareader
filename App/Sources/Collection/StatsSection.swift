@@ -35,7 +35,7 @@ struct StatsSection: View {
             }
             chart(stats.recentDays)
             Text(footnote)
-                .font(.caption)
+                .font(TextStyle.detail)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("stats.footnote")
@@ -123,7 +123,7 @@ private struct StatTile: View {
                 .font(.title2.weight(.semibold))
                 .monospacedDigit()
                 .lineLimit(1)
-                .minimumScaleFactor(0.7)
+                .minimumScaleFactor(platformValue(tv: 1, touch: 0.7))
             Text(label)
                 .font(.callout)
                 .foregroundStyle(.secondary)
