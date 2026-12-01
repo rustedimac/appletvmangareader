@@ -130,6 +130,7 @@ enum ReaderDemo {
                 }
                 if defaults.string(forKey: "readerDirectionCueOff") == "1" { settings.showsDirectionCue = false }
                 if defaults.string(forKey: "readerKeepZoom") == "1" { settings.keepZoom = true }
+                if defaults.string(forKey: "readerBrightnessSlideOff") == "1" { settings.brightnessSlide = false }
                 if let lookUp = defaults.string(forKey: "readerLookUp") { settings.lookUp = lookUp == "1" }
                 if let language = defaults.string(forKey: "readerLookUpLanguage") { settings.lookUpLanguage = language }
                 model.setReaderSettings(settings, for: DemoMangaServer.series.ref)

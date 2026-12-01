@@ -97,6 +97,11 @@ struct ReaderView: View {
                 .ignoresSafeArea()
                 .tapZoneOverlay(session: session?.isTutorial == true ? nil : session)
                 .zIndex(10)
+            // The brightness level while a finger slides up or down on a
+            // paged page.
+            ReaderBrightnessIndicator()
+                .ignoresSafeArea()
+                .zIndex(11)
             if let session, !chromeVisible, !session.isMenuPresented, session.isShowingBookmarkedPage {
                 // The top bar's bookmark is filled while the bars are up.
                 ReaderBookmarkRibbon()
@@ -165,7 +170,17 @@ struct ReaderView: View {
         .readerLookup(session: session, chromeVisible: chromeVisible)
         // Reading shouldn't dim and lock the screen.
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            // The brightness set by sliding belongs to the reader.
+            ReaderScreenBrightness.shared.readerClosed()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Only the background: Control Center and the app switcher
+            // (inactive) leave the level as it is.
+            if phase == .background { ReaderScreenBrightness.shared.appLeft() }
+            if phase == .active { ReaderScreenBrightness.shared.appReturned() }
+        }
         #else
         .ignoresSafeArea()
         #endif

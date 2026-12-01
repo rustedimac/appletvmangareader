@@ -10,8 +10,8 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 99 |
-| Open PR | 2 |
+| Shipped | 100 |
+| Open PR | 1 |
 | In progress | 5 |
 | Built, off until paid membership | 3 |
 | Planned | 4 |
@@ -225,7 +225,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Time left in chapter at your own pace; clock on Apple TV | Yes | Yes | Yes | Shipped | #132 |  |
 | Tap zones: L-Shape, Kindle, Edge, Right and Left, Off, with Invert and a zone overlay | n/a | Yes | Yes | Shipped | #118 |  |
 | Double Tap to Zoom: Off, Center Only, Everywhere | n/a | Yes | Yes | In progress | branch | Opens after #118 (merged) |
-| Slide up or down on the page for screen brightness | n/a | Yes | Yes | Open PR | #131 |  |
+| Slide up or down along a page's side edge for screen brightness | n/a | Yes | Yes | Shipped | #131 |  |
 | Orientation lock per series | n/a | Yes | Yes | Shipped | #87 |  |
 | Panel-by-panel (guided) view | No | No | No | Not planned | docs/READER_FEATURE_DECISIONS.md | John 2026-11-30: leave out |
 

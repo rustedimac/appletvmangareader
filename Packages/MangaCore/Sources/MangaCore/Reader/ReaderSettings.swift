@@ -280,6 +280,9 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// out; the next page opens zoomed at its start (`PagedViewport`
     /// `arriving`). Off by default.
     public var keepZoom: Bool
+    /// Touch screens, paged reader: sliding up or down on a page sets the
+    /// screen's brightness. On by default. Ignored on Apple TV.
+    public var brightnessSlide: Bool
     /// iPhone and iPad: a tap on Japanese text opens Look Up (word lookup,
     /// docs/LOOKUP.md) instead of turning the page. Off by default.
     /// Ignored on Apple TV.
@@ -311,6 +314,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 orientationLock: OrientationLock = .auto,
                 showsDirectionCue: Bool = true,
                 keepZoom: Bool = false,
+                brightnessSlide: Bool = true,
                 lookUp: Bool = false,
                 lookUpLanguage: String = "",
                 pencilDraws: ApplePencilDraws = .always) {
@@ -332,6 +336,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.orientationLock = orientationLock
         self.showsDirectionCue = showsDirectionCue
         self.keepZoom = keepZoom
+        self.brightnessSlide = brightnessSlide
         self.lookUp = lookUp
         self.lookUpLanguage = lookUpLanguage
         self.pencilDraws = pencilDraws
@@ -341,7 +346,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case mode, direction, layout, firstPageAlone, shiftPairing, background
         case webtoonWidth, webtoonScrollStep, cropBorders, fit, zoomScale, splitWidePages, picture
         case tapZones, tapZoneInvert, orientationLock, showsDirectionCue
-        case keepZoom
+        case keepZoom, brightnessSlide
         case lookUp
         case lookUpLanguage
         case pencilDraws
@@ -374,6 +379,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         orientationLock = value(.orientationLock, d.orientationLock)
         showsDirectionCue = value(.showsDirectionCue, d.showsDirectionCue)
         keepZoom = value(.keepZoom, d.keepZoom)
+        brightnessSlide = value(.brightnessSlide, d.brightnessSlide)
         lookUp = value(.lookUp, d.lookUp)
         lookUpLanguage = value(.lookUpLanguage, d.lookUpLanguage)
         pencilDraws = value(.pencilDraws, d.pencilDraws)

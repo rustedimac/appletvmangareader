@@ -44,6 +44,8 @@ struct ReaderDefaultsView: View {
                 SettingsPicker(ReaderMenuItem.tapZoneInvert.title, selection: settings.tapZoneInvert,
                                options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right") { $0.title }
                     .accessibilityIdentifier("readerDefaults.tapZoneInvert")
+                Toggle(ReaderMenuItem.brightnessSlide.title, isOn: settings.brightnessSlide)
+                    .accessibilityIdentifier("readerDefaults.brightnessSlide")
                 if Platform.canLockOrientation {
                     SettingsPicker(ReaderMenuItem.orientationLock.title, selection: settings.orientationLock,
                                    options: OrientationLock.allCases, systemImage: "rectangle.portrait.rotate") { $0.title }
@@ -52,7 +54,9 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Touch")
             } footer: {
-                SettingsFooter("Tap Zones choose where a tap turns back or forward; the rest of the page shows or hides the controls. Default is Right and Left for pages and L-Shape for vertical scrolling. Right-to-left books mirror the zones. The reader shows the zones for a moment when you change them. Orientation keeps the reader upright or sideways while it's open.")
+                // iPad has no Orientation row (Split View can't lock it).
+                SettingsFooter("Tap Zones choose where a tap turns back or forward; the rest of the page shows or hides the controls. Default is Right and Left for pages and L-Shape for vertical scrolling. Right-to-left books mirror the zones. The reader shows the zones for a moment when you change them. Slide for Brightness makes the screen brighter or dimmer when you slide up or down along the left or right edge of a page in the paged reader."
+                     + (Platform.canLockOrientation ? " Orientation keeps the reader upright or sideways while it's open." : ""))
             }
 
             // Japanese word lookup (docs/LOOKUP.md): iPhone and iPad only.
@@ -132,11 +136,15 @@ struct ReaderDefaultsView: View {
             }
 
             Section {
-                SettingsPicker(PictureMenuItem.brightness.title, selection: settings.picture.brightness,
-                               options: Self.options(PictureSettings.brightnessSteps,
-                                                     current: model.defaultReaderSettings.picture.brightness),
-                               systemImage: "sun.max") { PictureSettings.brightnessLabel($0) }
-                    .accessibilityIdentifier("readerDefaults.brightness")
+                // Apple TV only: iPhone and iPad use the screen's own
+                // brightness (a slide up or down on a paged page).
+                if Platform.isTV {
+                    SettingsPicker(PictureMenuItem.brightness.title, selection: settings.picture.brightness,
+                                   options: Self.options(PictureSettings.brightnessSteps,
+                                                         current: model.defaultReaderSettings.picture.brightness),
+                                   systemImage: "sun.max") { PictureSettings.brightnessLabel($0) }
+                        .accessibilityIdentifier("readerDefaults.brightness")
+                }
                 SettingsPicker(PictureMenuItem.contrast.title, selection: settings.picture.contrast,
                                options: Self.options(PictureSettings.contrastSteps,
                                                      current: model.defaultReaderSettings.picture.contrast),
@@ -163,7 +171,9 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Picture")
             } footer: {
-                SettingsFooter("Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
+                SettingsFooter(Platform.isTV
+                     ? "Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen."
+                     : "Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill the screen.")
             }
 
             Section(settingsHeader: "Vertical Scroll") {
