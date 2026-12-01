@@ -18,6 +18,7 @@
 | `MangaCore/ContentFilter` | `ContentFilter` (genre/tag levels, Visible / Blurred / Hidden, and age limit), `ContentRules` (the one set every profile shares, with library and category levels per server), `ContentFilteredServer` (wraps a client so every list leaves Hidden series out, marks Blurred ones `isBlurred` and keeps them off Home feeds), `SeriesGate` (a server's Hidden and Blurred ids), `ContentVisibility` (the same rules for local lists). |
 | `MangaCore/Images` | `ImagePipeline` (`ImageLoading`): authorized image fetch, ImageIO downsampling, memory + disk cache, shared downloads, prefetch with original pixel sizes. Views use `RemoteImage` in `App/Sources/Shared/Images`. |
 | `MangaCore/Sync` | iCloud sync and backup: `SyncMapper` (AppState ↔ `SyncRecord`), `SyncMerge`, `SyncEngine`, `SyncStore` (`CloudKitSyncStore`, `LocalOnlySyncStore`, `InMemoryCloudStore`), `MangaBackup`, `BackupWebServer`. See [ICLOUD.md](ICLOUD.md). |
+| `MangaCore/Trackers` | AniList and MyAnimeList: `TrackerSignIn` (sign-in URLs, state nonce, callbacks), `AniListClient`, `MyAnimeListClient` + `MyAnimeListAuth`, `TrackerTokenStore` (Keychain only), `TrackerStore` (accounts, links, queued pushes), `TrackerProgress` (what to write, never lower), `TrackerSync`. See [TRACKERS.md](TRACKERS.md). |
 | `MangaCore/Reader` | `ReaderSettings`, `SpreadLayout` (two-page pairing), `ReaderNavigator` (page turns, chapter edges, re-layout anchoring, preload order) and `SpreadGeometry` (seamless spread frames). |
 | `App/Sources/Shared` | `AppModel`, the `@Observable` app model in the SwiftUI environment, plus shared views. |
 | `App/Sources/Shared/Design` | Design tokens (`Space`, `Radius`, `Size`, `Grid`, `Layout`) and shared layout components (`SettingsPage`, `ActionRow`). Rules in `docs/DESIGN_GUIDE.md`. |
@@ -741,10 +742,23 @@ changes.
   "Who's reading?" when there's more than one.
 - **Other platforms.** The only platform-specific piece is
   `DeviceUserIdentity` (MangaCore). tvOS supplies `AppleTVUserIdentity`, the
-  one place `TVUserManager` is used. An iPhone or Mac app would pass
-  `SingleUserDevice` (in-app profiles) and reuse `AppState`, `SecretStore`
-  and the server clients unchanged. Profile data is plain Codable values, so
-  syncing it through iCloud/CloudKit later means syncing `ProfileData`.
+  one place `TVUserManager` is used. The iPhone, iPad and Mac app passes
+  `SingleUserDevice` and reuses `AppState`, `SecretStore` and the server
+  clients unchanged. There each person normally has their own device, so
+  in-app profiles are hidden unless Settings → Advanced → Shared Device is
+  on (`SharedDevice`, `AppModel.showsProfiles`, `ProfileLaunch.decide(...,
+  inAppProfiles:)`): the app runs as the active profile, with no picker,
+  Switch/Manage Profiles, Guest or "Only <name>" servers. The profile data
+  stays, so turning it on brings every profile back. The switch is a
+  device setting (UserDefaults key `mangareader.sharedDevice`, outside
+  `AppState`), so sync and backups never flip it on another device; an
+  upgrade that already has several profiles starts with it on.
+- **Profiles and iCloud.** iCloud sync (dormant until the paid membership)
+  follows one Apple ID across that person's devices; it doesn't separate
+  people on one device. So Apple TV users stay the profiles on a shared
+  Apple TV, and Shared Device stays for a shared iPad, after iCloud ships.
+  Profile data is plain Codable values, so syncing it means syncing
+  `ProfileData`.
 - UI tests: `-appleTVUserMode` (with `-uiTestingSharedServers` and
   `-uiTestingRememberProfile <name>`), in `AppleTVUserUITests`.
 
