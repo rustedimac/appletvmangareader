@@ -59,8 +59,6 @@ final class ScrollIndicatorUITests: XCTestCase {
             check("Favorites (\(orientation))")
         }
 
-        if open("Search") { check("Search (\(orientation))") }
-
         XCTAssertTrue(open("Settings"), "No Settings tab (\(orientation))")
         XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 10),
                       "No Settings rows (\(orientation))")
@@ -70,13 +68,19 @@ final class ScrollIndicatorUITests: XCTestCase {
         XCTAssertGreaterThan(found, 0, "Settings (\(orientation)): no vertical scroll indicator found, "
                                  + "so the probe can't see them")
 
-        // Last, so the pushed page doesn't hide the tabs from `open`.
+        // After Settings: a pushed page can hide the tabs from `open`.
         if open("Home"), poster.waitForExistence(timeout: 10) {
             poster.tap()
             if app.buttons["series.favorite"].waitForExistence(timeout: 10) {
                 check("Series page (\(orientation))")
+                let back = app.navigationBars.buttons.element(boundBy: 0)
+                if back.exists, back.isHittable { back.tap() }
             }
         }
+
+        // Last: on iOS 26 an iPhone's Search tab takes over the tab bar, so
+        // the other tabs can't be reached after it.
+        if open("Search") { check("Search (\(orientation))") }
     }
 
     /// Scrolls a little (the indicator shows while scrolling), then, from
@@ -99,7 +103,10 @@ final class ScrollIndicatorUITests: XCTestCase {
             guard frame.width > 0, frame.height > 0, frame.intersects(window) else { return }
             if element.label.hasPrefix("Vertical scroll bar") {
                 if frame.midX > window.midX { bars.append(frame) }
-            } else if [.button, .cell, .image].contains(element.elementType) {
+            } else if [.button, .cell, .image].contains(element.elementType),
+                      // The system's dimming layer over the page (iPad
+                      // sidebar, iOS 26) isn't content.
+                      !element.identifier.contains("DimmingOverlay"), !element.label.contains("DimmingOverlay") {
                 content.append((element.identifier.isEmpty ? element.label : element.identifier, frame))
             }
         }
