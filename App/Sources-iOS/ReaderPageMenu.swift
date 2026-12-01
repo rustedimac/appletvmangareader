@@ -10,13 +10,15 @@ import MangaCore
 
 extension View {
     /// Adds the page hold to an image reader.
-    func readerPageMenu(session: ReaderSession) -> some View {
-        modifier(ReaderPageMenu(session: session))
+    func readerPageMenu(session: ReaderSession, annotations: ReaderAnnotations? = nil) -> some View {
+        modifier(ReaderPageMenu(session: session, annotations: annotations))
     }
 }
 
 private struct ReaderPageMenu: ViewModifier {
     let session: ReaderSession
+    /// A Pencil held on the page draws; it doesn't bookmark or look up.
+    let annotations: ReaderAnnotations?
     /// Where the finger came down, while it's down (global coordinates).
     @State private var touch: CGPoint?
     /// Opens Look Up when a hold on text lasts `LookupSession.holdDuration`.
@@ -40,7 +42,7 @@ private struct ReaderPageMenu: ViewModifier {
                 guard session.lookup.pressing == nil else { return }
                 UIImpactFeedbackGenerator(style: .medium).impactOccurred()
                 session.toggleBookmark()
-            })
+            }, including: gestureMask)
             // Where the finger is, for a hold on text; when it lifts, the
             // release has been ignored and later taps work.
             .simultaneousGesture(DragGesture(minimumDistance: 0, coordinateSpace: .global)
@@ -57,11 +59,17 @@ private struct ReaderPageMenu: ViewModifier {
                     cancelPress()
                     guard session.holdConsumesRelease else { return }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { session.holdConsumesRelease = false }
-                })
+                }, including: gestureMask)
+    }
+
+    /// While ink is being drawn, the page's own gestures stay out of the way.
+    private var gestureMask: GestureMask {
+        annotations?.blocksReaderGestures == true ? .subviews : .all
     }
 
     private var canHold: Bool {
         session.loadState == .loaded && session.edge == nil && !session.isMenuPresented && !session.isTutorial
+            && annotations?.inkTouchIsRecent != true && annotations?.fingerDraws != true
     }
 
     /// A finger on text Look Up has read: the bubble fills in, and if the

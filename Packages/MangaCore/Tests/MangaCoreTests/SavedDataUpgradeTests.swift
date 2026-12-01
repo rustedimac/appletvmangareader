@@ -71,8 +71,15 @@ enum SavedFormats {
         // Adds `lookUp` to reader settings (Japanese Look Up on iPhone and iPad).
         // Built on the tap zone layouts fixture.
         "appstate-v1-2026-11-29-look-up",
+        // Adds old-scan clean-up to reader picture settings (`tone`,
+        // `denoise`). Built on the Look Up fixture.
+        "appstate-v1-2026-11-30-old-scans",
+        // Adds a profile's `activity` (Collection tab: reading log per day
+        // and device, History hides and clear date). Built on the old-scans
+        // fixture.
+        "appstate-v1-2026-11-30-activity",
         // Adds `lookUpLanguage` to reader settings (Look Up's target
-        // language; empty follows the device). Built on the look-up fixture.
+        // language; empty follows the device). Built on the activity fixture.
         "appstate-v1-2026-11-30-look-up-language",
     ]
     static var newestAppState: String { appStateFixtures.last! }
@@ -194,6 +201,13 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .latestChapter, ascending: true))
         XCTAssertEqual(data.webtoonAutoScrollLevel, 7)
         XCTAssertEqual(data.recentSeries?[tide.storageKey]?.title, "Tidewater Notes")
+        let activity = try XCTUnwrap(data.activity)
+        XCTAssertEqual(activity.deviceID, "7D2C1E4F-0000-4A7B-9C3D-0000000000D1")
+        XCTAssertEqual(activity.day("2026-11-30"), ReadingDay(seconds: 850, pages: 43, chapters: 1))
+        XCTAssertEqual(activity.total.pages, 127)
+        XCTAssertEqual(activity.total.chapters, 4)
+        XCTAssertEqual(activity.hiddenFromHistory[lantern.storageKey], Date(timeIntervalSinceReferenceDate: 786100000))
+        XCTAssertEqual(activity.historyClearedAt, Date(timeIntervalSinceReferenceDate: 786000000))
 
         let browse = try XCTUnwrap(data.browse)
         XCTAssertEqual(browse.home.serverRows, .perServer)
@@ -219,6 +233,8 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertTrue(reader.splitWidePages)
         XCTAssertEqual(reader.picture.color, .grayscale)
         XCTAssertEqual(reader.picture.upscaling, .lanczos)
+        XCTAssertEqual(reader.picture.tone, .restoreFaded)
+        XCTAssertEqual(reader.picture.denoise, .low)
     }
 
     /// Tap zones saved before the Mihon-style layouts keep what they did.

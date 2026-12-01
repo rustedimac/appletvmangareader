@@ -8,8 +8,9 @@ import MangaCore
 extension View {
     /// Reports taps as fractions of the view's size, for the tap zones
     /// (MangaCore `TapZoneGrid`). Buttons inside the view keep their own taps.
-    func readerTapRegions(_ action: @escaping (TapLocation) -> Void) -> some View {
-        modifier(ReaderTapRegionsModifier(action: action))
+    /// `isEnabled` false turns the taps off while ink takes the touch.
+    func readerTapRegions(isEnabled: Bool = true, _ action: @escaping (TapLocation) -> Void) -> some View {
+        modifier(ReaderTapRegionsModifier(isEnabled: isEnabled, action: action))
     }
 
     /// Status bar and home indicator follow the chrome.
@@ -20,16 +21,22 @@ extension View {
 }
 
 private struct ReaderTapRegionsModifier: ViewModifier {
+    let isEnabled: Bool
     let action: (TapLocation) -> Void
     @State private var size: CGSize = .zero
 
     func body(content: Content) -> some View {
         content
             .onGeometryChange(for: CGSize.self, of: { $0.size }) { size = $0 }
-            .onTapGesture(coordinateSpace: .local) { point in
-                action(TapLocation(x: Double(point.x), y: Double(point.y),
-                                   width: Double(size.width), height: Double(size.height)))
-            }
+            .gesture(tap, including: isEnabled ? .all : .subviews)
+    }
+
+    private var tap: some Gesture {
+        SpatialTapGesture(coordinateSpace: .local).onEnded { value in
+            let point = value.location
+            action(TapLocation(x: Double(point.x), y: Double(point.y),
+                               width: Double(size.width), height: Double(size.height)))
+        }
     }
 }
 
@@ -43,6 +50,10 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     var subtitleDetail: String? = nil
     var isBookmarked: Bool? = nil
     var onBookmark: () -> Void = {}
+    /// Annotate (docs/ANNOTATIONS.md): nil hides the button (tutorial,
+    /// webtoon, the book reader).
+    var isAnnotating: Bool? = nil
+    var onAnnotate: () -> Void = {}
     let onClose: () -> Void
     @Binding var optionsPresented: Bool
     @ViewBuilder let options: () -> Options
@@ -128,6 +139,14 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                     barButton(isBookmarked ? "bookmark.fill" : "bookmark",
                               label: isBookmarked ? "Remove Bookmark" : "Bookmark This Page",
                               id: "reader.chrome.bookmark", action: onBookmark)
+                }
+                if let isAnnotating {
+                    // A plain outline like the bookmark and options glyphs; filled
+                    // when on, as the bookmark is.
+                    barButton(isAnnotating ? "pencil.circle.fill" : "pencil",
+                              label: isAnnotating ? "Stop Annotating" : "Annotate",
+                              id: "reader.chrome.annotate", action: onAnnotate)
+                        .accessibilityAddTraits(isAnnotating ? .isSelected : [])
                 }
                 barButton("slider.horizontal.3", label: "Reader Options", id: "reader.chrome.options") {
                     optionsPresented.toggle()

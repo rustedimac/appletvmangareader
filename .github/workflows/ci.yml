@@ -227,6 +227,7 @@ jobs:
               -resultBundlePath "build/iOSResults-$(echo "$kind" | tr ' ' '-').xcresult" \
               -only-testing:MangaReaderiOSUITests/LargeScreenLayoutUITests \
               -only-testing:MangaReaderiOSUITests/WelcomeLayoutUITests \
+              -only-testing:MangaReaderiOSUITests/SharedDeviceUITests \
               CODE_SIGNING_ALLOWED=NO \
               2>&1 | tee "$log" \
               | grep --line-buffered -iE "error:|Test Case .*(passed|failed)|\*\* (BUILD|TEST)"

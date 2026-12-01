@@ -919,6 +919,7 @@ final class ReaderSession {
     /// progress once the save lands.
     func close() {
         flushProgress()
+        if !isTutorial { model.stopReadingClock() }
         loadTask?.cancel()
         preloader?.stop()
         stopAutoTurn()
