@@ -283,25 +283,42 @@ private struct ServerRow: View {
     var body: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: Space.m) {
-                icon
-                titleBlock
+                withIcon { titleBlock }
                 Spacer(minLength: Space.m)
                 status(alignment: .trailing)
             }
             HStack(spacing: Space.m) {
-                icon
-                VStack(alignment: .leading, spacing: 4) {
-                    titleBlock
-                    status(alignment: .leading)
+                withIcon {
+                    VStack(alignment: .leading, spacing: 4) {
+                        titleBlock
+                        status(alignment: .leading)
+                    }
                 }
                 Spacer(minLength: 0)
             }
         }
     }
 
-    private var icon: some View {
-        Image(systemName: server.kind.symbolName)
-            .frame(width: Size.avatarRow)
+    /// The server's symbol before its text. On iPhone and iPad a `Label`,
+    /// so the name starts on the same text line as the rows around it
+    /// (Add Server, Customize Home); a fixed-width icon put it 6 pt further
+    /// right.
+    @ViewBuilder
+    private func withIcon<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        #if os(tvOS)
+        HStack(spacing: Space.m) {
+            Image(systemName: server.kind.symbolName)
+                .frame(width: Size.avatarRow)
+            content()
+        }
+        #else
+        Label {
+            content()
+        } icon: {
+            Image(systemName: server.kind.symbolName)
+                .foregroundStyle(Color(uiColor: .label))
+        }
+        #endif
     }
 
     private var titleBlock: some View {
