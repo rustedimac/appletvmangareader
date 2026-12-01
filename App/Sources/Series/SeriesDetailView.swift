@@ -962,24 +962,24 @@ private struct ChapterRow: View {
             optionsMenu
         }
         #else
-        // Touch: the "…" target is the whole trailing end of the row, full
-        // height and out to the card's edge (`RowCardMetrics.trailingTarget`), much
-        // larger than the glyph, which stays where it was (John,
-        // 2026-11-29: too hard to hit).
-        // The download ring sits just left of that target, outside it, so
-        // the target keeps its full size.
-        HStack(spacing: Space.m) {
+        // Touch: no "…" (John, 2026-12-01: the long-press menu has every
+        // item, and the row was cramped). The download control takes the
+        // trailing end instead, its target the whole trailing end of the
+        // row, full height and out to the card's edge
+        // (`RowCardMetrics.trailingTarget`), the glyph at the row inset.
+        // A row with no download control gives the title the full width.
+        if hasTrailingControl {
             openButton
-            downloadControl
+                .padding(.trailing, RowCardMetrics.trailingTarget(sizeClass) - RowCardMetrics.inset)
+                .overlay(alignment: .trailing) {
+                    downloadControl
+                        .padding(.trailing, -RowCardMetrics.inset)
+                }
+                .modifier(swipe)
+        } else {
+            openButton
+                .modifier(swipe)
         }
-        // The target reaches `RowCardMetrics.inset` further, into the
-        // card's padding.
-        .padding(.trailing, RowCardMetrics.trailingTarget(sizeClass) - RowCardMetrics.inset)
-        .overlay(alignment: .trailing) {
-            optionsMenu
-                .padding(.trailing, -RowCardMetrics.inset)
-        }
-        .modifier(swipe)
         #endif
     }
 
@@ -1016,7 +1016,10 @@ private struct ChapterRow: View {
                         .checkMarkStyle(!chapter.isRead)
                         .frame(width: Size.icon)
                     VStack(alignment: .leading, spacing: Space.xxs) {
+                        // One size down from body, so a long title fits
+                        // more often on one line (John, 2026-12-01).
                         Text(chapter.title)
+                            .font(.subheadline) // design-ok: touch-only branch, not the tvOS table
                             .lineLimit(2)
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
                         Text(touchDetail)
@@ -1029,6 +1032,9 @@ private struct ChapterRow: View {
                         FormatBadge(text: badge)
                     }
                 }
+                // Room above the title and below the details, so the text
+                // never sits on the separators.
+                .padding(.vertical, Space.m)
                 .frame(maxWidth: .infinity, minHeight: Size.minTarget)
                 .contentShape(Rectangle())
                 #endif
@@ -1046,16 +1052,25 @@ private struct ChapterRow: View {
     }
 
     #if os(iOS)
-    /// The download ring, just left of the "…" target.
+    /// Whether the row has anything at its trailing end: the download
+    /// control, or (offline) the empty slot that keeps the format badges in
+    /// one column.
+    private var hasTrailingControl: Bool {
+        guard let download else { return false }
+        return download.canDownload || download.state.isOnDevice || !download.isAvailable
+    }
+
+    /// The download control at the row's trailing end, its target the full
+    /// trailing end (`RowCardMetrics.trailingTarget`, out to the card's
+    /// edge).
     @ViewBuilder private var downloadControl: some View {
+        let target = RowCardMetrics.trailingTarget(sizeClass)
         if let download, download.canDownload || download.state.isOnDevice {
             ChapterDownloadButton(chapter: chapter, state: download.state, download: download.download,
-                                  delete: download.delete, retry: download.retry)
+                                  delete: download.delete, retry: download.retry, target: target)
         } else if let download, !download.isAvailable {
-            // Offline the other rows have no control: keep its slot so the
-            // format badges stay in one column.
             Color.clear
-                .frame(width: Size.icon, height: Size.minTarget)
+                .frame(width: target)
                 .accessibilityHidden(true)
         }
     }
@@ -1111,28 +1126,20 @@ private struct ChapterRow: View {
     }
     #endif
 
-    /// The same items without a long press: move right, then click (tvOS);
-    /// tap the trailing end of the row (touch).
+    #if os(tvOS)
+    /// The same items without a long press: move right, then click. (Touch
+    /// rows have only the long-press menu.)
     private var optionsMenu: some View {
         Menu {
             items(prefix: "chapter.actions")
         } label: {
-            #if os(tvOS)
             Label("Chapter Options", systemImage: "ellipsis")
                 .labelStyle(.iconOnly)
-            #else
-            Image(systemName: "ellipsis")
-                .padding(.trailing, RowCardMetrics.inset)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-                .contentShape(Rectangle())
-            #endif
         }
-        #if os(iOS)
-        .frame(width: RowCardMetrics.trailingTarget(sizeClass))
-        #endif
         .accessibilityIdentifier("chapterOptions.\(chapter.id)")
         .accessibilityLabel("Options for \(chapter.title)")
     }
+    #endif
 
     @ViewBuilder
     private func items(prefix: String) -> some View {

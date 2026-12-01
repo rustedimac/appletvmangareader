@@ -95,27 +95,35 @@ struct ChapterDownloadButton: View {
     let download: () -> Void
     let delete: () -> Void
     let retry: () -> Void
+    /// The touch target's width, from the row's trailing end inward
+    /// (`RowCardMetrics.trailingTarget`), the row's full height; the glyph
+    /// sits `RowCardMetrics.inset` in from the target's trailing edge.
+    var target: CGFloat
 
     var body: some View {
         Group {
             if state == .downloaded {
-                DownloadStatusGlyph(state: state)
-                    .frame(width: Size.icon, height: Size.minTarget)
+                glyph
                     .accessibilityElement()
                     .accessibilityLabel("Downloaded")
             } else {
-                Button(action: act) {
-                    DownloadStatusGlyph(state: state)
-                        .frame(width: Size.icon, height: Size.minTarget)
-                        // A full 44 pt target without widening the row.
-                        .contentShape(Rectangle().inset(by: -Space.s))
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(label)
+                Button(action: act) { glyph }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(label)
             }
         }
         .accessibilityValue(state.accessibilityValue)
         .accessibilityIdentifier("chapterDownload.\(chapter.id)")
+    }
+
+    private var glyph: some View {
+        DownloadStatusGlyph(state: state)
+            .frame(width: Size.icon, height: Size.icon)
+            .padding(.trailing, RowCardMetrics.inset)
+            .frame(width: target, alignment: .trailing)
+            .frame(maxHeight: .infinity)
+            // A plain button takes taps only on its pixels otherwise.
+            .contentShape(Rectangle())
     }
 
     private func act() {
