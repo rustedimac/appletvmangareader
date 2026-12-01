@@ -11,11 +11,26 @@ struct TrackersSettingsView: View {
 
     static let title = "Trackers"
 
+    @State private var opened: TrackerService?
+
     var body: some View {
         @Bindable var model = model
         Form {
             Section {
                 ForEach(model.availableTrackers) { service in
+                    #if os(tvOS)
+                    // A value row, so "Not Signed In" sits next to the
+                    // chevron like other settings values (the system link's
+                    // own chevron pushed it about 60 pt further in).
+                    Button {
+                        opened = service
+                    } label: {
+                        SettingsValueRow(title: service.displayName,
+                                         value: Self.status(model.trackerAccount(service)),
+                                         systemImage: TrackerSymbol.name(service))
+                    }
+                    .accessibilityIdentifier("trackers.\(service.rawValue)")
+                    #else
                     NavigationLink {
                         TrackerAccountView(service: service)
                     } label: {
@@ -28,6 +43,7 @@ struct TrackersSettingsView: View {
                         }
                     }
                     .accessibilityIdentifier("trackers.\(service.rawValue)")
+                    #endif
                 }
             } header: {
                 SettingsHeader("Accounts")
@@ -43,6 +59,7 @@ struct TrackersSettingsView: View {
             }
         }
         .settingsPage(Self.title, systemImage: "chart.line.uptrend.xyaxis")
+        .navigationDestination(item: $opened) { TrackerAccountView(service: $0) }
     }
 
     static func status(_ account: TrackerAccount?) -> String {
