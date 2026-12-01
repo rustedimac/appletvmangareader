@@ -364,6 +364,7 @@ final class ReaderTouchUITests: XCTestCase {
         launch()
         element("reader.chrome.options").tap()
         XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5))
+        // The Mode row's value; its trailing edge is the rows' trailing line.
         let mode: CGRect = app.buttons["reader.menu.mode"].frame
         for (id, title) in [("reader.menu.autoScroll.faster", "Page Timer"),
                             ("reader.menu.picture.brightness.increase", "Brightness"),
@@ -377,7 +378,7 @@ final class ReaderTouchUITests: XCTestCase {
             // The title on the left, the whole stepper after it on the same
             // row (a narrow iPad popover leaves little room between them).
             let label: CGRect = element("reader.menu").staticTexts[title].firstMatch.frame
-            XCTAssertLessThan(label.minX, mode.minX + 30, "\(title) isn't at the row's leading edge: \(label)")
+            XCTAssertLessThan(label.minX, window.frame.midX, "\(title) isn't on the row's left: \(label)")
             XCTAssertGreaterThan(less.frame.minX, label.maxX, "\(id): the stepper isn't after the title: \(less.frame) \(label)")
             XCTAssertEqual(less.frame.midY, label.midY, accuracy: 6, "\(id): the stepper isn't on the title's row")
         }

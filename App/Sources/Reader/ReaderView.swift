@@ -86,9 +86,8 @@ struct ReaderView: View {
             #if os(iOS)
             // The tap zones, for a moment at first open and after a change
             // (TapZoneOverlay). Over everything, so each zone shows at its
-            // full size even where the bars are up. While they show, a tap
-            // only puts them away; otherwise touches pass through (the clear
-            // base takes none).
+            // full size even where the bars are up. They take no touches;
+            // the catcher below takes a tap on the page while they show.
             Color.clear
                 .ignoresSafeArea()
                 .tapZoneOverlay(session: session?.isTutorial == true ? nil : session)
@@ -105,6 +104,15 @@ struct ReaderView: View {
                 ReaderNoticeBanner(notice: notice, belowTopBar: chromeVisible || session.isMenuPresented)
                     .zIndex(11)
                     .transition(.move(edge: .top).combined(with: .opacity))
+            }
+            if let session, session.tapZonesShowing {
+                // Under the bars: a tap on the page only puts the zones away
+                // (no turn, no bars, no hold); the bars' buttons still work.
+                Color.clear
+                    .contentShape(Rectangle())
+                    .ignoresSafeArea()
+                    .onTapGesture { session.tapZonesShowing = false }
+                    .accessibilityHidden(true)
             }
             if let session, chromeVisible || session.isMenuPresented {
                 ReaderTouchChrome(title: session.series.title, subtitle: session.chapter.title,
