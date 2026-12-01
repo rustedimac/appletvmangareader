@@ -123,9 +123,9 @@ final class OfflineHomeUITests: XCTestCase {
         XCTAssertTrue(keep.waitForExistence(timeout: 5), "No Keep Next Unread:\n\(app.debugDescription)")
         XCTAssertTrue(shown(keep).contains("Default (Off)"), shown(keep))
         keep.tap()
-        let three = app.descendants(matching: .any).matching(NSPredicate(format: "label == '3'")).firstMatch
-        XCTAssertTrue(three.waitForExistence(timeout: 5), "No 3 in Keep Next Unread:\n\(app.debugDescription)")
-        three.tap()
+        let pickThree = app.descendants(matching: .any).matching(NSPredicate(format: "label == '3'")).firstMatch
+        XCTAssertTrue(pickThree.waitForExistence(timeout: 5), "No 3 in Keep Next Unread:\n\(app.debugDescription)")
+        pickThree.tap()
 
         let controls = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'chapterDownload.'"))
         let downloaded = NSPredicate(format: "value == 'downloaded'")
