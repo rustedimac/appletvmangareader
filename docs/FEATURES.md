@@ -90,7 +90,7 @@ library.
 - Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series
 - Whole-chapter preload, next chapter at 70%, last 3 chapters kept
 - Progress never lost: saved every page, exact resume, survives upgrades
-- Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) (iPhone, iPad)
+- Japanese Look Up: hold a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language (iPhone, iPad)
 
 **Controls and input**
 
@@ -259,7 +259,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Progress never lost: saved every page, exact resume, survives upgrades | Yes | Yes | Yes | Shipped | #21 #70 |  |
 | Natural (number-aware) sort for pages, chapters and files | Yes | Yes | Yes | Shipped | #23 |  |
 | Apple Pencil ink over CBZ and PDF pages in up to 3 layers you can show, hide, rename and delete; on iPad the Pencil draws the moment it touches (or only while annotating), Annotate on iPhone | n/a | Yes | Yes | In progress | #138 #146 | Ink, layers page and Apple Pencil Draws in the page reader; export next |
-| Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) | n/a | Yes | Yes | Shipped | #143 | JMdict/KANJIDIC2 dictionary downloaded on first use; vertical text needs iOS 26; sentence translation needs iOS 18 and Apple's on-device languages; saved words and Anki later |
+| Japanese Look Up: hold a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language | n/a | Yes | Yes | Shipped | #143 #174 | JMdict/KANJIDIC2 dictionary downloaded on first use; meanings in 8 more JMdict languages as optional downloads, others machine-translated on device; panel labels in 14 languages; best installed Japanese voice with picker and rate; vertical text needs iOS 26; saved words and Anki later |
 
 ### Controls and input
 

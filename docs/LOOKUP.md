@@ -1,7 +1,7 @@
 # Japanese Look Up (iPhone and iPad)
 
 Look Up is for reading manga in Japanese to learn the language. With it on,
-a tap on a speech bubble shows that bubble's sentence with furigana, its
+holding a finger on a speech bubble shows that bubble's sentence with furigana, its
 words, and a dictionary card for the word under the finger: the dictionary
 form, how the printed form is built from it, the hiragana reading with its
 pitch pattern, the meanings, an unofficial JLPT level and the kanji. The
@@ -20,31 +20,80 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
   series, or for every series in Settings > Default Reader Settings >
   Japanese Look Up. It is a per-series reader setting like the others
   (`ReaderSettings.lookUp`, off by default).
-- **Just once:** long-press a page and pick **Look Up**. The pages on screen
-  take taps on text until the reader moves to another page
-  (`LookupSession.arm`).
-- **Tap a bubble.** Taps on the artwork still turn pages or show the
-  controls (the tap zones). In the vertical reader a tap on text opens the
-  panel too.
+- **Off means off.** With the setting off, no page is read, nothing is
+  outlined and a hold only bookmarks the page (John, 2026-11-30).
+- **The cue.** While Look Up is on, a small **Look Up** button sits at the
+  top of the page (below the reader's bars while they show), and every
+  bubble it has read has a faint dashed outline, so it's plain that it's on
+  and where a hold works. A tap on the button offers to turn it off for the series
+  (`LookupModeBadge`, `LookupPageOverlay`).
+- **Hold a bubble.** Taps always do what the tap zones say (turn the page,
+  show the bars), on text too. A finger held still on a bubble for 0.8 s
+  (Settings > Default Reader Settings > Japanese Look Up > Hold to Look Up:
+  0.6 to 1.6 s, `LookupHold`) fills the bubble in while it waits, then
+  opens the panel at the word under the finger. That is longer than the
+  0.4 s page hold (`ReaderTouch.holdDuration`), and a hold that started on
+  text never bookmarks. The same in the vertical reader and on a zoomed
+  page (`ReaderPageMenu`, `LookupSession.hit(atScreen:)`,
+  `WebtoonStripController.lookupHit(atWindowPoint:)`).
 - **The panel:**
   - iPhone upright and narrow windows: a sheet at 45 % of the height that
-    can be pulled up to full height. The page stays live above it (tap
-    another bubble or turn the page).
+    can be pulled up to full height. The page stays live above it (hold
+    another bubble or swipe the page; a tap on it closes the panel).
   - iPad upright: the same panel drawn along the bottom of the screen; on a
     wide iPad the words keep to a 700 pt column at the screen margin.
   - Any window on its side at least 700 pt wide (iPad, and iPhone turned
     sideways): a 380 pt side panel on the right, with a close button.
-  - When the sheet or bottom panel would cover the tapped bubble, the page
+  - When the sheet or bottom panel would cover the held bubble, the page
     moves up just enough to clear it (never past the top of the screen).
 - In the panel: tap a word chip to see its card; **Could also be** offers
   the other dictionary entries the printed form can be (分かって: 分かる or
-  分かつ). **Speak** reads the sentence or the word with the system's
-  Japanese voice. **Translate Sentence** shows when the system can
-  translate Japanese on this device (not in the simulator): Apple's on-device
-  translation, the high-fidelity model on iOS 26.4 devices with Apple
-  Intelligence. Long-press the sentence to copy it.
+  分かつ). **Speak** reads the sentence or the word with the chosen
+  Japanese voice (Voices, below). **Translate Sentence** shows when the
+  system can translate Japanese into the target language on this device
+  (not in the simulator): Apple's on-device translation, the high-fidelity
+  model on iOS 26.4 devices with Apple Intelligence. The **language button**
+  beside it (same height) picks the target language (below). Long-press the
+  sentence to copy it.
 - Readings are hiragana only, never romaji. Sound effects (ゴゴゴ) and names
   the dictionary doesn't know show as plain text, not chips.
+
+## Target language
+
+Everything in the panel can be in another language than English (John,
+2026-11-30): **Translate Into** in Settings > Default Reader Settings >
+Japanese Look Up is the default (Device Language unless changed: the
+first preferred language that isn't Japanese, else English), and the
+language button beside Translate Sentence changes it for the open series
+or, with **Use … for All Series**, the default too. It is a reader setting
+(`ReaderSettings.lookUpLanguage`), so Reset to Default in the reader options
+puts a series back. What follows it:
+
+| Part | In the target language? |
+| --- | --- |
+| Translate Sentence | Any language Apple's Translation framework translates Japanese into on the device. The first time, the system offers its language download; offline before that, the panel says so. When the device can't translate into the language at all, the panel says that instead of showing the button. |
+| Meanings | JMdict has meanings in **Dutch, French, German, Hungarian, Russian, Slovenian, Spanish and Swedish** besides English, for fewer words than English. Each is a separate optional download (a few MB, below), offered on the card the first time. A word with no meaning in that language shows English and says so. |
+| Meanings, other languages | English, with a note that the dictionary has none in that language, and **Translate Meanings**: Apple's on-device translation from English, marked "Machine translation". |
+| Part-of-speech names, usage notes, Common word, JLPT, kanji details, Speak, Translate Sentence and the panel's other words | Translated for English, German, French, Spanish, Dutch, Swedish, Russian, Hungarian, Slovenian, Italian, Portuguese, Korean and Chinese (simplified and traditional) (`LookupText`). Other languages show these words in English. |
+| Kanji meanings (KANJIDIC2) and the "集めてる = 集める + て-form" line | English, with a note on the card. |
+
+A translation has a speaker button that reads it with the best installed
+voice for its language.
+
+## Voices
+
+Speak uses `AVSpeechSynthesizer`. Apple lets apps use the voices
+`AVSpeechSynthesisVoice.speechVoices()` lists: the compact default voice and
+the **Enhanced** and **Premium** voices a person downloads in the Settings
+app > Accessibility > Read & Speak (Spoken Content on older iOS) > Voices.
+**Siri's voices are not available to apps**, and a Personal Voice needs its
+own permission, so neither is offered. Look Up picks the best installed
+Japanese voice (Premium, then Enhanced, then default) unless one is chosen
+in Settings > Default Reader Settings > Japanese Look Up > **Voice**, which
+also sets the speaking rate, plays a sample, and says how to download a
+better voice when only the default one is installed (there is no public
+link straight into that Settings page). One setting for the app
+(`LookupVoices`), not per series.
 
 ## Which iOS
 
@@ -64,9 +113,9 @@ the horizontal bubble so they run on every supported iOS.
 | --- | --- | --- |
 | Read the page | `PageTextRecognizer` (iOS) | Vision's `RecognizeTextRequest` (iOS 18), accurate level, Japanese. On iOS 26 it reads vertical columns, which the older `VNRecognizeTextRequest` can't (see Which iOS). A page is scanned once it is on screen and Look Up is on for it. |
 | Long strips | `PageTextTiling` (MangaCore) | A page taller than 1.5 screens is read in tiles 1.5 screens tall with 20 % overlap; a line two tiles both read is kept once. The vertical reader keeps pages as column-width tiles (`WebtoonPageImage`); `WebtoonLookup.render` draws one scan tile at a time from them, never one huge bitmap. |
-| Group into bubbles | `PageTextGrouping` | Vertical columns read right to left, horizontal lines top to bottom; lines without Japanese are dropped. iOS 27 can read a tight vertical bubble across its columns, as a stack of short rows ("を明", "集日", …); a stack of 3 or more equally short rows that is taller than wide is rebuilt into columns from its characters' boxes (`columnsFromRows`). |
+| Group into bubbles | `PageTextGrouping` | Vertical columns read right to left, horizontal lines top to bottom; lines without Japanese are dropped. Only lines whose characters are about the same size join (a caption's big lettering and the small narration beside it stay two texts). Furigana (small kana-only lines on a column's right or above a row, `separatingRuby`) is left out; when a page has any, `PageTextRecognizer` paints it white and reads the page again, because furigana pressed against a column also garbles the column's own reading. iOS 27 can read a tight vertical bubble across its columns, as a stack of short rows ("を明", "集日", …); a stack of 3 or more equally short rows that is taller than wide is rebuilt into columns from its characters' boxes (`columnsFromRows`). |
 | Cache | `PageTextCache` | In memory and in Caches/LookUpPageText under a hashed page key, trimmed by size; `PageText.currentVersion` redoes older entries. A guest keeps nothing on disk. |
-| Tap → character | `LookupPageOverlay`, `PageTextBubble.characterIndex` | An invisible target over each bubble (6 pt slop). The page reader's double-tap zoom layer cuts these targets out (`LookupBubbleFramesKey`), so a bubble in a Menu cell answers at once. The vertical reader is UIKit: its tap goes through the reader's tap handler to `WebtoonStripController.lookUp(at:)`, and `WebtoonLookupLayer` (hosted in each strip page) draws the highlight. |
+| Hold → character | `ReaderPageMenu`, `LookupSession.hit(atScreen:)`, `PageTextBubble.characterIndex` | The overlay takes no touches. Each page overlay reports where it sits on screen (it moves with page turns and zoom); a finger that comes down within 6 pt of a bubble starts the hold, which fills the bubble in and opens the panel after `LookupHold.duration` unless the finger moves 10 pt. The vertical reader is UIKit: the hold asks `WebtoonStripController.lookupHit(atWindowPoint:)`, and `WebtoonLookupLayer` (hosted in each strip page) draws the outlines and highlight. |
 | Split into words | `WordFinder` | Longest dictionary match at each position, with a few rules so particles don't swallow the next word, counters and context readings follow the tokenizer's hint, and kana-only words get no furigana. |
 | Conjugations | `Deinflector` | Rule tables written from grammar references for this app (no GPL/AGPL code copied): godan, ichidan, する / 来る, polite forms, て-form auxiliaries, colloquial contractions (てる, とく, ちゃう), い-adjectives. The card says how the form is built: "集めてる = 集める + て-form + progressive (てる)". |
 | Card | `LookupCard`, `LookupPanel` | Readable part-of-speech names (never tag codes), Tokyo pitch pattern drawn over the reading, JLPT level marked unofficial, up to four meanings per kanji. |
@@ -120,6 +169,19 @@ unpacked as a stream, its SHA-256 checked, and it must open as a
 dictionary before it replaces the installed one; a bad download leaves the
 working dictionary alone. Until the first release is published the app
 says "Dictionary isn't available yet. Try again later."
+
+### Meanings in other languages
+
+The same workflow builds one small file per JMdict meaning language from
+jmdict-simplified's all-languages JSON (`build.py --jmdict-all`):
+`learner-gloss-<code>.sqlite.gz` and its manifest `learner-gloss-<code>.json`
+(codes: dut, fre, ger, hun, rus, slv, spa, swe), schema `g1`
+(`LookupGlossSchema`). Non-English meanings in JMdict are senses of their
+own, usually without parts of speech; a sense without them borrows the
+English senses' when those all agree. The app downloads a language the
+first time a card asks for it, keeps it beside the dictionary
+(`LookupDictionaryFiles(kind: .glosses)`), and reads it with
+`LookupGlossDictionary`. Same licence as the dictionary.
 
 ## Testing in the simulator
 

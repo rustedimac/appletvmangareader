@@ -8,6 +8,9 @@ struct ReaderDefaultsView: View {
 
     private static let widths: [Double] = [0.4, 0.5, 0.6, 0.75, 0.9, 1.0]
     private static let steps: [Double] = [0.5, 0.75, 0.9]
+    #if os(iOS)
+    @AppStorage(LookupHold.key) private var lookupHold = LookupHold.standard
+    #endif
 
     private var settings: Binding<ReaderSettings> {
         Binding(get: { model.defaultReaderSettings }, set: { model.setDefaultReaderSettings($0) })
@@ -56,6 +59,20 @@ struct ReaderDefaultsView: View {
             Section {
                 Toggle(ReaderMenuItem.lookUp.title, isOn: settings.lookUp)
                     .accessibilityIdentifier("readerDefaults.lookUp")
+                SettingsPicker("Translate Into", selection: settings.lookUpLanguage,
+                               options: [LookupLanguage.device] + LookupLanguage.targets(), systemImage: "globe") {
+                    $0.isEmpty ? "Device Language (\(LookupLanguage.name(LookupLanguage.resolve($0))))" : LookupLanguage.name($0)
+                }
+                .accessibilityIdentifier("readerDefaults.lookUpLanguage")
+                SettingsPicker("Hold to Look Up", selection: $lookupHold, options: LookupHold.options,
+                               systemImage: "hand.tap") { LookupHold.label($0) }
+                    .accessibilityIdentifier("readerDefaults.lookUpHold")
+                NavigationLink {
+                    LookupVoiceSettingsView()
+                } label: {
+                    Label("Voice", systemImage: "speaker.wave.2")
+                }
+                .accessibilityIdentifier("readerDefaults.lookUpVoice")
                 NavigationLink {
                     LookupSettingsView()
                 } label: {
@@ -65,7 +82,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                SettingsFooter("With Look Up on, a tap on Japanese text in a page shows the words of that speech bubble with their readings and meanings, instead of turning the page. Taps anywhere else work as before. It needs a dictionary, downloaded once.")
+                SettingsFooter("With Look Up on, hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings. Taps still turn pages, and a hold anywhere else bookmarks the page. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once.")
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for

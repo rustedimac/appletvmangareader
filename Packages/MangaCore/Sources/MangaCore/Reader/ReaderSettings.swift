@@ -284,6 +284,11 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// docs/LOOKUP.md) instead of turning the page. Off by default.
     /// Ignored on Apple TV.
     public var lookUp: Bool
+    /// Look Up: the language sentence translations, meanings and the
+    /// panel's labels are shown in, as a BCP 47 identifier ("de",
+    /// "zh-Hans"); empty follows the device's language (`LookupLanguage`).
+    /// Ignored on Apple TV.
+    public var lookUpLanguage: String
     /// iPad: whether the Apple Pencil draws on a page at any time or only
     /// while Annotate is on. Ignored on iPhone and Apple TV.
     public var pencilDraws: ApplePencilDraws
@@ -307,6 +312,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 showsDirectionCue: Bool = true,
                 keepZoom: Bool = false,
                 lookUp: Bool = false,
+                lookUpLanguage: String = "",
                 pencilDraws: ApplePencilDraws = .always) {
         self.mode = mode
         self.direction = direction
@@ -327,6 +333,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.showsDirectionCue = showsDirectionCue
         self.keepZoom = keepZoom
         self.lookUp = lookUp
+        self.lookUpLanguage = lookUpLanguage
         self.pencilDraws = pencilDraws
     }
 
@@ -336,6 +343,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case tapZones, tapZoneInvert, orientationLock, showsDirectionCue
         case keepZoom
         case lookUp
+        case lookUpLanguage
         case pencilDraws
     }
 
@@ -367,6 +375,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         showsDirectionCue = value(.showsDirectionCue, d.showsDirectionCue)
         keepZoom = value(.keepZoom, d.keepZoom)
         lookUp = value(.lookUp, d.lookUp)
+        lookUpLanguage = value(.lookUpLanguage, d.lookUpLanguage)
         pencilDraws = value(.pencilDraws, d.pencilDraws)
     }
 
