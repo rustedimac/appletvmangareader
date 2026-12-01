@@ -138,15 +138,17 @@ final class LargeScreenLayoutUITests: XCTestCase {
         // for the control itself).
         let first: CGRect = tabs.buttons.element(boundBy: 0).frame
         let last: CGRect = tabs.buttons.element(boundBy: tabs.buttons.count - 1).frame
-        let header: CGRect = app.descendants(matching: .any)["libraryOptions.header"].firstMatch.frame
+        // The sheet's own frame: on iOS 26 the header is a safe-area bar
+        // with no background, so its frame is only the tabs and Done.
+        let sheet: CGRect = app.descendants(matching: .any)["libraryOptions.sheet"].firstMatch.frame
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = "Sort & View sheet"
         shot.lifetime = .keepAlways
         add(shot)
-        // The header starts at the sheet's top edge; the grabber is 5 pt
-        // tall, 5 pt under it, and the tabs keep clear headroom below it
-        // (they touched it at 20 pt, John 2026-11-30).
-        XCTAssertGreaterThanOrEqual(first.minY - header.minY, 26, "The tabs crowd the grabber: \(first) in \(header)")
+        // The grabber is 5 pt tall, 5 pt under the sheet's top edge, and the
+        // tabs keep clear headroom below it (they touched it at 20 pt, John
+        // 2026-11-30).
+        XCTAssertGreaterThanOrEqual(first.minY - sheet.minY, 26, "The tabs crowd the grabber: \(first) in \(sheet)")
         let grabber = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'grabber'")).firstMatch
         if grabber.exists {
             let g: CGRect = grabber.frame
@@ -160,7 +162,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertEqual(done.midY, first.midY, accuracy: 2, "Done isn't on the tabs' line: \(done) \(first)")
         // Centered in the sheet.
         let mid: CGFloat = (first.minX + last.maxX) / 2
-        XCTAssertEqual(mid, header.midX, accuracy: 2, "The tabs aren't centered: \(first) … \(last) in \(header)")
+        XCTAssertEqual(mid, sheet.midX, accuracy: 2, "The tabs aren't centered: \(first) … \(last) in \(sheet)")
         app.buttons["libraryOptions.done"].tap()
         XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Done didn't close the sheet")
     }
