@@ -3,10 +3,9 @@ import XCTest
 /// Every screen and overlay closes the way the platform leads people to
 /// expect (docs/CONTROLS.md, "Closing and going back"; John, 2026-11-30).
 /// Pushed pages swipe back from the left edge; overlays that aren't sheets
-/// swipe down; sheets drag down or close with ✕; a Top Shelf link's
-/// full-screen page has a ✕. Tap outside for slide-up sheets is in
-/// ReaderTouchUITests and BrowseBarUITests; the cover's tap outside is in
-/// SeriesLookupUITests.
+/// swipe down; a Top Shelf link's full-screen page has a ✕. Drag down and
+/// tap outside for slide-up sheets are in ReaderTouchUITests and
+/// BrowseBarUITests; the cover's tap outside is in SeriesLookupUITests.
 final class CloseGesturesUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -99,36 +98,6 @@ final class CloseGesturesUITests: XCTestCase {
         swipeDown(from: enlarged)
         XCTAssertTrue(enlarged.waitForNonExistence(timeout: 5), "Swipe down didn't close the cover")
         XCTAssertTrue(app.buttons["series.title"].exists, "The series page should still be there")
-    }
-
-    // MARK: Sheets: ✕ and drag down
-
-    private func openBookmarksSheet() -> XCUIElement {
-        let button = app.buttons["favorites.bookmarks"]
-        XCTAssertTrue(button.waitForExistence(timeout: 15), "No Bookmarks button in Favorites")
-        button.tap()
-        let close = app.buttons["bookmarks.close"]
-        XCTAssertTrue(close.waitForExistence(timeout: 5), "Bookmarks sheet has no ✕:\n\(app.debugDescription)")
-        return close
-    }
-
-    func testBookmarksSheetClosesWithX() {
-        launch(["-uiTestingTab", "favorites"])
-        let close = openBookmarksSheet()
-        close.tap()
-        XCTAssertTrue(close.waitForNonExistence(timeout: 5), "✕ didn't close Bookmarks")
-        XCTAssertTrue(app.buttons["favorites.bookmarks"].exists)
-    }
-
-    func testBookmarksSheetClosesOnDragDown() {
-        launch(["-uiTestingTab", "favorites"])
-        let close = openBookmarksSheet()
-        // From just under the sheet's top edge (its grabber and bar).
-        let top = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
-            .withOffset(CGVector(dx: 0, dy: close.frame.midY))
-        top.press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)),
-                  withVelocity: .fast, thenHoldForDuration: 0)
-        XCTAssertTrue(close.waitForNonExistence(timeout: 5), "Dragging the sheet down didn't close Bookmarks")
     }
 
     // MARK: Full-screen covers: a ✕
