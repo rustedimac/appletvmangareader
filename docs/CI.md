@@ -12,7 +12,26 @@ runs in the UI lint job).
 |---|---|---|
 | UI lint (Linux, seconds) | yes | yes |
 | MangaCore unit tests (`swift test`, about 1 min) | yes | yes |
-| tvOS UI tests | **smoke set** (about 20 min with build) | **full suite** (about 55 min at 125 tests) |
+| tvOS UI tests | **smoke set** (about 20 min with build), when the PR can affect the tvOS app | **full suite** (about 55 min at 125 tests) |
+| iOS build and UI tests | yes, when the PR can affect the iPhone/iPad app | yes |
+
+### Which macOS jobs a PR runs
+
+The first job, *Choose jobs*, runs `tools/ci_changes.py` on Linux and skips the macOS jobs a PR's files can't affect. Main, nightly and manual runs always run every job.
+
+| The PR changes | MangaCore tests | tvOS job | iOS job |
+|---|---|---|---|
+| Only docs, Markdown, `docs/features/*.csv`, `tools/check_*.py`, `tools/features.py` | skipped | skipped | skipped |
+| `App/Sources-iOS/`, `App/UITests-iOS/`, `App/iOS-Info.plist` | skipped | skipped | runs |
+| `App/UITests/`, `TopShelf/`, tvOS plists and entitlements, the smoke list | skipped | runs | skipped |
+| `App/Sources/`, `App/Resources/`, `project.yml` | skipped | runs | runs |
+| `tools/learner-dict/` (the MangaCore tests run its builder) | runs | skipped | skipped |
+| `Packages/MangaCore/`, a workflow, or anything the script doesn't know | runs | runs | runs |
+
+- UI lint and the Features check run on every PR, whatever it changes.
+- The macOS jobs wait for UI lint (under a minute), so a PR with a lint error doesn't hold a macOS runner until the lint is fixed.
+- A skipped job shows as "Skipped" on the PR. That counts as passing: GitHub treats a skipped required check as passed. The main branch has no required checks today (no branch protection or rulesets); if some are added, require the job names above, not *Choose jobs*.
+- When adding a folder or a file a target builds from, add it to the lists in `tools/ci_changes.py`; `python3 tools/ci_changes.py --self-test` checks the rules (it also runs in CI). Until then the script runs every job for it.
 
 - **Smoke set**: the classes in `tools/ui_smoke_tests.txt`, plus every UI test file the PR adds or changes (so a PR's new tests always run on it). A PR that changes `App/UITests/UITestHelpers.swift` or `project.yml` runs the full suite. `tools/select_ui_tests.py` makes the choice and the job log prints the classes it picked.
 - **Full suite on a PR**: start the workflow by hand on the PR's branch (Actions, CI, Run workflow). Do this for changes that reach screens the smoke set doesn't cover, such as settings layout, Home rows, or server editors.
@@ -29,11 +48,21 @@ The repository gets at most **5 macOS runners at once** (GitHub free plan). With
 - The UI tests themselves are the cost: 43 minutes at 91 tests on main (run 280). A few take far longer than the rest, e.g. `CategorySelectionUITests.testServerEditorListsCategoriesAndSavesTicks` (170 s), `DesignLayoutUITests.testSettingsScreens` (127 s), `FreeLibraryUITests.testSettingsShowsCreditsAndCanRemoveAndRestore` (82 s). Speeding those up is where further time comes from. That cost is also why PRs run only the smoke set.
 
 
-Push runs happen only on `main`. Each PR gets one run per push, and a new push cancels the previous run for that PR.
+Push runs happen only on `main`. Each PR gets one run per push, and a new push cancels the previous run for that PR, queued or running. Runs on main (merges, nightly, manual) each get a concurrency group of their own, so none is ever cancelled or replaced: every merge gets its full run. (Before 2026-11-30 they shared a group, and a newer merge silently replaced a queued main run.)
 
 A run that sits in "queued" for a long time is waiting for a free macOS runner. It has not hung. To check, compare each job's `created_at` with its `started_at`. Don't re-run superseded runs.
 
 A PR with merge conflicts gets no `pull_request` run. Merge `main` into the branch and push.
+
+## Merges to main on the maintainer's Mac (self-hosted runner)
+
+John chose on 2026-11-30: the tvOS full UI suite for each **merge to main** runs on his MacBook (about 24 minutes instead of about 55, and it frees a GitHub runner for an hour per merge). Everything else stays on GitHub: PRs, the nightly run (it still checks main with GitHub's Xcode 16, while the Mac uses its own newer Xcode), manual runs, MangaCore tests and the iOS job.
+
+- **Setup, once, on the Mac:** `bash tools/mac_runner_setup.sh`. It registers a runner labelled `mangareader-mac` that starts at login, makes every outside contributor's workflow run wait for approval, and sets the repository variable `MAC_RUNNER` to `on`.
+- **Off switch:** `bash tools/mac_runner_setup.sh off` (or set `MAC_RUNNER` to `off` under Settings, Secrets and variables, Actions). Merges go back to GitHub's runners on the next run. `remove` unregisters the runner.
+- **PR code never runs on the Mac.** Only `push` runs on `main` pick the Mac, and fork PRs need approval before any workflow runs.
+- **Mac asleep:** a merge's tvOS job waits in the queue until the Mac is back (up to 24 hours). Nothing is skipped; the nightly GitHub run still covers main.
+- On the Mac the job checks for 10 GB free, runs its tests through the shared queue (`tools/mac_slot.py`), uses `_derived/MangaReader-ci` and its own "CI Apple TV" simulator (never the maintainer's), and always shuts the simulator down (pass, fail or cancel) and deletes its result bundle afterwards.
 
 ## Quick tests: the maintainer's Mac
 
@@ -58,9 +87,27 @@ them ran three simulators at once. On the Mac:
   as `-derivedDataPath`; the scripts in `tools/` use it (override with
   `MR_DERIVED_DATA`). No per-thread `dd*` / `DD` / `build/DerivedData`
   folders.
-- **One simulator test job at a time.** Boot one simulator, run, shut it
-  down, then the next. Check `pgrep -fl xcodebuild` before starting; a
-  running job owns the shared DerivedData.
+- **Every simulator test run goes through the queue**
+  `python3 ~/Developer/Agentic/_ci/mac_slot.py run --sim <udid> -- xcodebuild test-without-building ...`
+  (the same file as `tools/mac_slot.py`). At most 2 run at once, first come
+  first served; it shuts the `--sim` simulators down when the run ends, pass
+  or fail, and deletes a throwaway `--dd` DerivedData. `mac_slot.py status`
+  shows who is running and waiting. Builds (`build-for-testing`) may run
+  outside it; boot your simulator only once you hold the slot. On
+  2026-11-30 ten threads ran simulator jobs at once, each with its own
+  DerivedData, and free disk fell from 81 GB to 29 GB.
+- **Delete only your own DerivedData and result bundles**, and only once
+  your runs are done. A cleanup across threads deletes a folder only if
+  `mac_slot.py in-use <path>` exits 1 (no running or queued job names it or
+  works under it), no process has it open, and nothing in it changed in the
+  last hour. On 2026-11-30 a cleanup removed a thread's DerivedData while
+  its runs were waiting in the queue, and they failed with "Cannot launch
+  simulated executable".
+- **Shut simulators down as soon as a run ends** (John, 2026-11-30: a booted
+  simulator keeps using the Mac's CPU). `xcrun simctl shutdown <udid>` for
+  every simulator the run booted, right after the last test, pass or fail;
+  never leave one booted while waiting or reporting. Never delete the
+  GameScanner simulators.
 - **Clean up at the end of every run**: delete the `.xcresult` bundles once
   the screenshots or failures are copied out, and delete the throwaway
   simulators the run created (`xcrun simctl delete <udid>`). Keep the
