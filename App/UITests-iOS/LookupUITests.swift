@@ -63,16 +63,31 @@ final class LookupUITests: XCTestCase {
 
     // MARK: Paged reader
 
-    /// The reader option turns Look Up on; a hold on a bubble then opens the
-    /// panel with its card, and doesn't turn the page.
-    func testReaderOptionTurnsLookUpOnAndAHoldOpensTheCard() {
+    /// Nothing to turn on (John, 2026-12-01): a hold on a bubble opens the
+    /// panel with its card straight away, and doesn't turn or bookmark the page.
+    func testAHoldOpensTheCardWithNothingToTurnOn() {
         launchReader([])
         XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 15), "Reader did not appear")
-        // Off by default: the page's text isn't read and there's no Look Up cue.
-        sleep(2)
-        XCTAssertFalse(bubble(containing: "魚").exists, "Look Up was on before it was turned on")
-        XCTAssertFalse(element("reader.lookupBadge").exists, "Look Up cue showed while off")
+        // The horizontal bubble: every supported iOS reads it.
+        let target = bubble(containing: "魚")
+        XCTAssertTrue(target.waitForExistence(timeout: Self.scanTimeout), "The horizontal bubble wasn't read:\n\(app.debugDescription)")
+        open(target)
+        XCTAssertTrue(element("lookup.sentence").label.contains("猫"), "Sentence: \(element("lookup.sentence").label)")
+        XCTAssertTrue(element("lookup.card.word").exists, "No card")
 
+        // A hold on text never turned the page or bookmarked it.
+        closePanel()
+        expectPage("1 / 6")
+        XCTAssertNotEqual(element("reader.chrome.bookmark").label, "Remove Bookmark", "A hold on text bookmarked the page")
+        XCTAssertFalse(element("reader.bookmarked").exists, "A hold on text bookmarked the page")
+    }
+
+    /// Hold Text to Look Up, the reader options' last row, turns it off for
+    /// the series: the page's Look Up layer goes.
+    func testTheOptionTurnsHoldToLookUpOff() {
+        launchReader([])
+        let target = bubble(containing: "魚")
+        XCTAssertTrue(target.waitForExistence(timeout: Self.scanTimeout), "The horizontal bubble wasn't read:\n\(app.debugDescription)")
         // The first touch after launch can go to putting away the
         // reading-direction arrow: try again until the options are up.
         for _ in 0..<3 where !element("reader.menu").exists {
@@ -83,27 +98,14 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(element("reader.menu").exists, "Options didn't open:\n\(app.debugDescription)")
         let row = element("reader.menu.lookUp")
         for _ in 0..<8 where !(row.exists && row.isHittable) { element("reader.menu").swipeUp() }
-        XCTAssertTrue(row.isHittable, "No Look Up row:\n\(app.debugDescription)")
+        XCTAssertTrue(row.isHittable, "No Hold Text to Look Up row:\n\(app.debugDescription)")
         row.tap()
         closeOptions()
-
-        // The horizontal bubble: every supported iOS reads it.
-        let target = bubble(containing: "魚")
-        XCTAssertTrue(target.waitForExistence(timeout: Self.scanTimeout), "The horizontal bubble wasn't read:\n\(app.debugDescription)")
-        open(target)
-        XCTAssertTrue(element("lookup.sentence").label.contains("猫"), "Sentence: \(element("lookup.sentence").label)")
-        XCTAssertTrue(element("lookup.card.word").exists, "No card")
-        XCTAssertTrue(element("reader.lookupBadge").exists, "No Look Up cue while on")
-
-        // A hold on text never turned the page or bookmarked it.
-        closePanel()
-        expectPage("1 / 6")
-        let notice = element("reader.notice")
-        XCTAssertFalse(notice.exists && notice.label.contains("Bookmarked"), "A hold on text bookmarked the page")
+        XCTAssertTrue(target.waitForNonExistence(timeout: 5), "The page kept its Look Up layer")
     }
 
     /// Look Up off (John, 2026-11-30): a hold on text does nothing of Look
-    /// Up's (no reading of the page, no panel, no cue); it bookmarks the page
+    /// Up's (no reading of the page, no panel); it bookmarks the page
     /// like a hold anywhere.
     func testLookUpOffHoldOnTextOnlyBookmarks() {
         launchReader(["-readerLookUp", "0"])
@@ -120,37 +122,15 @@ final class LookupUITests: XCTestCase {
                        "The hold didn't bookmark:\n\(app.debugDescription)")
         XCTAssertFalse(element("lookup.panel").exists, "Look Up opened while off")
         XCTAssertFalse(bubble(containing: "魚").exists, "The page was read while Look Up was off")
-        XCTAssertFalse(element("reader.lookupBadge").exists, "Look Up cue showed while off")
     }
 
-    /// With Look Up on, a tap on text is a tap: it never opens Look Up.
+    /// A tap on text is a tap: it never opens Look Up.
     func testATapOnTextDoesNotLookUp() {
         launchReader(["-readerLookUp", "1", "-readerTapZones", "disabled"])
         let target = bubble(containing: "魚")
         XCTAssertTrue(target.waitForExistence(timeout: Self.scanTimeout), "The horizontal bubble wasn't read:\n\(app.debugDescription)")
         target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
         XCTAssertFalse(element("lookup.panel").waitForExistence(timeout: 2), "A tap on text opened Look Up")
-    }
-
-    /// The cue's menu turns Look Up off for the series: the outlines and the cue go.
-    func testTheCueTurnsLookUpOff() {
-        launchReader(["-readerLookUp", "1"])
-        let target = bubble(containing: "魚")
-        XCTAssertTrue(target.waitForExistence(timeout: Self.scanTimeout), "The horizontal bubble wasn't read")
-        let badge = element("reader.lookupBadge")
-        XCTAssertTrue(badge.waitForExistence(timeout: 5), "No Look Up cue:\n\(app.debugDescription)")
-        // The first touch after launch can go to putting away the
-        // reading-direction arrow or the tap zones: try again.
-        // iPad shows the dialog as a popover whose button can appear twice.
-        let off = app.buttons["reader.lookupBadge.turnOff"].firstMatch
-        for _ in 0..<3 where !off.exists {
-            badge.tap()
-            _ = off.waitForExistence(timeout: 3)
-        }
-        XCTAssertTrue(off.exists, "No Turn Off in the cue's menu:\n\(app.debugDescription)")
-        off.tap()
-        XCTAssertTrue(badge.waitForNonExistence(timeout: 5), "The cue stayed after turning Look Up off")
-        XCTAssertTrue(target.waitForNonExistence(timeout: 5), "The page kept its Look Up layer")
     }
 
     /// Another target language: the panel's words follow it, and a card says

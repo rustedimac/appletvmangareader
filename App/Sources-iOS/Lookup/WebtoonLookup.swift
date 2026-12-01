@@ -37,8 +37,8 @@ enum WebtoonLookup {
 }
 
 /// Hosted over one vertical-reader page (`WebtoonPageView`): scans the page
-/// while Look Up is on and draws its bubbles' outlines, the held bubble and
-/// the selected word. It takes no touches; a hold finds the bubble through
+/// unless Hold Text to Look Up is off and draws the held bubble and the
+/// selected word. It takes no touches; a hold finds the bubble through
 /// `WebtoonStripController.lookupHit(atWindowPoint:)`.
 struct WebtoonLookupLayer: View {
     let session: ReaderSession?

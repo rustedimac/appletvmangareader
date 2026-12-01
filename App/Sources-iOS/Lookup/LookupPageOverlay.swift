@@ -1,12 +1,12 @@
 import SwiftUI
 import MangaCore
 
-/// Sits over one page in the readers while Look Up is on (docs/LOOKUP.md).
-/// It takes no touches: taps turn pages as always, and a hold on text opens
-/// Look Up (`ReaderPageMenu`, `LookupSession.hit(atScreen:)`). It draws a
-/// faint outline round each bubble Look Up has read (so it's plain where a
-/// hold works and that Look Up is on), the bubble filling in while a finger
-/// holds it, and the selected bubble and word.
+/// Sits over one page in the readers (docs/LOOKUP.md). It takes no touches:
+/// taps turn pages as always, and a hold on text opens Look Up
+/// (`ReaderPageMenu`, `LookupSession.hit(atScreen:)`). It draws nothing
+/// until a finger holds a bubble (John, 2026-12-01: Look Up is there on
+/// demand, with no mode and no marks on the page): then the bubble fills
+/// in, and once Look Up opens, the selected bubble and word show.
 struct LookupPageOverlay: View {
     let lookup: LookupSession
     /// The page's identity (its image address).
@@ -29,7 +29,6 @@ struct LookupPageOverlay: View {
         if let text = lookup.texts[page], !text.bubbles.isEmpty {
             let placement = InkPlacement(frame: Extent(width: Double(size.width), height: Double(size.height)), crop: crop, half: half)
             ZStack(alignment: .topLeading) {
-                outlines(text, placement)
                 pressHighlight(placement)
                 highlights(text, placement)
                 // VoiceOver: each bubble is an element that looks up its words.
@@ -54,18 +53,6 @@ struct LookupPageOverlay: View {
                 if reportsPlacement { lookup.place(page: page, key: key, frame: frame, size: size, crop: crop, half: half) }
             }
             .onDisappear { lookup.unplace(key: key) }
-        }
-    }
-
-    /// A faint dashed line round every bubble that was read: the cue that
-    /// Look Up is on and where a hold looks something up.
-    private func outlines(_ text: PageText, _ placement: InkPlacement) -> some View {
-        ForEach(text.bubbles) { bubble in
-            let rect = Self.rect(bubble.box, placement).insetBy(dx: -Space.xs, dy: -Space.xs)
-            RoundedRectangle(cornerRadius: Radius.small).strokeBorder(Color.accentColor.opacity(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])) // chrome-ok: marks text a hold looks up; takes no touches
-                .frame(width: rect.width, height: rect.height)
-                .offset(x: rect.minX, y: rect.minY)
-                .accessibilityHidden(true)
         }
     }
 

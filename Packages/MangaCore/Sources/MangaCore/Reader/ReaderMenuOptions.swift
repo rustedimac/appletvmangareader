@@ -50,7 +50,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .tapZones: return "Tap Zones"
         case .tapZoneInvert: return "Invert Tap Zones"
         case .orientationLock: return "Orientation"
-        case .lookUp: return "Look Up"
+        case .lookUp: return "Hold Text to Look Up"
         case .pencilDraws: return "Apple Pencil Draws"
         }
     }

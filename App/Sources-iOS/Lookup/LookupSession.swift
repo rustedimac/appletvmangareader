@@ -58,7 +58,7 @@ final class LookupSession {
     /// 2026-11-30: "a second or two hold on text whenever I don't know").
     /// Longer than the page hold (`ReaderTouch.holdDuration`, bookmark), so
     /// a hold on text never bookmarks. Settings > Default Reader Settings >
-    /// Japanese Look Up > Hold to Look Up (`LookupHold`).
+    /// Japanese Look Up > Hold Time (`LookupHold`).
     static var holdDuration: Double { LookupHold.duration }
 
     /// Text by page identity (the page image's address), for the pages scanned so far.

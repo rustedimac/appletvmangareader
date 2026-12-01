@@ -236,7 +236,7 @@ screen) or quickly. A swipe that leans vertical scrolls as before.
 `ReaderTouch.holdDuration` (0.4 s), with a light tap of haptic feedback,
 while the finger is still down: holding a page bookmarks it (or removes
 its bookmark) right then, with the "Bookmarked" notice, not when you let go.
-With Look Up on, a hold on Japanese text it has read is Look Up's instead
+A hold on Japanese text is Look Up's instead
 (below): it never bookmarks. **Share Page** is the share button at the top
 right of the reader options. Lifting the finger afterwards does nothing
 more: it doesn't turn the page or show the bars. Long-press menus
@@ -307,18 +307,17 @@ vertical, never while zoomed or panning, and never in the vertical reader.
 
 ## Japanese Look Up (iPhone and iPad)
 
-**Look Up** is the last row of the reader options (and in Settings >
-Default Reader Settings > Japanese Look Up). While it's on, a **Look Up**
-button sits at the top of the page (below the bars while they show) and
-every bubble it has read has a faint dashed outline; the button's menu
-turns Look Up off for the series. Off, nothing of Look Up runs: no page is
-read and a hold only bookmarks (John, 2026-11-30). With it on:
+Look Up is always there, with nothing to turn on and no marks on the page
+(John, 2026-12-01): hold a finger on Japanese text. **Hold Text to Look
+Up**, the last row of the reader options (and in Settings > Default Reader
+Settings > Japanese Look Up), is on by default; off, nothing of Look Up
+runs: no page is read and a hold only bookmarks (John, 2026-11-30).
 
 | Touch | Does |
 | --- | --- |
 | Tap anywhere, text included | What the tap zones say: turn the page or show the bars. A tap never looks anything up |
-| Hold Japanese text (0.8 s, Settings > Hold to Look Up) | The bubble fills in while you hold, then the Look Up panel opens on it at the word under your finger (page and vertical reader, zoomed or not) |
-| Hold the page off text (0.4 s) | Bookmarks the page, as with Look Up off |
+| Hold Japanese text (0.8 s, Settings > Japanese Look Up > Hold Time) | The bubble fills in while you hold, then the Look Up panel opens on it at the word under your finger (page and vertical reader, zoomed or not) |
+| Hold the page off text (0.4 s) | Bookmarks the page, as a hold on text does with Hold Text to Look Up off |
 | Hold another bubble, or tap a word chip in the panel | Shows that word's card |
 | Tap the page while the panel is open | Closes the panel (and nothing else: no page turn) |
 | Drag the sheet down, or tap the panel's X | Closes the panel |

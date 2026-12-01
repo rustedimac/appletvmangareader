@@ -16,20 +16,18 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
 
 ## Using it
 
-- **Turn it on** in the reader options (**Look Up**, last row) for the open
-  series, or for every series in Settings > Default Reader Settings >
-  Japanese Look Up. It is a per-series reader setting like the others
-  (`ReaderSettings.lookUp`, off by default).
-- **Off means off.** With the setting off, no page is read, nothing is
-  outlined and a hold only bookmarks the page (John, 2026-11-30).
-- **The cue.** While Look Up is on, a small **Look Up** button sits at the
-  top of the page (below the reader's bars while they show), and every
-  bubble it has read has a faint dashed outline, so it's plain that it's on
-  and where a hold works. A tap on the button offers to turn it off for the series
-  (`LookupModeBadge`, `LookupPageOverlay`).
+- **Always there, no mode** (John, 2026-12-01). A hold on Japanese text
+  opens Look Up at any time; there is nothing to turn on, no button on the
+  page and no marks on the bubbles. **Hold Text to Look Up** (last row of
+  the reader options, and Settings > Default Reader Settings > Japanese
+  Look Up for every series) is on by default (`ReaderSettings.lookUp`,
+  saved as `holdLookUp`; the old off-by-default `lookUp` switch from
+  2026-11-30 builds is not read).
+- **Off means off.** With it off, no page is read and a hold on text
+  bookmarks the page like a hold anywhere (John, 2026-11-30).
 - **Hold a bubble.** Taps always do what the tap zones say (turn the page,
   show the bars), on text too. A finger held still on a bubble for 0.8 s
-  (Settings > Default Reader Settings > Japanese Look Up > Hold to Look Up:
+  (Settings > Default Reader Settings > Japanese Look Up > Hold Time:
   0.6 to 1.6 s, `LookupHold`) fills the bubble in while it waits, then
   opens the panel at the word under the finger. That is longer than the
   0.4 s page hold (`ReaderTouch.holdDuration`), and a hold that started on
@@ -193,7 +191,7 @@ Debug builds take launch arguments (the simulator reads the Mac's files):
 | `-lookupDictionary <file.sqlite>` | Uses a dictionary file, e.g. one built with `build.py` |
 | `-lookupDictionaryRelease unpublished` | Answers as if no dictionary has been released, without the network |
 | `-readerDemo -readerDemoJapanese 1` | Demo reader whose first two pages carry Japanese drawn in code (vertical and horizontal bubbles, a sound effect) |
-| `-readerLookUp 1` | Turns the Look Up setting on in the demo reader |
+| `-readerLookUp 0` or `1` | Turns Hold Text to Look Up off or on in the demo reader (on by default) |
 | `-readerDemoPageFiles "<path>,<path>"` | Demo chapter 1 shows these image files (only freely licensed pages, e.g. Pepper&Carrot in Japanese; never commercial manga) |
 
 UI tests: `LookupUITests` (iOS). Unit tests: `DeinflectorTests`,

@@ -93,6 +93,11 @@ enum SavedFormats {
         // Adds `lookUpLanguage` to reader settings (Look Up's target
         // language; empty follows the device). Built on the pencil-draws fixture.
         "appstate-v1-2026-11-30-look-up-language",
+        // Look Up opens on a hold at any time (John, 2026-12-01): reader
+        // settings save `holdLookUp` (on by default) and no longer read the
+        // old off-by-default `lookUp` switch. Built on the look-up-language
+        // fixture.
+        "appstate-v1-2026-12-01-hold-look-up",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

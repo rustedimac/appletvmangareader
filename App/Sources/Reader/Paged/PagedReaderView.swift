@@ -878,8 +878,8 @@ private struct PageImageView: View {
     }
 
     #if os(iOS)
-    /// The page's identity while Look Up is on; nil otherwise. Off, nothing
-    /// of Look Up runs: no scan, no outlines, no hold on text.
+    /// The page's identity unless Hold Text to Look Up is off; nil then, and
+    /// nothing of Look Up runs: no scan, no hold on text.
     private var lookupPage: String? {
         guard !session.isTutorial, session.settings.lookUp, let id = session.page(index)?.url.absoluteString else { return nil }
         return id

@@ -280,9 +280,12 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// out; the next page opens zoomed at its start (`PagedViewport`
     /// `arriving`). Off by default.
     public var keepZoom: Bool
-    /// iPhone and iPad: a tap on Japanese text opens Look Up (word lookup,
-    /// docs/LOOKUP.md) instead of turning the page. Off by default.
-    /// Ignored on Apple TV.
+    /// iPhone and iPad: a hold on Japanese text opens Look Up (word lookup,
+    /// docs/LOOKUP.md), at any time, with no mode to turn on (John,
+    /// 2026-12-01). On by default; off, a hold on text bookmarks like a
+    /// hold anywhere and nothing of Look Up runs. Ignored on Apple TV.
+    /// Saved as `holdLookUp`: the older `lookUp` key was the off-by-default
+    /// mode switch and is no longer read.
     public var lookUp: Bool
     /// Look Up: the language sentence translations, meanings and the
     /// panel's labels are shown in, as a BCP 47 identifier ("de",
@@ -311,7 +314,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 orientationLock: OrientationLock = .auto,
                 showsDirectionCue: Bool = true,
                 keepZoom: Bool = false,
-                lookUp: Bool = false,
+                lookUp: Bool = true,
                 lookUpLanguage: String = "",
                 pencilDraws: ApplePencilDraws = .always) {
         self.mode = mode
@@ -342,7 +345,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case webtoonWidth, webtoonScrollStep, cropBorders, fit, zoomScale, splitWidePages, picture
         case tapZones, tapZoneInvert, orientationLock, showsDirectionCue
         case keepZoom
-        case lookUp
+        case lookUp = "holdLookUp"
         case lookUpLanguage
         case pencilDraws
     }

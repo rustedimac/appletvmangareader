@@ -73,7 +73,7 @@ private struct ReaderPageMenu: ViewModifier {
     }
 
     /// A finger on text Look Up has read: the bubble fills in, and if the
-    /// finger stays, Look Up opens on it. Look Up off: nothing happens here.
+    /// finger stays, Look Up opens on it. Hold Text to Look Up off: nothing happens here.
     private func pressBegan(at point: CGPoint) {
         guard session.settings.lookUp, canHold, let hit = lookupHit(at: point) else { return }
         session.lookup.beginPress(hit)
