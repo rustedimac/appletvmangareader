@@ -39,7 +39,7 @@ struct HomeView: View {
                     Label("Customize Home", systemImage: "slider.horizontal.3")
                 }
                 .accessibilityIdentifier("home.customize")
-                if model.state.profiles.count > 1 && !model.isGuest {
+                if model.showsProfiles && model.state.profiles.count > 1 && !model.isGuest {
                     Button {
                         model.isPickingProfile = true
                     } label: {

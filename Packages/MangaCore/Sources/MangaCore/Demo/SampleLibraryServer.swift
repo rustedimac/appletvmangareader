@@ -37,6 +37,15 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         /// chapterID → (zero-based page, completed)
         var progress: [String: (page: Int, completed: Bool)] = [:]
         var lastReadSeries: [String] = []
+        var unreachable = false
+    }
+
+    /// Offline-download UI tests (`-downloadsDemo`): while true, every
+    /// call fails as if the server were switched off. Shared by every
+    /// scoped copy.
+    public var isUnreachable: Bool {
+        get { store.lock.withLock { store.unreachable } }
+        set { store.lock.withLock { store.unreachable = newValue } }
     }
 
     public init(config: ServerConfig, seriesCount: Int = 90, latency: Duration = .milliseconds(150),
@@ -136,6 +145,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     func wait() async throws {
         if latency > .zero { try await Task.sleep(for: latency) }
         if let failure { throw failure }
+        if isUnreachable { throw URLError(.cannotConnectToHost) }
     }
 
     private func number(_ seriesID: String) throws -> Int {
