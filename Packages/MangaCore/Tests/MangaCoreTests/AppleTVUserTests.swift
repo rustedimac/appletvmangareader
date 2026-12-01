@@ -13,6 +13,35 @@ final class ProfileLaunchTests: XCTestCase {
         XCTAssertTrue(launch.showsPicker)
     }
 
+    func testHiddenInAppProfilesOpenActiveProfileWithoutPicker() {
+        var s = AppState.initial()
+        let me = s.profiles[0].id
+        let kid = s.addProfile(name: "Kid").id
+        XCTAssertEqual(ProfileLaunch.decide(s, perSystemUser: false, inAppProfiles: false),
+                       ProfileLaunch(profileID: me, showsPicker: false))
+        s.setActiveProfile(kid)
+        XCTAssertEqual(ProfileLaunch.decide(s, perSystemUser: false, inAppProfiles: false),
+                       ProfileLaunch(profileID: kid, showsPicker: false))
+        // Hiding them deletes nothing.
+        XCTAssertEqual(s.profiles.count, 2)
+    }
+
+    func testSharedDeviceDefaultsOffUnlessSeveralProfiles() {
+        XCTAssertFalse(SharedDevice.resolve(saved: nil, profileCount: 1))
+        XCTAssertTrue(SharedDevice.resolve(saved: nil, profileCount: 2))
+        XCTAssertFalse(SharedDevice.resolve(saved: false, profileCount: 3))
+        XCTAssertTrue(SharedDevice.resolve(saved: true, profileCount: 1))
+    }
+
+    func testSharedDeviceRoundTrips() {
+        let store = InMemoryKeyValueStore()
+        XCTAssertNil(SharedDevice.load(from: store))
+        SharedDevice.save(true, to: store)
+        XCTAssertEqual(SharedDevice.load(from: store), true)
+        SharedDevice.save(false, to: store)
+        XCTAssertEqual(SharedDevice.load(from: store), false)
+    }
+
     func testAppleTVUserNeverSeesPicker() {
         var s = AppState.initial()
         let me = s.profiles[0].id

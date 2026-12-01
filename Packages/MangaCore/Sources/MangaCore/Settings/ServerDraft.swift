@@ -109,6 +109,20 @@ public struct ServerDraft: Equatable, Sendable {
             .filter { seen.insert($0.absoluteString).inserted }
     }
 
+    /// A Folder server's `file://` folder (picked in the Files app) or
+    /// `smb://` share, kept as typed; nil for anything else.
+    static func folderURL(_ text: String) -> URL? {
+        let s = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        let lower = s.lowercased()
+        guard lower.hasPrefix("file://") || lower.hasPrefix("smb://"), let url = URL(string: s) else { return nil }
+        if url.scheme?.lowercased() == "smb", url.host?.isEmpty ?? true { return nil }
+        return url
+    }
+
+    /// True when the Folder server is a folder on this device rather than
+    /// an address on the network.
+    public var isLocalFolder: Bool { kind == .folder && resolvedURL?.isFileURL == true }
+
     private func parseAddress(_ text: String) -> URL? {
         if kind == .kavita, let parsed = KavitaOPDS.parse(text) { return parsed.baseURL }
         return Self.normalizedURL(text, keepQuery: kind == .opds)
@@ -162,6 +176,7 @@ public struct ServerDraft: Equatable, Sendable {
     /// `/api/graphql`, `/api/v1`) is dropped for Kavita, Suwayomi and Komga.
     public var resolvedURL: URL? {
         if kind == .kavita, let parsed = KavitaOPDS.parse(address) { return parsed.baseURL }
+        if kind == .folder, let local = Self.folderURL(address) { return local }
         guard let url = Self.normalizedURL(address, keepQuery: kind == .opds) else { return nil }
         return Self.droppingServicePath(url, kind: kind)
     }
@@ -228,7 +243,9 @@ public struct ServerDraft: Equatable, Sendable {
 
     /// Why the form can't be saved yet, or nil when it can.
     public var validationMessage: String? {
-        if address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Enter the server address." }
+        if address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return kind == .folder ? "Choose a folder, or enter a WebDAV address." : "Enter the server address."
+        }
         guard resolvedURL != nil else { return "That doesn't look like a web address." }
         for (index, other) in alternateAddresses.enumerated()
         where !other.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && parseAddress(other) == nil {
@@ -256,6 +273,9 @@ public struct ServerDraft: Equatable, Sendable {
     public var resolvedName: String {
         let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if !typed.isEmpty { return typed }
+        if let url = resolvedURL, url.isFileURL {
+            return url == LocalFolderAccess.onThisDeviceURL ? LocalFolderAccess.onThisDeviceName : url.lastPathComponent
+        }
         return resolvedURL?.host ?? kind.displayName
     }
 

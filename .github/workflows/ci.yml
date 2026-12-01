@@ -16,13 +16,45 @@ on:
     - cron: "0 8 * * *"   # 3 AM US Eastern
   workflow_dispatch:
 
-# One run per PR (or branch). A new push cancels the PR's stale run.
-# main is never cancelled, so every merge is fully tested.
+# One run per PR (or branch): a new push cancels the PR's stale run, queued
+# or running. Runs on main (merges, nightly, manual) each get a group of
+# their own, so none is ever cancelled or replaced. A shared group with
+# cancel-in-progress off still let a newer main run replace a queued one
+# (runs 46363171417 and 46366617535, 2026-11-30), so those merges never got
+# a full run.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.ref }}
+  group: ci-${{ github.ref == 'refs/heads/main' && format('main-{0}', github.run_id) || github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
+  # Which macOS jobs a PR needs, from the files it changes
+  # (tools/ci_changes.py): docs-only and features.csv-only PRs skip them,
+  # iPhone/iPad-only PRs skip the tvOS job, and so on. Anything else (main,
+  # nightly, manual runs) runs every job. A skipped job shows as "Skipped",
+  # which GitHub counts as passing for a required check.
+  changes:
+    name: Choose jobs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      core: ${{ steps.pick.outputs.core }}
+      tvos: ${{ steps.pick.outputs.tvos }}
+      ios: ${{ steps.pick.outputs.ios }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            python3 tools/ci_changes.py --self-test
+            python3 tools/ci_changes.py HEAD^1 >> "$GITHUB_OUTPUT"
+          else
+            echo "Every job (${{ github.event_name }})"
+            printf 'core=true\ntvos=true\nios=true\n' >> "$GITHUB_OUTPUT"
+          fi
+          cat "$GITHUB_OUTPUT"
+
   # Seconds on Linux: catches screen titles or headers that would stay pinned
   # over scrolling rows (see tools/check_pinned_headers.py).
   ui-lint:
@@ -45,11 +77,17 @@ jobs:
       - run: python3 tools/check_button_chrome.py
       # Secure fields keep the system dots (see tools/check_secure_fields.py).
       - run: python3 tools/check_secure_fields.py
+      # Apple TV text at least body size in settings, 23 pt anywhere (tools/check_tv_text_size.py).
+      - run: python3 tools/check_tv_text_size.py
       # Every test class is named in docs/TESTING_GUIDE.md; check IDs unique.
       - run: python3 tools/check_testing_guide.py
 
   core-tests:
     name: MangaCore unit tests
+    # Waits for the Linux checks (under a minute) so a PR with a lint error
+    # doesn't hold one of the 5 macOS runners for nothing.
+    needs: [changes, ui-lint]
+    if: needs.changes.outputs.core == 'true'
     runs-on: macos-15
     timeout-minutes: 15
     steps:
@@ -62,7 +100,25 @@ jobs:
 
   app:
     name: tvOS app build and UI tests
-    runs-on: macos-15
+    # Waits for the Linux checks (under a minute) so a PR with a lint error
+    # doesn't hold one of the 5 macOS runners for nothing.
+    needs: [changes, ui-lint]
+    if: needs.changes.outputs.tvos == 'true'
+    # On the Mac, merges share one queue slot: a running suite always
+    # finishes, and a newer merge replaces an older one still waiting, since
+    # the newer commit contains its changes (John, 2026-12-01: "Newest main
+    # only"). Elsewhere every run keeps its own group.
+    concurrency:
+      group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAC_RUNNER == 'on') && 'mac-main-tvos' || format('app-{0}', github.run_id) }}
+      cancel-in-progress: false
+    # Merges to main run on the maintainer's Mac (self-hosted runner, label
+    # mangareader-mac, tools/mac_runner_setup.sh) while the repository
+    # variable MAC_RUNNER is "on": ~24 min instead of ~55 on GitHub, and it
+    # frees a GitHub runner for an hour per merge. PRs, nightly and manual
+    # runs stay on GitHub, so PR code never runs on the Mac and nightly
+    # still checks main with GitHub's Xcode 16. Set MAC_RUNNER to anything
+    # else to send merges back to GitHub. See docs/CI.md.
+    runs-on: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAC_RUNNER == 'on') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'macos-15' }}
     # The full UI suite took 52 minutes at 125 tests (run 372); the PR smoke
     # set about 18. Tests run one at a time on purpose: parallel simulator
     # clones made each test 2-5x slower on these 3-core runners (PR #42).
@@ -86,15 +142,29 @@ jobs:
             echo "Full UI suite (${{ github.event_name }})"
           fi
       - name: Select Xcode
+        if: runner.environment == 'github-hosted'
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+      # The Mac: its own Xcode; stop early on a full disk (docs/CI.md, disk
+      # filled 2026-11-28), and use its one dedicated CI simulator.
+      - name: Check the Mac
+        if: runner.environment == 'self-hosted'
+        run: |
+          xcodebuild -version
+          free_gb=$(df -g /System/Volumes/Data | awk 'NR==2 {print $4}')
+          echo "Free: ${free_gb} GB"
+          if [ "$free_gb" -lt 10 ]; then echo "::error::Under 10 GB free on the Mac"; exit 1; fi
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: command -v xcodegen || brew install xcodegen
       - name: Generate project
         run: xcodegen generate
       - name: Build and test
         run: |
           mkdir -p build
           DD="$RUNNER_TEMP/DerivedData"
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            # One DerivedData for CI, next to the shared ones (docs/CI.md).
+            DD="$HOME/Developer/Agentic/_derived/MangaReader-ci"
+          fi
           # Listing simulators the first time starts CoreSimulator, which
           # takes 2-3 minutes on these runners. Do it while the app compiles.
           xcrun simctl list devices available -j > "$RUNNER_TEMP/sims.json" &
@@ -119,9 +189,28 @@ jobs:
           c=[(r,x) for r,v in d.items() if "tvOS" in r for x in v]
           c.sort(key=lambda t:(t[0], "4K" in t[1]["name"]))
           print(c[-1][1]["udid"])' "$RUNNER_TEMP/sims.json")
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            # Never the maintainer's own simulators: one "CI Apple TV", made
+            # once and reused, on the newest tvOS runtime.
+            UDID=$(python3 -c '
+          import json,sys
+          d=json.load(open(sys.argv[1]))["devices"]
+          print(next((x["udid"] for r,v in d.items() if "tvOS" in r for x in v if x["name"]=="CI Apple TV"), ""))' "$RUNNER_TEMP/sims.json")
+            if [ -z "$UDID" ]; then
+              RT=$(xcrun simctl list runtimes tvOS -j | python3 -c 'import json,sys; print([r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"]][-1]["identifier"])')
+              UDID=$(xcrun simctl create "CI Apple TV" com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-4K "$RT")
+            fi
+          fi
           echo "Simulator: $UDID"
+          # On the Mac the tests wait for a slot in the shared simulator
+          # queue (tools/mac_slot.py: at most 2 jobs, first come first
+          # served), and the simulator is shut down when they finish.
+          SLOT=""
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            SLOT="python3 tools/mac_slot.py run --sim $UDID --"
+          fi
           set +e
-          xcodebuild test-without-building \
+          $SLOT xcodebuild test-without-building \
             -project MangaReader.xcodeproj \
             -scheme MangaReader \
             -destination "id=$UDID" \
@@ -141,12 +230,41 @@ jobs:
         with:
           name: xcodebuild-results
           path: build/
+      # The design audit's screenshots and text-size reports (DesignLayoutUITests
+      # attachments), on passing runs too, for review without a Mac.
+      - name: Export screenshots
+        if: always()
+        run: |
+          if [ -d build/Results.xcresult ]; then
+            mkdir -p build/screens
+            xcrun xcresulttool export attachments --path build/Results.xcresult \
+              --output-path build/screens || echo "no attachments exported"
+          fi
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tvos-screenshots
+          path: build/screens/
+          if-no-files-found: ignore
+          retention-days: 14
+      # The Mac keeps its workspace between runs: shut the CI simulator down
+      # and drop the result bundle (uploaded above when the run failed).
+      - name: Clean up the Mac
+        if: always() && runner.environment == 'self-hosted'
+        run: |
+          xcrun simctl shutdown "CI Apple TV" 2>/dev/null || true
+          rm -rf build
 
   # iPhone/iPad app (docs/IOS.md): build for the simulator on every run,
   # plus the iOS UI tests (App/UITests-iOS) on an iPhone simulator, and the
   # large-screen layout tests on an iPad Pro 13-inch and an iPad mini.
   ios:
     name: iOS app build and smoke tests
+    # Waits for the Linux checks (under a minute) so a PR with a lint error
+    # doesn't hold one of the 5 macOS runners for nothing.
+    needs: [changes, ui-lint]
+    if: needs.changes.outputs.ios == 'true'
     runs-on: macos-15
     timeout-minutes: 60
     steps:
@@ -225,6 +343,7 @@ jobs:
               -resultBundlePath "build/iOSResults-$(echo "$kind" | tr ' ' '-').xcresult" \
               -only-testing:MangaReaderiOSUITests/LargeScreenLayoutUITests \
               -only-testing:MangaReaderiOSUITests/WelcomeLayoutUITests \
+              -only-testing:MangaReaderiOSUITests/SharedDeviceUITests \
               CODE_SIGNING_ALLOWED=NO \
               2>&1 | tee "$log" \
               | grep --line-buffered -iE "error:|Test Case .*(passed|failed)|\*\* (BUILD|TEST)"
@@ -246,7 +365,7 @@ jobs:
   # run the smoke UI tests, so this is how a break in the rest gets seen.
   main-status:
     name: Report main status
-    needs: [ui-lint, core-tests, app, ios]
+    needs: [changes, ui-lint, core-tests, app, ios]
     if: always() && github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !cancelled()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -255,11 +374,18 @@ jobs:
     steps:
       - uses: actions/github-script@v7
         env:
-          FAILED: ${{ contains(needs.*.result, 'failure') }}
+          # A skipped job on main means one it needs failed, so count it too.
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'skipped') }}
+          # A newer merge replaced this run's waiting Mac job: that run reports.
+          SUPERSEDED: ${{ contains(needs.*.result, 'cancelled') }}
         with:
           script: |
             const title = 'CI is red on main';
             const failed = process.env.FAILED === 'true';
+            if (!failed && process.env.SUPERSEDED === 'true') {
+              core.info('A newer main run replaced a job here; it reports instead.');
+              return;
+            }
             const url = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const { data: open } = await github.rest.issues.listForRepo({
               ...context.repo, state: 'open', creator: 'github-actions[bot]', per_page: 50,

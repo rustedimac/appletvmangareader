@@ -410,7 +410,7 @@ struct PanelMultiChoiceList: View {
                 item(id: choice.id, title: choice.title, on: isOn(choice.id)) { toggle(choice.id) }
             }
             Text(footnote ?? "Press Menu when you're done.")
-                .font(.caption)
+                .font(TextStyle.detail)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, Space.xs)

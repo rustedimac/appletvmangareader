@@ -53,13 +53,29 @@ One margin rule for every iPhone and iPad screen, in
 `App/Sources/Shared/Design/ScreenLayout.swift`. tvOS keeps the safe area
 above: every modifier below does nothing there.
 
-**Side margin.** Content starts where the large navigation title and the
-cards of an inset-grouped form start: `Layout.contentMargin(width:sizeClass:)`,
-the system's layout margin, 16 pt in compact windows narrower than 414 pt
-(iPhone SE to iPhone Pro) and 20 pt in wider ones (Plus and Pro Max phones)
-and in regular width (iPad, Split View, Stage Manager). It follows the
-window's width and size class, never the device idiom, so an iPad in a
-narrow Split View gets the iPhone margin.
+**Side margin.** Content starts where the cards of an inset-grouped form
+start, and the screen's title starts on the same line:
+`Layout.contentMargin(width:sizeClass:sideSafeArea:)` from the safe area's
+edge, 16 pt in compact windows narrower than 414 pt (iPhone SE to iPhone
+Pro) and 20 pt in wider ones (Plus and Pro Max phones) and in regular width
+(iPad, Split View, Stage Manager). It follows the window's width and size
+class, so an iPad in a narrow Split View gets the iPhone margin. One
+exception follows the device: an iPhone in landscape beside the Dynamic
+Island or notch has 16 pt from the side safe area, as system forms do (78 pt
+from the window edge on an iPhone 17 Pro and Pro Max) on iOS 26 and later;
+before iOS 26 system forms keep 20 pt there, and so does content. An iPhone SE in
+landscape has no side safe area and keeps 20 pt.
+
+`browseBar` draws a tab root's title on the content line
+(`Layout.contentLine(in:)`: the leading edge and safe-area inset of the
+navigation bar it sits in, plus this margin, so a form sheet on iPad uses
+the sheet's line), in portrait and landscape. It reads where the bar put the title
+from UIKit and moves it there with an offset (never padding, which changes
+the item's width and makes the bar move it again). The system's own bar
+title doesn't follow the content: it sits 38 pt from the window edge in
+every iPhone landscape and 10 pt on an iPad mini in portrait. Never place
+a title or content with a
+literal number to line them up; both come from this rule.
 
 | Screen | Modifier |
 | --- | --- |
@@ -131,9 +147,13 @@ device idiom.
 
 **Browse bar.** Every browse screen (Home, Library, a server's library,
 Favorites, Bookmarks, Search) uses `browseBar(_:actions:)`: the title bold
-at the leading edge of the bar row itself, right under the status bar (next
-to the back button on a pushed page; the system inline-large title), and
-the screen's actions as icon buttons on the same row, trailing. No large
+as the leading item of the bar row itself, right under the status bar, and
+the screen's actions as icon buttons on the same row, trailing. A tab
+root's title is the large title font, moved onto the content line (see Side
+margin); a pushed page's is the `.title3` font next to the back button, as
+wide as its text up to a cap (150 pt beside the iPad top tab bar, 180 pt in
+compact width, 320 pt in regular width) and truncated with "…" past it, so
+it never shrinks to "D…". No large
 title band, the same bar height on every tab, and the bar stays pinned
 while scrolling. Actions: Home has Customize Home and, with more than one
 profile, the profile avatar (switch profile); Favorites has Bookmarks; a
@@ -178,10 +198,12 @@ the edge (that cut-off chip is the sign it scrolls), with no scroll
 indicator. Tabs inside a panel (the reader menu) stay `SectionTabBar`.
 
 `ScreenMarginsUITests` (App/UITests-iOS) checks that content starts at the
-large title, that nothing reaches past the window, and that forms on wide
-iPads stay in the readable column. It runs on whichever simulator the iOS
-scheme is tested on; run it on an iPhone SE, a Pro Max, an iPad mini and an
-iPad Pro after layout changes.
+title, in portrait and in landscape (where on an iPhone the title, the
+content and the system form cards in Settings must share one line), that
+nothing reaches past the window, and that forms on wide iPads stay in the
+readable column. It runs on whichever simulator the iOS scheme is tested on;
+run it on an iPhone SE, a Pro Max, an iPad mini and an iPad Pro after layout
+changes.
 
 ## 3. Spacing scale
 
@@ -223,6 +245,35 @@ Type and bold text keep working. tvOS sizes for reference:
 
 - `.footnote` and `.subheadline` aren't in the tvOS table; use `.caption` or
   `.body` instead.
+
+### Text sizes on Apple TV
+
+John (2026-11-30): text in Settings was still too small from the couch,
+for example the Kavita username under a server. Anything a person reads is
+at least body size (29 pt); only artwork labels and badges go smaller.
+
+| Token (`TextStyle`, DesignTokens.swift) | Apple TV | iPhone/iPad | Use |
+| --- | --- | --- | --- |
+| `TextStyle.detail` | 29 pt (body) | caption | Row subtitles, values and status lines, footers, help lines, hints, counters |
+| `TextStyle.fineDetail` | 29 pt (body) | caption2 | The same, where touch uses its smallest style |
+| `TextStyle.caption` | 25 pt | caption | Poster titles, page numbers, the reader's info pills |
+| `TextStyle.badge` | 23 pt (HIG minimum) | caption2 | Badges, the lines under a poster title |
+
+- Settings pages, forms, the PIN pad, profiles, the welcome, the reader
+  options drawer and Sort & View use `detail` or larger, never `caption`
+  or `badge`.
+- Form section footers are `SettingsFooter("…")`, never `Text`: the system
+  footer style is caption size on Apple TV.
+- Never shrink Apple TV text: `minimumScaleFactor` is 1 there
+  (`platformValue(tv: 1, touch: x)`).
+- Text fields keep `SettingsFieldFont.text` (38 pt, see below).
+- Enforced by `tools/check_tv_text_size.py` (CI ui-lint: no raw
+  `.caption`/`.caption2`/`.footnote`, footers, fixed sizes under 23 pt,
+  shrinking) and by `DesignLayoutUITests` on the drawn screens (every
+  one-line text on the audited settings, PIN, profile and welcome screens
+  measures at least 29 pt, everywhere else at least 23 pt; each screen's
+  measurements are a "text sizes" attachment). CI uploads every audited
+  screenshot as the `tvos-screenshots` artifact.
 - Avoid Light/Thin weights. Use `.semibold`/`.bold` for emphasis.
 - Secondary text uses `.secondary`; never go lower than `.tertiary` for text
   someone needs to read.
@@ -398,10 +449,17 @@ target reaches into the row's padding instead: `MenuValueRow(formRow: true)`
 custom button row. Outside a form (reader options) a row is the 44 pt target
 itself.
 
-Trailing controls end on one line: the up/down chevron's ink ends where the
-switches end (`MenuValueRowMetrics.chevronBearing` takes up the empty space
-inside the symbol). `SettingsRowLayoutUITests` measures both, the trailing
-line in pixels.
+Trailing controls end on one line, the form's trailing line: where the
+system puts a link row's chevron and a checkmark. Switches are moved in to
+it (`FormRowToggleStyle`, applied to every settings page by
+`.formRowTrailingLine()`; a form outside `SettingsPage` such as the Sort &
+View sheet applies it itself), and the up/down chevron's ink ends on it
+(`MenuValueRowMetrics.chevronBearing`). Segmented picker rows trim their
+vertical inset (`.settingsSegmentedRow()`) so they are as tall as the rest.
+Toggle labels stay one line on the smallest iPhone: name the setting
+("Sync Reading Progress") and put the detail in the footer.
+`SettingsRowLayoutUITests` measures heights and the trailing line, in
+pixels.
 
 ### Choices panel (`.choicePanel`, `ChoicePanelSurface`)
 

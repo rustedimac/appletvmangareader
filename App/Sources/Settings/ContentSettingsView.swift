@@ -168,7 +168,7 @@ struct ContentSettingsView: View {
                                systemImage: "person.2") { $0 == .everyone ? "Every Profile" : "Only \(profile.name)'s Servers" }
                     .accessibilityIdentifier("content.target")
             } footer: {
-                Text(editsOwn
+                SettingsFooter(editsOwn
                      ? "The age limit, genres and tags below apply on the servers added only for \(profile.name)."
                      : "The age limit, genres and tags below apply to every profile on this \(Platform.deviceName), on every server they share. Servers added only for \(profile.name) have their own.")
             }
@@ -210,7 +210,7 @@ struct ContentSettingsView: View {
             } header: {
                 SettingsHeader("Libraries and Categories")
             } footer: {
-                Text("Make a whole library or category Visible, Blurred or Hidden, for every profile that can use the server. Hidden ones' genres and tags leave the lists below.")
+                SettingsFooter("Make a whole library or category Visible, Blurred or Hidden, for every profile that can use the server. Hidden ones' genres and tags leave the lists below.")
             }
         }
     }
@@ -250,7 +250,7 @@ struct ContentSettingsView: View {
         } header: {
             SettingsHeader("Parental PIN")
         } footer: {
-            Text(model.hasParentalPIN
+            SettingsFooter(model.hasParentalPIN
                  ? "One PIN for every profile on this \(Platform.deviceName). It's needed to change what any profile can see, its libraries, servers, profiles, or sync. Leave \"Ask for PIN to Open\" off on a child's profile so they can still read."
                  : "Set a parental PIN to stop anyone else changing what profiles on this \(Platform.deviceName) can see. It applies to every profile.")
         }
@@ -289,7 +289,7 @@ struct ContentSettingsView: View {
             } header: {
                 SettingsHeader("Age Limit")
             } footer: {
-                Text("Uses Kavita and Komga age ratings. Suwayomi, Calibre and OPDS have none, so hide their libraries, categories or genres instead.")
+                SettingsFooter("Uses Kavita and Komga age ratings. Suwayomi, Calibre and OPDS have none, so hide their libraries, categories or genres instead.")
             }
         }
     }
@@ -323,7 +323,7 @@ struct ContentSettingsView: View {
         } header: {
             SettingsHeader(title)
         } footer: {
-            Text("Hidden: series with this \(kind) disappear everywhere. Blurred: they stay in Library, Search and Favorites with a blurred cover and need the parental PIN to open, but never show on Home or Top Shelf. A series with several \(kind)s takes the strictest. New \(kind)s start Visible. Only \(kind)s from libraries that show are listed.")
+            SettingsFooter("Hidden: series with this \(kind) disappear everywhere. Blurred: they stay in Library, Search and Favorites with a blurred cover and need the parental PIN to open, but never show on Home or Top Shelf. A series with several \(kind)s takes the strictest. New \(kind)s start Visible. Only \(kind)s from libraries that show are listed.")
         }
     }
 

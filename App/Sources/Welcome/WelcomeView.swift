@@ -60,7 +60,7 @@ struct WelcomeView: View {
                 } header: {
                     SettingsHeader(collectionsHeader)
                 } footer: {
-                    Text(selection.isEmpty
+                    SettingsFooter(selection.isEmpty
                          ? "Pick at least one collection, or add your own server below."
                          : "Change these any time in Settings → Free Library.")
                 }
@@ -147,7 +147,7 @@ struct WelcomeView: View {
     }
 
     private var collectionsHeader: String {
-        model.state.profiles.count > 1
+        model.showsProfiles && model.state.profiles.count > 1
             ? "Free Library Collections for \(model.activeProfile.name)"
             : "Free Library Collections"
     }
@@ -164,11 +164,11 @@ struct WelcomeView: View {
                     Text(choice.name)
                     if !choice.summary.isEmpty {
                         Text(choice.summary)
-                            .font(.caption)
+                            .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
                     }
                     Text(choice.detail)
-                        .font(.caption2)
+                        .font(TextStyle.fineDetail)
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: Space.m)

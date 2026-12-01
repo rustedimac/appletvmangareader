@@ -34,7 +34,7 @@ struct CategoryChecklist: View {
         case .failed(let message):
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text("Couldn't load \(kind.categoryNoun.lowercased())")
-                Text(message).font(.caption).foregroundStyle(.secondary)
+                Text(message).font(TextStyle.detail).foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)
             Button("Try Again", action: retry)
@@ -55,7 +55,7 @@ struct CategoryChecklist: View {
                             VStack(alignment: .leading, spacing: Space.xxs) {
                                 Text(category.name)
                                 if let note = Self.note(for: category, kind: kind) {
-                                    Text(note).font(.caption).foregroundStyle(.secondary)
+                                    Text(note).font(TextStyle.detail).foregroundStyle(.secondary)
                                 }
                             }
                             Spacer()
@@ -115,7 +115,7 @@ struct CategorySelectionView: View {
             } header: {
                 SettingsHeader("\(server.kind.categoryNoun) to Import for \(model.activeProfile.name)")
             } footer: {
-                if let footer = CategoryChecklist.footer(kind: server.kind, load: load, live: true) { Text(footer) }
+                if let footer = CategoryChecklist.footer(kind: server.kind, load: load, live: true) { SettingsFooter(footer) }
             }
         }
         .settingsPage("\(server.name) \(server.kind.categoryNoun)", systemImage: "checklist")

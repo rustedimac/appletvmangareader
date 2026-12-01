@@ -30,6 +30,34 @@
   "freeLibraryRemoved" : true,
   "profileData" : {
     "0E5B8C3A-1111-4A7B-9C3D-000000000001" : {
+      "activity" : {
+        "days" : {
+          "2026-11-29" : {
+            "7D2C1E4F-0000-4A7B-9C3D-0000000000D1" : {
+              "chapters" : 3,
+              "pages" : 84,
+              "seconds" : 1325.5
+            }
+          },
+          "2026-11-30" : {
+            "7D2C1E4F-0000-4A7B-9C3D-0000000000D1" : {
+              "chapters" : 1,
+              "pages" : 31,
+              "seconds" : 610
+            },
+            "7D2C1E4F-0000-4A7B-9C3D-0000000000D2" : {
+              "chapters" : 0,
+              "pages" : 12,
+              "seconds" : 240
+            }
+          }
+        },
+        "deviceID" : "7D2C1E4F-0000-4A7B-9C3D-0000000000D1",
+        "hiddenFromHistory" : {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12" : 786100000
+        },
+        "historyClearedAt" : 786000000
+      },
       "bookSettings" : {
         "columns" : 1,
         "font" : "sans",
@@ -171,6 +199,16 @@
         "webtoonScrollStep" : 0.75,
         "webtoonWidth" : 0.6,
         "zoomScale" : 2
+      },
+      "downloads" : {
+        "keepNextUnread" : 3,
+        "keepNextUnreadOverrides" : {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12" : 5
+        },
+        "removeAfterReading" : "oneDay",
+        "removeAfterReadingOverrides" : {
+          "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12" : "afterFinishing"
+        }
       },
       "favorites" : [
         {

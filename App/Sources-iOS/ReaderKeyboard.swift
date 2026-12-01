@@ -12,11 +12,14 @@ import MangaCore
 extension View {
     /// The image readers' keys. `isActive` is false while something else
     /// (the tutorial or its question) owns the reader.
-    func readerKeyboardShortcuts(session: ReaderSession?, isActive: Bool = true,
+    /// `yieldsKeys`: something else in the reader holds the keys for now
+    /// (the ink canvas while annotating, whose tool palette shows only while
+    /// it is first responder).
+    func readerKeyboardShortcuts(session: ReaderSession?, isActive: Bool = true, yieldsKeys: Bool = false,
                                  chromeVisible: Binding<Bool>, onClose: @escaping () -> Void) -> some View {
         background {
             if let session {
-                ReaderKeyCatcher { key, shift, covered in
+                ReaderKeyCatcher(takesKeys: !yieldsKeys) { key, shift, covered in
                     guard isActive else { return nil }
                     // Covered by its own options: Escape closes them. By
                     // anything else: the keys aren't the reader's.
@@ -118,6 +121,8 @@ enum ReaderKeyboard {
 /// recognizer on the window is never given them). `covered` tells the
 /// handler that a sheet, popover or another screen is over the reader.
 struct ReaderKeyCatcher: UIViewRepresentable {
+    /// False while another view in the reader should stay first responder.
+    var takesKeys = true
     /// Carries a key out. Returns the action if holding the key may repeat it.
     var handle: (ReaderKey, _ shift: Bool, _ covered: Bool) -> ReaderKeyAction?
 
@@ -130,6 +135,7 @@ struct ReaderKeyCatcher: UIViewRepresentable {
 
     func updateUIView(_ view: CatcherView, context: Context) {
         context.coordinator.handle = handle
+        view.takesKeys = takesKeys
         view.takeKeys()
     }
 
@@ -141,6 +147,7 @@ struct ReaderKeyCatcher: UIViewRepresentable {
 
     final class CatcherView: UIView {
         weak var coordinator: Coordinator?
+        var takesKeys = true
 
         override init(frame: CGRect) {
             super.init(frame: frame)
@@ -162,7 +169,8 @@ struct ReaderKeyCatcher: UIViewRepresentable {
         /// front. Something presented over the reader keeps its own.
         func takeKeys() {
             DispatchQueue.main.async { [weak self] in
-                guard let self, window != nil, !isFirstResponder, coordinator?.isCovered == false else { return }
+                guard let self, takesKeys, window != nil, !isFirstResponder,
+                      coordinator?.isCovered == false else { return }
                 becomeFirstResponder()
             }
         }
