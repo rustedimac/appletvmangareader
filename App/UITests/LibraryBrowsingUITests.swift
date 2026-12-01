@@ -542,54 +542,33 @@ final class LibraryBrowsingUITests: XCTestCase {
         XCTAssertEqual(first.frame.maxX, right, accuracy: 2, "right column moved")
     }
 
-    // MARK: Poster caption (one test per mode)
+    // MARK: Under the posters
 
-    /// Demo series 1 has 4 chapters of 20 pages, none read.
-    private var caption: XCUIElement { app.staticTexts["poster.caption.1"] }
-    private var titleProgress: XCUIElement { app.descendants(matching: .any)["poster.titleProgress.1"] }
-
-    func testPosterCaptionShowsChaptersByDefault() {
-        launch()
+    /// Only the title under a poster (John, 2026-11-30): no count, pages
+    /// or progress bar line, and no "Under Each Poster" choice. The unread
+    /// count stays in the corner, progress on the cover.
+    func testPostersShowOnlyTheTitle() {
+        launch(["-demoProgress"])
         openKavitaLibrary()
-        XCTAssertTrue(caption.waitForExistence(timeout: 10))
-        XCTAssertEqual(caption.label, "4 chapters")
-        XCTAssertFalse(titleProgress.exists)
-    }
-
-    func testPosterCaptionPages() {
-        launch()
-        openKavitaLibrary()
-        pickOption("libraryOptions.caption.pages")
-        XCTAssertTrue(caption.waitForExistence(timeout: 10))
-        wait(caption, "label == '80 pages'")
-    }
-
-    func testPosterCaptionProgressBar() {
-        launch()
-        openKavitaLibrary()
-        pickOption("libraryOptions.caption.progress")
-        XCTAssertTrue(titleProgress.waitForExistence(timeout: 10), "progress bar under the title")
-        XCTAssertEqual(titleProgress.value as? String, "0 percent")
-        XCTAssertFalse(caption.exists, "no count text with the progress bar")
-    }
-
-    func testPosterCaptionOff() {
-        launch()
-        openKavitaLibrary()
-        pickOption("libraryOptions.caption.off")
-        XCTAssertTrue(app.buttons["poster.1"].waitForExistence(timeout: 10))
-        Thread.sleep(forTimeInterval: 0.5)
-        XCTAssertFalse(caption.exists)
-        XCTAssertFalse(titleProgress.exists)
-        // The setting is the profile's, so Home follows it too.
-        selectTab("Home")
-        XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))
-        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.caption.'")).count, 0)
+        let poster = app.buttons["poster.1"]
+        XCTAssertTrue(poster.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["poster.title.1"].exists, "no title under the poster")
+        Thread.sleep(forTimeInterval: 1) // counts fill in
+        XCTAssertEqual(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.caption.'")).count, 0,
+                       "a count line under the posters")
+        XCTAssertEqual(app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'poster.titleProgress.'")).count, 0,
+                       "a progress bar under the title")
+        openOptions()
+        openOptionsTab("display")
+        XCTAssertTrue(app.buttons["libraryOptions.showsPercent"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.buttons["libraryOptions.caption"].exists, "Under Each Poster is still offered")
+        closeOptions()
     }
 
     // MARK: Progress percentage
 
-    private var titlePercent: XCUIElement { app.staticTexts["poster.titlePercent.1"] }
+    private var coverPercent: XCUIElement { app.staticTexts["poster.coverPercent.1"] }
 
     /// Flips "Show Percentage Read" in Sort & View.
     private func toggleShowsPercent() {
@@ -604,80 +583,25 @@ final class LibraryBrowsingUITests: XCTestCase {
         closeOptions()
     }
 
-    func testPercentageNextToProgressBar() {
-        launch()
-        openKavitaLibrary()
-        pickOption("libraryOptions.caption.progress")
-        XCTAssertTrue(titlePercent.waitForExistence(timeout: 10), "percentage next to the bar (on by default)")
-        XCTAssertEqual(titlePercent.label, "0%")
-        // Same row as the bar, to its right, inside the poster's width.
-        let poster = app.buttons["poster.1"]
-        XCTAssertGreaterThan(titlePercent.frame.minX, titleProgress.frame.maxX - 1, "number sits right of the bar")
-        XCTAssertLessThanOrEqual(titlePercent.frame.maxX, poster.frame.maxX + 1, "number doesn't run past the poster")
-        XCTAssertGreaterThan(titleProgress.frame.width, 60, "bar keeps most of the width")
-        XCTAssertLessThan(abs(titlePercent.frame.midY - titleProgress.frame.midY), 20, "number and bar share a row")
-        toggleShowsPercent()
-        XCTAssertTrue(titleProgress.waitForExistence(timeout: 10))
-        Thread.sleep(forTimeInterval: 0.5)
-        XCTAssertFalse(titlePercent.exists, "setting off hides the number, keeps the bar")
-    }
-
-    /// Every poster in a row is the same height, so progress bars and
-    /// their percentages line up across the row whatever the title's
-    /// length (John, 2026-11-26).
-    func testProgressBarsLineUpAcrossARow() {
+    /// Show Percentage Read (off by default) puts the number in the cover's
+    /// bottom right corner, above the bar on the cover, inside the poster.
+    func testPercentageBadgeOnTheCover() {
         launch(["-demoProgress"])
         openKavitaLibrary()
-        pickOption("libraryOptions.density.large")
-        pickOption("libraryOptions.caption.progress")
-        XCTAssertTrue(titlePercent.waitForExistence(timeout: 10))
-        let firstCover = app.buttons["poster.1"].frame
-        func row(_ query: XCUIElementQuery, _ prefix: String) -> [XCUIElement] {
-            query.matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).allElementsBoundByIndex
-                .filter { $0.frame.width > 0 && $0.frame.minY > firstCover.maxY
-                          && $0.frame.minY < firstCover.maxY + firstCover.height / 2 }
-        }
-        // Leave out the focused poster: its caption drops on purpose.
-        // (Focus may be on the Sort & View button instead: no poster then.)
-        let focusedPoster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.' AND hasFocus == true"))
-            .firstMatch
-        let focusedX: CGFloat? = focusedPoster.exists ? focusedPoster.frame.midX : nil
-        func resting(_ items: [XCUIElement]) -> [XCUIElement] {
-            items.filter { el in focusedX.map { abs(el.frame.midX - $0) > firstCover.width / 2 } ?? true }
-        }
-        let titles = resting(row(app.staticTexts, "poster.title."))
-        let bars = resting(row(app.descendants(matching: .any), "poster.titleProgress."))
-        let percents = resting(row(app.staticTexts, "poster.titlePercent."))
-        XCTAssertGreaterThanOrEqual(bars.count, 3, "not enough posters in the first row")
-        let heights = titles.map(\.frame.height)
-        XCTAssertLessThan((heights.max() ?? 0) - (heights.min() ?? 0), 1, "titles take different heights: \(heights)")
-        for (name, items) in [("bars", bars), ("percentages", percents)] {
-            let tops = items.map(\.frame.minY)
-            XCTAssertLessThan((tops.max() ?? 0) - (tops.min() ?? 0), 1, "\(name) don't line up: \(tops)")
-        }
-    }
-
-    func testPercentageFitsOnGridPosters() {
-        launch()
-        openKavitaLibrary()
-        // Grid (the default) is the smallest poster size.
-        pickOption("libraryOptions.caption.progress")
-        XCTAssertTrue(titlePercent.waitForExistence(timeout: 10))
-        let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
-        for id in ["1", "2", "3"] {
-            let percent = app.staticTexts["poster.titlePercent.\(id)"]
-            let bar = app.descendants(matching: .any)["poster.titleProgress.\(id)"]
-            let poster = app.buttons["poster.\(id)"]
-            guard percent.exists, poster.exists else { continue }
-            XCTAssertEqual(percent.label, "0%")
-            XCTAssertLessThanOrEqual(percent.frame.maxX, poster.frame.maxX + 1, "poster \(id): number clipped")
-            XCTAssertGreaterThan(bar.frame.width, 30, "poster \(id): bar squeezed away")
-            // The next poster in the row starts after this one's number.
-            if let next = posters.first(where: { $0.identifier != poster.identifier
-                && abs($0.frame.minY - poster.frame.minY) < 5 && $0.frame.minX > poster.frame.minX }) {
-                XCTAssertLessThan(percent.frame.maxX, next.frame.minX, "poster \(id): number runs into the next poster")
-            }
-        }
+        XCTAssertTrue(app.buttons["poster.1"].waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertFalse(coverPercent.exists, "the percentage shows before it's turned on")
+        toggleShowsPercent()
+        XCTAssertTrue(coverPercent.waitForExistence(timeout: 10), "no percentage on a started series' cover")
+        XCTAssertEqual(coverPercent.label, "50%")
+        let poster: CGRect = app.buttons["poster.1"].frame
+        let badge: CGRect = coverPercent.frame
+        XCTAssertTrue(poster.contains(badge), "the badge isn't on the cover: \(badge) \(poster)")
+        XCTAssertGreaterThan(badge.midX, poster.midX, "the badge isn't on the trailing side")
+        XCTAssertGreaterThan(badge.midY, poster.midY, "the badge isn't at the bottom")
+        toggleShowsPercent()
+        Thread.sleep(forTimeInterval: 0.5)
+        XCTAssertFalse(coverPercent.exists, "the setting off hides the number")
     }
 
     /// John, 2026-11-26: "after reading, it does not get reflected on the
@@ -686,10 +610,9 @@ final class LibraryBrowsingUITests: XCTestCase {
     func testProgressBarUpdatesAfterReading() {
         launch(["-demoProgress"])
         openKavitaLibrary()
-        pickOption("libraryOptions.caption.progress")
-        XCTAssertTrue(titlePercent.waitForExistence(timeout: 10))
-        XCTAssertEqual(titlePercent.label, "50%")
-        XCTAssertEqual(titleProgress.value as? String, "50 percent")
+        toggleShowsPercent() // off by default
+        XCTAssertTrue(coverPercent.waitForExistence(timeout: 10))
+        XCTAssertEqual(coverPercent.label, "50%")
 
         let poster = app.buttons["poster.1"]
         moveFocus(to: poster)
@@ -722,8 +645,7 @@ final class LibraryBrowsingUITests: XCTestCase {
         wait(meta, "label ENDSWITH '(75%)'")
         remote.press(.menu) // back to the grid
         XCTAssertTrue(poster.waitForExistence(timeout: 10))
-        wait(titlePercent, "label == '75%'", timeout: 15)
-        wait(titleProgress, "value == '75 percent'")
+        wait(coverPercent, "label == '75%'", timeout: 15)
     }
 
     func testLibraryReadingDirectionOpensSeriesThatWay() {

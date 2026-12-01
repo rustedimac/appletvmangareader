@@ -4,9 +4,9 @@ import MangaCore
 /// Sort & View for one library or category on iPhone and iPad: a sheet
 /// from the library's bar that opens at half height, so the grid above
 /// stays visible and changes live as options change (no Save button).
-/// Three tabs: Filter, Sort, Display. Each tab says at the top whether the
-/// library uses Library Defaults for that tab's options or its own, with
-/// Reset to Default when it has its own. tvOS keeps `LibraryOptionsView`.
+/// Three tabs: Filter, Sort, Display. Under each tab's options, a line
+/// says whether the library uses Library Defaults for them or its own,
+/// with Reset to Default when it has its own. tvOS keeps `LibraryOptionsView`.
 struct LibraryOptionsSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
@@ -30,8 +30,11 @@ struct LibraryOptionsSheet: View {
                 case .sort: sortTab
                 case .display: displayTab
                 }
-                defaultsSection
+                defaultsSection(scope)
             }
+            // The tab's first options start just under the tabs; the
+            // Form's own top margin left a gap as tall as a row there.
+            .contentMargins(.top, Space.s, for: .scrollContent) // margin-ok: top only, under the sheet's own header
             .formRowTrailingLine()
             // The tabs are the sheet's title, in a header of our own, not
             // the navigation bar: as the bar's principal item the picker sat
@@ -69,7 +72,7 @@ struct LibraryOptionsSheet: View {
                 .accessibilityIdentifier("libraryOptions.done")
         }
         .padding(.horizontal, Space.l)
-        .padding(.top, LibraryOptionsSheetMetrics.grabberRoom)
+        .padding(.top, SheetMetrics.headerTop)
         .padding(.bottom, Space.s)
         .background(Color(uiColor: .systemGroupedBackground))
         .accessibilityElement(children: .contain)
@@ -91,10 +94,6 @@ struct LibraryOptionsSheet: View {
     private var filterTab: some View {
         let support = model.client(for: server).libraryFilterSupport
         let filter = (options.filter ?? defaults.filter).limited(to: support)
-        scopeSection(isOwn: options.filter != nil,
-                     usingDefaults: "Using Library Defaults: \(defaults.filter.limited(to: support).summary)",
-                     own: "\(category.name) has its own filters.",
-                     identifier: "filter") { $0.filter = nil }
         if support.isEmpty {
             Section {
                 Text("\(server.kind.displayName) doesn't send the details filters need, such as status or genre.")
@@ -163,10 +162,6 @@ struct LibraryOptionsSheet: View {
     @ViewBuilder
     private var sortTab: some View {
         let sort = options.sort ?? defaults.sort
-        scopeSection(isOwn: options.sort != nil,
-                     usingDefaults: "Using Library Defaults: \(defaults.sort.title).",
-                     own: "\(category.name) has its own sort order.",
-                     identifier: "sort") { $0.sort = nil }
         Section {
             ForEach(LibrarySort.allCases) { option in
                 OptionRow(title: option.title, isOn: sort == option, style: .radio,
@@ -192,15 +187,6 @@ struct LibraryOptionsSheet: View {
 
     @ViewBuilder
     private var displayTab: some View {
-        let own = options.display != nil || options.gridOrder != nil || options.readingStyle != nil
-        scopeSection(isOwn: own,
-                     usingDefaults: "Using your defaults for layout, grid order and reading direction.",
-                     own: "\(category.name) has its own layout settings.",
-                     identifier: "display") { o in
-            o.display = nil
-            o.gridOrder = nil
-            o.readingStyle = nil
-        }
         Section {
             Picker("Layout", selection: Binding(
                 get: { model.libraryDisplay(server, category) },
@@ -227,11 +213,6 @@ struct LibraryOptionsSheet: View {
             Text("Series in \(category.name) open in this reading direction unless a series has its own settings.")
         }
         Section {
-            MenuValueRow(title: "Under Each Poster",
-                         choices: PosterCaption.allCases.map { MenuChoice(id: $0, title: $0.title) },
-                         selected: model.posterCaption,
-                         pick: { value in model.updateBrowse { $0.posterCaption = value } },
-                         identifier: "libraryOptions.caption", formRow: true)
             Toggle("Show Percentage Read", isOn: Binding(
                 get: { model.browsePreferences.showsProgressPercent },
                 set: { on in model.updateBrowse { $0.showsProgressPercent = on } }))
@@ -239,44 +220,52 @@ struct LibraryOptionsSheet: View {
         } header: {
             SettingsHeader("Every Library")
         } footer: {
-            Text(PosterCaption.footnote)
+            Text("Puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Applies everywhere posters appear.")
         }
     }
 
     // MARK: Scope
 
-    /// The tab's first section: whether the library follows Library
-    /// Defaults for this tab or has its own, with Reset to Default and a
-    /// way to the defaults themselves.
-    @ViewBuilder
-    private func scopeSection(isOwn: Bool, usingDefaults: String, own: String, identifier: String,
-                              reset: @escaping (inout LibraryOptions) -> Void) -> some View {
-        Section {
-            HStack(spacing: Space.m) {
-                Image(systemName: isOwn ? "slider.horizontal.3" : "square.grid.3x3")
-                    .foregroundStyle(.secondary)
-                    .frame(width: Size.icon)
-                Text(isOwn ? own : usingDefaults)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                if isOwn {
-                    Button("Reset to Default") {
-                        model.updateLibraryOptions(server, category, reset)
-                    }
-                    .font(.subheadline)
-                    .buttonStyle(.borderless)
-                    .accessibilityIdentifier("libraryOptions.reset.\(identifier)")
-                }
+    /// Whether the library follows Library Defaults for the open tab's
+    /// options or has its own, and how to go back to the defaults.
+    private struct Scope {
+        let isOwn: Bool
+        let usingDefaults: String
+        let own: String
+        let identifier: String
+        let reset: (inout LibraryOptions) -> Void
+    }
+
+    private var scope: Scope {
+        switch tab {
+        case .filter:
+            let support = model.client(for: server).libraryFilterSupport
+            return Scope(isOwn: options.filter != nil,
+                         usingDefaults: "Using Library Defaults: \(defaults.filter.limited(to: support).summary)",
+                         own: "\(category.name) has its own filters.",
+                         identifier: "filter") { $0.filter = nil }
+        case .sort:
+            return Scope(isOwn: options.sort != nil,
+                         usingDefaults: "Using Library Defaults: \(defaults.sort.title).",
+                         own: "\(category.name) has its own sort order.",
+                         identifier: "sort") { $0.sort = nil }
+        case .display:
+            return Scope(isOwn: options.display != nil || options.gridOrder != nil || options.readingStyle != nil,
+                         usingDefaults: "Using your defaults for layout, grid order and reading direction.",
+                         own: "\(category.name) has its own layout settings.",
+                         identifier: "display") { o in
+                o.display = nil
+                o.gridOrder = nil
+                o.readingStyle = nil
             }
-            .accessibilityElement(children: .contain)
-            .accessibilityIdentifier("libraryOptions.scope.\(identifier)")
-            .accessibilityValue(isOwn ? "own" : "defaults")
         }
     }
 
-    /// The last section of every tab: the defaults themselves.
-    private var defaultsSection: some View {
+    /// The last section of every tab: the defaults themselves, with the
+    /// tab's scope as a plain line above the row (John, 2026-11-30: as a
+    /// card of its own at the top it sat on an island with a row's worth of
+    /// space above and below, pushing the options down).
+    private func defaultsSection(_ scope: Scope) -> some View {
         Section {
             NavigationLink {
                 LibraryDefaultsView()
@@ -284,6 +273,28 @@ struct LibraryOptionsSheet: View {
                 Text("Library Defaults")
             }
             .accessibilityIdentifier("libraryOptions.defaults")
+        } header: {
+            HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+                Text(scope.isOwn ? scope.own : scope.usingDefaults)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if scope.isOwn {
+                    Button("Reset to Default") {
+                        model.updateLibraryOptions(server, category, scope.reset)
+                    }
+                    .font(.footnote.weight(.semibold))
+                    .buttonStyle(.borderless)
+                    .frame(minHeight: Size.minTarget)
+                    .accessibilityIdentifier("libraryOptions.reset.\(scope.identifier)")
+                }
+            }
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("libraryOptions.scope.\(scope.identifier)")
+            .accessibilityValue(scope.isOwn ? "own" : "defaults")
+            // Last, so the header's capitals reach neither the text nor the
+            // accessibility value (it read "OWN").
+            .textCase(nil)
         } footer: {
             Text("What every library without its own settings uses.")
         }
@@ -291,9 +302,6 @@ struct LibraryOptionsSheet: View {
 }
 
 enum LibraryOptionsSheetMetrics {
-    /// Room above the header's controls for the sheet's grabber (5 pt
-    /// tall, 5 pt from the top edge) with clear space under it.
-    static let grabberRoom: CGFloat = 20
     static let tabsMaxWidth: CGFloat = 320
 }
 
