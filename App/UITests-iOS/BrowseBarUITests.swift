@@ -240,6 +240,27 @@ final class BrowseBarUITests: XCTestCase {
         checkTopRow(startsWith: "Willow", "slide E to T")
     }
 
+    /// The A–Z index in the default Grid layout: a tap beside a letter, a
+    /// tap on an empty letter and a slide all land (John, 2026-12-01: the
+    /// column registered no touch on his iPhone).
+    func testIndexJumpsInTheGridLayoutByTouch() {
+        launch()
+        openServer("Demo Kavita")
+        let index = app.descendants(matching: .any)["library.jump"].firstMatch
+        XCTAssertTrue(index.waitForExistence(timeout: 5), "No A–Z index:\n\(app.debugDescription)")
+        let m: CGRect = app.descendants(matching: .any)["library.jump.M"].firstMatch.frame
+        let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        origin.withOffset(CGVector(dx: m.midX - 20, dy: m.midY)).tap()
+        checkTopRow(startsWith: "Meadow", "grid, tap beside M")
+        app.descendants(matching: .any)["library.jump.N"].firstMatch.tap()
+        checkTopRow(startsWith: "Orbit", "grid, tap N")
+        let e: CGRect = app.descendants(matching: .any)["library.jump.E"].firstMatch.frame
+        let t: CGRect = app.descendants(matching: .any)["library.jump.T"].firstMatch.frame
+        origin.withOffset(CGVector(dx: e.midX, dy: e.midY))
+            .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: t.midX, dy: t.midY)))
+        checkTopRow(startsWith: "Willow", "grid, slide E to T")
+    }
+
     /// Display → List in Sort & View.
     private func showList() {
         let options = app.buttons["library.options"]
@@ -277,7 +298,11 @@ final class BrowseBarUITests: XCTestCase {
             XCTFail("No rows on screen (\(when)):\n\(app.debugDescription)")
             return
         }
-        XCTAssertTrue(top.label.hasPrefix(word), "The top row is \"\(top.label)\", not \(word)… (\(when))")
+        // A grid row holds several posters; the jump's target is one of them.
+        var row: [String] = []
+        for entry in rows where entry.frame.minY <= top.frame.minY + 2 { row.append(entry.label) }
+        let found: Bool = row.contains { (label: String) -> Bool in label.hasPrefix(word) }
+        XCTAssertTrue(found, "The top row is \(row), not \(word)… (\(when))")
     }
 
     /// The bar title's width in its font (bold title 3).

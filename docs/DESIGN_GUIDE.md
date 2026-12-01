@@ -90,8 +90,8 @@ column at the screen edge, leaving a gap before the grid; its touch area is
 44 pt wide, reaching into the content's edge. Touch it and slide: the grid
 or list jumps to each letter as the finger reaches it, with a selection
 haptic, and a letter with no titles lands on the next one ("#" holds digits,
-symbols and non-Latin titles). The scroll indicator shows (it starts below
-the category chips and, beside the index, sits just inside its letters).
+symbols and non-Latin titles). No scroll indicator beside the index (John
+2026-12-01: the index is the way to move through the library).
 Poster grids spread their
 spare width as column spacing so the first and last columns sit on the
 margins. Numbers only the TV layout has go through `tvPadding(_:_:)`.
