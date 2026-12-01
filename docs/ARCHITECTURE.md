@@ -622,8 +622,19 @@ hold the accessors.
   `SeriesSummary.feedDate` first (last read / added / new chapter, set by
   the Kavita, Suwayomi, Komga and Free Library feeds), else by rank on its
   server. "Row per Server" brings back "Recently Updated · Server" rows.
-  `HomeLoader.each` streams each server's section as it arrives, so Home
-  shows fast servers without waiting for the slowest. Rows come from
+  Home appears whole (John 2026-12-01): `HomeLoader.each` loads every
+  server in parallel, each with `HomeLoader.serverTimeout` (8 s; a server
+  that misses it comes back with a connection `ServerIssue`, which puts the
+  "!" on the Library tab, the iPad sidebar and its Library row), and
+  `AppModel.reloadHome` puts them all in at once (`HomeSnapshot.apply`).
+  Queued progress and content-filter lists get at most 2 s first
+  (`Deadline.waitAtMost`). While a key has no rows yet, Home shows only a
+  spinner (Favorites and Caught Up wait too); a background reload keeps
+  the old rows until the new set is in. `LaunchSplash` (RootView) covers
+  the first load at launch and after a profile is picked, starting as the
+  launch screen's `LaunchBackground` color; it never stays past the
+  timeout plus 3.5 s. UI tests get it only with `-splash`;
+  `-homeServerTimeout <s>` shortens the limit. Rows come from
   `model.client(for:)`, so library selection and content filters apply.
   Posters in rows that mix servers name their server
   (`HomeLayout.serverLabel`: on the caption's line, a tag on the cover, or

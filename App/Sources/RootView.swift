@@ -11,9 +11,35 @@ struct RootView: View {
     @State private var link: DeepLinkRoute?
     /// Sends a tab back to its top screen after it's been out of sight.
     @State private var navigationReset = NavigationReset()
+    /// The splash is up until Home has loaded (`LaunchSplash`): from
+    /// launch, and again after a profile is picked.
+    @State private var splashPending = LaunchSplashPolicy.isEnabled
+    /// Restarts the splash's time limit.
+    @State private var splashRound = 0
 
     var body: some View {
         content
+            .overlay {
+                if showsSplash {
+                    LaunchSplash()
+                        .transition(.opacity)
+                }
+            }
+            .animation(.easeOut(duration: 0.3), value: showsSplash)
+            .onChange(of: homeReady, initial: true) { _, ready in
+                if ready { splashPending = false }
+            }
+            // Another profile's Home loads from scratch (and the first one
+            // only loads once the picker or the welcome is done): mask it too.
+            .onChange(of: model.activeProfile.id) { _, _ in armSplash() }
+            .onChange(of: showsMainTabs) { _, shown in
+                if shown { armSplash() }
+            }
+            .task(id: splashRound) {
+                // Never stuck: at most every server's timeout and a moment.
+                try? await Task.sleep(for: LaunchSplashPolicy.limit(serverTimeout: model.homeServerTimeout))
+                if !Task.isCancelled { splashPending = false }
+            }
             .fullScreenCover(item: $link) { route in
                 DeepLinkHost(route: route)
             }
@@ -45,6 +71,30 @@ struct RootView: View {
             // The tvOS app is dark only; iPhone and iPad follow the system.
             .preferredColorScheme(.dark)
             #endif
+    }
+
+    /// Whether the main tabs are what's on screen (not the profile picker
+    /// or the welcome).
+    private var showsMainTabs: Bool {
+        !model.isPickingProfile && !(model.showsWelcome || model.isBusyInWelcome)
+    }
+
+    /// Nothing for the splash to wait for: Home has loaded for what's on
+    /// screen, there are no servers to load, or another tab is open.
+    private var homeReady: Bool {
+        model.servers.isEmpty || model.home.isLoaded(model.contentKey) || tab != "home"
+    }
+
+    /// Puts the splash back up for a Home that has yet to load, with a
+    /// fresh time limit.
+    private func armSplash() {
+        guard LaunchSplashPolicy.isEnabled else { return }
+        splashRound += 1
+        splashPending = !homeReady
+    }
+
+    private var showsSplash: Bool {
+        splashPending && showsMainTabs && !homeReady
     }
 
     @ViewBuilder
