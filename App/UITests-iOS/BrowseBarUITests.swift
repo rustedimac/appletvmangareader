@@ -191,6 +191,54 @@ final class BrowseBarUITests: XCTestCase {
         checkTitleRoom(name, "back in portrait")
     }
 
+    /// John's server names ("Kavita-EN", "Suwayomi") show in full, and
+    /// the category chips sit wholly below the bar: on open, after
+    /// scrolling back to the top and after coming back from a series
+    /// (2026-12-01: "S…" and "K…", chips half under the bar).
+    func testServerNamesShowInFullWithTheChipsBelowTheBar() {
+        for name in ["Kavita-EN", "Suwayomi"] {
+            app?.terminate()
+            launch(["-demoKavitaName", name])
+            openServer(name)
+            checkTitleAndChips(name, "on open")
+            let window = app.windows.firstMatch
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.8))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.3)))
+            for _ in 0..<3 {
+                window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.3))
+                    .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.9)))
+            }
+            sleep(2)
+            checkTitleAndChips(name, "back at the top")
+            let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+            XCTAssertTrue(poster.waitForExistence(timeout: 10), "No posters")
+            poster.tap()
+            XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(timeout: 10), "No series page")
+            app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch.tap()
+            XCTAssertTrue(app.buttons["category.all"].waitForExistence(timeout: 10), "Didn't get back to the library")
+            sleep(1)
+            checkTitleAndChips(name, "back from a series")
+        }
+    }
+
+    /// The title isn't cut short (its frame holds its text) and the chips'
+    /// top is at or below the bar's bottom. Attaches a screenshot.
+    private func checkTitleAndChips(_ name: String, _ when: String) {
+        let title = barTitle(name)
+        let frame: CGRect = title.frame
+        XCTAssertGreaterThanOrEqual(frame.width, Self.titleWidth(name) - Self.tolerance,
+                                    "\(name) is cut short (\(when)): \(frame)")
+        checkTitleRoom(name, when)
+        let bar: CGRect = app.navigationBars.firstMatch.frame
+        let chip: CGRect = app.buttons["category.all"].frame
+        XCTAssertGreaterThanOrEqual(chip.minY, bar.maxY - Self.tolerance,
+                                    "The chips sit under the bar (\(when)): chip \(chip), bar \(bar)")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "\(name) \(when)"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     /// The title ends at least 8 pt before the first bar icon, and isn't
     /// cut short when the free width holds it.
     private func checkTitleRoom(_ name: String, _ when: String) {
