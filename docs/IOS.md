@@ -40,7 +40,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 
 | Action | Paged | Vertical | Book |
 | --- | --- | --- | --- |
-| Tap centre | show / hide the chrome (top bar: back, title, chapter, bookmark, options; bottom: Play, Pages (page grid), page slider + page number; Liquid Glass capsules on iOS 26) | same | same |
+| Tap centre | show / hide the chrome (top bar: back, title, chapter, bookmark, Annotate (paged), options; bottom: Play, Pages (page grid), page slider + page number; Liquid Glass capsules on iOS 26) | same | same |
 | Tap left / right third | previous / next page (direction follows reading direction; right-to-left manga flips them) | scroll one screen up / down | previous / next page |
 | Swipe left / right | turn page (interactive, follows the finger) | — | turn page |
 | Pinch | zoom 1x to 4x, page pans while zoomed, turns disabled until back at 1x | zoom the strip (columns stay joined) | text size |
@@ -48,6 +48,8 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 | Long-press a page | page menu: bookmark this page, share the page image, Look Up (Japanese text on the pages on screen, [LOOKUP.md](LOOKUP.md)) | same | — |
 | Tap Japanese text (Look Up on) | Look Up panel for that bubble instead of the tap zone ([LOOKUP.md](LOOKUP.md)) | same | — |
 | Drag the bottom slider | scrub pages (the tvOS scrubber's thumbnails above it) | jump | jump |
+| Apple Pencil on a page (iPad) | draws on the active layer (docs/ANNOTATIONS.md); double-tap or squeeze turns Annotate on | — | — |
+| Annotate button (top bar) | shows the tool palette (the page bar steps aside); on iPhone a finger draws while it is on | — | — |
 
 - Tap zones are reader settings modeled on Mihon/Suwayomi (John, 2026-11-29: "L-shape needs to be implemented"), per series with a global default in Default Reader Settings, shown in the options on iOS only:
   - `tapZones`: **Default** (Right and Left in the paged reader, L-Shape in the vertical reader), **Edge** (both side columns forward, bottom of the middle back), **Kindle** (top third Menu; below it the left third back, the rest forward), **L-Shape** (top band and left middle back, right middle and bottom band forward, centre Menu), **Right and Left** (left/right thirds, centre Menu), **Disabled** (every tap toggles the chrome).
