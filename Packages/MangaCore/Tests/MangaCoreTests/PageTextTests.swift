@@ -93,6 +93,9 @@ final class PageTextTests: XCTestCase {
         let lines = [mixed("高さは", x: 0.60), mixed("ハードルの", x: 0.55)]
         // Right column first.
         XCTAssertEqual(PageTextGrouping.bubbles(from: lines, aspect: 0.7).map(\.text), ["高さはハードルの"])
+        // A two-kana column at the end of a bubble.
+        let short = [mixed("憧れてた", x: 0.60), mixed("って", x: 0.55)]
+        XCTAssertEqual(PageTextGrouping.bubbles(from: short, aspect: 0.7).map(\.text), ["憧れてたって"])
     }
 
     /// A short kana-only first column of a bubble is text, not furigana:

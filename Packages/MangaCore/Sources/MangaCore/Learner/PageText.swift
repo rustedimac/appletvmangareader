@@ -153,7 +153,13 @@ public enum PageTextGrouping {
             .filter { $0 > 0 }
             .sorted()
         guard !sizes.isEmpty else { return whole }
-        return min(whole, sizes[min(sizes.count - 1, Int(Double(sizes.count) * 0.85))])
+        let across = min(whole, sizes[min(sizes.count - 1, Int(Double(sizes.count) * 0.85))])
+        // How far apart the characters sit along the line: kana sit a full
+        // em apart however narrow recognition draws them, so a short kana
+        // column (って) still measures as big as its kanji neighbour.
+        let length = line.isVertical ? line.box.height : line.box.width * aspect
+        let pitch = line.text.count >= 2 ? length / Double(line.text.count) : 0
+        return max(across, min(pitch, whole * 1.6))
     }
 
     /// Splits recognised lines into the text and its furigana (ruby): small
@@ -210,7 +216,7 @@ public enum PageTextGrouping {
         let lines = separatingRuby(lines.filter { isLookUpText($0.text) }, aspect: aspect).text
         let sizes = lines.map { glyphSize($0, aspect: aspect) }
         func similar(_ i: Int, _ j: Int) -> Bool {
-            min(sizes[i], sizes[j]) >= 0.6 * max(sizes[i], sizes[j])
+            min(sizes[i], sizes[j]) >= 0.7 * max(sizes[i], sizes[j])
         }
         let n = lines.count
         var parent = Array(0..<n)
