@@ -10,6 +10,9 @@ struct MangaReaderApp: App {
 
     init() {
         AudioSessionSetup.configure()
+        #if os(iOS)
+        FolderBookmarks.install()
+        #endif
         let model = AppModel.live()
         let cloudSync = CloudSyncController(model: model)
         model.onStateChange = { [weak cloudSync] in cloudSync?.stateDidChange() }

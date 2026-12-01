@@ -107,11 +107,18 @@ struct BookReaderView: View {
         }
         .task {
             guard session == nil, !unsupported else { return }
-            guard let books = (server ?? model.client(for: series.ref))?.unfiltered as? BookProviding else {
+            var client = server ?? model.client(for: series.ref)
+            #if os(iOS)
+            // A downloaded book reads from the device (docs/DOWNLOADS.md §7).
+            if let base = client, model.downloads?.isDownloaded(start) == true {
+                client = model.downloads?.offlineBookServer(base) ?? base
+            }
+            #endif
+            guard let books = client?.unfiltered as? BookProviding else {
                 unsupported = true
                 return
             }
-            if let onPictureBook, books is any DownloadsBookFiles,
+            if let onPictureBook, books is any DownloadsBookFiles || books is OfflineBookServer,
                let manifest = try? await books.bookManifest(for: start), manifest.isImageOnly {
                 onPictureBook()
                 return
@@ -247,7 +254,7 @@ private struct BookPositionLine: View {
             }
             Text(label).accessibilityIdentifier("book.position")
         }
-        .font(.caption)
+        .font(TextStyle.caption)
         .foregroundStyle(Color(uiColor: session.settings.theme.secondaryColor))
         .frame(maxWidth: 1400)
     }

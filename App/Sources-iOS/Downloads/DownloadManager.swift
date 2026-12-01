@@ -36,7 +36,9 @@ final class DownloadManager {
 
     @ObservationIgnored let store: DownloadStore
     @ObservationIgnored private weak var model: AppModel?
-    @ObservationIgnored private let pipeline: ImagePipeline
+    /// Background session in the app, in-process for UI tests
+    /// (`AppModel.installDownloads`).
+    @ObservationIgnored private let fetcher: DownloadFetching
     @ObservationIgnored private var running: [DownloadKey: Task<Void, Never>] = [:]
     @ObservationIgnored private let monitor = NWPathMonitor()
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
@@ -49,11 +51,11 @@ final class DownloadManager {
     /// Chapters downloading at once (docs/DOWNLOADS.md §4: the preload rule).
     static let concurrentChapters = 2
 
-    init(model: AppModel, store: DownloadStore, pipeline: ImagePipeline = .shared,
+    init(model: AppModel, store: DownloadStore, fetcher: DownloadFetching,
          settings: DownloadSettings = .load(), fixedNetwork: DownloadNetwork? = nil) {
         self.model = model
         self.store = store
-        self.pipeline = pipeline
+        self.fetcher = fetcher
         self.settings = settings
         self.fixedNetwork = fixedNetwork
         self.index = store.index
@@ -73,8 +75,13 @@ final class DownloadManager {
         })
         observers.append(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil,
                                             queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.endBackgroundTask() }
+            MainActor.assumeIsolated {
+                self?.endBackgroundTask()
+                self?.removeFinished()
+                self?.syncIfDue(.foreground)
+            }
         })
+        removeFinished()
         pump()
     }
 
@@ -122,6 +129,17 @@ final class DownloadManager {
     /// Whether the active profile can open `chapter` from the device.
     func isDownloaded(_ chapter: Chapter) -> Bool { entry(for: chapter)?.state == .complete }
 
+    /// The book reader's client: downloaded books read from the device.
+    func offlineBookServer(_ client: MangaServer) -> OfflineBookServer? {
+        guard let owner else { return nil }
+        let store = self.store
+        return OfflineBookServer(base: client) { chapter in
+            let key = DownloadKey(chapter)
+            guard store.index.isComplete(key, for: owner) else { return nil }
+            return store.offlineBook(key)
+        }
+    }
+
     /// The reader's client: downloaded chapters read from the device.
     func offlineWrapped(_ client: MangaServer) -> MangaServer {
         guard let owner else { return client }
@@ -138,6 +156,9 @@ final class DownloadManager {
     /// Queues chapters of a series for the active profile and saves the
     /// series page so it opens offline.
     func download(_ chapters: [Chapter], of detail: SeriesDetail) {
+        // Books only where the server hands them out as files.
+        let offersBooks = model?.offersBookFiles(detail.summary.ref) ?? false
+        let chapters = chapters.filter { !($0.format?.isText ?? false) || offersBooks }
         guard canDownload, let owner, !chapters.isEmpty else { return }
         store.saveSeries(detail)
         let title = detail.summary.title
@@ -159,7 +180,9 @@ final class DownloadManager {
         delete(keys: entries(of: ref).map(\.key))
     }
 
-    private func delete(keys: [DownloadKey]) {
+    /// These keys no longer belong to the active profile (the Downloads
+    /// screen's Delete, Cancel and Edit).
+    func delete(keys: [DownloadKey]) {
         guard let owner, !keys.isEmpty else { return }
         let orphaned = store.mutate { $0.remove(keys, owner: owner) }
         for key in orphaned { running.removeValue(forKey: key)?.cancel() }
@@ -185,6 +208,75 @@ final class DownloadManager {
         refresh()
         pump()
     }
+
+    /// Settings > Delete All Downloads: every download on this device,
+    /// whoever asked for it (the storage is the device's).
+    func deleteEverything() {
+        for (_, task) in running { task.cancel() }
+        running = [:]
+        let gone = store.mutate { $0.removeAll() }
+        store.deleteFiles(gone)
+        refresh()
+    }
+
+    // MARK: Pause and resume
+
+    /// Pauses queued or running downloads; the pages saved so far stay.
+    func pause(_ keys: [DownloadKey]) {
+        for key in keys { running.removeValue(forKey: key)?.cancel() }
+        store.mutate { $0.pause(keys) }
+        refresh()
+        pump()
+    }
+
+    /// Resumes paused downloads and retries failed ones.
+    func resume(_ keys: [DownloadKey]) {
+        store.mutate { $0.resume(keys) }
+        refresh()
+        pump()
+    }
+
+    /// The active profile's downloads that aren't finished: running,
+    /// queued, waiting, paused or failed, in queue order.
+    var queue: [DownloadEntry] {
+        guard let owner else { return [] }
+        return index.order.compactMap { index[$0] }.filter { $0.owners.contains(owner) && $0.state != .complete }
+    }
+
+    // MARK: Remove After Reading
+
+    /// The active profile finished reading `chapter`: its download's clock
+    /// starts (docs/DOWNLOADS.md §2). Removal happens on `removeFinished`,
+    /// when the reader closes and when the app opens or comes back, so a
+    /// chapter never disappears under the open reader.
+    func chapterFinished(_ chapter: Chapter) {
+        guard let owner, canDownload, index[DownloadKey(chapter)]?.owners.contains(owner) == true else { return }
+        store.mutate { $0.markFinished([DownloadKey(chapter)], by: owner) }
+        refresh()
+    }
+
+    /// Marked unread: reading it again, so it stays.
+    func chaptersUnread(_ chapters: [Chapter]) {
+        guard let owner else { return }
+        store.mutate { $0.clearFinished(chapters.map(DownloadKey.init), by: owner) }
+        refresh()
+    }
+
+    /// Deletes the active profile's finished downloads its Remove After
+    /// Reading rule (the series' own, or the profile default) says should go.
+    func removeFinished(now: Date = Date()) {
+        guard let model, let owner, canDownload else { return }
+        let state = model.state
+        let due = DownloadRemoval.due(in: store.index, profile: owner,
+                                      rule: { state.removeAfterReading(for: $0, profile: owner).value }, now: now)
+        guard !due.isEmpty else { return }
+        delete(keys: due)
+    }
+
+    // MARK: Storage
+
+    /// Bytes every download on this device takes.
+    var downloadedBytes: Int { index.totalBytes }
 
     /// Failed or paused: try again.
     func retry(_ chapter: Chapter) {
@@ -229,14 +321,25 @@ final class DownloadManager {
         store.mutate { $0.setState(.downloading, for: key) }
         refresh()
         let client = model.client(for: config)
-        let pipeline = self.pipeline
+        let fetcher = self.fetcher
         let downloader = ChapterDownloader(
             store: store,
             pageList: { chapter in try await RetryPolicy.pageLists.run { _ in try await client.pages(for: chapter) } },
-            fetchPage: { url in try await pipeline.downloadPage(url, server: client) })
+            fetchPage: { url in try await fetcher.page(url, server: client) },
+            prefetch: { urls in fetcher.prefetch(urls, server: client) })
+        let isBook = chapter.format?.isText ?? false
         running[key] = Task { [weak self] in
             do {
-                try await downloader.run(chapter, onProgress: { Task { @MainActor in self?.refresh() } })
+                if isBook {
+                    // EPUB and text: one file (docs/DOWNLOADS.md §7).
+                    guard let source = client.unfiltered as? BookFileSource else { throw DownloadError.bookNotOffered }
+                    try await downloader.runBook(chapter, fetch: {
+                        let file = try await source.bookFile(for: chapter)
+                        return (try await fetcher.file(file.request), file.kind)
+                    })
+                } else {
+                    try await downloader.run(chapter, onProgress: { Task { @MainActor in self?.refresh() } })
+                }
                 self?.finished(key, error: nil)
             } catch {
                 self?.finished(key, error: error)
@@ -259,7 +362,8 @@ final class DownloadManager {
                 if !network.allowsDownloads(settings) || ServerAddressRouter.isConnectivityError(error) && !network.isOnline {
                     store.mutate { $0.setState(.waitingForNetwork, for: key) }
                 } else {
-                    store.mutate { $0.setState(.failed, for: key, error: PageLoadFailure.message(for: error)) }
+                    let message = (error as? DownloadError)?.errorDescription ?? PageLoadFailure.message(for: error)
+                    store.mutate { $0.setState(.failed, for: key, error: message) }
                 }
             }
         }
@@ -281,11 +385,30 @@ final class DownloadManager {
 
     private func networkChanged(_ now: DownloadNetwork) {
         guard fixedNetwork == nil, now != network else { return }
+        let cameOnline = now.isOnline && !network.isOnline
+        let wentOffline = !now.isOnline && network.isOnline
         network = now
         if now.allowsDownloads(settings) {
             store.mutate { $0.requeueWaiting() }
         }
         pump()
+        if cameOnline { syncIfDue(.networkUp) }
+        if wentOffline { syncIfDue(.networkDown) }
+    }
+
+    // MARK: Back online (docs/DOWNLOADS.md §5)
+
+    @ObservationIgnored private var syncTrigger = SyncTrigger()
+
+    /// Once when the network comes back or the app comes to the foreground
+    /// (debounced, never for a guest): push queued progress and bookmarks,
+    /// wake waiting downloads, and top up Keep Next Unread.
+    func syncIfDue(_ event: SyncTrigger.Event) {
+        guard let model, syncTrigger.shouldSync(event, isGuest: model.guestSession != nil) else { return }
+        store.mutate { $0.requeueWaiting() }
+        refresh()
+        pump()
+        Task { await model.syncAfterReconnect() }
     }
 
     /// Picks up index changes made straight on the store.

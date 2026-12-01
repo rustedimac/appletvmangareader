@@ -38,14 +38,14 @@ struct FreeLibrarySettingsView: View {
             } header: {
                 SettingsHeader("Collections")
             } footer: {
-                Text("Progress in the Free Library is kept on this \(Platform.deviceName), separately for each profile.")
+                SettingsFooter("Progress in the Free Library is kept on this \(Platform.deviceName), separately for each profile.")
             }
 
             Section {
                 Button("Remove Free Library", role: .destructive) { confirmingRemove = true }
                     .accessibilityIdentifier("freeLibrary.remove")
             } footer: {
-                Text("You can add it back from Settings at any time.")
+                SettingsFooter("You can add it back from Settings at any time.")
             }
 
             // The credits the licenses ask for, last on the page. Plain
@@ -55,7 +55,7 @@ struct FreeLibrarySettingsView: View {
                 ForEach(Array(FreeLibrary.credits.enumerated()), id: \.offset) { i, credit in
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(credit.title)
-                        Text(credit.detail).font(.caption).foregroundStyle(.secondary)
+                        Text(credit.detail).font(TextStyle.detail).foregroundStyle(.secondary)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .settingsTrailingInfoText()

@@ -13,10 +13,10 @@ srv.scope,Servers and sources,Servers for all users or one profile only; each pr
 srv.collections,Servers and sources,"Kavita reading lists, collections and smart filters",Y,Y,Y,shipped,#71,Y,Read-only
 srv.status,Servers and sources,"Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home",Y,Y,Y,shipped,#115,N,
 srv.counts,Servers and sources,Series counts under server names and on category buttons,Y,Y,Y,shipped,#108,N,
-srv.webdav,Servers and sources,Plain folders over WebDAV or SMB (NAS shares),N,N,N,in-progress,docs/FOLDERS.md,N,Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters. Core client first; settings UI next; SMB after
+srv.webdav,Servers and sources,Plain folders over WebDAV (NAS shares); SMB to follow,Y,Y,Y,open-pr,#153 #161 docs/FOLDERS.md,Y,Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters; covers read from inside CBZ files
 srv.codex,Servers and sources,Native Codex and Stump clients (progress sync),N,N,N,planned,docs/SERVERS.md,N,OPDS already reads them
 srv.cbr,Servers and sources,CBR/RAR and CB7 archives,N,N,N,planned,docs/BOOKS-AND-PDF.md,N,CBZ/ZIP only today
-srv.files,Servers and sources,Open files from the Files app (on-device source),-,N,N,planned,docs/IOS.md §5,N,iPhone/iPad phase 2
+srv.files,Servers and sources,"Folders from the Files app (On My iPhone, iCloud Drive, USB drives, SMB servers connected in Files)",-,Y,Y,open-pr,#161 docs/FOLDERS.md,Y,Folder type with a picked folder or the app's own Manga Reader folder in Files
 srv.harden,Servers and sources,Kavita and Suwayomi clients hardened against live API shapes,Y,Y,Y,open-pr,#7,N,
 home.rows,Home,"Home rows: Continue Reading, Recently Updated, Newly Added, Favorites",Y,Y,Y,shipped,#5 #27,Y,
 home.merged,Home,Merged rows across servers (default) or one row set per server,Y,Y,Y,shipped,#44,N,
@@ -31,7 +31,7 @@ lib.shuffle,Library and browsing,Shuffle button for a random order,Y,Y,Y,shipped
 lib.rtlgrid,Library and browsing,Reading direction default per library; right-to-left grids for manga,Y,Y,Y,shipped,#27,N,
 lib.badges,Library and browsing,"Poster badges: unread count, finished check, percent read, PDF/EPUB tags",Y,Y,Y,shipped,#41 #49 #55 #74,N,
 lib.cover,Library and browsing,Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad),Y,Y,Y,shipped,#115 #116,N,
-lib.downloads,Library and browsing,"Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online",-,N,N,in-progress,docs/DOWNLOADS.md,Y,"Never on Apple TV (John 2026-11-30). PR 1 core model; PR 2 download engine, offline reading and series page download buttons; Downloads screen, settings and offline Home follow"
+lib.downloads,Library and browsing,"Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online",-,Y,Y,shipped,#150 #155 #157 #158 #159,Y,"Never on Apple TV (John 2026-11-30); design in docs/DOWNLOADS.md. PR 1 core model; PR 2 download engine, offline reading and series page download buttons; PR 3 Downloads screen (from Favorites), Settings > Downloads and Remove After Reading; PR 4 offline Home (Downloaded row), sync when back online, Keep Next Unread Downloaded; PR 5 background URLSession and EPUB/text downloads."
 ser.detail,Series page,"Series page: cover, synopsis (2 lines, expand), genres and tags, chapter list with read state, Continue/Start",Y,Y,Y,shipped,#5 #115 #116,N,
 ser.lookup,Series page,"Tap title, author or tag to search in the app or on the web",Y,Y,Y,shipped,#115 #116,N,
 ser.mark,Series page,"Mark chapters read or unread, chapter options button",Y,Y,Y,shipped,#11 #45,N,
@@ -99,10 +99,10 @@ par.pin,Parental controls,"Parental PIN, one for the household; reset with a Kav
 par.buttonpin,Parental controls,Button PIN: blind PIN of remote presses that never shows on screen,Y,-,-,shipped,#122,Y,
 sync.server,Sync and backup,"Progress and read state sync back to Kavita, Komga and Suwayomi",Y,Y,Y,shipped,#15 #21 #65 #66,Y,Retries queued writes
 sync.icloud,Sync and backup,"iCloud sync of profiles, servers, favorites, progress, bookmarks, settings",Y,Y,Y,paid,#29 #104,Y,Built and tested against a fake store; off until the paid membership
+sync.trackers,Sync and backup,"AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered",Y,Y,Y,in-progress,,N,"Core logic in PR 1; sign-in and the Track sheet follow (docs/TRACKERS.md)"
 sync.push,Sync and backup,Silent push so other devices update at once,Y,Y,Y,paid,#104,N,
 sync.backup,Sync and backup,"Backup and restore: Wi-Fi backup page (Apple TV), Files export/import (iPhone/iPad)",Y,Y,Y,shipped,#29 #86,Y,Same backup format both ways
 sync.upgrade,Sync and backup,Upgrade-safety tests: saved data from every past version still opens,Y,Y,Y,shipped,#70,N,
-sync.trackers,Sync and backup,"AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered",Y,Y,Y,in-progress,,N,"Core logic in PR 1; sign-in and the Track sheet follow (docs/TRACKERS.md)"
 tv.topshelf,Apple TV system integration,Top Shelf: Continue Reading on the Apple TV home screen,Y,-,-,shipped,#33 #103,Y,
 tv.focus,Apple TV system integration,"Built to tvOS HIG: focus engine, 60 pt safe area, choice panels from the right, value rows",Y,-,-,shipped,#102 #127,N,
 tv.deeplink,Apple TV system integration,Deep links (mangareader://),Y,Y,Y,shipped,#33,N,

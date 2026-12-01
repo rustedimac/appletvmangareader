@@ -81,13 +81,19 @@ public struct DownloadEntry: Codable, Hashable, Sendable, Identifiable {
     /// The server no longer lists the chapter. It stays readable until the
     /// person deletes it.
     public var removedFromServer: Bool
+    /// When each owner (profile uuidString) finished reading the chapter,
+    /// for Remove After Reading. Set by `DownloadIndex.markFinished`.
+    public var finishedBy: [String: Date]
 
     public var id: DownloadKey { key }
+
+    /// When `profile` finished reading this chapter, if it has.
+    public func finishedAt(_ profile: UUID) -> Date? { finishedBy[profile.uuidString] }
 
     public init(key: DownloadKey, seriesTitle: String, chapterTitle: String, chapterNumber: Double,
                 owners: Set<UUID>, state: DownloadState = .queued, pagesDone: Int = 0, pageCount: Int = 0,
                 bytes: Int = 0, addedAt: Date, completedAt: Date? = nil, lastError: String? = nil,
-                removedFromServer: Bool = false) {
+                removedFromServer: Bool = false, finishedBy: [String: Date] = [:]) {
         self.key = key
         self.seriesTitle = seriesTitle
         self.chapterTitle = chapterTitle
@@ -101,6 +107,7 @@ public struct DownloadEntry: Codable, Hashable, Sendable, Identifiable {
         self.completedAt = completedAt
         self.lastError = lastError
         self.removedFromServer = removedFromServer
+        self.finishedBy = finishedBy
     }
 
     /// 0...1, for the progress ring. 0 until the page list is known.
@@ -114,7 +121,7 @@ public struct DownloadEntry: Codable, Hashable, Sendable, Identifiable {
 
     enum CodingKeys: String, CodingKey {
         case key, seriesTitle, chapterTitle, chapterNumber, owners, state, pagesDone, pageCount, bytes,
-             addedAt, completedAt, lastError, removedFromServer
+             addedAt, completedAt, lastError, removedFromServer, finishedBy
     }
 
     /// Tolerant, like every saved type (docs/UPGRADE_SAFETY.md): only the
@@ -135,6 +142,8 @@ public struct DownloadEntry: Codable, Hashable, Sendable, Identifiable {
         completedAt = c.tolerant(.completedAt)
         lastError = c.tolerant(.lastError)
         removedFromServer = c.tolerant(.removedFromServer, default: false)
+        // Whole or nothing: `Lossy` would skip the date strategy.
+        finishedBy = c.tolerant(.finishedBy, default: [:])
     }
 }
 
@@ -153,14 +162,14 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
 
     /// Queues chapters of one series for `owner`. A chapter already on the
     /// device (or queued) only gains the owner, so two profiles never
-    /// download it twice. Text books (EPUB, text) are skipped: they use
-    /// the book store (a later PR). Returns the keys that were newly
+    /// download it twice. Books (EPUB, text) download as one file
+    /// (`ChapterDownloader.runBook`). Returns the keys that were newly
     /// queued.
     @discardableResult
     public mutating func enqueue(_ chapters: [Chapter], seriesTitle: String, owner: UUID,
                                  now: Date = Date()) -> [DownloadKey] {
         var added: [DownloadKey] = []
-        for chapter in chapters where !(chapter.format?.isText ?? false) {
+        for chapter in chapters {
             let key = DownloadKey(chapter)
             if var existing = entries[key] {
                 existing.owners.insert(owner)
@@ -244,6 +253,21 @@ public struct DownloadIndex: Codable, Hashable, Sendable {
             entry.lastError = state == .failed ? error : nil
             if state == .complete { entry.completedAt = entry.completedAt ?? now }
         }
+    }
+
+    /// `profile` finished reading these chapters (Remove After Reading
+    /// counts from here). Only its own downloads; the first time counts.
+    public mutating func markFinished(_ keys: [DownloadKey], by profile: UUID, at date: Date = Date()) {
+        for key in keys where entries[key]?.owners.contains(profile) == true {
+            update(key) { entry in
+                if entry.finishedBy[profile.uuidString] == nil { entry.finishedBy[profile.uuidString] = date }
+            }
+        }
+    }
+
+    /// Reading it again (marked unread): the clock stops.
+    public mutating func clearFinished(_ keys: [DownloadKey], by profile: UUID) {
+        for key in keys { update(key) { $0.finishedBy[profile.uuidString] = nil } }
     }
 
     /// The person paused or resumed one download, or the whole queue.
