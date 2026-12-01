@@ -7,7 +7,9 @@ other apps handle layers, Pencil input and EPUB) is in the project's
 "Annotation overlays: research and design" document.
 
 Status: the model and storage are in `MangaCore/Annotations` and tested.
-The reader UI, the layers page and export follow in later pull requests.
+Ink in the iPhone/iPad page reader is in (see Reader below). The layers
+page, the Apple Pencil Draws setting and export follow in later pull
+requests.
 
 ## Scope
 
@@ -94,6 +96,44 @@ Nothing calls it yet. Annotations aren't in `AppState`, so they aren't a
 and the JSON backup take these records beside the mapper's. Ink over
 `AnnotationSync.largestInk` (700 kB) is left out until it can travel as a
 CloudKit asset (records are limited to 1 MB).
+
+## Reader (iPhone and iPad)
+
+`ReaderAnnotations` (App/Sources-iOS) owns the open chapter's
+`AnnotationSession`, the shared `PKToolPicker` and the ink waiting to be
+saved. `ReaderView` opens it once a chapter loads in the page reader
+(never in the tutorial or the vertical reader) and saves on page turns,
+chapter changes, closing and backgrounding, and a second after the last
+stroke.
+
+- `SpreadInkOverlay` puts one `PKCanvasView` per page and visible layer
+  over the spread, sized to the part of the page on screen and zoomed
+  (`zoomScale` = page units to points at the reader's zoom) so ink is
+  sharp at any zoom. Drawings stay in page units; nothing is converted.
+- The current spread's overlay sits above the double-tap zones, so the
+  Pencil reaches the page everywhere. Its `hitTest` takes only touches
+  that draw: a Pencil on iPad, a finger on iPhone while Annotate is on
+  (and on iPad with `-annotationFingerDraws`, for UI tests). Every other
+  touch passes through to the reader.
+- Touches the canvases take are watched without being taken
+  (`InkTouchWatcher`); the tap zones, swipe, double-tap and long press
+  ignore them (`inkTouchIsRecent`).
+- While a finger draws, or a Pencil is on the page, the reader's own
+  swipe, pinch, tap zones and long press are switched off
+  (`blocksReaderGestures`, a `GestureMask`): on iOS 18 those ancestor
+  SwiftUI gestures otherwise win the touch and cancel the stroke.
+- A spread sliding in during a swipe shows its ink, display only.
+- Ink sits above the picture controls, so filters never recolor it.
+- The top bar's Annotate button shows the tool palette and keeps the bar
+  up; the page bar steps aside for the palette. While Annotate is off,
+  a Pencil double-tap or squeeze turns it on; while on, the palette
+  handles them (switching tools).
+- Removing a profile removes its ink folder.
+- `reader.annotations.status` (UI tests only) reads "layers 1, active
+  Layer 1, inked pages 1, annotating on".
+
+Needs a real iPad: Pencil pressure and tilt, palm rejection, double-tap
+and squeeze. The simulator and UI tests draw with a finger.
 
 ## EPUB and text books
 
