@@ -96,7 +96,9 @@ struct MenuValueRow<ID: Hashable>: View {
                 .accessibilityHidden(true)
                 .padding(.trailing, -MenuValueRowMetrics.chevronBearing)
         }
-        .foregroundStyle(.secondary)
+        // Full-strength accent (John, 2026-12-01): `.secondary` inside the
+        // menu's tint drew the value pale blue, like a disabled option.
+        .foregroundStyle(.tint)
     }
 }
 

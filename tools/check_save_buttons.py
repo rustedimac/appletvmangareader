@@ -3,7 +3,9 @@
 
 Settings apply as soon as they change (docs/DESIGN_GUIDE.md, "No Save
 buttons"). Only the server add/edit form keeps Save, because it tests the
-address and login and stores the credential. Rules for App/Sources:
+address and login and stores the credential. Slide-up sheets have no Done
+either: they close by dragging down, a tap outside or Escape (John,
+2026-12-01). Rules for App/Sources and App/Sources-iOS:
 
 1. No string literal "Save", "Save Changes", "Apply" or "Done" (button
    labels) outside the allowed files.
@@ -18,7 +20,8 @@ import pathlib
 import re
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent / "App" / "Sources"
+APP = pathlib.Path(__file__).resolve().parent.parent / "App"
+ROOTS = [APP / "Sources", APP / "Sources-iOS"]
 ALLOWED = {"Settings/ServerEditorView.swift"}
 LABEL = re.compile(r'"(Save|Save Changes|Apply|Done)"')
 SAVE_ID = re.compile(r'"[A-Za-z0-9_.]*\.save"')
@@ -42,8 +45,8 @@ def strip_comment(line: str) -> str:
 
 
 errors = []
-for path in sorted(ROOT.rglob("*.swift")):
-    rel = path.relative_to(ROOT).as_posix()
+for path in sorted(p for root in ROOTS for p in root.rglob("*.swift")):
+    rel = path.relative_to(APP / "Sources").as_posix() if path.is_relative_to(APP / "Sources") else None
     if rel in ALLOWED:
         continue
     for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -54,7 +57,7 @@ for path in sorted(ROOT.rglob("*.swift")):
             continue
         m = LABEL.search(code) or SAVE_ID.search(code)
         if m:
-            errors.append(f"App/Sources/{rel}:{n}: {m.group(0)}: no Save/Apply/Done buttons outside the server "
+            errors.append(f"{path.relative_to(APP.parent).as_posix()}:{n}: {m.group(0)}: no Save/Apply/Done buttons outside the server "
                           "form; apply the change as it's made (docs/DESIGN_GUIDE.md, \"No Save buttons\")")
 
 if errors:
