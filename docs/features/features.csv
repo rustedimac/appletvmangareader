@@ -9,7 +9,7 @@ srv.multi,Servers and sources,"Any number of servers of any type, mixed",Y,Y,Y,s
 srv.libpick,Servers and sources,"Pick which libraries or categories to import, per profile per server",Y,Y,Y,shipped,#12,Y,
 srv.addresses,Servers and sources,Several addresses per server (LAN and remote) with automatic failover,Y,Y,Y,shipped,#34,Y,Remembers the last address that worked
 srv.qr,Servers and sources,Set up a server from your phone by QR code (stays on the LAN),Y,-,-,shipped,#34,Y,"Not needed on iPhone/iPad, the phone is the keyboard"
-srv.scope,Servers and sources,Servers for all users or one profile only; each profile can turn a server off,Y,Y,Y,shipped,#107,N,
+srv.scope,Servers and sources,Servers for all users or one profile only; each profile can turn a server off,Y,Y,Y,shipped,#107,N,"iPhone, iPad and Mac: Available To shows with Shared Device on; off, a server can still be turned off"
 srv.collections,Servers and sources,"Kavita reading lists, collections and smart filters",Y,Y,Y,shipped,#71,Y,Read-only
 srv.status,Servers and sources,"Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home",Y,Y,Y,shipped,#115,N,
 srv.counts,Servers and sources,Series counts under server names and on category buttons,Y,Y,Y,shipped,#108,N,
@@ -70,6 +70,7 @@ book.pdf,Book reader,PDF read as pages in the page and vertical readers,Y,Y,Y,sh
 book.imageepub,Book reader,Picture-only EPUBs open in the image readers,Y,Y,Y,shipped,#93,N,
 book.footnotes,Book reader,"Footnote pop-ups, paragraph-exact Kavita resume",N,N,N,planned,docs/BOOKS-AND-PDF.md,N,
 pic.controls,Picture and page tools,"Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series",Y,Y,Y,shipped,#35,Y,
+pic.cleanup,Picture and page tools,"Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series",Y,Y,Y,shipped,#35 #149,Y,"Paged reader only; no AI service, nothing leaves the device"
 pic.preload,Picture and page tools,"Whole-chapter preload, next chapter at 70%, last 3 chapters kept",Y,Y,Y,shipped,#6 #9 #120,Y,
 pic.retry,Picture and page tools,"Failed pages retry in place, never kick you out of the chapter",Y,Y,Y,shipped,#23,N,
 pic.progress,Picture and page tools,"Progress never lost: saved every page, exact resume, survives upgrades",Y,Y,Y,shipped,#21 #70,Y,
@@ -83,8 +84,9 @@ in.keys,Controls and input,"Bluetooth page turners, keyboards and controller key
 in.touch,Controls and input,"Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom",-,Y,Y,shipped,#85 #115,N,
 in.livemenu,Controls and input,"Reader options change live while reading, per series with global defaults and reset",Y,Y,Y,shipped,#8 #45 #59,Y,Every per-series setting has a global default
 prof.tvusers,Profiles and household,Each Apple TV user is a profile automatically,Y,-,-,paid,#18,Y,Needs the paid membership (User Management entitlement)
-prof.inapp,Profiles and household,"In-app profiles (Who's reading?) with name, symbol and colour",Y,Y,Y,shipped,#4,Y,
-prof.guest,Profiles and household,Guest session: read without touching anyone's progress,Y,Y,Y,shipped,#69,Y,
+prof.inapp,Profiles and household,"In-app profiles (Who's reading?) with name, symbol and colour",Y,Y,Y,shipped,#4,Y,"iPhone, iPad and Mac: only with Shared Device on (off by default; profiles are kept while it's off)"
+prof.shared,Profiles and household,"Shared Device switch: one person's iPhone or iPad has no profiles until it's on",-,Y,Y,shipped,#173,N,"Settings → Advanced; a device setting, never synced or backed up; on after an upgrade that already has several profiles"
+prof.guest,Profiles and household,Guest session: read without touching anyone's progress,Y,Y,Y,shipped,#69,Y,"iPhone, iPad and Mac: with Shared Device on"
 prof.welcome,Profiles and household,First-run welcome with Free Library picks,Y,Y,Y,shipped,#43 #91,N,
 par.filters,Parental controls,"Content filters per profile: age rating, libraries, genres and tags",Y,Y,Y,shipped,#19,Y,
 par.levels,Parental controls,"Visible, Blurred or Hidden content levels for genres, tags and ages",Y,Y,Y,shipped,#121,Y,
@@ -92,6 +94,7 @@ par.pin,Parental controls,"Parental PIN, one for the household; reset with a Kav
 par.buttonpin,Parental controls,Button PIN: blind PIN of remote presses that never shows on screen,Y,-,-,shipped,#122,Y,
 sync.server,Sync and backup,"Progress and read state sync back to Kavita, Komga and Suwayomi",Y,Y,Y,shipped,#15 #21 #65 #66,Y,Retries queued writes
 sync.icloud,Sync and backup,"iCloud sync of profiles, servers, favorites, progress, bookmarks, settings",Y,Y,Y,paid,#29 #104,Y,Built and tested against a fake store; off until the paid membership
+sync.trackers,Sync and backup,"AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered",Y,Y,Y,in-progress,,N,"Core logic in PR 1; sign-in and the Track sheet follow (docs/TRACKERS.md)"
 sync.push,Sync and backup,Silent push so other devices update at once,Y,Y,Y,paid,#104,N,
 sync.backup,Sync and backup,"Backup and restore: Wi-Fi backup page (Apple TV), Files export/import (iPhone/iPad)",Y,Y,Y,shipped,#29 #86,Y,Same backup format both ways
 sync.upgrade,Sync and backup,Upgrade-safety tests: saved data from every past version still opens,Y,Y,Y,shipped,#70,N,

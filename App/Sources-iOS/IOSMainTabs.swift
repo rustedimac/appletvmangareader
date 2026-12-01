@@ -89,7 +89,7 @@ struct IOSMainTabs: View {
                 TabSection("Servers") {
                     ForEach(model.servers) { server in
                         // A server for this profile only says so in the sidebar.
-                        Tab(model.onlyForName(server).map { "\(server.name) · \(ServerScopeBadge.text($0))" } ?? server.name,
+                        Tab((model.showsProfiles ? model.onlyForName(server) : nil).map { "\(server.name) · \(ServerScopeBadge.text($0))" } ?? server.name,
                             systemImage: server.kind.symbolName, value: "server.\(server.id)") {
                             NavigationStack {
                                 ServerLibraryView(server: server)
