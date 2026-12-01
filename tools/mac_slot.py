@@ -11,6 +11,10 @@ by hand) goes through this, so at most 2 run at once, first come first served.
         mac_slot.py run --sim "$UDID" -- xcodebuild test-without-building ... -destination "id=$UDID"
   python3 ~/Developer/Agentic/_ci/mac_slot.py status
       Shows running and waiting jobs, booted simulators and free disk.
+  python3 ~/Developer/Agentic/_ci/mac_slot.py in-use <path>
+      Exit 0 (and print the job) if a running or queued job names <path> in
+      its command or works under it; exit 1 if none does. Any cleanup must
+      check this before deleting a DerivedData or result folder.
 
 Rules: build (build-for-testing) outside the slot if you like, but every
 `xcodebuild test` / `test-without-building` goes inside one. Boot your
@@ -97,6 +101,22 @@ def status():
         print(f"Booted: {name} {udid}")
 
 
+def in_use(path):
+    path = os.path.realpath(os.path.expanduser(path))
+    with Queue() as q:
+        jobs = list(q.q["jobs"])
+    hit = 0
+    for j in jobs:
+        words = [j["cwd"]] + j["cmd"].split()
+        for w in words:
+            w = os.path.realpath(os.path.expanduser(w.strip("'\"")))
+            if w == path or w.startswith(path + os.sep) or path.startswith(w + os.sep) and w != os.sep and len(w) > len(HOME) + 1:
+                print(f"#{j['ticket']} pid {j['pid']} {j['cwd']}: {j['cmd'][:120]}")
+                hit = 1
+                break
+    return 0 if hit else 1
+
+
 def shutdown(sims):
     for udid in sims:
         if "gamescanner" in udid.lower():
@@ -166,6 +186,8 @@ def run(argv):
 
 
 def main():
+    if len(sys.argv) == 3 and sys.argv[1] == "in-use":
+        return in_use(sys.argv[2])
     if len(sys.argv) < 2 or sys.argv[1] not in ("run", "status"):
         print(__doc__)
         return 2

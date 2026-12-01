@@ -96,6 +96,13 @@ them ran three simulators at once. On the Mac:
   outside it; boot your simulator only once you hold the slot. On
   2026-11-30 ten threads ran simulator jobs at once, each with its own
   DerivedData, and free disk fell from 81 GB to 29 GB.
+- **Delete only your own DerivedData and result bundles**, and only once
+  your runs are done. A cleanup across threads deletes a folder only if
+  `mac_slot.py in-use <path>` exits 1 (no running or queued job names it or
+  works under it), no process has it open, and nothing in it changed in the
+  last hour. On 2026-11-30 a cleanup removed a thread's DerivedData while
+  its runs were waiting in the queue, and they failed with "Cannot launch
+  simulated executable".
 - **Shut simulators down as soon as a run ends** (John, 2026-11-30: a booted
   simulator keeps using the Mac's CPU). `xcrun simctl shutdown <udid>` for
   every simulator the run booted, right after the last test, pass or fail;
