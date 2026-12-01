@@ -1,7 +1,7 @@
 key,group,label,feature_ids,ours,kmreader,comink,versa,chunky,bibliofuse,panels,yacreader,tachimanga,komic,mangura,suwatte,paperback
 appletv,Platforms,Apple TV app,tv.focus,Y,Y,Y,Y,Y,Y,N,N,N,N,N,N,N
 ios,Platforms,iPhone and iPad app,,Y,Y,Y,Y,Y,Y,Y,Y,Y,Y,Y,Y,Y
-mac,Platforms,Mac app,,N,Y,N,Y,Y,Y,Y,N,N,N,N,N,N
+mac,Platforms,Mac app,look.mac,N,Y,N,Y,Y,Y,Y,N,N,N,N,N,N
 kavita,Servers,Kavita (native),srv.kavita,Y,N,Y,Pro,?,Y,OPDS,?,?,Y,Y,Y,?
 komga,Servers,Komga (native),srv.komga,Y,Y,Y,Pro,?,Y,OPDS,?,Y,Y,Y,Y,Y
 suwayomi,Servers,Suwayomi,srv.suwayomi,Y,N,Y,?,?,?,?,?,?,?,Y,?,?
