@@ -24,7 +24,7 @@ struct StatsSection: View {
 
     var body: some View {
         let stats = model.readingStats
-        VStack(alignment: .leading, spacing: platformValue(tv: Space.l, touch: Space.l)) {
+        VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.l)) {
             LazyVGrid(columns: [GridItem(.adaptive(minimum: StatsMetrics.tileMinWidth), spacing: StatsMetrics.gap,
                                          alignment: .leading)],
                       alignment: .leading, spacing: StatsMetrics.gap) {
@@ -35,7 +35,7 @@ struct StatsSection: View {
             }
             chart(stats.recentDays)
             Text(footnote)
-                .font(TextStyle.detail)
+                .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("stats.footnote")
@@ -81,14 +81,23 @@ struct StatsSection: View {
                 BarMark(x: .value("Day", point.day, unit: .day), y: .value("Minutes", point.minutes))
             }
             .chartXAxis {
-                AxisMarks(values: .stride(by: .day, count: 7)) { _ in
+                // A label every week from the oldest day, each starting at
+                // its tick, so none runs past the chart's trailing edge.
+                AxisMarks(values: weekTicks(points)) { _ in
                     AxisGridLine()
-                    AxisValueLabel(format: .dateTime.month(.abbreviated).day())
+                    AxisValueLabel(format: .dateTime.month(.abbreviated).day(), anchor: .topLeading)
                 }
             }
             .frame(height: StatsMetrics.chartHeight)
             .accessibilityIdentifier("stats.chart")
         }
+    }
+
+    /// The oldest day and every seventh day after it, leaving out the last
+    /// week so the newest label has room before the trailing edge.
+    private func weekTicks(_ points: [ChartPoint]) -> [Date] {
+        let days = points.map(\.day)
+        return stride(from: 0, to: max(days.count - 7, 1), by: 7).map { days[$0] }
     }
 
     private var footnote: String {
@@ -140,5 +149,5 @@ enum StatsMetrics {
     static let tileMinWidth: CGFloat = platformValue(tv: 300, touch: 150)
     static let gap: CGFloat = platformValue(tv: Space.m, touch: Space.s)
     static let tilePadding: CGFloat = platformValue(tv: Space.m, touch: Space.s)
-    static let chartHeight: CGFloat = platformValue(tv: 260, touch: 180)
+    static let chartHeight: CGFloat = platformValue(tv: 210, touch: 180)
 }

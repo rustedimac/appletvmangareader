@@ -159,9 +159,9 @@ final class BookmarksUITests: XCTestCase {
 
     // MARK: Library
 
-    private func launchLibrary(tab: String) {
+    private func launchLibrary(tab: String, extra: [String] = []) {
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites", "-uiTestingTab", tab]
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites", "-uiTestingTab", tab] + extra
         app.launch()
     }
 
@@ -195,16 +195,26 @@ final class BookmarksUITests: XCTestCase {
     /// History and Stats open and draw; Stats has nothing that takes focus,
     /// so it must fit under the section tabs on the 1080p screen.
     func testCollectionHistoryAndStatsOpen() {
-        launchLibrary(tab: "history")
+        launchLibrary(tab: "history", extra: ["-demoHistory"])
         XCTAssertTrue(element("collection.section.history").waitForExistence(timeout: 15))
         XCTAssertTrue(element("collection.section.history").isSelected)
+        // -demoHistory: series 1 today, 2 yesterday, 3 and 4 this week, 5 earlier.
+        for group in ["today", "yesterday", "week", "earlier"] {
+            XCTAssertTrue(element("history.group.\(group)").waitForExistence(timeout: 10), "No \(group) group")
+        }
+        XCTAssertLessThan(element("history.1").frame.minY, element("history.2").frame.minY, "Newest first")
+        // 12 pt slack: a focused row grows a little past its line.
+        XCTAssertEqual(element("history.1").frame.minX, element("collection.sections").frame.minX, accuracy: 12,
+                       "History rows off the section tabs' margin line")
+
         choose(element("collection.section.stats"))
         let chart = element("stats.chart")
         XCTAssertTrue(chart.waitForExistence(timeout: 10), "Stats didn't open")
         XCTAssertTrue(element("stats.chapters").exists)
+        // Inside the 60 pt a TV may overscan at the bottom, not just on screen.
         let screen = app.windows.firstMatch.frame
-        XCTAssertLessThanOrEqual(element("stats.footnote").frame.maxY, screen.maxY,
-                                 "Stats runs off the bottom of the screen")
+        XCTAssertLessThanOrEqual(element("stats.footnote").frame.maxY, screen.maxY - 60,
+                                 "Stats runs into the bottom overscan margin")
     }
 
     func testSeriesDetailShowsBookmarks() {
