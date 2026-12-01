@@ -200,15 +200,27 @@ jobs:
           print(c[-1][1]["udid"])' "$RUNNER_TEMP/sims.json")
           if [ "${{ runner.environment }}" = "self-hosted" ]; then
             # Never the maintainer's own simulators: one "CI Apple TV" per
-            # runner, made once and reused, on the newest tvOS runtime.
-            UDID=$(python3 -c '
-          import json,sys
-          d=json.load(open(sys.argv[1]))["devices"]
-          print(next((x["udid"] for r,v in d.items() if "tvOS" in r for x in v if x["name"]==sys.argv[2]), ""))' "$RUNNER_TEMP/sims.json" "CI Apple TV$N")
-            if [ -z "$UDID" ]; then
-              RT=$(xcrun simctl list runtimes tvOS -j | python3 -c 'import json,sys; print([r for r in json.load(sys.stdin)["runtimes"] if r["isAvailable"]][-1]["identifier"])')
-              UDID=$(xcrun simctl create "CI Apple TV$N" com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-4K "$RT")
-            fi
+            # runner, on the newest tvOS runtime this Xcode can run, so the
+            # Mac tests the current OS look (Liquid Glass). It is made again
+            # when a newer runtime is installed.
+            UDID=$(python3 - "CI Apple TV$N" "$(xcrun --sdk appletvsimulator --show-sdk-version)" <<'PY'
+          import json, subprocess, sys
+          name, sdk = sys.argv[1], sys.argv[2]
+          v = lambda s: tuple(int(p) for p in s.split(".")[:2])
+          rts = [r for r in json.loads(subprocess.check_output(["xcrun", "simctl", "list", "runtimes", "tvOS", "-j"]))["runtimes"]
+                 if r["isAvailable"] and v(r["version"]) <= v(sdk)]
+          rt = max(rts, key=lambda r: v(r["version"]))
+          devs = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "-j"]))["devices"]
+          for r, xs in devs.items():
+              for x in xs:
+                  if x["name"] == name:
+                      if r == rt["identifier"] and x.get("isAvailable", True):
+                          print(x["udid"]); sys.exit()
+                      subprocess.run(["xcrun", "simctl", "delete", x["udid"]])
+          print(subprocess.check_output(["xcrun", "simctl", "create", name,
+                "com.apple.CoreSimulator.SimDeviceType.Apple-TV-4K-3rd-generation-4K", rt["identifier"]], text=True).strip())
+          PY
+          )
           fi
           echo "Simulator: $UDID"
           # On the Mac the tests wait for a slot in the shared simulator
@@ -321,13 +333,15 @@ jobs:
           wait $sims_pid
           set -e
           # GitHub: the image's iOS 18 simulator (a newer runtime timed out
-          # waiting for accessibility). Mac: a dedicated "CI <kind>" simulator,
-          # made once on iOS 18 if installed, else the newest runtime; never
-          # the maintainer's own.
+          # waiting for accessibility with Xcode 16). Mac: a dedicated
+          # "CI <kind>" simulator per runner on the newest iOS runtime this
+          # Xcode can run, to test the current OS look (Liquid Glass); made
+          # again when a newer runtime is installed. Never the maintainer's own.
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
           pick_sim() {
-            python3 - "$RUNNER_TEMP/sims.json" "$1" "$MAC" "$N" <<'PY'
+            python3 - "$RUNNER_TEMP/sims.json" "$1" "$MAC" "$N" "$SDK" <<'PY'
           import json, subprocess, sys
-          path, kind, mac, n = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+          path, kind, mac, n, sdk = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
           devs = json.load(open(path))["devices"]
           key = lambda n: ("Pro" in n, n)
           if not mac:
@@ -336,12 +350,16 @@ jobs:
               print(c[-1][1]["udid"] if c else "")
               sys.exit()
           name = "CI " + kind + n
+          ver = lambda s: tuple(int(p) for p in s.split(".")[:2])
+          rts = [r for r in json.loads(subprocess.check_output(["xcrun", "simctl", "list", "runtimes", "iOS", "-j"]))["runtimes"]
+                 if r["isAvailable"] and ver(r["version"]) <= ver(sdk)]
+          rt = max(rts, key=lambda r: ver(r["version"]))
           for r, v in devs.items():
               for x in v:
                   if "iOS" in r and x["name"] == name:
-                      print(x["udid"]); sys.exit()
-          rts = [r for r in json.loads(subprocess.check_output(["xcrun", "simctl", "list", "runtimes", "iOS", "-j"]))["runtimes"] if r["isAvailable"]]
-          rt = next((r for r in reversed(rts) if r["version"].startswith("18.")), rts[-1])
+                      if r == rt["identifier"]:
+                          print(x["udid"]); sys.exit()
+                      subprocess.run(["xcrun", "simctl", "delete", x["udid"]])
           types = sorted((t for t in rt["supportedDeviceTypes"] if t["name"].startswith(kind)), key=lambda t: key(t["name"]))
           if not types:
               print(""); sys.exit()
