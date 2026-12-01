@@ -30,7 +30,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Reading")
             } footer: {
-                Text("Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
+                SettingsFooter("Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
             }
 
             #if os(iOS)
@@ -49,7 +49,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Touch")
             } footer: {
-                Text("Tap Zones choose where a tap turns back or forward; the rest of the page shows or hides the controls. Default is Right and Left for pages and L-Shape for vertical scrolling. Right-to-left books mirror the zones. The reader shows the zones for a moment when you change them. Orientation keeps the reader upright or sideways while it's open.")
+                SettingsFooter("Tap Zones choose where a tap turns back or forward; the rest of the page shows or hides the controls. Default is Right and Left for pages and L-Shape for vertical scrolling. Right-to-left books mirror the zones. The reader shows the zones for a moment when you change them. Orientation keeps the reader upright or sideways while it's open.")
             }
 
             // Japanese word lookup (docs/LOOKUP.md): iPhone and iPad only.
@@ -65,7 +65,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                Text("With Look Up on, a tap on Japanese text in a page shows the words of that speech bubble with their readings and meanings, instead of turning the page. Taps anywhere else work as before. It needs a dictionary, downloaded once.")
+                SettingsFooter("With Look Up on, a tap on Japanese text in a page shows the words of that speech bubble with their readings and meanings, instead of turning the page. Taps anywhere else work as before. It needs a dictionary, downloaded once.")
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for
@@ -109,7 +109,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Paged")
             } footer: {
-                Text(Platform.isTV
+                SettingsFooter(Platform.isTV
                      ? "The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Keep Zoom stays zoomed in when the page turns. Split wide pages shows a scanned two-page spread one half at a time in single-page layout."
                      : "The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls up and down. Double-tap a page to zoom, pinch for more, double-tap again to zoom out. Automatic layout shows one page when the screen is upright and two side by side when it's turned. Split wide pages shows a scanned two-page spread one half at a time in single-page layout.")
             }
@@ -146,7 +146,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Picture")
             } footer: {
-                Text("Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
+                SettingsFooter("Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
             }
 
             Section(settingsHeader: "Vertical Scroll") {
@@ -168,7 +168,7 @@ struct ReaderDefaultsView: View {
                 Button("Reset to Defaults") { model.setDefaultReaderSettings(.default) }
                     .accessibilityIdentifier("readerDefaults.reset")
             } footer: {
-                Text("Changes made while reading are saved for that series and win over these defaults.")
+                SettingsFooter("Changes made while reading are saved for that series and win over these defaults.")
             }
         }
         .settingsPage("Default Reader Settings", systemImage: "book")
@@ -216,7 +216,7 @@ private struct PreloadSettingsSection: View {
         } header: {
             SettingsHeader("Preloading")
         } footer: {
-            Text("Opening a chapter loads all of its pages and thumbnails, and the next chapter starts loading when you're 70% through. Pages stay until you've opened three other chapters. In use: \(Self.usageText(usage)).")
+            SettingsFooter("Opening a chapter loads all of its pages and thumbnails, and the next chapter starts loading when you're 70% through. Pages stay until you've opened three other chapters. In use: \(Self.usageText(usage)).")
         }
         .onAppear(perform: refresh)
     }

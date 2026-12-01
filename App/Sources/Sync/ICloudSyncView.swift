@@ -30,7 +30,7 @@ struct ICloudSyncView: View {
             } header: {
                 SettingsHeader("iCloud")
             } footer: {
-                Text(explanation)
+                SettingsFooter(explanation)
                     .accessibilityIdentifier("icloud.explanation")
             }
 
@@ -62,9 +62,9 @@ struct ICloudSyncView: View {
                 SettingsHeader("Backup")
             } footer: {
                 #if os(tvOS)
-                Text("Works without iCloud. Download a backup file from a phone or computer on the same network, or restore one.")
+                SettingsFooter("Works without iCloud. Download a backup file from a phone or computer on the same network, or restore one.")
                 #else
-                Text("Works without iCloud. Save a backup file to Files, or restore one, including backups from the Apple TV.")
+                SettingsFooter("Works without iCloud. Save a backup file to Files, or restore one, including backups from the Apple TV.")
                 #endif
             }
         }
