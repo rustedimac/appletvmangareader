@@ -109,7 +109,8 @@ def in_use(path):
     for j in jobs:
         words = [j["cwd"]] + j["cmd"].split()
         for w in words:
-            w = os.path.realpath(os.path.expanduser(w.strip("'\"")))
+            # Relative paths (-derivedDataPath ../dd) are relative to the job's cwd.
+            w = os.path.realpath(os.path.join(j["cwd"], os.path.expanduser(w.strip("'\""))))
             if w == path or w.startswith(path + os.sep) or path.startswith(w + os.sep) and w != os.sep and len(w) > len(HOME) + 1:
                 print(f"#{j['ticket']} pid {j['pid']} {j['cwd']}: {j['cmd'][:120]}")
                 hit = 1
