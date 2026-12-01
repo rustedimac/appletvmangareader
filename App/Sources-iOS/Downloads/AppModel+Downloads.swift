@@ -19,6 +19,7 @@ extension AppModel {
                                       settings: DownloadSettings(), fixedNetwork: DownloadNetwork(isOnline: true))
         manager.holdsQueue = DownloadsDemo.seedsStates
         downloads = manager
+        DownloadsDemo.seedLibrary(model: self)
     }
 
     /// The series page saved with its downloads, when `error` says the
@@ -61,5 +62,30 @@ extension AppModel {
         for server in servers {
             (client(for: server).unfiltered as? SampleLibraryServer)?.isUnreachable = unreachable
         }
+    }
+}
+
+extension AppModel {
+    // MARK: Remove After Reading (docs/DOWNLOADS.md §2)
+
+    var removeAfterReadingDefault: RemoveAfterReading {
+        state.removeAfterReadingDefault(profile: activeProfile.id)
+    }
+
+    func setRemoveAfterReadingDefault(_ value: RemoveAfterReading) {
+        let profile = activeProfile.id
+        update { $0.setRemoveAfterReadingDefault(value, profile: profile) }
+        downloads?.removeFinished()
+    }
+
+    func removeAfterReading(for ref: SeriesRef) -> RemoveAfterReadingChoice {
+        state.removeAfterReading(for: ref, profile: activeProfile.id)
+    }
+
+    /// Nil: Reset to Default.
+    func setRemoveAfterReading(_ value: RemoveAfterReading?, for ref: SeriesRef) {
+        let profile = activeProfile.id
+        update { $0.setRemoveAfterReading(value, for: ref, profile: profile) }
+        downloads?.removeFinished()
     }
 }

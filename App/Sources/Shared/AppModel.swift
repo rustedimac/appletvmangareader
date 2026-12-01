@@ -479,10 +479,28 @@ final class AppModel {
     /// Writes the reader's position to this profile's saved state only. The
     /// reader calls it on every page change so a crash or a force quit
     /// never loses the page; `recordProgress` pushes to the server.
+    /// It also feeds the reading log (Collection > Stats): time on the
+    /// page that was showing, a page read, and a chapter when this save
+    /// finishes it.
     func recordLocalProgress(chapter: Chapter, series: SeriesSummary, page: Int, completed: Bool) {
         let profile = activeProfile.id
-        update { $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
-                                   profile: profile, series: series) }
+        let now = Date()
+        var reading = readingClock.pageShown(chapterID: chapter.id, page: page, at: now)
+        if completed, !state.hasRead(chapter.seriesRef, chapterID: chapter.id, profile: profile) { reading.chapters += 1 }
+        update {
+            $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
+                              profile: profile, now: now, series: series)
+            $0.recordReading(reading, profile: profile, at: now)
+        }
+    }
+
+    /// The reader closed or the app left the foreground: counts the page
+    /// that was showing and stops the clock until the next page change.
+    func stopReadingClock() {
+        let reading = readingClock.stop()
+        guard !reading.isEmpty else { return }
+        let profile = activeProfile.id
+        update { $0.recordReading(reading, profile: profile) }
     }
 
     /// The page to open `chapter` at when none was asked for.
@@ -509,9 +527,16 @@ final class AppModel {
         let ref = chapter.seriesRef
         let now = Date()
         let syncs = syncsProgress(to: ref.serverID)
+        // The page reader already counted it in `recordLocalProgress`; the
+        // book reader saves only here.
+        let finishes = completed && !state.hasRead(ref, chapterID: chapter.id, profile: profile)
+        #if os(iOS)
+        if completed { downloads?.chapterFinished(chapter) }
+        #endif
         update {
             $0.recordProgress(ref, chapterID: chapter.id, page: page, completed: completed, profile: profile,
                               now: now, series: series)
+            if finishes { $0.recordReading(ReadingDay(chapters: 1), profile: profile, at: now) }
             if syncs {
                 $0.queuePending(PendingProgress(chapterID: chapter.id, page: page, completed: completed, at: now),
                                 for: ref, profile: profile)
@@ -537,6 +562,9 @@ final class AppModel {
     }
 
     // MARK: Retrying queued pushes
+
+    /// Times the open page reader for the reading log (`ReadingClock`).
+    @ObservationIgnored var readingClock = ReadingClock()
 
     /// Consecutive failed attempts to push queued progress.
     @ObservationIgnored private var pushFailures = 0
@@ -597,6 +625,10 @@ final class AppModel {
     /// poster of it (Home, Library, Favorites, Search) shows the new badge,
     /// bar and percentage.
     func refreshSeriesProgress(_ ref: SeriesRef) {
+        #if os(iOS)
+        // The reader closed: Remove After Reading may delete what was finished.
+        downloads?.removeFinished()
+        #endif
         Task { await refreshProgressOverride(ref) }
         refreshHomeAfterReading(ref)
     }
@@ -626,6 +658,9 @@ final class AppModel {
         guard !chapters.isEmpty else { return }
         let profile = activeProfile.id
         let ids = Set(chapters.map(\.id))
+        #if os(iOS)
+        downloads?.chaptersUnread(chapters)
+        #endif
         update {
             $0.markUnread(ref, chapterIDs: ids, profile: profile)
             // A queued push would mark them read again.
@@ -644,6 +679,11 @@ final class AppModel {
         guard !chapters.isEmpty else { return }
         let profile = activeProfile.id
         let ids = Set(chapters.map(\.id))
+        #if os(iOS)
+        // Marked read counts as finished for Remove After Reading.
+        for chapter in chapters { downloads?.chapterFinished(chapter) }
+        downloads?.removeFinished()
+        #endif
         update {
             $0.markRead(ref, chapterIDs: ids, profile: profile)
             // A queued partial-page push would undo the read mark.

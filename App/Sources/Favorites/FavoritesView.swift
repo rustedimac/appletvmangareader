@@ -15,6 +15,8 @@ struct FavoritesView: View {
     /// iPhone: Bookmarks has no tab of its own (IOSMainTabs), so it opens
     /// from here.
     @State private var showsBookmarks = false
+    /// Offline downloads (docs/DOWNLOADS.md): a sheet like Bookmarks.
+    @State private var showsDownloads = false
     #endif
 
     var body: some View {
@@ -40,10 +42,20 @@ struct FavoritesView: View {
                     }
                     .accessibilityIdentifier("favorites.bookmarks")
                 }
+                // Guests can't download, so they don't see Downloads.
+                if model.downloads?.canDownload == true {
+                    Button { showsDownloads = true } label: {
+                        Label("Downloads", systemImage: "arrow.down.circle")
+                    }
+                    .accessibilityIdentifier("favorites.downloads")
+                }
             }
             .sheet(isPresented: $showsBookmarks) {
                 // A sheet isn't named by the tab bar: keep its title.
                 BookmarksView().environment(\.tabBarNamesScreen, false)
+            }
+            .sheet(isPresented: $showsDownloads) {
+                DownloadsView().environment(\.tabBarNamesScreen, false)
             }
             #else
             .browseBar("Favorites")
