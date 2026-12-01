@@ -96,7 +96,12 @@ final class ReportedIssuesUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-uiTestingSeed", "servers", "-uiTestingTab", "settings"]
         app.launch()
         let addServer = app.descendants(matching: .any)["settings.addServer"]
-        XCTAssertTrue(addServer.waitForExistence(timeout: 15), "No Add Server row:\n\(app.debugDescription)")
+        // Servers sit below the Profile and Downloads groups; the form only
+        // builds rows once they scroll near the screen.
+        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 15),
+                      "Settings didn't open:\n\(app.debugDescription)")
+        for _ in 0..<6 where !addServer.exists { app.swipeUp() }
+        XCTAssertTrue(addServer.waitForExistence(timeout: 5), "No Add Server row:\n\(app.debugDescription)")
         for _ in 0..<6 where !addServer.isHittable { app.swipeUp() }
         addServer.tap()
         let name = app.textFields["serverEditor.name"]

@@ -140,6 +140,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// True once this profile finished the first-run welcome (see
     /// `Welcome`). Nil in older state and until then.
     public var welcomeCompleted: Bool? = nil
+    /// Remove After Reading (iPhone/iPad downloads). Nil until changed.
+    public var downloads: DownloadPreferences? = nil
     /// Reading time, pages and chapters per day, and what History leaves
     /// out (`ReadingActivity`). Nil until the profile first reads.
     public var activity: ReadingActivity? = nil
@@ -172,7 +174,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
-             contentFilter, requiresPINToOpen, activity
+             contentFilter, requiresPINToOpen, downloads, activity
     }
 
     // State saved by older versions lacks the newer fields.
@@ -195,6 +197,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
         welcomeCompleted = try? c.decodeIfPresent(Bool.self, forKey: .welcomeCompleted)
         contentFilter = try c.decodeIfPresent(ContentFilter.self, forKey: .contentFilter)
         requiresPINToOpen = try c.decodeIfPresent(Bool.self, forKey: .requiresPINToOpen)
+        // A shape this build can't read falls back to the defaults.
+        downloads = c.tolerant(.downloads)
         // A log this build can't read costs the stats, never the profile.
         activity = try? c.decodeIfPresent(ReadingActivity.self, forKey: .activity)
     }
@@ -215,12 +219,20 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encodeIfPresent(welcomeCompleted, forKey: .welcomeCompleted)
         try c.encodeIfPresent(contentFilter, forKey: .contentFilter)
         try c.encodeIfPresent(requiresPINToOpen, forKey: .requiresPINToOpen)
+        try c.encodeIfPresent(downloads, forKey: .downloads)
         try c.encodeIfPresent(activity, forKey: .activity)
     }
 }
 
 public extension SeriesRef {
     var storageKey: String { "\(serverID.uuidString)|\(seriesID)" }
+
+    /// The ref a `storageKey` was made from (series ids may hold "|").
+    init?(storageKey: String) {
+        guard let bar = storageKey.firstIndex(of: "|"),
+              let server = UUID(uuidString: String(storageKey[..<bar])) else { return nil }
+        self.init(serverID: server, seriesID: String(storageKey[storageKey.index(after: bar)...]))
+    }
 }
 
 /// The app's persisted, non-secret state. Value type with pure mutations so
@@ -387,6 +399,10 @@ public struct AppState: Codable, Hashable, Sendable {
             data.readerOverrides = data.readerOverrides.filter { !$0.key.hasPrefix(prefix) }
             data.recentSeries = data.recentSeries?.filter { !$0.key.hasPrefix(prefix) }
             data.browse?.removeServer(id)
+            if var downloads = data.downloads {
+                downloads.removeAfterReadingOverrides = downloads.removeAfterReadingOverrides.filter { !$0.key.hasPrefix(prefix) }
+                data.downloads = downloads.isEmpty ? nil : downloads
+            }
             // Time already read stays in the stats; only its History choices go.
             if var activity = data.activity {
                 activity.hiddenFromHistory = activity.hiddenFromHistory.filter { !$0.key.hasPrefix(prefix) }
