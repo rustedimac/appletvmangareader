@@ -249,7 +249,7 @@ struct PreloadStatusProbe: View {
 
     var body: some View {
         Text("open \(preloader.loadedPages)/\(preloader.totalPages) · next \(preloader.nextLoaded)/\(preloader.nextPlanned)")
-            .font(.caption2)
+            .font(TextStyle.badge)
             .opacity(0.02)
             .allowsHitTesting(false)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

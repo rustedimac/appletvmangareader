@@ -136,7 +136,7 @@ struct PanelChoiceList: View {
                 .accessibilityIdentifier("\(identifierPrefix).\(choice.id)")
             }
             Text(footnote ?? "Press Menu to go back without changing it.")
-                .font(.caption)
+                .font(TextStyle.detail)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.top, Space.xs)
@@ -242,7 +242,7 @@ struct PanelFootnote: View {
 
     var body: some View {
         Text(text)
-            .font(.caption)
+            .font(TextStyle.detail)
             .foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.leading, leading)

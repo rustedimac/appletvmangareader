@@ -23,7 +23,7 @@ struct ServerStatsLine: View {
     var body: some View {
         if let line = model.libraryStats(for: server)?.summary(for: server.kind) {
             Text(line)
-                .font(.caption)
+                .font(TextStyle.detail)
                 .foregroundStyle(.secondary)
                 .accessibilityIdentifier("library.stats")
         }
@@ -42,7 +42,7 @@ struct CategoryButtonLabel: View {
                 .fontWeight(isSelected ? .bold : .regular)
             if let count {
                 Text(LibraryStats.grouped(count))
-                    .font(.caption)
+                    .font(TextStyle.caption)
                     .monospacedDigit()
                     .foregroundStyle(countStyle)
             }

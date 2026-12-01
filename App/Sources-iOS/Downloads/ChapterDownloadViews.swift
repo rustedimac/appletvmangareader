@@ -6,7 +6,15 @@ import MangaCore
 /// while queued, the progress ring with a stop square, a check when it's
 /// on the device, an orange retry arrow when it failed.
 struct DownloadStatusGlyph: View {
+    enum Style {
+        /// Series page: tapping a running download stops (deletes) it.
+        case chapter
+        /// Downloads screen queue: tapping pauses, and resumes a paused one.
+        case queue
+    }
+
     let state: DownloadRowState
+    var style: Style = .chapter
     /// The ring's diameter: the size of the leading read mark's glyph, so
     /// both ends of the row weigh the same.
     @ScaledMetric(relativeTo: .body) private var diameter: CGFloat = 20
@@ -42,8 +50,8 @@ struct DownloadStatusGlyph: View {
     private var symbol: String {
         switch state {
         case .none: return "arrow.down"
-        case .queued, .downloading: return "stop.fill"
-        case .paused: return "pause.fill"
+        case .queued, .downloading: return style == .queue ? "pause.fill" : "stop.fill"
+        case .paused: return style == .queue ? "play.fill" : "pause.fill"
         case .failed: return "arrow.clockwise"
         case .downloaded: return "checkmark"
         }

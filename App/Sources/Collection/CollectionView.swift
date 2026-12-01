@@ -33,6 +33,10 @@ struct CollectionView: View {
     @State private var section: CollectionSection = .favorites
     @State private var restored = false
     @FocusState private var focus: String?
+    #if os(iOS)
+    /// Offline downloads: a sheet from the bar (docs/DOWNLOADS.md).
+    @State private var showsDownloads = false
+    #endif
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -53,7 +57,23 @@ struct CollectionView: View {
             }
             .screenMargins()
             .groupedPageBackground(section == .bookmarks)
+            #if os(iOS)
+            .browseBar("Collection") {
+                // Offline downloads (docs/DOWNLOADS.md). Guests can't
+                // download, so they don't see it.
+                if model.downloads?.canDownload == true {
+                    Button { showsDownloads = true } label: {
+                        Label("Downloads", systemImage: "arrow.down.circle")
+                    }
+                    .accessibilityIdentifier("collection.downloads")
+                }
+            }
+            .sheet(isPresented: $showsDownloads) {
+                DownloadsView().environment(\.tabBarNamesScreen, false)
+            }
+            #else
             .browseBar("Collection")
+            #endif
             .seriesNavigation()
         }
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
