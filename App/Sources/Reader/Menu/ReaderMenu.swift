@@ -325,7 +325,8 @@ struct ReaderMenu: View {
             // Zoom, Vertical Scroll), each closed by a divider like Picture below, so the
             // list reads as groups however long it grows.
             ForEach(ReaderMenuOptions.touchSections(for: settings)) { group in
-                sectionTitle(group.section.title, identifier: "reader.menu.section.\(group.id)")
+                sectionTitle(group.section.title, identifier: "reader.menu.section.\(group.id)",
+                             changed: ReaderMenuOptions.differs(group.items, settings: settings, defaults: seriesDefaults))
                 ForEach(group.items.filter { $0 != .orientationLock || Platform.canLockOrientation }) { item in
                     row(item)
                 }
@@ -560,11 +561,32 @@ struct ReaderMenu: View {
     }
 
     /// A group's title in the options (and Picture's), on the rows' margin.
-    private func sectionTitle(_ title: String, identifier: String) -> some View {
-        Text(title)
-            .font(.headline)
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityIdentifier(identifier)
+    /// A group's title. `changed`: the series has its own value for one of
+    /// the group's rows, so "This Series" sits at the trailing end of the
+    /// title's line, on the rows' trailing line (Reset to Default at the
+    /// bottom clears it). Never in the tutorial, which saves nothing.
+    private func sectionTitle(_ title: String, identifier: String, changed: Bool = false) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+            Text(title)
+                .font(.headline)
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(identifier)
+            Spacer(minLength: 0)
+            if changed, !session.isTutorial {
+                Text("This Series")
+                    .font(TextStyle.detail)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .accessibilityLabel("Changed for this series")
+                    .accessibilityIdentifier("\(identifier).changed")
+            }
+        }
+    }
+
+    /// The defaults this series' settings are compared with ("This Series").
+    private var seriesDefaults: ReaderSettings {
+        model.libraryDefaultReaderSettings(for: session.series)
     }
 
     private func spec<V: Hashable>(_ key: String, _ title: String, _ options: [(V, String, String)], selected: V,
@@ -779,10 +801,9 @@ struct ReaderMenu: View {
     private func annotationsPane(_ annotations: ReaderAnnotations) -> some View {
         let _ = annotations.revision
         return VStack(alignment: .leading, spacing: Space.s) {
-            Text("Annotations")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("reader.menu.annotations")
+            sectionTitle("Annotations", identifier: "reader.menu.annotations",
+                         changed: ReaderMenuOptions.differs(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad),
+                                                            settings: settings, defaults: seriesDefaults))
             PanelValueRow(title: "Show Annotations", isOn: annotations.showsAnnotations) {
                 annotations.setShowsAnnotations(!annotations.showsAnnotations)
             }
@@ -807,7 +828,8 @@ struct ReaderMenu: View {
     /// layout settings in the same pane.
     private var picturePane: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            sectionTitle("Picture", identifier: "reader.menu.picture")
+            sectionTitle("Picture", identifier: "reader.menu.picture",
+                         changed: picture.onThisDevice != seriesDefaults.picture.onThisDevice)
             // iPhone and iPad: no Brightness row; a slide up or down on
             // the page sets the screen's brightness (ReaderBrightness.swift).
             ForEach(ReaderMenuOptions.pictureItems(for: settings, brightness: Platform.isTV)) { item in

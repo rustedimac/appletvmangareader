@@ -20,6 +20,18 @@ final class ReaderTouchUITests: XCTestCase {
     }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+
+    /// Scrolls the reader options until `target` can be tapped: a drag on
+    /// the options panel (iOS 27.2 XCUITest can refuse `swipeUp()` on the
+    /// options' scroll view with "visible frame is empty").
+    private func revealInOptions(_ target: XCUIElement, tries: Int = 10) {
+        let panel = element("reader.options.panel").firstMatch
+        for _ in 0..<tries where !(target.exists && target.isHittable) {
+            let from = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+            let to = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            from.press(forDuration: 0.05, thenDragTo: to)
+        }
+    }
     private var window: XCUIElement { app.windows.firstMatch }
     private func point(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
         window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
@@ -468,6 +480,38 @@ final class ReaderTouchUITests: XCTestCase {
             XCTAssertGreaterThan(less.frame.minX, label.maxX, "\(id): the stepper isn't after the title: \(less.frame) \(label)")
             XCTAssertEqual(less.frame.midY, label.midY, accuracy: 6, "\(id): the stepper isn't on the title's row")
         }
+    }
+
+    /// A group whose values this series changed says "This Series" on its
+    /// title's line, at the rows' trailing line; Reset to Default clears it.
+    func testChangedGroupSaysThisSeries() {
+        launch()
+        element("reader.chrome.options").tap()
+        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5))
+        let cue = element("reader.menu.directionCue")
+        revealInOptions(cue)
+        XCTAssertTrue(cue.isHittable, "No Direction Arrow row")
+        let before = element("reader.menu.section.display.changed").exists
+        cue.tap()
+        let marked = element("reader.menu.section.display.changed")
+        if !before {
+            XCTAssertTrue(marked.waitForExistence(timeout: 3), "Changing Direction Arrow didn't mark Display")
+        }
+        XCTAssertFalse(element("reader.menu.section.touch.changed").exists, "Taps and Zoom marked for a Display change")
+        let title: CGRect = element("reader.menu.section.display").frame
+        let row: CGRect = cue.frame
+        if marked.exists {
+            XCTAssertEqual(marked.frame.maxX, row.maxX, accuracy: 2, "This Series isn't on the rows' trailing line")
+            XCTAssertEqual(marked.frame.midY, title.midY, accuracy: 4, "This Series isn't on the title's line")
+        }
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "reader-options-this-series"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let reset = app.buttons["reader.menu.resetToDefault"]
+        revealInOptions(reset, tries: 14)
+        reset.tap()
+        XCTAssertTrue(marked.waitForNonExistence(timeout: 3), "Reset to Default left Display marked")
     }
 
     /// Share Page sits at the options header's trailing end, a 44 pt target
