@@ -55,8 +55,9 @@ final class ScrollIndicatorUITests: XCTestCase {
             }
         }
 
-        if open("Favorites"), poster.waitForExistence(timeout: 10) {
-            check("Favorites (\(orientation))")
+        // Favorites, Bookmarks, History and Stats share the Collection tab.
+        if open("Collection"), poster.waitForExistence(timeout: 10) {
+            check("Collection (\(orientation))")
         }
 
         XCTAssertTrue(open("Settings"), "No Settings tab (\(orientation))")
