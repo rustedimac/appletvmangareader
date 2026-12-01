@@ -4,8 +4,8 @@ import MangaCore
 /// Settings > Downloads (docs/DOWNLOADS.md §2), right under the profile's
 /// reading settings. Download over Cellular, Storage Limit, the storage
 /// line and Delete All Downloads belong to this device (the storage is
-/// the device's); Remove After Reading is the profile's default, which a
-/// series can change from its Download menu. Guests don't see it.
+/// the device's); Remove After Reading and Keep Next Unread are the
+/// profile's defaults, which a series can change from its Download menu. Guests don't see it.
 struct DownloadSettingsSection: View {
     @Environment(AppModel.self) private var model
     @State private var confirmsDeleteAll = false
@@ -29,6 +29,12 @@ struct DownloadSettingsSection: View {
                                                                           set: { model.setRemoveAfterReadingDefault($0) }),
                                options: RemoveAfterReading.allCases, systemImage: "trash") { $0.title }
                     .accessibilityIdentifier("settings.downloads.removeAfterReading")
+                SettingsPicker("Keep Next Unread", selection: Binding(get: { model.keepNextUnreadDefault },
+                                                                      set: { model.setKeepNextUnreadDefault($0) }),
+                               options: KeepNextUnread.choices, systemImage: "arrow.down.circle") {
+                    KeepNextUnread.title($0)
+                }
+                .accessibilityIdentifier("settings.downloads.keepNextUnread")
                 LabeledContent("Storage") {
                     Text(storageText(downloads.downloadedBytes))
                 }
@@ -39,7 +45,7 @@ struct DownloadSettingsSection: View {
             } header: {
                 SettingsHeader("Downloads")
             } footer: {
-                Text("Downloads pause on cellular unless Download over Cellular is on, and in Low Data Mode. A download that would go over the limit or leave less than 500 MB free waits. Remove After Reading is this profile's default; a series can have its own in its Download menu.")
+                Text("Downloads pause on cellular unless Download over Cellular is on, and in Low Data Mode. A download that would go over the limit or leave less than 500 MB free waits. Remove After Reading and Keep Next Unread are this profile's defaults; a series can have its own in its Download menu. Keep Next Unread tops up series you've downloaded from.")
             }
             .onAppear { free = DownloadManager.freeBytes() }
             .confirmationDialog("Delete all downloads on this device?", isPresented: $confirmsDeleteAll,
