@@ -91,7 +91,7 @@ jobs:
     # PRs run on the maintainer's Mac (label mangareader-mac) while
     # MAC_RUNNER is "on": plain swift test, no simulator. Merges, nightly
     # and manual runs, and any run with MAC_RUNNER off, use GitHub.
-    runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'macos-15' }}
+    runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on' && github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'macos-15' }}  
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
