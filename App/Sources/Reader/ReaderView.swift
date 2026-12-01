@@ -129,7 +129,7 @@ struct ReaderView: View {
                                   onClose: closeReader,
                                   optionsPresented: Binding(get: { session.isMenuPresented && session.overlay == .menu },
                                                             set: { session.isMenuPresented = $0 }),
-                                  options: { ReaderMenu(session: session).environment(model) },
+                                  options: { ReaderMenu(session: session).environment(model).environment(annotations) },
                                   bottom: {
                                       // The tool palette takes the bottom
                                       // while annotating.
@@ -155,6 +155,9 @@ struct ReaderView: View {
         .animation(.easeInOut(duration: 0.2), value: annotations.isAnnotating)
         .onChange(of: annotationsKey, initial: true) { _, _ in openAnnotations() }
         .onChange(of: session?.currentSpread) { _, _ in annotations.flush() }
+        .onChange(of: session?.settings.pencilDraws, initial: true) { _, setting in
+            annotations.pencilSetting = setting ?? .always
+        }
         .readerSystemOverlays(visible: chromeVisible)
         .readerKeyboardShortcuts(session: session, isActive: remoteIsOurs, yieldsKeys: annotations.isAnnotating,
                                  chromeVisible: $chromeVisible, onClose: closeReader)

@@ -79,7 +79,7 @@ pic.preload,Picture and page tools,"Whole-chapter preload, next chapter at 70%, 
 pic.retry,Picture and page tools,"Failed pages retry in place, never kick you out of the chapter",Y,Y,Y,shipped,#23,N,
 pic.progress,Picture and page tools,"Progress never lost: saved every page, exact resume, survives upgrades",Y,Y,Y,shipped,#21 #70,Y,
 pic.sort,Picture and page tools,"Natural (number-aware) sort for pages, chapters and files",Y,Y,Y,shipped,#23,N,
-pic.annot,Picture and page tools,"Apple Pencil ink over CBZ and PDF pages: draws the moment it touches on iPad, Annotate on iPhone",-,Y,Y,in-progress,#138 #146,N,"Ink in the page reader (#146); layers page, export next"
+pic.annot,Picture and page tools,"Apple Pencil ink over CBZ and PDF pages in up to 3 layers you can show, hide, rename and delete; on iPad the Pencil draws the moment it touches (or only while annotating), Annotate on iPhone",-,Y,Y,in-progress,#138 #146,N,"Ink, layers page and Apple Pencil Draws in the page reader; export next"
 pic.learner,Picture and page tools,"Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device)",-,Y,Y,shipped,#143,Y,"JMdict/KANJIDIC2 dictionary downloaded on first use; vertical text needs iOS 26; sentence translation needs iOS 18 and Apple's on-device languages; saved words and Anki later"
 in.remote,Controls and input,"Siri Remote: one input per action, hold Play/Pause for options, documented button map",Y,-,-,shipped,#67,Y,
 in.tutorial,Controls and input,Controls tutorial and in-app Remote and Controller page,Y,-,-,shipped,#67 #84,N,

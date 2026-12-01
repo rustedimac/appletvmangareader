@@ -254,7 +254,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Failed pages retry in place, never kick you out of the chapter | Yes | Yes | Yes | Shipped | #23 |  |
 | Progress never lost: saved every page, exact resume, survives upgrades | Yes | Yes | Yes | Shipped | #21 #70 |  |
 | Natural (number-aware) sort for pages, chapters and files | Yes | Yes | Yes | Shipped | #23 |  |
-| Apple Pencil ink over CBZ and PDF pages: draws the moment it touches on iPad, Annotate on iPhone | n/a | Yes | Yes | In progress | #138 #146 | Ink in the page reader (#146); layers page, export next |
+| Apple Pencil ink over CBZ and PDF pages in up to 3 layers you can show, hide, rename and delete; on iPad the Pencil draws the moment it touches (or only while annotating), Annotate on iPhone | n/a | Yes | Yes | In progress | #138 #146 | Ink, layers page and Apple Pencil Draws in the page reader; export next |
 | Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) | n/a | Yes | Yes | Shipped | #143 | JMdict/KANJIDIC2 dictionary downloaded on first use; vertical text needs iOS 26; sentence translation needs iOS 18 and Apple's on-device languages; saved words and Anki later |
 
 ### Controls and input
