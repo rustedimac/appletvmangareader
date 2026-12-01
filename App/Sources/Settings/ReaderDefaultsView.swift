@@ -31,7 +31,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Reading")
             } footer: {
-                Text("Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
+                SettingsFooter("Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
             }
 
             Section {
@@ -60,7 +60,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Paged")
             } footer: {
-                Text("The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Keep Zoom stays zoomed in when the page turns. Split wide pages shows a scanned two-page spread one half at a time in single-page layout.")
+                SettingsFooter("The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Keep Zoom stays zoomed in when the page turns. Split wide pages shows a scanned two-page spread one half at a time in single-page layout.")
             }
 
             Section {
@@ -95,7 +95,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Picture")
             } footer: {
-                Text("Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
+                SettingsFooter("Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
             }
 
             Section(settingsHeader: "Vertical Scroll") {
@@ -122,7 +122,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.reading.title)
             } footer: {
-                Text("Series you change in the reader keep their own settings.")
+                SettingsFooter("Series you change in the reader keep their own settings.")
             }
 
             Section {
@@ -136,7 +136,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.pages.title)
             } footer: {
-                Text("Automatic layout shows one page when the screen is upright and two side by side when it's turned. The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Split Wide Pages shows a scanned two-page spread one half at a time in single-page layout.")
+                SettingsFooter("Automatic layout shows one page when the screen is upright and two side by side when it's turned. The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Split Wide Pages shows a scanned two-page spread one half at a time in single-page layout.")
             }
 
             Section {
@@ -158,7 +158,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.display.title)
             } footer: {
-                Text(Platform.canLockOrientation
+                SettingsFooter(Platform.canLockOrientation
                      ? "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens. Orientation keeps the reader upright or sideways while it's open."
                      : "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens.")
             }
@@ -197,7 +197,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.touch.title)
             } footer: {
-                Text("Tap Zones set where a tap turns back or forward; the rest of the page shows the controls. Default uses Right and Left for pages and L-Shape for vertical scrolling, mirrored for right-to-left books. Look Up: a tap on Japanese text shows that bubble's words, readings and meanings instead of turning the page (it needs a dictionary, downloaded once). Double Tap to Zoom: Center Only keeps page turns instant, Everywhere makes them wait a moment for a second tap, Off leaves zooming to a pinch.")
+                SettingsFooter("Tap Zones set where a tap turns back or forward; the rest of the page shows the controls. Default uses Right and Left for pages and L-Shape for vertical scrolling, mirrored for right-to-left books. Look Up: a tap on Japanese text shows that bubble's words, readings and meanings instead of turning the page (it needs a dictionary, downloaded once). Double Tap to Zoom: Center Only keeps page turns instant, Everywhere makes them wait a moment for a second tap, Off leaves zooming to a pinch.")
             }
 
             Section(settingsHeader: ReaderMenuSection.verticalScroll.title) {
@@ -243,7 +243,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Picture")
             } footer: {
-                Text("Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
+                SettingsFooter("Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
             }
             #endif
 
@@ -255,7 +255,7 @@ struct ReaderDefaultsView: View {
                 Button("Reset to Defaults") { model.setDefaultReaderSettings(.default) }
                     .accessibilityIdentifier("readerDefaults.reset")
             } footer: {
-                Text("Changes made while reading are saved for that series and win over these defaults.")
+                SettingsFooter("Changes made while reading are saved for that series and win over these defaults.")
             }
         }
         .settingsPage("Default Reader Settings", systemImage: "book")
@@ -303,7 +303,7 @@ private struct PreloadSettingsSection: View {
         } header: {
             SettingsHeader("Preloading")
         } footer: {
-            Text("Opening a chapter loads all of its pages and thumbnails, and the next chapter starts loading when you're 70% through. Pages stay until you've opened three other chapters. In use: \(Self.usageText(usage)).")
+            SettingsFooter("Opening a chapter loads all of its pages and thumbnails, and the next chapter starts loading when you're 70% through. Pages stay until you've opened three other chapters. In use: \(Self.usageText(usage)).")
         }
         .onAppear(perform: refresh)
     }

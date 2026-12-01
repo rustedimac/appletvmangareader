@@ -8,14 +8,25 @@ public struct DownloadPreferences: Codable, Hashable, Sendable {
     public var removeAfterReading: RemoveAfterReading?
     /// Per-series choices, keyed by `SeriesRef.storageKey`.
     public var removeAfterReadingOverrides: [String: RemoveAfterReading]
+    /// Keep Next Unread Downloaded: how many unread chapters to keep on
+    /// the device. Nil: Off (`KeepNextUnread.off`).
+    public var keepNextUnread: Int?
+    /// Per-series counts, keyed by `SeriesRef.storageKey`; 0 is the
+    /// series' own Off.
+    public var keepNextUnreadOverrides: [String: Int]
 
     public init(removeAfterReading: RemoveAfterReading? = nil,
-                removeAfterReadingOverrides: [String: RemoveAfterReading] = [:]) {
+                removeAfterReadingOverrides: [String: RemoveAfterReading] = [:],
+                keepNextUnread: Int? = nil, keepNextUnreadOverrides: [String: Int] = [:]) {
         self.removeAfterReading = removeAfterReading
         self.removeAfterReadingOverrides = removeAfterReadingOverrides
+        self.keepNextUnread = keepNextUnread
+        self.keepNextUnreadOverrides = keepNextUnreadOverrides
     }
 
-    enum CodingKeys: String, CodingKey { case removeAfterReading, removeAfterReadingOverrides }
+    enum CodingKeys: String, CodingKey {
+        case removeAfterReading, removeAfterReadingOverrides, keepNextUnread, keepNextUnreadOverrides
+    }
 
     /// Tolerant (docs/UPGRADE_SAFETY.md): a value from a newer build reads
     /// as the default; an override this build doesn't know is dropped, so
@@ -24,6 +35,10 @@ public struct DownloadPreferences: Codable, Hashable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         removeAfterReading = c.tolerant(.removeAfterReading)
         removeAfterReadingOverrides = c.tolerantDictionary(.removeAfterReadingOverrides)
+        // A count this build doesn't offer snaps to the nearest it does.
+        keepNextUnread = (c.tolerant(.keepNextUnread) as Int?).map(KeepNextUnread.nearest)
+        keepNextUnreadOverrides = (c.tolerantDictionary(.keepNextUnreadOverrides) as [String: Int])
+            .mapValues(KeepNextUnread.nearest)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -32,9 +47,14 @@ public struct DownloadPreferences: Codable, Hashable, Sendable {
         if !removeAfterReadingOverrides.isEmpty {
             try c.encode(removeAfterReadingOverrides, forKey: .removeAfterReadingOverrides)
         }
+        try c.encodeIfPresent(keepNextUnread, forKey: .keepNextUnread)
+        if !keepNextUnreadOverrides.isEmpty { try c.encode(keepNextUnreadOverrides, forKey: .keepNextUnreadOverrides) }
     }
 
-    public var isEmpty: Bool { removeAfterReading == nil && removeAfterReadingOverrides.isEmpty }
+    public var isEmpty: Bool {
+        removeAfterReading == nil && removeAfterReadingOverrides.isEmpty && keepNextUnread == nil
+            && keepNextUnreadOverrides.isEmpty
+    }
 }
 
 /// Remove After Reading for one series: its own choice or the profile's
@@ -73,6 +93,35 @@ public extension AppState {
         mutateDownloads(profile) { $0.removeAfterReadingOverrides[ref.storageKey] = value }
     }
 
+    func keepNextUnreadDefault(profile: UUID) -> Int {
+        profileData[profile.uuidString]?.downloads?.keepNextUnread ?? KeepNextUnread.off
+    }
+
+    func keepNextUnread(for ref: SeriesRef, profile: UUID) -> KeepNextUnreadChoice {
+        let prefs = profileData[profile.uuidString]?.downloads
+        let fallback = prefs?.keepNextUnread ?? KeepNextUnread.off
+        if let own = prefs?.keepNextUnreadOverrides[ref.storageKey] {
+            return KeepNextUnreadChoice(value: own, isOverride: true, profileDefault: fallback)
+        }
+        return KeepNextUnreadChoice(value: fallback, isOverride: false, profileDefault: fallback)
+    }
+
+    mutating func setKeepNextUnreadDefault(_ count: Int, profile: UUID) {
+        let value = KeepNextUnread.nearest(count)
+        mutateDownloads(profile) { $0.keepNextUnread = value == KeepNextUnread.off ? nil : value }
+    }
+
+    /// Nil resets the series to the profile default.
+    mutating func setKeepNextUnread(_ count: Int?, for ref: SeriesRef, profile: UUID) {
+        mutateDownloads(profile) { $0.keepNextUnreadOverrides[ref.storageKey] = count.map(KeepNextUnread.nearest) }
+    }
+
+    /// Series this profile gave their own Keep Next Unread count (not Off).
+    func keepNextUnreadSeries(profile: UUID) -> [SeriesRef] {
+        (profileData[profile.uuidString]?.downloads?.keepNextUnreadOverrides ?? [:])
+            .filter { $0.value > 0 }.keys.compactMap(SeriesRef.init(storageKey:)).sorted { $0.storageKey < $1.storageKey }
+    }
+
     private mutating func mutateDownloads(_ profile: UUID, _ change: (inout DownloadPreferences) -> Void) {
         var data = profileData[profile.uuidString] ?? ProfileData()
         var prefs = data.downloads ?? DownloadPreferences()
@@ -94,5 +143,86 @@ public enum DownloadRemoval {
             rule(entry.key.seriesRef).shouldRemove(entry, finishedAt: entry.finishedAt(profile), now: now)
         }
         .map(\.key).sorted()
+    }
+}
+
+/// Keep Next Unread Downloaded (docs/DOWNLOADS.md §2): Off, 1, 3, 5 or 10
+/// unread chapters kept on the device, from where the person is reading.
+public enum KeepNextUnread {
+    public static let off = 0
+    public static let choices = [0, 1, 3, 5, 10]
+
+    public static func title(_ count: Int) -> String { count <= 0 ? "Off" : "\(count)" }
+
+    /// The offered count closest to `count` (a newer build's value, or a
+    /// garbled one); ties go to the smaller.
+    public static func nearest(_ count: Int) -> Int {
+        choices.min { (abs($0 - count), $0) < (abs($1 - count), $1) } ?? off
+    }
+
+    /// Whether a series takes part: a count above Off, and either a download
+    /// of it already or the series' own setting (the profile default never
+    /// starts downloading a series nobody downloaded).
+    public static func applies(_ choice: KeepNextUnreadChoice, hasDownloads: Bool) -> Bool {
+        choice.value > 0 && (hasDownloads || choice.isOverride)
+    }
+
+    /// The chapters to queue for `profile`: the next `count` unread from the
+    /// continue point (`DownloadChoice.nextUnread`), minus what the profile
+    /// already has in the index in any state (a paused or failed one is
+    /// left as the person left it).
+    public static func chaptersToQueue(_ detail: SeriesDetail, count: Int, index: DownloadIndex,
+                                       profile: UUID) -> [Chapter] {
+        guard count > 0 else { return [] }
+        return DownloadChoice.nextUnread(count).chapters(in: detail).filter { chapter in
+            !(index[DownloadKey(chapter)]?.owners.contains(profile) ?? false)
+        }
+    }
+}
+
+public struct KeepNextUnreadChoice: Equatable, Sendable {
+    public var value: Int
+    public var isOverride: Bool
+    public var profileDefault: Int
+
+    /// "Default (Off)", "Default (3)" or "5".
+    public var subtitle: String {
+        isOverride ? KeepNextUnread.title(value) : "Default (\(KeepNextUnread.title(profileDefault)))"
+    }
+}
+
+/// When to push queued progress and bookmarks and wake waiting downloads
+/// (docs/DOWNLOADS.md §5): once when the network comes back or the app
+/// comes to the foreground, at most every `minimumGap` seconds, never for
+/// a guest.
+public struct SyncTrigger: Sendable {
+    public enum Event: Sendable { case networkUp, networkDown, foreground }
+
+    public var minimumGap: TimeInterval
+    private var online: Bool?
+    private var lastRun: Date?
+
+    public init(minimumGap: TimeInterval = 15) {
+        self.minimumGap = minimumGap
+    }
+
+    /// Whether to sync now. A network that was already up doesn't count
+    /// again; going down only records it.
+    public mutating func shouldSync(_ event: Event, isGuest: Bool, now: Date = Date()) -> Bool {
+        switch event {
+        case .networkDown:
+            online = false
+            return false
+        case .networkUp:
+            let wasOnline = online
+            online = true
+            if wasOnline == true { return false }
+        case .foreground:
+            if online == false { return false }
+        }
+        guard !isGuest else { return false }
+        if let lastRun, now.timeIntervalSince(lastRun) < minimumGap { return false }
+        lastRun = now
+        return true
     }
 }

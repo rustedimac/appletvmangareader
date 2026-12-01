@@ -1027,11 +1027,11 @@ struct PageFailureCard: View {
                 // It acts (Select, or a tap, retries), so VoiceOver calls it a button.
                 .accessibilityAddTraits(.isButton)
             Text(Platform.retryHint)
-                .font(.caption)
+                .font(TextStyle.detail)
                 .foregroundStyle(.secondary)
         }
         .foregroundStyle(.white)
-        .minimumScaleFactor(0.6)
+        .minimumScaleFactor(platformValue(tv: 1, touch: 0.6)) // Apple TV text never shrinks below its size (DESIGN_GUIDE §4)
         .padding(32)
         .background(Color(white: 0.12).opacity(0.92), in: RoundedRectangle(cornerRadius: Radius.card))
         .padding(16)
@@ -1068,7 +1068,7 @@ private struct PageIndicator: View {
                     }
                 }
             }
-            .font(.caption)
+            .font(TextStyle.caption)
             .monospacedDigit()
             .padding(.horizontal, 16)
             .padding(.vertical, 6)

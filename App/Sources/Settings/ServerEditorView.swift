@@ -76,7 +76,7 @@ struct ServerEditorView: View {
                 SettingsHeader(addressHeader)
             } footer: {
                 if !draft.isLocalFolder {
-                    Text(ServerDraft.addressHelp(for: draft.kind))
+                    SettingsFooter(ServerDraft.addressHelp(for: draft.kind))
                         .accessibilityIdentifier("serverEditor.addressHelp")
                 }
             }
@@ -160,7 +160,7 @@ struct ServerEditorView: View {
                 } header: {
                     SettingsHeader("Login for \(model.activeProfile.name)")
                 } footer: {
-                    Text(loginFooter)
+                    SettingsFooter(loginFooter)
                         .accessibilityIdentifier("serverEditor.loginFooter")
                 }
             }
@@ -177,7 +177,7 @@ struct ServerEditorView: View {
                 }
                 .accessibilityIdentifier("serverEditor.phoneSetup")
             } footer: {
-                Text("Or scan a code with your phone and type the address and login there instead of with the remote.")
+                SettingsFooter("Or scan a code with your phone and type the address and login there instead of with the remote.")
             }
             #endif
 
@@ -204,7 +204,7 @@ struct ServerEditorView: View {
                 } header: {
                     SettingsHeader("Other Addresses")
                 } footer: {
-                    Text("For when the first address doesn't answer, such as a remote or reverse-proxy address for when you're away from home. The app uses the first one that answers, in this order. Clear an address to remove it.")
+                    SettingsFooter("For when the first address doesn't answer, such as a remote or reverse-proxy address for when you're away from home. The app uses the first one that answers, in this order. Clear an address to remove it.")
                 }
             }
 
@@ -213,7 +213,7 @@ struct ServerEditorView: View {
                     Toggle("Sync Reading Progress", isOn: $draft.syncProgress)
                         .accessibilityIdentifier("serverEditor.sync")
                 } footer: {
-                    Text(syncFooter)
+                    SettingsFooter(syncFooter)
                 }
             }
 
@@ -228,7 +228,7 @@ struct ServerEditorView: View {
                         set: { model.setServerTurnedOff(!$0, editing) }))
                         .accessibilityIdentifier("serverEditor.turnedOn")
                 } footer: {
-                    Text("Turn off to hide this server's series without removing the server.")
+                    SettingsFooter("Turn off to hide this server's series without removing the server.")
                 }
             }
 
@@ -238,7 +238,7 @@ struct ServerEditorView: View {
                 } header: {
                     SettingsHeader("\(draft.kind.categoryNoun) to Import")
                 } footer: {
-                    if let footer = CategoryChecklist.footer(kind: draft.kind, load: categories) { Text(footer) }
+                    if let footer = CategoryChecklist.footer(kind: draft.kind, load: categories) { SettingsFooter(footer) }
                 }
             }
 
@@ -274,14 +274,14 @@ struct ServerEditorView: View {
                 }
             } footer: {
                 if let message = draft.validationMessage, !draft.address.isEmpty {
-                    Text(message)
+                    SettingsFooter(message)
                 } else if let saveError {
-                    Text(saveError).foregroundStyle(.red)
+                    SettingsFooter(saveError).foregroundStyle(.red)
                         .accessibilityIdentifier("serverEditor.error")
                 } else if case .failure(let message) = test {
-                    Text(message).foregroundStyle(.red)
+                    SettingsFooter(message).foregroundStyle(.red)
                 } else if case .success(let message) = test {
-                    Text(message)
+                    SettingsFooter(message)
                 }
             }
         }
@@ -369,7 +369,7 @@ struct ServerEditorView: View {
                     .accessibilityIdentifier("serverEditor.turnedOn")
             }
         } footer: {
-            Text(scopeFooter)
+            SettingsFooter(scopeFooter)
                 .accessibilityIdentifier("serverEditor.scopeFooter")
         }
     }

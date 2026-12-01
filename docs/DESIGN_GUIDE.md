@@ -121,10 +121,11 @@ the system row inset inside the card.
 Small tappable cards in a horizontal strip (a series page's bookmarks) use
 `cardButtonStyle()`: primary label on the card color.
 
-**Tab bar.** Five tabs everywhere: Home, Library, Favorites, Settings and
-Search. Bookmarks is never a tab: it opens from Favorites' bar on every
-device (as a sixth tab, iOS 27 hid Settings behind the iPad top bar's
-overflow arrow at 1,032-1,133 pt). When the iPad top tab bar (or sidebar)
+**Tab bar.** Five tabs everywhere: Home, Library, Collection, Settings and
+Search (Apple TV: Home, Library, Collection, Search, Settings). Collection
+holds Favorites and Bookmarks as sections (section tabs at the content's
+leading edge, docs/COLLECTION.md). Never a sixth tab: as one, iOS 27 hid
+Settings behind the iPad top bar's overflow arrow at 1,032-1,133 pt. When the iPad top tab bar (or sidebar)
 names the screen, tab roots draw no title of their own; the bar row then
 holds the tab bar and the screen's icons. iPad shows the
 top tab bar only from about 1,000 pt (`IOSTabMetrics.topBarMinWidth`);
@@ -133,7 +134,7 @@ bottom tab bar. Decide by the window width and size class, never by the
 device idiom.
 
 **Browse bar.** Every browse screen (Home, Library, a server's library,
-Favorites, Bookmarks, Search) uses `browseBar(_:actions:)`: the title bold
+Collection, Search) uses `browseBar(_:actions:)`: the title bold
 as the leading item of the bar row itself, right under the status bar, and
 the screen's actions as icon buttons on the same row, trailing. A tab
 root's title is the large title font, moved onto the content line (see Side
@@ -143,7 +144,7 @@ compact width, 320 pt in regular width) and truncated with "…" past it, so
 it never shrinks to "D…". No large
 title band, the same bar height on every tab, and the bar stays pinned
 while scrolling. Actions: Home has Customize Home and, with more than one
-profile, the profile avatar (switch profile); Favorites has Bookmarks; a
+profile, the profile avatar (switch profile); a
 server's library has Random (shuffle) and Sort & View, then its reading
 lists, collections, smart filters and Choose Libraries: each its own icon in
 a regular-width window without the top tab bar (iPad mini in portrait), in
@@ -232,6 +233,35 @@ Type and bold text keep working. tvOS sizes for reference:
 
 - `.footnote` and `.subheadline` aren't in the tvOS table; use `.caption` or
   `.body` instead.
+
+### Text sizes on Apple TV
+
+John (2026-11-30): text in Settings was still too small from the couch,
+for example the Kavita username under a server. Anything a person reads is
+at least body size (29 pt); only artwork labels and badges go smaller.
+
+| Token (`TextStyle`, DesignTokens.swift) | Apple TV | iPhone/iPad | Use |
+| --- | --- | --- | --- |
+| `TextStyle.detail` | 29 pt (body) | caption | Row subtitles, values and status lines, footers, help lines, hints, counters |
+| `TextStyle.fineDetail` | 29 pt (body) | caption2 | The same, where touch uses its smallest style |
+| `TextStyle.caption` | 25 pt | caption | Poster titles, page numbers, the reader's info pills |
+| `TextStyle.badge` | 23 pt (HIG minimum) | caption2 | Badges, the lines under a poster title |
+
+- Settings pages, forms, the PIN pad, profiles, the welcome, the reader
+  options drawer and Sort & View use `detail` or larger, never `caption`
+  or `badge`.
+- Form section footers are `SettingsFooter("…")`, never `Text`: the system
+  footer style is caption size on Apple TV.
+- Never shrink Apple TV text: `minimumScaleFactor` is 1 there
+  (`platformValue(tv: 1, touch: x)`).
+- Text fields keep `SettingsFieldFont.text` (38 pt, see below).
+- Enforced by `tools/check_tv_text_size.py` (CI ui-lint: no raw
+  `.caption`/`.caption2`/`.footnote`, footers, fixed sizes under 23 pt,
+  shrinking) and by `DesignLayoutUITests` on the drawn screens (every
+  one-line text on the audited settings, PIN, profile and welcome screens
+  measures at least 29 pt, everywhere else at least 23 pt; each screen's
+  measurements are a "text sizes" attachment). CI uploads every audited
+  screenshot as the `tvos-screenshots` artifact.
 - Avoid Light/Thin weights. Use `.semibold`/`.bold` for emphasis.
 - Secondary text uses `.secondary`; never go lower than `.tertiary` for text
   someone needs to read.

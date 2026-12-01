@@ -36,7 +36,7 @@ final class BrowseBarUITests: XCTestCase {
         if isTopTabBar {
             // iPad top tab bar: it names the screen, so no tab root draws a
             // title of its own, and the content starts right under the bar.
-            for name in ["Home", "Library", "Favorites", "Search", "Settings"] {
+            for name in ["Home", "Library", "Collection", "Search", "Settings"] {
                 if name != "Home" { open(name); sleep(1) }
                 // The tab's own label may be a text too; a title is bigger.
                 let titles = app.staticTexts.matching(NSPredicate(format: "label == %@", name)).allElementsBoundByIndex
@@ -57,7 +57,7 @@ final class BrowseBarUITests: XCTestCase {
         }
         var rows: [String: (title: CGRect, statusBottom: CGFloat)] = [:]
         rows["Home"] = home
-        for name in ["Library", "Favorites", "Search"] {
+        for name in ["Library", "Collection", "Search"] {
             open(name)
             sleep(1)
             // iPad: Search's field takes the bar row instead of a title.

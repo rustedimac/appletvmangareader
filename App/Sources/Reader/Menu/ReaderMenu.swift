@@ -588,7 +588,7 @@ struct ReaderMenu: View {
             Text(webtoon
                  ? "Start it with ▶ in the reader controls. While it runs, tap the sides to change speed."
                  : "Start it with ▶ in the reader controls. It stops at the end of the chapter.")
-                .font(.caption)
+                .font(TextStyle.detail)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -631,7 +631,7 @@ struct ReaderMenu: View {
                                   : "The Play button starts and stops it. While it runs, tap the sides to change speed.")
                  : (Platform.isTV ? "Play/Pause starts and stops it. It stops at the end of the chapter."
                                   : "The Play button starts and stops it. It stops at the end of the chapter."))
-                .font(.caption)
+                .font(TextStyle.detail)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, MenuMetrics.captionLeading)
@@ -643,7 +643,7 @@ struct ReaderMenu: View {
         let profileDefault = model.libraryDefaultReaderSettings(for: session.series)
         return VStack(alignment: .leading, spacing: 18) {
             Text("Changes are saved for this series. Series you haven't changed use your default.")
-                .font(.caption)
+                .font(TextStyle.detail)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, MenuMetrics.captionLeading)
@@ -669,7 +669,7 @@ struct ReaderMenu: View {
                     Text("Same as your default")
                     Image(systemName: "checkmark").accessibilityHidden(true)
                 }
-                    .font(.caption)
+                    .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, MenuMetrics.captionLeading)
                     .accessibilityElement(children: .combine)
