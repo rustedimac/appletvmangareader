@@ -346,11 +346,11 @@ struct ServerLibraryView: View {
                 #endif
                 // Why Home left this server out (the "!" on the Library tab).
                 if errorMessage == nil, let issue = model.serverIssue(for: server) {
+                    // Try Again checks this server now and clears the note
+                    // when it answers (John 2026-12-01: it used to stay).
                     ServerIssueNotice(issue: issue) {
-                        Task {
-                            await model.reloadHome()
-                            await load()
-                        }
+                        await model.retryServer(server)
+                        await load()
                     }
                 }
                 if let errorMessage {
