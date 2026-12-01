@@ -61,7 +61,7 @@ library.
 **Search, favorites and bookmarks**
 
 - Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server)
-- Search across all servers, grouped by server
+- Search across all servers by title, author or genre, best title match first, grouped by server
 - Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters)
 
 **Page reader**
@@ -187,7 +187,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Series page: cover, synopsis (2 lines, expand), genres and tags, chapter list with read state, Continue/Start | Yes | Yes | Yes | Shipped | #5 #115 #116 |  |
-| Tap title, author or tag to search in the app or on the web | Yes | Yes | Yes | Shipped | #115 #116 |  |
+| Tap title, author or tag to search in the app or on the web; Search in App runs in the Search tab, the series page stays where it was | Yes | Yes | Yes | Shipped | #115 #116 |  |
 | Mark chapters read or unread, chapter options button | Yes | Yes | Yes | Shipped | #11 #45 |  |
 | Series progress: chapters read and percent read | Yes | Yes | Yes | Shipped | #74 #115 |  |
 | Kavita unread-chapter badge on posters | Yes | Yes | Yes | Shipped | #74 |  |
@@ -197,7 +197,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server) | Yes | Yes | Yes | Shipped | #27 | Never written to servers by design |
-| Search across all servers, grouped by server | Yes | Yes | Yes | Shipped | #5 |  |
+| Search across all servers by title, author or genre, best title match first, grouped by server | Yes | Yes | Yes | Shipped | #5 |  |
 | Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | Shipped | #8 #15 |  |
 | Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile | Yes | Yes | Yes | In progress |  | Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data |
 | Reading history: every series read, newest first, with chapters read; remove from History without losing progress | Yes | Yes | Yes | In progress |  | Built from saved progress |

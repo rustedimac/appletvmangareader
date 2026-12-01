@@ -1,17 +1,24 @@
 import SwiftUI
 import MangaCore
 
-/// Searches every server at once. Results are grouped by server.
+/// Searches every server at once for a title, an author or a genre
+/// (`SearchMatch`). Results are grouped by server, best match first.
+/// Search in App on a series page lands here (`SearchHandoff`) with its
+/// text in the field.
 struct SearchView: View {
     @Environment(AppModel.self) private var model
+    @Environment(SearchHandoff.self) private var handoff: SearchHandoff?
     @State private var query = ""
+    @State private var path = NavigationPath()
+    /// A Search in App's text, while it's still the search (tvOS heading).
+    @State private var handedOff: String?
     @State private var results: [ServerSearchResults] = []
     @State private var searchedQuery: String?
     @State private var isSearching = false
     @State private var searchedContentKey: String?
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: 40) {
                     content
@@ -22,16 +29,23 @@ struct SearchView: View {
             // Always shown under the title: the default drawer stays hidden
             // until the content is pulled down, and an empty Search page
             // has nothing to pull (John, 2026-11-28).
-            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "Series title")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Self.prompt)
             #else
-            .searchable(text: $query, prompt: "Series title")
+            .searchable(text: $query, prompt: Self.prompt)
             #endif
             .characterLimit(.search, text: $query)
             .screenMargins()
             .browseBar("Search")
             .seriesNavigation()
         }
-        .resetsNavigationWhenLeft()
+        .resetsNavigationWhenLeft(path: $path)
+        .onChange(of: handoff?.request, initial: true) { _, request in
+            guard request != nil, let text = handoff?.take() else { return }
+            // Back to the results, with the new search in the field.
+            path = NavigationPath()
+            query = text
+            handedOff = CrossServerSearch.normalize(text)
+        }
         .task(id: "\(model.contentKey)|\(query)") {
             // Results from before a server or library change are dropped.
             if searchedContentKey != model.contentKey { results = [] }
@@ -49,8 +63,8 @@ struct SearchView: View {
                           systemImage: "server.rack")
         } else if CrossServerSearch.normalize(query) == nil {
             BrowseMessage(title: "Search your servers",
-                          message: Platform.isTV ? "Type a title, or hold the microphone button on the Siri Remote and say it."
-                                                 : "Type a title, or tap the microphone on the keyboard and say it.",
+                          message: Platform.isTV ? "Type a title, author or genre, or hold the microphone button on the Siri Remote and say it."
+                                                 : "Type a title, author or genre, or tap the microphone on the keyboard and say it.",
                           systemImage: "mic")
                 .accessibilityIdentifier("search.hint")
         } else if isSearching && results.isEmpty {
@@ -59,6 +73,18 @@ struct SearchView: View {
             BrowseMessage(title: "No results", message: "Nothing matched “\(searchedQuery ?? "")” on your servers.",
                           systemImage: "magnifyingglass")
         } else {
+            #if os(tvOS)
+            // tvOS doesn't show text the app puts in the search field (a
+            // Search in App from a series page), so those results say what
+            // they're for. Typed searches show in the field and keep the
+            // room for the shelves.
+            if let searchedQuery, searchedQuery == handedOff {
+                Text("Results for “\(searchedQuery)”")
+                    .font(.title3.bold())
+                    .lineLimit(2)
+                    .accessibilityIdentifier("search.resultsTitle")
+            }
+            #endif
             ForEach(results) { group in
                 if let error = group.errorMessage {
                     VStack(alignment: .leading, spacing: 8) {
@@ -72,6 +98,9 @@ struct SearchView: View {
             }
         }
     }
+
+    /// The search field's placeholder.
+    static let prompt = "Title, author or genre"
 
     private func run(_ text: String) async {
         guard let q = CrossServerSearch.normalize(text) else {

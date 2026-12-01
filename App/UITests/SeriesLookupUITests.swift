@@ -11,7 +11,9 @@ final class SeriesLookupUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        app = XCUIApplication.launched(extra: ["-demoServers"])
+        // A tab out of sight resets after 1 s, so keeping the series page
+        // after Search in App is tested, not the 10 s grace.
+        app = XCUIApplication.launched(extra: ["-demoServers", "-uiTestingNavigationResetDelay", "1"])
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
             .firstMatch.waitForExistence(timeout: 15), "No posters on Home")
         openFocusedPoster(app)
@@ -51,19 +53,16 @@ final class SeriesLookupUITests: XCTestCase {
         XCTAssertTrue(title.exists, "Menu left the series page")
         waitFor(title, "hasFocus == true")
 
-        // Search in App runs the title as a search on every server.
+        // Search in App runs the title in the Search tab (John, 2026-11-30).
+        let name = title.label
         remote.press(.select)
         XCTAssertTrue(inApp.waitForExistence(timeout: 5))
         waitFor(inApp, "hasFocus == true")
         remote.press(.select)
-        XCTAssertTrue(results.waitForExistence(timeout: 10), "Search in App didn't open results")
-        XCTAssertTrue(app.element("seriesQuery.title").label.hasPrefix("Search · "))
-        XCTAssertTrue(resultPosters.firstMatch.waitForExistence(timeout: 10), "The title didn't find its own series")
-        remote.press(.menu)
-        XCTAssertTrue(title.waitForExistence(timeout: 10), "Menu didn't come back to the series page")
+        assertSearchTab(for: name)
     }
 
-    func testAuthorChipOpensTheLookupPanel() {
+    func testAuthorChipSearchesTheAuthorsSeries() {
         let author = app.buttons["series.author.Demo Author"]
         select(author, .up)
         XCTAssertTrue(panel.waitForExistence(timeout: 5), "Author didn't open the lookup panel")
@@ -71,6 +70,46 @@ final class SeriesLookupUITests: XCTestCase {
         remote.press(.menu)
         waitFor(panel, "exists == false")
         waitFor(author, "hasFocus == true")
+        // Titles never contain "Demo Author": these are the author's series.
+        remote.press(.select)
+        let inApp = app.buttons["series.lookup.app"]
+        XCTAssertTrue(inApp.waitForExistence(timeout: 5))
+        waitFor(inApp, "hasFocus == true")
+        remote.press(.select)
+        assertSearchTab(for: "Demo Author")
+    }
+
+    private var focusedTab: XCUIElement {
+        app.tabBars.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch
+    }
+
+    /// Search in App: the Search tab shows results for `text`, headed with
+    /// it; back on Home (where the test opened the
+    /// series), the series page is still there.
+    private func assertSearchTab(for text: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'shelf.search.'"))
+            .firstMatch.waitForExistence(timeout: 15), "Search in App didn't search in the Search tab", file: file, line: line)
+        // Only the Search tab has these shelves (tvOS hides the tab bar and
+        // its selection while the content has focus).
+        // tvOS doesn't draw text the app puts in the search field, so the
+        // results name the search.
+        let heading = app.staticTexts["search.resultsTitle"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 5), "results don't say what was searched", file: file, line: line)
+        XCTAssertEqual(heading.label, "Results for “\(text)”", file: file, line: line)
+        XCTAssertFalse(results.exists, "no separate results page any more", file: file, line: line)
+        sleep(2)
+        // Up into the tab bar, then over to Home: the series page is kept.
+        for _ in 0..<12 where !focusedTab.exists {
+            remote.press(.up)
+            usleep(350_000)
+        }
+        let home = app.tabBars.buttons["Home"]
+        for _ in 0..<8 where !home.hasFocus {
+            remote.press(.left)
+            usleep(350_000)
+        }
+        XCTAssertTrue(home.hasFocus, "couldn't focus the Home tab", file: file, line: line)
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "Home lost the series page", file: file, line: line)
     }
 
     func testTagChipShowsEverySeriesWithTheTag() {
