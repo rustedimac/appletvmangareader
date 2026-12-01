@@ -1045,9 +1045,16 @@ private struct ChapterRow: View {
     }
 
     private func tapped() {
-        // The finger lifting at the end of a swipe isn't a tap.
-        guard Date().timeIntervalSince(lastSwipe) > 0.4 else { return }
-        open()
+        // The finger lifting at the end of a swipe isn't a tap. iOS 27 can
+        // run the button's action before the swipe's own callbacks for the
+        // same touch, so look a moment later, once they've run.
+        let tappedAt = Date()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(80))
+            // A swipe moved the row shortly before this touch ended, or ends with it.
+            guard lastSwipe < tappedAt.addingTimeInterval(-0.4) else { return }
+            open()
+        }
     }
 
     @ViewBuilder
