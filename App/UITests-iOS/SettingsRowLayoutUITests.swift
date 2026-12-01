@@ -46,7 +46,10 @@ final class SettingsRowLayoutUITests: XCTestCase {
     /// toggle (one line on every iPhone), the value rows and link rows.
     func testServerEditorRowsShareHeightAndTrailingEdge() {
         openSettingsPage("settings.addServer", title: nil)
-        checkRows(page: "Add Server", needs: [.toggle, .segmented])
+        // iPhone portrait shows the server type as a menu row instead of
+        // segments (ServerEditorView.kindPicker); it's still a form row.
+        let typeIsMenu = app.buttons["serverEditor.kind"].exists
+        checkRows(page: "Add Server", needs: typeIsMenu ? [.toggle] : [.toggle, .segmented])
         if UIDevice.current.userInterfaceIdiom == .pad {
             XCUIDevice.shared.orientation = .landscapeLeft
             addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
@@ -90,7 +93,11 @@ final class SettingsRowLayoutUITests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 15), "No Settings tab:\n\(app.debugDescription)")
         settings.tap()
         let row = app.descendants(matching: .any)[identifier]
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "No \(identifier) row:\n\(app.debugDescription)")
+        // A row below the fold may not exist until the list scrolls to it.
+        if !row.waitForExistence(timeout: 10) {
+            for _ in 0..<4 where !row.exists { app.swipeUp() }
+        }
+        XCTAssertTrue(row.exists, "No \(identifier) row:\n\(app.debugDescription)")
         for _ in 0..<4 where !row.isHittable { app.swipeUp() }
         row.tap()
         if let title {
