@@ -18,6 +18,9 @@ final class AppModel {
     /// Bumped whenever a PIN is set or removed. The Keychain isn't
     /// observable, so views that read `hasPIN` depend on this instead.
     private(set) var pinRevision = 0
+    /// Bumped whenever tracker accounts or links change (`AppModel+Trackers`);
+    /// `TrackerStore` isn't observable.
+    var trackerRevision = 0
     /// For each server, the series the active profile's content filter
     /// hides and blurs there. Used for lists built from local data
     /// (Favorites, Continue Reading kept here, Bookmarks, Top Shelf). A
@@ -130,6 +133,7 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-mockKomga") { model.installMockKomga() }
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }
             if ProcessInfo.processInfo.arguments.contains("-demoFavorites") { model.installDemoFavoritesAndBookmarks() }
+            if ProcessInfo.processInfo.arguments.contains("-demoHistory") { model.installDemoHistory() }
             if ProcessInfo.processInfo.arguments.contains("-freeLibrary") {
                 model.installFreeLibraryDemo()
             } else if ProcessInfo.processInfo.arguments.contains("-welcome") {
@@ -276,6 +280,8 @@ final class AppModel {
             secrets.removeCredentials(server: server.id, profiles: state.profiles.map(\.id))
         }
         locks.lock(id)
+        // Its tracker sign-ins, links and queue go too.
+        trackers.removeProfile(id)
         // Their ink goes with them (docs/ANNOTATIONS.md).
         FileAnnotationStore.defaultRoot().map(FileAnnotationStore.init(root:))?.removeProfile(id)
         update { $0.removeProfile(id) }
@@ -559,6 +565,7 @@ final class AppModel {
             }
         }
         progressSaves[ref] = task
+        if completed { trackFinished([chapter], in: ref) }
         return task
     }
 
@@ -608,6 +615,7 @@ final class AppModel {
         retryTask?.cancel()
         retryTask = nil
         pushFailures = 0
+        await pushTrackerProgress()
         guard hasPendingProgress else { return }
         await syncPendingProgress()
     }
@@ -692,6 +700,7 @@ final class AppModel {
             // A queued partial-page push would undo the read mark.
             $0.clearPending(ref, chapterIDs: ids, through: .distantFuture, profile: profile)
         }
+        trackFinished(chapters, in: ref)
         if syncsProgress(to: ref.serverID), let client = client(for: ref) {
             try await client.markRead(chapters: chapters, libraryID: libraryID)
         }

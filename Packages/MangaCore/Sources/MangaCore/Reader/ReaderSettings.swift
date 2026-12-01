@@ -155,6 +155,25 @@ public enum TapZoneInvert: String, Codable, CaseIterable, Sendable, Identifiable
     public var flipsVertically: Bool { self == .vertical || self == .both }
 }
 
+/// iPad: when the Apple Pencil draws on a page (docs/ANNOTATIONS.md).
+/// Ignored on iPhone (a finger draws there, only while annotating) and on
+/// Apple TV.
+public enum ApplePencilDraws: String, Codable, CaseIterable, Sendable, Identifiable {
+    /// The moment it touches a page, Annotate on or off (the default,
+    /// John 2026-11-29).
+    case always
+    /// Only while Annotate is on; otherwise the Pencil reads like a finger.
+    case whileAnnotating
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .always: return "Always"
+        case .whileAnnotating: return "While Annotating"
+        }
+    }
+}
+
 /// Touch screens: keep the reader in one orientation while it's open.
 /// Ignored on Apple TV.
 public enum OrientationLock: String, Codable, CaseIterable, Sendable, Identifiable {
@@ -268,6 +287,14 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// docs/LOOKUP.md) instead of turning the page. Off by default.
     /// Ignored on Apple TV.
     public var lookUp: Bool
+    /// Look Up: the language sentence translations, meanings and the
+    /// panel's labels are shown in, as a BCP 47 identifier ("de",
+    /// "zh-Hans"); empty follows the device's language (`LookupLanguage`).
+    /// Ignored on Apple TV.
+    public var lookUpLanguage: String
+    /// iPad: whether the Apple Pencil draws on a page at any time or only
+    /// while Annotate is on. Ignored on iPhone and Apple TV.
+    public var pencilDraws: ApplePencilDraws
 
     public init(mode: ReadingMode = .paged,
                 direction: ReadingDirection = .rightToLeft,
@@ -288,7 +315,9 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 showsDirectionCue: Bool = true,
                 keepZoom: Bool = false,
                 brightnessSlide: Bool = true,
-                lookUp: Bool = false) {
+                lookUp: Bool = false,
+                lookUpLanguage: String = "",
+                pencilDraws: ApplePencilDraws = .always) {
         self.mode = mode
         self.direction = direction
         self.layout = layout
@@ -309,6 +338,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.keepZoom = keepZoom
         self.brightnessSlide = brightnessSlide
         self.lookUp = lookUp
+        self.lookUpLanguage = lookUpLanguage
+        self.pencilDraws = pencilDraws
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -317,6 +348,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case tapZones, tapZoneInvert, orientationLock, showsDirectionCue
         case keepZoom, brightnessSlide
         case lookUp
+        case lookUpLanguage
+        case pencilDraws
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -348,6 +381,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         keepZoom = value(.keepZoom, d.keepZoom)
         brightnessSlide = value(.brightnessSlide, d.brightnessSlide)
         lookUp = value(.lookUp, d.lookUp)
+        lookUpLanguage = value(.lookUpLanguage, d.lookUpLanguage)
+        pencilDraws = value(.pencilDraws, d.pencilDraws)
     }
 
     public static let `default` = ReaderSettings()

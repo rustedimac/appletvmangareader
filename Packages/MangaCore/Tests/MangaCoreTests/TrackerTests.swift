@@ -436,3 +436,119 @@ final class TrackerSyncTests: XCTestCase {
         XCTAssertEqual(data.links, [:])
     }
 }
+
+final class TrackerPhoneSignInTests: XCTestCase {
+    let config = TrackerConfiguration(aniListClientID: "123", myAnimeListClientID: "abc")
+    let start = Date(timeIntervalSince1970: 2_000_000)
+
+    private func get(_ path: String) -> BackupHTTP.Request {
+        BackupHTTP.Request(method: "GET", path: path, headers: [:], body: Data())
+    }
+
+    func testPageLinksToTheTrackerAndCallbackFinishes() async throws {
+        let back = URL(string: "http://192.168.1.20:8792/CODE/")!
+        let attempt = TrackerSignIn(service: .aniList, returnTo: .localNetwork(back), now: start, nonce: "N")
+        let page = await TrackerPhoneSignInHTTP.route(get("/CODE/"), code: "CODE", attempt: attempt,
+                                                      configuration: config, now: start) { _ in .success("") }
+        XCTAssertEqual(page.status, 200)
+        XCTAssertTrue(String(decoding: page.body, as: UTF8.self).contains("https://anilist.co/api/v2/oauth/authorize?client_id=123"))
+
+        var received: TrackerSignIn.Outcome?
+        let done = await TrackerPhoneSignInHTTP.route(
+            get("/CODE/callback?access_token=tok&expires_in=100&state=\(attempt.state)"), code: "CODE", attempt: attempt,
+            configuration: config, now: start) { outcome in
+            received = outcome
+            return .success("Signed in as reader.")
+        }
+        XCTAssertEqual(done.status, 200)
+        XCTAssertEqual(received, .token(TrackerToken(accessToken: "tok", expiresAt: start.addingTimeInterval(100))))
+        XCTAssertTrue(String(decoding: done.body, as: UTF8.self).contains("Signed in as reader."))
+    }
+
+    func testWrongCodeNonceOrMethodIsTurnedDown() async {
+        let attempt = TrackerSignIn(service: .aniList, returnTo: .app, now: start, nonce: "N")
+        var calls = 0
+        func route(_ r: BackupHTTP.Request) async -> Int {
+            await TrackerPhoneSignInHTTP.route(r, code: "CODE", attempt: attempt, configuration: config, now: start) { _ in
+                calls += 1
+                return .success("")
+            }.status
+        }
+        let wrongCode = await route(get("/OTHER/"))
+        XCTAssertEqual(wrongCode, 404)
+        let wrongNonce = await route(get("/CODE/callback?access_token=t&state=anilist.X.app"))
+        XCTAssertEqual(wrongNonce, 400)
+        let post = await route(BackupHTTP.Request(method: "POST", path: "/CODE/callback", headers: [:], body: Data()))
+        XCTAssertEqual(post, 405)
+        XCTAssertEqual(calls, 0)
+    }
+
+    func testReturnAddressesArePrivateHTTPOnly() {
+        for ok in ["http://192.168.1.20:8792/C/", "http://10.0.0.5:80/", "http://172.20.1.1:8792/", "http://169.254.3.4:1/"] {
+            XCTAssertTrue(TrackerReturnAddress.isAllowed(URL(string: ok)!), ok)
+        }
+        for bad in ["https://192.168.1.20:8792/", "http://192.168.1.20/", "http://example.com:80/", "http://8.8.8.8:80/",
+                    "http://172.32.0.1:80/", "http://u@192.168.1.2:80/", "http://192.168.1:80/"] {
+            XCTAssertFalse(TrackerReturnAddress.isAllowed(URL(string: bad)!), bad)
+        }
+    }
+}
+
+final class TrackerLinkingTests: XCTestCase {
+    let profile = UUID()
+    let ref = SeriesRef(serverID: UUID(), seriesID: "7")
+
+    private func makeSync(_ fakes: [TrackerService: FakeTracker]) -> (TrackerSync, TrackerStore) {
+        let store = TrackerStore(backing: InMemoryKeyValueStore())
+        let sync = TrackerSync(configuration: TrackerConfiguration(aniListClientID: "1", myAnimeListClientID: "m"),
+                               tokens: InMemoryTrackerTokenStore(), store: store) { service, _, _, _ in fakes[service]! }
+        return (sync, store)
+    }
+
+    private func signIn(_ sync: TrackerSync, _ service: TrackerService) async throws {
+        try await sync.completeSignIn(TrackerSignIn(service: service, returnTo: .app),
+                                      outcome: .token(TrackerToken(accessToken: "t")), profile: profile, isGuest: false)
+    }
+
+    func testServerWebLinksLinkSignedInTrackersOnly() async throws {
+        let ani = FakeTracker(.aniList)
+        let (sync, store) = makeSync([.aniList: ani, .myAnimeList: FakeTracker(.myAnimeList)])
+        try await signIn(sync, .aniList)
+        let links = [URL(string: "https://anilist.co/manga/30013/x")!, URL(string: "https://myanimelist.net/manga/13")!]
+        let linked = await sync.autoLink(ref, webLinks: links, profile: profile, isGuest: false)
+        XCTAssertEqual(linked, [.aniList], "not signed in to MyAnimeList")
+        XCTAssertEqual(store.data(profile: profile).links(for: ref)[.aniList]?.mediaID, 30013)
+        XCTAssertTrue(store.data(profile: profile).links(for: ref)[.aniList]?.fromServerMetadata == true)
+        // A link the person picked is never replaced.
+        sync.link(TrackerMedia(service: .aniList, id: 99, title: "Picked"), to: ref, profile: profile, isGuest: false)
+        let again = await sync.autoLink(ref, webLinks: links, profile: profile, isGuest: false)
+        XCTAssertEqual(again, [])
+        XCTAssertEqual(store.data(profile: profile).links(for: ref)[.aniList]?.mediaID, 99)
+        // Guests never link.
+        let other = SeriesRef(serverID: UUID(), seriesID: "8")
+        let guest = await sync.autoLink(other, webLinks: links, profile: profile, isGuest: true)
+        XCTAssertEqual(guest, [])
+        sync.link(TrackerMedia(service: .aniList, id: 5, title: "S"), to: other, profile: profile, isGuest: true)
+        XCTAssertTrue(store.data(profile: profile).links(for: other).isEmpty)
+    }
+
+    func testSavingTheLastPageAgainDoesntAskTheTrackerAgain() async throws {
+        let ani = FakeTracker(.aniList)
+        let (sync, _) = makeSync([.aniList: ani])
+        try await signIn(sync, .aniList)
+        sync.link(TrackerMedia(service: .aniList, id: 5, title: "S"), to: ref, profile: profile, isGuest: false)
+        let chapter = [Chapter(id: "c", seriesRef: ref, title: "Chapter 4", number: 1, pageCount: 3, isRead: true)]
+        await sync.recordFinished(series: ref, chapters: chapter, profile: profile, isGuest: false)
+        await sync.recordFinished(series: ref, chapters: chapter, profile: profile, isGuest: false)
+        XCTAssertEqual(ani.saves.count, 1)
+        let next = [Chapter(id: "d", seriesRef: ref, title: "Chapter 5", number: 2, pageCount: 3, isRead: true)]
+        await sync.recordFinished(series: ref, chapters: next, profile: profile, isGuest: false)
+        XCTAssertEqual(ani.saves.map(\.progress), [4, 5])
+    }
+
+    func testKavitaWebLinks() {
+        XCTAssertEqual(KavitaClient.webLinks("https://anilist.co/manga/1, ftp://x, https://myanimelist.net/manga/2,"),
+                       [URL(string: "https://anilist.co/manga/1")!, URL(string: "https://myanimelist.net/manga/2")!])
+        XCTAssertEqual(KavitaClient.webLinks(nil), [])
+    }
+}

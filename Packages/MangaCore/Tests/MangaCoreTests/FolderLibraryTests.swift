@@ -298,7 +298,8 @@ final class FolderLibraryTests: XCTestCase {
                                credential: nil, transport: MockTransport())
         }
         XCTAssertTrue(source("https://nas.local:5006/manga") is WebDAVSource)
-        XCTAssertTrue(source("smb://nas.local/manga") is UnavailableFolderSource)
+        XCTAssertTrue(source("smb://nas.local/manga") is SMBSource)
+        XCTAssertTrue(source("smb://nas.local/") is UnavailableFolderSource, "no share name")
         XCTAssertTrue(source("file:///no/such/folder-\(UUID().uuidString)") is UnavailableFolderSource)
         let made = MangaServerFactory.make(config: ServerConfig(kind: .folder, name: "x", baseURL: URL(string: "https://nas.local/m")!),
                                            credential: nil)
@@ -415,6 +416,8 @@ final class FolderDraftTests: XCTestCase {
         var draft = ServerDraft(kind: .folder)
         draft.address = "smb://nas.local/manga"
         XCTAssertEqual(draft.resolvedURL?.scheme, "smb")
+        draft.address = "\\\\nas.local\\Media\\My Manga"
+        XCTAssertEqual(draft.resolvedURL?.absoluteString, "smb://nas.local/Media/My%20Manga", "Windows path")
         draft.address = "smb://"
         XCTAssertNotNil(draft.validationMessage)
         XCTAssertTrue(ServerKind.userAddable.contains(.folder))

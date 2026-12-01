@@ -610,20 +610,20 @@ final class ReaderTouchUITests: XCTestCase {
                       "Automatic didn't pair pages in landscape:\n\(app.debugDescription)")
     }
 
+    /// A hold on the page bookmarks it at once, with no menu (John,
+    /// 2026-11-30: Look Up has its own hold on text, Share Page is in the
+    /// options' header). Holding again removes the bookmark.
     func testLongPressBookmarksThePage() {
         launch()
         let bookmark = element("reader.chrome.bookmark")
         XCTAssertTrue(bookmark.waitForExistence(timeout: 5))
         XCTAssertEqual(bookmark.label, "Bookmark This Page")
         point(0.5, 0.5).press(forDuration: 1.0)
-        // iPad shows the dialog as a popover whose button can appear twice.
-        let menuItem = app.buttons["reader.pageMenu.bookmark"].firstMatch
-        XCTAssertTrue(menuItem.waitForExistence(timeout: 5), "No page menu:\n\(app.debugDescription)")
-        // Share Page moved to the options' header (John, 2026-11-30).
-        XCTAssertFalse(app.buttons["reader.pageMenu.share"].firstMatch.exists)
-        menuItem.tap()
-        let removed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Remove Bookmark'"), object: bookmark)
-        XCTAssertEqual(XCTWaiter().wait(for: [removed], timeout: 5), .completed, "Page wasn't bookmarked")
+        let added = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Remove Bookmark'"), object: bookmark)
+        XCTAssertEqual(XCTWaiter().wait(for: [added], timeout: 5), .completed,
+                       "The hold didn't bookmark the page:\n\(app.debugDescription)")
+        XCTAssertFalse(app.buttons["reader.pageMenu.bookmark"].firstMatch.exists, "A hold opened a menu")
+        XCTAssertFalse(app.buttons["reader.menu.share"].firstMatch.exists, "Share Page belongs in the options")
         // With the bars hidden, a small ribbon marks the page, inside the
         // safe area at the trailing margin (John, 2026-11-30: it was huge).
         point(0.5, 0.5).tap()
@@ -638,25 +638,23 @@ final class ReaderTouchUITests: XCTestCase {
         shot.name = "bookmark-ribbon"
         shot.lifetime = .keepAlways
         add(shot)
+        // A second hold takes the bookmark away.
+        point(0.5, 0.5).press(forDuration: 1.0)
+        XCTAssertTrue(ribbon.waitForNonExistence(timeout: 5), "A second hold didn't remove the bookmark")
     }
 
-    /// The page menu's Look Up notice sits below the top bar, not under it,
-    /// and the release of the hold neither turns the page nor hides the bars.
-    func testHoldMenuNoticeSitsBelowTheTopBar() {
+    /// The release of a hold neither turns the page nor hides the bars.
+    func testHoldReleaseLeavesThePageAndTheBars() {
         launch()
         let chrome = element("reader.chrome")
         XCTAssertTrue(chrome.waitForExistence(timeout: 5))
-        point(0.5, 0.5).press(forDuration: 1.0)
-        let lookUp = app.buttons["reader.pageMenu.lookUp"].firstMatch
-        XCTAssertTrue(lookUp.waitForExistence(timeout: 5), "No page menu")
+        point(0.1, 0.5).press(forDuration: 1.0)
+        let bookmark = element("reader.chrome.bookmark")
+        let added = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Remove Bookmark'"), object: bookmark)
+        XCTAssertEqual(XCTWaiter().wait(for: [added], timeout: 5), .completed, "The hold didn't bookmark the page")
+        sleep(1)
         XCTAssertTrue(chrome.exists, "The hold's release hid the bars")
         expectPage("1 / 6")
-        lookUp.tap()
-        let notice = element("reader.notice")
-        if notice.waitForExistence(timeout: 3) {
-            XCTAssertGreaterThanOrEqual(notice.frame.minY, element("reader.chrome.close").frame.maxY,
-                                        "The notice sits under the top bar: \(notice.frame)")
-        }
     }
 
     func testOrientationLockTurnsTheReader() throws {

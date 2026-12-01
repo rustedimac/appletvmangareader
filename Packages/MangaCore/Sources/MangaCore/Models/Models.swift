@@ -11,7 +11,7 @@ public enum ServerKind: String, Codable, CaseIterable, Sendable, Identifiable {
     /// The built-in Free Library (public-domain Internet Archive items and
     /// Pepper&Carrot). Always there; never typed in by the user.
     case freeLibrary
-    /// Plain folders of books: a WebDAV share, a folder picked in the
+    /// Plain folders of books: an SMB or WebDAV share, a folder picked in the
     /// Files app, or the app's own files (docs/FOLDERS.md).
     case folder
 
@@ -329,6 +329,9 @@ public struct SeriesDetail: Codable, Hashable, Sendable {
     /// Which libraries/categories of its server the series is in, when the
     /// client knows their names. See `SeriesPlacement`.
     public var placement: SeriesPlacement? = nil
+    /// Links the server keeps for the series (Kavita's web links, Komga's
+    /// links), e.g. its AniList or MyAnimeList page (`TrackerWebLinks`).
+    public var webLinks: [URL] = []
 
     public init(summary: SeriesSummary, synopsis: String?, authors: [String], genres: [String],
                 status: String?, chapters: [Chapter]) {

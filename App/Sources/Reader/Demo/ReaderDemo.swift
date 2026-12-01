@@ -26,7 +26,8 @@ import MangaCore
 /// - `-readerBook` opens the book reader on `DemoBookServer` instead
 /// - `-readerDemoJapanese 1`: chapter 1's first two pages carry drawn
 ///   Japanese text, vertical and horizontal, for Look Up (docs/LOOKUP.md);
-///   `-readerLookUp 1` turns the Look Up setting on
+///   `-readerLookUp 1` turns the Look Up setting on; `-readerLookUpLanguage de`
+///   sets its target language
 /// - `-readerDemoPageFiles "<path>,<path>"`: chapter 1 shows these image
 ///   files instead (simulator screenshots of real, freely licensed pages)
 /// - `-readerDemoCover` presents the reader in a full-screen cover, as the
@@ -131,6 +132,7 @@ enum ReaderDemo {
                 if defaults.string(forKey: "readerKeepZoom") == "1" { settings.keepZoom = true }
                 if defaults.string(forKey: "readerBrightnessSlideOff") == "1" { settings.brightnessSlide = false }
                 if let lookUp = defaults.string(forKey: "readerLookUp") { settings.lookUp = lookUp == "1" }
+                if let language = defaults.string(forKey: "readerLookUpLanguage") { settings.lookUpLanguage = language }
                 model.setReaderSettings(settings, for: DemoMangaServer.series.ref)
                 ready = true
             }

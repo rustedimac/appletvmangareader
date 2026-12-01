@@ -86,9 +86,16 @@ enum SavedFormats {
         // per-series count) to a profile's `downloads`. Built on the
         // downloads fixture.
         "appstate-v1-2026-11-30-keep-next",
+        // Adds `pencilDraws` to reader settings (iPad: the Apple Pencil
+        // draws always or only while annotating). Built on the
+        // keep-next fixture.
+        "appstate-v1-2026-12-01-pencil-draws",
+        // Adds `lookUpLanguage` to reader settings (Look Up's target
+        // language; empty follows the device). Built on the pencil-draws fixture.
+        "appstate-v1-2026-11-30-look-up-language",
         // Adds `brightnessSlide` to reader settings (slide up or down for
         // the screen's brightness on iPhone and iPad).
-        // Built on the keep-next fixture.
+        // Built on the look-up-language fixture.
         "appstate-v1-2026-11-29-brightness-slide",
     ]
     static var newestAppState: String { appStateFixtures.last! }
@@ -254,6 +261,8 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(reader.picture.upscaling, .lanczos)
         XCTAssertEqual(reader.picture.tone, .restoreFaded)
         XCTAssertEqual(reader.picture.denoise, .low)
+        XCTAssertEqual(reader.pencilDraws, .whileAnnotating)
+        XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.pencilDraws, .always)
     }
 
     /// Tap zones saved before the Mihon-style layouts keep what they did.

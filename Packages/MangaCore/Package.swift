@@ -8,7 +8,15 @@ let package = Package(
         .library(name: "MangaCore", targets: ["MangaCore"]),
     ],
     targets: [
+        // libarchive 3.7.7 (BSD 2-clause, Sources/CArchive/COPYING), cut
+        // down to its RAR, RAR5, ZIP and 7z readers for CBR/RAR comics
+        // (docs/FOLDERS.md). Configuration: Sources/CArchive/config.h.
+        .target(name: "CArchive",
+                exclude: ["COPYING"],
+                cSettings: [.define("HAVE_CONFIG_H"), .headerSearchPath(".")],
+                linkerSettings: [.linkedLibrary("z")]),
         .target(name: "MangaCore",
+                dependencies: ["CArchive"],
                 resources: [.copy("FreeLibrary/catalog.json")]),
         .testTarget(name: "MangaCoreTests", dependencies: ["MangaCore"],
                     resources: [.copy("Fixtures")]),
