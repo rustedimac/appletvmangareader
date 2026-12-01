@@ -84,8 +84,8 @@ final class ReaderAnnotationsUITests: XCTestCase {
         annotate.tap()
         expectPage("1 / 6")
 
+        // Turns leave the controls up, so the page number stays in view.
         point(0.1, 0.5).tap()
-        point(0.5, 0.5).tap()
         expectPage("2 / 6")
         // Right to left: dragging to the left goes back to the inked page.
         point(0.85, 0.5).press(forDuration: 0.05, thenDragTo: point(0.2, 0.5))
