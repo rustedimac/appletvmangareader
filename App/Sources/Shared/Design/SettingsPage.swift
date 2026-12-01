@@ -189,12 +189,11 @@ struct SettingsFooter: View {
         text = Text(string)
     }
 
+    /// `TextStyle.detail` everywhere: 29 pt on Apple TV (the system footer
+    /// is caption size there) and subheadline on iPhone and iPad (the
+    /// system footnote read too small, John 2026-12-01).
     var body: some View {
-        #if os(tvOS)
         text.font(TextStyle.detail)
-        #else
-        text
-        #endif
     }
 }
 

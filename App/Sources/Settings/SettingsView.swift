@@ -30,7 +30,7 @@ struct SettingsView: View {
                                     Text("Switch Profile").font(TextStyle.detail).foregroundStyle(.secondary)
                                     #else
                                     Text(model.activeProfile.name).lineLimit(1).foregroundStyle(Color(uiColor: .label))
-                                    Text("Switch Profile").font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
+                                    Text("Switch Profile").font(TextStyle.detail).foregroundStyle(Color(uiColor: .secondaryLabel))
                                     #endif
                                 }
                             }
@@ -276,36 +276,65 @@ private struct ServerRow: View {
     /// The active profile turned this server off.
     var turnedOff = false
 
+    /// One line each when everything fits beside the status (iPad, most
+    /// iPhone rows). When it doesn't, the status moves under the subtitle
+    /// so the server name keeps the full width and nothing truncates
+    /// ("suwayomi.ho…" beside "Can't connect" on iPhone, John 2026-12-01).
     var body: some View {
-        HStack(spacing: Space.m) {
-            Image(systemName: server.kind.symbolName)
-                .frame(width: Size.avatarRow)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: Space.s) {
-                    Text(server.name).lineLimit(1)
-                    ServerScopeBadge(server: server)
-                    if turnedOff { ServerTurnedOffBadge() }
-                }
-                Text(subtitle)
-                    .font(TextStyle.detail)
-                    .foregroundStyle(.secondary)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.m) {
+                icon
+                titleBlock
+                Spacer(minLength: Space.m)
+                status(alignment: .trailing)
             }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 4) {
-                if let issue {
-                    ServerIssueLabel(issue: issue)
-                } else if server.kind.requiresLogin && credential == nil {
-                    Text(server.kind == .kavita ? "Not signed in" : "No login").font(TextStyle.detail).foregroundStyle(.orange)
-                } else if let user = credential?.username {
-                    Text(user).font(TextStyle.detail).foregroundStyle(.secondary)
+            HStack(spacing: Space.m) {
+                icon
+                VStack(alignment: .leading, spacing: 4) {
+                    titleBlock
+                    status(alignment: .leading)
                 }
-                if !syncs && server.kind != .freeLibrary {
-                    Text("Progress saved locally").font(TextStyle.detail).foregroundStyle(.secondary)
-                }
+                Spacer(minLength: 0)
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("settings.serverStatus.\(server.name)")
         }
+    }
+
+    private var icon: some View {
+        Image(systemName: server.kind.symbolName)
+            .frame(width: Size.avatarRow)
+    }
+
+    private var titleBlock: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: Space.s) {
+                Text(server.name).lineLimit(2)
+                ServerScopeBadge(server: server)
+                if turnedOff { ServerTurnedOffBadge() }
+            }
+            Text(subtitle)
+                .font(TextStyle.detail)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    /// The trailing value ("john", "Can't connect") in `TextStyle.value`,
+    /// like the other rows' trailing values; the local-progress note under
+    /// it in `detail`.
+    private func status(alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 4) {
+            if let issue {
+                ServerIssueLabel(issue: issue, font: TextStyle.value)
+            } else if server.kind.requiresLogin && credential == nil {
+                Text(server.kind == .kavita ? "Not signed in" : "No login").font(TextStyle.value).foregroundStyle(.orange)
+            } else if let user = credential?.username {
+                Text(user).font(TextStyle.value).foregroundStyle(.secondary)
+            }
+            if !syncs && server.kind != .freeLibrary {
+                Text("Progress saved locally").font(TextStyle.detail).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("settings.serverStatus.\(server.name)")
     }
 }
 
