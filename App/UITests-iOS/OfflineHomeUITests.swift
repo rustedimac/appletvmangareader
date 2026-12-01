@@ -59,6 +59,11 @@ final class OfflineHomeUITests: XCTestCase {
         // The note comes first, then the Downloaded row.
         XCTAssertLessThan(element("home.offline").frame.minY, element("shelf.downloaded").frame.minY)
         XCTAssertEqual(posters.count, 1, "Only the downloaded series is on Home now")
+        // The caption counts what's on the device, not the series' chapters.
+        let seriesID = String(posters.firstMatch.identifier.dropFirst("poster.".count))
+        // With several servers the caption adds the server name ("1 downloaded · Demo Kavita").
+        let caption = element("poster.caption.\(seriesID)").label
+        XCTAssertTrue(caption.hasPrefix("1 downloaded"), caption)
 
         posters.firstMatch.tap()
         expect(element("series.downloads"), label: "Offline")
@@ -77,6 +82,11 @@ final class OfflineHomeUITests: XCTestCase {
         let three = app.buttons["poster.3"], two = app.buttons["poster.2"]
         XCTAssertTrue(three.waitForExistence(timeout: 5))
         XCTAssertLessThan(three.frame.minX, two.frame.minX, "Newest first")
+        // Captions count each series' complete downloads (series 5 has two
+        // done of five queued).
+        XCTAssertTrue(element("poster.caption.3").label.hasPrefix("1 downloaded"), element("poster.caption.3").label)
+        XCTAssertTrue(element("poster.caption.2").label.hasPrefix("3 downloaded"), element("poster.caption.2").label)
+        XCTAssertTrue(element("poster.caption.5").label.hasPrefix("2 downloaded"), element("poster.caption.5").label)
     }
 
     /// No network at all: the Downloaded row and the offline note.
