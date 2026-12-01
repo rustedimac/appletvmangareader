@@ -18,6 +18,8 @@ struct SettingsPage<Hero: View, Content: View>: View {
     /// The tab's root under the iPad top tab bar, which already names it
     /// (`tabRootTitle()`): no title of its own.
     @Environment(\.hidesTabRootTitle) private var hidesTabRootTitle
+    /// This page is a tab's root (`tabRootTitle()`), not a pushed page.
+    @Environment(\.isTabRoot) private var isTabRoot
     #endif
     private let title: String
     private let hero: Hero
@@ -34,14 +36,18 @@ struct SettingsPage<Hero: View, Content: View>: View {
         #if os(tvOS)
         tvBody
         #else
-        // iOS: a plain inset-grouped form under a large navigation title
-        // that collapses into the bar (docs/IOS.md §1). No hero column.
+        // iOS: a plain inset-grouped form; the Settings root under a large
+        // navigation title that collapses into the bar, pushed pages under
+        // a small one (docs/IOS.md §1). No hero column.
         content
+            // Pages pushed from this one are never tab roots.
+            .environment(\.isTabRoot, false)
+            .environment(\.hidesTabRootTitle, false)
             .formStyle(.grouped)
             .formRowTrailingLine()
             .readableFormColumn()
             .navigationTitle(title)
-            .modifier(SettingsTitleMode(hidesTitle: hidesTabRootTitle))
+            .modifier(SettingsTitleMode(isTabRoot: isTabRoot, hidesTitle: isTabRoot && hidesTabRootTitle))
             .accessibilityIdentifier("settingsPage.form")
             .settingsNavigation(navigator)
         #endif
@@ -242,13 +248,26 @@ extension View {
     /// segmented rows 61 pt beside 52 pt rows; the row's vertical inset is
     /// trimmed so the row is as tall as every other form row
     /// (`FormRowMetrics.segmentedTrim`).
+    ///
+    /// `ownSection`: the picker is its section's only row (Add Server's
+    /// Server Type). iOS then drops the platter too, like tvOS: a white
+    /// card behind the track was a layer under a layer (John, 2026-12-01,
+    /// iPad). The track spans the card width, so its edges line up with
+    /// the cards below. A picker sharing a card with other rows keeps the
+    /// platter, or the card would lose a row.
     @ViewBuilder
-    func settingsSegmentedRow() -> some View {
+    func settingsSegmentedRow(ownSection: Bool = false) -> some View {
         #if os(tvOS)
         listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
         #else
-        padding(.vertical, -FormRowMetrics.segmentedTrim)
+        if ownSection {
+            listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+                .listRowSeparator(.hidden)
+        } else {
+            padding(.vertical, -FormRowMetrics.segmentedTrim)
+        }
         #endif
     }
 
@@ -281,9 +300,16 @@ enum SettingsFieldFont {
 }
 
 #if os(iOS)
-/// A settings page's large title, or none on a tab root the iPad top tab
-/// bar already names.
+/// A settings page's title: none on a tab root the iPad top tab bar
+/// already names, large on the Settings root otherwise, and small in the
+/// bar on every page pushed from it.
+///
+/// Pushed pages never use a large title. Pushed from a root whose bar was
+/// inline (the iPad top tab bar), `.large` opened small, grew on the first
+/// scroll down and sprang back and forth on the way up (Customize Home and
+/// Add Server, John 2026-12-01). A small title never moves.
 private struct SettingsTitleMode: ViewModifier {
+    let isTabRoot: Bool
     let hidesTitle: Bool
 
     func body(content: Content) -> some View {
@@ -291,8 +317,10 @@ private struct SettingsTitleMode: ViewModifier {
             content
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
-        } else {
+        } else if isTabRoot {
             content.navigationBarTitleDisplayMode(.large)
+        } else {
+            content.navigationBarTitleDisplayMode(.inline)
         }
     }
 }
