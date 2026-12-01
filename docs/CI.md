@@ -149,4 +149,20 @@ them ran three simulators at once. On the Mac:
   who needs one.
 - Check free space first (`df -h /System/Volumes/Data`); don't start a
   simulator run with less than 5 GB free.
+- **When your PR merges or closes, empty your `_threads/<name>` folder** of
+  everything a rebuild can recreate: its `dd*` DerivedData, `.xcresult`
+  bundles, `results/` and `products-*` folders, and its simulators (through
+  `delete-sim`). Keep the clone only while you still have an open PR. On
+  2026-12-01 the queue stopped for over an hour at 10 GB free (under the
+  20 GB floor) with about 20 jobs waiting, because merged PRs' threads had
+  left 37 GB in `_threads` and 42 GB of simulators behind.
+- **A cleanup may not show up in `df` right away.** Time Machine keeps a
+  local APFS snapshot from the start of each backup, and files deleted after
+  that snapshot keep using space until it is thinned. On 2026-12-01 about
+  19 GB of deletions freed nothing until the running backup finished and
+  `tmutil thinlocalsnapshots / 40000000000 4` released them (free space
+  went from 5 GB to 66 GB). Check with `tmutil listlocalsnapshots /` and
+  `tmutil status`; thin only after the backup has finished (`Running = 0`
+  and the latest backup on the server is newer than the snapshot), never
+  while one is copying.
 
