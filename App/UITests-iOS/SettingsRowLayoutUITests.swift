@@ -90,7 +90,12 @@ final class SettingsRowLayoutUITests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 15), "No Settings tab:\n\(app.debugDescription)")
         settings.tap()
         let row = app.descendants(matching: .any)[identifier]
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "No \(identifier) row:\n\(app.debugDescription)")
+        // Rows below the fold (Add Server sits under Downloads on iPhone)
+        // aren't in the list until it scrolls to them.
+        if !row.waitForExistence(timeout: 5) {
+            for _ in 0..<6 where !row.exists { app.swipeUp() }
+        }
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "No \(identifier) row:\n\(app.debugDescription)")
         for _ in 0..<4 where !row.isHittable { app.swipeUp() }
         row.tap()
         if let title {
