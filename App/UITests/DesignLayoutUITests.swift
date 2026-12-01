@@ -192,8 +192,8 @@ final class DesignLayoutUITests: XCTestCase {
         XCTAssertTrue(title.exists, "\(name) has no settings page title", file: file, line: line)
 
         for step in ["top", "bottom", "back-to-top"] {
-            if step == "bottom" { focus(last, maxPresses: 20) }
-            if step == "back-to-top" { focus(first, .up, maxPresses: 20) }
+            if step == "bottom" { focus(last, maxPresses: 30) }
+            if step == "back-to-top" { focus(first, .up, maxPresses: 30) }
             Thread.sleep(forTimeInterval: 0.8)
             audit(app, "\(name)-\(step)", file: file, line: line)
             let form = app.element("settingsPage.form").frame
