@@ -340,10 +340,13 @@ jobs:
           SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
           pick_sim() {
             python3 - "$RUNNER_TEMP/sims.json" "$1" "$MAC" "$N" "$SDK" <<'PY'
-          import json, subprocess, sys
+          import json, re, subprocess, sys
           path, kind, mac, n, sdk = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
           devs = json.load(open(path))["devices"]
-          key = lambda n: ("Pro" in n, n)
+          # Plain numbered iPhones only ("iPhone 17", "iPhone 17 Pro"): no
+          # foldables, Air, e, Plus or Max, whose names sort after the numbers.
+          std = lambda n: not n.startswith("iPhone") or re.fullmatch(r"iPhone \d+( Pro)?", n) is not None
+          key = lambda n: (std(n), "Pro" in n, n)
           if not mac:
               c = [(r, x) for r, v in devs.items() if "iOS-18" in r for x in v if x["name"].startswith(kind)]
               c.sort(key=lambda t: (t[0], key(t[1]["name"])))
@@ -354,16 +357,20 @@ jobs:
           rts = [r for r in json.loads(subprocess.check_output(["xcrun", "simctl", "list", "runtimes", "iOS", "-j"]))["runtimes"]
                  if r["isAvailable"] and ver(r["version"]) <= ver(sdk)]
           rt = max(rts, key=lambda r: ver(r["version"]))
-          for r, v in devs.items():
-              for x in v:
-                  if "iOS" in r and x["name"] == name:
-                      if r == rt["identifier"]:
-                          print(x["udid"]); sys.exit()
-                      subprocess.run(["xcrun", "simctl", "delete", x["udid"]])
           types = sorted((t for t in rt["supportedDeviceTypes"] if t["name"].startswith(kind)), key=lambda t: key(t["name"]))
           if not types:
               print(""); sys.exit()
-          print(subprocess.check_output(["xcrun", "simctl", "create", name, types[-1]["identifier"], rt["identifier"]], text=True).strip())
+          want = types[-1]["identifier"]
+          # Reuse the CI simulator only if it's on the newest runtime and the
+          # right device type; otherwise replace it.
+          for r, v in devs.items():
+              for x in v:
+                  if "iOS" in r and x["name"] == name:
+                      if r == rt["identifier"] and x.get("deviceTypeIdentifier") == want:
+                          print(x["udid"]); sys.exit()
+                      subprocess.run(["xcrun", "simctl", "shutdown", x["udid"]], capture_output=True)
+                      subprocess.run(["xcrun", "simctl", "delete", x["udid"]])
+          print(subprocess.check_output(["xcrun", "simctl", "create", name, want, rt["identifier"]], text=True).strip())
           PY
           }
           # One test pass. On the Mac it waits for a slot in the shared
