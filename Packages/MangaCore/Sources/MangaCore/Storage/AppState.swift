@@ -142,6 +142,9 @@ public struct ProfileData: Codable, Hashable, Sendable {
     public var welcomeCompleted: Bool? = nil
     /// Remove After Reading (iPhone/iPad downloads). Nil until changed.
     public var downloads: DownloadPreferences? = nil
+    /// Reading time, pages and chapters per day, and what History leaves
+    /// out (`ReadingActivity`). Nil until the profile first reads.
+    public var activity: ReadingActivity? = nil
 
     public init(serverSettings: [String: ProfileServerSettings] = [:],
                 favorites: [Favorite] = [],
@@ -171,7 +174,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
-             contentFilter, requiresPINToOpen, downloads
+             contentFilter, requiresPINToOpen, downloads, activity
     }
 
     // State saved by older versions lacks the newer fields.
@@ -196,6 +199,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
         requiresPINToOpen = try c.decodeIfPresent(Bool.self, forKey: .requiresPINToOpen)
         // A shape this build can't read falls back to the defaults.
         downloads = c.tolerant(.downloads)
+        // A log this build can't read costs the stats, never the profile.
+        activity = try? c.decodeIfPresent(ReadingActivity.self, forKey: .activity)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -215,6 +220,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encodeIfPresent(contentFilter, forKey: .contentFilter)
         try c.encodeIfPresent(requiresPINToOpen, forKey: .requiresPINToOpen)
         try c.encodeIfPresent(downloads, forKey: .downloads)
+        try c.encodeIfPresent(activity, forKey: .activity)
     }
 }
 
@@ -389,6 +395,11 @@ public struct AppState: Codable, Hashable, Sendable {
             if var downloads = data.downloads {
                 downloads.removeAfterReadingOverrides = downloads.removeAfterReadingOverrides.filter { !$0.key.hasPrefix(prefix) }
                 data.downloads = downloads.isEmpty ? nil : downloads
+            }
+            // Time already read stays in the stats; only its History choices go.
+            if var activity = data.activity {
+                activity.hiddenFromHistory = activity.hiddenFromHistory.filter { !$0.key.hasPrefix(prefix) }
+                data.activity = activity
             }
             profileData[key] = data
         }

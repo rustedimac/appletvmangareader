@@ -275,6 +275,8 @@ final class AppModel {
             secrets.removeCredentials(server: server.id, profiles: state.profiles.map(\.id))
         }
         locks.lock(id)
+        // Their ink goes with them (docs/ANNOTATIONS.md).
+        FileAnnotationStore.defaultRoot().map(FileAnnotationStore.init(root:))?.removeProfile(id)
         update { $0.removeProfile(id) }
         #if os(iOS)
         downloads?.removeOwner(id)
@@ -477,10 +479,28 @@ final class AppModel {
     /// Writes the reader's position to this profile's saved state only. The
     /// reader calls it on every page change so a crash or a force quit
     /// never loses the page; `recordProgress` pushes to the server.
+    /// It also feeds the reading log (Collection > Stats): time on the
+    /// page that was showing, a page read, and a chapter when this save
+    /// finishes it.
     func recordLocalProgress(chapter: Chapter, series: SeriesSummary, page: Int, completed: Bool) {
         let profile = activeProfile.id
-        update { $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
-                                   profile: profile, series: series) }
+        let now = Date()
+        var reading = readingClock.pageShown(chapterID: chapter.id, page: page, at: now)
+        if completed, !state.hasRead(chapter.seriesRef, chapterID: chapter.id, profile: profile) { reading.chapters += 1 }
+        update {
+            $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
+                              profile: profile, now: now, series: series)
+            $0.recordReading(reading, profile: profile, at: now)
+        }
+    }
+
+    /// The reader closed or the app left the foreground: counts the page
+    /// that was showing and stops the clock until the next page change.
+    func stopReadingClock() {
+        let reading = readingClock.stop()
+        guard !reading.isEmpty else { return }
+        let profile = activeProfile.id
+        update { $0.recordReading(reading, profile: profile) }
     }
 
     /// The page to open `chapter` at when none was asked for.
@@ -507,12 +527,16 @@ final class AppModel {
         let ref = chapter.seriesRef
         let now = Date()
         let syncs = syncsProgress(to: ref.serverID)
+        // The page reader already counted it in `recordLocalProgress`; the
+        // book reader saves only here.
+        let finishes = completed && !state.hasRead(ref, chapterID: chapter.id, profile: profile)
         #if os(iOS)
         if completed { downloads?.chapterFinished(chapter) }
         #endif
         update {
             $0.recordProgress(ref, chapterID: chapter.id, page: page, completed: completed, profile: profile,
                               now: now, series: series)
+            if finishes { $0.recordReading(ReadingDay(chapters: 1), profile: profile, at: now) }
             if syncs {
                 $0.queuePending(PendingProgress(chapterID: chapter.id, page: page, completed: completed, at: now),
                                 for: ref, profile: profile)
@@ -538,6 +562,9 @@ final class AppModel {
     }
 
     // MARK: Retrying queued pushes
+
+    /// Times the open page reader for the reading log (`ReadingClock`).
+    @ObservationIgnored var readingClock = ReadingClock()
 
     /// Consecutive failed attempts to push queued progress.
     @ObservationIgnored private var pushFailures = 0
