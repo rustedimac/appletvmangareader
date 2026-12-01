@@ -17,7 +17,7 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
     /// Preloaded chapters (pages on disk, thumbnails in memory). `nil`
     /// turns chapter preloading off.
     public let chapterCache: ChapterPageCache?
-    private let memory = NSCache<NSString, CachedImage>()
+    private let memory: MemoryImageCache
     private let coalescer = FetchCoalescer()
     private let limiter: DownloadLimiter
     /// Per-attempt timeout and automatic retries for downloads.
@@ -37,6 +37,8 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
     ///   - retryPolicy: time limit per download attempt and automatic
     ///     retries for timeouts, dropped connections and HTTP 5xx.
     ///   - sleep: waits between retries (tests pass one that returns at once).
+    ///   - watchesMemoryPressure: empty the memory cache under system memory
+    ///     pressure (tests turn it off so a busy machine can't drop entries).
     public init(transport: HTTPTransport = URLSessionTransport(session: ImagePipeline.makeSession()),
                 memoryLimit: Int = 256 * 1024 * 1024,
                 diskDirectory: URL? = ImagePipeline.defaultDiskDirectory,
@@ -44,14 +46,15 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
                 chapterCache: ChapterPageCache? = nil,
                 maxConcurrentDownloads: Int = 6,
                 retryPolicy: RetryPolicy = .images,
-                sleep: @escaping @Sendable (TimeInterval) async throws -> Void = RetryPolicy.taskSleep) {
+                sleep: @escaping @Sendable (TimeInterval) async throws -> Void = RetryPolicy.taskSleep,
+                watchesMemoryPressure: Bool = true) {
         self.transport = transport
         self.retryPolicy = retryPolicy
         self.retrySleep = sleep
         self.disk = diskDirectory.map { DiskImageCache(directory: $0, limit: diskLimit) }
         self.chapterCache = chapterCache
         self.limiter = DownloadLimiter(limit: maxConcurrentDownloads)
-        memory.totalCostLimit = memoryLimit
+        self.memory = MemoryImageCache(costLimit: memoryLimit, watchesMemoryPressure: watchesMemoryPressure)
         #if canImport(UIKit) && !os(watchOS)
         memoryWarningObserver = NotificationCenter.default.addObserver(
             forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: nil
@@ -82,7 +85,7 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
     public func load(_ url: URL, server: MangaServer, targetSize: CGSize?, scaling: ImageScaling) async throws -> LoadedImage {
         let target = Self.bucketed(targetSize)
         let key = Self.memoryKey(url, targetSize: target, scaling: scaling)
-        if let hit = memory.object(forKey: key as NSString) { return hit.value }
+        if let hit = memory.image(forKey: key) { return hit }
         if let thumb = preloadedThumbnail(url, targetSize: targetSize, scaling: scaling) { return thumb }
         let data = try await data(for: url, server: server, high: true)
         try Task.checkCancellation()
@@ -92,7 +95,7 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
     }
 
     public func cachedImage(for url: URL, targetSize: CGSize?, scaling: ImageScaling) -> LoadedImage? {
-        memory.object(forKey: Self.memoryKey(url, targetSize: Self.bucketed(targetSize), scaling: scaling) as NSString)?.value
+        memory.image(forKey: Self.memoryKey(url, targetSize: Self.bucketed(targetSize), scaling: scaling))
             ?? preloadedThumbnail(url, targetSize: targetSize, scaling: scaling)
     }
 
@@ -161,8 +164,8 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
                 if let targetSize {
                     let target = Self.bucketed(targetSize)
                     let memKey = Self.memoryKey(url, targetSize: target, scaling: .fit)
-                    if let hit = self.memory.object(forKey: memKey as NSString) {
-                        onPixelSize?(url, hit.value.pixelSize)
+                    if let hit = self.memory.image(forKey: memKey) {
+                        onPixelSize?(url, hit.pixelSize)
                         return
                     }
                     guard let data = try? await self.data(for: url, server: server, high: false),
@@ -199,13 +202,13 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
     /// Drops decoded images (done automatically on a memory warning).
     /// Sizes and the disk cache are kept.
     public func clearMemory() {
-        memory.removeAllObjects()
+        memory.removeAll()
         chapterCache?.dropOlderThumbnails()
     }
 
     /// Empties the memory and disk caches (Settings → "Clear image cache").
     public func clearAll() {
-        memory.removeAllObjects()
+        memory.removeAll()
         disk?.removeAll()
         chapterCache?.removeAll()
     }
@@ -291,7 +294,9 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
     }
 
     func fetch(_ url: URL, server: MangaServer) async throws -> Data {
-        let (data, response) = try await transport.send(server.imageRequest(url))
+        let (data, response) = try await Signposts.asyncInterval("Image download") {
+            try await transport.send(server.imageRequest(url))
+        }
         switch response.statusCode {
         case 200..<300: return data
         case 401, 403: throw MangaError.unauthorized
@@ -302,7 +307,7 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
 
     private func store(_ image: LoadedImage, key: String, url: URL) {
         let cost = image.cgImage.bytesPerRow * image.cgImage.height
-        memory.setObject(CachedImage(image), forKey: key as NSString, cost: cost)
+        memory.set(image, forKey: key, cost: cost)
         recordSize(image.pixelSize, url: url)
     }
 
@@ -345,9 +350,4 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
         let w = Int(targetSize?.width ?? 0), h = Int(targetSize?.height ?? 0)
         return "\(cacheKey(url))|\(w)x\(h)|\(scaling == .fit ? "fit" : "fill")"
     }
-}
-
-final class CachedImage {
-    let value: LoadedImage
-    init(_ value: LoadedImage) { self.value = value }
 }

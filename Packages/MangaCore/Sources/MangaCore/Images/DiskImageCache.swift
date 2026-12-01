@@ -29,6 +29,10 @@ final class DiskImageCache: @unchecked Sendable {
     }
 
     func data(for key: String) -> Data? {
+        Signposts.interval("Disk cache read") { read(key) }
+    }
+
+    private func read(_ key: String) -> Data? {
         queue.sync {
             let url = fileURL(key)
             guard let data = try? Data(contentsOf: url) else { return nil }
