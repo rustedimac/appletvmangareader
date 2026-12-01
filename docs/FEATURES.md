@@ -175,7 +175,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Reading direction default per library; right-to-left grids for manga | Yes | Yes | Yes | Shipped | #27 |  |
 | Poster badges: unread count, finished check, percent read, PDF/EPUB tags | Yes | Yes | Yes | Shipped | #41 #49 #55 #74 |  |
 | Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad) | Yes | Yes | Yes | Shipped | #115 #116 |  |
-| Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | No | No | In progress | docs/DOWNLOADS.md | Never on Apple TV (John 2026-11-30). PR 1 core model; PR 2 download engine, offline reading and series page download buttons; Downloads screen, settings and offline Home follow |
+| Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | No | No | In progress | docs/DOWNLOADS.md | Never on Apple TV (John 2026-11-30). PR 1 core model; PR 2 download engine, offline reading and series page download buttons; PR 3 Downloads screen (from Favorites), Settings > Downloads and Remove After Reading; offline Home and sync when back online follow |
 
 ### Series page
 
@@ -291,10 +291,10 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | --- | --- | --- | --- | --- | --- | --- |
 | Progress and read state sync back to Kavita, Komga and Suwayomi | Yes | Yes | Yes | Shipped | #15 #21 #65 #66 | Retries queued writes |
 | iCloud sync of profiles, servers, favorites, progress, bookmarks, settings | Yes | Yes | Yes | Built, off until paid membership | #29 #104 | Built and tested against a fake store; off until the paid membership |
+| AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered | Yes | Yes | Yes | In progress |  | Core logic in PR 1; sign-in and the Track sheet follow (docs/TRACKERS.md) |
 | Silent push so other devices update at once | Yes | Yes | Yes | Built, off until paid membership | #104 |  |
 | Backup and restore: Wi-Fi backup page (Apple TV), Files export/import (iPhone/iPad) | Yes | Yes | Yes | Shipped | #29 #86 | Same backup format both ways |
 | Upgrade-safety tests: saved data from every past version still opens | Yes | Yes | Yes | Shipped | #70 |  |
-| AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered | Yes | Yes | Yes | In progress |  | Core logic in PR 1; sign-in and the Track sheet follow (docs/TRACKERS.md) |
 
 ### Apple TV system integration
 

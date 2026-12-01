@@ -453,7 +453,11 @@ final class BrowseBarUITests: XCTestCase {
     /// The title text in the bar and the status bar's bottom (the bar's top).
     private func titleRow(_ title: String) -> (title: CGRect, statusBottom: CGFloat)? {
         let bar = app.navigationBars.firstMatch
-        let text = bar.staticTexts[title]
+        // Tab roots draw their own title (browseBar.title); iOS 18 also
+        // keeps the hidden system title under the same label, so prefer ours.
+        let ours = bar.staticTexts.matching(NSPredicate(format: "label == %@ AND identifier == 'browseBar.title'", title))
+            .firstMatch
+        let text = ours.exists ? ours : bar.staticTexts.matching(NSPredicate(format: "label == %@", title)).firstMatch
         guard bar.exists, text.waitForExistence(timeout: 5) else {
             XCTFail("No \(title) title in the bar:\n\(app.debugDescription)")
             return nil
