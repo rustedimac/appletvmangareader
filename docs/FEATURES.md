@@ -10,11 +10,11 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 95 |
-| Open PR | 4 |
+| Shipped | 98 |
+| Open PR | 2 |
 | In progress | 6 |
 | Built, off until paid membership | 3 |
-| Planned | 5 |
+| Planned | 4 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -42,6 +42,8 @@ library.
 - Several addresses per server (LAN and remote) with automatic failover
 - Set up a server from your phone by QR code (stays on the LAN) (Apple TV)
 - Kavita reading lists, collections and smart filters
+- Plain folders over SMB or WebDAV (NAS shares)
+- CBR/RAR and CB7 archives
 - Folders from the Files app (On My iPhone, iCloud Drive, USB drives, SMB servers connected in Files) (iPhone, iPad)
 
 **Home**
@@ -149,9 +151,9 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Kavita reading lists, collections and smart filters | Yes | Yes | Yes | Shipped | #71 | Read-only |
 | Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home | Yes | Yes | Yes | Shipped | #115 |  |
 | Series counts under server names and on category buttons | Yes | Yes | Yes | Shipped | #108 |  |
-| Plain folders over SMB or WebDAV (NAS shares) | Yes | Yes | Yes | Open PR | #153 #161 #186 docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters; covers read from inside CBZ files |
+| Plain folders over SMB or WebDAV (NAS shares) | Yes | Yes | Yes | Shipped | #153 #161 #186 docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters; covers read from inside CBZ files |
 | Native Codex and Stump clients (progress sync) | No | No | No | Planned | docs/SERVERS.md | OPDS already reads them |
-| CBR/RAR and CB7 archives | Yes | Yes | Yes | Open PR | #186 docs/FOLDERS.md | RAR 4/5 via bundled libarchive; LZMA CB7 and passwords not yet |
+| CBR/RAR and CB7 archives | Yes | Yes | Yes | Shipped | #186 docs/FOLDERS.md | RAR 4/5 via bundled libarchive; LZMA CB7 and passwords not yet |
 | Folders from the Files app (On My iPhone, iCloud Drive, USB drives, SMB servers connected in Files) | n/a | Yes | Yes | Shipped | #161 docs/FOLDERS.md | Folder type with a picked folder or the app's own Manga Reader folder in Files |
 | Kavita and Suwayomi clients hardened against live API shapes | Yes | Yes | Yes | Open PR | #7 |  |
 
