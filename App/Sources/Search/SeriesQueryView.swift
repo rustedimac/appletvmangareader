@@ -1,11 +1,10 @@
 import SwiftUI
 import MangaCore
 
-/// What a tapped title, author or genre on a series page looks up
-/// (John, 2026-11-29).
+/// What a tapped genre or tag on a series page opens (John, 2026-11-29).
+/// A tapped title or author searches in the Search tab instead
+/// (`SearchHandoff`, John 2026-11-30).
 enum SeriesQuery: Hashable, Identifiable {
-    /// A text search on every server, like the Search tab.
-    case text(String)
     /// Every series with this genre or tag on one server.
     case genre(String, serverID: UUID)
 
@@ -13,13 +12,13 @@ enum SeriesQuery: Hashable, Identifiable {
 
     var title: String {
         switch self {
-        case .text(let text), .genre(let text, _): return text
+        case .genre(let text, _): return text
         }
     }
 }
 
-/// Results for a `SeriesQuery`: shelves per server for a text search (as
-/// in the Search tab), a grid for a genre.
+/// Every series with a genre or tag on one server, as a grid in the
+/// profile's layout.
 struct SeriesQueryView: View {
     @Environment(AppModel.self) private var model
     let query: SeriesQuery
@@ -34,7 +33,7 @@ struct SeriesQueryView: View {
                 // tvOS pushed pages have no navigation title.
                 Text(heading)
                     .font(.title3.bold())
-                    .lineLimit(1)
+                    .lineLimit(2)
                     .accessibilityIdentifier("seriesQuery.title")
                 #endif
                 content
@@ -52,39 +51,24 @@ struct SeriesQueryView: View {
         if !loaded {
             ProgressView().frame(maxWidth: .infinity).padding(80)
         } else if results.allSatisfy({ $0.series.isEmpty && $0.errorMessage == nil }) {
-            BrowseMessage(title: "No results", message: "Nothing matched “\(query.title)” on your servers.",
+            BrowseMessage(title: "No series", message: "Nothing on this server has “\(query.title)”.",
                           systemImage: "magnifyingglass")
         } else {
-            switch query {
-            case .genre:
-                ForEach(results) { group in
-                    if let error = group.errorMessage {
-                        BrowseMessage(title: "Couldn't load \(group.server.name)", message: error,
-                                      systemImage: "exclamationmark.triangle")
-                    } else {
-                        SeriesGrid(series: group.series)
-                    }
-                }
-            case .text:
-                ForEach(results) { group in
-                    if let error = group.errorMessage {
-                        BrowseMessage(title: "Couldn't search \(group.server.name)", message: error,
-                                      systemImage: "exclamationmark.triangle")
-                    } else {
-                        SeriesShelf(title: "\(group.server.name) (\(group.series.count))", series: group.series,
-                                    identifier: "seriesQuery.\(group.server.name)")
-                    }
+            ForEach(results) { group in
+                if let error = group.errorMessage {
+                    BrowseMessage(title: "Couldn't load \(group.server.name)", message: error,
+                                  systemImage: "exclamationmark.triangle")
+                } else {
+                    SeriesGrid(series: group.series)
                 }
             }
         }
     }
 
     #if os(tvOS)
-    /// "Search · Name" or "Tag · Server".
+    /// "Tag · Server".
     private var heading: String {
         switch query {
-        case .text(let text):
-            return "Search · \(text)"
         case .genre(let name, let serverID):
             let server = model.servers.first(where: { $0.id == serverID })?.name
             return server.map { "\(name) · \($0)" } ?? name
@@ -94,11 +78,6 @@ struct SeriesQueryView: View {
 
     private func run() async {
         switch query {
-        case .text(let text):
-            let servers = model.servers.map { model.client(for: $0) }
-            let found = await CrossServerSearch.run(text, on: servers)
-            guard !Task.isCancelled else { return }
-            results = found
         case .genre(let name, let serverID):
             guard let server = model.servers.first(where: { $0.id == serverID }) else {
                 results = []

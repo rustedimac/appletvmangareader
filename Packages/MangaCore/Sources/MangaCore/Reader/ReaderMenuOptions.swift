@@ -12,6 +12,9 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     /// Apple TV only for now (`items(for:touch:)`): on touch screens a
     /// zoomed page doesn't turn.
     case keepZoom
+    /// Apple TV only: which way a touch-surface swipe moves a page bigger
+    /// than the screen. Under Keep Zoom.
+    case naturalScrolling
     case splitWidePages
     case background
     case webtoonWidth
@@ -22,6 +25,8 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     /// Touch screens only (`items(for:touch:)`).
     case tapZones
     case tapZoneInvert
+    /// Paged reader: slide up or down for the screen's brightness.
+    case brightnessSlide
     case orientationLock
     /// iPhone and iPad: Japanese word lookup (docs/LOOKUP.md).
     case lookUp
@@ -42,6 +47,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .cropBorders: return "Crop Borders"
         case .zoom: return "Click to Zoom"
         case .keepZoom: return "Keep Zoom"
+        case .naturalScrolling: return "Natural Scrolling"
         case .splitWidePages: return "Split Wide Pages"
         case .background: return "Background"
         case .webtoonWidth: return "Column Width"
@@ -49,6 +55,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .directionCue: return "Direction Arrow"
         case .tapZones: return "Tap Zones"
         case .tapZoneInvert: return "Invert Tap Zones"
+        case .brightnessSlide: return "Slide for Brightness"
         case .orientationLock: return "Orientation"
         case .lookUp: return "Look Up"
         case .pencilDraws: return "Apple Pencil Draws"
@@ -98,7 +105,7 @@ public enum ReaderMenuOptions {
             items = [.mode, .layout, .direction]
             if settings.layout != .single { items.append(.firstPageAlone) }
             items += [.fit, .cropBorders, .zoom]
-            if !touch { items.append(.keepZoom) }
+            if !touch { items += [.keepZoom, .naturalScrolling] }
             if settings.layout != .double { items.append(.splitWidePages) }
             items.append(.background)
         case .webtoon:
@@ -109,6 +116,8 @@ public enum ReaderMenuOptions {
             items.append(.tapZones)
             // Nothing to mirror when every tap only toggles the controls.
             if settings.tapZones != .disabled { items.append(.tapZoneInvert) }
+            // The vertical reader scrolls with that slide.
+            if settings.mode == .paged { items.append(.brightnessSlide) }
             items.append(.orientationLock)
             items.append(.lookUp)
         }
@@ -134,11 +143,16 @@ public enum ReaderMenuOptions {
 
     /// Rows of the Picture tab. Page tone, noise reduction, sharpening and
     /// upscaling re-render page images, which only the paged reader does.
-    public static func pictureItems(for settings: ReaderSettings) -> [PictureMenuItem] {
+    /// `brightness: false` leaves out the Brightness row: on iPhone and
+    /// iPad the screen's own brightness does that job (a slide up or down
+    /// in the paged reader, Control Center anywhere).
+    public static func pictureItems(for settings: ReaderSettings, brightness: Bool = true) -> [PictureMenuItem] {
+        let items: [PictureMenuItem]
         switch settings.mode {
-        case .paged: return PictureMenuItem.allCases
-        case .webtoon: return [.brightness, .contrast, .color]
+        case .paged: items = PictureMenuItem.allCases
+        case .webtoon: items = [.brightness, .contrast, .color]
         }
+        return brightness ? items : items.filter { $0 != .brightness }
     }
 
     /// Column width steps for the webtoon reader, as a fraction of screen width.

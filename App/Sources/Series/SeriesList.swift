@@ -44,8 +44,10 @@ struct SeriesList: View {
         #else
         LazyVStack(alignment: .leading, spacing: 0) {
             ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
+                // `cardRow` insets the row (John 2026-11-30: a second inset
+                // here pushed the covers and counts in by twice the margin,
+                // off the separator line).
                 SeriesListRow(series: item, showsServer: showsServer)
-                    .padding(.horizontal, RowCardMetrics.inset)
                     .cardRow(first: index == 0, last: index == series.count - 1,
                              separatorLeading: SeriesListRow.coverWidth + Space.m)
                     .id(item.ref)

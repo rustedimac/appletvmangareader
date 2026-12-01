@@ -278,8 +278,19 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     public var showsDirectionCue: Bool
     /// Paged reader: a page turn keeps the zoom instead of zooming back
     /// out; the next page opens zoomed at its start (`PagedViewport`
-    /// `arriving`). Off by default.
+    /// `arriving`). On by default (John, 2026-11-30): turning a zoomed
+    /// page carries on at the same zoom from the next page's first corner.
     public var keepZoom: Bool
+    /// Apple TV paged reader: which way a swipe on the touch surface moves
+    /// a page that is bigger than the screen (zoomed, Fit Width, Fit
+    /// Height). Off (the default, John 2026-11-30): the view goes the way
+    /// the finger goes, so a swipe right shows more of the right side, like
+    /// moving focus. On: the page follows the finger, like a phone.
+    /// iPhone and iPad always follow the finger (it's on the page).
+    public var naturalScrolling: Bool
+    /// Touch screens, paged reader: sliding up or down on a page sets the
+    /// screen's brightness. On by default. Ignored on Apple TV.
+    public var brightnessSlide: Bool
     /// iPhone and iPad: a tap on Japanese text opens Look Up (word lookup,
     /// docs/LOOKUP.md) instead of turning the page. Off by default.
     /// Ignored on Apple TV.
@@ -310,7 +321,9 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 tapZoneInvert: TapZoneInvert = .none,
                 orientationLock: OrientationLock = .auto,
                 showsDirectionCue: Bool = true,
-                keepZoom: Bool = false,
+                keepZoom: Bool = true,
+                naturalScrolling: Bool = false,
+                brightnessSlide: Bool = true,
                 lookUp: Bool = false,
                 lookUpLanguage: String = "",
                 pencilDraws: ApplePencilDraws = .always) {
@@ -332,6 +345,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.orientationLock = orientationLock
         self.showsDirectionCue = showsDirectionCue
         self.keepZoom = keepZoom
+        self.naturalScrolling = naturalScrolling
+        self.brightnessSlide = brightnessSlide
         self.lookUp = lookUp
         self.lookUpLanguage = lookUpLanguage
         self.pencilDraws = pencilDraws
@@ -342,6 +357,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case webtoonWidth, webtoonScrollStep, cropBorders, fit, zoomScale, splitWidePages, picture
         case tapZones, tapZoneInvert, orientationLock, showsDirectionCue
         case keepZoom
+        case naturalScrolling
+        case brightnessSlide
         case lookUp
         case lookUpLanguage
         case pencilDraws
@@ -374,6 +391,8 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         orientationLock = value(.orientationLock, d.orientationLock)
         showsDirectionCue = value(.showsDirectionCue, d.showsDirectionCue)
         keepZoom = value(.keepZoom, d.keepZoom)
+        naturalScrolling = value(.naturalScrolling, d.naturalScrolling)
+        brightnessSlide = value(.brightnessSlide, d.brightnessSlide)
         lookUp = value(.lookUp, d.lookUp)
         lookUpLanguage = value(.lookUpLanguage, d.lookUpLanguage)
         pencilDraws = value(.pencilDraws, d.pencilDraws)

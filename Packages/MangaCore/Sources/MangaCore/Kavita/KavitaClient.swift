@@ -187,6 +187,10 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         }
     }
 
+    /// Titles, then series by a matching writer or penciller, then series
+    /// with a matching genre or tag (`SearchMatch`). Kavita's own search
+    /// matches series names only and lists the people, genres and tags
+    /// separately; their series come from one FilterV2 query each.
     public func search(_ query: String) async throws -> [SeriesSummary] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, scopedLibraryIDs?.isEmpty != true else { return [] }
@@ -194,11 +198,39 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
             try await $0.get("api/Search/search", query: ["queryString": trimmed, "includeChapterAndFiles": "false"])
         }
         // Kavita's search has no library filter.
-        return (group.series ?? []).map {
+        let titles = (group.series ?? []).map {
             SeriesSummary(ref: ref($0.seriesId), title: $0.name, coverURL: coverURL(seriesID: $0.seriesId),
                           libraryID: $0.libraryId.map(String.init), format: ContentFormat(kavitaFormat: $0.format))
-        }.scoped(to: categoryScope)
+        }
+        let people = (group.persons ?? []).map(\.id)
+        let genres = (group.genres ?? []).filter { SearchMatch.genreMatches($0.label, query: trimmed) }.map(\.id)
+        let tags = (group.tags ?? []).filter { SearchMatch.genreMatches($0.label, query: trimmed) }.map(\.id)
+        let F = KavitaFilterV2.Field.self
+        async let byPeople = seriesMatching(people.isEmpty ? [] : [(F.writers, people), (F.penciller, people)])
+        async let byGenre = seriesMatching([(F.genres, genres), (KavitaFilterV2.Field.tags, tags)].filter { !$0.1.isEmpty })
+        return SearchMatch.merge(titles, try await byPeople, try await byGenre).scoped(to: categoryScope)
     }
+
+    /// Up to `searchPageSize` series matching any of the statements (field
+    /// contains one of the ids), by title; none for no statements.
+    func seriesMatching(_ fields: [(Int, [Int])]) async throws -> [SeriesSummary] {
+        guard !fields.isEmpty else { return [] }
+        var body = KavitaFilterV2()
+        body.statements = fields.map {
+            .init(comparison: KavitaFilterV2.Comparison.contains, field: $0.0,
+                  value: Array(Set($0.1)).sorted().map(String.init).joined(separator: ","))
+        }
+        body.combination = KavitaFilterV2.or
+        body.sortOptions = .init(sortField: KavitaFilterV2.Sort.sortName, isAscending: true)
+        let items: [KavitaSeriesDTO] = try await withAuth {
+            try await $0.post("api/Series/v2", query: ["pageNumber": "1", "pageSize": String(Self.searchPageSize)],
+                              body: body)
+        }
+        return items.map { summary($0) }
+    }
+
+    /// Series per author or genre in a search.
+    static let searchPageSize = 60
 
     /// Kavita keeps web links as one comma-separated string.
     static func webLinks(_ text: String?) -> [URL] {
