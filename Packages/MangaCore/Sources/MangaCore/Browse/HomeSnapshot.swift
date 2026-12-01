@@ -56,6 +56,19 @@ public struct HomeSnapshot: Sendable {
         key = reload.key
     }
 
+    /// Puts every server's fresh section in at once, in server order, and
+    /// marks `reload` done: Home reveals a reload whole instead of server
+    /// by server (John 2026-12-01). A server missing from `sections` keeps
+    /// its rows from before (same key only). Ignored when a newer reload
+    /// has started.
+    public mutating func apply(_ sections: [HomeServerSection], for reload: HomeReload) {
+        guard isCurrent(reload) else { return }
+        let fresh = Dictionary(sections.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        self.sections = reload.order.compactMap { fresh[$0] ?? reload.previous[$0] }
+        key = reload.key
+        loadedKey = reload.key
+    }
+
     /// Marks `reload` done. Ignored when a newer reload has started.
     public mutating func finish(_ reload: HomeReload) {
         guard isCurrent(reload) else { return }
