@@ -209,7 +209,9 @@ jobs:
           v = lambda s: tuple(int(p) for p in s.split(".")[:2])
           rts = [r for r in json.loads(subprocess.check_output(["xcrun", "simctl", "list", "runtimes", "tvOS", "-j"]))["runtimes"]
                  if r["isAvailable"] and v(r["version"]) <= v(sdk)]
-          rt = max(rts, key=lambda r: v(r["version"]))
+          # Device-specific runtimes (like iOS-27-2-iPhone19-4) share the
+          # version number but support one model; prefer the general one.
+          rt = max(rts, key=lambda r: (v(r["version"]), len(r.get("supportedDeviceTypes", []))))
           devs = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "-j"]))["devices"]
           for r, xs in devs.items():
               for x in xs:
@@ -358,7 +360,9 @@ jobs:
           ver = lambda s: tuple(int(p) for p in s.split(".")[:2])
           rts = [r for r in json.loads(subprocess.check_output(["xcrun", "simctl", "list", "runtimes", "iOS", "-j"]))["runtimes"]
                  if r["isAvailable"] and ver(r["version"]) <= ver(sdk)]
-          rt = max(rts, key=lambda r: ver(r["version"]))
+          # Device-specific runtimes (like iOS-27-2-iPhone19-4, which only
+          # runs the iPhone Duo) share the version number; prefer the general one.
+          rt = max(rts, key=lambda r: (ver(r["version"]), len(r.get("supportedDeviceTypes", []))))
           types = sorted((t for t in rt["supportedDeviceTypes"] if t["name"].startswith(kind)), key=key)
           if not types:
               print(""); sys.exit()
