@@ -155,47 +155,31 @@ final class ScreenMarginsUITests: XCTestCase {
                                     "Server type picker isn't inset in its card: \(firstSegment)")
     }
 
-    // MARK: Beside the iPad sidebar
+    // MARK: A bar title that starts the row
 
-    /// iPad in landscape with the sidebar shown: forms start under the
-    /// title, clear of the sidebar, and keep to the readable column (the
-    /// column measured the window minus the sidebar twice and never capped).
-    func testFormsBesideTheSidebarKeepTheReadableColumn() throws {
-        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad only") }
-        XCUIDevice.shared.orientation = .landscapeLeft
-        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
-        sleep(2)
-        // The sidebar's Servers section header (the top tab bar has a
-        // Servers tab too, further right).
-        let servers = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Servers'")).firstMatch
-        let sidebarShown = { servers.exists && servers.isHittable && servers.frame.minX < 200 }
-        if !sidebarShown() {
-            let toggle = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).firstMatch
-            guard toggle.waitForExistence(timeout: 5) else { throw XCTSkip("No sidebar toggle") }
-            toggle.tap()
+    /// With one server the Library tab is that server's library, its name
+    /// the first thing in the bar: the name starts on the content line, the
+    /// same as the chips and posters below (the bar put it 10 pt from the
+    /// edge on iPad, John 2026-12-01). In both orientations.
+    func testLibraryRootTitleLinesUpWithTheContent() {
+        app.terminate()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoOneServer"]
+        app.launch()
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            sleep(2)
+            open("Library")
+            let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category.'")).firstMatch
+            XCTAssertTrue(chip.waitForExistence(timeout: 10), "No category chip:\n\(app.debugDescription)")
+            let title = app.staticTexts["browseBar.title"]
+            XCTAssertTrue(title.waitForExistence(timeout: 5), "No server name in the bar")
             sleep(1)
+            let titleX: CGFloat = title.frame.minX
+            let chipX: CGFloat = chip.frame.minX
+            XCTAssertEqual(titleX, chipX, accuracy: Self.tolerance,
+                           "\(orientation.rawValue): the name starts at \(titleX), the chips at \(chipX)")
         }
-        guard sidebarShown() else { throw XCTSkip("No sidebar in this window") }
-        defer {
-            // The sidebar stays open across launches; close it for the
-            // other tests.
-            let toggle = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).firstMatch
-            if sidebarShown() && toggle.exists { toggle.tap() }
-        }
-        let sidebarEdge: CGFloat = servers.frame.maxX
-
-        open("Library")
-        let server = app.buttons["library.server.Demo Kavita"]
-        XCTAssertTrue(server.waitForExistence(timeout: 10), "No server list")
-        checkLeadingEdge(title: "Library", content: { snap in
-            Self.first(in: snap) { $0.identifier == "library.server.Demo Kavita" }
-        }, inset: 16, readableColumn: true)
-        XCTAssertGreaterThan(server.frame.minX, sidebarEdge, "Library rows under the sidebar")
-
-        open("Settings")
-        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 10),
-                      "No Settings rows")
-        checkForm(title: "Settings")
+        XCUIDevice.shared.orientation = .portrait
     }
 
     // MARK: Helpers
@@ -205,27 +189,9 @@ final class ScreenMarginsUITests: XCTestCase {
         UIDevice.current.userInterfaceIdiom == .pad && window.width >= 1000
     }
 
-    /// Where the content area starts: the sidebar's trailing edge when the
-    /// sidebar is shown (its Servers header sits at its leading side), else 0.
-    private func sidebarEdge(_ snap: XCUIElementSnapshot) -> CGFloat {
-        // The sidebar's Home row (a cell; the tab bar's Home is a button).
-        let home = Self.first(in: snap) {
-            $0.elementType == .cell && $0.label == "Home" && $0.frame.minX < 100 && $0.frame.width > 1
-        }
-        guard let home else { return 0 }
-        return home.frame.maxX + Self.sidebarGap
-    }
-
-    /// From a sidebar row's trailing edge to the content area (measured
-    /// iOS 27: rows end at 264, content area starts at 280).
-    private static let sidebarGap: CGFloat = 16
-
     private func tab(_ title: String) -> XCUIElement {
         let inBar = app.tabBars.buttons[title]
         if inBar.exists { return inBar }
-        // An iPad sidebar row is a cell.
-        let row = app.cells.matching(NSPredicate(format: "label == %@", title)).firstMatch
-        if row.exists && row.isHittable { return row }
         return app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
     }
 
@@ -253,8 +219,8 @@ final class ScreenMarginsUITests: XCTestCase {
     }
 
     /// The large title's leading edge: the title text in the navigation bar.
-    /// Beside an iPad sidebar the title text isn't inside the navigation
-    /// bar element, so it falls back to the tallest text with that label.
+    /// When the title text isn't inside the navigation bar element, it
+    /// falls back to the tallest text with that label.
     private static func titleEdge(_ title: String, in snap: XCUIElementSnapshot) -> CGFloat? {
         // Titles are taller than a tab bar's label of the same name (the
         // iPad top tab bar can sit in the navigation bar).
@@ -277,7 +243,7 @@ final class ScreenMarginsUITests: XCTestCase {
         // iPad with the top tab bar: tab roots draw no title of their own
         // (the tab bar names the screen); content starts at the margin.
         let untitled = isTopTabBar(snap.frame) && Self.titleEdge(title, in: snap) == nil
-        guard let titleX = untitled ? expectedMargin(snap.frame) + sidebarEdge(snap)
+        guard let titleX = untitled ? expectedMargin(snap.frame)
                                     : Self.titleEdge(title, in: snap) else {
             XCTFail("No large title \(title):\n\(app.debugDescription)", file: file, line: line)
             return
@@ -314,12 +280,11 @@ final class ScreenMarginsUITests: XCTestCase {
         let snap = snapshot()
         let window: CGRect = snap.frame
         let untitled = isTopTabBar(window) && Self.titleEdge(title, in: snap) == nil
-        guard let titleX = untitled ? expectedMargin(window) + sidebarEdge(snap)
+        guard let titleX = untitled ? expectedMargin(window)
                                     : Self.titleEdge(title, in: snap) else {
             XCTFail("No large title \(title):\n\(app.debugDescription)", file: file, line: line)
             return
         }
-        // Sidebar rows are cells too; they end before the title starts.
         let cells: [XCUIElementSnapshot] = Self.all(in: snap) {
             $0.elementType == .cell && $0.frame.width > 1 && $0.frame.maxX > titleX
         }

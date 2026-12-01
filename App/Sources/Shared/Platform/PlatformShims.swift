@@ -389,8 +389,9 @@ private struct BarTitle: ToolbarContent {
 /// item next to no width ("Demo Kavita" showed as "D…" even with no icons
 /// beside it, iOS 26 and 27).
 ///
-/// A tab root's title (`isLarge`) moves from where the bar put it onto
-/// the content line (`Layout.contentLine(in:)`), so it starts exactly where
+/// A title that starts the bar's row (a tab root's large title, or a
+/// server's library as the Library tab's root) moves from where the bar
+/// put it onto the content line (`Layout.contentLine(in:)`), so it starts exactly where
 /// the posters, chips or cards below start, in every orientation. The move
 /// is an offset, so the item keeps its width and the bar never re-lays it
 /// out because of it (leading padding changed the width by a fraction of
@@ -415,21 +416,29 @@ private struct BarTitleLabel: View {
             .accessibilityIdentifier("browseBar.title")
             .frame(width: min(Self.textWidth(title, style: isLarge ? .largeTitle : .title3), cap),
                    alignment: .leading)
-        if isLarge {
-            // The probe is the background of the offset text, so it stays
-            // at the slot itself: what it measures never depends on the
-            // shift (measuring the moved text fed the shift back into
-            // itself until it ran off the screen).
-            text
-                .offset(x: shift)
-                .background(BarSlotProbe { needed in
-                    // Half a point of dead band: a re-measure that lands on
-                    // the same line changes nothing.
-                    if abs(needed - shift) >= 0.5 { shift = needed }
-                })
-        } else {
-            text
-        }
+        // The probe is the background of the offset text, so it stays at
+        // the slot itself: what it measures never depends on the shift
+        // (measuring the moved text fed the shift back into itself until it
+        // ran off the screen).
+        text
+            .offset(x: shift)
+            .background(BarSlotProbe { needed in
+                let target = Self.shift(needed: needed, isLarge: isLarge)
+                // Half a point of dead band: a re-measure that lands on the
+                // same line changes nothing.
+                if abs(target - shift) >= 0.5 { shift = target }
+            })
+    }
+
+    /// How far a title moves onto the content line, given how far the line
+    /// is from where the bar put it (`needed`). A tab root's large title
+    /// always sits on the line. Any other title (a server's library) moves
+    /// only when it is the row's first item: as the Library tab's root
+    /// (one server) the bar put it 10 pt from the edge, left of the posters
+    /// below (John, 2026-12-01). After a back button it is already past the
+    /// line and stays beside the button.
+    static func shift(needed: CGFloat, isLarge: Bool) -> CGFloat {
+        isLarge ? needed : max(0, needed)
     }
 
     /// The title's width in the bold font of `style`, rounded up.

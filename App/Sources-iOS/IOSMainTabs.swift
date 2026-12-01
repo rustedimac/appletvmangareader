@@ -1,7 +1,9 @@
 import SwiftUI
 
 /// The iPhone and iPad tabs (docs/IOS.md §2): a bottom tab bar on iPhone and
-/// in compact iPad windows, a top tab bar that turns into a sidebar on iPad.
+/// in compact iPad windows, the top tab bar on wider iPad windows. Never a
+/// sidebar: it added nothing the tabs don't have and broke the screens'
+/// title and margin lines (John, 2026-12-01).
 /// Search uses the search role so it sits apart from the other tabs.
 ///
 /// Unlike tvOS, tabs keep their screens while out of sight (iOS convention),
@@ -14,8 +16,7 @@ import SwiftUI
 /// plus Search before it folds the rest into "More"; as a sixth tab on iPad,
 /// iOS 27 hid Settings behind the top bar's overflow arrow at 1,032-1,133 pt.
 ///
-/// iPad sidebar: a Servers section under the tabs opens each server's
-/// library directly (sidebar only).
+/// Each server's library opens from the Library tab, on every device.
 ///
 /// The top tab bar needs a window about 1,000 pt wide; in a narrower
 /// regular-width window (iPad mini and 11-inch iPads in portrait) it folded
@@ -27,11 +28,6 @@ struct IOSMainTabs: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(AppModel.self) private var model
     @State private var width: CGFloat = 0
-    /// Without a customization iOS 27 ignored `defaultVisibility` and put
-    /// the sidebar-only Servers section in the top tab bar too, where it
-    /// took the room the server's title needs.
-    @State private var customization = TabViewCustomization()
-
     /// The window is wide enough for the top tab bar with all its tabs.
     private var topBarFits: Bool {
         sizeClass != .compact && width >= IOSTabMetrics.topBarMinWidth
@@ -83,30 +79,9 @@ struct IOSMainTabs: View {
             }
             .accessibilityIdentifier("tab.search")
             .customizationID("tab.search")
-            if topBarFits, !model.servers.isEmpty {
-                TabSection("Servers") {
-                    ForEach(model.servers) { server in
-                        // A server for this profile only says so in the sidebar.
-                        Tab((model.showsProfiles ? model.onlyForName(server) : nil).map { "\(server.name) · \(ServerScopeBadge.text($0))" } ?? server.name,
-                            systemImage: server.kind.symbolName, value: "server.\(server.id)") {
-                            NavigationStack {
-                                ServerLibraryView(server: server)
-                                    .seriesNavigation()
-                            }
-                            .realSizeClass(sizeClass)
-                        }
-                        // Didn't load on Home: the same "!" as the Library tab.
-                        .badge(model.serverIssue(for: server) == nil ? nil : Text("!"))
-                        .accessibilityIdentifier("tab.server.\(server.id)")
-                        .customizationID("tab.server.\(server.id)")
-                    }
-                }
-                .customizationID("tab.servers")
-                .defaultVisibility(.hidden, for: .tabBar)
-            }
         }
-        .tabViewStyle(.sidebarAdaptable)
-        .tabViewCustomization($customization)
+        // Not `.sidebarAdaptable`: no sidebar button, no sidebar.
+        .tabViewStyle(.tabBarOnly)
     }
 }
 
