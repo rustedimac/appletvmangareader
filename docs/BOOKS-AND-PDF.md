@@ -110,7 +110,10 @@ Suwayomi goes through the image readers; format labels don't apply.
     paragraphs).
   - The app builds an attributed string from the blocks with the reader's
     font, size, line spacing and theme, and TextKit splits it into
-    screen-sized pages (one or two columns). Left/right turns the page and
+    screen-sized pages (one or two columns; `BookPageGeometry`). On
+    iPhone and iPad text is drawn at half the TV point size (34 → 17 pt),
+    margins are 9% of the width, two columns only when each is at least
+    400 pt wide, otherwise one column of at most 600 pt. Left/right turns the page and
     crosses into the next or previous section seamlessly; the next section
     is fetched ahead of time.
   - Settings (font size, serif or sans, line spacing, theme Dark / Sepia /
