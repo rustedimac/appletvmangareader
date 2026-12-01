@@ -40,6 +40,13 @@ public struct SyncKind: RawRepresentable, Hashable, Codable, Sendable, CustomStr
     public static let autoScroll = SyncKind("autoScroll")
     /// The built-in Free Library was removed (so it isn't added back).
     public static let freeLibrary = SyncKind("freeLibrary")
+    /// One device's reading on one day (Collection > Stats). Each device
+    /// writes only its own, so these never conflict.
+    public static let readingDay = SyncKind("readingDay")
+    /// A series removed from Collection > History, with when.
+    public static let historyHidden = SyncKind("historyHidden")
+    /// When History & Stats were last cleared.
+    public static let historyCleared = SyncKind("historyCleared")
 }
 
 /// One synced piece of state, e.g. one favorite or one series' progress.
