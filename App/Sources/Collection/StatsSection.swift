@@ -40,8 +40,9 @@ struct StatsSection: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("stats.footnote")
         }
-        .tvPadding(.horizontal, 20)
-        .padding(.vertical, platformValue(tv: 30, touch: Space.l))
+        // On the screen margin line with the section tabs and Favorites.
+        .padding(.top, Space.l)
+        .padding(.bottom, platformValue(tv: 30, touch: Space.l))
     }
 
     private struct Tile { let id: String; let value: String; let label: String }
