@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Mac Catalyst build only (CODE_SIGN_ENTITLEMENTS[sdk=macosx*] in
+	     project.yml). The sandbox keeps the app's caches, settings and
+	     logins in its own container instead of the shared ~/Library. -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<!-- Kavita, Komga, Suwayomi, Calibre and OPDS servers. -->
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<!-- Export Backup / Restore from a Backup File (fileExporter,
+	     fileImporter). -->
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+</dict>
+</plist>
