@@ -29,7 +29,11 @@ struct RootView: View {
             }
             .onChange(of: scenePhase) { _, phase in
                 // PINs are asked for again after the app has been away.
-                if phase == .background { model.lockAll() }
+                if phase == .background {
+                    // Time away isn't reading time.
+                    model.stopReadingClock()
+                    model.lockAll()
+                }
                 if phase == .active {
                     Task { await model.refreshStaleFavorites() }
                     Task { await model.retryPendingProgressNow() }

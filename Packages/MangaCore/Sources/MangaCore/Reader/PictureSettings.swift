@@ -62,27 +62,36 @@ public enum PictureUpscaling: String, Codable, CaseIterable, Sendable, Identifia
 }
 
 /// Picture controls for image pages: brightness, contrast, color mode,
-/// sharpening and upscaling. Part of `ReaderSettings`, so they save per
+/// old-scan clean-up (page tone, noise reduction), sharpening and
+/// upscaling. Part of `ReaderSettings`, so they save per
 /// series (or as the profile default) and sync with the other reader
 /// settings.
 ///
 /// Brightness, contrast and color apply in both readers as live view
-/// effects. Sharpening and Lanczos upscaling re-render the page image, so
-/// they're offered in the paged reader only.
+/// effects. Page tone, noise reduction, sharpening and Lanczos upscaling
+/// re-render the page image on the device (Core Image), so they're offered
+/// in the paged reader only.
 public struct PictureSettings: Codable, Hashable, Sendable {
     /// Added to every color channel: -0.5 (much darker) ... 0.3 (brighter).
     public var brightness: Double
     /// Contrast multiplier: 0.6 (flat) ... 1.5 (punchy). 1 is unchanged.
     public var contrast: Double
     public var color: PictureColorMode
+    /// Old scans: whiten yellowed paper, restore faded ink.
+    public var tone: PictureTone
+    /// Old scans: smooth scan grain and JPEG blocks.
+    public var denoise: PictureDenoise
     public var sharpen: PictureSharpen
     public var upscaling: PictureUpscaling
 
     public init(brightness: Double = 0, contrast: Double = 1, color: PictureColorMode = .normal,
+                tone: PictureTone = .original, denoise: PictureDenoise = .off,
                 sharpen: PictureSharpen = .off, upscaling: PictureUpscaling = .standard) {
         self.brightness = brightness
         self.contrast = contrast
         self.color = color
+        self.tone = tone
+        self.denoise = denoise
         self.sharpen = sharpen
         self.upscaling = upscaling
     }
@@ -90,7 +99,7 @@ public struct PictureSettings: Codable, Hashable, Sendable {
     public static let `default` = PictureSettings()
 
     private enum CodingKeys: String, CodingKey {
-        case brightness, contrast, color, sharpen, upscaling
+        case brightness, contrast, color, tone, denoise, sharpen, upscaling
     }
 
     /// Missing or unknown values fall back to the defaults, so a newer
@@ -104,6 +113,8 @@ public struct PictureSettings: Codable, Hashable, Sendable {
         brightness = value(.brightness, d.brightness)
         contrast = value(.contrast, d.contrast)
         color = value(.color, d.color)
+        tone = value(.tone, d.tone)
+        denoise = value(.denoise, d.denoise)
         sharpen = value(.sharpen, d.sharpen)
         upscaling = value(.upscaling, d.upscaling)
     }
@@ -119,8 +130,11 @@ public struct PictureSettings: Codable, Hashable, Sendable {
     /// True when nothing changes how pages look.
     public var isDefault: Bool { self == .default }
 
-    /// Sharpening or Lanczos upscaling is on, so page images are re-rendered.
-    public var needsProcessing: Bool { sharpen != .off || upscaling == .lanczos }
+    /// Clean-up, sharpening or Lanczos upscaling is on, so page images are
+    /// re-rendered.
+    public var needsProcessing: Bool {
+        tone != .original || denoise != .off || sharpen != .off || upscaling == .lanczos
+    }
 
     /// Whether Lanczos should enlarge an image decoded at `decoded` pixels
     /// to fill `frame` pixels. Only for real enlargement (over 5 %), so

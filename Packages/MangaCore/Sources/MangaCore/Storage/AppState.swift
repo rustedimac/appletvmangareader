@@ -140,6 +140,9 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// True once this profile finished the first-run welcome (see
     /// `Welcome`). Nil in older state and until then.
     public var welcomeCompleted: Bool? = nil
+    /// Reading time, pages and chapters per day, and what History leaves
+    /// out (`ReadingActivity`). Nil until the profile first reads.
+    public var activity: ReadingActivity? = nil
 
     public init(serverSettings: [String: ProfileServerSettings] = [:],
                 favorites: [Favorite] = [],
@@ -169,7 +172,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
-             contentFilter, requiresPINToOpen
+             contentFilter, requiresPINToOpen, activity
     }
 
     // State saved by older versions lacks the newer fields.
@@ -192,6 +195,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
         welcomeCompleted = try? c.decodeIfPresent(Bool.self, forKey: .welcomeCompleted)
         contentFilter = try c.decodeIfPresent(ContentFilter.self, forKey: .contentFilter)
         requiresPINToOpen = try c.decodeIfPresent(Bool.self, forKey: .requiresPINToOpen)
+        // A log this build can't read costs the stats, never the profile.
+        activity = try? c.decodeIfPresent(ReadingActivity.self, forKey: .activity)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -210,6 +215,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encodeIfPresent(welcomeCompleted, forKey: .welcomeCompleted)
         try c.encodeIfPresent(contentFilter, forKey: .contentFilter)
         try c.encodeIfPresent(requiresPINToOpen, forKey: .requiresPINToOpen)
+        try c.encodeIfPresent(activity, forKey: .activity)
     }
 }
 
@@ -381,6 +387,11 @@ public struct AppState: Codable, Hashable, Sendable {
             data.readerOverrides = data.readerOverrides.filter { !$0.key.hasPrefix(prefix) }
             data.recentSeries = data.recentSeries?.filter { !$0.key.hasPrefix(prefix) }
             data.browse?.removeServer(id)
+            // Time already read stays in the stats; only its History choices go.
+            if var activity = data.activity {
+                activity.hiddenFromHistory = activity.hiddenFromHistory.filter { !$0.key.hasPrefix(prefix) }
+                data.activity = activity
+            }
             profileData[key] = data
         }
     }

@@ -1,0 +1,309 @@
+import SwiftUI
+import UIKit
+import UIKit.UIGestureRecognizerSubclass
+import PencilKit
+import MangaCore
+
+/// One page of a spread as the ink overlay sees it: where it is on screen
+/// now (zoom and pan applied) and how its ink canvas sits over it.
+struct InkPage: Hashable {
+    var page: Int
+    /// The page's (or half's) frame on screen, in the overlay's points.
+    var rect: CGRect
+    /// The ink canvas over that frame, at the current zoom.
+    var placement: InkPlacement
+    /// The page's pixel size, saved with its ink (docs/ANNOTATIONS.md).
+    var pageSize: PageSize?
+}
+
+/// The ink drawn over a spread (docs/ANNOTATIONS.md): one PencilKit canvas
+/// per page and visible layer, each sized to the part of the page on
+/// screen and zoomed so ink stays sharp at any reader zoom. Drawings are
+/// kept in page units, so nothing is converted when the reader zooms,
+/// pans, crops or splits pages.
+///
+/// Only the input canvas (the active layer, on the spread being read)
+/// takes touches, and only the touches that draw: the Pencil on iPad, a
+/// finger on iPhone while Annotate is on. Every other touch passes through
+/// to the reader, so taps, swipes, pinches and the long press keep working.
+struct SpreadInkOverlay: UIViewRepresentable {
+    let annotations: ReaderAnnotations
+    let pages: [InkPage]
+    /// Whether this overlay takes input (false for a spread sliding in).
+    let acceptsInput: Bool
+    /// Read here so SwiftUI updates the overlay when they change.
+    let revision: Int
+    let isAnnotating: Bool
+
+    func makeCoordinator() -> InkOverlayCoordinator { InkOverlayCoordinator(annotations: annotations) }
+
+    func makeUIView(context: Context) -> InkOverlayView {
+        let view = InkOverlayView()
+        view.backgroundColor = .clear
+        view.clipsToBounds = true
+        view.annotations = annotations
+        context.coordinator.attach(to: view)
+        return view
+    }
+
+    func updateUIView(_ view: InkOverlayView, context: Context) {
+        view.acceptsInput = acceptsInput && annotations.takesInput
+        context.coordinator.update(view: view, pages: pages, revision: revision,
+                                   isAnnotating: isAnnotating, input: view.acceptsInput)
+    }
+
+    static func dismantleUIView(_ view: InkOverlayView, coordinator: InkOverlayCoordinator) {
+        coordinator.tearDown()
+    }
+}
+
+/// Lets through every touch that doesn't draw (`SpreadInkOverlay`).
+final class InkOverlayView: UIView {
+    weak var annotations: ReaderAnnotations?
+    var acceptsInput = false
+
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        guard acceptsInput, let annotations, event?.type == .touches,
+              let hit = super.hitTest(point, with: event), hit !== self else { return nil }
+        if annotations.fingerDraws { return hit }
+        guard annotations.pencilDraws else { return nil }
+        let touches = event?.allTouches ?? []
+        if touches.contains(where: { $0.type == .pencil }) { return hit }
+        // Some events don't list the new touch yet. Then the canvas only
+        // takes it while Annotate is on (and ignores a finger there).
+        return touches.isEmpty && annotations.isAnnotating ? hit : nil
+    }
+}
+
+/// Watches touches on the ink canvases without taking them, so the
+/// reader's own gestures can leave those touches alone.
+private final class InkTouchWatcher: UIGestureRecognizer {
+    var onChange: (Bool) -> Void = { _ in }
+    private var down = 0
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        down += touches.count
+        onChange(true)
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { lift(touches.count) }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) { lift(touches.count) }
+
+    private func lift(_ count: Int) {
+        down = max(0, down - count)
+        guard down == 0 else { return }
+        onChange(false)
+        state = .failed
+    }
+
+    override func reset() {
+        super.reset()
+        if down > 0 { onChange(false) }
+        down = 0
+    }
+}
+
+@MainActor
+final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInteractionDelegate,
+    UIGestureRecognizerDelegate {
+    let annotations: ReaderAnnotations
+
+    /// One canvas: a page's ink on a layer. `layer` is nil on the input
+    /// canvas until the first stroke makes the book's first layer.
+    private struct CanvasKey: Hashable {
+        var page: Int
+        var layer: UUID?
+        var input: Bool
+    }
+
+    private final class Canvas {
+        var key: CanvasKey
+        let view: PKCanvasView
+        var pageSize: PageSize?
+        var revision = -1
+        init(key: CanvasKey, view: PKCanvasView) {
+            self.key = key
+            self.view = view
+        }
+    }
+
+    private var canvases: [CanvasKey: Canvas] = [:]
+    private weak var container: InkOverlayView?
+    private let pencil = UIPencilInteraction()
+    /// Set while the overlay itself changes a drawing, so that isn't saved.
+    private var loading = false
+    private var firstResponder: PKCanvasView?
+
+    init(annotations: ReaderAnnotations) {
+        self.annotations = annotations
+    }
+
+    func attach(to view: InkOverlayView) {
+        container = view
+        let watcher = InkTouchWatcher(target: nil, action: nil)
+        watcher.cancelsTouchesInView = false
+        watcher.delaysTouchesBegan = false
+        watcher.delaysTouchesEnded = false
+        watcher.delegate = self
+        watcher.onChange = { [weak self] down in self?.annotations.inkTouchChanged(down: down) }
+        view.addGestureRecognizer(watcher)
+        pencil.delegate = self
+        view.addInteraction(pencil)
+    }
+
+    // MARK: Layout
+
+    func update(view: InkOverlayView, pages: [InkPage], revision: Int, isAnnotating: Bool, input: Bool) {
+        let bounds = view.bounds
+        let layers = annotations.visibleLayers.map(\.id)
+        let active = annotations.activeLayerID
+        var wanted: [(CanvasKey, InkPage)] = []
+        for page in pages {
+            for layer in layers where !(input && layer == active) {
+                wanted.append((CanvasKey(page: page.page, layer: layer, input: false), page))
+            }
+            if input {
+                wanted.append((CanvasKey(page: page.page, layer: active, input: true), page))
+            }
+        }
+        let keys = Set(wanted.map(\.0))
+        for (key, canvas) in canvases where !keys.contains(key) {
+            if firstResponder === canvas.view { firstResponder = nil }
+            annotations.toolPicker.removeObserver(canvas.view)
+            canvas.view.removeFromSuperview()
+            canvases[key] = nil
+        }
+        var inputCanvas: PKCanvasView?
+        for (key, page) in wanted {
+            let canvas = canvases[key] ?? makeCanvas(key)
+            canvas.pageSize = page.pageSize
+            place(canvas.view, page: page, in: bounds)
+            if canvas.revision != revision {
+                canvas.revision = revision
+                load(canvas)
+            }
+            if key.input {
+                canvas.view.drawingPolicy = annotations.fingerDraws ? .anyInput : .pencilOnly
+                if inputCanvas == nil { inputCanvas = canvas.view }
+            }
+            // Bottom layer first, the input canvas on top.
+            view.bringSubviewToFront(canvas.view)
+        }
+        pencil.isEnabled = input && !isAnnotating
+        showToolPicker(isAnnotating && input ? inputCanvas : nil)
+    }
+
+    private func makeCanvas(_ key: CanvasKey) -> Canvas {
+        let view = PKCanvasView()
+        view.backgroundColor = .clear
+        view.isOpaque = false
+        view.isScrollEnabled = false
+        view.bounces = false
+        view.bouncesZoom = false
+        view.pinchGestureRecognizer?.isEnabled = false
+        view.panGestureRecognizer.isEnabled = false
+        view.showsVerticalScrollIndicator = false
+        view.showsHorizontalScrollIndicator = false
+        view.contentInsetAdjustmentBehavior = .never
+        view.minimumZoomScale = 0.01
+        view.maximumZoomScale = 100
+        view.isUserInteractionEnabled = key.input
+        view.accessibilityElementsHidden = true
+        if key.input {
+            view.delegate = self
+            view.tool = annotations.toolPicker.selectedTool
+            annotations.toolPicker.addObserver(view)
+        }
+        container?.addSubview(view)
+        let canvas = Canvas(key: key, view: view)
+        canvases[key] = canvas
+        return canvas
+    }
+
+    /// Sizes the canvas to the part of the page on screen and zooms its
+    /// page-unit drawing onto it.
+    private func place(_ view: PKCanvasView, page: InkPage, in bounds: CGRect) {
+        let visible = page.rect.intersection(bounds)
+        guard !visible.isNull, visible.width >= 1, visible.height >= 1, page.placement.scale > 0 else {
+            view.isHidden = true
+            return
+        }
+        view.isHidden = false
+        if view.frame != visible { view.frame = visible }
+        let scale = CGFloat(page.placement.scale)
+        if abs(view.zoomScale - scale) > 0.0001 { view.zoomScale = scale }
+        let size = CGSize(width: page.placement.width, height: page.placement.height)
+        if view.contentSize != size { view.contentSize = size }
+        // The canvas's top-left in the frame is (originX, originY), zero or
+        // negative; the visible part starts that much further in.
+        let offset = CGPoint(x: visible.minX - page.rect.minX - CGFloat(page.placement.originX),
+                             y: visible.minY - page.rect.minY - CGFloat(page.placement.originY))
+        if view.contentOffset != offset { view.contentOffset = offset }
+    }
+
+    private func load(_ canvas: Canvas) {
+        let drawing = canvas.key.layer.map { annotations.drawing(layer: $0, page: canvas.key.page) } ?? PKDrawing()
+        guard canvas.view.drawing != drawing else { return }
+        loading = true
+        canvas.view.drawing = drawing
+        loading = false
+    }
+
+    private func showToolPicker(_ canvas: PKCanvasView?) {
+        let picker = annotations.toolPicker
+        if let canvas {
+            guard firstResponder !== canvas || !picker.isVisible else { return }
+            firstResponder = canvas
+            picker.setVisible(true, forFirstResponder: canvas)
+            canvas.becomeFirstResponder()
+        } else if let previous = firstResponder {
+            picker.setVisible(false, forFirstResponder: previous)
+            previous.resignFirstResponder()
+            firstResponder = nil
+        }
+    }
+
+    func tearDown() {
+        showToolPicker(nil)
+        for canvas in canvases.values {
+            annotations.toolPicker.removeObserver(canvas.view)
+            canvas.view.delegate = nil
+        }
+        canvases = [:]
+        annotations.flush()
+    }
+
+    // MARK: PKCanvasViewDelegate
+
+    func canvasViewDrawingDidChange(_ canvasView: PKCanvasView) {
+        guard !loading, let canvas = canvases.values.first(where: { $0.view === canvasView }) else { return }
+        let layer = annotations.inkChanged(canvasView.drawing, layer: canvas.key.layer,
+                                           page: canvas.key.page, pageSize: canvas.pageSize)
+        // The first stroke made the first layer: this canvas is now its.
+        if let layer, canvas.key.layer != layer {
+            canvases[canvas.key] = nil
+            canvas.key.layer = layer
+            canvases[canvas.key] = canvas
+        }
+    }
+
+    // MARK: UIPencilInteractionDelegate
+
+    /// A double-tap or squeeze while not annotating turns Annotate on and
+    /// shows the tools. While annotating, the tool picker handles them.
+    func pencilInteraction(_ interaction: UIPencilInteraction,
+                           didReceiveTap tap: UIPencilInteraction.Tap) {
+        annotations.isAnnotating = true
+    }
+
+    func pencilInteraction(_ interaction: UIPencilInteraction,
+                           didReceiveSqueeze squeeze: UIPencilInteraction.Squeeze) {
+        if squeeze.phase == .ended { annotations.isAnnotating = true }
+    }
+
+    // MARK: UIGestureRecognizerDelegate
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+}
