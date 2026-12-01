@@ -64,6 +64,8 @@ struct PagedReaderView: View {
     @State private var closeOffset: CGFloat = 0
     @Environment(\.readerClose) private var closeReader
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The book's ink (docs/ANNOTATIONS.md); nil outside the reader.
+    @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
     #endif
     @Environment(\.displayScale) private var displayScale
     @Environment(\.imagePipeline) private var pipeline
@@ -106,6 +108,12 @@ struct PagedReaderView: View {
                 if session.edge == nil {
                     doubleTapZones
                 }
+                // Above the double-tap zones, so the Pencil reaches the page
+                // everywhere; touches that don't draw pass through.
+                if let annotations, annotations.session != nil, session.edge == nil,
+                   let spread = session.currentSpread, geo.size != .zero {
+                    inkOverlay(annotations, spread: spread, size: geo.size)
+                }
                 #endif
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -146,8 +154,8 @@ struct PagedReaderView: View {
         .accessibilityIdentifier("reader.paged")
         .onRemoteMove(perform: handleMove)
         #if os(iOS)
-        .gesture(touchDrag)
-        .simultaneousGesture(pinch)
+        .gesture(touchDrag, including: readerGestures)
+        .simultaneousGesture(pinch, including: readerGestures)
         #endif
         // tvOS: holding Select zooms in and a click zooms out (or retries
         // failed pages), both in `SelectHoldCatcher` in the background.
@@ -230,9 +238,40 @@ struct PagedReaderView: View {
                 .frame(width: size.width, height: size.height)
         case .spread(let spread):
             SpreadView(session: session, layout: spreadLayout(spread, in: size), images: images(for: size),
-                       viewport: viewport, container: size, scale: displayScale)
+                       viewport: viewport, container: size, scale: displayScale,
+                       ink: neighborInk(item))
         }
     }
+
+    #if os(iOS)
+    /// The current spread's ink, which takes the Pencil (or, annotating on
+    /// iPhone, a finger). It follows a swipe like the spread under it.
+    private func inkOverlay(_ annotations: ReaderAnnotations, spread: Spread, size: CGSize) -> some View {
+        let layout = spreadLayout(spread, in: size)
+        let pages = layout.inkPages(viewport: viewport, container: size, scale: displayScale, session: session)
+        return SpreadInkOverlay(annotations: annotations, pages: pages,
+                                acceptsInput: !session.isMenuPresented && !settling,
+                                revision: annotations.revision, isAnnotating: annotations.isAnnotating)
+            .frame(width: size.width, height: size.height)
+            .offset(x: swipeOffset)
+            .allowsHitTesting(annotations.takesInput && !session.isMenuPresented)
+            .accessibilityHidden(true)
+    }
+
+    /// Off while ink takes the touch (`ReaderAnnotations.blocksReaderGestures`);
+    /// the double-tap zones and the ink canvases below keep theirs.
+    private var readerGestures: GestureMask {
+        annotations?.blocksReaderGestures == true ? .subviews : .all
+    }
+
+    /// A spread sliding in shows its ink too (it takes no input).
+    private func neighborInk(_ item: PageNeighbor) -> ReaderAnnotations? {
+        guard let annotations, annotations.session != nil, item != currentItem else { return nil }
+        return annotations
+    }
+    #else
+    private func neighborInk(_ item: PageNeighbor) -> NoInk? { nil }
+    #endif
 
     // MARK: Layout
 
@@ -450,6 +489,8 @@ struct PagedReaderView: View {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
                 guard !session.isMenuPresented, pinchStart == nil, !settling else { return }
+                // A Pencil stroke (or a finger drawing) isn't a swipe.
+                if annotations?.inkTouchIsRecent == true, dragStart == nil { return }
                 if dragStart == nil {
                     dragStart = viewport
                     touchPanning = session.edge == nil && viewport.canDrag(canvas: currentCanvas, screen: screen)
@@ -470,6 +511,8 @@ struct PagedReaderView: View {
                 }
             }
             .onEnded { value in
+                // The stroke's drag never started a swipe.
+                guard dragStart != nil || annotations?.inkTouchIsRecent != true else { return }
                 let panned = touchPanning
                 dragStart = nil
                 touchPanning = false
@@ -570,7 +613,8 @@ struct PagedReaderView: View {
     }
 
     private func doubleTapZoom() {
-        guard session.edge == nil, session.currentSpread != nil, !session.isMenuPresented else { return }
+        guard session.edge == nil, session.currentSpread != nil, !session.isMenuPresented,
+              annotations?.inkTouchIsRecent != true else { return }
         setZoom(ReaderTouch.doubleTapTarget(currentZoom: viewport.zoom, zoomScale: settings.clampedZoomScale))
     }
     #endif
@@ -683,6 +727,12 @@ private struct SpreadView: View {
     let viewport: PagedViewport
     let container: CGSize
     let scale: CGFloat
+    #if os(iOS)
+    /// Draws the spread's ink, display only (a spread sliding in).
+    var ink: ReaderAnnotations? = nil
+    #else
+    var ink: NoInk? = nil
+    #endif
 
     var body: some View {
         let canvas = layout.canvas
@@ -710,8 +760,55 @@ private struct SpreadView: View {
         .offset(x: -offset.x, y: -offset.y)
         .frame(width: container.width, height: container.height, alignment: .topLeading)
         .pictureAdjustments(session.settings.picture)
+        #if os(iOS)
+        // After the picture controls, so they never recolor the ink.
+        .overlay {
+            if let ink {
+                SpreadInkOverlay(annotations: ink,
+                                 pages: layout.inkPages(viewport: viewport, container: container,
+                                                        scale: scale, session: session),
+                                 acceptsInput: false, revision: ink.revision, isAnnotating: false)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        #endif
     }
 }
+
+/// tvOS has no ink.
+struct NoInk {}
+
+#if os(iOS)
+extension SpreadLayoutInfo {
+    /// Where each page of the spread is on screen under this zoom and pan,
+    /// and how its ink canvas sits over it (`SpreadInkOverlay`). Matches
+    /// `SpreadView`: page frames offset into the content, scaled about the
+    /// top-left, then moved by the pan.
+    @MainActor
+    func inkPages(viewport: PagedViewport, container: CGSize, scale: CGFloat,
+                  session: ReaderSession) -> [InkPage] {
+        let screen = Extent(width: Double(container.width), height: Double(container.height))
+        let content = canvas.content
+        let origin = canvas.contentOrigin
+        let offset = viewport.offset(canvas: content, screen: screen, scale: Double(scale))
+        let zoom = viewport.zoom
+        let count = min(pages.count, canvas.frames.count, crops.count)
+        var result: [InkPage] = []
+        for i in 0..<count {
+            let frame = canvas.frames[i]
+            let x: Double = (frame.x - origin.x) * zoom - offset.x
+            let y: Double = (frame.y - origin.y) * zoom - offset.y
+            let size = Extent(width: frame.width * zoom, height: frame.height * zoom)
+            let rect = CGRect(x: x, y: y, width: size.width, height: size.height)
+            let placement = InkPlacement(frame: size, crop: crops[i], half: half)
+            result.append(InkPage(page: pages[i], rect: rect, placement: placement,
+                                  pageSize: session.size(ofPage: pages[i])))
+        }
+        return result
+    }
+}
+#endif
 
 /// A single page image. Drawn to exactly the frame it's given (no aspect
 /// fit), because the frame already has the page's (cropped) aspect ratio;
