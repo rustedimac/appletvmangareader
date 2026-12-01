@@ -90,9 +90,6 @@ extension EnvironmentValues {
     /// True on a page with the grouped background, where row cards use the
     /// grouped card color.
     @Entry var isGroupedPage = false
-    /// iPhone and iPad: Bookmarks has its own tab (a wide window); otherwise
-    /// Favorites offers it from a toolbar button (`IOSMainTabs`).
-    @Entry var bookmarksInTabBar = true
     /// iPad with the top tab bar (or sidebar): the bar already names the
     /// screen, so tab roots draw no title of their own (`browseBar`).
     @Entry var tabBarNamesScreen = false
@@ -239,6 +236,20 @@ extension View {
         #else
         background(Color(uiColor: .systemGroupedBackground))
             .environment(\.isGroupedPage, true)
+        #endif
+    }
+
+    /// The grouped background only while `isOn` (a screen whose sections
+    /// differ, like Collection: Bookmarks' row cards on it, Favorites'
+    /// posters on the plain background).
+    /// The same view either way, so switching keeps scroll position and
+    /// focus.
+    @ViewBuilder func groupedPageBackground(_ isOn: Bool) -> some View {
+        #if os(tvOS)
+        self
+        #else
+        background(Color(uiColor: isOn ? .systemGroupedBackground : .systemBackground))
+            .environment(\.isGroupedPage, isOn)
         #endif
     }
 

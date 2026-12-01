@@ -51,9 +51,9 @@ extension AppModel {
     }
 }
 
-/// Downloads (docs/DOWNLOADS.md §1), opened from the Favorites bar next to
-/// Bookmarks: how much room downloads take, the queue (pause, resume,
-/// cancel, retry) and the downloaded series, newest first. Swipe a series
+/// Downloads (docs/DOWNLOADS.md §1), opened from the Collection bar: how
+/// much room downloads take, the queue (pause, resume, cancel, retry) and
+/// the downloaded series, newest first. Swipe a series
 /// to delete it; Edit deletes several. iPhone and iPad only.
 struct DownloadsView: View {
     /// The sheet's large-title inset.
