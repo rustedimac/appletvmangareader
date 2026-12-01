@@ -33,7 +33,7 @@ public struct FolderEntry: Hashable, Sendable {
 }
 
 /// A tree of files the Folder server type reads: a folder on the device,
-/// a WebDAV share, or (later) an SMB share. Paths are relative to the
+/// a WebDAV share, or an SMB share. Paths are relative to the
 /// root the user picked (see `FolderEntry.path`).
 public protocol FolderSource: Sendable {
     /// The files and folders directly inside `path` ("" = the root). Hidden
@@ -168,7 +168,7 @@ public struct UnavailableFolderSource: FolderSource {
 
 /// Makes the `FolderSource` for a Folder server from its address:
 /// `http(s)://` is WebDAV, `file://` a folder on this device, `smb://` an
-/// SMB share (not yet).
+/// SMB share (`SMBSource`).
 public enum FolderSources {
     public static func make(config: ServerConfig, credential: ServerCredential?, transport: HTTPTransport) -> FolderSource {
         let url = config.baseURL
@@ -185,7 +185,17 @@ public enum FolderSources {
             }
             return LocalFolderSource(root: folder)
         case "smb":
-            return UnavailableFolderSource(reason: "SMB shares open in a coming update. Until then, use the share's WebDAV address.")
+            #if canImport(Network)
+            do {
+                let address = try SMBAddress(url)
+                return SMBSource(address: address, username: credential?.username ?? "", password: credential?.password ?? "",
+                                 connector: { host, port in try await NWSMBStream.connect(host: host, port: port) })
+            } catch {
+                return UnavailableFolderSource(reason: (error as? FolderError)?.message ?? "Use an address like smb://server/share.")
+            }
+            #else
+            return UnavailableFolderSource(reason: "SMB isn't available on this system. Use the share's WebDAV address.")
+            #endif
         default:
             return UnavailableFolderSource(reason: "Use a WebDAV address that starts with http:// or https://.")
         }

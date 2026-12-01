@@ -195,6 +195,8 @@ struct SettingsView: View {
             }
         }
 
+        HistorySettingsSection()
+
         Section(settingsHeader: "Sync and Backup") {
             NavigationLink {
                 // Restoring a backup rewrites library choices and settings.
@@ -205,6 +207,16 @@ struct SettingsView: View {
                 Label("iCloud Sync and Backup", systemImage: "icloud")
             }
             .accessibilityIdentifier("settings.icloud")
+            // AniList and MyAnimeList, per profile; only in builds with
+            // their client ids (docs/TRACKERS.md).
+            if model.showsTrackers {
+                NavigationLink {
+                    TrackersSettingsView()
+                } label: {
+                    Label(TrackersSettingsView.title, systemImage: "chart.line.uptrend.xyaxis")
+                }
+                .accessibilityIdentifier("settings.trackers")
+            }
         }
 
         // A visitor on a device that's one person's can just be handed it.
@@ -297,3 +309,28 @@ private struct ServerRow: View {
     }
 }
 
+/// Settings > History and Stats: empties Collection's History and the
+/// reading log for this profile, after asking. Progress, read chapters,
+/// favorites and bookmarks stay. Not offered to a guest (whose reading is
+/// never kept anyway).
+private struct HistorySettingsSection: View {
+    @Environment(AppModel.self) private var model
+    @State private var confirming = false
+
+    var body: some View {
+        Section(settingsHeader: "History and Stats") {
+            Button(role: .destructive) {
+                confirming = true
+            } label: {
+                RowActionLabel("Clear History & Stats", systemImage: "clock.arrow.circlepath")
+            }
+            .accessibilityIdentifier("settings.clearHistory")
+            .confirmationDialog("Clear History & Stats?", isPresented: $confirming, titleVisibility: .visible) {
+                Button("Clear", role: .destructive) { model.clearHistoryAndStats() }
+                    .accessibilityIdentifier("settings.confirmClearHistory")
+            } message: {
+                Text("\(model.activeProfile.name)'s History, reading time, pages and streak are cleared on every device that syncs. Your place in each series, read chapters, favorites and bookmarks stay.")
+            }
+        }
+    }
+}

@@ -347,7 +347,7 @@ struct ServerEditorView: View {
         case .calibre:
             return "Only needed if the content server requires a username and password (Calibre → Preferences → Sharing over the net)."
         case .folder:
-            return "The NAS account that can read this folder. Leave empty for a share without a login."
+            return "The account that can read this share on the NAS or computer. Leave empty for a guest share."
         case .freeLibrary:
             return "The Free Library needs no login."
         }
@@ -444,13 +444,14 @@ struct ServerEditorView: View {
 
     private var addressHeader: String {
         guard draft.kind == .folder else { return "\(draft.kind.displayName) Server" }
-        return draft.isLocalFolder ? "Server Name" : "WebDAV Share"
+        return draft.isLocalFolder ? "Server Name" : "Network Share"
     }
 
     #if os(iOS)
     /// iPhone/iPad: a folder from the Files app (which also reaches iCloud
     /// Drive, USB drives and SMB servers connected in Files), or the app's
-    /// own folder there. Apple TV has no Files app, so it uses WebDAV only.
+    /// own folder there. Apple TV has no Files app, so it uses an SMB or WebDAV
+    /// address only.
     @ViewBuilder private var folderPickerSection: some View {
         Section {
             if let url = draft.resolvedURL, draft.isLocalFolder {
@@ -473,7 +474,7 @@ struct ServerEditorView: View {
                 .accessibilityIdentifier("serverEditor.onThisDevice")
             }
             if draft.isLocalFolder {
-                Button("Use a WebDAV Address Instead") {
+                Button("Use a Network Address Instead") {
                     draft.address = ""
                     if draft.name == onThisDeviceName { draft.name = "" }
                 }
@@ -506,7 +507,7 @@ struct ServerEditorView: View {
         if draft.isLocalFolder {
             return "Each folder in it becomes a library or a series. Progress is kept on this \(Platform.deviceName)."
         }
-        return "Pick a folder of books in Files: on this \(Platform.deviceName), in iCloud Drive, on a USB drive, or on a computer or NAS you've connected in Files (Browse → ⋯ → Connect to Server). Or type a WebDAV address below."
+        return "Pick a folder of books in Files: on this \(Platform.deviceName), in iCloud Drive, on a USB drive, or on a computer or NAS you've connected in Files (Browse → ⋯ → Connect to Server). Or type a network address below: smb:// for SMB, or a WebDAV address."
     }
     #endif
 
@@ -517,7 +518,7 @@ struct ServerEditorView: View {
         case .suwayomi: return "Address, e.g. suwayomi.local:4567"
         case .opds: return "Catalog URL or address, e.g. books.local:8083/opds"
         case .calibre: return "Address, e.g. calibre.local:8080"
-        case .folder: return "Address, e.g. nas.local:5006/manga"
+        case .folder: return "Address, e.g. smb://nas.local/manga"
         case .freeLibrary: return ""
         }
     }

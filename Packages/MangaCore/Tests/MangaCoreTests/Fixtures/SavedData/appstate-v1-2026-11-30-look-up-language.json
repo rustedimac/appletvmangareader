@@ -179,6 +179,7 @@
         "lookUpLanguage" : "",
         "mode" : "paged",
         "orientationLock" : "landscape",
+        "pencilDraws" : "always",
         "picture" : {
           "brightness" : 0,
           "color" : "normal",
@@ -314,6 +315,7 @@
           "lookUpLanguage" : "de",
           "mode" : "webtoon",
           "orientationLock" : "auto",
+          "pencilDraws" : "whileAnnotating",
           "picture" : {
             "brightness" : -0.2,
             "color" : "grayscale",
@@ -408,6 +410,7 @@
         "lookUpLanguage" : "",
         "mode" : "paged",
         "orientationLock" : "auto",
+        "pencilDraws" : "always",
         "picture" : {
           "brightness" : 0,
           "color" : "normal",

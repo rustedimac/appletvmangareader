@@ -84,6 +84,20 @@ struct ReaderDefaultsView: View {
             } footer: {
                 SettingsFooter("With Look Up on, hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings. Taps still turn pages, and a hold anywhere else bookmarks the page. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once.")
             }
+
+            // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for
+            // iPad only; on iPhone a finger draws, only while annotating.
+            if Platform.isPad {
+                Section {
+                    SettingsPicker(ReaderMenuItem.pencilDraws.title, selection: settings.pencilDraws,
+                                   options: ApplePencilDraws.allCases, systemImage: "applepencil") { $0.title }
+                        .accessibilityIdentifier("readerDefaults.pencilDraws")
+                } header: {
+                    SettingsHeader("Annotations")
+                } footer: {
+                    Text("Always draws the moment the Apple Pencil touches a page. While Annotating draws only while Annotate is on, so the Pencil turns pages and taps like a finger the rest of the time. Series you change in the reader keep their own setting.")
+                }
+            }
             #endif
 
             Section {

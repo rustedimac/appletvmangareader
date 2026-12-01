@@ -32,7 +32,7 @@ final class GuestUITests: XCTestCase {
     func testGuestStartsEmptyAndEndingBringsBackTheOwnersFavorites() {
         let app = XCUIApplication.launched(tab: "settings", extra: ["-demoServers", "-demoFavorites"])
         // Guest is the last section, below the servers.
-        if focus(app.element("settings.startGuest"), .down, maxPresses: 18) { remote.press(.select) }
+        if focus(app.element("settings.startGuest"), .down, maxPresses: 24) { remote.press(.select) }
 
         // Settings now shows the guest, without servers or sync.
         XCTAssertTrue(app.element("settings.endGuest").waitForExistence(timeout: 10))

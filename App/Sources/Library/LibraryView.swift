@@ -141,6 +141,8 @@ struct ServerLibraryView: View {
     @State private var showsOptions = false
     /// A page opened from the bar's "…" menu.
     @State private var menuRoute: LibraryMenuRoute?
+    /// The screen's width, which the bar spans.
+    @State private var barWidth: CGFloat = 0
     #endif
 
     var body: some View {
@@ -209,7 +211,8 @@ struct ServerLibraryView: View {
             await load()
         }
         #if os(iOS)
-        .browseBar(server.name, titled: true) { barActions }
+        .browseBar(server.name, titled: true, actionCount: barActionCount) { barActions }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
         .sheet(isPresented: $showsOptions) {
             if let selected {
                 LibraryOptionsSheet(server: server, category: selected)
@@ -242,10 +245,10 @@ struct ServerLibraryView: View {
 
     #if os(iOS)
     /// Every library option as an icon in the bar, beside the title (John
-    /// 2026-11-29): Random and Sort & View always; on a regular-width
-    /// window (iPad) the server's lists and Choose Libraries too, and in a
-    /// compact one (iPhone, Split View) those go into a "…" menu, so a long
-    /// server name truncates instead of pushing icons out of the bar.
+    /// 2026-11-29): Random and Sort & View always; the server's lists and
+    /// Choose Libraries too where they fit beside the whole name
+    /// (`showsListButtons`), otherwise in a "…" menu. A name too long even
+    /// beside three icons truncates instead of pushing icons out of the bar.
     @ViewBuilder
     private var barActions: some View {
         if loaded, errorMessage == nil, let selected {
@@ -270,10 +273,7 @@ struct ServerLibraryView: View {
             .accessibilityIdentifier("library.options")
             .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
         }
-        // The iPad top tab bar shares this row with the title and icons
-        // (the title truncated to "D…" on an iPad Pro in portrait with six
-        // icons): there the extras go into "…" too.
-        if sizeClass == .regular && !tabBarNamesScreen {
+        if showsListButtons {
             listButtons
         } else {
             Menu {
@@ -283,6 +283,27 @@ struct ServerLibraryView: View {
             }
             .accessibilityIdentifier("library.more")
         }
+    }
+
+    /// How many list buttons (`listButtons`) there are.
+    private var listButtonCount: Int { model.client(for: server).collectionSupport.kinds.count + 1 }
+
+    /// The list buttons are icons in the bar on a regular-width window
+    /// whose row fits them beside the whole server name (13-inch iPad,
+    /// iPad mini landscape); otherwise they're in "…". The iPad top tab bar
+    /// shares the row, so beside it they're always in "…" (the title
+    /// truncated to "D…" on an iPad Pro in portrait with six icons).
+    private var showsListButtons: Bool {
+        guard sizeClass == .regular, !tabBarNamesScreen else { return false }
+        let room = BrowseBarMetrics.titleRoom(barWidth: barWidth, sizeClass: sizeClass,
+                                              actionCount: 2 + listButtonCount)
+        return room >= BrowseBarMetrics.textWidth(server.name)
+    }
+
+    /// The icons `barActions` puts in the bar.
+    private var barActionCount: Int {
+        let shared = loaded && errorMessage == nil && selected != nil ? 2 : 0
+        return shared + (showsListButtons ? listButtonCount : 1)
     }
 
     /// The server's reading lists, collections and smart filters, and the
@@ -565,6 +586,9 @@ private struct CategoryGridView: View {
     /// Random order: the whole category, shuffled, paged locally.
     @State private var shuffled: [SeriesSummary]?
     @State private var isJumping = false
+    /// The jump in progress; a newer letter (sliding along the index)
+    /// cancels it.
+    @State private var jumpTask: Task<Void, Never>?
     @FocusState private var focused: SeriesRef?
 
     private var sort: LibrarySort { options.sort ?? .default }
@@ -604,7 +628,12 @@ private struct CategoryGridView: View {
         .task { await loadMore() }
         .onChange(of: jump) { _, request in
             guard let request else { return }
+            #if os(iOS)
+            jumpTask?.cancel()
+            jumpTask = Task { await perform(request) }
+            #else
             Task { await perform(request) }
+            #endif
         }
     }
 
@@ -641,7 +670,9 @@ private struct CategoryGridView: View {
         defer { isJumping = false }
         var target: Int?
         var attempts = 0
+        var loadedMore = false
         while target == nil, attempts < 500 {
+            if Task.isCancelled { return }
             attempts += 1
             switch AlphabetIndex.jump(to: request.letter, in: pager.items.map(\.title),
                                       descending: sort == .titleDescending, hasMore: pager.hasMore) {
@@ -651,6 +682,7 @@ private struct CategoryGridView: View {
                 return
             case .needsMore:
                 if pager.errorMessage != nil { return }
+                loadedMore = true
                 if pager.isLoading {
                     try? await Task.sleep(for: .milliseconds(100))
                 } else {
@@ -658,8 +690,18 @@ private struct CategoryGridView: View {
                 }
             }
         }
-        guard let target, pager.items.indices.contains(target) else { return }
+        guard !Task.isCancelled, let target, pager.items.indices.contains(target) else { return }
         let ref = pager.items[target].ref
+        #if os(iOS)
+        // Like the system section index: straight there, no animation, as
+        // the finger slides. Items from a page that just arrived aren't
+        // laid out yet, so scroll again once they are.
+        proxy.scrollTo(ref, anchor: .top)
+        try? await Task.sleep(for: .milliseconds(loadedMore ? 300 : 80))
+        guard !Task.isCancelled else { return }
+        proxy.scrollTo(ref, anchor: .top)
+        #else
+        _ = loadedMore
         // Posters from a page that just arrived aren't laid out yet; give
         // the grid a moment, then scroll again once they are.
         try? await Task.sleep(for: .milliseconds(150))
@@ -668,6 +710,7 @@ private struct CategoryGridView: View {
         proxy.scrollTo(ref, anchor: .top)
         try? await Task.sleep(for: .milliseconds(150))
         focused = ref
+        #endif
     }
 }
 

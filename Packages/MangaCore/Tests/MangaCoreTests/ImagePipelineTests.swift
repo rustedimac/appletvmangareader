@@ -63,7 +63,10 @@ final class ImagePipelineTests: XCTestCase {
         let transport = ImageTransport()
         let url = "http://stub/api/v1/manga/1/chapter/1/page/0"
         transport.serve(url, data: makePNG(width: 300, height: 450))
-        let pipeline = ImagePipeline(transport: transport, diskDirectory: nil)
+        // The memory cache is our own LRU (not NSCache, which dropped the
+        // entry under load and made this flaky); pressure handling off so a
+        // busy CI machine can't empty it mid-test either.
+        let pipeline = ImagePipeline(transport: transport, diskDirectory: nil, watchesMemoryPressure: false)
 
         let first = try await pipeline.load(URL(string: url)!, server: server, targetSize: CGSize(width: 1920, height: 1080))
         XCTAssertEqual(first.pixelSize, PageSize(width: 300, height: 450))

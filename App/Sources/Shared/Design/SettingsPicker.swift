@@ -101,11 +101,19 @@ struct SettingsValueRow: View {
     let title: String
     let value: String
     var showsChevron = true
+    /// An icon before the title, for rows on a page whose rows have icons.
+    var systemImage: String? = nil
 
     var body: some View {
         HStack(spacing: Space.m) {
-            Text(title)
-                .lineLimit(1)
+            Group {
+                if let systemImage {
+                    Label(title, systemImage: systemImage)
+                } else {
+                    Text(title)
+                }
+            }
+            .lineLimit(1)
             Spacer(minLength: 0)
             HStack(spacing: Space.s) {
                 Text(value)

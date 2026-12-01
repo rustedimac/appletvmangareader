@@ -208,14 +208,15 @@ public enum ContentKind: Equatable, Sendable {
         let ext = url?.pathExtension.lowercased() ?? ""
         switch mediaType {
         case "application/zip", "application/x-zip-compressed", "application/vnd.comicbook+zip", "application/x-cbz",
-             "application/vnd.comicbook-zip":
+             "application/vnd.comicbook-zip", "application/x-cbr", "application/vnd.comicbook-rar", "application/x-rar",
+             "application/vnd.rar", "application/x-rar-compressed", "application/x-cb7", "application/x-7z-compressed":
             self = .comicArchive
         case "application/pdf": self = .pdf
         case "application/epub+zip": self = .epub
         case "text/plain": self = .text
         default:
             switch ext {
-            case "cbz", "zip": self = .comicArchive
+            case "cbz", "zip", "cbr", "rar", "cb7", "7z": self = .comicArchive
             case "pdf": self = .pdf
             case "epub": self = .epub
             case "txt": self = .text
