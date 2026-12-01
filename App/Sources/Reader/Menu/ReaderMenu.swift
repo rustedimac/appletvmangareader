@@ -162,6 +162,11 @@ struct ReaderMenu: View {
     /// Steppers must fit a 375 pt phone: the Page Timer row is the widest.
     enum MenuMetrics {
         static let leadingInset = platformValue(tv: Space.xl, touch: 20)
+        /// Help text under a row starts where the row titles do: the text
+        /// line inside the platter on tvOS; on iPhone and iPad the rows
+        /// have no platter, so their titles (and the Page Timer note) sit
+        /// on the edge, and the help text does too.
+        static let footnoteLeading = platformValue(tv: RowMetrics.textLeading, touch: 0)
         static let trailingInset = platformValue(tv: Layout.safeSide, touch: 20)
         static let verticalInset = platformValue(tv: Layout.safeTop, touch: Space.m)
         static let sectionSpacing = platformValue(tv: 32, touch: Space.l)
@@ -294,29 +299,31 @@ struct ReaderMenu: View {
             toggleRow(item, isOn: settings.showsFirstPageAlone) {
                 session.updateSettings(settings.withFirstPageAlone(!settings.showsFirstPageAlone))
             }
-            PanelFootnote("If the two halves of a spread land on different screens, switch this.")
+            PanelFootnote("If the two halves of a spread land on different screens, switch this.", leading: MenuMetrics.footnoteLeading)
                 .accessibilityIdentifier("reader.menu.firstPageAlone.hint")
         case .cropBorders:
             toggleRow(item, isOn: settings.cropBorders) { set(\.cropBorders, !settings.cropBorders) }
         case .keepZoom:
             toggleRow(item, isOn: settings.keepZoom) { set(\.keepZoom, !settings.keepZoom) }
-            PanelFootnote("Stays zoomed in when the page turns, starting the next page at its first corner.")
+            PanelFootnote("Stays zoomed in when the page turns, starting the next page at its first corner.",
+                          leading: MenuMetrics.footnoteLeading)
         case .naturalScrolling:
             toggleRow(item, isOn: settings.naturalScrolling) { set(\.naturalScrolling, !settings.naturalScrolling) }
             PanelFootnote(settings.naturalScrolling
                           ? "A swipe on a zoomed page drags the page with your finger, like a phone."
-                          : "A swipe on a zoomed page moves the view the way your finger goes.")
+                          : "A swipe on a zoomed page moves the view the way your finger goes.",
+                          leading: MenuMetrics.footnoteLeading)
         case .splitWidePages:
             toggleRow(item, isOn: settings.splitWidePages) { set(\.splitWidePages, !settings.splitWidePages) }
-            PanelFootnote("Shows a scanned two-page spread one half at a time, in reading order.")
+            PanelFootnote("Shows a scanned two-page spread one half at a time, in reading order.", leading: MenuMetrics.footnoteLeading)
         case .directionCue:
             toggleRow(item, isOn: settings.showsDirectionCue) {
                 set(\.showsDirectionCue, !settings.showsDirectionCue)
             }
-            PanelFootnote("Shows which way the book reads for a moment when it opens.")
+            PanelFootnote("Shows which way the book reads for a moment when it opens.", leading: MenuMetrics.footnoteLeading)
         case .lookUp:
             toggleRow(item, isOn: settings.lookUp) { set(\.lookUp, !settings.lookUp) }
-            PanelFootnote("Tap Japanese text on a page to look up its words.")
+            PanelFootnote("Tap Japanese text on a page to look up its words.", leading: MenuMetrics.footnoteLeading)
         case .webtoonWidth:
             stepperSection(item.title) { widthStepper }
         case .autoScroll:
@@ -424,6 +431,14 @@ struct ReaderMenu: View {
             case .color:
                 return spec(key, item.title, PictureColorMode.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: picture.color) { set(\.picture.color, $0) }
+            case .tone:
+                return spec(key, item.title, PictureTone.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: picture.tone,
+                            footnote: PictureFootnotes.tone) { set(\.picture.tone, $0) }
+            case .denoise:
+                return spec(key, item.title, PictureDenoise.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: picture.denoise,
+                            footnote: PictureFootnotes.denoise) { set(\.picture.denoise, $0) }
             case .sharpen:
                 return spec(key, item.title, PictureSharpen.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: picture.sharpen) { set(\.picture.sharpen, $0) }
@@ -687,11 +702,18 @@ struct ReaderMenu: View {
                     set(\.picture.contrast, $0)
                 }
             }
-        case .color, .sharpen:
+        case .color, .tone, .sharpen:
             pickerRow(.picture(item))
+        case .denoise:
+            pickerRow(.picture(item))
+            #if os(iOS)
+            // The system pop-up menu has no room for the choice panel's
+            // footnotes, so iPhone and iPad explain both clean-up rows here.
+            PanelFootnote(PictureFootnotes.cleanUp, leading: MenuMetrics.footnoteLeading)
+            #endif
         case .upscaling:
             pickerRow(.picture(item))
-            PanelFootnote("Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen with crisper line art.")
+            PanelFootnote("Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen with crisper line art.", leading: MenuMetrics.footnoteLeading)
         }
     }
 

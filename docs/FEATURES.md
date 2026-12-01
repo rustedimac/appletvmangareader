@@ -10,7 +10,7 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 92 |
+| Shipped | 94 |
 | Open PR | 2 |
 | In progress | 5 |
 | Built, off until paid membership | 3 |
@@ -83,6 +83,7 @@ library.
 **Picture and page tools**
 
 - Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series
+- Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series
 - Whole-chapter preload, next chapter at 70%, last 3 chapters kept
 - Progress never lost: saved every page, exact resume, survives upgrades
 - Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) (iPhone, iPad)
@@ -142,7 +143,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Pick which libraries or categories to import, per profile per server | Yes | Yes | Yes | Shipped | #12 |  |
 | Several addresses per server (LAN and remote) with automatic failover | Yes | Yes | Yes | Shipped | #34 | Remembers the last address that worked |
 | Set up a server from your phone by QR code (stays on the LAN) | Yes | n/a | n/a | Shipped | #34 | Not needed on iPhone/iPad, the phone is the keyboard |
-| Servers for all users or one profile only; each profile can turn a server off | Yes | Yes | Yes | Shipped | #107 |  |
+| Servers for all users or one profile only; each profile can turn a server off | Yes | Yes | Yes | Shipped | #107 | iPhone, iPad and Mac: Available To shows with Shared Device on; off, a server can still be turned off |
 | Kavita reading lists, collections and smart filters | Yes | Yes | Yes | Shipped | #71 | Read-only |
 | Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home | Yes | Yes | Yes | Shipped | #115 |  |
 | Series counts under server names and on category buttons | Yes | Yes | Yes | Shipped | #108 |  |
@@ -174,7 +175,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Reading direction default per library; right-to-left grids for manga | Yes | Yes | Yes | Shipped | #27 |  |
 | Poster badges: unread count, finished check, percent read, PDF/EPUB tags | Yes | Yes | Yes | Shipped | #41 #49 #55 #74 |  |
 | Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad) | Yes | Yes | Yes | Shipped | #115 #116 |  |
-| Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | No | No | In progress | docs/DOWNLOADS.md | Never on Apple TV (John 2026-11-30). Core model PR 1; app PRs follow |
+| Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | No | No | In progress | docs/DOWNLOADS.md | Never on Apple TV (John 2026-11-30). PR 1 core model; PR 2 download engine, offline reading and series page download buttons; Downloads screen, settings and offline Home follow |
 
 ### Series page
 
@@ -244,6 +245,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series | Yes | Yes | Yes | Shipped | #35 |  |
+| Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series | Yes | Yes | Yes | Shipped | #35 #149 | Paged reader only; no AI service, nothing leaves the device |
 | Whole-chapter preload, next chapter at 70%, last 3 chapters kept | Yes | Yes | Yes | Shipped | #6 #9 #120 |  |
 | Failed pages retry in place, never kick you out of the chapter | Yes | Yes | Yes | Shipped | #23 |  |
 | Progress never lost: saved every page, exact resume, survives upgrades | Yes | Yes | Yes | Shipped | #21 #70 |  |
@@ -268,8 +270,9 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Each Apple TV user is a profile automatically | Yes | n/a | n/a | Built, off until paid membership | #18 | Needs the paid membership (User Management entitlement) |
-| In-app profiles (Who's reading?) with name, symbol and colour | Yes | Yes | Yes | Shipped | #4 |  |
-| Guest session: read without touching anyone's progress | Yes | Yes | Yes | Shipped | #69 |  |
+| In-app profiles (Who's reading?) with name, symbol and colour | Yes | Yes | Yes | Shipped | #4 | iPhone, iPad and Mac: only with Shared Device on (off by default; profiles are kept while it's off) |
+| Shared Device switch: one person's iPhone or iPad has no profiles until it's on | n/a | Yes | Yes | Shipped | #173 | Settings → Advanced; a device setting, never synced or backed up; on after an upgrade that already has several profiles |
+| Guest session: read without touching anyone's progress | Yes | Yes | Yes | Shipped | #69 | iPhone, iPad and Mac: with Shared Device on |
 | First-run welcome with Free Library picks | Yes | Yes | Yes | Shipped | #43 #91 |  |
 
 ### Parental controls

@@ -155,7 +155,9 @@
           "brightness" : 0,
           "color" : "normal",
           "contrast" : 1,
+          "denoise" : "off",
           "sharpen" : "off",
+          "tone" : "original",
           "upscaling" : "standard"
         },
         "shiftPairing" : false,
@@ -278,7 +280,9 @@
             "brightness" : -0.2,
             "color" : "grayscale",
             "contrast" : 1.2,
+            "denoise" : "low",
             "sharpen" : "low",
+            "tone" : "restoreFaded",
             "upscaling" : "lanczos"
           },
           "shiftPairing" : true,
@@ -370,7 +374,9 @@
           "brightness" : 0,
           "color" : "normal",
           "contrast" : 1,
+          "denoise" : "off",
           "sharpen" : "off",
+          "tone" : "whitenPaper",
           "upscaling" : "standard"
         },
         "shiftPairing" : false,
