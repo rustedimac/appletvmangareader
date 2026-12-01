@@ -1,6 +1,7 @@
 import SwiftUI
 import CoreImage
 import CoreImage.CIFilterBuiltins
+import os
 import MangaCore
 
 extension View {
@@ -77,6 +78,10 @@ final class PictureProcessor: @unchecked Sendable {
     func process(_ image: CGImage, _ request: Request) async -> CGImage? {
         if let hit = cached(request) { return hit }
         let result = await Task.detached(priority: .userInitiated) { [context] () -> CGImage? in
+            // One interval per page in Instruments (docs/MEASURING.md).
+            let signposter = Signposts.signposter
+            let interval = signposter.beginInterval("Picture clean-up", id: signposter.makeSignpostID())
+            defer { signposter.endInterval("Picture clean-up", interval) }
             var output = CIImage(cgImage: image)
             if request.tone != .original {
                 let levels = Self.toneLevels(image, request.tone)
