@@ -14,6 +14,9 @@ final class ScreenMarginsUITests: XCTestCase {
     /// `Size.formColumn` on iOS.
     private static let readableColumn: CGFloat = 700
     private static let tolerance: CGFloat = 1
+    /// iPhone in landscape: where a system Form's cards start (measured in
+    /// Settings), the line every screen's content and title must use.
+    private var phoneLandscapeLine: CGFloat?
 
     override func setUp() {
         continueAfterFailure = true
@@ -26,6 +29,34 @@ final class ScreenMarginsUITests: XCTestCase {
     // MARK: Browse screens: first content edge = large title edge
 
     func testBrowseScreensLineUpWithTheTitle() {
+        checkBrowseScreens()
+    }
+
+    /// The same in landscape. On an iPhone beside the Dynamic Island the
+    /// bar's own margin (38 pt) is far from the content (safe area + 16 pt,
+    /// like system forms), so the title, the content and the system form
+    /// cards in Settings must all start on one line; on an iPhone SE (no
+    /// side safe area) that line is 20 pt.
+    func testBrowseScreensLineUpWithTheTitleInLandscape() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+        sleep(2)
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            // The system's own line in this orientation: a Form's card edge.
+            open("Settings")
+            XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 10),
+                          "No Settings rows")
+            sleep(1)
+            let snap = snapshot()
+            let card = Self.first(in: snap) { $0.elementType == .cell && $0.frame.width > 1 }
+            XCTAssertNotNil(card, "No form rows in Settings")
+            phoneLandscapeLine = card?.frame.minX
+            open("Home")
+        }
+        checkBrowseScreens()
+    }
+
+    private func checkBrowseScreens() {
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home")
         checkLeadingEdge(title: "Home", content: { snap in
@@ -104,6 +135,15 @@ final class ScreenMarginsUITests: XCTestCase {
         // track: the card edge is the side margin (16-20 pt), so a segment
         // in an inset row starts past 28 pt; the old zero-inset row put it
         // at the card edge.
+        // On an iPhone in portrait the type is a menu row: its value
+        // button ends inside the card on the trailing side.
+        let menu = app.buttons["serverEditor.kind"]
+        if menu.exists {
+            let menuFrame: CGRect = menu.frame
+            XCTAssertLessThanOrEqual(menuFrame.maxX, window.maxX - 28 + Self.tolerance,
+                                     "Server type menu isn't inset in its card: \(menuFrame)")
+            return
+        }
         let segments = app.segmentedControls["serverEditor.kind"].buttons
         XCTAssertGreaterThan(segments.count, 1, "No server type segments:\n\(app.debugDescription)")
         let firstSegment: CGRect = segments.element(boundBy: 0).frame
@@ -233,7 +273,7 @@ final class ScreenMarginsUITests: XCTestCase {
         // iPad with the top tab bar: tab roots draw no title of their own
         // (the tab bar names the screen); content starts at the margin.
         let untitled = isTopTabBar(snap.frame) && Self.titleEdge(title, in: snap) == nil
-        guard let titleX = untitled ? Self.expectedMargin(snap.frame) + sidebarEdge(snap)
+        guard let titleX = untitled ? expectedMargin(snap.frame) + sidebarEdge(snap)
                                     : Self.titleEdge(title, in: snap) else {
             XCTFail("No large title \(title):\n\(app.debugDescription)", file: file, line: line)
             return
@@ -246,7 +286,12 @@ final class ScreenMarginsUITests: XCTestCase {
         let window: CGRect = snap.frame
         XCTAssertEqual(x, titleX, accuracy: Self.tolerance,
                        "\(title): content starts at \(x), the title at \(titleX)", file: file, line: line)
-        if readableColumn && Self.isWide(window, leading: titleX, margin: Self.expectedMargin(window)) {
+        if let formLine = phoneLandscapeLine {
+            XCTAssertEqual(titleX, formLine, accuracy: Self.tolerance,
+                           "\(title): title and content start at \(titleX), system forms at \(formLine)",
+                           file: file, line: line)
+        }
+        if readableColumn && Self.isWide(window, leading: titleX, margin: expectedMargin(window)) {
             // Wide window: the column starts under the title and is at most
             // `readableColumn` wide; the spare width is on the trailing side.
             let width: CGFloat = element.frame.width + 2 * inset
@@ -265,7 +310,7 @@ final class ScreenMarginsUITests: XCTestCase {
         let snap = snapshot()
         let window: CGRect = snap.frame
         let untitled = isTopTabBar(window) && Self.titleEdge(title, in: snap) == nil
-        guard let titleX = untitled ? Self.expectedMargin(window) + sidebarEdge(snap)
+        guard let titleX = untitled ? expectedMargin(window) + sidebarEdge(snap)
                                     : Self.titleEdge(title, in: snap) else {
             XCTFail("No large title \(title):\n\(app.debugDescription)", file: file, line: line)
             return
@@ -284,23 +329,26 @@ final class ScreenMarginsUITests: XCTestCase {
         let largeTitle: Bool = titleX < window.midX / 2
         // Untitled under the iPad top tab bar: titleX is already the
         // content area's margin (beside the sidebar too).
-        let margin: CGFloat = largeTitle || untitled ? titleX : Self.expectedMargin(window)
+        let margin: CGFloat = largeTitle || untitled ? titleX : expectedMargin(window)
         for cell in cells {
             XCTAssertLessThanOrEqual(cell.frame.maxX, window.maxX + Self.tolerance,
                                      "\(title): a row ends past the window at \(cell.frame.maxX)", file: file, line: line)
         }
         XCTAssertEqual(card.minX, margin, accuracy: Self.tolerance,
                        "\(title): form card starts at \(card.minX), the title edge at \(margin)", file: file, line: line)
-        if Self.isWide(window, leading: margin, margin: Self.expectedMargin(window)) {
+        if Self.isWide(window, leading: margin, margin: expectedMargin(window)) {
             XCTAssertLessThanOrEqual(card.width, Self.readableColumn + Self.tolerance,
                                      "\(title): form is \(card.width) wide on a \(window.width) window", file: file, line: line)
         }
     }
 
     /// `Layout.contentMargin`: 20 pt from 414 pt wide (and on every iPad
-    /// window that wide), 16 pt below.
-    private static func expectedMargin(_ window: CGRect) -> CGFloat {
-        window.width >= 414 ? 20 : 16
+    /// window that wide), 16 pt below; an iPhone in landscape with a side
+    /// safe area has 16 pt from it (the system form line, measured, as
+    /// the safe area isn't visible to UI tests).
+    private func expectedMargin(_ window: CGRect) -> CGFloat {
+        if let phoneLandscapeLine { return phoneLandscapeLine }
+        return window.width >= 414 ? 20 : 16
     }
 
     /// The content area is wide enough that the readable column is capped

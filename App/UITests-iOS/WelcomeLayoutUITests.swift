@@ -61,6 +61,13 @@ final class WelcomeLayoutUITests: XCTestCase {
         // On iOS 18 the picker's own frame is the whole cell too; its
         // segment buttons show where the track is. With the old zero-inset
         // rows the track started at the cell edge.
+        // On an iPhone in portrait the type is a menu row instead.
+        let menu = app.buttons["serverEditor.kind"]
+        if menu.exists {
+            let f: CGRect = menu.frame
+            XCTAssertLessThanOrEqual(f.maxX, window.maxX - 28, "Server type menu at the screen edge: \(f)")
+            return
+        }
         let segments = app.segmentedControls["serverEditor.kind"].buttons
         XCTAssertGreaterThan(segments.count, 1, "No server type segments:\n\(app.debugDescription)")
         let first: CGRect = segments.element(boundBy: 0).frame

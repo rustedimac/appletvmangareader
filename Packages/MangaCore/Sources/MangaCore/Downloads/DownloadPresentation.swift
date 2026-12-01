@@ -6,8 +6,10 @@ public enum DownloadRowState: Equatable, Sendable {
     case none
     /// Waiting its turn (also while it waits for room or a network).
     case queued(waitingFor: DownloadState? = nil)
-    /// Pages are coming in: a progress ring at `fraction`.
-    case downloading(fraction: Double)
+    /// Pages are coming in: a progress ring at `fraction`. Nil for a
+    /// one-file download (an EPUB or text book), which has no pages to
+    /// count: the ring spins instead.
+    case downloading(fraction: Double?)
     case paused
     /// Gave up: the row offers Retry.
     case failed(message: String?)
@@ -19,7 +21,7 @@ public enum DownloadRowState: Equatable, Sendable {
         switch entry.state {
         case .queued: self = .queued()
         case .waitingForSpace, .waitingForNetwork: self = .queued(waitingFor: entry.state)
-        case .downloading: self = .downloading(fraction: entry.fraction)
+        case .downloading: self = .downloading(fraction: entry.pageCount == 1 ? nil : entry.fraction)
         case .paused: self = .paused
         case .failed: self = .failed(message: entry.lastError)
         case .complete: self = .downloaded
@@ -40,7 +42,8 @@ public enum DownloadRowState: Equatable, Sendable {
             case .waitingForNetwork?: return "waiting for network"
             default: return "queued"
             }
-        case .downloading(let fraction): return "downloading \(Int((fraction * 100).rounded())) percent"
+        case .downloading(let fraction?): return "downloading \(Int((fraction * 100).rounded())) percent"
+        case .downloading(nil): return "downloading"
         case .paused: return "paused"
         case .failed: return "failed"
         case .downloaded: return "downloaded"

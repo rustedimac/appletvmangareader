@@ -11,7 +11,7 @@ import FoundationNetworking
 ///
 /// `offlinePages` returns the local page list for a chapter the active
 /// profile downloaded completely (`DownloadStore.offlinePages`), or nil.
-public final class OfflineServer: MangaServer, @unchecked Sendable {
+public class OfflineServer: MangaServer, @unchecked Sendable {
     public let base: MangaServer
     private let offlinePages: @Sendable (Chapter) -> [PageDescriptor]?
 

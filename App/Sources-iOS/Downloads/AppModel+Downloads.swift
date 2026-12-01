@@ -8,17 +8,32 @@ extension AppModel {
     func installDownloads(uiTesting: Bool) {
         guard downloads == nil else { return }
         guard uiTesting else {
-            downloads = DownloadManager(model: self, store: DownloadStore())
+            // Pages and books in a background URLSession, so a long queue
+            // goes on while the app is suspended (docs/DOWNLOADS.md §4).
+            BackgroundFetcher.shared.activate()
+            downloads = DownloadManager(model: self, store: DownloadStore(), fetcher: BackgroundFetcher.shared)
             return
         }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("UITestDownloads", isDirectory: true)
         try? FileManager.default.removeItem(at: folder)
         let store = DownloadStore(directory: folder)
-        let manager = DownloadManager(model: self, store: store,
-                                      pipeline: DownloadsDemo.isEnabled ? DownloadsDemo.pipeline : .shared,
-                                      settings: DownloadSettings(), fixedNetwork: DownloadNetwork(isOnline: true))
+        // UI tests download in the app process: the demo servers live here,
+        // out of a background session's reach. `-downloadsBackgroundSession`
+        // uses the real background session (with `-downloadsDemoPageHost`,
+        // pages from a server on the Mac) to check downloads go on while the
+        // app is suspended.
+        let fetcher: DownloadFetching = DownloadsDemo.usesBackgroundSession
+            ? BackgroundFetcher.shared
+            : ForegroundFetcher(pipeline: DownloadsDemo.isEnabled ? DownloadsDemo.pipeline : .shared,
+                                transport: DownloadsDemo.isEnabled ? DownloadsDemo.Transport() : URLSessionTransport())
+        if DownloadsDemo.usesBackgroundSession { BackgroundFetcher.shared.activate() }
+        let manager = DownloadManager(model: self, store: store, fetcher: fetcher,
+                                      settings: DownloadSettings(),
+                                      fixedNetwork: DownloadNetwork(isOnline: !DownloadsDemo.hasNoNetwork))
         manager.holdsQueue = DownloadsDemo.seedsStates
         downloads = manager
+        DownloadsDemo.prepareServers(model: self)
+        DownloadsDemo.seedLibrary(model: self)
     }
 
     /// The series page saved with its downloads, when `error` says the
@@ -61,5 +76,100 @@ extension AppModel {
         for server in servers {
             (client(for: server).unfiltered as? SampleLibraryServer)?.isUnreachable = unreachable
         }
+    }
+}
+
+extension AppModel {
+    // MARK: Remove After Reading (docs/DOWNLOADS.md §2)
+
+    var removeAfterReadingDefault: RemoveAfterReading {
+        state.removeAfterReadingDefault(profile: activeProfile.id)
+    }
+
+    func setRemoveAfterReadingDefault(_ value: RemoveAfterReading) {
+        let profile = activeProfile.id
+        update { $0.setRemoveAfterReadingDefault(value, profile: profile) }
+        downloads?.removeFinished()
+    }
+
+    func removeAfterReading(for ref: SeriesRef) -> RemoveAfterReadingChoice {
+        state.removeAfterReading(for: ref, profile: activeProfile.id)
+    }
+
+    /// Nil: Reset to Default.
+    func setRemoveAfterReading(_ value: RemoveAfterReading?, for ref: SeriesRef) {
+        let profile = activeProfile.id
+        update { $0.setRemoveAfterReading(value, for: ref, profile: profile) }
+        downloads?.removeFinished()
+    }
+}
+
+extension AppModel {
+    // MARK: Keep Next Unread Downloaded (docs/DOWNLOADS.md §2)
+
+    var keepNextUnreadDefault: Int { state.keepNextUnreadDefault(profile: activeProfile.id) }
+
+    func setKeepNextUnreadDefault(_ count: Int) {
+        let profile = activeProfile.id
+        update { $0.setKeepNextUnreadDefault(count, profile: profile) }
+        Task { await keepNextUnreadForAll() }
+    }
+
+    func keepNextUnread(for ref: SeriesRef) -> KeepNextUnreadChoice {
+        state.keepNextUnread(for: ref, profile: activeProfile.id)
+    }
+
+    /// Nil: Reset to Default. Takes effect at once for this series.
+    func setKeepNextUnread(_ count: Int?, for ref: SeriesRef, detail: SeriesDetail?) {
+        let profile = activeProfile.id
+        update { $0.setKeepNextUnread(count, for: ref, profile: profile) }
+        if let detail { keepNextUnread(in: detail) }
+    }
+
+    /// Queues the next unread chapters of a series loaded from its server,
+    /// when the series takes part (`KeepNextUnread.applies`). The queue's
+    /// network and space rules decide when they download.
+    func keepNextUnread(in detail: SeriesDetail) {
+        guard let downloads, downloads.canDownload else { return }
+        let ref = detail.summary.ref
+        let choice = keepNextUnread(for: ref)
+        guard KeepNextUnread.applies(choice, hasDownloads: !downloads.entries(of: ref).isEmpty),
+              showsDownload(of: detail.summary) else { return }
+        let chapters = KeepNextUnread.chaptersToQueue(detail, count: choice.value, index: downloads.index,
+                                                      profile: activeProfile.id)
+        if !chapters.isEmpty { downloads.download(chapters, of: detail) }
+    }
+
+    /// At foreground and back online: every series that takes part is
+    /// loaded (which tops it up through `seriesDetail`). At most 20 series
+    /// a time, one after another, so the servers aren't flooded.
+    func keepNextUnreadForAll() async {
+        guard let downloads, downloads.canDownload else { return }
+        let profile = activeProfile.id
+        let downloaded = Set(downloads.index.entries(for: profile).map(\.key.seriesRef))
+        let refs = downloaded.union(state.keepNextUnreadSeries(profile: profile))
+            .filter { KeepNextUnread.applies(keepNextUnread(for: $0), hasDownloads: downloaded.contains($0)) }
+            .sorted { $0.storageKey < $1.storageKey }
+        for ref in refs.prefix(20) {
+            guard activeProfile.id == profile else { return }
+            // Unreachable servers fall back to the saved copy: nothing to queue then.
+            _ = try? await seriesDetail(ref)
+        }
+    }
+
+    /// Back online or in the foreground again (`DownloadManager.syncIfDue`).
+    func syncAfterReconnect() async {
+        guard guestSession == nil else { return }
+        await syncPendingProgress()
+        await syncAllBookmarks()
+        await keepNextUnreadForAll()
+    }
+}
+
+extension AppModel {
+    /// Whether a series' server hands out books (EPUB, text) as files, so
+    /// they can be downloaded (`BookFileSource`: OPDS, Calibre, Komga).
+    func offersBookFiles(_ ref: SeriesRef) -> Bool {
+        client(for: ref)?.unfiltered is BookFileSource
     }
 }
