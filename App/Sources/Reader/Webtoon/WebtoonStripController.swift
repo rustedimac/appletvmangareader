@@ -700,21 +700,20 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     #if os(iOS)
     // MARK: Look Up (docs/LOOKUP.md)
 
-    func lookUp(at location: TapLocation) -> Bool {
-        guard !session.isTutorial else { return false }
-        let point = CGPoint(x: location.x * container.bounds.width, y: location.y * container.bounds.height)
+    /// The bubble under a point in window coordinates, when Look Up is on
+    /// and has read the page there (a hold on text, `ReaderPageMenu`).
+    func lookupHit(atWindowPoint point: CGPoint) -> LookupSession.Hit? {
+        guard !session.isTutorial, session.settings.lookUp else { return nil }
         for view in pageViews.values where !view.isHidden {
-            guard let page = view.url?.absoluteString,
-                  session.lookup.isActive(page: page, setting: session.settings.lookUp) else { continue }
-            let local = container.convert(point, to: view)
+            guard let page = view.url?.absoluteString else { continue }
+            let local = view.convert(point, from: nil)
             guard view.bounds.contains(local),
                   let hit = session.lookup.bubble(page: page, at: local, size: view.bounds.size) else { continue }
-            session.lookup.select(page: page, bubble: hit.bubble,
-                                  x: Double(local.x / view.bounds.width), y: Double(local.y / view.bounds.height),
-                                  frame: view.convert(hit.rect, to: nil))
-            return true
+            return LookupSession.Hit(page: page, bubble: hit.bubble,
+                                     x: Double(local.x / view.bounds.width), y: Double(local.y / view.bounds.height),
+                                     frame: view.convert(hit.rect, to: nil))
         }
-        return false
+        return nil
     }
     #endif
 }

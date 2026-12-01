@@ -29,6 +29,18 @@ extension View {
             // reader options to full height and hid the page (John,
             // 2026-11-30).
             .presentationContentInteraction(.scrolls)
+            // Escape on a keyboard or the Mac, where there's no drag
+            // (CloseGestures.swift).
+            .modifier(EscapeDismisses())
+    }
+}
+
+/// Escape closes the sheet or cover this is in.
+private struct EscapeDismisses: ViewModifier {
+    @Environment(\.dismiss) private var dismiss
+
+    func body(content: Content) -> some View {
+        content.closesOnEscape { dismiss() }
     }
 }
 

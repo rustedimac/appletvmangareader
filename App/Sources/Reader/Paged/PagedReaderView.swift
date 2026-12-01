@@ -75,11 +75,6 @@ struct PagedReaderView: View {
         _viewport = State(initialValue: .start(session.settings.direction))
     }
 
-    #if os(iOS)
-    /// Look Up's tap targets on screen (global), cut out of the double-tap layer.
-    @State private var lookupHoles: [CGRect] = []
-    #endif
-
     private var settings: ReaderSettings { session.settings }
 
     var body: some View {
@@ -118,9 +113,6 @@ struct PagedReaderView: View {
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
-            #if os(iOS)
-            .onPreferenceChange(LookupBubbleFramesKey.self) { lookupHoles = $0 }
-            #endif
             .background {
                 #if os(tvOS)
                 TouchSurfacePan(isEnabled: canDrag, activity: touchActivity, onChanged: drag, onEnded: { dragStart = nil })
@@ -575,23 +567,16 @@ struct PagedReaderView: View {
     /// `ReaderTouch.doubleTapZooms`): the Menu cells of the tap-zone grid.
     /// A double-tap gesture over a turning zone would hold every tap there
     /// back by the double-tap interval.
-    ///
-    /// Look Up's tap targets on the pages (`LookupBubbleFramesKey`) are cut
-    /// out, so a tap on Japanese text in a Menu cell opens Look Up at once.
     private var doubleTapZones: some View {
         let zoomed = viewport.isZoomed
         let grid = TapZoneGrid(zones: settings.tapZones, mode: .paged, direction: settings.direction,
                                invert: settings.tapZoneInvert)
         let cells = (0..<3).flatMap { row in (0..<3).map { col in (row, col) } }
             .filter { zoomed || grid.cells[$0.0][$0.1] == .menu }
-        return GeometryReader { geo in
-            let origin = geo.frame(in: .global).origin
-            Color.clear
-                .contentShape(DoubleTapArea(cells: cells.map { ($0.0, $0.1) },
-                                            holes: lookupHoles.map { $0.offsetBy(dx: -origin.x, dy: -origin.y) }))
-                .onTapGesture(count: 2, perform: doubleTapZoom)
-        }
-        .accessibilityHidden(true)
+        return Color.clear
+            .contentShape(DoubleTapArea(cells: cells.map { ($0.0, $0.1) }))
+            .onTapGesture(count: 2, perform: doubleTapZoom)
+            .accessibilityHidden(true)
     }
 
     private func swipeTurn(_ value: DragGesture.Value) -> ScreenDirection? {
@@ -893,11 +878,10 @@ private struct PageImageView: View {
     }
 
     #if os(iOS)
-    /// The page's identity while Look Up reads this page (the setting, or
-    /// "Look Up" from the page menu); nil otherwise.
+    /// The page's identity while Look Up is on; nil otherwise. Off, nothing
+    /// of Look Up runs: no scan, no outlines, no hold on text.
     private var lookupPage: String? {
-        guard !session.isTutorial, let id = session.page(index)?.url.absoluteString,
-              session.lookup.isActive(page: id, setting: session.settings.lookUp) else { return nil }
+        guard !session.isTutorial, session.settings.lookUp, let id = session.page(index)?.url.absoluteString else { return nil }
         return id
     }
 
@@ -1166,10 +1150,9 @@ struct ChapterTransitionCard: View {
 }
 
 #if os(iOS)
-/// The Menu cells of the 3 × 3 tap-zone grid, less Look Up's tap targets.
+/// The Menu cells of the 3 × 3 tap-zone grid.
 private struct DoubleTapArea: Shape {
     var cells: [(row: Int, col: Int)]
-    var holes: [CGRect]
 
     func path(in rect: CGRect) -> Path {
         let w = rect.width / 3, h = rect.height / 3
@@ -1177,10 +1160,7 @@ private struct DoubleTapArea: Shape {
         for cell in cells {
             area.addRect(CGRect(x: rect.minX + CGFloat(cell.col) * w, y: rect.minY + CGFloat(cell.row) * h, width: w, height: h))
         }
-        guard !holes.isEmpty else { return area }
-        var cut = Path()
-        holes.forEach { cut.addRect($0) }
-        return area.subtracting(cut)
+        return area
     }
 }
 #endif

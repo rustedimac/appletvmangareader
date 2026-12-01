@@ -1,10 +1,12 @@
 import SwiftUI
 import MangaCore
 
-/// Sits over one page in the readers while Look Up is on (docs/LOOKUP.md):
-/// an invisible tap target over each bubble of Japanese text, and the
-/// highlight of the tapped bubble and the selected word. Bubbles get no
-/// decoration until one is tapped.
+/// Sits over one page in the readers while Look Up is on (docs/LOOKUP.md).
+/// It takes no touches: taps turn pages as always, and a hold on text opens
+/// Look Up (`ReaderPageMenu`, `LookupSession.hit(atScreen:)`). It draws a
+/// faint outline round each bubble Look Up has read (so it's plain where a
+/// hold works and that Look Up is on), the bubble filling in while a finger
+/// holds it, and the selected bubble and word.
 struct LookupPageOverlay: View {
     let lookup: LookupSession
     /// The page's identity (its image address).
@@ -13,44 +15,70 @@ struct LookupPageOverlay: View {
     let size: CGSize
     var crop: CropInsets = .zero
     var half: PageHalf? = nil
+    /// The paged reader reports where the page is on screen for hit-testing
+    /// a hold; the vertical reader finds it from UIKit (`WebtoonStripController`).
+    var reportsPlacement = true
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    /// Extra points around a bubble that still count as a tap on it.
+    /// Extra points around a bubble that still count as a hold on it.
     static let slop: CGFloat = 6
+
+    private var key: String { "\(page)#\(half?.rawValue ?? "")" }
 
     var body: some View {
         if let text = lookup.texts[page], !text.bubbles.isEmpty {
             let placement = InkPlacement(frame: Extent(width: Double(size.width), height: Double(size.height)), crop: crop, half: half)
-            GeometryReader { geo in
-                ZStack(alignment: .topLeading) {
-                    highlights(text, placement)
-                    ForEach(text.bubbles) { bubble in
-                        let rect = Self.rect(bubble.box, placement).insetBy(dx: -Self.slop, dy: -Self.slop)
-                        Color.clear
-                            .contentShape(Rectangle())
-                            .frame(width: rect.width, height: rect.height)
-                            .onTapGesture(coordinateSpace: .local) { point in
-                                let x = (Double(rect.minX + point.x) - placement.originX) / placement.width
-                                let y = (Double(rect.minY + point.y) - placement.originY) / placement.height
-                                lookup.select(page: page, bubble: bubble, x: x, y: y,
-                                              frame: Self.onScreen(rect, in: geo.frame(in: .global), size: size))
-                            }
-                            .accessibilityElement()
-                            .accessibilityLabel(bubble.text)
-                            .accessibilityHint("Looks up the words")
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier("reader.lookup.bubble.\(bubble.id)")
-                            .offset(x: rect.minX, y: rect.minY)
-                    }
+            ZStack(alignment: .topLeading) {
+                outlines(text, placement)
+                pressHighlight(placement)
+                highlights(text, placement)
+                // VoiceOver: each bubble is an element that looks up its words.
+                ForEach(text.bubbles) { bubble in
+                    let rect = Self.rect(bubble.box, placement)
+                    Color.clear
+                        .frame(width: rect.width, height: rect.height)
+                        .accessibilityElement()
+                        .accessibilityLabel(bubble.text)
+                        .accessibilityHint("Looks up the words")
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction {
+                            lookup.select(page: page, bubble: bubble, x: 0, y: 0, frame: nil)
+                        }
+                        .accessibilityIdentifier("reader.lookup.bubble.\(bubble.id)")
+                        .offset(x: rect.minX, y: rect.minY)
                 }
-                .frame(width: size.width, height: size.height, alignment: .topLeading)
-                // The tap targets on screen, so the reader's double-tap zoom
-                // layer (above the pages) leaves them their taps.
-                .preference(key: LookupBubbleFramesKey.self, value: text.bubbles.map { bubble in
-                    Self.onScreen(Self.rect(bubble.box, placement).insetBy(dx: -Self.slop, dy: -Self.slop),
-                                  in: geo.frame(in: .global), size: size)
-                })
             }
-            .frame(width: size.width, height: size.height)
+            .frame(width: size.width, height: size.height, alignment: .topLeading)
+            .allowsHitTesting(false)
+            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { frame in
+                if reportsPlacement { lookup.place(page: page, key: key, frame: frame, size: size, crop: crop, half: half) }
+            }
+            .onDisappear { lookup.unplace(key: key) }
+        }
+    }
+
+    /// A faint dashed line round every bubble that was read: the cue that
+    /// Look Up is on and where a hold looks something up.
+    private func outlines(_ text: PageText, _ placement: InkPlacement) -> some View {
+        ForEach(text.bubbles) { bubble in
+            let rect = Self.rect(bubble.box, placement).insetBy(dx: -Space.xs, dy: -Space.xs)
+            RoundedRectangle(cornerRadius: Radius.small).strokeBorder(Color.accentColor.opacity(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])) // chrome-ok: marks text a hold looks up; takes no touches
+                .frame(width: rect.width, height: rect.height)
+                .offset(x: rect.minX, y: rect.minY)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// The held bubble fills in over the hold's length, so it's clear what
+    /// will be looked up and when.
+    @ViewBuilder
+    private func pressHighlight(_ placement: InkPlacement) -> some View {
+        if let pressing = lookup.pressing, pressing.page == page {
+            let rect = Self.rect(pressing.bubble.box, placement).insetBy(dx: -Space.xs, dy: -Space.xs)
+            LookupPressFill(duration: LookupSession.holdDuration, reduceMotion: reduceMotion)
+                .frame(width: rect.width, height: rect.height)
+                .offset(x: rect.minX, y: rect.minY)
+                .accessibilityHidden(true)
         }
     }
 
@@ -96,8 +124,30 @@ struct LookupPageOverlay: View {
     }
 }
 
-/// The Look Up tap targets of the pages on screen, in global coordinates.
-struct LookupBubbleFramesKey: PreferenceKey {
-    static let defaultValue: [CGRect] = []
-    static func reduce(value: inout [CGRect], nextValue: () -> [CGRect]) { value += nextValue() }
+/// The hold's progress over a bubble: a tint rising from the bottom over
+/// the hold's length (a plain tint with Reduce Motion).
+struct LookupPressFill: View {
+    let duration: Double
+    let reduceMotion: Bool
+    @State private var progress: CGFloat = 0
+
+    var body: some View {
+        GeometryReader { geo in
+            ZStack(alignment: .bottom) {
+                RoundedRectangle(cornerRadius: Radius.small)
+                    .fill(Color.accentColor.opacity(0.12))
+                Rectangle()
+                    .fill(Color.accentColor.opacity(0.28))
+                    .frame(height: geo.size.height * (reduceMotion ? 1 : progress))
+            }
+            .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+            .overlay {
+                RoundedRectangle(cornerRadius: Radius.small).strokeBorder(Color.accentColor, lineWidth: 2) // chrome-ok: the held bubble, takes no touches
+            }
+        }
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.linear(duration: duration)) { progress = 1 }
+        }
+    }
 }

@@ -33,6 +33,24 @@ public struct LookupCard: Sendable, Equatable {
     public var jlpt: Int?
     public var pitch: [Pitch]
     public var kanji: [KanjiInfo]
+    /// Which language the meanings are in, and why (docs/LOOKUP.md, "Target language").
+    public var meaningSource: MeaningSource = .english
+
+    public enum MeaningSource: Sendable, Equatable {
+        /// English was asked for.
+        case english
+        /// In the target language, from JMdict's meanings in it.
+        case target
+        /// English: JMdict has no meanings in the target language.
+        case englishNoLanguage
+        /// English: the target language's meanings aren't downloaded.
+        case englishNotDownloaded
+        /// English: JMdict has no target-language meaning for this word.
+        case englishMissingForWord
+
+        /// The meanings shown are English though another language was asked for.
+        public var isFallback: Bool { self != .english && self != .target }
+    }
 }
 
 public extension LookupCard {
@@ -45,7 +63,11 @@ public extension LookupCard {
         return "\(surface) = \(word) + " + names.joined(separator: " + ")
     }
 
-    init(match: WordMatch, dictionary: LookupDictionary) {
+    /// - Parameters:
+    ///   - meaningLanguage: the target's JMdict code ("ger"); "eng" for
+    ///     English; empty when JMdict has no meanings in the target language.
+    ///   - glosses: that language's meanings, when downloaded.
+    init(match: WordMatch, dictionary: LookupDictionary, meaningLanguage: String = "eng", glosses: LookupGlossDictionary? = nil) {
         let entry = match.entry
         let word: String
         if entry.kanji.contains(where: { $0.text == match.lemma }) { word = match.lemma }
@@ -60,10 +82,7 @@ public extension LookupCard {
             surface: match.surface,
             reading: JapaneseText.hasKanji(word) ? reading : nil,
             formDescription: Self.formDescription(surface: match.surface, word: word, steps: match.steps),
-            senses: entry.senses.map {
-                Sense(partsOfSpeech: PartOfSpeechNames.names(for: $0.partsOfSpeech), glosses: $0.glosses,
-                      notes: PartOfSpeechNames.notes(misc: $0.misc ?? [], fields: $0.fields ?? []) + ($0.info ?? []))
-            },
+            senses: Self.senses(entry.senses),
             isCommon: entry.isCommon,
             jlpt: dictionary.jlpt(entry.id),
             pitch: accents.filter { $0 <= morae.count }.map {
@@ -72,6 +91,30 @@ public extension LookupCard {
             },
             kanji: word.filter(JapaneseText.isKanji).compactMap { dictionary.kanji($0) }
         )
+        switch meaningLanguage {
+        case "eng":
+            meaningSource = .english
+        case "":
+            meaningSource = .englishNoLanguage
+        default:
+            if let glosses {
+                if let own = glosses.senses(entry.id), !own.isEmpty {
+                    senses = Self.senses(own)
+                    meaningSource = .target
+                } else {
+                    meaningSource = .englishMissingForWord
+                }
+            } else {
+                meaningSource = .englishNotDownloaded
+            }
+        }
+    }
+
+    private static func senses(_ senses: [LookupSense]) -> [Sense] {
+        senses.map {
+            Sense(partsOfSpeech: PartOfSpeechNames.names(for: $0.partsOfSpeech), glosses: $0.glosses,
+                  notes: PartOfSpeechNames.notes(misc: $0.misc ?? [], fields: $0.fields ?? []) + ($0.info ?? []))
+        }
     }
 }
 

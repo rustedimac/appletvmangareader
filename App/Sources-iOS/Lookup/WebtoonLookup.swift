@@ -37,8 +37,9 @@ enum WebtoonLookup {
 }
 
 /// Hosted over one vertical-reader page (`WebtoonPageView`): scans the page
-/// while Look Up is on for it and draws the tapped bubble and word. It takes
-/// no touches; the reader's tap handler finds the bubble.
+/// while Look Up is on and draws its bubbles' outlines, the held bubble and
+/// the selected word. It takes no touches; a hold finds the bubble through
+/// `WebtoonStripController.lookupHit(atWindowPoint:)`.
 struct WebtoonLookupLayer: View {
     let session: ReaderSession?
     let page: String
@@ -50,7 +51,7 @@ struct WebtoonLookupLayer: View {
                 // The overlay draws nothing until the text is in, so the scan
                 // hangs on a view that is always there.
                 Color.clear
-                    .overlay(alignment: .topLeading) { LookupPageOverlay(lookup: session.lookup, page: page, size: geo.size) }
+                    .overlay(alignment: .topLeading) { LookupPageOverlay(lookup: session.lookup, page: page, size: geo.size, reportsPlacement: false) }
                     .task(id: ScanKey(page: page, loaded: image != nil)) {
                         if let image { await session.lookup.recognize(page: page, strip: image) }
                     }
@@ -60,7 +61,7 @@ struct WebtoonLookupLayer: View {
     }
 
     private func isActive(_ session: ReaderSession) -> Bool {
-        !session.isTutorial && !page.isEmpty && session.lookup.isActive(page: page, setting: session.settings.lookUp)
+        !session.isTutorial && !page.isEmpty && session.settings.lookUp
     }
 
     private struct ScanKey: Hashable {

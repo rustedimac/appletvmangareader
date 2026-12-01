@@ -90,6 +90,9 @@ enum SavedFormats {
         // draws always or only while annotating). Built on the
         // keep-next fixture.
         "appstate-v1-2026-12-01-pencil-draws",
+        // Adds `lookUpLanguage` to reader settings (Look Up's target
+        // language; empty follows the device). Built on the pencil-draws fixture.
+        "appstate-v1-2026-11-30-look-up-language",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
