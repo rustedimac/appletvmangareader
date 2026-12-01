@@ -46,7 +46,8 @@ private struct SeriesDetailContent: View {
     @State private var placement: SeriesPlacement?
     /// A tapped title or author waiting for Search in App / Search the Web.
     @State private var lookup: Lookup?
-    /// The genre page a tag opened. Title and author lookups run in the
+    /// The genre page a tag opened, or (Apple TV) a Search in App's
+    /// results. On iPhone and iPad title and author lookups run in the
     /// Search tab instead (`SearchHandoff`).
     @State private var query: SeriesQuery?
     @Environment(SearchHandoff.self) private var searchHandoff: SearchHandoff?
@@ -508,9 +509,12 @@ private struct SeriesDetailContent: View {
                 } else {
                     lookupButton("Search in App", systemImage: "magnifyingglass", field: .lookupApp,
                                  identifier: "series.lookup.app") {
+                        // Results open on top of this page, so Back comes
+                        // back here with focus where it was (John,
+                        // 2026-12-01: the Search tab's Back closed the app).
                         let text = lookup.text
-                        self.lookup = nil
-                        searchHandoff?.search(text)
+                        closeLookup()
+                        DispatchQueue.main.async { query = .search(text) }
                     }
                     lookupButton("Search the Web on Phone", systemImage: "qrcode", field: .lookupWeb,
                                  identifier: "series.lookup.web") {

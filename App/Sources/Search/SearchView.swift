@@ -3,15 +3,14 @@ import MangaCore
 
 /// Searches every server at once for a title, an author or a genre
 /// (`SearchMatch`). Results are grouped by server, best match first.
-/// Search in App on a series page lands here (`SearchHandoff`) with its
-/// text in the field.
+/// Search in App on an iPhone or iPad series page lands here
+/// (`SearchHandoff`) with its text in the field; Apple TV opens the
+/// results on top of the series page instead (`SeriesQuery.search`).
 struct SearchView: View {
     @Environment(AppModel.self) private var model
     @Environment(SearchHandoff.self) private var handoff: SearchHandoff?
     @State private var query = ""
     @State private var path = NavigationPath()
-    /// A Search in App's text, while it's still the search (tvOS heading).
-    @State private var handedOff: String?
     @State private var results: [ServerSearchResults] = []
     @State private var searchedQuery: String?
     @State private var isSearching = false
@@ -44,7 +43,6 @@ struct SearchView: View {
             // Back to the results, with the new search in the field.
             path = NavigationPath()
             query = text
-            handedOff = CrossServerSearch.normalize(text)
         }
         .task(id: "\(model.contentKey)|\(query)") {
             // Results from before a server or library change are dropped.
@@ -73,18 +71,6 @@ struct SearchView: View {
             BrowseMessage(title: "No results", message: "Nothing matched “\(searchedQuery ?? "")” on your servers.",
                           systemImage: "magnifyingglass")
         } else {
-            #if os(tvOS)
-            // tvOS doesn't show text the app puts in the search field (a
-            // Search in App from a series page), so those results say what
-            // they're for. Typed searches show in the field and keep the
-            // room for the shelves.
-            if let searchedQuery, searchedQuery == handedOff {
-                Text("Results for “\(searchedQuery)”")
-                    .font(.title3.bold())
-                    .lineLimit(2)
-                    .accessibilityIdentifier("search.resultsTitle")
-            }
-            #endif
             ForEach(results) { group in
                 if let error = group.errorMessage {
                     VStack(alignment: .leading, spacing: 8) {
