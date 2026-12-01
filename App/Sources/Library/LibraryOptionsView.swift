@@ -98,25 +98,12 @@ struct LibraryOptionsView: View {
             }
 
             Section {
-                ForEach(PosterCaption.allCases) { caption in
-                    ChoiceRow(title: caption.title, isSelected: model.posterCaption == caption,
-                              identifier: "libraryOptions.caption.\(caption.rawValue)") {
-                        model.updateBrowse { $0.posterCaption = caption }
-                    }
-                }
-            } header: {
-                SettingsHeader("Under Each Poster")
-            } footer: {
-                Text(PosterCaption.footnote)
-            }
-
-            Section {
                 Toggle("Show Percentage Read", isOn: Binding(
                     get: { model.browsePreferences.showsProgressPercent },
                     set: { on in model.updateBrowse { $0.showsProgressPercent = on } }))
                     .accessibilityIdentifier("libraryOptions.showsPercent")
             } footer: {
-                Text("Puts \"40%\" next to every poster progress bar, and \"(40%)\" after the chapters read on series pages. Applies everywhere posters appear.")
+                Text("Puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Applies everywhere posters appear.")
             }
 
             Section {

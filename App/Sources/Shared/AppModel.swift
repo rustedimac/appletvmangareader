@@ -640,6 +640,8 @@ final class AppModel {
     let seriesCounts = SeriesCountStore()
     /// Series counts under server names and on category buttons.
     let libraryStats = LibraryStatsStore()
+    /// Library names for the line under Home posters.
+    let libraryNames = LibraryNameStore()
 
     /// `series` with any progress changed since it loaded.
     func withCurrentProgress(_ series: SeriesSummary) -> SeriesSummary {

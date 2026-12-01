@@ -211,11 +211,6 @@ struct LibraryOptionsSheet: View {
             Text("Series in \(category.name) open in this reading direction unless a series has its own settings.")
         }
         Section {
-            MenuValueRow(title: "Under Each Poster",
-                         choices: PosterCaption.allCases.map { MenuChoice(id: $0, title: $0.title) },
-                         selected: model.posterCaption,
-                         pick: { value in model.updateBrowse { $0.posterCaption = value } },
-                         identifier: "libraryOptions.caption", formRow: true)
             Toggle("Show Percentage Read", isOn: Binding(
                 get: { model.browsePreferences.showsProgressPercent },
                 set: { on in model.updateBrowse { $0.showsProgressPercent = on } }))
@@ -223,7 +218,7 @@ struct LibraryOptionsSheet: View {
         } header: {
             SettingsHeader("Every Library")
         } footer: {
-            Text(PosterCaption.footnote)
+            Text("Puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Applies everywhere posters appear.")
         }
     }
 

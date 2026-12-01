@@ -261,11 +261,16 @@ that for shelves and library grids: `Grid.posterWidth` 217, height 1.5×,
 `Grid.columnSpacing` 40, `Grid.rowSpacing` 100 (poster bottom to next poster
 top, caption included).
 
-Under each poster: the title (`.caption`, two lines at most), then one line
-picked by the profile's poster caption setting (`PosterCaption`): a count
-("42 chapters", "12 volumes", "3 books"; `.caption2` `.secondary`, one line),
-the page count, a 6 pt progress bar, or nothing. Corner badges and the bar on
-the cover don't change with it. Don't add more lines under a poster than these.
+Under each poster: only the title (`.caption`, two lines, always reserving
+both). Home rows add one `.caption2` line saying where the series lives,
+"Server · Library" (`showsPlace`; the server part follows Customize Home's
+Server Name setting, the library name comes from `LibraryNameStore` and
+fills in once loaded). Library grids have no second line, except the
+server's name in a grid that mixes servers (Favorites). No count, page count or progress line (John,
+2026-11-30: the corner badge already has the unread count, the bar along
+the cover's bottom edge the progress, and the posters get the room). The
+saved `PosterCaption` is kept for old data but nothing reads it; List rows
+keep their "42 chapters" detail line. Don't add lines under a poster.
 
 Posters (`SeriesPoster`):
 
@@ -279,15 +284,13 @@ Posters (`SeriesPoster`):
   to one truncated line).
 - Every poster in a row is the same height. The title always reserves two
   lines (`.lineLimit(2, reservesSpace: true)`), and each line the row's
-  settings call for (count, progress bar, server name) is drawn even while its
-  value is missing (an empty line, or an invisible bar). So bars, percentages
-  and server names line up across the row whatever the title's length, as in
-  the TV app and Infuse. `PosterLayoutUITests.testCaptionLinesLineUpAcrossARow`
-  and `LibraryBrowsingUITests.testProgressBarsLineUpAcrossARow` check it.
+  settings call for (the server name) is drawn even while its value is
+  missing (an empty line). So titles and server names line up across the row
+  whatever the title's length, as in the TV app and Infuse.
+  `PosterLayoutUITests.testCaptionLinesLineUpAcrossARow` checks it.
 - The unread badge counts chapters on every server. Kavita listings report
   pages, so its posters fetch the unread chapter count with the chapter count
-  (`SeriesCount.unread` → `SeriesSummary.unreadChapters`) whatever the caption
-  shows. Home, Library, Favorites, Search and collections all use
+  (`SeriesCount.unread` → `SeriesSummary.unreadChapters`). Home, Library, Favorites, Search and collections all use
   `SeriesPoster`, so badge, bar and percentage are the same on every screen;
   don't draw posters any other way.
 - Badges on covers are flat tags: a dark rounded plate (black at 60 % on
@@ -298,14 +301,14 @@ Posters (`SeriesPoster`):
   on iPhone/iPad (`PosterTagStyle`), never the TV sizes.
   `PosterLayoutUITests` checks the title rules.
 
-Every poster progress bar carries its percentage ("40%", from
-`PosterBadges.percentText`, never "0%" once something is read or "100%"
-before the end) unless the profile turns off Show Percentage Read
-(`BrowsePreferences.showsProgressPercent`, on by default). Beside the bar
-under the title it is `.caption2` `.secondary`, fixed size, on the same row,
-so the bar gives up width and the number never clips. On the cover (when the
-title bar isn't shown) it sits bottom trailing above the thin bar on the
-same dark plate as the format badge. The series page adds "(42%)" after
+With Show Percentage Read on, a started poster carries its percentage
+("40%", from `PosterBadges.percentText`, never "0%" once something is read or
+"100%" before the end). It's an option, off by default since 2026-11-30
+(`BrowsePreferences.showsProgressPercent`; one global switch in Settings and
+in every library's Sort & View). On a poster it is a
+badge in the cover's bottom right corner, above the thin bar, on the same
+dark plate as the format badge. List rows keep their bar and number on the
+detail line. The series page adds "(42%)" after
 "17 of 40 read" on its detail line under the title (`PosterBadges.readPercent`,
 measured the same way as the poster) under the same setting, and updates
 when the reader closes. Posters lay

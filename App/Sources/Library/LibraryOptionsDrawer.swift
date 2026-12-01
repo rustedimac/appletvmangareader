@@ -201,13 +201,12 @@ struct LibraryOptionsDrawer: View {
     @ViewBuilder
     private var displayPane: some View {
         row(.density, title: "Layout", value: options.display?.title ?? "Default (\(model.gridDensity.title))")
-        row(.caption, title: "Under Each Poster", value: model.posterCaption.title)
         PanelValueRow(title: "Show Percentage Read", isOn: model.browsePreferences.showsProgressPercent) {
             model.updateBrowse { $0.showsProgressPercent.toggle() }
         }
         .focused($focus, equals: "row.showsPercent")
         .accessibilityIdentifier("libraryOptions.showsPercent")
-        PanelFootnote("Under Each Poster and Show Percentage Read apply everywhere posters appear.")
+        PanelFootnote("Puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Applies everywhere posters appear.")
         row(.readingStyle, title: "Reading Direction", value: options.readingStyle?.title ?? "My Default")
         PanelFootnote("Series in \(category.name) open this way, unless you change a series' settings in the reader.")
     }
@@ -254,11 +253,6 @@ struct LibraryOptionsDrawer: View {
                        + GridDensity.allCases.map { PanelChoice(id: $0.rawValue, title: $0.title) },
                    selected: options.display?.rawValue ?? "default") {
                 set(\.display, GridDensity(rawValue: $0))
-            }
-        case .caption:
-            single(picker, "Under Each Poster", PosterCaption.allCases.map { PanelChoice(id: $0.rawValue, title: $0.title) },
-                   selected: model.posterCaption.rawValue, footnote: PosterCaption.footnote) { raw in
-                if let caption = PosterCaption(rawValue: raw) { model.updateBrowse { $0.posterCaption = caption } }
             }
         case .readProgress:
             single(picker, "Read Progress", ReadProgressFilter.allCases.map { PanelChoice(id: $0.rawValue, title: $0.title) },
@@ -357,7 +351,7 @@ enum LibraryOptionsTab: String, CaseIterable, Identifiable, Hashable {
 
 /// A row's list of choices, open over the drawer.
 enum LibraryOptionsPicker: String, Hashable {
-    case status, readProgress, genres, sort, gridOrder, density, caption, readingStyle
+    case status, readProgress, genres, sort, gridOrder, density, readingStyle
 
     /// The row's identifier; its choices are `<identifier>.<choice>`.
     var identifier: String {
@@ -368,7 +362,6 @@ enum LibraryOptionsPicker: String, Hashable {
         case .sort: return "libraryOptions.sort"
         case .gridOrder: return "libraryOptions.gridOrder"
         case .density: return "libraryOptions.density"
-        case .caption: return "libraryOptions.caption"
         case .readingStyle: return "libraryOptions.style"
         }
     }

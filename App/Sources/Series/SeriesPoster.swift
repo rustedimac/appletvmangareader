@@ -40,6 +40,10 @@ struct SeriesPoster: View {
     @Environment(\.posterWidth) private var width
     let series: SeriesSummary
     var showsServer = false
+    /// Home: a line under the title says where the series lives, the
+    /// server and its library ("Kavita · Manga"). Library grids leave it
+    /// out so posters get the room (John, 2026-12-01).
+    var showsPlace = false
     /// Adds "Remove from Continue Reading" to the long-press menu.
     var onRemoveFromContinueReading: (() -> Void)? = nil
     /// Lets a grid move focus to this poster (A–Z jump).
@@ -49,8 +53,7 @@ struct SeriesPoster: View {
     @FocusState private var isPosterFocused: Bool
 
     var body: some View {
-        let style = model.posterCaption
-        let badges = PosterBadges(series: badgeSeries, caption: style)
+        let badges = PosterBadges(series: badgeSeries, caption: .off)
         let showsPercent = model.browsePreferences.showsProgressPercent
         VStack(alignment: .leading, spacing: platformValue(tv: 14, touch: Space.xs)) {
             link(badges, showsPercent: showsPercent)
@@ -59,7 +62,7 @@ struct SeriesPoster: View {
                 } message: {
                     Text(markError ?? "")
                 }
-            captionBlock(badges, style: style, showsPercent: showsPercent)
+            captionBlock
                 .frame(width: width, alignment: .leading)
                 // The focused cover grows over the space under it; move the
                 // title out of its way (like the TV app does).
@@ -68,20 +71,22 @@ struct SeriesPoster: View {
         }
         // Grids that fill right to left flip only the layout, not the text.
         .environment(\.layoutDirection, .leftToRight)
-        .onAppear { requestCountIfNeeded(style) }
-        .onChange(of: style) { _, new in requestCountIfNeeded(new) }
+        .onAppear {
+            requestCountIfNeeded()
+            requestLibraryNameIfNeeded()
+        }
         .onDisappear { model.seriesCounts.cancel(series.ref) }
     }
 
-    /// Everything under the cover, at a fixed height per row: the title
-    /// always takes two lines, and each line the row's settings call for
-    /// (count, progress bar, server) is there even while its value is
-    /// missing. So every poster in a row is the same height and the bars,
-    /// percentages and server names line up, whatever the title's length.
+    /// Under the cover: only the title, always two lines tall, plus the
+    /// server's name where a mixed row asks for it under the title. Counts,
+    /// pages and a progress bar under the title are gone (John,
+    /// 2026-11-30): the corner badge has the unread count, the bar on the
+    /// cover the progress, and posters get the room. Every poster in a row
+    /// is the same height, so titles and server names line up.
     @ViewBuilder
-    private func captionBlock(_ badges: PosterBadges, style: PosterCaption, showsPercent: Bool) -> some View {
+    private var captionBlock: some View {
         let id = series.ref.seriesID
-        let underTitle = showsServer && serverLabel == .underTitle
         VStack(alignment: .leading, spacing: 2) {
             Text(series.title)
                 .font(width < PosterMetrics.width ? .caption2 : .caption)
@@ -90,20 +95,10 @@ struct SeriesPoster: View {
                 // squeeze a long title onto one truncated line.
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("poster.title.\(id)")
-            switch style {
-            case .chapters, .pages:
-                // The server name shares the count's line, so a merged row
-                // doesn't get taller.
-                let text = [badges.caption, underTitle ? serverName : nil].compactMap { $0 }.joined(separator: " · ")
-                secondaryLine(text, identifier: badges.caption != nil ? "poster.caption.\(id)"
-                                                : underTitle ? "poster.server.\(id)" : nil)
-            case .progress, .off:
-                if style == .progress {
-                    progressRow(badges.titleProgress, showsPercent: showsPercent)
-                }
-                if underTitle {
-                    secondaryLine(serverName ?? "", identifier: "poster.server.\(id)")
-                }
+            if showsPlace {
+                secondaryLine(placeText, identifier: "poster.place.\(id)")
+            } else if showsServer && serverLabel == .underTitle {
+                secondaryLine(serverName ?? "", identifier: "poster.server.\(id)")
             }
         }
     }
@@ -125,34 +120,29 @@ struct SeriesPoster: View {
         }
     }
 
-    /// The bar and "40%" under the title. A series the server can't
-    /// measure gets an invisible row of the same height.
-    @ViewBuilder
-    private func progressRow(_ read: Double?, showsPercent: Bool) -> some View {
-        let id = series.ref.seriesID
-        HStack(spacing: 12) {
-            TitleProgressBar(fraction: read ?? 0)
-                .accessibilityElement()
-                .accessibilityLabel("Reading progress")
-                .accessibilityValue("\(Int(((read ?? 0) * 100).rounded())) percent")
-                .accessibilityIdentifier("poster.titleProgress.\(id)")
-            if showsPercent {
-                ProgressPercentLabel(fraction: read ?? 0)
-                    .accessibilityIdentifier("poster.titlePercent.\(id)")
-            }
-        }
-        .padding(.top, 6)
-        .opacity(read == nil ? 0 : 1)
-        .accessibilityHidden(read == nil)
-    }
-
     /// Kavita listings have no chapter count; fetch it for posters on
     /// screen (see `SeriesCountStore`).
     /// Also fetched for the unread badge of page-counted series.
-    private func requestCountIfNeeded(_ style: PosterCaption) {
-        guard style.needsChapterCount(badgeSeries), model.seriesCounts.count(for: series.ref) == nil,
+    private func requestCountIfNeeded() {
+        guard PosterCaption.off.needsChapterCount(badgeSeries), model.seriesCounts.count(for: series.ref) == nil,
               let client = model.client(for: series.ref) else { return }
         model.seriesCounts.request(series.ref, client: client)
+    }
+
+    /// Home's line under the title: the server (unless Customize Home puts
+    /// it on the cover or turns it off) and the series' library or
+    /// catalog, once its name has loaded.
+    private var placeText: String {
+        let server = serverLabel == .underTitle ? model.state.server(series.ref.serverID)?.name : nil
+        let library = model.libraryNames.name(server: series.ref.serverID, library: series.libraryID)
+        return [server, library].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    private func requestLibraryNameIfNeeded() {
+        guard showsPlace, series.libraryID != nil,
+              model.libraryNames.name(server: series.ref.serverID, library: series.libraryID) == nil,
+              let server = model.state.server(series.ref.serverID) else { return }
+        model.libraryNames.request(server: server.id, client: model.client(for: server))
     }
 
     /// The server's name, when this poster should say which server it's from.
@@ -193,8 +183,7 @@ struct SeriesPoster: View {
                     if let progress = badges.progress { ProgressBadge(fraction: progress) }
                 }
                 .overlay(alignment: .bottomTrailing) {
-                    // The bar under the title carries the number when shown.
-                    if showsPercent, badges.titleProgress == nil, let progress = badges.progress {
+                    if showsPercent, let progress = badges.progress {
                         CoverPercentBadge(fraction: progress)
                             .padding(10)
                             .padding(.bottom, 8)
@@ -337,21 +326,6 @@ private struct ProgressBadge: View {
     }
 }
 
-/// "40%" beside the bar under the title. Fixed size so a long title or a
-/// small poster squeezes the bar, never the number.
-private struct ProgressPercentLabel: View {
-    let fraction: Double
-
-    var body: some View {
-        Text(PosterBadges.percentText(fraction))
-            .font(.caption2)
-            .monospacedDigit()
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .fixedSize()
-    }
-}
-
 /// "40%" on the cover above the thin bar, on a dark plate so it reads on
 /// any cover art (same plate as `FormatBadge`).
 private struct CoverPercentBadge: View {
@@ -369,8 +343,8 @@ private struct CoverPercentBadge: View {
     }
 }
 
-/// The `.progress` caption: a thin bar under the title, full width of the
-/// poster, empty for unread series.
+/// A thin progress bar under a row's text (List rows, reading lists),
+/// empty for unread series.
 struct TitleProgressBar: View {
     let fraction: Double
 
@@ -392,6 +366,8 @@ struct SeriesShelf: View {
     let series: [SeriesSummary]
     var identifier: String? = nil
     var showsServer = false
+    /// Home rows: the server and library under each title.
+    var showsPlace = false
     /// When set, posters offer "Remove from Continue Reading".
     var onRemove: ((SeriesSummary) -> Void)? = nil
 
@@ -406,7 +382,7 @@ struct SeriesShelf: View {
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: density.spacingPoints) {
                     ForEach(series) { item in
-                        SeriesPoster(series: item, showsServer: showsServer,
+                        SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
                                      onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) })
                     }
                 }
