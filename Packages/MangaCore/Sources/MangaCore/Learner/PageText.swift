@@ -116,8 +116,11 @@ public struct PageTextBubble: Codable, Hashable, Sendable, Identifiable {
 /// Everything recognised on one page.
 public struct PageText: Codable, Hashable, Sendable {
     /// Bumped when recognition or grouping changes, so cached pages are redone.
-    /// 2: furigana is left out and only columns of a similar size join.
-    public static let currentVersion = 2
+    /// 2: vertical text read as rows is put back into columns
+    /// (`PageTextGrouping.columnsFromRows`).
+    /// 3: furigana is left out and only lines of a similar size join
+    /// (`PageTextGrouping.separatingRuby`).
+    public static let currentVersion = 3
 
     public var version: Int
     public var bubbles: [PageTextBubble]
@@ -213,7 +216,8 @@ public enum PageTextGrouping {
     /// caption's big lettering and the small narration beside it stay
     /// apart). Furigana is left out. `aspect` is the page's width over its height.
     public static func bubbles(from lines: [PageTextLine], aspect: Double) -> [PageTextBubble] {
-        let lines = separatingRuby(lines.filter { isLookUpText($0.text) }, aspect: aspect).text
+        let read = columnsFromRows(lines.map(withoutSpaces).filter { isLookUpText($0.text) }, aspect: aspect)
+        let lines = separatingRuby(read, aspect: aspect).text
         let sizes = lines.map { glyphSize($0, aspect: aspect) }
         func similar(_ i: Int, _ j: Int) -> Bool {
             min(sizes[i], sizes[j]) >= 0.6 * max(sizes[i], sizes[j])
@@ -256,6 +260,101 @@ public enum PageTextGrouping {
             abs($0.box.y - $1.box.y) > 0.0001 ? $0.box.y < $1.box.y : $0.box.x > $1.box.x
         }
         return ordered.enumerated().map { PageTextBubble(id: $0.offset, lines: $0.element.lines, box: $0.element.box) }
+    }
+}
+
+extension PageTextGrouping {
+    /// Drops spaces (recognition puts them between characters that don't
+    /// touch, with an empty box) and turns empty boxes into nil.
+    static func withoutSpaces(_ line: PageTextLine) -> PageTextLine {
+        var text = ""
+        var boxes: [TextBox?] = []
+        for (i, character) in line.text.enumerated() where !character.isWhitespace {
+            text.append(character)
+            let box = i < line.characterBoxes.count ? line.characterBoxes[i] : nil
+            boxes.append(box.flatMap { $0.area > 0 ? $0 : nil })
+        }
+        var out = line
+        out.text = text
+        out.characterBoxes = boxes
+        return out
+    }
+
+    /// Vertical text that recognition read across its columns, as rows.
+    /// iOS 27 reads a tight two-column bubble ("明日の材料 / を集めてる") as
+    /// five rows of two characters ("を明", "集日", …), each row taking one
+    /// character from each column. A stack of at least three such rows, all
+    /// equally short (later rows may be shorter: the left column can end
+    /// first) and together taller than wide, is rebuilt from its
+    /// characters' boxes as one vertical line per column. Lines that aren't
+    /// part of such a stack pass through unchanged.
+    static func columnsFromRows(_ lines: [PageTextLine], aspect: Double) -> [PageTextLine] {
+        let maxRowLength = 3
+        let candidates = lines.indices.filter { i in
+            let line = lines[i]
+            return !line.isVertical && (1...maxRowLength).contains(line.text.count)
+                && line.characterBoxes.count == line.text.count && line.characterBoxes.allSatisfy { $0 != nil }
+        }
+        guard candidates.count >= 3 else { return lines }
+        // Stacks: rows top to bottom, each overlapping the one above it
+        // sideways and close under it.
+        let sorted = candidates.sorted { lines[$0].box.y < lines[$1].box.y }
+        var stacks: [[Int]] = []
+        for i in sorted {
+            let row = lines[i].box
+            if let s = stacks.firstIndex(where: { stack in
+                let above = lines[stack.last!].box
+                let overlap = min(above.maxX, row.maxX) - max(above.x, row.x)
+                let gap = row.y - above.maxY
+                return overlap > 0.5 * min(above.width, row.width) && gap < 0.5 * min(above.height, row.height)
+                    && gap > -0.5 * min(above.height, row.height)
+            }) {
+                stacks[s].append(i)
+            } else {
+                stacks.append([i])
+            }
+        }
+        var replaced = Set<Int>()
+        var columns: [PageTextLine] = []
+        for stack in stacks where stack.count >= 3 {
+            let rows = stack.map { lines[$0] }
+            // Every row as long as the first, or shorter further down.
+            let width = rows[0].text.count
+            guard width >= 1, rows.allSatisfy({ $0.text.count <= width }),
+                  zip(rows, rows.dropFirst()).allSatisfy({ $0.text.count >= $1.text.count }) else { continue }
+            let block = rows.dropFirst().reduce(rows[0].box) { $0.union($1.box) }
+            guard block.height > 1.5 * block.width * aspect else { continue }
+            // The characters, by column: a new column where the centres
+            // jump by more than half a character's width.
+            var characters: [(character: Character, box: TextBox, confidence: Double)] = []
+            for row in rows {
+                for (character, box) in zip(row.text, row.characterBoxes) {
+                    if let box { characters.append((character, box, row.confidence)) }
+                }
+            }
+            let charWidths = characters.map(\.box.width).sorted()
+            let typical = charWidths[charWidths.count / 2]
+            characters.sort { $0.box.midX < $1.box.midX }
+            var clusters: [[(character: Character, box: TextBox, confidence: Double)]] = []
+            for character in characters {
+                if let last = clusters.last?.last, character.box.midX - last.box.midX <= 0.5 * typical {
+                    clusters[clusters.count - 1].append(character)
+                } else {
+                    clusters.append([character])
+                }
+            }
+            guard clusters.count <= width else { continue }
+            for cluster in clusters {
+                let ordered = cluster.sorted { $0.box.midY < $1.box.midY }
+                let box = ordered.dropFirst().reduce(ordered[0].box) { $0.union($1.box) }
+                columns.append(PageTextLine(text: String(ordered.map(\.character)), box: box,
+                                            characterBoxes: ordered.map { Optional($0.box) }, isVertical: true,
+                                            confidence: ordered.map(\.confidence).min() ?? 1))
+            }
+            replaced.formUnion(stack)
+        }
+        guard !replaced.isEmpty else { return lines }
+        return lines.indices.filter { !replaced.contains($0) }.map { lines[$0] } + columns
     }
 }
 

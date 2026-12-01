@@ -79,10 +79,10 @@ literal number to line them up; both come from this rule.
 
 | Screen | Modifier |
 | --- | --- |
-| Browse screens, poster grids, series page, collections, profile picker | `screenMargins()`: safe-area padding, so shelves and chip strips still scroll to the window edge |
+| Browse screens, poster grids, series page, collections, profile picker | `screenMargins()`: safe-area padding, so shelves and chip strips still scroll to the window edge. No vertical scroll indicator (UIKit would inset it by the margin, over the posters) |
 | `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `readableFormColumn()`: cards always start at the system inset, under the large title (also beside the iPad sidebar); on wide windows they are at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side, never centered (a centered column leaves the title hanging at the edge). Content margins, so the scroll indicator stays at the window edge |
 | A `Form` with no navigation title to line up with (the first-run Welcome) | `centeredFormColumn()`: the same 700 pt column, centered with equal space on both sides once the window is wide enough (13-inch iPad, iPad mini landscape); narrower windows keep the plain insets. A leading column there left a third of a 13-inch iPad empty (John, 2026-11-29) |
-| Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it) |
+| Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it). No vertical scroll indicator either |
 
 The A–Z index is an overlay in the trailing margin, like the system section
 index, so a grid keeps equal margins on both sides. Poster grids
@@ -454,7 +454,10 @@ system puts a link row's chevron and a checkmark. Switches are moved in to
 it (`FormRowToggleStyle`, applied to every settings page by
 `.formRowTrailingLine()`; a form outside `SettingsPage` such as the Sort &
 View sheet applies it itself), and the up/down chevron's ink ends on it
-(`MenuValueRowMetrics.chevronBearing`). Segmented picker rows trim their
+(`MenuValueRowMetrics.chevronBearing`). The moved switch takes no height in
+the row (on iOS 27 a switch inside custom row content made toggle rows 58 pt
+beside 52 pt value rows), so the form sizes toggle rows from their label like
+every other row. Segmented picker rows trim their
 vertical inset (`.settingsSegmentedRow()`) so they are as tall as the rest.
 Toggle labels stay one line on the smallest iPhone: name the setting
 ("Sync Reading Progress") and put the detail in the footer.

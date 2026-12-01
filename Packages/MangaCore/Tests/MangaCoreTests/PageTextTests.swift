@@ -30,6 +30,40 @@ final class PageTextTests: XCTestCase {
         XCTAssertEqual(bubbles[0].box.maxX, 0.61, accuracy: 0.0001)
     }
 
+    /// iOS 27.2's recognition of the demo's two-column bubble, as logged on
+    /// an iPhone 17 Pro simulator: five rows of two characters across both
+    /// columns, spaces with empty boxes. The columns come back, right first.
+    func testVerticalTextReadAsRowsBecomesColumns() {
+        func line(_ text: String, _ box: (Double, Double, Double, Double), _ chars: [(Double, Double, Double, Double)]) -> PageTextLine {
+            PageTextLine(text: text, box: TextBox(x: box.0, y: box.1, width: box.2, height: box.3),
+                         characterBoxes: chars.map { TextBox(x: $0.0, y: $0.1, width: $0.2, height: $0.3) }, isVertical: false)
+        }
+        let lines = [
+            line("を 明", (0.669, 0.115, 0.139, 0.043), [(0.669, 0.115, 0.078, 0.041), (0, 0, 0, 0), (0.746, 0.117, 0.063, 0.041)]),
+            line("集 日", (0.668, 0.168, 0.139, 0.042), [(0.668, 0.168, 0.081, 0.042), (0, 0, 0, 0), (0.750, 0.168, 0.056, 0.042)]),
+            line("めの", (0.671, 0.216, 0.135, 0.043), [(0.671, 0.216, 0.075, 0.043), (0.746, 0.216, 0.061, 0.043)]),
+            line("て材", (0.669, 0.269, 0.142, 0.045), [(0.669, 0.269, 0.076, 0.044), (0.743, 0.270, 0.069, 0.043)]),
+            line("る料", (0.671, 0.323, 0.139, 0.042), [(0.671, 0.323, 0.073, 0.042), (0.744, 0.323, 0.066, 0.042)]),
+            line("猫が魚を食べている", (0.129, 0.655, 0.677, 0.043),
+                 (0..<9).map { (0.129 + Double($0) * 0.075, 0.655, 0.075, 0.043) }),
+        ]
+        let bubbles = PageTextGrouping.bubbles(from: lines, aspect: 0.7)
+        XCTAssertEqual(bubbles.map(\.text), ["明日の材料を集めてる", "猫が魚を食べている"])
+        XCTAssertTrue(bubbles[0].lines.allSatisfy(\.isVertical))
+        // Every character keeps its box: a tap on 集 lands on 集.
+        let bubble = bubbles[0]
+        let index = bubble.characterIndex(atX: 0.70, y: 0.19)
+        XCTAssertEqual(index.map { Array(bubble.text)[$0] }, "集")
+    }
+
+    /// Three horizontal lines of different lengths stay lines.
+    func testShortHorizontalLinesOfDifferentLengthsStayRows() {
+        let lines = [row("えっ", x: 0.1, y: 0.20), row("ほんと", x: 0.1, y: 0.235), row("に", x: 0.1, y: 0.27)]
+        let bubbles = PageTextGrouping.bubbles(from: lines, aspect: 0.7)
+        XCTAssertEqual(bubbles.map(\.text), ["えっほんとに"])
+        XCTAssertFalse(bubbles[0].lines.contains(where: \.isVertical))
+    }
+
     func testHorizontalLinesReadTopToBottom() {
         let lines = [row("いいです", x: 0.1, y: 0.24), row("ごめんなさい", x: 0.1, y: 0.20)]
         let bubbles = PageTextGrouping.bubbles(from: lines, aspect: 0.7)

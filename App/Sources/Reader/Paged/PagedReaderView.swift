@@ -1184,3 +1184,23 @@ private struct CloseDragEffect: ViewModifier {
     }
 }
 #endif
+
+#if os(iOS)
+/// Swipe down to close: the page follows the finger down, shrinking a
+/// little and fading. A modifier of its own so the reader's body stays
+/// quick to type-check.
+private struct CloseDragEffect: ViewModifier {
+    let offset: CGFloat
+    let height: CGFloat
+
+    func body(content: Content) -> some View {
+        let fraction: CGFloat = offset / max(1, height)
+        let scale: CGFloat = 1 - min(0.15, fraction * 0.4)
+        let opacity: Double = 1 - min(0.5, Double(fraction))
+        return content
+            .offset(y: offset)
+            .scaleEffect(scale)
+            .opacity(opacity)
+    }
+}
+#endif
