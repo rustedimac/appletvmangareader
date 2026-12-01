@@ -37,7 +37,7 @@ struct ExpandableText: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .mask { fade }
                     Text(expanded ? "Less" : "More")
-                        .font(.caption.weight(.bold))
+                        .font(TextStyle.detail.weight(.bold))
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
             }
