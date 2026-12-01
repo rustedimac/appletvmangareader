@@ -191,9 +191,12 @@ final class DesignLayoutUITests: XCTestCase {
         let title = app.element("settingsPage.title")
         XCTAssertTrue(title.exists, "\(name) has no settings page title", file: file, line: line)
 
+        // Room for long pages: Default Reader Settings has 22 focusable rows
+        // on Apple TV since Page Tone and Noise Reduction (PR #149), which
+        // put Reset past the old limit of 20 presses.
         for step in ["top", "bottom", "back-to-top"] {
-            if step == "bottom" { focus(last, maxPresses: 20) }
-            if step == "back-to-top" { focus(first, .up, maxPresses: 20) }
+            if step == "bottom" { focus(last, maxPresses: 40) }
+            if step == "back-to-top" { focus(first, .up, maxPresses: 40) }
             Thread.sleep(forTimeInterval: 0.8)
             audit(app, "\(name)-\(step)", file: file, line: line)
             let form = app.element("settingsPage.form").frame
