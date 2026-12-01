@@ -15,6 +15,9 @@ final class SyncCoverageTests: XCTestCase {
         // Own kinds since the paid-membership PR: bookmark, bookSettings,
         // favoritesSort, autoScroll.
         "bookmarks", "bookSettings", "favoritesSort", "webtoonAutoScrollLevel",
+        // Collection tab: readingDay (per day and device), historyHidden,
+        // historyCleared. Only its own device id stays local.
+        "activity",
     ]
 
     /// `ProfileData` fields that stay on this device by design.
@@ -92,7 +95,8 @@ final class SyncCoverageTests: XCTestCase {
         state.profileData[p.uuidString] = Self.fullyPopulatedProfileData()
         let kinds = Set(SyncMapper.payloads(from: state).values.map { $0.kind })
         for kind in [SyncKind.serverSettings, .favorite, .progress, .readerDefaults, .readerOverride, .browse,
-                     .bookmark, .bookSettings, .favoritesSort, .autoScroll] {
+                     .bookmark, .bookSettings, .favoritesSort, .autoScroll,
+                     .readingDay, .historyHidden, .historyCleared] {
             XCTAssertTrue(kinds.contains(kind), "no \(kind) record")
         }
     }
@@ -167,6 +171,10 @@ final class SyncCoverageTests: XCTestCase {
         data.downloads = DownloadPreferences(removeAfterReading: .oneWeek,
                                              removeAfterReadingOverrides: [ref.storageKey: .afterFinishing],
                                              keepNextUnread: 3, keepNextUnreadOverrides: [ref.storageKey: 5])
+        data.activity = ReadingActivity(deviceID: "device-a",
+                                        days: ["2026-11-30": ["device-a": ReadingDay(seconds: 600, pages: 40, chapters: 2)]],
+                                        hiddenFromHistory: [ref.storageKey: Date(timeIntervalSince1970: 1_700_000_100)],
+                                        historyClearedAt: Date(timeIntervalSince1970: 1_700_000_000))
         return data
     }
 

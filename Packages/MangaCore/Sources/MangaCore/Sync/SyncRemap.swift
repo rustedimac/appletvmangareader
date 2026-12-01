@@ -136,6 +136,11 @@ public struct SyncRemap: Sendable, Equatable {
                 }
                 d.browse = b
             }
+            if var a = d.activity {
+                a.hiddenFromHistory = Dictionary(a.hiddenFromHistory.map { (key($0.key), $0.value) },
+                                                 uniquingKeysWith: { max($0, $1) })
+                d.activity = a
+            }
 
             let newID = UUID(uuidString: pid).map { profile($0).uuidString } ?? pid
             if var existing = newData[newID] {
@@ -149,6 +154,7 @@ public struct SyncRemap: Sendable, Equatable {
                     existing.bookmarks.append(b)
                 }
                 if existing.browse == nil { existing.browse = d.browse }
+                existing.activity = ReadingActivity.merged(existing.activity, d.activity)
                 newData[newID] = existing
             } else {
                 newData[newID] = d
