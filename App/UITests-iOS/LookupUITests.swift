@@ -112,9 +112,12 @@ final class LookupUITests: XCTestCase {
         sleep(3)
         // Where the demo page draws its horizontal bubble (`DemoJapanesePage`).
         page.coordinate(withNormalizedOffset: CGVector(dx: 0.30, dy: 0.67)).press(forDuration: 1.5)
-        let notice = element("reader.notice")
-        XCTAssertTrue(notice.waitForExistence(timeout: 3), "The hold didn't bookmark:\n\(app.debugDescription)")
-        XCTAssertTrue(notice.label.contains("Bookmarked"), "Notice: \(notice.label)")
+        // Bookmarked: the top bar's button says so, or the ribbon shows with the bars hidden.
+        let marked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            self.element("reader.chrome.bookmark").label == "Remove Bookmark" || self.element("reader.bookmarked").exists
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [marked], timeout: 5), .completed,
+                       "The hold didn't bookmark:\n\(app.debugDescription)")
         XCTAssertFalse(element("lookup.panel").exists, "Look Up opened while off")
         XCTAssertFalse(bubble(containing: "魚").exists, "The page was read while Look Up was off")
         XCTAssertFalse(element("reader.lookupBadge").exists, "Look Up cue showed while off")
@@ -136,9 +139,14 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(target.waitForExistence(timeout: Self.scanTimeout), "The horizontal bubble wasn't read")
         let badge = element("reader.lookupBadge")
         XCTAssertTrue(badge.waitForExistence(timeout: 5), "No Look Up cue:\n\(app.debugDescription)")
-        badge.tap()
+        // The first touch after launch can go to putting away the
+        // reading-direction arrow or the tap zones: try again.
         let off = element("reader.lookupBadge.turnOff")
-        XCTAssertTrue(off.waitForExistence(timeout: 3), "No Turn Off in the cue's menu:\n\(app.debugDescription)")
+        for _ in 0..<3 where !off.exists {
+            badge.tap()
+            _ = off.waitForExistence(timeout: 3)
+        }
+        XCTAssertTrue(off.exists, "No Turn Off in the cue's menu:\n\(app.debugDescription)")
         off.tap()
         XCTAssertTrue(badge.waitForNonExistence(timeout: 5), "The cue stayed after turning Look Up off")
         XCTAssertTrue(target.waitForNonExistence(timeout: 5), "The page kept its Look Up layer")
