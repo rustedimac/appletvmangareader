@@ -1,6 +1,6 @@
 import XCTest
 
-/// IOS-25: sizes and targets John found wrong on a 13-inch iPad
+/// IOS-31: sizes and targets John found wrong on a 13-inch iPad
 /// (2026-11-29). Run on an iPhone, an iPad Pro 13-inch and an iPad mini.
 ///
 /// - The welcome's column is centered, not at the leading side with a third
@@ -9,6 +9,9 @@ import XCTest
 /// - A chapter row's "…" target is the trailing end of the row: full row
 ///   height, at least 64 pt wide, out to the card's edge.
 /// - The Sort & View sheet's tabs sit below the grabber, not over it.
+/// - The reader's Pages strip (2026-11-30) fits between the bars in both
+///   orientations, lines up with them, and a tap outside closes it.
+/// - Poster grids keep the spacing token between posters (2026-11-30).
 final class LargeScreenLayoutUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -136,14 +139,23 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let first: CGRect = tabs.buttons.element(boundBy: 0).frame
         let last: CGRect = tabs.buttons.element(boundBy: tabs.buttons.count - 1).frame
         let header: CGRect = app.descendants(matching: .any)["libraryOptions.header"].firstMatch.frame
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "Sort & View sheet"
+        shot.lifetime = .keepAlways
+        add(shot)
         // The header starts at the sheet's top edge; the grabber is 5 pt
-        // tall, 5 pt under it.
-        XCTAssertGreaterThanOrEqual(first.minY - header.minY, 14, "The tabs sit over the grabber: \(first) in \(header)")
+        // tall, 5 pt under it, and the tabs keep clear headroom below it
+        // (they touched it at 20 pt, John 2026-11-30).
+        XCTAssertGreaterThanOrEqual(first.minY - header.minY, 26, "The tabs crowd the grabber: \(first) in \(header)")
         let grabber = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'grabber'")).firstMatch
         if grabber.exists {
             let g: CGRect = grabber.frame
-            XCTAssertLessThanOrEqual(g.maxY, first.minY, "The tabs overlap the grabber: \(g) \(first)")
+            XCTAssertGreaterThanOrEqual(first.minY - g.maxY, 12, "No headroom under the grabber: \(g) \(first)")
         }
+        // The Sort tab's options start right under the tabs, with no
+        // scope card in between (it sat on an island, John 2026-11-30).
+        let firstSort: CGRect = app.buttons["libraryOptions.sort.titleAscending"].frame
+        XCTAssertLessThanOrEqual(firstSort.minY - first.maxY, 90, "Space between the tabs and Sort By: \(first) \(firstSort)")
         XCTAssertLessThanOrEqual(last.maxX, done.minX, "The tabs run under Done: \(last) \(done)")
         XCTAssertEqual(done.midY, first.midY, accuracy: 2, "Done isn't on the tabs' line: \(done) \(first)")
         // Centered in the sheet.
@@ -152,6 +164,122 @@ final class LargeScreenLayoutUITests: XCTestCase {
         app.buttons["libraryOptions.done"].tap()
         XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Done didn't close the sheet")
     }
+    func testPagesStripFitsBetweenTheBarsInBothOrientations() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-readerDemo"])
+        XCTAssertTrue(app.descendants(matching: .any)["reader.paged"].waitForExistence(timeout: 15), "No reader")
+        checkPagesStrip("portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        checkPagesStrip("landscape")
+    }
+
+    private func checkPagesStrip(_ orientation: String) {
+        let window: CGRect = app.windows.firstMatch.frame
+        let pages = app.buttons["reader.chrome.pages"]
+        if !pages.exists { app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        XCTAssertTrue(pages.waitForExistence(timeout: 5), "No Pages button (\(orientation))")
+        pages.tap()
+        let panelElement = app.descendants(matching: .any)["reader.pagesPanel"].firstMatch
+        let thumb = app.descendants(matching: .any)["reader.scrubber.page.0"]
+        XCTAssertTrue(thumb.waitForExistence(timeout: 5), "Pages didn't open (\(orientation))")
+        sleep(1)
+        let panel: CGRect = panelElement.frame
+        // The panel element's frame takes in thumbnails scrolled off the
+        // screen, so its sides come from the strip's scroll view, which
+        // spans the panel's glass edge to edge.
+        let strip: CGRect = panelElement.scrollViews.firstMatch.frame
+        let top: CGRect = app.descendants(matching: .any)["reader.chrome"].firstMatch.frame
+        let button: CGRect = pages.frame
+        let first: CGRect = thumb.frame
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "pages-strip-\(orientation)"
+        shot.lifetime = .keepAlways
+        add(shot)
+        // Between the bars, inside the window.
+        XCTAssertGreaterThanOrEqual(panel.minY, top.maxY, "Pages runs under the top bar (\(orientation)): \(panel) \(top)")
+        XCTAssertLessThanOrEqual(panel.maxY, button.minY, "Pages covers the page bar (\(orientation)): \(panel)")
+        // Centered, at least the content margin from each edge (the line
+        // the glass bars sit on), no wider than the bars' column on iPad.
+        XCTAssertEqual(strip.minX - window.minX, window.maxX - strip.maxX, accuracy: 1,
+                       "Pages isn't centered (\(orientation)): \(strip) in \(window)")
+        XCTAssertGreaterThanOrEqual(strip.minX - window.minX, 16, "Pages runs into the edge (\(orientation)): \(strip)")
+        // No wider than the bars' column: at most 700 pt on iPad, between
+        // the safe areas on a sideways iPhone (710 pt on a 17 Pro, so the
+        // iPad cap doesn't apply there). The top bar's element frame
+        // is its buttons, a few points inside its glass, hence the slack.
+        let column: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? min(top.width + 12, 701) : top.width + 12
+        XCTAssertLessThanOrEqual(strip.width, column,
+                                 "Pages is wider than the bars' column (\(orientation)): \(strip) \(top)")
+        // The current page's thumbnail is whole and inside the panel (half a
+        // point for frame rounding: 309.0 vs 308.99999 on an iPhone 17 Pro).
+        XCTAssertTrue(thumb.isHittable, "Current page isn't on screen (\(orientation))")
+        XCTAssertGreaterThanOrEqual(first.minY, panel.minY - 0.5, "Thumbnail sticks out of the top (\(orientation))")
+        XCTAssertLessThanOrEqual(first.maxY, panel.maxY + 0.5, "Thumbnail sticks out of the bottom (\(orientation))")
+        XCTAssertGreaterThanOrEqual(first.minX, strip.minX - 0.5, "Thumbnail clipped (\(orientation)): \(first) \(strip)")
+        XCTAssertLessThanOrEqual(first.maxX, strip.maxX + 0.5, "Thumbnail clipped (\(orientation)): \(first) \(strip)")
+        XCTAssertLessThanOrEqual(strip.maxX, window.maxX)
+        // A tap on the page above it closes it, the bars stay.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
+            .withOffset(CGVector(dx: 0, dy: (top.maxY + panel.minY) / 2)).tap()
+        XCTAssertTrue(thumb.waitForNonExistence(timeout: 5), "A tap outside didn't close Pages (\(orientation))")
+        XCTAssertTrue(pages.exists, "The tap that closed Pages also hid the bars (\(orientation))")
+    }
+
+    /// A library's poster grid: posters grow to fill the row, so the gap
+    /// between them stays the spacing token (12 pt, Large 16 pt) instead of
+    /// taking the spare width (a 70 pt gap between two Large posters on a
+    /// 402 pt iPhone, John 2026-11-30), and the last column ends at the
+    /// margin. Both poster sizes, both orientations.
+    func testPosterGridGapsStayTheSpacing() {
+        for large in [false, true] {
+            XCUIDevice.shared.orientation = .portrait
+            launch(["-demoServers"] + (large ? ["-largePosters"] : []))
+            let library = tab("Library")
+            XCTAssertTrue(library.waitForExistence(timeout: 15), "No Library tab:\n\(app.debugDescription)")
+            library.tap()
+            let server = app.buttons["library.server.Demo Kavita"]
+            XCTAssertTrue(server.waitForExistence(timeout: 10), "No Demo Kavita:\n\(app.debugDescription)")
+            server.tap()
+            let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+            XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters in the library")
+            checkPosterRow(large: large, orientation: "portrait")
+            XCUIDevice.shared.orientation = .landscapeLeft
+            sleep(2)
+            checkPosterRow(large: large, orientation: "landscape")
+            app.terminate()
+        }
+    }
+
+    private func checkPosterRow(large: Bool, orientation: String) {
+        sleep(1)
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "Library grid \(large ? "Large" : "Grid") \(orientation)"
+        shot.lifetime = .keepAlways
+        add(shot)
+        let window: CGRect = app.windows.firstMatch.frame
+        let frames: [CGRect] = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+            .allElementsBoundByIndex.map(\.frame)
+            .filter { $0.width > 0 && $0.minY >= window.minY && $0.maxY <= window.maxY }
+        guard let top = frames.map(\.minY).min() else { return XCTFail("No visible posters (\(orientation))") }
+        let row = frames.filter { abs($0.minY - top) < 2 }.sorted { $0.minX < $1.minX }
+        guard row.count > 1 else { return XCTFail("One poster per row (\(orientation)): \(row)") }
+        let spacing: CGFloat = large ? 16 : 12
+        for (a, b) in zip(row, row.dropFirst()) {
+            let gap: CGFloat = b.minX - a.maxX
+            XCTAssertGreaterThanOrEqual(gap, spacing - 1, "Posters overlap or touch (\(orientation)): \(a) \(b)")
+            XCTAssertLessThanOrEqual(gap, spacing + 3, "Gap of \(gap) pt between posters (\(orientation)): \(a) \(b)")
+            XCTAssertEqual(a.width, b.width, accuracy: 0.5, "Posters differ in width (\(orientation))")
+        }
+        // The last column ends at the side margin (16-20 pt), not inside it
+        // (landscape adds the safe area on a phone, so only the floor).
+        let trailing: CGFloat = window.maxX - row.last!.maxX
+        XCTAssertGreaterThanOrEqual(trailing, 15, "The last column runs into the margin (\(orientation)): \(row.last!)")
+        if orientation == "portrait" {
+            XCTAssertLessThanOrEqual(trailing, 21, "Spare width after the last column (\(orientation)): \(trailing) pt")
+        }
+    }
+
     /// A reading-list entry's "…" (go to the series): the row's trailing
     /// end, full height, out to the card's edge, on a row that fills its
     /// card (a capped row left the "…" mid-card on an iPad).

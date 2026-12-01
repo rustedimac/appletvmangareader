@@ -136,6 +136,7 @@ final class AppModel {
                 model.useFreeLibraryDemoTransport()
             }
             if ProcessInfo.processInfo.arguments.contains("-liveServers") { model.installLiveServersFromEnvironment() }
+            if ProcessInfo.processInfo.arguments.contains("-largePosters") { model.updateBrowse { $0.gridDensity = .large } }
             model.applyUITestingHomeLayout()
             #if os(iOS)
             model.installDownloads(uiTesting: true)
@@ -646,6 +647,8 @@ final class AppModel {
     let seriesCounts = SeriesCountStore()
     /// Series counts under server names and on category buttons.
     let libraryStats = LibraryStatsStore()
+    /// Library names for the line under Home posters.
+    let libraryNames = LibraryNameStore()
 
     /// `series` with any progress changed since it loaded.
     func withCurrentProgress(_ series: SeriesSummary) -> SeriesSummary {

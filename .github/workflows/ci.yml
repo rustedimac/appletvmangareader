@@ -73,6 +73,8 @@ jobs:
       - run: python3 tools/check_save_buttons.py
       # Settings are rows, not side-by-side chips; labels never wrap.
       - run: python3 tools/check_option_chips.py
+      # Every slide-up sheet closes on a tap outside it (tools/check_sheets.py).
+      - run: python3 tools/check_sheets.py
       # Only things that act when pressed look like buttons (tools/check_button_chrome.py).
       - run: python3 tools/check_button_chrome.py
       # Secure fields keep the system dots (see tools/check_secure_fields.py).
@@ -412,8 +414,28 @@ jobs:
             run_tests "$IPAD" "build/iOSResults-$tag.xcresult" "build/ios-test-$tag.log" \
               -only-testing:MangaReaderiOSUITests/LargeScreenLayoutUITests \
               -only-testing:MangaReaderiOSUITests/WelcomeLayoutUITests \
+              -only-testing:MangaReaderiOSUITests/ScrollIndicatorUITests \
               -only-testing:MangaReaderiOSUITests/SharedDeviceUITests
           done
+      # Screenshots the iOS UI tests keep (XCTAttachment .keepAlways), from
+      # the iPhone and both iPads, for checking layout by eye.
+      - name: Export screenshots
+        if: always()
+        run: |
+          mkdir -p build/shots
+          for r in build/iOSResults*.xcresult; do
+            [ -d "$r" ] || continue
+            name=$(basename "$r" .xcresult)
+            xcrun xcresulttool export attachments --path "$r" --output-path "build/shots/$name" || true
+          done
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-screenshots
+          path: build/shots/
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Upload results
         if: failure() || cancelled()
         uses: actions/upload-artifact@v4

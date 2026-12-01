@@ -45,6 +45,13 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     private var failedFetch: [String: Date] = [:]
     private var userHasScrolled = false
     private var panStartOffset: CGFloat = 0
+    #if os(iOS)
+    /// Closes the reader: a swipe right (iPhone/iPad, `ReaderTouch.swipeRightCloses`).
+    var onClose: () -> Void = {}
+    /// What the current one-finger drag turned out to be.
+    private enum PanKind { case undecided, scroll, close }
+    private var panKind: PanKind = .undecided
+    #endif
     /// Remote touch-surface travel to content travel.
     #if os(tvOS)
     private let swipeGain: CGFloat = 1.5
@@ -621,6 +628,9 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             }
             return
         }
+        #if os(iOS)
+        if handleClosePan(pan) { return }
+        #endif
         switch pan.state {
         case .began:
             driver.stop()
@@ -641,6 +651,51 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         updateVisible()
     }
+
+    #if os(iOS)
+    // MARK: Swipe right to close (docs/CONTROLS.md)
+
+    /// A drag that leans right (`ReaderTouch.isSideCloseDrag`) moves the
+    /// strip sideways with the finger, fading; let go far or fast enough and
+    /// the reader closes, otherwise the strip slides back. Returns true while
+    /// it owns the drag. Not while Look Up or the options are open.
+    private func handleClosePan(_ pan: UIPanGestureRecognizer) -> Bool {
+        let sv = scrollView
+        let t = pan.translation(in: container)
+        switch pan.state {
+        case .began:
+            panKind = .undecided
+            return false
+        case .changed:
+            if panKind == .undecided, hypot(t.x, t.y) > 12 {
+                let allowed = !session.isMenuPresented && !session.lookup.isPanelPresented
+                panKind = allowed && ReaderTouch.isSideCloseDrag(dx: Double(t.x), dy: Double(t.y)) ? .close : .scroll
+            }
+            guard panKind == .close else { return false }
+            let dx = max(0, t.x)
+            sv.transform = CGAffineTransform(translationX: dx, y: 0)
+            sv.alpha = 1 - min(0.5, dx / max(1, container.bounds.width))
+            return true
+        case .ended, .cancelled, .failed:
+            guard panKind == .close else { panKind = .undecided; return false }
+            panKind = .undecided
+            if pan.state == .ended,
+               ReaderTouch.swipeRightCloses(dx: Double(t.x), dy: Double(t.y),
+                                            velocity: Double(pan.velocity(in: container).x),
+                                            width: Double(container.bounds.width)) {
+                onClose()
+            } else {
+                UIView.animate(withDuration: 0.25, delay: 0, options: [.curveEaseOut]) {
+                    sv.transform = .identity
+                    sv.alpha = 1
+                }
+            }
+            return true
+        default:
+            return false
+        }
+    }
+    #endif
 
     #if os(iOS)
     // MARK: Look Up (docs/LOOKUP.md)
