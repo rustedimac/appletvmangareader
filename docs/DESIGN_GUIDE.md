@@ -454,7 +454,10 @@ system puts a link row's chevron and a checkmark. Switches are moved in to
 it (`FormRowToggleStyle`, applied to every settings page by
 `.formRowTrailingLine()`; a form outside `SettingsPage` such as the Sort &
 View sheet applies it itself), and the up/down chevron's ink ends on it
-(`MenuValueRowMetrics.chevronBearing`). Segmented picker rows trim their
+(`MenuValueRowMetrics.chevronBearing`). The moved switch takes no height in
+the row (on iOS 27 a switch inside custom row content made toggle rows 58 pt
+beside 52 pt value rows), so the form sizes toggle rows from their label like
+every other row. Segmented picker rows trim their
 vertical inset (`.settingsSegmentedRow()`) so they are as tall as the rest.
 Toggle labels stay one line on the smallest iPhone: name the setting
 ("Sync Reading Progress") and put the detail in the footer.
