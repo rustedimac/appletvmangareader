@@ -12,6 +12,9 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     /// Apple TV only for now (`items(for:touch:)`): on touch screens a
     /// zoomed page doesn't turn.
     case keepZoom
+    /// Apple TV only: which way a touch-surface swipe moves a page bigger
+    /// than the screen. Under Keep Zoom.
+    case naturalScrolling
     case splitWidePages
     case background
     case webtoonWidth
@@ -44,6 +47,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .cropBorders: return "Crop Borders"
         case .zoom: return "Click to Zoom"
         case .keepZoom: return "Keep Zoom"
+        case .naturalScrolling: return "Natural Scrolling"
         case .splitWidePages: return "Split Wide Pages"
         case .background: return "Background"
         case .webtoonWidth: return "Column Width"
@@ -101,7 +105,7 @@ public enum ReaderMenuOptions {
             items = [.mode, .layout, .direction]
             if settings.layout != .single { items.append(.firstPageAlone) }
             items += [.fit, .cropBorders, .zoom]
-            if !touch { items.append(.keepZoom) }
+            if !touch { items += [.keepZoom, .naturalScrolling] }
             if settings.layout != .double { items.append(.splitWidePages) }
             items.append(.background)
         case .webtoon:

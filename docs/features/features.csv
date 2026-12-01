@@ -57,7 +57,8 @@ pg.transition,Page reader,Chapter transition card and next chapter loading,Y,Y,Y
 pg.timer,Page reader,Page timer (auto page turn) with countdown ring,Y,Y,Y,shipped,#100,N,
 pg.holdzoom,Page reader,"Hold Select to zoom while held, drag to pan",Y,-,-,shipped,#101,N,
 pg.holdflip,Page reader,Hold left or right to flip through pages fast,Y,-,-,shipped,#134,N,
-pg.keepzoom,Page reader,Keep Zoom across page turns,Y,N,N,shipped,#135,N,iPhone/iPad follow-up
+pg.keepzoom,Page reader,"Keep Zoom across page turns (on by default), next page opens at its first corner",Y,N,N,shipped,#135 #164,N,iPhone/iPad follow-up
+pg.swipepan,Page reader,"Swipe on a zoomed page moves the view the way the finger goes; Natural Scrolling option reverses it",Y,-,-,shipped,#164,N,"Off by default (John, 2026-11-30)"
 pg.return,Page reader,Go back to the page you were on after a jump,Y,Y,Y,shipped,#133,N,
 pg.timeleft,Page reader,Time left in chapter at your own pace; clock on Apple TV,Y,Y,Y,shipped,#132,Y,
 pg.taps,Page reader,"Tap zones: L-Shape, Kindle, Edge, Right and Left, Off, with Invert and a zone overlay",-,Y,Y,shipped,#118,N,
@@ -83,6 +84,7 @@ pic.sort,Picture and page tools,"Natural (number-aware) sort for pages, chapters
 pic.annot,Picture and page tools,"Apple Pencil ink over CBZ and PDF pages in up to 3 layers you can show, hide, rename and delete; on iPad the Pencil draws the moment it touches (or only while annotating), Annotate on iPhone",-,Y,Y,in-progress,#138 #146,N,"Ink, layers page and Apple Pencil Draws in the page reader; export next"
 pic.learner,Picture and page tools,"Japanese Look Up: hold a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language",-,Y,Y,shipped,#143 #174,Y,"JMdict/KANJIDIC2 dictionary downloaded on first use; meanings in 8 more JMdict languages as optional downloads, others machine-translated on device; panel labels in 14 languages; best installed Japanese voice with picker and rate; vertical text needs iOS 26; saved words and Anki later"
 in.remote,Controls and input,"Siri Remote: one input per action, hold Play/Pause for options, documented button map",Y,-,-,shipped,#67,Y,
+in.overlay,Controls and input,"Tap shows the page number, title and clock; stays up through page turns until the next tap",Y,-,-,shipped,#164,N,"No auto-hide (John, 2026-11-30); iPhone/iPad in another thread"
 in.tutorial,Controls and input,Controls tutorial and in-app Remote and Controller page,Y,-,-,shipped,#67 #84,N,
 in.gamepad,Controls and input,"Game controllers (Xbox, PlayStation, MFi): shoulders turn pages, triggers change chapters, sticks scroll",Y,Y,Y,shipped,#16,Y,
 in.keys,Controls and input,"Bluetooth page turners, keyboards and controller keys",-,Y,Y,shipped,#137,Y,

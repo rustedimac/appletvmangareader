@@ -8,7 +8,8 @@ does one thing: **holding Play/Pause (half a second) opens the reader
 options in every reader**, deliberately not one easy press away. A
 Play/Pause press plays: auto-scroll in the vertical reader, a page-turn timer
 in the page reader. A light tap on the touch surface (not a click) shows the
-page number for a few seconds, with a "Hold for options" hint in the corner.
+page number, with a "Hold for options" hint in the corner. It stays up while
+you turn pages (click or swipe, zoomed or not) until the next tap or Menu.
 Menu (Back) closes one thing at a time before it closes the reader. The first
 few times each reader mode opens, a hint at the top of the screen says this,
 and the same list is at the bottom of the reader options under **Controls**.
@@ -28,12 +29,12 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | --- | --- |
 | Hold Play/Pause | Reader options |
 | Play/Pause | Turn pages on a timer (start or stop) |
-| Tap the touch surface | Show the page number |
+| Tap the touch surface | Show the page number and reading info; they stay up through page turns and zoom until the next tap (or Menu) |
 | Swipe or click left / right | Turn the page (follows the reading direction); pans first when zoomed |
 | Hold left / right | Flip through pages: after half a second about 3 pages a second, then 5, then 10. The page number shows while flipping. Stops on the chapter's first or last page |
 | Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). A swipe never bookmarks |
 | Click down | Page thumbnails (pans down first when zoomed). A swipe never opens them |
-| Swipe while zoomed (or Fit Width / Fit Height) | The page follows your finger; it stops at the page's own edges, never showing the black bars beside it |
+| Swipe while zoomed (or Fit Width / Fit Height) | The view moves the way your finger goes (swipe right to see more of the right side); it stops at the page's own edges, never showing the black bars beside it. With Natural Scrolling on, the page follows your finger instead |
 | Hold Select | Zoom in, as soon as the hold time (0.5 s) passes, while still held. Letting go keeps the zoom |
 | Click | Zoom out, right away (retries a page that didn't load) |
 | Click after jumping pages | Go back to the page you were on, while "Click to go back to page 12" shows |
@@ -45,7 +46,7 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | --- | --- |
 | Hold Play/Pause | Reader options (stops auto-scroll) |
 | Play/Pause | Start or stop auto-scroll |
-| Tap the touch surface | Show the page number |
+| Tap the touch surface | Show the page number and reading info; they stay up while you scroll until the next tap (or Menu) |
 | Swipe up / down | Scroll, with momentum. While auto-scrolling: faster / slower. |
 | Click up / down | Scroll a step; hold to keep scrolling. While auto-scrolling: faster / slower. |
 | Click left / right | Previous / next page |
@@ -76,12 +77,21 @@ so the same press returns to where you looked. Looking further ahead keeps the
 first page, the one you were reading. Reading on for 5 pages, or opening
 another chapter, forgets it.
 
-**Keep Zoom.** A page turn normally zooms back out. With Keep Zoom on (reader
-options, under Click to Zoom; default in Default Reader Settings, off) the
-next page opens at the same zoom, at the corner reading starts from (top
-right for manga), and turning back opens the page before at its end. Menu or a
-click still zooms out. Apple TV only for now: on iPhone and iPad a zoomed page
+**Keep Zoom.** On by default (reader options, under Click to Zoom; default
+in Default Reader Settings). A zoomed page stays zoomed when the page turns:
+the next page opens at the same zoom, at the corner reading starts from (top
+right for manga, top left for left to right), and turning back opens the page
+before at its end. Menu or a click still zooms out. Switched off, a page turn
+zooms back out. Apple TV only for now: on iPhone and iPad a zoomed page
 doesn't turn.
+
+**Natural Scrolling.** Off by default (reader options, under Keep Zoom;
+default in Default Reader Settings). Off, a swipe on a zoomed page (or one
+bigger than the screen with Fit Width or Fit Height) moves the view the way
+your finger goes, like moving focus: swipe right to see more of the right
+side, swipe down to read further down. On, the page follows your finger, like
+dragging a photo on a phone. Apple TV only: on iPhone and iPad your finger is
+on the page, so it always follows the finger.
 
 **Direction arrow.** When a book opens, a see-through arrow shows in the
 middle of the screen for about a second and a half, pointing the way the book

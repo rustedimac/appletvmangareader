@@ -124,6 +124,8 @@ struct ReaderDefaultsView: View {
                 if Platform.isTV {
                     Toggle(ReaderMenuItem.keepZoom.title, isOn: settings.keepZoom)
                         .accessibilityIdentifier("readerDefaults.keepZoom")
+                    Toggle(ReaderMenuItem.naturalScrolling.title, isOn: settings.naturalScrolling)
+                        .accessibilityIdentifier("readerDefaults.naturalScrolling")
                 }
                 Toggle(ReaderMenuItem.splitWidePages.title, isOn: settings.splitWidePages)
                     .accessibilityIdentifier("readerDefaults.splitWidePages")
@@ -131,7 +133,7 @@ struct ReaderDefaultsView: View {
                 SettingsHeader("Paged")
             } footer: {
                 SettingsFooter(Platform.isTV
-                     ? "The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Keep Zoom stays zoomed in when the page turns. Split wide pages shows a scanned two-page spread one half at a time in single-page layout."
+                     ? "The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Hold Select while reading to zoom; click or press Menu to zoom out. Keep Zoom stays zoomed in when the page turns, starting the next page at its first corner. With Natural Scrolling off, a swipe on a zoomed page moves the view the way your finger goes; on, the page follows your finger. Split wide pages shows a scanned two-page spread one half at a time in single-page layout."
                      : "The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls up and down. Double-tap a page to zoom, pinch for more, double-tap again to zoom out. Automatic layout shows one page when the screen is upright and two side by side when it's turned. Split wide pages shows a scanned two-page spread one half at a time in single-page layout.")
             }
 

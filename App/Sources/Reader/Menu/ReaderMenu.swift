@@ -368,7 +368,14 @@ struct ReaderMenu: View {
             toggleRow(item, isOn: settings.cropBorders) { set(\.cropBorders, !settings.cropBorders) }
         case .keepZoom:
             toggleRow(item, isOn: settings.keepZoom) { set(\.keepZoom, !settings.keepZoom) }
-            PanelFootnote("Stays zoomed in when the page turns.", leading: MenuMetrics.footnoteLeading)
+            PanelFootnote("Stays zoomed in when the page turns, starting the next page at its first corner.",
+                          leading: MenuMetrics.footnoteLeading)
+        case .naturalScrolling:
+            toggleRow(item, isOn: settings.naturalScrolling) { set(\.naturalScrolling, !settings.naturalScrolling) }
+            PanelFootnote(settings.naturalScrolling
+                          ? "A swipe on a zoomed page drags the page with your finger, like a phone."
+                          : "A swipe on a zoomed page moves the view the way your finger goes.",
+                          leading: MenuMetrics.footnoteLeading)
         case .splitWidePages:
             toggleRow(item, isOn: settings.splitWidePages) { set(\.splitWidePages, !settings.splitWidePages) }
             PanelFootnote("Shows a scanned two-page spread one half at a time, in reading order.", leading: MenuMetrics.footnoteLeading)
@@ -486,7 +493,8 @@ struct ReaderMenu: View {
             case .pencilDraws:
                 return spec(item, ApplePencilDraws.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.pencilDraws) { set(\.pencilDraws, $0) }
-            case .firstPageAlone, .cropBorders, .keepZoom, .splitWidePages, .directionCue, .brightnessSlide,
+            case .firstPageAlone, .cropBorders, .keepZoom, .naturalScrolling, .splitWidePages, .directionCue,
+                 .brightnessSlide,
                  .webtoonWidth, .autoScroll, .lookUp:
                 // Toggles and steppers never open a list.
                 return PickerSpec(key: item.rawValue, title: item.title, choices: [], selected: "", pick: { _ in })

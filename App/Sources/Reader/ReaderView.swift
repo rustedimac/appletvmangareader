@@ -469,8 +469,9 @@ struct PageTimerRing: View {
     }
 }
 
-/// When the page number shows. It hides by default and a tap on the touch
-/// surface shows it for a few seconds (John, 2026-11-26). UI tests read the
+/// When the page number shows. It hides by default; a tap on the touch
+/// surface shows it until the next tap or Menu, page turns included
+/// (John, 2026-11-30; it used to hide after 3 seconds). UI tests read the
 /// page number constantly, so under `-uiTesting` it stays on unless a test
 /// passes `-readerHUDOnTap`.
 enum ReaderHUDPolicy {
@@ -480,8 +481,8 @@ enum ReaderHUDPolicy {
     }()
 
     /// `-readerHUDPinned`: what a tap shows (title, clock, hint) is up from
-    /// the start and stays, for UI tests and screenshots; XCUITest can't tap
-    /// the touch surface without clicking.
+    /// the start, as if tapped, for UI tests and screenshots; XCUITest can't
+    /// tap the touch surface without clicking.
     static let pinned = ProcessInfo.processInfo.arguments.contains("-readerHUDPinned")
 
     @MainActor

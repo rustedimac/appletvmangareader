@@ -97,6 +97,9 @@ enum SavedFormats {
         // the screen's brightness on iPhone and iPad).
         // Built on the look-up-language fixture.
         "appstate-v1-2026-11-29-brightness-slide",
+        // Adds `naturalScrolling` to reader settings (Apple TV swipe
+        // direction on a zoomed page). Built on the brightness-slide fixture.
+        "appstate-v1-2026-11-30-natural-scrolling",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

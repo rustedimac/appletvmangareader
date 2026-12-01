@@ -10,7 +10,7 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 100 |
+| Shipped | 102 |
 | Open PR | 1 |
 | In progress | 5 |
 | Built, off until paid membership | 3 |
@@ -220,7 +220,8 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Page timer (auto page turn) with countdown ring | Yes | Yes | Yes | Shipped | #100 |  |
 | Hold Select to zoom while held, drag to pan | Yes | n/a | n/a | Shipped | #101 |  |
 | Hold left or right to flip through pages fast | Yes | n/a | n/a | Shipped | #134 |  |
-| Keep Zoom across page turns | Yes | No | No | Shipped | #135 | iPhone/iPad follow-up |
+| Keep Zoom across page turns (on by default), next page opens at its first corner | Yes | No | No | Shipped | #135 #164 | iPhone/iPad follow-up |
+| Swipe on a zoomed page moves the view the way the finger goes; Natural Scrolling option reverses it | Yes | n/a | n/a | Shipped | #164 | Off by default (John, 2026-11-30) |
 | Go back to the page you were on after a jump | Yes | Yes | Yes | Shipped | #133 |  |
 | Time left in chapter at your own pace; clock on Apple TV | Yes | Yes | Yes | Shipped | #132 |  |
 | Tap zones: L-Shape, Kindle, Edge, Right and Left, Off, with Invert and a zone overlay | n/a | Yes | Yes | Shipped | #118 |  |
@@ -266,6 +267,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Siri Remote: one input per action, hold Play/Pause for options, documented button map | Yes | n/a | n/a | Shipped | #67 |  |
+| Tap shows the page number, title and clock; stays up through page turns until the next tap | Yes | n/a | n/a | Shipped | #164 | No auto-hide (John, 2026-11-30); iPhone/iPad in another thread |
 | Controls tutorial and in-app Remote and Controller page | Yes | n/a | n/a | Shipped | #67 #84 |  |
 | Game controllers (Xbox, PlayStation, MFi): shoulders turn pages, triggers change chapters, sticks scroll | Yes | Yes | Yes | Shipped | #16 |  |
 | Bluetooth page turners, keyboards and controller keys | n/a | Yes | Yes | Shipped | #137 |  |
