@@ -112,7 +112,7 @@ final class FavoritesSortUITests: XCTestCase {
         let tab = app.tabBars.buttons["Home"]
         XCTAssertTrue(tab.waitForExistence(timeout: 5))
         for _ in 0..<6 where !tab.hasFocus { remote.press(.left); Thread.sleep(forTimeInterval: 0.3) }
-        for _ in 0..<6 where !app.tabBars.buttons["Favorites"].hasFocus { remote.press(.right); Thread.sleep(forTimeInterval: 0.3) }
+        for _ in 0..<6 where !app.tabBars.buttons["Collection"].hasFocus { remote.press(.right); Thread.sleep(forTimeInterval: 0.3) }
         XCTAssertTrue(app.buttons["favorites.sort.title"].waitForExistence(timeout: 5))
         XCTAssertTrue(app.buttons["favorites.sort.title"].isSelected)
         expectOrder("4321")

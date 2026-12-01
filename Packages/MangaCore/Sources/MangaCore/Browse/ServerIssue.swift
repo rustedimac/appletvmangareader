@@ -42,6 +42,14 @@ public struct ServerIssue: Hashable, Sendable {
         }
     }
 
+    /// A server that didn't answer before Home stopped waiting for it
+    /// (`HomeLoader.serverTimeout`).
+    public static func timedOut(after timeout: Duration) -> ServerIssue {
+        let seconds = Int(timeout.components.seconds) + (timeout.components.attoseconds > 0 ? 1 : 0)
+        return ServerIssue(kind: .connection,
+                           message: "The server didn't answer within \(seconds) seconds. Check that it's running and reachable, then try again.")
+    }
+
     /// The short label on a row: "Can't connect", "Sign-in needed",
     /// "Hidden by Content Filters".
     public var title: String {
