@@ -34,10 +34,10 @@ final class HomeServerRowsUITests: XCTestCase {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.' AND label ENDSWITH %@", suffix))
     }
 
-    /// Caption lines under posters that mention `server`.
+    /// Lines under posters that mention `server` (on Home: "Server · Library").
     private func captions(naming server: String) -> XCUIElementQuery {
         app.staticTexts.matching(NSPredicate(
-            format: "(identifier BEGINSWITH 'poster.caption.' OR identifier BEGINSWITH 'poster.server.') AND label CONTAINS %@",
+            format: "(identifier BEGINSWITH 'poster.place.' OR identifier BEGINSWITH 'poster.server.') AND label CONTAINS %@",
             server))
     }
 
@@ -121,8 +121,12 @@ final class HomeServerRowsUITests: XCTestCase {
         XCTAssertTrue(captions(naming: "Demo Suwayomi").firstMatch.exists, "server name under the title")
         let caption = captions(naming: "Demo Kavita").firstMatch
         XCTAssertTrue(caption.exists)
-        XCTAssertTrue(caption.label.contains(" · Demo Kavita"),
-                      "the server shares the caption's line: \(caption.label)")
+        XCTAssertTrue(caption.label.hasPrefix("Demo Kavita"),
+                      "the line under the title starts with the server: \(caption.label)")
+        // …followed by the series' library once its name loads.
+        let withLibrary = app.staticTexts.matching(NSPredicate(
+            format: "identifier BEGINSWITH 'poster.place.' AND label == 'Demo Kavita · All Series'")).firstMatch
+        XCTAssertTrue(withLibrary.waitForExistence(timeout: 10), "no library after the server: \(caption.label)")
     }
 
     /// Settings pages: a row's choices slide in on a panel from the right

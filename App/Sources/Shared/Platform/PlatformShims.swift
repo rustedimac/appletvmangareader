@@ -290,8 +290,10 @@ enum BrowseBarMetrics {
     /// toolbar judged them too tight and moved the whole group into its
     /// own overflow menu (iPhone 17 Pro, long name).
     static let titleGap: CGFloat = Space.l + Space.xs
-    /// The iPad top tab bar, centered in the row (481 pt on iOS 27).
-    static let topTabBarWidth: CGFloat = 500
+    /// The iPad top tab bar, centered in the row (481 pt on iOS 27; 490 pt
+    /// with the Collection tab, so a long title beside a 500 pt estimate
+    /// ended 17 pt from it and the toolbar moved it into its overflow).
+    static let topTabBarWidth: CGFloat = 520
     /// Beside the top tab bar a title is never held under this (it was a
     /// fixed width before the bar's room was measured).
     static let minBesideTabBar: CGFloat = 150
@@ -317,7 +319,7 @@ enum BrowseBarMetrics {
         let trailing = edge + (actionCount > 0 ? group + titleGap : 0)
         let room = max(0, barWidth - leading - trailing)
         guard besideTabBar else { return room }
-        let besideBar = (barWidth - topTabBarWidth) / 2 - leading - Space.m
+        let besideBar = (barWidth - topTabBarWidth) / 2 - leading - titleGap
         return min(room, max(minBesideTabBar, besideBar))
     }
 
