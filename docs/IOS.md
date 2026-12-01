@@ -15,7 +15,7 @@ instead of the Siri Remote. Status of each step is in section 9.
 | Platform seams | `App/Sources/Shared/Platform/` holds the shims (`tvFocusSection()`, `posterButtonStyle()`, `Platform.isTV`, …). Shared views call the shim, never a tvOS-only API directly. Inline `#if os(tvOS)` inside a modifier chain is fine for one-offs. | Keeps tvOS behaviour byte-for-byte the same while iOS gets the touch version. |
 | Design tokens | `DesignTokens.swift` keeps its names; values switch per platform (`#if os(tvOS)` for the 1920 × 1080 canvas, otherwise iOS values in points, iPad wider than iPhone via size class where a token needs it). | Screens keep using `Space.l`, `Grid.posterWidth`, … and get sensible sizes on a phone. |
 | Settings layout | `SettingsPage` on iOS is a plain inset-grouped `Form` with a large navigation title (the tvOS hero column is tvOS only). | iOS HIG: navigation titles collapse into the bar, nothing pins over rows. |
-| Profiles | iOS has no per-user app data, so in-app profiles are the profile system (the tvOS fallback). `SingleUserDevice` identity. "Who's reading?" shows at launch only with several profiles, like the tvOS fallback. | `DeviceUserIdentity` is already the seam (docs/ARCHITECTURE.md). |
+| Profiles | An iPhone, iPad or Mac is normally one person's, so in-app profiles are hidden by default and the app runs as one profile. Settings → Advanced → Shared Device turns them on (the tvOS fallback: "Who's reading?" at launch with several profiles, Switch/Manage Profiles, Read as Guest, "Only <name>" servers). Off keeps every profile's data; on brings them back. A device setting, never synced or backed up; on after an upgrade that already has several profiles. `SingleUserDevice` identity. | Each person has their own device and (with iCloud) their own Apple ID; profiles are for a family iPad (John 2026-11-30). `DeviceUserIdentity` is the seam (docs/ARCHITECTURE.md). |
 | iCloud | Same `CloudSyncController`, still off until the paid membership (empty `MR_ICLOUD_CONTAINER`). When it is on, the iPhone, iPad and Apple TV share one container, so favorites, progress and bookmarks follow the person. | docs/ICLOUD.md |
 | Backup | iOS replaces the Wi-Fi backup web page with Files: Export Backup (`fileExporter`, `.mangabackup` JSON) and Import Backup (`fileImporter`). Same `MangaBackup` format both ways, so a phone backup restores on the TV page and vice versa. | iOS has Files; the TV doesn't. |
 | Phone setup (QR) | Not on iOS: the phone *is* the keyboard. The server editor hides "Set Up from Your Phone". | |
@@ -40,7 +40,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 
 | Action | Paged | Vertical | Book |
 | --- | --- | --- | --- |
-| Tap centre | show / hide the chrome (top bar: back, title, chapter, bookmark, options; bottom: Play, Pages (page grid), page slider + page number; Liquid Glass capsules on iOS 26) | same | same |
+| Tap centre | show / hide the chrome (top bar: back, title, chapter, bookmark, Annotate (paged), options; bottom: Play, Pages (page grid), page slider + page number; Liquid Glass capsules on iOS 26) | same | same |
 | Tap left / right third | previous / next page (direction follows reading direction; right-to-left manga flips them) | scroll one screen up / down | previous / next page |
 | Swipe left / right | turn page (interactive, follows the finger) | — | turn page |
 | Pinch | zoom 1x to 4x, page pans while zoomed, turns disabled until back at 1x | zoom the strip (columns stay joined) | text size |
@@ -48,6 +48,8 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 | Long-press a page | page menu: bookmark this page, share the page image, Look Up (Japanese text on the pages on screen, [LOOKUP.md](LOOKUP.md)) | same | — |
 | Tap Japanese text (Look Up on) | Look Up panel for that bubble instead of the tap zone ([LOOKUP.md](LOOKUP.md)) | same | — |
 | Drag the bottom slider | scrub pages (the tvOS scrubber's thumbnails above it) | jump | jump |
+| Apple Pencil on a page (iPad) | draws on the active layer (docs/ANNOTATIONS.md); double-tap or squeeze turns Annotate on | — | — |
+| Annotate button (top bar) | shows the tool palette (the page bar steps aside); on iPhone a finger draws while it is on | — | — |
 
 - Tap zones are reader settings modeled on Mihon/Suwayomi (John, 2026-11-29: "L-shape needs to be implemented"), per series with a global default in Default Reader Settings, shown in the options on iOS only:
   - `tapZones`: **Default** (Right and Left in the paged reader, L-Shape in the vertical reader), **Edge** (both side columns forward, bottom of the middle back), **Kindle** (top third Menu; below it the left third back, the rest forward), **L-Shape** (top band and left middle back, right middle and bottom band forward, centre Menu), **Right and Left** (left/right thirds, centre Menu), **Disabled** (every tap toggles the chrome).
@@ -127,7 +129,7 @@ John tested on a 13-inch iPad (`LargeScreenLayoutUITests`, TESTING_GUIDE IOS-31)
 - Server editor: no "Set Up from Your Phone" on iOS. Settings: no Remote and Controller page; the reader's controls tutorial isn't offered; remote hints and the Siri Remote legend are tvOS only.
 - Text: "this Apple TV" reads "this iPhone" / "this iPad" (`Platform.deviceName`), retry hints say "Tap to retry", empty Bookmarks and Search explain the touch way.
 - The app follows the system's light or dark setting on iOS. The reader stays dark-backed.
-- Profiles: in-app profiles with `SingleUserDevice` (from step 1); "Who's reading?" shows only with several profiles.
+- Profiles: hidden unless Settings → Advanced → Shared Device is on (`SharedDevice`, `AppModel.showsProfiles`); with it on, in-app profiles with `SingleUserDevice` (from step 1) and "Who's reading?" only with several profiles. Content Filters (age limit, libraries, genres, tags) work the same either way: the levels are one set for the device, and the age limit belongs to the profile that's open. UI tests that use profiles on iPhone/iPad seed two profiles (which turns it on) or pass `-sharedDevice`.
 
 ## 5. Files and local content
 
