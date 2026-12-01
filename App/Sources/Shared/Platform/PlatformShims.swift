@@ -59,17 +59,36 @@ enum Platform {
     static let isTV = false
     #endif
 
-    /// "Apple TV", "iPhone" or "iPad", for text like "kept on this iPhone".
+    /// The Mac app (Mac Catalyst, "Optimize Interface for Mac"). `os(iOS)`
+    /// is true there too: it's the iPad app with Mac sizes (docs/MAC.md).
+    #if targetEnvironment(macCatalyst)
+    static let isMac = true
+    #else
+    static let isMac = false
+    #endif
+
+    /// iPad or Mac: the regular-width touch layouts and iPad poster sizes.
+    /// The Mac's idiom is `.mac`, not `.pad`, so don't test for `.pad`.
+    static var isPadOrMac: Bool {
+        #if os(tvOS)
+        false
+        #else
+        UIDevice.current.userInterfaceIdiom != .phone
+        #endif
+    }
+
+    /// "Apple TV", "iPhone", "iPad" or "Mac", for text like "kept on this iPhone".
     static var deviceName: String {
         #if os(tvOS)
         "Apple TV"
         #else
-        UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
+        isMac ? "Mac" : isPadOrMac ? "iPad" : "iPhone"
         #endif
     }
 
     /// iPhone only: an iPad app that supports Split View can't lock its
-    /// orientation, so the reader's Orientation setting isn't offered there.
+    /// orientation, so the reader's Orientation setting isn't offered there
+    /// (nor on the Mac, whose idiom is `.mac`).
     static var canLockOrientation: Bool {
         #if os(iOS)
         UIDevice.current.userInterfaceIdiom == .phone
@@ -79,7 +98,7 @@ enum Platform {
     }
 
     /// How to retry a page that didn't load.
-    static var retryHint: String { isTV ? "Press Select to retry" : "Tap to retry" }
+    static var retryHint: String { isTV ? "Press Select to retry" : isMac ? "Click to retry" : "Tap to retry" }
 }
 
 extension View {
@@ -119,7 +138,7 @@ extension GridDensity {
         #if os(tvOS)
         CGFloat(posterWidth)
         #else
-        let pad = UIDevice.current.userInterfaceIdiom == .pad
+        let pad = Platform.isPadOrMac
         switch self {
         // The list has no grid; shelves on Home keep the standard size.
         case .list, .standard: return pad ? 150 : 100

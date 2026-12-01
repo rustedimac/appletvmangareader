@@ -1,0 +1,4 @@
+id,mac,notes
+mac.app,P,Builds in CI; not yet checked on a Mac
+mac.controls,N,
+mac.windows,N,

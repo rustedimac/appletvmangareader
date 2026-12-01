@@ -11,10 +11,10 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 94 |
-| Open PR | 4 |
+| Open PR | 5 |
 | In progress | 5 |
 | Built, off until paid membership | 3 |
-| Planned | 4 |
+| Planned | 6 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -132,197 +132,205 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 
 ### Servers and sources
 
-| Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Kavita: native client, per-user progress, read state, Continue Reading | Yes | Yes | Yes | Shipped | #1 #15 | Each profile signs in as its own Kavita user; app keeps a revocable auth key, never the password |
-| Suwayomi (Tachiyomi/Mihon server): native GraphQL client, library and categories | Yes | Yes | Yes | Shipped | #1 #15 | Library only, no source browsing; one progress per server |
-| Komga: native client, per-user progress, Continue Reading | Yes | Yes | Yes | Shipped | #24 | API key or email and password; Komga 1.19+ |
-| Calibre content server: series grouping, CBZ/EPUB/PDF/TXT | Yes | Yes | Yes | Shipped | #93 | Progress kept on the device |
-| OPDS 1.2 and 2.0 catalogs (Calibre-Web, Stump, Codex, Ubooquity), page streaming via OPDS-PSE and DiViNa | Yes | Yes | Yes | Shipped | #24 #94 | Host-only address probes the usual catalog paths |
-| Built-in Free Library: curated public-domain comics (Internet Archive) and Pepper&Carrot (CC BY 4.0) | Yes | Yes | Yes | Shipped | #28 | Zero setup; can be removed |
-| Any number of servers of any type, mixed | Yes | Yes | Yes | Shipped | #4 |  |
-| Pick which libraries or categories to import, per profile per server | Yes | Yes | Yes | Shipped | #12 |  |
-| Several addresses per server (LAN and remote) with automatic failover | Yes | Yes | Yes | Shipped | #34 | Remembers the last address that worked |
-| Set up a server from your phone by QR code (stays on the LAN) | Yes | n/a | n/a | Shipped | #34 | Not needed on iPhone/iPad, the phone is the keyboard |
-| Servers for all users or one profile only; each profile can turn a server off | Yes | Yes | Yes | Shipped | #107 | iPhone, iPad and Mac: Available To shows with Shared Device on; off, a server can still be turned off |
-| Kavita reading lists, collections and smart filters | Yes | Yes | Yes | Shipped | #71 | Read-only |
-| Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home | Yes | Yes | Yes | Shipped | #115 |  |
-| Series counts under server names and on category buttons | Yes | Yes | Yes | Shipped | #108 |  |
-| Plain folders over WebDAV (NAS shares); SMB to follow | Yes | Yes | Yes | Open PR | #153 #161 docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters; covers read from inside CBZ files |
-| Native Codex and Stump clients (progress sync) | No | No | No | Planned | docs/SERVERS.md | OPDS already reads them |
-| CBR/RAR and CB7 archives | No | No | No | Planned | docs/BOOKS-AND-PDF.md | CBZ/ZIP only today |
-| Folders from the Files app (On My iPhone, iCloud Drive, USB drives, SMB servers connected in Files) | n/a | Yes | Yes | Open PR | #161 docs/FOLDERS.md | Folder type with a picked folder or the app's own Manga Reader folder in Files |
-| Kavita and Suwayomi clients hardened against live API shapes | Yes | Yes | Yes | Open PR | #7 |  |
+| Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Kavita: native client, per-user progress, read state, Continue Reading | Yes | Yes | Yes | No | Shipped | #1 #15 | Each profile signs in as its own Kavita user; app keeps a revocable auth key, never the password |
+| Suwayomi (Tachiyomi/Mihon server): native GraphQL client, library and categories | Yes | Yes | Yes | No | Shipped | #1 #15 | Library only, no source browsing; one progress per server |
+| Komga: native client, per-user progress, Continue Reading | Yes | Yes | Yes | No | Shipped | #24 | API key or email and password; Komga 1.19+ |
+| Calibre content server: series grouping, CBZ/EPUB/PDF/TXT | Yes | Yes | Yes | No | Shipped | #93 | Progress kept on the device |
+| OPDS 1.2 and 2.0 catalogs (Calibre-Web, Stump, Codex, Ubooquity), page streaming via OPDS-PSE and DiViNa | Yes | Yes | Yes | No | Shipped | #24 #94 | Host-only address probes the usual catalog paths |
+| Built-in Free Library: curated public-domain comics (Internet Archive) and Pepper&Carrot (CC BY 4.0) | Yes | Yes | Yes | No | Shipped | #28 | Zero setup; can be removed |
+| Any number of servers of any type, mixed | Yes | Yes | Yes | No | Shipped | #4 |  |
+| Pick which libraries or categories to import, per profile per server | Yes | Yes | Yes | No | Shipped | #12 |  |
+| Several addresses per server (LAN and remote) with automatic failover | Yes | Yes | Yes | No | Shipped | #34 | Remembers the last address that worked |
+| Set up a server from your phone by QR code (stays on the LAN) | Yes | n/a | n/a | n/a | Shipped | #34 | Not needed on iPhone/iPad, the phone is the keyboard |
+| Servers for all users or one profile only; each profile can turn a server off | Yes | Yes | Yes | No | Shipped | #107 | iPhone, iPad and Mac: Available To shows with Shared Device on; off, a server can still be turned off |
+| Kavita reading lists, collections and smart filters | Yes | Yes | Yes | No | Shipped | #71 | Read-only |
+| Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home | Yes | Yes | Yes | No | Shipped | #115 |  |
+| Series counts under server names and on category buttons | Yes | Yes | Yes | No | Shipped | #108 |  |
+| Plain folders over WebDAV (NAS shares); SMB to follow | Yes | Yes | Yes | No | Open PR | #153 #161 docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters; covers read from inside CBZ files |
+| Native Codex and Stump clients (progress sync) | No | No | No | No | Planned | docs/SERVERS.md | OPDS already reads them |
+| CBR/RAR and CB7 archives | No | No | No | No | Planned | docs/BOOKS-AND-PDF.md | CBZ/ZIP only today |
+| Folders from the Files app (On My iPhone, iCloud Drive, USB drives, SMB servers connected in Files) | n/a | Yes | Yes | No | Open PR | #161 docs/FOLDERS.md | Folder type with a picked folder or the app's own Manga Reader folder in Files |
+| Kavita and Suwayomi clients hardened against live API shapes | Yes | Yes | Yes | No | Open PR | #7 |  |
 
 ### Home
 
-| Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Home rows: Continue Reading, Recently Updated, Newly Added, Favorites | Yes | Yes | Yes | Shipped | #5 #27 |  |
-| Merged rows across servers (default) or one row set per server | Yes | Yes | Yes | Shipped | #44 |  |
-| Customize Home: reorder and hide rows, remove from Continue Reading, Caught Up shelf | Yes | Yes | Yes | Shipped | #27 |  |
-| Home updates while you read, after closing a book and on return, no relaunch | Yes | Yes | Yes | Shipped | #125 |  |
-| Launch splash; Home appears whole once every server has loaded, 8 s limit per server, unreachable ones flagged with "!" in Library | Yes | Yes | Yes | Shipped | #184 | Splash at launch and after picking a profile; config changes reload behind the old rows and swap them in at once |
+| Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Home rows: Continue Reading, Recently Updated, Newly Added, Favorites | Yes | Yes | Yes | No | Shipped | #5 #27 |  |
+| Merged rows across servers (default) or one row set per server | Yes | Yes | Yes | No | Shipped | #44 |  |
+| Customize Home: reorder and hide rows, remove from Continue Reading, Caught Up shelf | Yes | Yes | Yes | No | Shipped | #27 |  |
+| Home updates while you read, after closing a book and on return, no relaunch | Yes | Yes | Yes | No | Shipped | #125 |  |
+| Launch splash; Home appears whole once every server has loaded, 8 s limit per server, unreachable ones flagged with "!" in Library | Yes | Yes | Yes | No | Shipped | #184 | Splash at launch and after picking a profile; config changes reload behind the old rows and swap them in at once |
 
 ### Library and browsing
 
-| Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Library: server, then libraries/categories, then poster grid with infinite paging | Yes | Yes | Yes | Shipped | #5 | iPhone/iPad: posters grow to fill each row, gaps stay small and even |
-| Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults | Yes | Yes | Yes | Shipped | #56 |  |
-| Sort and View: sort options, poster size, per-library defaults with Reset | Yes | Yes | Yes | Shipped | #27 #116 | Live preview drawer on Apple TV, sheet on iPhone |
-| A to Z jump index for big libraries | Yes | Yes | Yes | Shipped | #27 #116 | Korean/Japanese titles sorted before or after the Latin ones don't throw off the letters |
-| List layout as well as poster grid | Yes | Yes | Yes | Shipped | #123 #141 |  |
-| Shuffle button for a random order | Yes | Yes | Yes | Shipped | #123 #141 |  |
-| Reading direction default per library; right-to-left grids for manga | Yes | Yes | Yes | Shipped | #27 |  |
-| Poster badges: unread count, finished check, percent read, PDF/EPUB tags | Yes | Yes | Yes | Shipped | #41 #49 #55 #74 | Only the title under a poster (Home adds Server · Library); progress is the bar on the cover with an optional % badge in its corner, off by default |
-| Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad) | Yes | Yes | Yes | Shipped | #115 #116 |  |
-| Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | Yes | Yes | Shipped | #150 #155 #157 #158 #159 | Never on Apple TV (John 2026-11-30); design in docs/DOWNLOADS.md. PR 1 core model; PR 2 download engine, offline reading and series page download buttons; PR 3 Downloads screen (from Favorites), Settings > Downloads and Remove After Reading; PR 4 offline Home (Downloaded row), sync when back online, Keep Next Unread Downloaded; PR 5 background URLSession and EPUB/text downloads. |
+| Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Library: server, then libraries/categories, then poster grid with infinite paging | Yes | Yes | Yes | No | Shipped | #5 | iPhone/iPad: posters grow to fill each row, gaps stay small and even |
+| Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults | Yes | Yes | Yes | No | Shipped | #56 |  |
+| Sort and View: sort options, poster size, per-library defaults with Reset | Yes | Yes | Yes | No | Shipped | #27 #116 | Live preview drawer on Apple TV, sheet on iPhone |
+| A to Z jump index for big libraries | Yes | Yes | Yes | No | Shipped | #27 #116 | Korean/Japanese titles sorted before or after the Latin ones don't throw off the letters |
+| List layout as well as poster grid | Yes | Yes | Yes | No | Shipped | #123 #141 |  |
+| Shuffle button for a random order | Yes | Yes | Yes | No | Shipped | #123 #141 |  |
+| Reading direction default per library; right-to-left grids for manga | Yes | Yes | Yes | No | Shipped | #27 |  |
+| Poster badges: unread count, finished check, percent read, PDF/EPUB tags | Yes | Yes | Yes | No | Shipped | #41 #49 #55 #74 | Only the title under a poster (Home adds Server · Library); progress is the bar on the cover with an optional % badge in its corner, off by default |
+| Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad) | Yes | Yes | Yes | No | Shipped | #115 #116 |  |
+| Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | Yes | Yes | No | Shipped | #150 #155 #157 #158 #159 | Never on Apple TV (John 2026-11-30); design in docs/DOWNLOADS.md. PR 1 core model; PR 2 download engine, offline reading and series page download buttons; PR 3 Downloads screen (from Favorites), Settings > Downloads and Remove After Reading; PR 4 offline Home (Downloaded row), sync when back online, Keep Next Unread Downloaded; PR 5 background URLSession and EPUB/text downloads. |
 
 ### Series page
 
-| Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Series page: cover, synopsis (2 lines, expand), genres and tags, chapter list with read state, Continue/Start | Yes | Yes | Yes | Shipped | #5 #115 #116 |  |
-| Tap title, author or tag to search in the app or on the web | Yes | Yes | Yes | Shipped | #115 #116 |  |
-| Mark chapters read or unread, chapter options button | Yes | Yes | Yes | Shipped | #11 #45 |  |
-| Series progress: chapters read and percent read | Yes | Yes | Yes | Shipped | #74 #115 |  |
-| Kavita unread-chapter badge on posters | Yes | Yes | Yes | Shipped | #74 |  |
+| Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Series page: cover, synopsis (2 lines, expand), genres and tags, chapter list with read state, Continue/Start | Yes | Yes | Yes | No | Shipped | #5 #115 #116 |  |
+| Tap title, author or tag to search in the app or on the web | Yes | Yes | Yes | No | Shipped | #115 #116 |  |
+| Mark chapters read or unread, chapter options button | Yes | Yes | Yes | No | Shipped | #11 #45 |  |
+| Series progress: chapters read and percent read | Yes | Yes | Yes | No | Shipped | #74 #115 |  |
+| Kavita unread-chapter badge on posters | Yes | Yes | Yes | No | Shipped | #74 |  |
 
 ### Search, favorites and bookmarks
 
-| Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server) | Yes | Yes | Yes | Shipped | #27 | Never written to servers by design |
-| Search across all servers, grouped by server | Yes | Yes | Yes | Shipped | #5 |  |
-| Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | Shipped | #8 #15 |  |
-| Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile | Yes | Yes | Yes | In progress |  | Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data |
-| Reading history: every series read, newest first, with chapter and page; remove from History without losing progress | Yes | Yes | Yes | Planned |  | Built from saved progress |
-| Reading stats: time read, pages, chapters, series finished, streak, last 30 days | Yes | Yes | Yes | In progress |  | App-only, per profile; time and pages counted from this update on, merged across devices by day |
+| Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server) | Yes | Yes | Yes | No | Shipped | #27 | Never written to servers by design |
+| Search across all servers, grouped by server | Yes | Yes | Yes | No | Shipped | #5 |  |
+| Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | No | Shipped | #8 #15 |  |
+| Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile | Yes | Yes | Yes | No | In progress |  | Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data |
+| Reading history: every series read, newest first, with chapter and page; remove from History without losing progress | Yes | Yes | Yes | No | Planned |  | Built from saved progress |
+| Reading stats: time read, pages, chapters, series finished, streak, last 30 days | Yes | Yes | Yes | No | In progress |  | App-only, per profile; time and pages counted from this update on, merged across devices by day |
 
 ### Page reader
 
-| Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Two-page spreads drawn edge to edge, no seam | Yes | Yes | Yes | Shipped | #6 | Two Pages default on Apple TV |
-| Automatic spread pairing: wide pages alone, First Page Alone fixes offset pairs | Yes | Yes | Yes | Shipped | #58 |  |
-| Page Layout: Single Page, Two Pages, Automatic (follows rotation) | Partly | Yes | Yes | Shipped | #130 | Automatic is touch only |
-| Right-to-left and left-to-right, per series with a global default | Yes | Yes | Yes | Shipped | #6 |  |
-| Reading-direction arrow when a book opens | Yes | Yes | Yes | Shipped | #117 |  |
-| Fit width/height/screen, zoom and pan, crop borders | Yes | Yes | Yes | Shipped | #17 |  |
-| Split wide scanned double pages in single-page layout | Yes | Yes | Yes | Shipped | #35 |  |
-| Page scrubber with thumbnails; page grid sheet on iPhone/iPad | Yes | Yes | Yes | Shipped | #35 #115 |  |
-| Chapter transition card and next chapter loading | Yes | Yes | Yes | Shipped | #6 |  |
-| Page timer (auto page turn) with countdown ring | Yes | Yes | Yes | Shipped | #100 |  |
-| Hold Select to zoom while held, drag to pan | Yes | n/a | n/a | Shipped | #101 |  |
-| Hold left or right to flip through pages fast | Yes | n/a | n/a | Shipped | #134 |  |
-| Keep Zoom across page turns | Yes | No | No | Shipped | #135 | iPhone/iPad follow-up |
-| Go back to the page you were on after a jump | Yes | Yes | Yes | Shipped | #133 |  |
-| Time left in chapter at your own pace; clock on Apple TV | Yes | Yes | Yes | Shipped | #132 |  |
-| Tap zones: L-Shape, Kindle, Edge, Right and Left, Off, with Invert and a zone overlay | n/a | Yes | Yes | Shipped | #118 |  |
-| Double Tap to Zoom: Off, Center Only, Everywhere | n/a | Yes | Yes | In progress | branch | Opens after #118 (merged) |
-| Slide up or down on the page for screen brightness | n/a | Yes | Yes | Open PR | #131 |  |
-| Orientation lock per series | n/a | Yes | Yes | Shipped | #87 |  |
-| Panel-by-panel (guided) view | No | No | No | Not planned | docs/READER_FEATURE_DECISIONS.md | Conflicts with the zoomed page-turn rule (#72); opt-in only if John asks |
+| Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Two-page spreads drawn edge to edge, no seam | Yes | Yes | Yes | No | Shipped | #6 | Two Pages default on Apple TV |
+| Automatic spread pairing: wide pages alone, First Page Alone fixes offset pairs | Yes | Yes | Yes | No | Shipped | #58 |  |
+| Page Layout: Single Page, Two Pages, Automatic (follows rotation) | Partly | Yes | Yes | No | Shipped | #130 | Automatic is touch only |
+| Right-to-left and left-to-right, per series with a global default | Yes | Yes | Yes | No | Shipped | #6 |  |
+| Reading-direction arrow when a book opens | Yes | Yes | Yes | No | Shipped | #117 |  |
+| Fit width/height/screen, zoom and pan, crop borders | Yes | Yes | Yes | No | Shipped | #17 |  |
+| Split wide scanned double pages in single-page layout | Yes | Yes | Yes | No | Shipped | #35 |  |
+| Page scrubber with thumbnails; page grid sheet on iPhone/iPad | Yes | Yes | Yes | No | Shipped | #35 #115 |  |
+| Chapter transition card and next chapter loading | Yes | Yes | Yes | No | Shipped | #6 |  |
+| Page timer (auto page turn) with countdown ring | Yes | Yes | Yes | No | Shipped | #100 |  |
+| Hold Select to zoom while held, drag to pan | Yes | n/a | n/a | n/a | Shipped | #101 |  |
+| Hold left or right to flip through pages fast | Yes | n/a | n/a | n/a | Shipped | #134 |  |
+| Keep Zoom across page turns | Yes | No | No | No | Shipped | #135 | iPhone/iPad follow-up |
+| Go back to the page you were on after a jump | Yes | Yes | Yes | No | Shipped | #133 |  |
+| Time left in chapter at your own pace; clock on Apple TV | Yes | Yes | Yes | No | Shipped | #132 |  |
+| Tap zones: L-Shape, Kindle, Edge, Right and Left, Off, with Invert and a zone overlay | n/a | Yes | Yes | No | Shipped | #118 |  |
+| Double Tap to Zoom: Off, Center Only, Everywhere | n/a | Yes | Yes | No | In progress | branch | Opens after #118 (merged) |
+| Slide up or down on the page for screen brightness | n/a | Yes | Yes | No | Open PR | #131 |  |
+| Orientation lock per series | n/a | Yes | Yes | No | Shipped | #87 |  |
+| Panel-by-panel (guided) view | No | No | No | No | Not planned | docs/READER_FEATURE_DECISIONS.md | Conflicts with the zoomed page-turn rule (#72); opt-in only if John asks |
 
 ### Vertical (webtoon) reader
 
-| Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Seamless vertical strip, pages joined with no seams | Yes | Yes | Yes | Shipped | #10 |  |
-| Column width and scroll step settings | Yes | Yes | Yes | Shipped | #10 |  |
-| Auto-scroll with named speed steps | Yes | Yes | Yes | Shipped | #16 |  |
-| Next chapter joins the strip seamlessly | Yes | Yes | Yes | Shipped | #10 |  |
-| Pinch zoom on the strip | n/a | Yes | Yes | Shipped | #85 |  |
+| Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Seamless vertical strip, pages joined with no seams | Yes | Yes | Yes | No | Shipped | #10 |  |
+| Column width and scroll step settings | Yes | Yes | Yes | No | Shipped | #10 |  |
+| Auto-scroll with named speed steps | Yes | Yes | Yes | No | Shipped | #16 |  |
+| Next chapter joins the strip seamlessly | Yes | Yes | Yes | No | Shipped | #10 |  |
+| Pinch zoom on the strip | n/a | Yes | Yes | No | Shipped | #85 |  |
 
 ### Book reader
 
-| Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| EPUB and text books: font, size, line spacing, Dark/Sepia/Light, one or two columns, contents | Yes | Yes | Yes | Shipped | #22 #93 | Settings per profile, like a Kindle |
-| PDF read as pages in the page and vertical readers | Yes | Yes | Yes | Shipped | #22 #95 |  |
-| Picture-only EPUBs open in the image readers | Yes | Yes | Yes | Shipped | #93 |  |
-| Footnote pop-ups, paragraph-exact Kavita resume | No | No | No | Planned | docs/BOOKS-AND-PDF.md |  |
+| Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| EPUB and text books: font, size, line spacing, Dark/Sepia/Light, one or two columns, contents | Yes | Yes | Yes | No | Shipped | #22 #93 | Settings per profile, like a Kindle |
+| PDF read as pages in the page and vertical readers | Yes | Yes | Yes | No | Shipped | #22 #95 |  |
+| Picture-only EPUBs open in the image readers | Yes | Yes | Yes | No | Shipped | #93 |  |
+| Footnote pop-ups, paragraph-exact Kavita resume | No | No | No | No | Planned | docs/BOOKS-AND-PDF.md |  |
 
 ### Picture and page tools
 
-| Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series | Yes | Yes | Yes | Shipped | #35 |  |
-| Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series | Yes | Yes | Yes | Shipped | #35 #149 | Paged reader only; no AI service, nothing leaves the device |
-| Whole-chapter preload, next chapter at 70%, last 3 chapters kept | Yes | Yes | Yes | Shipped | #6 #9 #120 |  |
-| Failed pages retry in place, never kick you out of the chapter | Yes | Yes | Yes | Shipped | #23 |  |
-| Progress never lost: saved every page, exact resume, survives upgrades | Yes | Yes | Yes | Shipped | #21 #70 |  |
-| Natural (number-aware) sort for pages, chapters and files | Yes | Yes | Yes | Shipped | #23 |  |
-| Apple Pencil ink over CBZ and PDF pages: draws the moment it touches on iPad, Annotate on iPhone | n/a | Yes | Yes | In progress | #138 #146 | Ink in the page reader (#146); layers page, export next |
-| Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) | n/a | Yes | Yes | Shipped | #143 | JMdict/KANJIDIC2 dictionary downloaded on first use; vertical text needs iOS 26; sentence translation needs iOS 18 and Apple's on-device languages; saved words and Anki later |
+| Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series | Yes | Yes | Yes | No | Shipped | #35 |  |
+| Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series | Yes | Yes | Yes | No | Shipped | #35 #149 | Paged reader only; no AI service, nothing leaves the device |
+| Whole-chapter preload, next chapter at 70%, last 3 chapters kept | Yes | Yes | Yes | No | Shipped | #6 #9 #120 |  |
+| Failed pages retry in place, never kick you out of the chapter | Yes | Yes | Yes | No | Shipped | #23 |  |
+| Progress never lost: saved every page, exact resume, survives upgrades | Yes | Yes | Yes | No | Shipped | #21 #70 |  |
+| Natural (number-aware) sort for pages, chapters and files | Yes | Yes | Yes | No | Shipped | #23 |  |
+| Apple Pencil ink over CBZ and PDF pages: draws the moment it touches on iPad, Annotate on iPhone | n/a | Yes | Yes | No | In progress | #138 #146 | Ink in the page reader (#146); layers page, export next |
+| Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) | n/a | Yes | Yes | No | Shipped | #143 | JMdict/KANJIDIC2 dictionary downloaded on first use; vertical text needs iOS 26; sentence translation needs iOS 18 and Apple's on-device languages; saved words and Anki later |
 
 ### Controls and input
 
-| Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Siri Remote: one input per action, hold Play/Pause for options, documented button map | Yes | n/a | n/a | Shipped | #67 |  |
-| Controls tutorial and in-app Remote and Controller page | Yes | n/a | n/a | Shipped | #67 #84 |  |
-| Game controllers (Xbox, PlayStation, MFi): shoulders turn pages, triggers change chapters, sticks scroll | Yes | Yes | Yes | Shipped | #16 |  |
-| Bluetooth page turners, keyboards and controller keys | n/a | Yes | Yes | Shipped | #137 |  |
-| Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom | n/a | Yes | Yes | Shipped | #85 #115 |  |
-| Reader options change live while reading, per series with global defaults and reset | Yes | Yes | Yes | Shipped | #8 #45 #59 | Every per-series setting has a global default |
+| Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Siri Remote: one input per action, hold Play/Pause for options, documented button map | Yes | n/a | n/a | n/a | Shipped | #67 |  |
+| Controls tutorial and in-app Remote and Controller page | Yes | n/a | n/a | n/a | Shipped | #67 #84 |  |
+| Game controllers (Xbox, PlayStation, MFi): shoulders turn pages, triggers change chapters, sticks scroll | Yes | Yes | Yes | No | Shipped | #16 |  |
+| Bluetooth page turners, keyboards and controller keys | n/a | Yes | Yes | No | Shipped | #137 |  |
+| Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom | n/a | Yes | Yes | No | Shipped | #85 #115 |  |
+| Reader options change live while reading, per series with global defaults and reset | Yes | Yes | Yes | No | Shipped | #8 #45 #59 | Every per-series setting has a global default |
 
 ### Profiles and household
 
-| Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Each Apple TV user is a profile automatically | Yes | n/a | n/a | Built, off until paid membership | #18 | Needs the paid membership (User Management entitlement) |
-| In-app profiles (Who's reading?) with name, symbol and colour | Yes | Yes | Yes | Shipped | #4 | iPhone, iPad and Mac: only with Shared Device on (off by default; profiles are kept while it's off) |
-| Shared Device switch: one person's iPhone or iPad has no profiles until it's on | n/a | Yes | Yes | Shipped | #173 | Settings → Advanced; a device setting, never synced or backed up; on after an upgrade that already has several profiles |
-| Guest session: read without touching anyone's progress | Yes | Yes | Yes | Shipped | #69 | iPhone, iPad and Mac: with Shared Device on |
-| First-run welcome with Free Library picks | Yes | Yes | Yes | Shipped | #43 #91 |  |
+| Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Each Apple TV user is a profile automatically | Yes | n/a | n/a | n/a | Built, off until paid membership | #18 | Needs the paid membership (User Management entitlement) |
+| In-app profiles (Who's reading?) with name, symbol and colour | Yes | Yes | Yes | No | Shipped | #4 | iPhone, iPad and Mac: only with Shared Device on (off by default; profiles are kept while it's off) |
+| Shared Device switch: one person's iPhone or iPad has no profiles until it's on | n/a | Yes | Yes | No | Shipped | #173 | Settings → Advanced; a device setting, never synced or backed up; on after an upgrade that already has several profiles |
+| Guest session: read without touching anyone's progress | Yes | Yes | Yes | No | Shipped | #69 | iPhone, iPad and Mac: with Shared Device on |
+| First-run welcome with Free Library picks | Yes | Yes | Yes | No | Shipped | #43 #91 |  |
 
 ### Parental controls
 
-| Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Content filters per profile: age rating, libraries, genres and tags | Yes | Yes | Yes | Shipped | #19 |  |
-| Visible, Blurred or Hidden content levels for genres, tags and ages | Yes | Yes | Yes | Shipped | #121 |  |
-| Parental PIN, one for the household; reset with a Kavita/Komga admin login | Yes | Yes | Yes | Shipped | #105 #128 |  |
-| Button PIN: blind PIN of remote presses that never shows on screen | Yes | n/a | n/a | Shipped | #122 |  |
+| Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Content filters per profile: age rating, libraries, genres and tags | Yes | Yes | Yes | No | Shipped | #19 |  |
+| Visible, Blurred or Hidden content levels for genres, tags and ages | Yes | Yes | Yes | No | Shipped | #121 |  |
+| Parental PIN, one for the household; reset with a Kavita/Komga admin login | Yes | Yes | Yes | No | Shipped | #105 #128 |  |
+| Button PIN: blind PIN of remote presses that never shows on screen | Yes | n/a | n/a | n/a | Shipped | #122 |  |
 
 ### Sync and backup
 
-| Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Progress and read state sync back to Kavita, Komga and Suwayomi | Yes | Yes | Yes | Shipped | #15 #21 #65 #66 | Retries queued writes |
-| iCloud sync of profiles, servers, favorites, progress, bookmarks, settings | Yes | Yes | Yes | Built, off until paid membership | #29 #104 | Built and tested against a fake store; off until the paid membership |
-| AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered | Yes | Yes | Yes | In progress |  | Core logic in PR 1; sign-in and the Track sheet follow (docs/TRACKERS.md) |
-| Silent push so other devices update at once | Yes | Yes | Yes | Built, off until paid membership | #104 |  |
-| Backup and restore: Wi-Fi backup page (Apple TV), Files export/import (iPhone/iPad) | Yes | Yes | Yes | Shipped | #29 #86 | Same backup format both ways |
-| Upgrade-safety tests: saved data from every past version still opens | Yes | Yes | Yes | Shipped | #70 |  |
+| Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Progress and read state sync back to Kavita, Komga and Suwayomi | Yes | Yes | Yes | No | Shipped | #15 #21 #65 #66 | Retries queued writes |
+| iCloud sync of profiles, servers, favorites, progress, bookmarks, settings | Yes | Yes | Yes | No | Built, off until paid membership | #29 #104 | Built and tested against a fake store; off until the paid membership |
+| AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered | Yes | Yes | Yes | No | In progress |  | Core logic in PR 1; sign-in and the Track sheet follow (docs/TRACKERS.md) |
+| Silent push so other devices update at once | Yes | Yes | Yes | No | Built, off until paid membership | #104 |  |
+| Backup and restore: Wi-Fi backup page (Apple TV), Files export/import (iPhone/iPad) | Yes | Yes | Yes | No | Shipped | #29 #86 | Same backup format both ways |
+| Upgrade-safety tests: saved data from every past version still opens | Yes | Yes | Yes | No | Shipped | #70 |  |
 
 ### Apple TV system integration
 
-| Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Top Shelf: Continue Reading on the Apple TV home screen | Yes | n/a | n/a | Shipped | #33 #103 |  |
-| Built to tvOS HIG: focus engine, 60 pt safe area, choice panels from the right, value rows | Yes | n/a | n/a | Shipped | #102 #127 |  |
-| Deep links (mangareader://) | Yes | Yes | Yes | Shipped | #33 |  |
+| Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Top Shelf: Continue Reading on the Apple TV home screen | Yes | n/a | n/a | n/a | Shipped | #33 #103 |  |
+| Built to tvOS HIG: focus engine, 60 pt safe area, choice panels from the right, value rows | Yes | n/a | n/a | n/a | Shipped | #102 #127 |  |
+| Deep links (mangareader://) | Yes | Yes | Yes | No | Shipped | #33 |  |
 
 ### Look, accessibility and privacy
 
-| Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Standard system look; light and dark on iPhone/iPad; Liquid Glass reader chrome | Yes | Yes | Yes | Shipped | #89 #114 |  |
-| Follows Reduce Motion, Reduce Transparency and Increase Contrast; Large Content Viewer on reader bars | Yes | Yes | Yes | Shipped | #109 #114 | Full accessibility pass is still on the to-do list |
-| No ads, no tracking, no account; privacy manifests; logins in the Keychain only | Yes | Yes | Yes | Shipped | #109 |  |
-| Character limits on every text field | Yes | Yes | Yes | Shipped | #115 |  |
-| Version, build and commit at the bottom of Settings | Yes | Yes | Yes | Shipped | #115 |  |
+| Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Standard system look; light and dark on iPhone/iPad; Liquid Glass reader chrome | Yes | Yes | Yes | No | Shipped | #89 #114 |  |
+| Follows Reduce Motion, Reduce Transparency and Increase Contrast; Large Content Viewer on reader bars | Yes | Yes | Yes | No | Shipped | #109 #114 | Full accessibility pass is still on the to-do list |
+| No ads, no tracking, no account; privacy manifests; logins in the Keychain only | Yes | Yes | Yes | No | Shipped | #109 |  |
+| Character limits on every text field | Yes | Yes | Yes | No | Shipped | #115 |  |
+| Version, build and commit at the bottom of Settings | Yes | Yes | Yes | No | Shipped | #115 |  |
+
+### Mac
+
+| Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Mac app: the iPad app built for the Mac (Mac Catalyst, sized for the Mac) | n/a | n/a | n/a | Partly | Open PR | #148 | Same code as iPad; runs signed locally until the paid membership |
+| Reader on keyboard and trackpad: swipe and scroll to turn, pinch and Command +/- zoom, Reader menu in the menu bar | n/a | n/a | n/a | No | Planned | docs/MAC.md | Arrow, Page Up/Down, Space and Enter keys work as on iPad |
+| Mac windows: resizable window with a minimum size, full-screen reader, Settings on Command-comma | n/a | n/a | n/a | No | Planned | docs/MAC.md |  |
 
 ### Not built by choice
 
-| Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
-| --- | --- | --- | --- | --- | --- | --- |
-| Browsing online sources (Suwayomi extensions) and Apple TV downloads | No | No | No | Not planned | requirements | John: not wanted; iPhone/iPad downloads are lib.downloads |
-| Favorites written to server lists (Want to Read etc.) | No | No | No | Not planned | requirements | Favorites are app-only by design |
-| Page re-translation or cloud AI | No | No | No | Not planned | learner mode | On-device helpers only |
+| Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Browsing online sources (Suwayomi extensions) and Apple TV downloads | No | No | No | No | Not planned | requirements | John: not wanted; iPhone/iPad downloads are lib.downloads |
+| Favorites written to server lists (Want to Read etc.) | No | No | No | No | Not planned | requirements | Favorites are app-only by design |
+| Page re-translation or cloud AI | No | No | No | No | Not planned | learner mode | On-device helpers only |
 
 ## Compared with other readers
 
@@ -343,6 +351,8 @@ Competitors last checked: 2026-11-30.
 1. Add, change or remove the row in `docs/features/features.csv`
    (`id` stays stable; `status` is one of `shipped`, `open-pr`, `in-progress`, `paid`, `planned`, `not-planned`;
    platforms `Y`, `N`, `P` or `-`; `store` = Y if it belongs in the App Store copy).
+   The Mac column follows the iPad column once `mac.app` has shipped; list
+   any feature that differs on the Mac in `docs/features/mac.csv`.
 2. If a comparison row covers it, update the `ours` cell in `docs/features/compare.csv`.
 3. Run `python3 tools/features.py --write` and commit `docs/FEATURES.md`.
 4. A PR that changes app code and no feature writes `Features: none` on

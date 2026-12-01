@@ -1,7 +1,25 @@
 import Foundation
 import SwiftUI
+#if !targetEnvironment(macCatalyst)
 import Translation
+#endif
 import MangaCore
+
+// Apple's Translation framework isn't available to Mac Catalyst apps, so the
+// Mac app has no Translate button (`isSupported()` is false) and
+// `LookupTranslationTask` does nothing there (docs/MAC.md §1).
+
+#if targetEnvironment(macCatalyst)
+enum LookupTranslation {
+    static func isSupported() async -> Bool { false }
+}
+
+struct LookupTranslationTask: ViewModifier {
+    let lookup: LookupSession
+
+    func body(content: Content) -> some View { content }
+}
+#else
 
 /// Translating one bubble with Apple's on-device translation (docs/LOOKUP.md).
 /// No page is repainted and nothing leaves the device.
@@ -83,3 +101,4 @@ struct LookupTranslationTask: ViewModifier {
         }
     }
 }
+#endif

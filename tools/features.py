@@ -3,6 +3,7 @@
 
 Sources (edit these, never the generated file):
   docs/features/features.csv         one row per feature, platform and status
+  docs/features/mac.csv              Mac values that differ from the iPad (see mac_values)
   docs/features/store-intro.md       hand-written App Store intro paragraph
   docs/features/apps.csv             competing apps (App Store facts, date checked)
   docs/features/compare.csv          comparison matrix: our features vs those apps
@@ -37,6 +38,13 @@ ROOT = Path(__file__).resolve().parent.parent
 DIR = ROOT / "docs" / "features"
 FEATURES_MD = ROOT / "docs" / "FEATURES.md"
 
+# Platform columns in features.csv and their display names.
+PLATFORMS = [("tvos", "Apple TV"), ("iphone", "iPhone"), ("ipad", "iPad"), ("mac", "Mac")]
+PLATFORM_KEYS = [k for k, _ in PLATFORMS]
+# features.csv has no mac column: the Mac app is the iPad app built with Mac
+# Catalyst, so a feature's Mac value is its iPad value once the Mac app has
+# shipped (row mac.app), and "No" before that. docs/features/mac.csv lists
+# the exceptions (id,mac,why). See mac_values().
 FEATURE_COLS = ["id", "category", "feature", "tvos", "iphone", "ipad",
                 "status", "refs", "store", "notes"]
 PLATFORM_VALUES = {"Y": "Yes", "N": "No", "P": "Partly", "-": "n/a"}
@@ -59,8 +67,21 @@ def read_csv(name):
         return list(csv.DictReader(f))
 
 
+def mac_values(features, overrides):
+    """Fills in each feature's "mac" value (see FEATURE_COLS)."""
+    shipped = any(f["id"] == "mac.app" and f["status"] == "shipped" for f in features)
+    for f in features:
+        if f["id"] in overrides:
+            f["mac"] = overrides[f["id"]]
+        elif f.get("ipad") == "-" or not shipped:
+            f["mac"] = "-" if f.get("ipad") == "-" else "N"
+        else:
+            f["mac"] = f.get("ipad")
+
+
 def load():
     features = read_csv("features.csv")
+    mac_values(features, {r["id"]: r["mac"] for r in read_csv("mac.csv")})
     apps = read_csv("apps.csv")
     matrix = read_csv("compare.csv")
     recent = read_csv("recent-listings.csv")
@@ -77,8 +98,7 @@ def categories(features):
 
 
 def platforms_text(f):
-    names = [n for n, k in (("Apple TV", "tvos"), ("iPhone", "iphone"), ("iPad", "ipad"))
-             if f[k] in ("Y", "P")]
+    names = [n for k, n in PLATFORMS if f[k] in ("Y", "P")]
     return ", ".join(names)
 
 
@@ -138,13 +158,13 @@ def render_md(features, apps, matrix, intro):
     for cat in categories(features):
         w(f"### {cat}")
         w("")
-        w("| Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |")
-        w("| --- | --- | --- | --- | --- | --- | --- |")
+        w("| Feature | " + " | ".join(n for _, n in PLATFORMS) + " | Status | PRs | Notes |")
+        w("| --- | " + " | ".join("---" for _ in PLATFORMS) + " | --- | --- | --- |")
         for f in features:
             if f["category"] != cat:
                 continue
-            cells = [f["feature"], PLATFORM_VALUES[f["tvos"]], PLATFORM_VALUES[f["iphone"]],
-                     PLATFORM_VALUES[f["ipad"]], STATUS[f["status"]], f["refs"], f["notes"]]
+            cells = [f["feature"], *(PLATFORM_VALUES[f[k]] for k in PLATFORM_KEYS),
+                     STATUS[f["status"]], f["refs"], f["notes"]]
             w("| " + " | ".join(c.replace("|", "/") for c in cells) + " |")
         w("")
     w("## Compared with other readers")
@@ -170,6 +190,8 @@ def render_md(features, apps, matrix, intro):
     w("1. Add, change or remove the row in `docs/features/features.csv`")
     w("   (`id` stays stable; `status` is one of " + ", ".join(f"`{s}`" for s in STATUS) + ";")
     w("   platforms `Y`, `N`, `P` or `-`; `store` = Y if it belongs in the App Store copy).")
+    w("   The Mac column follows the iPad column once `mac.app` has shipped; list")
+    w("   any feature that differs on the Mac in `docs/features/mac.csv`.")
     w("2. If a comparison row covers it, update the `ours` cell in `docs/features/compare.csv`.")
     w("3. Run `python3 tools/features.py --write` and commit `docs/FEATURES.md`.")
     w("4. A PR that changes app code and no feature writes `Features: none` on")
@@ -186,7 +208,7 @@ def check(features, apps, matrix, recent):
     ids = set()
     for i, f in enumerate(features, start=2):
         where = f"features.csv line {i}"
-        if list(f.keys()) != FEATURE_COLS:
+        if [k for k in f if k != "mac"] != FEATURE_COLS:
             errors.append(f"{where}: columns must be {FEATURE_COLS}")
             break
         if not re.fullmatch(r"[a-z]+\.[a-z0-9]+", f["id"] or ""):
@@ -194,7 +216,7 @@ def check(features, apps, matrix, recent):
         if f["id"] in ids:
             errors.append(f"{where}: duplicate id {f['id']}")
         ids.add(f["id"])
-        for k in ("tvos", "iphone", "ipad"):
+        for k in PLATFORM_KEYS:
             if f[k] not in PLATFORM_VALUES:
                 errors.append(f"{where}: {k} must be one of {list(PLATFORM_VALUES)}")
         if f["status"] not in STATUS:
@@ -205,8 +227,11 @@ def check(features, apps, matrix, recent):
             errors.append(f"{where}: empty feature")
         if f["status"] in ("shipped", "open-pr", "paid") and not f["refs"].strip():
             errors.append(f"{where}: {f['status']} needs a PR number in refs")
-        if f["status"] == "shipped" and not any(f[k] in ("Y", "P") for k in ("tvos", "iphone", "ipad")):
+        if f["status"] == "shipped" and not any(f[k] in ("Y", "P") for k in PLATFORM_KEYS):
             errors.append(f"{where}: shipped but on no platform")
+    for r in read_csv("mac.csv"):
+        if r["id"] not in ids:
+            errors.append(f"mac.csv: {r['id']} is not in features.csv")
     app_keys = [a["key"] for a in apps]
     if app_keys[:1] != ["ours"]:
         errors.append("apps.csv: the first row must be 'ours'")
@@ -272,12 +297,12 @@ def check_pr(base):
 def flat_rows(features, apps, matrix):
     keys = [a["key"] for a in apps]
     names = {a["key"]: a["name"] for a in apps}
-    head = ["section", "id", "category", "feature", "apple_tv", "iphone", "ipad", "status", "refs",
+    head = ["section", "id", "category", "feature", "apple_tv", "iphone", "ipad", "mac", "status", "refs",
             "app_store", "notes"]
     rows = [head]
     for f in features:
-        rows.append(["feature", f["id"], f["category"], f["feature"], PLATFORM_VALUES[f["tvos"]],
-                     PLATFORM_VALUES[f["iphone"]], PLATFORM_VALUES[f["ipad"]], STATUS[f["status"]],
+        rows.append(["feature", f["id"], f["category"], f["feature"],
+                     *(PLATFORM_VALUES[f[k]] for k in PLATFORM_KEYS), STATUS[f["status"]],
                      f["refs"], f["store"], f["notes"]])
     rows.append([])
     rows.append(["section", "key", "group", "comparison"] + [names[k] for k in keys])
@@ -316,10 +341,10 @@ def write_xlsx(path, features, apps, matrix, recent):
 
     ws = wb.active
     ws.title = "Features"
-    sheet(ws, [["Category", "Feature", "Apple TV", "iPhone", "iPad", "Status", "PRs", "App Store", "Notes", "ID"]] +
-          [[f["category"], f["feature"], PLATFORM_VALUES[f["tvos"]], PLATFORM_VALUES[f["iphone"]],
-            PLATFORM_VALUES[f["ipad"]], STATUS[f["status"]], f["refs"], f["store"], f["notes"], f["id"]]
-           for f in features], [26, 60, 10, 10, 10, 22, 14, 10, 50, 16])
+    sheet(ws, [["Category", "Feature", *(n for _, n in PLATFORMS), "Status", "PRs", "App Store", "Notes", "ID"]] +
+          [[f["category"], f["feature"], *(PLATFORM_VALUES[f[k]] for k in PLATFORM_KEYS),
+            STATUS[f["status"]], f["refs"], f["store"], f["notes"], f["id"]]
+           for f in features], [26, 60, 10, 10, 10, 10, 22, 14, 10, 50, 16])
     keys = [a["key"] for a in apps]
     names = {a["key"]: ("This app" if a["key"] == "ours" else a["name"].split(":")[0].split(" - ")[0]) for a in apps}
     ws = wb.create_sheet("Comparison")

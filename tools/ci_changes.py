@@ -62,6 +62,8 @@ IOS_ONLY = (
     "App/Sources-iOS/",
     "App/UITests-iOS/",
     "App/iOS-Info.plist",
+    # The Mac app is the iOS target built with Mac Catalyst (docs/MAC.md).
+    "App/MangaReaderMac.entitlements",
     "tools/ios_device_install.sh",
 )
 BOTH = (

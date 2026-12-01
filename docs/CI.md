@@ -13,7 +13,7 @@ runs in the UI lint job).
 | UI lint (Linux, seconds) | yes | yes |
 | MangaCore unit tests (`swift test`, about 1 min) | yes | yes |
 | tvOS UI tests | **smoke set** (about 20 min with build), when the PR can affect the tvOS app | **full suite** (about 55 min at 125 tests) |
-| iOS build and UI tests | yes, when the PR can affect the iPhone/iPad app | yes |
+| iOS build and UI tests, then the Mac app build (Mac Catalyst, same job, [MAC.md](MAC.md)) | yes, when the PR can affect the iPhone/iPad app | yes |
 
 ### Which macOS jobs a PR runs
 

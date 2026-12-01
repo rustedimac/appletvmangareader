@@ -8,7 +8,7 @@ instead of the Siri Remote. Status of each step is in section 9.
 
 | | Decision | Why |
 | --- | --- | --- |
-| Targets | A second app target, `MangaReaderiOS` (iPhone + iPad, `TARGETED_DEVICE_FAMILY 1,2`), next to the tvOS `MangaReader`. Same scheme layout: scheme `MangaReaderiOS` with its own UI test target `MangaReaderiOSUITests`. | One Xcode project, one MangaCore, no fork. A Mac Catalyst / macOS build can follow later on the same seam. |
+| Targets | A second app target, `MangaReaderiOS` (iPhone + iPad, `TARGETED_DEVICE_FAMILY 1,2`), next to the tvOS `MangaReader`. Same scheme layout: scheme `MangaReaderiOS` with its own UI test target `MangaReaderiOSUITests`. | One Xcode project, one MangaCore, no fork. The Mac app is this target built with Mac Catalyst ([MAC.md](MAC.md)). |
 | Bundle id | `com.rustedimac.MangaReader` for both apps. | Universal Purchase on the App Store later: one listing, one purchase, one iCloud container. |
 | Minimum OS | iOS / iPadOS 18.0. | `TabView` with `.sidebarAdaptable` (iPad sidebar / iPhone tab bar), `Tab` API, zoom navigation transition. Every iPhone that runs iOS 18 is supported. |
 | Shared code | Every file under `App/Sources` compiles for both platforms unless it is in the iOS target's `excludes` list. Platform-only code goes in `App/Sources-iOS/` (iOS only) or stays tvOS-only behind `#if os(tvOS)`. | Screens, models, readers' sessions and settings are the same features; only input and layout differ. |

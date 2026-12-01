@@ -291,7 +291,7 @@ jobs:
     # is "on" (forks stay on GitHub), with the tvOS job's guards: disk check,
     # dedicated "CI ..." simulators per runner, tools/mac_slot.py, cleanup.
     runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on' && github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'macos-15' }}
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
@@ -414,6 +414,32 @@ jobs:
               -only-testing:MangaReaderiOSUITests/WelcomeLayoutUITests \
               -only-testing:MangaReaderiOSUITests/SharedDeviceUITests
           done
+      # The Mac app is this same target built with Mac Catalyst
+      # (docs/MAC.md). Built in this job rather than its own so it takes no
+      # extra macOS runner (at most 5 at once, docs/CI.md). Unsigned: the
+      # Mac build signs to run locally, and CI has no identity at all.
+      - name: Mac app build
+        if: success() || failure()
+        run: |
+          mkdir -p build
+          # Same DerivedData as the iOS build above (on the Mac, the runner's
+          # own folder), so packages and module caches are reused.
+          N=""; case "$RUNNER_NAME" in *-[0-9]) N=" ${RUNNER_NAME##*-}";; esac
+          DD="$RUNNER_TEMP/DerivedData"
+          [ "${{ runner.environment }}" = "self-hosted" ] && DD="$HOME/Developer/Agentic/_derived/MangaReader-ci-ios${N// /-}"
+          set +e
+          xcodebuild build \
+            -project MangaReader.xcodeproj \
+            -scheme MangaReaderiOS \
+            -destination 'generic/platform=macOS,variant=Mac Catalyst' \
+            -derivedDataPath "$DD" \
+            ARCHS=arm64 CODE_SIGNING_ALLOWED=NO \
+            2>&1 | tee build/mac-build.log \
+            | grep --line-buffered -E "error:|\*\* BUILD"
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ $status -ne 0 ]; then tail -80 build/mac-build.log; fi
+          exit $status
       - name: Upload results
         if: failure() || cancelled()
         uses: actions/upload-artifact@v4
