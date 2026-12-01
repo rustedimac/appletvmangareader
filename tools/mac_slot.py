@@ -28,13 +28,24 @@ simulator inside the slot, not before. Use the shared DerivedData
 ~/Developer/Agentic/_derived/<scheme> unless you pass --dd for a throwaway.
 Never pass a GameScanner simulator.
 
+DerivedData: a job's DerivedData folders (every -derivedDataPath in its
+command, plus --dd) are locked while it runs. A job in either lane waits
+while a running job uses the same folder, so a build never overwrites the
+app another job is testing. Before a `run` starts, the built apps under its
+DerivedData must carry the commit under test (MRGitCommit in Info.plist,
+stamped by project.yml, against `git rev-parse --short HEAD` in the job's
+folder); if they don't, the job exits 3 without running ("rebuild first").
+--no-commit-check skips that, for commands that don't test this repo's app.
+
 Env: MAC_SLOTS (default 3, or the number in _ci/slots), MAC_BUILD_SLOTS
-(default 2, or the number in _ci/build_slots), MAC_SLOT_MIN_FREE_GB (default 10; a job waits,
+(default 2, or the number in _ci/build_slots), MAC_SLOT_MIN_FREE_GB (default 20; a job waits,
 it doesn't start, while free space is below this).
 """
 import fcntl
+import glob
 import json
 import os
+import plistlib
 import shutil
 import signal
 import subprocess
@@ -72,7 +83,7 @@ def lane(j):
 
 
 SLOTS = _slots()
-MIN_FREE_GB = float(os.environ.get("MAC_SLOT_MIN_FREE_GB", "10"))
+MIN_FREE_GB = float(os.environ.get("MAC_SLOT_MIN_FREE_GB", "20"))
 
 
 def alive(pid):
@@ -152,6 +163,74 @@ def in_use(path):
     return 0 if hit else 1
 
 
+def dd_paths(cmd, cwd, dd=None):
+    """DerivedData folders a command uses, as real paths."""
+    out = []
+    for i, w in enumerate(cmd):
+        if w == "-derivedDataPath" and i + 1 < len(cmd):
+            out.append(cmd[i + 1])
+    if dd:
+        out.append(dd)
+    return sorted({os.path.realpath(os.path.join(cwd, os.path.expanduser(p))) for p in out})
+
+
+def overlaps(a, b):
+    return any(x == y or x.startswith(y + os.sep) or y.startswith(x + os.sep) for x in a for y in b)
+
+
+def sim_runtime(udid):
+    try:
+        out = subprocess.run(["xcrun", "simctl", "list", "devices", "-j"],
+                             capture_output=True, text=True, timeout=60).stdout
+        for runtime, devs in json.loads(out)["devices"].items():
+            if any(d["udid"] == udid for d in devs):
+                return runtime
+    except Exception:
+        pass
+    return ""
+
+
+def products_dir_hint(cmd, sims=()):
+    """Which Products folder the command tests, from -destination, -sdk or --sim."""
+    text = " ".join(cmd).lower() + " " + " ".join(sim_runtime(u) for u in sims).lower()
+    if "appletv" in text or "platform=tvos" in text:
+        return "*appletvsimulator"
+    if "tvos" in text:
+        return "*appletvsimulator"
+    if "iphone" in text or "ipad" in text or "platform=ios" in text or "simruntime.ios" in text:
+        return "*iphonesimulator"
+    return "*"
+
+
+def commit_problem(dds, cwd, products="*"):
+    """None if the apps built under dds carry HEAD's commit, else a message."""
+    try:
+        head = subprocess.run(["git", "-C", cwd, "rev-parse", "--short", "HEAD"],
+                              capture_output=True, text=True, timeout=30).stdout.strip()
+    except Exception:
+        return None
+    if not head:
+        return None  # not a git checkout: nothing to compare
+    seen = []
+    for d in dds:
+        for plist in glob.glob(os.path.join(d, "Build", "Products", products, "*.app", "Info.plist")):
+            try:
+                with open(plist, "rb") as f:
+                    c = plistlib.load(f).get("MRGitCommit")
+            except Exception:
+                continue
+            if c:
+                seen.append((plist, c.rstrip("+")))
+    if not seen:
+        return None  # nothing stamped (another app, or not built yet: xcodebuild will say)
+    n = min(len(head), 7)
+    bad = [(p, c) for p, c in seen if c[:n] != head[:n]]
+    if not bad:
+        return None
+    return "built app is not this checkout's commit %s: %s" % (
+        head, ", ".join("%s has %s" % ("/".join(p.split(os.sep)[-3:-1]), c) for p, c in bad))
+
+
 def shutdown(sims):
     for udid in sims:
         if "gamescanner" in udid.lower():
@@ -160,24 +239,28 @@ def shutdown(sims):
 
 
 def run(argv, kind="test"):
-    sims, dd = [], None
+    sims, dd, check = [], None, True
     while argv and argv[0] != "--":
         a = argv.pop(0)
         if a == "--sim":
             sims.append(argv.pop(0))
         elif a == "--dd":
             dd = argv.pop(0)
+        elif a == "--no-commit-check":
+            check = False
         else:
             sys.exit(f"unknown option {a}")
     if not argv or len(argv) < 2:
-        sys.exit("usage: mac_slot.py run [--sim UDID]... [--dd DIR] -- <command...>\n"
+        sys.exit("usage: mac_slot.py run [--sim UDID]... [--dd DIR] [--no-commit-check] -- <command...>\n"
                  "       mac_slot.py build [--dd DIR] -- <command...>")
     cmd = argv[1:]
+    cwd = os.getcwd()
+    dds = dd_paths(cmd, cwd, dd)
     with Queue() as q:
         ticket = q.q["next"]
         q.q["next"] += 1
         q.q["jobs"].append({"ticket": ticket, "pid": os.getpid(), "cwd": os.getcwd(),
-                            "cmd": " ".join(cmd), "queued": time.time(), "started": None, "v": 2, "lane": kind})
+                            "cmd": " ".join(cmd), "queued": time.time(), "started": None, "v": 2, "lane": kind, "dds": dds})
 
     def leave(*_):
         shutdown(sims)
@@ -198,26 +281,41 @@ def run(argv, kind="test"):
     told = 0
     while True:
         with Queue() as q:
-            jobs = sorted((j for j in q.q["jobs"] if lane(j) == kind), key=lambda j: j["ticket"])
+            everyone = q.q["jobs"]
+            # DerivedData in use by a running job in either lane.
+            busy = [d for j in everyone if j.get("started") for d in j.get("dds", [])]
+            jobs = sorted((j for j in everyone if lane(j) == kind), key=lambda j: j["ticket"])
             running = [j for j in jobs if j.get("started")]
             # Re-read the limit every pass, so a change to _ci/slots applies
             # to jobs already waiting. Waiters from before this version
             # (no "v") hold an older limit in memory and start on their own
             # terms; don't let them block the line for everyone behind.
             limit = _build_slots() if kind == "build" else _slots()
-            ahead = [j for j in jobs if not j.get("started") and j["ticket"] < ticket and j.get("v")]
+            # A waiter held back by a busy DerivedData doesn't block the line.
+            ahead = [j for j in jobs if not j.get("started") and j["ticket"] < ticket and j.get("v")
+                     and not overlaps(j.get("dds", []), busy)]
             ok_disk = free_gb() >= MIN_FREE_GB
-            if len(running) < limit and not ahead and ok_disk:
+            dd_free = not overlaps(dds, busy)
+            if len(running) < limit and not ahead and ok_disk and dd_free:
                 for j in q.q["jobs"]:
                     if j["ticket"] == ticket:
                         j["started"] = time.time()
                 break
         if time.time() - told > 300:
-            why = "disk below %.0f GB" % MIN_FREE_GB if not ok_disk else f"{len(running)} running, {len(ahead)} ahead"
+            why = ("disk below %.0f GB" % MIN_FREE_GB if not ok_disk else
+                   "its DerivedData is in use by a running job" if not dd_free else
+                   f"{len(running)} running, {len(ahead)} ahead")
             print(f"mac_slot: #{ticket} waiting ({why})", file=sys.stderr, flush=True)
             told = time.time()
         time.sleep(float(os.environ.get("MAC_SLOT_POLL", "15")))
 
+    if kind == "test" and check:
+        problem = commit_problem(dds, cwd, products_dir_hint(cmd, sims))
+        if problem:
+            leave()
+            print(f"mac_slot: #{ticket} not run: {problem}. Rebuild (mac_slot.py build) and queue again.",
+                  file=sys.stderr, flush=True)
+            return 3
     print(f"mac_slot: #{ticket} running", file=sys.stderr, flush=True)
     try:
         code = subprocess.call(cmd)

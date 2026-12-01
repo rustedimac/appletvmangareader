@@ -87,6 +87,19 @@ them ran three simulators at once. On the Mac:
   as `-derivedDataPath`; the scripts in `tools/` use it (override with
   `MR_DERIVED_DATA`). No per-thread `dd*` / `DD` / `build/DerivedData`
   folders.
+- **A shared DerivedData is locked while a job uses it.** Name it in the
+  command with `-derivedDataPath` (or `--dd`) so the queue can see it: a
+  build or test run waits while another running job uses the same folder.
+  Before a `run` starts, the queue checks the commit stamped in the built
+  app (`MRGitCommit`) against `git rev-parse --short HEAD` in the job's
+  folder. If another thread rebuilt the folder since your build, the job
+  exits 3 without testing: build again, then queue again. On 2026-12-01
+  threads overwrote `_derived/MangaReader` and `_derived/MangaReaderiOS`
+  mid-run and some Mac results were for the wrong commit; results from
+  before this check aren't evidence. `--no-commit-check` is only for commands
+  that don't test this repository's apps.
+- **Free disk:** the queue starts no job (either lane) while the Mac has
+  under 20 GB free (`MAC_SLOT_MIN_FREE_GB`).
 - **Every simulator test run goes through the queue**
   `python3 ~/Developer/Agentic/_ci/mac_slot.py run --sim <udid> -- xcodebuild test-without-building ...`
   (the same file as `tools/mac_slot.py`). At most 3 run at once (John, 2026-12-01; change it with a number in `~/Developer/Agentic/_ci/slots`), first come
