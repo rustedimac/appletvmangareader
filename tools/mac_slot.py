@@ -28,8 +28,10 @@ simulator inside the slot, not before. Use the shared DerivedData
 ~/Developer/Agentic/_derived/<scheme> unless you pass --dd for a throwaway.
 Never pass a GameScanner simulator.
 
-DerivedData: a job's DerivedData folders (every -derivedDataPath in its
-command, plus --dd) are locked while it runs. A job in either lane waits
+DerivedData: a job's DerivedData folders are locked while it runs: every
+-derivedDataPath in its command (also inside a `bash -c "..."` script), the
+DerivedData holding an -xctestrun file, plus --dd (a throwaway, deleted at
+the end) and --lock DIR (a shared one, kept). A job in either lane waits
 while a running job uses the same folder, so a build never overwrites the
 app another job is testing. Before a `run` starts, the built apps under its
 DerivedData must carry the commit under test (MRGitCommit in Info.plist,
@@ -46,6 +48,7 @@ import glob
 import json
 import os
 import plistlib
+import shlex
 import shutil
 import signal
 import subprocess
@@ -152,7 +155,7 @@ def in_use(path):
         jobs = list(q.q["jobs"])
     hit = 0
     for j in jobs:
-        words = [j["cwd"]] + j["cmd"].split()
+        words = [j["cwd"]] + j["cmd"].split() + j.get("dds", [])
         for w in words:
             # Relative paths (-derivedDataPath ../dd) are relative to the job's cwd.
             w = os.path.realpath(os.path.join(j["cwd"], os.path.expanduser(w.strip("'\""))))
@@ -163,15 +166,42 @@ def in_use(path):
     return 0 if hit else 1
 
 
-def dd_paths(cmd, cwd, dd=None):
-    """DerivedData folders a command uses, as real paths."""
-    out = []
+def _words(cmd):
+    """The command's words, plus the words inside any `sh -c "..."` script."""
+    words = list(cmd)
     for i, w in enumerate(cmd):
-        if w == "-derivedDataPath" and i + 1 < len(cmd):
-            out.append(cmd[i + 1])
-    if dd:
-        out.append(dd)
-    return sorted({os.path.realpath(os.path.join(cwd, os.path.expanduser(p))) for p in out})
+        if w == "-c" and i + 1 < len(cmd):
+            try:
+                words += shlex.split(cmd[i + 1])
+            except ValueError:
+                words += cmd[i + 1].split()
+    return words
+
+
+def dd_paths(cmd, cwd, extra=()):
+    """DerivedData folders a command uses, as real paths: every
+    -derivedDataPath (also inside a `bash -c` script), the DerivedData that
+    holds an -xctestrun file (…/Build/Products/x.xctestrun), plus --dd/--lock."""
+    out = list(extra)
+    words = _words(cmd)
+    for i, w in enumerate(words):
+        nxt = words[i + 1] if i + 1 < len(words) else None
+        if nxt is None:
+            continue
+        if w == "-derivedDataPath":
+            out.append(nxt)
+        elif w == "-xctestrun":
+            parts = os.path.normpath(nxt).split(os.sep)
+            if "Build" in parts:
+                out.append(os.sep.join(parts[:len(parts) - 1 - parts[::-1].index("Build")]) or os.sep)
+    home = os.path.expanduser("~")
+    clean = set()
+    for p in out:
+        p = p.replace("$HOME", home).replace("${HOME}", home)
+        if "$" in p:
+            continue  # an unexpanded shell variable: can't resolve it here
+        clean.add(os.path.realpath(os.path.join(cwd, os.path.expanduser(p))))
+    return sorted(clean)
 
 
 def overlaps(a, b):
@@ -239,23 +269,28 @@ def shutdown(sims):
 
 
 def run(argv, kind="test"):
-    sims, dd, check = [], None, True
+    sims, dd, check, locks = [], None, True, []
     while argv and argv[0] != "--":
         a = argv.pop(0)
         if a == "--sim":
             sims.append(argv.pop(0))
         elif a == "--dd":
             dd = argv.pop(0)
+        elif a == "--lock":
+            locks.append(argv.pop(0))
         elif a == "--no-commit-check":
             check = False
         else:
             sys.exit(f"unknown option {a}")
     if not argv or len(argv) < 2:
-        sys.exit("usage: mac_slot.py run [--sim UDID]... [--dd DIR] [--no-commit-check] -- <command...>\n"
+        sys.exit("usage: mac_slot.py run [--sim UDID]... [--dd DIR] [--lock DIR]... [--no-commit-check] -- <command...>\n"
                  "       mac_slot.py build [--dd DIR] -- <command...>")
     cmd = argv[1:]
     cwd = os.getcwd()
-    dds = dd_paths(cmd, cwd, dd)
+    dds = dd_paths(cmd, cwd, [p for p in [dd] + locks if p])
+    if kind == "test" and not dds:
+        print("mac_slot: warning: no DerivedData found in this command (use -derivedDataPath, "
+              "-xctestrun or --lock DIR), so it isn't locked or commit-checked", file=sys.stderr, flush=True)
     with Queue() as q:
         ticket = q.q["next"]
         q.q["next"] += 1
