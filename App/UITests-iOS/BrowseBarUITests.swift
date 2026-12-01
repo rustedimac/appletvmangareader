@@ -200,7 +200,9 @@ final class BrowseBarUITests: XCTestCase {
         sleep(1)
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.exists && poster.frame.midY < tabs.frame.minY, "No poster above the sheet")
-        poster.tap()
+        // Tap its centre by coordinate: the dimmed grid behind the sheet
+        // isn't hittable, so poster.tap() tries to scroll it first.
+        poster.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(waitForNonExistence(tabs, timeout: 5), "A tap on the grid didn't close the sheet")
         XCTAssertTrue(options.waitForExistence(timeout: 3), "The tap that closed the sheet also opened a series")
         XCTAssertTrue(options.isHittable, "The tap that closed the sheet also opened a series")
