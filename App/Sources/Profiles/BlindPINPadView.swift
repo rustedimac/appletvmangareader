@@ -148,7 +148,10 @@ struct BlindPINPadView: View {
 ///   counts once, and a swipe is nothing.
 /// - **Focus stays put.** If an arrow press moved focus (say, up to the tab
 ///   bar), the highlight would show which button it was. The view refuses
-///   every focus move away from itself while it is on screen.
+///   every focus move away from itself while it is on screen, asks for
+///   focus again until the push or tab change that brought it in has
+///   settled, and takes focus straight back if it ends up anywhere else
+///   (the tab bar) while the screen is in front.
 ///
 /// Up, Down, Left, Right and Select are taken and go to `onPress`;
 /// Play/Pause goes to `onStartOver`; Menu and everything else pass through,
@@ -185,23 +188,84 @@ struct RemotePressCatcher: UIViewRepresentable {
 
         override var canBecomeFocused: Bool { true }
 
+        /// Watches focus app-wide while on screen (`reclaimIfFocusEscaped`).
+        private var focusObserver: NSObjectProtocol?
+        /// Bumped each time the view arrives in a window, so the retries of
+        /// an earlier visit stop.
+        private var visit = 0
+
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            guard window != nil else { return }
-            // After SwiftUI has placed its own focus for the new screen.
-            DispatchQueue.main.async { [weak self] in self?.takeFocus() }
+            visit += 1
+            guard window != nil else {
+                stopWatchingFocus()
+                return
+            }
+            watchFocus()
+            // The screen usually arrives mid-push, while UIKit holds focus
+            // updates back until the transition ends, so ask again a few
+            // times until focus is here.
+            let thisVisit = visit
+            for delay in Self.focusRetryDelays {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                    guard let self, self.visit == thisVisit else { return }
+                    self.takeFocus()
+                }
+            }
         }
 
+        /// When to ask for focus after arriving (seconds): right away, then
+        /// through the end of a push or a tab's cross-fade.
+        static let focusRetryDelays: [TimeInterval] = [0, 0.15, 0.35, 0.6, 1.0, 1.6]
+
+        /// Asks for focus on this view only. It never asks the window's root
+        /// to re-run its preferred focus: on the tab bar controller that
+        /// picks the tab bar (and the first tab, Home), which is where focus
+        /// went when Add Server opened this screen (John, 2026-12-01).
         private func takeFocus() {
-            guard window != nil, !isFocused else { return }
-            UIFocusSystem.focusSystem(for: self)?.requestFocusUpdate(to: self)
-            setNeedsFocusUpdate()
-            if let root = window?.rootViewController {
-                root.setNeedsFocusUpdate()
-                root.updateFocusIfNeeded()
-            } else {
-                updateFocusIfNeeded()
+            guard isOnScreen, !isFocused, let system = UIFocusSystem.focusSystem(for: self) else { return }
+            system.requestFocusUpdate(to: self)
+            system.updateFocusIfNeeded()
+        }
+
+        /// In a window, not hidden, inside the window's bounds, and in the
+        /// screen that's in front (not under a sheet or a cover presented
+        /// over it, which keeps its own focus).
+        private var isOnScreen: Bool {
+            guard let window, !isHidden else { return false }
+            var view: UIView? = self
+            while let v = view {
+                if v.isHidden || v.alpha < 0.01 { return false }
+                view = v.superview
             }
+            guard convert(bounds, to: window).intersects(window.bounds) else { return false }
+            guard var front = window.rootViewController else { return true }
+            while let presented = front.presentedViewController, !presented.isBeingDismissed {
+                front = presented
+            }
+            return isDescendant(of: front.view)
+        }
+
+        private func watchFocus() {
+            guard focusObserver == nil else { return }
+            focusObserver = NotificationCenter.default.addObserver(
+                forName: UIFocusSystem.didUpdateNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.reclaimIfFocusEscaped() }
+            }
+        }
+
+        private func stopWatchingFocus() {
+            if let focusObserver { NotificationCenter.default.removeObserver(focusObserver) }
+            focusObserver = nil
+        }
+
+        /// While this screen is in front, focus belongs here. If it ended up
+        /// anywhere else (the tab bar, say), take it straight back, so a PIN
+        /// press never moves around the tab bar or switches tabs.
+        private func reclaimIfFocusEscaped() {
+            guard isOnScreen, !isFocused else { return }
+            DispatchQueue.main.async { [weak self] in self?.takeFocus() }
         }
 
         override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
