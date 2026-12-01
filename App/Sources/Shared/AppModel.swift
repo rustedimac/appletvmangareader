@@ -56,6 +56,14 @@ final class AppModel {
     @ObservationIgnored let perAppleTVUser: Bool
     /// Servers shared by every Apple TV user. Nil unless `perAppleTVUser`.
     @ObservationIgnored let sharedServers: SharedServerStore?
+    /// Settings of this device only, never synced or backed up (Shared
+    /// Device on iPhone, iPad and Mac).
+    @ObservationIgnored let deviceSettings: KeyValueStore
+    /// iPhone, iPad and Mac: Settings → Advanced → Shared Device. Off, the
+    /// app is one person's and in-app profiles are hidden (`showsProfiles`).
+    /// Always true on tvOS. See `SharedDevice`; change it with
+    /// `setSharedDevice(_:)`, which saves it.
+    var sharedDevice = true
     /// Called after every saved change (Top Shelf refresh, shared servers).
     @ObservationIgnored var stateObservers: [(_ old: AppState, _ new: AppState) -> Void] = []
 
@@ -64,13 +72,20 @@ final class AppModel {
     /// saved one, untouched, until the session ends.
     private(set) var guestSession: GuestSession?
     @ObservationIgnored var ownerState: AppState?
+    #if os(iOS)
+    /// Offline downloads (docs/DOWNLOADS.md). Set up by `live()`; nil in
+    /// previews. iPhone and iPad only.
+    @ObservationIgnored var downloads: DownloadManager?
+    #endif
     /// A guest's book positions, in memory only.
     @ObservationIgnored var guestBookPositions = BookPositionStore(backing: InMemoryKeyValueStore())
 
     init(stateStore: StateStore, secrets: SecretStore, pins: PINStore = InMemoryPINStore(),
          transport: HTTPTransport = URLSessionTransport(),
-         identity: DeviceUserIdentity = SingleUserDevice(), sharedServers: SharedServerStore? = nil) {
+         identity: DeviceUserIdentity = SingleUserDevice(), sharedServers: SharedServerStore? = nil,
+         deviceSettings: KeyValueStore = InMemoryKeyValueStore()) {
         self.stateStore = stateStore
+        self.deviceSettings = deviceSettings
         self.pins = pins
         let perAppleTVUser = identity.separatesAppDataPerUser
         self.perAppleTVUser = perAppleTVUser
@@ -82,7 +97,13 @@ final class AppModel {
         }
         self.transport = transport
         self.state = stateStore.load()
-        let launch = ProfileLaunch.decide(state, perSystemUser: perAppleTVUser)
+        #if !os(tvOS)
+        let saved = SharedDevice.load(from: deviceSettings)
+        self.sharedDevice = SharedDevice.resolve(saved: saved, profileCount: state.profiles.count)
+        // Settle the upgrade default once, so it doesn't flip later.
+        if saved == nil { SharedDevice.save(sharedDevice, to: deviceSettings) }
+        #endif
+        let launch = ProfileLaunch.decide(state, perSystemUser: perAppleTVUser, inAppProfiles: sharedDevice)
         if let id = launch.profileID, id != state.activeProfileID { state.setActiveProfile(id) }
         self.isPickingProfile = launch.showsPicker
         adoptSharedServers()
@@ -98,9 +119,13 @@ final class AppModel {
             let pins = InMemoryPINStore()
             if let seeded = UITestingSeed.state() { store.save(seeded) }
             UITestingSeed.seedPINs(store.load(), into: pins)
+            // iPhone/iPad UI tests that use profiles opt in with -sharedDevice.
+            let device = InMemoryKeyValueStore()
+            if ProcessInfo.processInfo.arguments.contains("-sharedDevice") { SharedDevice.save(true, to: device) }
             let model = AppModel(stateStore: store, secrets: InMemorySecretStore(), pins: pins,
                                  identity: FixedDeviceUserIdentity(separatesAppDataPerUser: UITestingSeed.perAppleTVUser),
-                                 sharedServers: InMemorySharedServerStore(UITestingSeed.sharedServers()))
+                                 sharedServers: InMemorySharedServerStore(UITestingSeed.sharedServers()),
+                                 deviceSettings: device)
             if ProcessInfo.processInfo.arguments.contains("-demoServers") { model.installDemoServers() }
             if ProcessInfo.processInfo.arguments.contains("-mockKomga") { model.installMockKomga() }
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }
@@ -112,15 +137,20 @@ final class AppModel {
             }
             if ProcessInfo.processInfo.arguments.contains("-liveServers") { model.installLiveServersFromEnvironment() }
             model.applyUITestingHomeLayout()
+            #if os(iOS)
+            model.installDownloads(uiTesting: true)
+            #endif
             return model
         }
         let model = AppModel(stateStore: StateStore(backing: UserDefaultsStore()), secrets: KeychainSecretStore(),
                              pins: KeychainPINStore(),
                              identity: Self.deviceIdentity,
-                             sharedServers: KeychainSharedServerStore())
+                             sharedServers: KeychainSharedServerStore(),
+                             deviceSettings: UserDefaultsStore())
         model.installFreeLibraryIfNeeded()
         #if os(iOS)
         model.adoptSinglePageDefault(flags: .standard)
+        model.installDownloads(uiTesting: false)
         #endif
         #if DEBUG
         model.addServersFromLaunchEnvironment()
@@ -245,7 +275,12 @@ final class AppModel {
             secrets.removeCredentials(server: server.id, profiles: state.profiles.map(\.id))
         }
         locks.lock(id)
+        // Their ink goes with them (docs/ANNOTATIONS.md).
+        FileAnnotationStore.defaultRoot().map(FileAnnotationStore.init(root:))?.removeProfile(id)
         update { $0.removeProfile(id) }
+        #if os(iOS)
+        downloads?.removeOwner(id)
+        #endif
         resetClients()
     }
 
@@ -414,6 +449,9 @@ final class AppModel {
         } else {
             update { $0.removeServer(server.id) }
         }
+        #if os(iOS)
+        downloads?.removeServer(server.id)
+        #endif
         resetClients()
     }
 
@@ -441,10 +479,28 @@ final class AppModel {
     /// Writes the reader's position to this profile's saved state only. The
     /// reader calls it on every page change so a crash or a force quit
     /// never loses the page; `recordProgress` pushes to the server.
+    /// It also feeds the reading log (Collection > Stats): time on the
+    /// page that was showing, a page read, and a chapter when this save
+    /// finishes it.
     func recordLocalProgress(chapter: Chapter, series: SeriesSummary, page: Int, completed: Bool) {
         let profile = activeProfile.id
-        update { $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
-                                   profile: profile, series: series) }
+        let now = Date()
+        var reading = readingClock.pageShown(chapterID: chapter.id, page: page, at: now)
+        if completed, !state.hasRead(chapter.seriesRef, chapterID: chapter.id, profile: profile) { reading.chapters += 1 }
+        update {
+            $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
+                              profile: profile, now: now, series: series)
+            $0.recordReading(reading, profile: profile, at: now)
+        }
+    }
+
+    /// The reader closed or the app left the foreground: counts the page
+    /// that was showing and stops the clock until the next page change.
+    func stopReadingClock() {
+        let reading = readingClock.stop()
+        guard !reading.isEmpty else { return }
+        let profile = activeProfile.id
+        update { $0.recordReading(reading, profile: profile) }
     }
 
     /// The page to open `chapter` at when none was asked for.
@@ -471,9 +527,13 @@ final class AppModel {
         let ref = chapter.seriesRef
         let now = Date()
         let syncs = syncsProgress(to: ref.serverID)
+        // The page reader already counted it in `recordLocalProgress`; the
+        // book reader saves only here.
+        let finishes = completed && !state.hasRead(ref, chapterID: chapter.id, profile: profile)
         update {
             $0.recordProgress(ref, chapterID: chapter.id, page: page, completed: completed, profile: profile,
                               now: now, series: series)
+            if finishes { $0.recordReading(ReadingDay(chapters: 1), profile: profile, at: now) }
             if syncs {
                 $0.queuePending(PendingProgress(chapterID: chapter.id, page: page, completed: completed, at: now),
                                 for: ref, profile: profile)
@@ -499,6 +559,9 @@ final class AppModel {
     }
 
     // MARK: Retrying queued pushes
+
+    /// Times the open page reader for the reading log (`ReadingClock`).
+    @ObservationIgnored var readingClock = ReadingClock()
 
     /// Consecutive failed attempts to push queued progress.
     @ObservationIgnored private var pushFailures = 0
@@ -657,7 +720,19 @@ final class AppModel {
     /// are pushed.
     func seriesDetail(_ ref: SeriesRef) async throws -> SeriesDetail {
         guard let client = client(for: ref) else { throw MangaError.notFound }
-        let detail = try await client.seriesDetail(ref.seriesID)
+        let detail: SeriesDetail
+        do {
+            detail = try await client.seriesDetail(ref.seriesID)
+        } catch {
+            #if os(iOS)
+            // Can't reach the server: the copy saved with its downloads.
+            if let saved = savedSeriesDetail(ref, after: error) { return saved }
+            #endif
+            throw error
+        }
+        #if os(iOS)
+        noteServerSeriesDetail(detail)
+        #endif
         let profile = activeProfile.id
         guard syncsProgress(to: ref.serverID) else {
             // What the server says is the owner's reading, not the guest's.

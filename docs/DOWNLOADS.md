@@ -59,6 +59,14 @@ Library/Application Support/Downloads/
 - Profile PINs: switching to a PIN profile still asks; downloads never bypass a lock.
 - Guests can't download and don't see downloads.
 
+## 6a. How PR 2 does it
+
+- `ChapterDownloader` (MangaCore) fetches the page list, writes each page and the manifest before the next page, and marks the entry complete only after every saved file decodes. `DownloadManager` (App/Sources-iOS/Downloads) runs two chapters at once, one page at a time each, through `ImagePipeline.downloadPage` (low-priority slot; reuses a page a reader already cached, never stores into the caches).
+- `ImagePipeline` reads file URLs straight from disk; `ChapterPreloader` skips them.
+- The reader's client is wrapped in `OfflineServer` (iOS, `ReaderView`), so the paged and webtoon readers and the next-chapter preload all get local pages for a complete download of the active profile. `AppModel.seriesDetail` falls back to the saved `series.json` only when `OfflineFallback.allowsSavedCopy` says the server couldn't be reached, with the profile's pending or local progress on top, and never for a series the content filter hides (no gate loaded counts as hidden). The page then says "Offline" and only downloaded chapters (and Continue, if downloaded) open.
+- Series page (iOS): toolbar Download menu (`DownloadChoice.menu`, Delete Downloads with a confirmation), a ring at each row's trailing edge (download arrow, dashed ring while queued, progress ring with stop, check, orange retry), Download / Delete Download in the long-press and "…" menus, and swipe left (rows sit in a scroll view, so it's a custom drag: `ChapterSwipeAction`). The line under Chapters reads "12 chapters downloaded · 840 MB".
+- UI tests: `-downloadsDemo` draws the demo servers' pages on the device, `-downloadsDemoOfflineAfter <n>` makes the demo servers unreachable after n downloads, `-downloadsDemoStates` seeds one chapter in each state for screenshots.
+
 ## 7. What is not included
 
 - Apple TV (never; John 2026-11-30). EPUB and text books download in a later PR (the book reader loads whole files, so it's a different store); PDFs that Kavita renders to pages download like images.

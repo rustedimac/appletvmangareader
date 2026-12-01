@@ -9,7 +9,7 @@ srv.multi,Servers and sources,"Any number of servers of any type, mixed",Y,Y,Y,s
 srv.libpick,Servers and sources,"Pick which libraries or categories to import, per profile per server",Y,Y,Y,shipped,#12,Y,
 srv.addresses,Servers and sources,Several addresses per server (LAN and remote) with automatic failover,Y,Y,Y,shipped,#34,Y,Remembers the last address that worked
 srv.qr,Servers and sources,Set up a server from your phone by QR code (stays on the LAN),Y,-,-,shipped,#34,Y,"Not needed on iPhone/iPad, the phone is the keyboard"
-srv.scope,Servers and sources,Servers for all users or one profile only; each profile can turn a server off,Y,Y,Y,shipped,#107,N,
+srv.scope,Servers and sources,Servers for all users or one profile only; each profile can turn a server off,Y,Y,Y,shipped,#107,N,"iPhone, iPad and Mac: Available To shows with Shared Device on; off, a server can still be turned off"
 srv.collections,Servers and sources,"Kavita reading lists, collections and smart filters",Y,Y,Y,shipped,#71,Y,Read-only
 srv.status,Servers and sources,"Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home",Y,Y,Y,shipped,#115,N,
 srv.counts,Servers and sources,Series counts under server names and on category buttons,Y,Y,Y,shipped,#108,N,
@@ -31,7 +31,7 @@ lib.shuffle,Library and browsing,Shuffle button for a random order,Y,Y,Y,shipped
 lib.rtlgrid,Library and browsing,Reading direction default per library; right-to-left grids for manga,Y,Y,Y,shipped,#27,N,
 lib.badges,Library and browsing,"Poster badges: unread count, finished check, percent read, PDF/EPUB tags",Y,Y,Y,shipped,#41 #49 #55 #74,N,
 lib.cover,Library and browsing,Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad),Y,Y,Y,shipped,#115 #116,N,
-lib.downloads,Library and browsing,"Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online",-,N,N,in-progress,docs/DOWNLOADS.md,Y,"Never on Apple TV (John 2026-11-30). Core model PR 1; app PRs follow"
+lib.downloads,Library and browsing,"Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online",-,N,N,in-progress,docs/DOWNLOADS.md,Y,"Never on Apple TV (John 2026-11-30). PR 1 core model; PR 2 download engine, offline reading and series page download buttons; Downloads screen, settings and offline Home follow"
 ser.detail,Series page,"Series page: cover, synopsis (2 lines, expand), genres and tags, chapter list with read state, Continue/Start",Y,Y,Y,shipped,#5 #115 #116,N,
 ser.lookup,Series page,"Tap title, author or tag to search in the app or on the web",Y,Y,Y,shipped,#115 #116,N,
 ser.mark,Series page,"Mark chapters read or unread, chapter options button",Y,Y,Y,shipped,#11 #45,N,
@@ -40,6 +40,9 @@ ser.unreadbadge,Series page,Kavita unread-chapter badge on posters,Y,Y,Y,shipped
 fav.favorites,"Search, favorites and bookmarks","Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server)",Y,Y,Y,shipped,#27,Y,Never written to servers by design
 fav.search,"Search, favorites and bookmarks","Search across all servers, grouped by server",Y,Y,Y,shipped,#5,Y,
 fav.bookmarks,"Search, favorites and bookmarks","Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters)",Y,Y,Y,shipped,#8 #15,Y,
+fav.collection,"Search, favorites and bookmarks","Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile",Y,Y,Y,planned,,Y,"Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data"
+fav.history,"Search, favorites and bookmarks","Reading history: every series read, newest first, with chapter and page; remove from History without losing progress",Y,Y,Y,planned,,Y,Built from saved progress
+fav.stats,"Search, favorites and bookmarks","Reading stats: time read, pages, chapters, series finished, streak, last 30 days",Y,Y,Y,in-progress,,Y,"App-only, per profile; time and pages counted from this update on, merged across devices by day"
 pg.spreads,Page reader,"Two-page spreads drawn edge to edge, no seam",Y,Y,Y,shipped,#6,Y,Two Pages default on Apple TV
 pg.pairing,Page reader,"Automatic spread pairing: wide pages alone, First Page Alone fixes offset pairs",Y,Y,Y,shipped,#58,Y,
 pg.layout,Page reader,"Page Layout: Single Page, Two Pages, Automatic (follows rotation)",P,Y,Y,shipped,#130,N,Automatic is touch only
@@ -70,11 +73,12 @@ book.pdf,Book reader,PDF read as pages in the page and vertical readers,Y,Y,Y,sh
 book.imageepub,Book reader,Picture-only EPUBs open in the image readers,Y,Y,Y,shipped,#93,N,
 book.footnotes,Book reader,"Footnote pop-ups, paragraph-exact Kavita resume",N,N,N,planned,docs/BOOKS-AND-PDF.md,N,
 pic.controls,Picture and page tools,"Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series",Y,Y,Y,shipped,#35,Y,
+pic.cleanup,Picture and page tools,"Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series",Y,Y,Y,shipped,#35 #149,Y,"Paged reader only; no AI service, nothing leaves the device"
 pic.preload,Picture and page tools,"Whole-chapter preload, next chapter at 70%, last 3 chapters kept",Y,Y,Y,shipped,#6 #9 #120,Y,
 pic.retry,Picture and page tools,"Failed pages retry in place, never kick you out of the chapter",Y,Y,Y,shipped,#23,N,
 pic.progress,Picture and page tools,"Progress never lost: saved every page, exact resume, survives upgrades",Y,Y,Y,shipped,#21 #70,Y,
 pic.sort,Picture and page tools,"Natural (number-aware) sort for pages, chapters and files",Y,Y,Y,shipped,#23,N,
-pic.annot,Picture and page tools,Apple Pencil annotations as layers,-,N,N,in-progress,#138,N,Model and storage merged; reader UI next
+pic.annot,Picture and page tools,"Apple Pencil ink over CBZ and PDF pages: draws the moment it touches on iPad, Annotate on iPhone",-,Y,Y,in-progress,#138 #146,N,"Ink in the page reader (#146); layers page, export next"
 pic.learner,Picture and page tools,"Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device)",-,Y,Y,shipped,#143,Y,"JMdict/KANJIDIC2 dictionary downloaded on first use; vertical text needs iOS 26; sentence translation needs iOS 18 and Apple's on-device languages; saved words and Anki later"
 in.remote,Controls and input,"Siri Remote: one input per action, hold Play/Pause for options, documented button map",Y,-,-,shipped,#67,Y,
 in.tutorial,Controls and input,Controls tutorial and in-app Remote and Controller page,Y,-,-,shipped,#67 #84,N,
@@ -83,8 +87,9 @@ in.keys,Controls and input,"Bluetooth page turners, keyboards and controller key
 in.touch,Controls and input,"Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom",-,Y,Y,shipped,#85 #115,N,
 in.livemenu,Controls and input,"Reader options change live while reading, per series with global defaults and reset",Y,Y,Y,shipped,#8 #45 #59,Y,Every per-series setting has a global default
 prof.tvusers,Profiles and household,Each Apple TV user is a profile automatically,Y,-,-,paid,#18,Y,Needs the paid membership (User Management entitlement)
-prof.inapp,Profiles and household,"In-app profiles (Who's reading?) with name, symbol and colour",Y,Y,Y,shipped,#4,Y,
-prof.guest,Profiles and household,Guest session: read without touching anyone's progress,Y,Y,Y,shipped,#69,Y,
+prof.inapp,Profiles and household,"In-app profiles (Who's reading?) with name, symbol and colour",Y,Y,Y,shipped,#4,Y,"iPhone, iPad and Mac: only with Shared Device on (off by default; profiles are kept while it's off)"
+prof.shared,Profiles and household,"Shared Device switch: one person's iPhone or iPad has no profiles until it's on",-,Y,Y,shipped,#173,N,"Settings → Advanced; a device setting, never synced or backed up; on after an upgrade that already has several profiles"
+prof.guest,Profiles and household,Guest session: read without touching anyone's progress,Y,Y,Y,shipped,#69,Y,"iPhone, iPad and Mac: with Shared Device on"
 prof.welcome,Profiles and household,First-run welcome with Free Library picks,Y,Y,Y,shipped,#43 #91,N,
 par.filters,Parental controls,"Content filters per profile: age rating, libraries, genres and tags",Y,Y,Y,shipped,#19,Y,
 par.levels,Parental controls,"Visible, Blurred or Hidden content levels for genres, tags and ages",Y,Y,Y,shipped,#121,Y,
