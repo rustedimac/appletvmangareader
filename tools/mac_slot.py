@@ -2,7 +2,7 @@
 """One queue for simulator test jobs on the maintainer's Mac (docs/CI.md).
 
 Every simulator test run on the Mac (any thread, the self-hosted runner,
-by hand) goes through this, so at most 3 run at once (see SLOTS), first come first served.
+by hand) goes through this, so at most 4 run at once (see SLOTS), first come first served.
 
   python3 ~/Developer/Agentic/_ci/mac_slot.py run [--sim UDID]... [--dd DIR] -- <command...>
       Waits for a slot (FIFO), runs the command, then shuts down every --sim
@@ -39,7 +39,7 @@ stamped by project.yml, against `git rev-parse --short HEAD` in the job's
 folder); if they don't, the job exits 3 without running ("rebuild first").
 --no-commit-check skips that, for commands that don't test this repo's app.
 
-Env: MAC_SLOTS (default 3, or the number in _ci/slots), MAC_BUILD_SLOTS
+Env: MAC_SLOTS (default 4, or the number in _ci/slots), MAC_BUILD_SLOTS
 (default 2, or the number in _ci/build_slots), MAC_SLOT_MIN_FREE_GB (default 20; a job waits,
 it doesn't start, while free space is below this).
 """
@@ -59,7 +59,7 @@ HOME = os.path.expanduser("~")
 DIR = os.path.join(HOME, "Developer", "Agentic", "_ci")
 STATE = os.path.join(DIR, "queue.json")
 LOCK = os.path.join(DIR, "queue.lock")
-# John, 2026-12-01: more simulators at once is fine. 3 by default; the file
+# John, 2026-12-01: more simulators at once is fine. 4 by default; the file
 # ~/Developer/Agentic/_ci/slots (one number) or MAC_SLOTS overrides it.
 def _slots():
     if os.environ.get("MAC_SLOTS"):
@@ -68,7 +68,7 @@ def _slots():
         with open(os.path.join(DIR, "slots")) as f:
             return int(f.read().strip())
     except (OSError, ValueError):
-        return 3
+        return 4
 
 
 def _build_slots():
