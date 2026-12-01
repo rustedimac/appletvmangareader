@@ -414,10 +414,17 @@ target reaches into the row's padding instead: `MenuValueRow(formRow: true)`
 custom button row. Outside a form (reader options) a row is the 44 pt target
 itself.
 
-Trailing controls end on one line: the up/down chevron's ink ends where the
-switches end (`MenuValueRowMetrics.chevronBearing` takes up the empty space
-inside the symbol). `SettingsRowLayoutUITests` measures both, the trailing
-line in pixels.
+Trailing controls end on one line, the form's trailing line: where the
+system puts a link row's chevron and a checkmark. Switches are moved in to
+it (`FormRowToggleStyle`, applied to every settings page by
+`.formRowTrailingLine()`; a form outside `SettingsPage` such as the Sort &
+View sheet applies it itself), and the up/down chevron's ink ends on it
+(`MenuValueRowMetrics.chevronBearing`). Segmented picker rows trim their
+vertical inset (`.settingsSegmentedRow()`) so they are as tall as the rest.
+Toggle labels stay one line on the smallest iPhone: name the setting
+("Sync Reading Progress") and put the detail in the footer.
+`SettingsRowLayoutUITests` measures heights and the trailing line, in
+pixels.
 
 ### Choices panel (`.choicePanel`, `ChoicePanelSurface`)
 

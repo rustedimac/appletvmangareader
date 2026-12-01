@@ -38,6 +38,7 @@ struct SettingsPage<Hero: View, Content: View>: View {
         // that collapses into the bar (docs/IOS.md §1). No hero column.
         content
             .formStyle(.grouped)
+            .formRowTrailingLine()
             .readableFormColumn()
             .navigationTitle(title)
             .modifier(SettingsTitleMode(hidesTitle: hidesTabRootTitle))
@@ -237,13 +238,17 @@ extension View {
     /// The track then spans the row, lined up with the text fields below.
     /// iOS keeps the normal row, so the track sits inside the form inset
     /// like every other row.
+    /// On iOS the track's own height (plus the form's row padding) made
+    /// segmented rows 61 pt beside 52 pt rows; the row's vertical inset is
+    /// trimmed so the row is as tall as every other form row
+    /// (`FormRowMetrics.segmentedTrim`).
     @ViewBuilder
     func settingsSegmentedRow() -> some View {
         #if os(tvOS)
         listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
         #else
-        self
+        padding(.vertical, -FormRowMetrics.segmentedTrim)
         #endif
     }
 

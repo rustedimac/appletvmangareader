@@ -92,10 +92,16 @@ them ran three simulators at once. On the Mac:
   (the same file as `tools/mac_slot.py`). At most 3 run at once (John, 2026-12-01; change it with a number in `~/Developer/Agentic/_ci/slots`), first come
   first served; it shuts the `--sim` simulators down when the run ends, pass
   or fail, and deletes a throwaway `--dd` DerivedData. `mac_slot.py status`
-  shows who is running and waiting. Builds (`build-for-testing`) may run
-  outside it; boot your simulator only once you hold the slot. On
-  2026-11-30 ten threads ran simulator jobs at once, each with its own
-  DerivedData, and free disk fell from 81 GB to 29 GB.
+  shows who is running and waiting. Boot your simulator only once you hold
+  the slot. On 2026-11-30 ten threads ran simulator jobs at once, each with
+  its own DerivedData, and free disk fell from 81 GB to 29 GB.
+- **Every compile goes through the build lane**
+  `python3 ~/Developer/Agentic/_ci/mac_slot.py build -- xcodebuild build-for-testing ...`
+  (also `swift build` and `swift test`). At most 2 run at once (a number in
+  `~/Developer/Agentic/_ci/build_slots` changes it). A build waits only for
+  other builds, never for simulator runs. On 2026-12-01 parallel threads'
+  compiles ran outside any limit: about 50 `swift-frontend` processes and a
+  load average over 600 on the MacBook.
 - **Delete only your own DerivedData and result bundles**, and only once
   your runs are done. A cleanup across threads deletes a folder only if
   `mac_slot.py in-use <path>` exits 1 (no running or queued job names it or

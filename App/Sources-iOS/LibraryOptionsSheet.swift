@@ -32,6 +32,7 @@ struct LibraryOptionsSheet: View {
                 }
                 defaultsSection
             }
+            .formRowTrailingLine()
             // The tabs are the sheet's title, in a header of our own, not
             // the navigation bar: as the bar's principal item the picker sat
             // at the very top of the sheet, over the grabber (John,
@@ -207,6 +208,7 @@ struct LibraryOptionsSheet: View {
                 ForEach(GridDensity.allCases) { Text($0.title).tag($0) }
             }
             .pickerStyle(.segmented)
+            .settingsSegmentedRow()
             .accessibilityIdentifier("libraryOptions.layout")
             MenuValueRow(title: "Grid Order",
                          choices: GridOrder.allCases.map { MenuChoice(id: $0, title: $0.title) },

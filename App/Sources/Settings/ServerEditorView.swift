@@ -194,7 +194,7 @@ struct ServerEditorView: View {
 
             if draft.kind.canSyncProgress {
                 Section {
-                    Toggle("Sync reading progress to this server", isOn: $draft.syncProgress)
+                    Toggle("Sync Reading Progress", isOn: $draft.syncProgress)
                         .accessibilityIdentifier("serverEditor.sync")
                 } footer: {
                     SettingsFooter(syncFooter)
