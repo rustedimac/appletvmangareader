@@ -192,6 +192,23 @@ final class ReaderAnnotations {
 
     var canAddLayer: Bool { session?.book.canAddLayer ?? false }
 
+    /// Pages with ink on a layer drawn now, ink still waiting to be saved
+    /// included: the pages the Pages strip marks and an export holds.
+    /// Observed through `session` (each save writes it) and `revision`.
+    var pagesWithVisibleInk: Set<Int> {
+        guard let book = session?.book else { return [] }
+        var pages = Set(book.pagesWithVisibleInk)
+        let visible = Set(book.visibleLayers.map(\.id))
+        for (key, drawing) in pending where visible.contains(key.layer) {
+            if !drawing.strokes.isEmpty {
+                pages.insert(key.page)
+            } else if !book.visibleInkLayers(page: key.page).contains(where: { $0.id != key.layer }) {
+                pages.remove(key.page)
+            }
+        }
+        return pages
+    }
+
     /// The Layers row's value in the reader options: the layer new ink goes
     /// to, or None before the first stroke.
     var layersSummary: String { session?.book.activeLayer?.name ?? "None" }

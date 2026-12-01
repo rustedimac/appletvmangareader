@@ -10,7 +10,10 @@ import MangaCore
 /// shows its number until its picture loads. Tap a page to open it.
 ///
 /// When the chapter has bookmarks, a "Bookmarked (n)" chip in the header
-/// filters the strip to them; bookmarked thumbnails carry a bookmark mark.
+/// filters the strip to them; bookmarked thumbnails carry a bookmark mark
+/// in the top trailing corner. Pages with ink on a shown annotation layer
+/// carry a pencil mark in the top leading corner, the same size and inset
+/// (docs/ANNOTATIONS.md), updated as ink is saved.
 struct ReaderPageStrip: View {
     let session: ReaderSession
 
@@ -18,6 +21,8 @@ struct ReaderPageStrip: View {
     @Environment(\.displayScale) private var displayScale
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// The chapter's ink (nil outside the page reader).
+    @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
     @State private var bookmarkedOnly = false
     /// The thumbnail centered in the strip. Set to the current page when
     /// the panel opens, so the strip lays out already centered on it.
@@ -38,6 +43,9 @@ struct ReaderPageStrip: View {
 
     var body: some View {
         let bookmarked = session.bookmarkedPagesInChapter
+        // Read so the marks follow layer changes and saved ink.
+        let _ = annotations?.revision
+        let annotated = annotations?.pagesWithVisibleInk ?? []
         let pages = PageScrubber.screenOrder(pageCount: session.pageCount, direction: session.settings.direction)
             .filter { !bookmarkedOnly || bookmarked.contains($0) }
         VStack(spacing: 0) {
@@ -46,7 +54,7 @@ struct ReaderPageStrip: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: Space.s) {
                         ForEach(pages, id: \.self) { page in
-                            cell(page, bookmarked: bookmarked.contains(page)).id(page)
+                            cell(page, bookmarked: bookmarked.contains(page), annotated: annotated.contains(page)).id(page)
                         }
                     }
                     .scrollTargetLayout()
@@ -125,7 +133,7 @@ struct ReaderPageStrip: View {
             .onEnded { onHeaderDragEnd($0.translation.height, $0.predictedEndTranslation.height) })
     }
 
-    private func cell(_ page: Int, bookmarked: Bool) -> some View {
+    private func cell(_ page: Int, bookmarked: Bool, annotated: Bool) -> some View {
         let isCurrent = session.visiblePages.contains(page)
         let width = CGFloat(PageScrubber.thumbnailWidth(height: Double(thumbnailHeight), size: session.size(ofPage: page)))
         let decode = CGSize(width: width * displayScale, height: thumbnailHeight * displayScale)
@@ -151,6 +159,17 @@ struct ReaderPageStrip: View {
                                 .accessibilityHidden(true)
                         }
                     }
+                    // Ink on a shown layer: the bookmark's size and inset,
+                    // in the opposite corner.
+                    .overlay(alignment: .topLeading) {
+                        if annotated {
+                            Image(systemName: "pencil")
+                                .font(.caption.weight(.bold))
+                                .foregroundStyle(Color.accentColor)
+                                .padding(Space.xs)
+                                .accessibilityHidden(true)
+                        }
+                    }
                 Text(isCurrent ? "\(page + 1) · Now" : "\(page + 1)")
                     .font(.caption)
                     .monospacedDigit()
@@ -166,6 +185,7 @@ struct ReaderPageStrip: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(bookmarked ? "Page \(page + 1), bookmarked" : "Page \(page + 1)")
+        .accessibilityValue(annotated ? "Annotated" : "")
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
         .accessibilityIdentifier("reader.scrubber.page.\(page)")
     }
