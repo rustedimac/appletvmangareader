@@ -14,8 +14,8 @@ Code: `Packages/MangaCore/Sources/MangaCore/Folder/`. Tests:
 
 | Address | Source | Status |
 | --- | --- | --- |
-| `http://` / `https://` | `WebDAVSource`: `PROPFIND` (Depth 1) to list, `GET` to read, `Range` for parts of files. Optional login, Basic or Digest (`PasswordAuthTransport`). | Core done; Add Server form next |
-| `file://` | `LocalFolderSource`: a folder on this device (the app's own files, or one picked in the Files app). | Core done; Files picker next (iPhone/iPad) |
+| `http://` / `https://` | `WebDAVSource`: `PROPFIND` (Depth 1) to list, `GET` to read, `Range` for parts of files. Optional login, Basic or Digest (`PasswordAuthTransport`). | Every device: Add Server → Folder, type the WebDAV address |
+| `file://` | `LocalFolderSource`: a folder on this device. **Choose a Folder in Files…** keeps a security-scoped bookmark per server (`FolderBookmarks`, UserDefaults, this device only) that `LocalFolderAccess`'s resolver opens; the saved address is just for the name. **Use the App's Own Folder** saves `file:///on-this-device/`, which stands for the app's Documents folder (shown in Files → On My iPhone → Manga Reader, since `UIFileSharingEnabled`), because its real path changes with app updates. | iPhone and iPad |
 | `smb://` | Native SMB client | Planned. Until then the source explains that WebDAV works. |
 
 Because it's a normal server type, everything else applies unchanged:
@@ -101,11 +101,24 @@ by the folder's modified date, so later launches only read changed folders.
 Plain folders have nowhere to write progress, so it stays on the device
 (`ServerKind.canSyncProgress` is false), like OPDS and Calibre.
 
+## Add Server
+
+Folder is the last Server Type (a segment, or on an iPhone in portrait,
+where six segments don't fit, an item in the Type menu). On every device the form takes a
+WebDAV address plus an optional login, like the other types. On iPhone and
+iPad a **Folder** section comes first: **Choose a Folder in Files…** (the
+Files picker also reaches iCloud Drive, USB drives and SMB servers
+connected in Files under Browse → ⋯ → Connect to Server), **Use the App's
+Own Folder**, and, once a folder is chosen, **Use a WebDAV
+Address Instead**. With a folder chosen the address, login and Other
+Addresses rows are hidden. A folder picked on one device shows "isn't on
+this device" on the others (Apple TV included); removing the server drops
+its bookmark.
+
 ## Not yet
 
-- Add Server form, Files folder picker and an "On This iPhone/iPad" source
-  for files opened in or shared to the app.
+- Opening a file from another app's share sheet straight into the app.
 - CBR/RAR and CB7 (libarchive, BSD licence).
-- SMB, with a native client (the common SMB libraries are LGPL, which
-  doesn't suit an App Store app).
+- SMB on Apple TV, with a native client (the common SMB libraries are LGPL,
+  which doesn't suit an App Store app).
 - PDF and EPUB covers.

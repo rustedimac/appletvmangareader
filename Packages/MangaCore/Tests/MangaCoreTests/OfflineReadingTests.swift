@@ -233,6 +233,12 @@ final class OfflineReadingTests: XCTestCase {
         entry.pagesDone = 5
         XCTAssertEqual(DownloadRowState(entry), .downloading(fraction: 0.25))
         XCTAssertEqual(DownloadRowState(entry).accessibilityValue, "downloading 25 percent")
+        // A book is one file (one "page"): no fraction, the ring spins.
+        var book = entry
+        book.pageCount = 1
+        book.pagesDone = 0
+        XCTAssertEqual(DownloadRowState(book), .downloading(fraction: nil))
+        XCTAssertEqual(DownloadRowState(book).accessibilityValue, "downloading")
         entry.state = .waitingForNetwork
         XCTAssertEqual(DownloadRowState(entry).accessibilityValue, "waiting for network")
         entry.state = .failed

@@ -7,9 +7,54 @@ struct BookPageGeometry: Equatable {
     var columnSize: CGSize
     var origins: [CGPoint]
 
+    /// Body text is drawn at `fontSize × textScale`. The sizes in
+    /// `BookSettings.fontSizes` are TV sizes (read from across a room); a
+    /// phone or iPad held at reading distance needs half (34 → 17 pt, the
+    /// iOS body size), so one saved setting reads the same on both.
+    #if os(tvOS)
+    static let textScale: CGFloat = 1
+    #else
+    static let textScale: CGFloat = 0.5
+    #endif
+
     /// TV-safe margins: text never sits in the overscan band, and the
     /// bottom leaves room for the position line.
     static func make(viewport: CGSize, columns: Int) -> BookPageGeometry {
+        #if os(tvOS)
+        return tv(viewport: viewport, columns: columns)
+        #else
+        return touch(viewport: viewport, columns: columns)
+        #endif
+    }
+
+    /// iPhone and iPad: margins that grow with the screen (clearing the
+    /// iPhone's landscape safe areas), two columns only when each is a
+    /// comfortable line long, otherwise one column of at most 600 pt.
+    private static func touch(viewport: CGSize, columns: Int) -> BookPageGeometry {
+        let horizontal = max(28, (viewport.width * 0.09).rounded())
+        // Clear of the reader's top bar when it shows: on a phone held
+        // upright it sits under the status bar and Dynamic Island.
+        let isPhonePortrait = viewport.height > viewport.width && viewport.width < 600
+        let top: CGFloat = isPhonePortrait ? 124 : 96
+        let bottom: CGFloat = 100
+        let gap: CGFloat = 56
+        let minColumn: CGFloat = 400
+        let height = max(200, viewport.height - top - bottom)
+        let usable = max(200, viewport.width - horizontal * 2)
+        let width2 = floor((usable - gap) / 2)
+        if columns >= 2, width2 >= minColumn {
+            let left = floor((viewport.width - (width2 * 2 + gap)) / 2)
+            return BookPageGeometry(columnSize: CGSize(width: width2, height: height),
+                                    origins: [CGPoint(x: left, y: top),
+                                              CGPoint(x: left + width2 + gap, y: top)])
+        }
+        // About 75 characters a line at the default size.
+        let width = min(usable, 600)
+        return BookPageGeometry(columnSize: CGSize(width: width, height: height),
+                                origins: [CGPoint(x: floor((viewport.width - width) / 2), y: top)])
+    }
+
+    private static func tv(viewport: CGSize, columns: Int) -> BookPageGeometry {
         let horizontal: CGFloat = 130
         let top: CGFloat = 90
         let bottom: CGFloat = 120
@@ -173,7 +218,7 @@ enum BookLayoutEngine {
                                images: [URL: UIImage]) -> (NSAttributedString, [Int]) {
         let out = NSMutableAttributedString()
         var offsets: [Int] = []
-        let size = CGFloat(settings.fontSize)
+        let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
         let textColor = settings.theme.textColor
 
         func paragraphStyle(alignment: NSTextAlignment? = nil, spacingBefore: CGFloat = 0,

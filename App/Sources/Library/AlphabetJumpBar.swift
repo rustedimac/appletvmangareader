@@ -56,7 +56,7 @@ struct AlphabetJumpBar: View {
         VStack(spacing: 0) {
             ForEach(AlphabetIndex.letters, id: \.self) { letter in
                 Text(letter)
-                    .font(.caption2.weight(.semibold))
+                    .font(TextStyle.badge.weight(.semibold))
                     .foregroundStyle(.secondary)
                     .frame(width: AlphabetJumpMetrics.letterWidth, height: rowHeight)
                     .accessibilityElement()

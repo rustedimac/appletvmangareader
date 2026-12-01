@@ -36,7 +36,9 @@ final class DownloadManager {
 
     @ObservationIgnored let store: DownloadStore
     @ObservationIgnored private weak var model: AppModel?
-    @ObservationIgnored private let pipeline: ImagePipeline
+    /// Background session in the app, in-process for UI tests
+    /// (`AppModel.installDownloads`).
+    @ObservationIgnored private let fetcher: DownloadFetching
     @ObservationIgnored private var running: [DownloadKey: Task<Void, Never>] = [:]
     @ObservationIgnored private let monitor = NWPathMonitor()
     @ObservationIgnored private var observers: [NSObjectProtocol] = []
@@ -49,11 +51,11 @@ final class DownloadManager {
     /// Chapters downloading at once (docs/DOWNLOADS.md §4: the preload rule).
     static let concurrentChapters = 2
 
-    init(model: AppModel, store: DownloadStore, pipeline: ImagePipeline = .shared,
+    init(model: AppModel, store: DownloadStore, fetcher: DownloadFetching,
          settings: DownloadSettings = .load(), fixedNetwork: DownloadNetwork? = nil) {
         self.model = model
         self.store = store
-        self.pipeline = pipeline
+        self.fetcher = fetcher
         self.settings = settings
         self.fixedNetwork = fixedNetwork
         self.index = store.index
@@ -76,6 +78,7 @@ final class DownloadManager {
             MainActor.assumeIsolated {
                 self?.endBackgroundTask()
                 self?.removeFinished()
+                self?.syncIfDue(.foreground)
             }
         })
         removeFinished()
@@ -126,6 +129,17 @@ final class DownloadManager {
     /// Whether the active profile can open `chapter` from the device.
     func isDownloaded(_ chapter: Chapter) -> Bool { entry(for: chapter)?.state == .complete }
 
+    /// The book reader's client: downloaded books read from the device.
+    func offlineBookServer(_ client: MangaServer) -> OfflineBookServer? {
+        guard let owner else { return nil }
+        let store = self.store
+        return OfflineBookServer(base: client) { chapter in
+            let key = DownloadKey(chapter)
+            guard store.index.isComplete(key, for: owner) else { return nil }
+            return store.offlineBook(key)
+        }
+    }
+
     /// The reader's client: downloaded chapters read from the device.
     func offlineWrapped(_ client: MangaServer) -> MangaServer {
         guard let owner else { return client }
@@ -142,6 +156,9 @@ final class DownloadManager {
     /// Queues chapters of a series for the active profile and saves the
     /// series page so it opens offline.
     func download(_ chapters: [Chapter], of detail: SeriesDetail) {
+        // Books only where the server hands them out as files.
+        let offersBooks = model?.offersBookFiles(detail.summary.ref) ?? false
+        let chapters = chapters.filter { !($0.format?.isText ?? false) || offersBooks }
         guard canDownload, let owner, !chapters.isEmpty else { return }
         store.saveSeries(detail)
         let title = detail.summary.title
@@ -304,14 +321,25 @@ final class DownloadManager {
         store.mutate { $0.setState(.downloading, for: key) }
         refresh()
         let client = model.client(for: config)
-        let pipeline = self.pipeline
+        let fetcher = self.fetcher
         let downloader = ChapterDownloader(
             store: store,
             pageList: { chapter in try await RetryPolicy.pageLists.run { _ in try await client.pages(for: chapter) } },
-            fetchPage: { url in try await pipeline.downloadPage(url, server: client) })
+            fetchPage: { url in try await fetcher.page(url, server: client) },
+            prefetch: { urls in fetcher.prefetch(urls, server: client) })
+        let isBook = chapter.format?.isText ?? false
         running[key] = Task { [weak self] in
             do {
-                try await downloader.run(chapter, onProgress: { Task { @MainActor in self?.refresh() } })
+                if isBook {
+                    // EPUB and text: one file (docs/DOWNLOADS.md §7).
+                    guard let source = client.unfiltered as? BookFileSource else { throw DownloadError.bookNotOffered }
+                    try await downloader.runBook(chapter, fetch: {
+                        let file = try await source.bookFile(for: chapter)
+                        return (try await fetcher.file(file.request), file.kind)
+                    })
+                } else {
+                    try await downloader.run(chapter, onProgress: { Task { @MainActor in self?.refresh() } })
+                }
                 self?.finished(key, error: nil)
             } catch {
                 self?.finished(key, error: error)
@@ -334,7 +362,8 @@ final class DownloadManager {
                 if !network.allowsDownloads(settings) || ServerAddressRouter.isConnectivityError(error) && !network.isOnline {
                     store.mutate { $0.setState(.waitingForNetwork, for: key) }
                 } else {
-                    store.mutate { $0.setState(.failed, for: key, error: PageLoadFailure.message(for: error)) }
+                    let message = (error as? DownloadError)?.errorDescription ?? PageLoadFailure.message(for: error)
+                    store.mutate { $0.setState(.failed, for: key, error: message) }
                 }
             }
         }
@@ -356,11 +385,30 @@ final class DownloadManager {
 
     private func networkChanged(_ now: DownloadNetwork) {
         guard fixedNetwork == nil, now != network else { return }
+        let cameOnline = now.isOnline && !network.isOnline
+        let wentOffline = !now.isOnline && network.isOnline
         network = now
         if now.allowsDownloads(settings) {
             store.mutate { $0.requeueWaiting() }
         }
         pump()
+        if cameOnline { syncIfDue(.networkUp) }
+        if wentOffline { syncIfDue(.networkDown) }
+    }
+
+    // MARK: Back online (docs/DOWNLOADS.md §5)
+
+    @ObservationIgnored private var syncTrigger = SyncTrigger()
+
+    /// Once when the network comes back or the app comes to the foreground
+    /// (debounced, never for a guest): push queued progress and bookmarks,
+    /// wake waiting downloads, and top up Keep Next Unread.
+    func syncIfDue(_ event: SyncTrigger.Event) {
+        guard let model, syncTrigger.shouldSync(event, isGuest: model.guestSession != nil) else { return }
+        store.mutate { $0.requeueWaiting() }
+        refresh()
+        pump()
+        Task { await model.syncAfterReconnect() }
     }
 
     /// Picks up index changes made straight on the store.
