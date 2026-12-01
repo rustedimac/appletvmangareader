@@ -199,7 +199,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server) | Yes | Yes | Yes | Shipped | #27 | Never written to servers by design |
 | Search across all servers, grouped by server | Yes | Yes | Yes | Shipped | #5 |  |
 | Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | Shipped | #8 #15 |  |
-| Notes on bookmarks, and search across bookmark notes, chapters and series | Yes | Yes | Yes | Open PR |  | App-only, per profile; kept when bookmarks sync with Kavita or Suwayomi |
+| Notes on bookmarks, and search across bookmark notes, chapters and series | Yes | Yes | Yes | Open PR | #200 | App-only, per profile; kept when bookmarks sync with Kavita or Suwayomi |
 | Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile | Yes | Yes | Yes | Shipped | #178 | Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data |
 | Reading history: every series read, newest first, with chapters read; remove from History without losing progress | Yes | Yes | Yes | Shipped | #194 | Built from saved progress |
 | Reading stats: time read, pages, chapters, series read and caught up, streak, last 30 days chart | Yes | Yes | Yes | Shipped | #194 | App-only, per profile; time and pages counted from this update on, merged across devices by day |
