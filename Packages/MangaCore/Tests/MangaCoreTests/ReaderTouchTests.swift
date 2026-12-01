@@ -278,24 +278,40 @@ final class ReaderTouchTests: XCTestCase {
     }
 
     func testPagedDragIsDecidedByItsFirstMovement() {
+        func drag(_ dx: Double, _ dy: Double, pan: Bool = false, at x: Double = 20, on: Bool = true) -> ReaderTouch.PagedDrag {
+            ReaderTouch.pagedDrag(dx: dx, dy: dy, canPan: pan, startX: x, width: 400, brightness: on)
+        }
         // A spread bigger than the screen is panned, whichever way.
-        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 0, dy: -14, canPan: true), .pan)
-        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 14, dy: 0, canPan: true), .pan)
-        // At fit: up or down is brightness, sideways turns.
-        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 3, dy: -14, canPan: false), .brightness)
-        XCTAssertEqual(ReaderTouch.pagedDrag(dx: -3, dy: 14, canPan: false), .brightness)
-        XCTAssertEqual(ReaderTouch.pagedDrag(dx: -14, dy: 3, canPan: false), .turn)
-        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 14, dy: -6, canPan: false), .turn)
+        XCTAssertEqual(drag(0, -14, pan: true), .pan)
+        XCTAssertEqual(drag(14, 0, pan: true), .pan)
+        // At fit on a side edge: up or down is brightness, sideways turns.
+        XCTAssertEqual(drag(3, -14), .brightness)
+        XCTAssertEqual(drag(-3, 14, at: 380), .brightness)
+        XCTAssertEqual(drag(-14, 3), .turn)
+        XCTAssertEqual(drag(14, -6), .turn)
         // A dead diagonal stays a page turn.
-        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 10, dy: 10, canPan: false), .turn)
-        XCTAssertEqual(ReaderTouch.pagedDrag(dx: -10, dy: -10, canPan: false), .turn)
+        XCTAssertEqual(drag(10, 10), .turn)
+        XCTAssertEqual(drag(-10, -10), .turn)
+        // The middle half is never brightness: a swipe down there closes
+        // the reader (John, 2026-12-01).
+        XCTAssertEqual(drag(0, 14, at: 200), .turn)
+        XCTAssertEqual(drag(0, -14, at: 101), .turn)
+        XCTAssertEqual(drag(0, -14, at: 299), .turn)
+        // The strips are a quarter of the width on each side, edges included.
+        XCTAssertEqual(drag(0, -14, at: 100), .brightness)
+        XCTAssertEqual(drag(0, -14, at: 300), .brightness)
+        XCTAssertEqual(drag(0, -14, at: 0), .brightness)
+        XCTAssertEqual(drag(0, -14, at: 400), .brightness)
+        // No width yet (first layout) or a bad position: never brightness.
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 0, dy: -14, canPan: false, startX: 10, width: 0), .turn)
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 0, dy: -14, canPan: false, startX: .nan, width: 400), .turn)
     }
 
     /// Slide for Brightness off: an up-and-down drag is never brightness.
     func testBrightnessSlideSettingOff() throws {
-        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 3, dy: -14, canPan: false, brightness: false), .turn)
-        XCTAssertEqual(ReaderTouch.pagedDrag(dx: -14, dy: 3, canPan: false, brightness: false), .turn)
-        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 0, dy: 14, canPan: true, brightness: false), .pan)
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 3, dy: -14, canPan: false, startX: 20, width: 400, brightness: false), .turn)
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: -14, dy: 3, canPan: false, startX: 20, width: 400, brightness: false), .turn)
+        XCTAssertEqual(ReaderTouch.pagedDrag(dx: 0, dy: 14, canPan: true, startX: 20, width: 400, brightness: false), .pan)
         // On by default, also for settings saved before it existed.
         XCTAssertTrue(ReaderSettings.default.brightnessSlide)
         XCTAssertTrue(try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"layout":"single"}"#.utf8)).brightnessSlide)
@@ -358,5 +374,30 @@ final class ReaderTouchTests: XCTestCase {
                 }
             }
         }
+    }
+
+    func testSwipeDownClosesOnlyWhenMostlyVerticalAndFarOrFast() {
+        // Far enough down, straight.
+        XCTAssertTrue(ReaderTouch.swipeDownCloses(dx: 0, dy: 200, velocity: 100, height: 800))
+        // Short but quick.
+        XCTAssertTrue(ReaderTouch.swipeDownCloses(dx: 10, dy: 60, velocity: 1200, height: 800))
+        // Too short and slow.
+        XCTAssertFalse(ReaderTouch.swipeDownCloses(dx: 0, dy: 60, velocity: 200, height: 800))
+        // Up never closes.
+        XCTAssertFalse(ReaderTouch.swipeDownCloses(dx: 0, dy: -300, velocity: -1500, height: 800))
+        // A slanted page-turn swipe never closes.
+        XCTAssertFalse(ReaderTouch.swipeDownCloses(dx: 180, dy: 200, velocity: 1500, height: 800))
+        XCTAssertNil(ReaderTouch.swipeTurn(dx: 20, dy: 200, velocity: 100, width: 400))
+        XCTAssertTrue(ReaderTouch.isCloseDrag(dx: 10, dy: 30))
+        XCTAssertFalse(ReaderTouch.isCloseDrag(dx: 30, dy: 30))
+    }
+
+    func testSwipeRightClosesTheVerticalReaderOnlyWhenMostlyHorizontal() {
+        XCTAssertTrue(ReaderTouch.swipeRightCloses(dx: 150, dy: 10, velocity: 100, width: 400))
+        XCTAssertTrue(ReaderTouch.swipeRightCloses(dx: 60, dy: 5, velocity: 1200, width: 400))
+        XCTAssertFalse(ReaderTouch.swipeRightCloses(dx: 60, dy: 5, velocity: 200, width: 400))
+        XCTAssertFalse(ReaderTouch.swipeRightCloses(dx: -200, dy: 0, velocity: -1500, width: 400))
+        // A slanted scroll never closes.
+        XCTAssertFalse(ReaderTouch.swipeRightCloses(dx: 150, dy: 140, velocity: 1500, width: 400))
     }
 }

@@ -62,6 +62,10 @@ struct PagedReaderView: View {
     @State private var slidingBrightness = false
     /// A swiped page is sliding the rest of the way in.
     @State private var settling = false
+    /// How far a mostly vertical downward drag has pulled the page (swipe
+    /// down to close the reader).
+    @State private var closeOffset: CGFloat = 0
+    @Environment(\.readerClose) private var closeReader
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The book's ink (docs/ANNOTATIONS.md); nil outside the reader.
     @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
@@ -92,6 +96,11 @@ struct PagedReaderView: View {
                     slotView(slot.item, viewport: slot.viewport, size: geo.size)
                         .offset(x: slot.x)
                 }
+                #if os(iOS)
+                // Swipe down to close: the page follows the finger down,
+                // shrinking a little and fading, like the Photos viewer.
+                .modifier(CloseDragEffect(offset: closeOffset, height: geo.size.height))
+                #endif
                 if session.loadState == .loaded, session.pageCount > 0,
                    ReaderHUDPolicy.showsPageNumber(session) || viewport.isZoomed {
                     PageIndicator(session: session, viewport: viewport,
@@ -479,9 +488,10 @@ struct PagedReaderView: View {
     /// otherwise swipes to turn: the spread follows the finger with the
     /// next one beside it, and a swipe that turns slides the next one all
     /// the way in (John, 2026-11-29: it snapped back showing the new page).
-    /// A drag that starts up or down on a page at fit sets the screen's
-    /// brightness instead (up brighter, down dimmer); which of the three a
-    /// drag is gets decided once, when it starts.
+    /// A drag that starts up or down on a side edge of a page at fit sets
+    /// the screen's brightness instead (up brighter, down dimmer); in the
+    /// middle a swipe down closes the reader. Which job a drag has gets
+    /// decided once, when it starts.
     private var touchDrag: some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
@@ -493,6 +503,7 @@ struct PagedReaderView: View {
                     let kind = ReaderTouch.pagedDrag(
                         dx: Double(value.translation.width), dy: Double(value.translation.height),
                         canPan: session.edge == nil && viewport.canDrag(canvas: currentCanvas, screen: screen),
+                        startX: Double(value.startLocation.x), width: Double(container.width),
                         brightness: settings.brightnessSlide)
                     touchPanning = kind == .pan
                     slidingBrightness = kind == .brightness && !viewport.isZoomed
@@ -507,8 +518,14 @@ struct PagedReaderView: View {
                                              dy: Double(value.translation.height),
                                              canvas: currentCanvas, screen: screen)
                 } else if !viewport.isZoomed {
-                    swipeOffset = abs(value.translation.width) > abs(value.translation.height)
-                        ? value.translation.width : 0
+                    let dx = Double(value.translation.width), dy = Double(value.translation.height)
+                    if closeDragAllowed, ReaderTouch.isCloseDrag(dx: dx, dy: dy) {
+                        swipeOffset = 0
+                        closeOffset = value.translation.height
+                    } else {
+                        closeOffset = 0
+                        swipeOffset = abs(dx) > abs(dy) ? value.translation.width : 0
+                    }
                 }
             }
             .onEnded { value in
@@ -523,12 +540,27 @@ struct PagedReaderView: View {
                     return
                 }
                 guard !settling else { return }
+                if !panned, !viewport.isZoomed, closeDragAllowed,
+                   ReaderTouch.swipeDownCloses(dx: Double(value.translation.width),
+                                               dy: Double(value.translation.height),
+                                               velocity: Double(value.velocity.height),
+                                               height: Double(container.height)) {
+                    closeReader()
+                    return
+                }
+                if closeOffset != 0 { withAnimation(Self.slide) { closeOffset = 0 } }
                 guard !panned, !viewport.isZoomed, let direction = swipeTurn(value) else {
                     withAnimation(Self.slide) { swipeOffset = 0 }
                     return
                 }
                 finishSwipe(direction)
             }
+    }
+
+    /// Swipe down closes the page reader, except while Look Up is open
+    /// (its sheet is the thing a swipe down there is aimed at).
+    private var closeDragAllowed: Bool {
+        !session.lookup.isPanelPresented
     }
 
     /// How a swiped page settles: quick, no bounce.
@@ -1172,6 +1204,26 @@ private struct DoubleTapArea: Shape {
         var cut = Path()
         holes.forEach { cut.addRect($0) }
         return area.subtracting(cut)
+    }
+}
+#endif
+
+#if os(iOS)
+/// Swipe down to close: the page follows the finger down, shrinking a
+/// little and fading. A modifier of its own so the reader's body stays
+/// quick to type-check.
+private struct CloseDragEffect: ViewModifier {
+    let offset: CGFloat
+    let height: CGFloat
+
+    func body(content: Content) -> some View {
+        let fraction: CGFloat = offset / max(1, height)
+        let scale: CGFloat = 1 - min(0.15, fraction * 0.4)
+        let opacity: Double = 1 - min(0.5, Double(fraction))
+        return content
+            .offset(y: offset)
+            .scaleEffect(scale)
+            .opacity(opacity)
     }
 }
 #endif

@@ -79,15 +79,20 @@ literal number to line them up; both come from this rule.
 
 | Screen | Modifier |
 | --- | --- |
-| Browse screens, poster grids, series page, collections, profile picker | `screenMargins()`: safe-area padding, so shelves and chip strips still scroll to the window edge |
+| Browse screens, poster grids, series page, collections, profile picker | `screenMargins()`: safe-area padding, so shelves and chip strips still scroll to the window edge. No vertical scroll indicator (UIKit would inset it by the margin, over the posters) |
 | `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `readableFormColumn()`: cards always start at the system inset, under the large title (also beside the iPad sidebar); on wide windows they are at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side, never centered (a centered column leaves the title hanging at the edge). Content margins, so the scroll indicator stays at the window edge |
 | A `Form` with no navigation title to line up with (the first-run Welcome) | `centeredFormColumn()`: the same 700 pt column, centered with equal space on both sides once the window is wide enough (13-inch iPad, iPad mini landscape); narrower windows keep the plain insets. A leading column there left a third of a 13-inch iPad empty (John, 2026-11-29) |
-| Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it) |
+| Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it). No vertical scroll indicator either |
 
 The A–Z index is an overlay in the trailing margin, like the system section
-index, so a grid keeps equal margins on both sides; poster grids spread their
-spare width as column spacing so the first and last columns sit on the
-margins. Numbers only the TV layout has go through `tvPadding(_:_:)`.
+index, so a grid keeps equal margins on both sides. Poster grids
+(`PosterGridMetrics.fit`) fit as many columns as the poster size allows and,
+on iPhone and iPad, grow the posters to share the spare width, so the gap
+stays the `GridDensity` spacing (12 pt, Large 16 pt) and the first and last
+columns sit on the margins. Never put the spare width in the gaps: two Large
+posters on a 402 pt iPhone got a 70 pt gap beside 16 pt margins (John,
+2026-11-30). Apple TV keeps the HIG poster width and spreads the spare width
+as spacing. Numbers only the TV layout has go through `tvPadding(_:_:)`.
 `check_design_tokens.py` rule `screen-margin` fails a literal side padding
 (`.padding(.horizontal, 20)`), `safeAreaPadding` or `contentMargins` in
 screen code; padding inside a small control (a badge) ends with
@@ -161,9 +166,11 @@ back button and inline title.
 sheet from the bar (`LibraryOptionsSheet`): half height first, with the
 grid above still visible and changing live as options change (no Save
 button), and three tabs in a segmented control: Filter, Sort, Display. Each
-tab starts with one scope line: "Using Library Defaults: …" or "<library>
-has its own …" with Reset to Default; it is never mixed in as a fake
-option row. Options read as settings, not links: a checkbox for options
+tab's options start right under the tabs; under them, as a plain footnote
+line above the Library Defaults row, one scope line says "Using Library
+Defaults: …" or "<library> has its own …" with Reset to Default. It is
+never a card of its own (at the top it sat on an island and pushed the
+options down, John 2026-11-30) and never mixed in as a fake option row. Options read as settings, not links: a checkbox for options
 that combine (statuses), a radio mark for one-of choices (sort, read
 progress), labels in the primary color (`OptionRow`). tvOS keeps its Sort &
 View page.
@@ -306,11 +313,18 @@ that for shelves and library grids: `Grid.posterWidth` 217, height 1.5×,
 `Grid.columnSpacing` 40, `Grid.rowSpacing` 100 (poster bottom to next poster
 top, caption included).
 
-Under each poster: the title (`.caption`, two lines at most), then one line
-picked by the profile's poster caption setting (`PosterCaption`): a count
-("42 chapters", "12 volumes", "3 books"; `.caption2` `.secondary`, one line),
-the page count, a 6 pt progress bar, or nothing. Corner badges and the bar on
-the cover don't change with it. Don't add more lines under a poster than these.
+Under each poster: only the title (`.caption`, two lines, always reserving
+both). Home rows add one `.caption2` line saying where the series lives,
+"Server · Library" (`showsPlace`; the server part follows Customize Home's
+Server Name setting, the library name comes from `LibraryNameStore` and
+fills in once loaded). Library grids have no second line, except the
+server's name in a grid that mixes servers (Favorites). No count, page count or progress line (John,
+2026-11-30: the corner badge already has the unread count, the bar along
+the cover's bottom edge the progress, and the posters get the room). The
+saved `PosterCaption` is kept for old data but nothing reads it; List rows
+keep their "42 chapters" detail line. Don't add lines under a poster. Every progress bar (cover bar, List rows) fills with `ProgressBarStyle.fill`
+(system blue), never `.tint`: on Apple TV the tint inside a focusable card is grey and
+the bar disappeared on its dark track.
 
 Posters (`SeriesPoster`):
 
@@ -324,15 +338,13 @@ Posters (`SeriesPoster`):
   to one truncated line).
 - Every poster in a row is the same height. The title always reserves two
   lines (`.lineLimit(2, reservesSpace: true)`), and each line the row's
-  settings call for (count, progress bar, server name) is drawn even while its
-  value is missing (an empty line, or an invisible bar). So bars, percentages
-  and server names line up across the row whatever the title's length, as in
-  the TV app and Infuse. `PosterLayoutUITests.testCaptionLinesLineUpAcrossARow`
-  and `LibraryBrowsingUITests.testProgressBarsLineUpAcrossARow` check it.
+  settings call for (the server name) is drawn even while its value is
+  missing (an empty line). So titles and server names line up across the row
+  whatever the title's length, as in the TV app and Infuse.
+  `PosterLayoutUITests.testCaptionLinesLineUpAcrossARow` checks it.
 - The unread badge counts chapters on every server. Kavita listings report
   pages, so its posters fetch the unread chapter count with the chapter count
-  (`SeriesCount.unread` → `SeriesSummary.unreadChapters`) whatever the caption
-  shows. Home, Library, Favorites, Search and collections all use
+  (`SeriesCount.unread` → `SeriesSummary.unreadChapters`). Home, Library, Favorites, Search and collections all use
   `SeriesPoster`, so badge, bar and percentage are the same on every screen;
   don't draw posters any other way.
 - Badges on covers are flat tags: a dark rounded plate (black at 60 % on
@@ -343,14 +355,14 @@ Posters (`SeriesPoster`):
   on iPhone/iPad (`PosterTagStyle`), never the TV sizes.
   `PosterLayoutUITests` checks the title rules.
 
-Every poster progress bar carries its percentage ("40%", from
-`PosterBadges.percentText`, never "0%" once something is read or "100%"
-before the end) unless the profile turns off Show Percentage Read
-(`BrowsePreferences.showsProgressPercent`, on by default). Beside the bar
-under the title it is `.caption2` `.secondary`, fixed size, on the same row,
-so the bar gives up width and the number never clips. On the cover (when the
-title bar isn't shown) it sits bottom trailing above the thin bar on the
-same dark plate as the format badge. The series page adds "(42%)" after
+With Show Percentage Read on, a started poster carries its percentage
+("40%", from `PosterBadges.percentText`, never "0%" once something is read or
+"100%" before the end). It's an option, off by default since 2026-11-30
+(`BrowsePreferences.showsProgressPercent`; one global switch in Settings and
+in every library's Sort & View). On a poster it is a
+badge in the cover's bottom right corner, above the thin bar, on the same
+dark plate as the format badge. List rows keep their bar and number on the
+detail line. The series page adds "(42%)" after
 "17 of 40 read" on its detail line under the title (`PosterBadges.readPercent`,
 measured the same way as the poster) under the same setting, and updates
 when the reader closes. Posters lay
@@ -543,8 +555,9 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
 - **Sheet grabbers stay clear.** A half-height sheet with a drag indicator
   never puts a control in the navigation bar's principal slot (a segmented
   picker there sat on the grabber). Use a header of its own under the grabber
-  (`LibraryOptionsSheet`: 20 pt of room above the tabs, Done on the same
-  line).
+  (`LibraryOptionsSheet`: `SheetMetrics.headerTop`, 32 pt from the sheet's
+  top to the tabs, Done on the same line; 20 pt left the tabs touching the
+  grabber). Leaving the page closes its sheet at once, with no slide-down.
 - `DesignLayoutUITests` checks every audited screen: focusable items side by
   side may differ by at most 4 pt (`assertUniformRowHeights`).
 
@@ -606,6 +619,31 @@ browser); a tag opens every series with it on that server. A description
 longer than two lines fades its second line and shows More; a click opens
 it in place and Less closes it. Text that fits stays plain, unfocusable
 text.
+
+### Slide-up sheets (iPhone and iPad)
+
+Every sheet or panel that slides up from the bottom (reader Pages, reader
+options on iPhone, Sort & View, share) behaves the same way, from
+`App/Sources-iOS/SlideUpSheet.swift` (John, 2026-11-30):
+
+- It shows a grabber and can be dragged down. A swipe on its content scrolls
+  the content; it never grows the sheet (only the grabber resizes it).
+- A sheet you change settings in leaves the page in view: the reader options
+  are `.slideUpSheet([.medium])` on an upright iPhone and a popover on a
+  sideways iPhone (every sheet is full height there) and on iPad.
+- **A tap anywhere outside it closes it**, including on the page or grid
+  behind it, and that tap does nothing else (no page turn, no bars toggled,
+  no series opened). The content behind stays visible, not usable.
+- System sheets: `.slideUpSheet()` (half height and full height, grabber,
+  background interaction off). Never `.presentationBackgroundInteraction(.enabled…)`.
+- Panels the app draws: `TapOutsideToClose(action:)` behind the panel, under
+  the bars so their buttons still work.
+- Stepper rows in the reader options (Page Timer, Column Width, Brightness,
+  Contrast) are one row on iPhone and iPad: title left, − value + right,
+  the + glyph on the rows' trailing line. tvOS keeps the title above.
+- The one exception is Look Up, whose bubbles stay tappable under its sheet;
+  any other tap on the page closes it.
+- `tools/check_sheets.py` (CI) enforces this; `// sheet-ok: <reason>` allows a line.
 
 ### Motion
 

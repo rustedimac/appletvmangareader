@@ -219,25 +219,43 @@ public enum ReaderTouch {
     /// What a one-finger drag does in the paged reader. Decided once, when
     /// the drag starts, and kept until the finger lifts, so a page turn
     /// that wanders up or down never changes the brightness and a
-    /// brightness slide never turns the page.
+    /// brightness slide never turns the page or closes the reader.
     public enum PagedDrag: Hashable, Sendable {
         /// Move a spread that's bigger than the screen (zoomed, Fit Width).
         case pan
         /// Swipe sideways to turn.
         case turn
-        /// Slide up or down for the screen's brightness.
+        /// Slide up or down on a side edge for the screen's brightness.
         case brightness
     }
 
-    /// The job of a drag whose first movement was `dx`, `dy`. A spread that
-    /// can be moved is always panned (up and down scroll it there). At fit,
-    /// a drag that starts more up-and-down than sideways sets the
-    /// brightness; anything else, ties included, is a page-turn swipe.
-    /// With `brightness` off (the Slide for Brightness setting) an
-    /// up-and-down drag is a swipe that turns nothing.
-    public static func pagedDrag(dx: Double, dy: Double, canPan: Bool, brightness: Bool = true) -> PagedDrag {
+    /// The job of a drag whose first movement was `dx`, `dy`, starting
+    /// `startX` points from the reader's leading edge in a reader `width`
+    /// points wide. A spread that can be moved is always panned (up and
+    /// down scroll it there). At fit, a drag that starts more up-and-down
+    /// than sideways sets the brightness when it starts on a side edge
+    /// (`brightnessEdge` of the width on the left or right); in the middle
+    /// it's left to the page turn and swipe-down-to-close rules (John,
+    /// 2026-12-01: both gestures, split by where the finger lands).
+    /// Anything else, ties included, is a page-turn swipe. With
+    /// `brightness` off (the Slide for Brightness setting) an up-and-down
+    /// drag is never brightness.
+    public static func pagedDrag(dx: Double, dy: Double, canPan: Bool,
+                                 startX: Double, width: Double, brightness: Bool = true) -> PagedDrag {
         if canPan { return .pan }
-        return brightness && abs(dy) > abs(dx) ? .brightness : .turn
+        guard brightness, abs(dy) > abs(dx), isBrightnessEdge(startX: startX, width: width) else { return .turn }
+        return .brightness
+    }
+
+    /// Share of the reader's width, on each side, where an up-and-down
+    /// slide sets the brightness.
+    public static let brightnessEdge = 0.25
+
+    /// Whether `startX` lies in the left or right brightness strip.
+    public static func isBrightnessEdge(startX: Double, width: Double) -> Bool {
+        guard width > 0, startX.isFinite else { return false }
+        let edge = width * brightnessEdge
+        return startX <= edge || startX >= width - edge
     }
 
     /// Sliding this share of the reader's height covers the whole
@@ -258,6 +276,58 @@ public enum ReaderTouch {
         let clamped = level.isFinite ? min(1, max(0, level)) : 0
         return "\(Int((clamped * 100).rounded()))%"
     }
+
+    /// Paged reader: how far down (a fraction of the screen height) a
+    /// mostly vertical swipe has to go to close the reader, or…
+    public static let closeSwipeDistance = 0.18
+    /// …how fast (points per second) a shorter one has to be going.
+    public static let closeSwipeVelocity = 800.0
+
+    /// Whether a mostly vertical downward drag is a swipe to close the
+    /// page reader (John, 2026-11-30: like the Photos viewer). The drag must
+    /// lean at least 1.5 : 1 toward vertical, so a slightly slanted page-turn
+    /// swipe never closes. Callers only ask when the page isn't zoomed or
+    /// being panned, and never in the vertical reader (down scrolls there).
+    public static func swipeDownCloses(dx: Double, dy: Double, velocity: Double, height: Double) -> Bool {
+        guard height > 0, dy > 0, isCloseDrag(dx: dx, dy: dy) else { return false }
+        let far = dy >= height * closeSwipeDistance
+        let fast = velocity >= closeSwipeVelocity && dy > 40
+        return far || fast
+    }
+
+    /// The drag leans vertical and down enough to be (the start of) a swipe
+    /// to close, so the page follows the finger down instead of sideways.
+    public static func isCloseDrag(dx: Double, dy: Double) -> Bool {
+        dy > 0 && dy >= abs(dx) * 1.5
+    }
+
+    /// Vertical reader: how far right (a fraction of the screen width) a
+    /// mostly horizontal swipe has to go to close the reader. Fast swipes
+    /// use `closeSwipeVelocity`.
+    public static let closeSideSwipeDistance = 0.3
+
+    /// Whether a mostly horizontal swipe to the right closes the vertical
+    /// reader (John, 2026-11-30). Down scrolls there, so the close swipe is
+    /// sideways; it must lean 1.5 : 1 toward horizontal so a slanted scroll
+    /// never closes.
+    public static func swipeRightCloses(dx: Double, dy: Double, velocity: Double, width: Double) -> Bool {
+        guard width > 0, isSideCloseDrag(dx: dx, dy: dy) else { return false }
+        let far = dx >= width * closeSideSwipeDistance
+        let fast = velocity >= closeSwipeVelocity && dx > 40
+        return far || fast
+    }
+
+    /// The drag leans right enough to be (the start of) a swipe to close the
+    /// vertical reader, so the strip follows the finger sideways.
+    public static func isSideCloseDrag(dx: Double, dy: Double) -> Bool {
+        dx > 0 && dx >= abs(dy) * 1.5
+    }
+
+    /// How long a finger holds still before a hold acts (the page menu),
+    /// in seconds. The hold acts as soon as this passes, with the finger
+    /// still down; lifting it afterwards does nothing more (John,
+    /// 2026-11-30: the menu only came up on release).
+    public static let holdDuration = 0.4
 
     /// Pinch result kept in range.
     public static func clampedZoom(_ zoom: Double) -> Double {

@@ -52,7 +52,7 @@ struct ReaderDefaultsView: View {
                 SettingsHeader("Touch")
             } footer: {
                 // iPad has no Orientation row (Split View can't lock it).
-                SettingsFooter("Tap Zones choose where a tap turns back or forward; the rest of the page shows or hides the controls. Default is Right and Left for pages and L-Shape for vertical scrolling. Right-to-left books mirror the zones. The reader shows the zones for a moment when you change them. Slide for Brightness makes the screen brighter or dimmer when you slide up or down on a page in the paged reader."
+                SettingsFooter("Tap Zones choose where a tap turns back or forward; the rest of the page shows or hides the controls. Default is Right and Left for pages and L-Shape for vertical scrolling. Right-to-left books mirror the zones. The reader shows the zones for a moment when you change them. Slide for Brightness makes the screen brighter or dimmer when you slide up or down along the left or right edge of a page in the paged reader."
                      + (Platform.canLockOrientation ? " Orientation keeps the reader upright or sideways while it's open." : ""))
             }
 
