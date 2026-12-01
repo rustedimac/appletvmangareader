@@ -752,6 +752,7 @@ private struct SeriesDetailContent: View {
                     .accessibilityIdentifier("series.download.\(Self.identifier(choice))")
                 }
             }
+            Section { removeAfterReadingMenu }
             Section {
                 Button(role: .destructive) {
                     confirmsDeleteDownloads = true
@@ -765,6 +766,38 @@ private struct SeriesDetailContent: View {
             Label("Download", systemImage: "arrow.down.circle")
         }
         .accessibilityIdentifier("series.download")
+    }
+
+    /// "Remove After Reading: Default (Off)": the series' own choice or
+    /// the profile default, with Reset to Default once it has its own.
+    @ViewBuilder
+    private var removeAfterReadingMenu: some View {
+        let choice = model.removeAfterReading(for: series.ref)
+        let ref = series.ref
+        // A menu-style picker: a submenu whose title has the current value
+        // under it ("Default (Off)").
+        Picker(selection: Binding(get: { choice.isOverride ? Optional(choice.value) : nil },
+                                  set: { model.setRemoveAfterReading($0, for: ref) })) {
+            Text("Default (\(choice.profileDefault.title))").tag(RemoveAfterReading?.none)
+            ForEach(RemoveAfterReading.allCases) { value in
+                Text(value.title).tag(Optional(value))
+            }
+        } label: {
+            Image(systemName: "clock.arrow.circlepath")
+            Text("Remove After Reading")
+            Text(choice.isOverride ? choice.value.title : "Default (\(choice.profileDefault.title))")
+        }
+        .pickerStyle(.menu)
+        .accessibilityLabel(choice.menuTitle)
+        .accessibilityIdentifier("series.download.removeAfterReading")
+        if choice.isOverride {
+            Button {
+                model.setRemoveAfterReading(nil, for: ref)
+            } label: {
+                Label("Reset to Default", systemImage: "arrow.uturn.backward")
+            }
+            .accessibilityIdentifier("series.download.removeAfterReading.reset")
+        }
     }
 
     private static func identifier(_ choice: DownloadChoice) -> String {

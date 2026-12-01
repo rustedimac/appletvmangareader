@@ -34,7 +34,12 @@ final class SyncCoverageTests: XCTestCase {
 
     /// `ProfileData` fields that should sync but have no domain yet.
     /// Remove a field from here when its domain lands.
-    static let profileSyncGaps: Set<String> = []
+    static let profileSyncGaps: Set<String> = [
+        // Remove After Reading (docs/DOWNLOADS.md §2) is meant to follow the
+        // profile to its other iPhones and iPads; its SyncMapper domain
+        // comes with the downloads sync PR. Until then it stays on this device.
+        "downloads",
+    ]
 
     /// `AppState` top-level fields.
     static let syncedStateFields: Set<String> = ["profiles", "servers", "profileData",
@@ -162,6 +167,8 @@ final class SyncCoverageTests: XCTestCase {
             recentSeries: [ref.storageKey: series],
             browse: BrowsePreferences())
         data.webtoonAutoScrollLevel = 4
+        data.downloads = DownloadPreferences(removeAfterReading: .oneWeek,
+                                             removeAfterReadingOverrides: [ref.storageKey: .afterFinishing])
         data.activity = ReadingActivity(deviceID: "device-a",
                                         days: ["2026-11-30": ["device-a": ReadingDay(seconds: 600, pages: 40, chapters: 2)]],
                                         hiddenFromHistory: [ref.storageKey: Date(timeIntervalSince1970: 1_700_000_100)],

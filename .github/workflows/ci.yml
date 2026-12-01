@@ -102,6 +102,13 @@ jobs:
     # doesn't hold one of the 5 macOS runners for nothing.
     needs: [changes, ui-lint]
     if: needs.changes.outputs.tvos == 'true'
+    # On the Mac, merges share one queue slot: a running suite always
+    # finishes, and a newer merge replaces an older one still waiting, since
+    # the newer commit contains its changes (John, 2026-12-01: "Newest main
+    # only"). Elsewhere every run keeps its own group.
+    concurrency:
+      group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAC_RUNNER == 'on') && 'mac-main-tvos' || format('app-{0}', github.run_id) }}
+      cancel-in-progress: false
     # Merges to main run on the maintainer's Mac (self-hosted runner, label
     # mangareader-mac, tools/mac_runner_setup.sh) while the repository
     # variable MAC_RUNNER is "on": ~24 min instead of ~55 on GitHub, and it
@@ -349,10 +356,16 @@ jobs:
         env:
           # A skipped job on main means one it needs failed, so count it too.
           FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'skipped') }}
+          # A newer merge replaced this run's waiting Mac job: that run reports.
+          SUPERSEDED: ${{ contains(needs.*.result, 'cancelled') }}
         with:
           script: |
             const title = 'CI is red on main';
             const failed = process.env.FAILED === 'true';
+            if (!failed && process.env.SUPERSEDED === 'true') {
+              core.info('A newer main run replaced a job here; it reports instead.');
+              return;
+            }
             const url = `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`;
             const { data: open } = await github.rest.issues.listForRepo({
               ...context.repo, state: 'open', creator: 'github-actions[bot]', per_page: 50,
