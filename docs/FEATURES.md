@@ -12,9 +12,9 @@ it; see the end of this page).
 | --- | --- |
 | Shipped | 94 |
 | Open PR | 4 |
-| In progress | 5 |
+| In progress | 6 |
 | Built, off until paid membership | 3 |
-| Planned | 4 |
+| Planned | 3 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -197,8 +197,8 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Search across all servers, grouped by server | Yes | Yes | Yes | Shipped | #5 |  |
 | Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | Shipped | #8 #15 |  |
 | Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile | Yes | Yes | Yes | In progress |  | Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data |
-| Reading history: every series read, newest first, with chapter and page; remove from History without losing progress | Yes | Yes | Yes | Planned |  | Built from saved progress |
-| Reading stats: time read, pages, chapters, series finished, streak, last 30 days | Yes | Yes | Yes | In progress |  | App-only, per profile; time and pages counted from this update on, merged across devices by day |
+| Reading history: every series read, newest first, with chapters read; remove from History without losing progress | Yes | Yes | Yes | In progress |  | Built from saved progress |
+| Reading stats: time read, pages, chapters, series read and caught up, streak, last 30 days chart | Yes | Yes | Yes | In progress |  | App-only, per profile; time and pages counted from this update on, merged across devices by day |
 
 ### Page reader
 

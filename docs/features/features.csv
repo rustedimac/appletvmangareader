@@ -42,8 +42,8 @@ fav.favorites,"Search, favorites and bookmarks","Favorites across all servers, a
 fav.search,"Search, favorites and bookmarks","Search across all servers, grouped by server",Y,Y,Y,shipped,#5,Y,
 fav.bookmarks,"Search, favorites and bookmarks","Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters)",Y,Y,Y,shipped,#8 #15,Y,
 fav.collection,"Search, favorites and bookmarks","Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile",Y,Y,Y,in-progress,,Y,"Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data"
-fav.history,"Search, favorites and bookmarks","Reading history: every series read, newest first, with chapter and page; remove from History without losing progress",Y,Y,Y,planned,,Y,Built from saved progress
-fav.stats,"Search, favorites and bookmarks","Reading stats: time read, pages, chapters, series finished, streak, last 30 days",Y,Y,Y,in-progress,,Y,"App-only, per profile; time and pages counted from this update on, merged across devices by day"
+fav.history,"Search, favorites and bookmarks","Reading history: every series read, newest first, with chapters read; remove from History without losing progress",Y,Y,Y,in-progress,,Y,Built from saved progress
+fav.stats,"Search, favorites and bookmarks","Reading stats: time read, pages, chapters, series read and caught up, streak, last 30 days chart",Y,Y,Y,in-progress,,Y,"App-only, per profile; time and pages counted from this update on, merged across devices by day"
 pg.spreads,Page reader,"Two-page spreads drawn edge to edge, no seam",Y,Y,Y,shipped,#6,Y,Two Pages default on Apple TV
 pg.pairing,Page reader,"Automatic spread pairing: wide pages alone, First Page Alone fixes offset pairs",Y,Y,Y,shipped,#58,Y,
 pg.layout,Page reader,"Page Layout: Single Page, Two Pages, Automatic (follows rotation)",P,Y,Y,shipped,#130,N,Automatic is touch only
