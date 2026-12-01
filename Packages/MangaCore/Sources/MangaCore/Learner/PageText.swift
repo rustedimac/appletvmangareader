@@ -142,22 +142,27 @@ public enum PageTextGrouping {
     }
 
     /// The size of a line's characters across the line (a column's glyph
-    /// width, a row's glyph height), in square-pixel page units: the median of
-    /// its character boxes, which stays right when recognition widened the
-    /// line's own box with furigana beside it.
+    /// width, a row's glyph height), in square-pixel page units. Kana and
+    /// punctuation boxes are narrower than kanji, so this is a high
+    /// percentile of the character boxes (the full-width characters), never
+    /// more than the line's own box.
     static func glyphSize(_ line: PageTextLine, aspect: Double) -> Double {
+        let whole = line.isVertical ? line.box.width * aspect : line.box.height
         let sizes = line.characterBoxes.compactMap { $0 }
             .map { line.isVertical ? $0.width * aspect : $0.height }
             .filter { $0 > 0 }
             .sorted()
-        if sizes.isEmpty { return line.isVertical ? line.box.width * aspect : line.box.height }
-        return sizes[sizes.count / 2]
+        guard !sizes.isEmpty else { return whole }
+        return min(whole, sizes[min(sizes.count - 1, Int(Double(sizes.count) * 0.85))])
     }
 
     /// Splits recognised lines into the text and its furigana (ruby): small
-    /// kana-only lines set right beside a column (on its right) or above a
-    /// row, with characters well under the text's size. Furigana repeats a
-    /// reading, so read into the sentence it garbles it.
+    /// kana-only lines set right beside the kanji of a column (on its right)
+    /// or of a row (above it), with characters well under the text's size
+    /// and shorter than the text. Furigana repeats a reading, so read into
+    /// the sentence it garbles it. A short kana line that is part of the
+    /// text (いいけど beside a longer column) sits beside no kanji, or is
+    /// as big as the text, and stays.
     public static func separatingRuby(_ lines: [PageTextLine], aspect: Double) -> (text: [PageTextLine], ruby: [PageTextLine]) {
         func square(_ b: TextBox) -> TextBox { TextBox(x: b.x * aspect, y: b.y, width: b.width * aspect, height: b.height) }
         let sizes = lines.map { glyphSize($0, aspect: aspect) }
@@ -167,18 +172,31 @@ public enum PageTextGrouping {
             let r = square(line.box)
             isRuby[i] = lines.indices.contains { j in
                 let base = lines[j]
-                guard j != i, base.isVertical == line.isVertical, sizes[i] < 0.68 * sizes[j] else { return false }
+                guard j != i, base.isVertical == line.isVertical, sizes[i] < 0.62 * sizes[j] else { return false }
                 let b = square(base.box)
+                let rLength = line.isVertical ? r.height : r.width
+                let bLength = line.isVertical ? b.height : b.width
+                guard rLength < 0.9 * bLength else { return false }
+                // Furigana is set small along the line too: its characters
+                // follow each other at well under the text's pitch.
+                let rPitch = rLength / Double(max(1, line.text.count))
+                let bPitch = bLength / Double(max(1, base.text.count))
+                guard rPitch < 0.75 * bPitch else { return false }
                 if line.isVertical {
-                    // On the column's right, touching it or nearly, alongside it.
-                    let gap = r.x - b.maxX
-                    let along = min(r.maxY, b.maxY) - max(r.y, b.y)
-                    return r.midX > b.midX && gap < 0.6 * sizes[j] && along > 0.5 * min(r.height, b.height)
+                    guard r.midX > b.midX, r.x - b.maxX < 0.6 * sizes[j] else { return false }
                 } else {
-                    let gap = b.y - r.maxY
-                    let along = min(r.maxX, b.maxX) - max(r.x, b.x)
-                    return r.midY < b.midY && gap < 0.6 * sizes[j] && along > 0.5 * min(r.width, b.width)
+                    guard r.midY < b.midY, b.y - r.maxY < 0.6 * sizes[j] else { return false }
                 }
+                // Most of it alongside the base's kanji.
+                let chars = Array(base.text)
+                var alongKanji = 0.0
+                for (k, box) in base.characterBoxes.enumerated() {
+                    guard k < chars.count, JapaneseText.isKanji(chars[k]), let box else { continue }
+                    let c = square(box)
+                    alongKanji += line.isVertical ? max(0, min(r.maxY, c.maxY) - max(r.y, c.y))
+                                                  : max(0, min(r.maxX, c.maxX) - max(r.x, c.x))
+                }
+                return alongKanji > 0.5 * rLength
             }
         }
         return (lines.indices.filter { !isRuby[$0] }.map { lines[$0] }, lines.indices.filter { isRuby[$0] }.map { lines[$0] })
@@ -192,7 +210,7 @@ public enum PageTextGrouping {
         let lines = separatingRuby(lines.filter { isLookUpText($0.text) }, aspect: aspect).text
         let sizes = lines.map { glyphSize($0, aspect: aspect) }
         func similar(_ i: Int, _ j: Int) -> Bool {
-            min(sizes[i], sizes[j]) >= 0.7 * max(sizes[i], sizes[j])
+            min(sizes[i], sizes[j]) >= 0.6 * max(sizes[i], sizes[j])
         }
         let n = lines.count
         var parent = Array(0..<n)

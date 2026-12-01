@@ -95,29 +95,38 @@ actor PageTextRecognizer {
     private static func cleanLines(in image: CGImage) async throws -> [PageTextLine] {
         let first = try await lines(in: image)
         let aspect = Double(image.width) / Double(image.height)
-        let ruby = PageTextGrouping.separatingRuby(first, aspect: aspect).ruby
-        guard !ruby.isEmpty, let masked = whitened(image, boxes: ruby.map(\.box)) else { return first }
+        let split = PageTextGrouping.separatingRuby(first, aspect: aspect)
+        guard !split.ruby.isEmpty,
+              let masked = whitened(image, boxes: split.ruby.map(\.box), keeping: split.text.map(\.box)) else { return first }
         try Task.checkCancellation()
         return try await lines(in: masked)
     }
 
     /// A copy of the image with white over each box (page fractions from the
-    /// top-left), grown a little so no stroke of the furigana is left.
-    private static func whitened(_ image: CGImage, boxes: [TextBox]) -> CGImage? {
+    /// top-left), grown a little so no stroke of the furigana is left, but
+    /// never over the text lines in `keeping` (painting into a column's
+    /// strokes made new misreads, 漫画家 as 酒画家).
+    private static func whitened(_ image: CGImage, boxes: [TextBox], keeping: [TextBox]) -> CGImage? {
         let width = image.width, height = image.height
         guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
                                       space: CGColorSpaceCreateDeviceRGB(),
                                       bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
         let full = CGRect(x: 0, y: 0, width: width, height: height)
         context.draw(image, in: full)
+        let w = Double(width), h = Double(height)
+        // Core Graphics counts y from the bottom.
+        func rect(_ box: TextBox, pad: Double) -> CGRect {
+            CGRect(x: box.x * w - pad, y: (1 - box.maxY) * h - pad,
+                   width: box.width * w + 2 * pad, height: box.height * h + 2 * pad).intersection(full)
+        }
+        // Paint everywhere but the text lines: the whole image plus each
+        // kept box, clipped even-odd, leaves the kept boxes out.
+        context.addRect(full)
+        for box in keeping { context.addRect(rect(box, pad: 0)) }
+        context.clip(using: .evenOdd)
         context.setFillColor(CGColor(red: 1, green: 1, blue: 1, alpha: 1))
         for box in boxes {
-            let w = Double(width), h = Double(height)
-            let pad = min(box.width * w, box.height * h) * 0.15
-            // Core Graphics counts y from the bottom.
-            let rect = CGRect(x: box.x * w - pad, y: (1 - box.maxY) * h - pad,
-                              width: box.width * w + 2 * pad, height: box.height * h + 2 * pad)
-            context.fill(rect.intersection(full))
+            context.fill(rect(box, pad: min(box.width * w, box.height * h) * 0.15))
         }
         return context.makeImage()
     }

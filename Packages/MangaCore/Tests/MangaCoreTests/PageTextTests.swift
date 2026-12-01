@@ -77,6 +77,34 @@ final class PageTextTests: XCTestCase {
         XCTAssertEqual(Set(PageTextGrouping.bubbles(from: lines, aspect: 0.7).map(\.text)), ["学校に行く", "ドキドキ"])
     }
 
+    /// Recognition gives kana and punctuation narrower boxes than kanji: a
+    /// mostly-kana column still joins its kanji-heavy neighbour.
+    func testAKanaColumnJoinsItsKanjiNeighbour() {
+        func mixed(_ text: String, x: Double) -> PageTextLine {
+            var line = column(text, x: x, y: 0.10, width: 0.04, charHeight: 0.04)
+            let chars = Array(text)
+            line.characterBoxes = line.characterBoxes.enumerated().map { k, box in
+                guard var box else { return nil }
+                if !JapaneseText.isKanji(chars[k]) { box.x += 0.008; box.width = 0.024 }   // kana: narrower
+                return box
+            }
+            return line
+        }
+        let lines = [mixed("高さは", x: 0.60), mixed("ハードルの", x: 0.55)]
+        // Right column first.
+        XCTAssertEqual(PageTextGrouping.bubbles(from: lines, aspect: 0.7).map(\.text), ["高さはハードルの"])
+    }
+
+    /// A short kana-only first column of a bubble is text, not furigana:
+    /// it's as big as its neighbour and beside no kanji.
+    func testAShortKanaColumnIsKept() {
+        var short = column("いいけど", x: 0.60, y: 0.10, width: 0.04, charHeight: 0.04)
+        short.characterBoxes = short.characterBoxes.map { $0.map { var b = $0; b.x += 0.008; b.width = 0.024; return b } }
+        let lines = [short, column("先生に言った", x: 0.55, y: 0.10, width: 0.04, charHeight: 0.04)]
+        XCTAssertEqual(PageTextGrouping.bubbles(from: lines, aspect: 0.7).map(\.text), ["いいけど先生に言った"])
+        XCTAssertTrue(PageTextGrouping.separatingRuby(lines, aspect: 0.7).ruby.isEmpty)
+    }
+
     /// A caption column in big lettering and the small narration strip right
     /// beside it are two texts, not one sentence.
     func testColumnsOfDifferentSizesStayApart() {
