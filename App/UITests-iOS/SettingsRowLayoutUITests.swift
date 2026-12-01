@@ -46,7 +46,10 @@ final class SettingsRowLayoutUITests: XCTestCase {
     /// toggle (one line on every iPhone), the value rows and link rows.
     func testServerEditorRowsShareHeightAndTrailingEdge() {
         openSettingsPage("settings.addServer", title: nil)
-        checkRows(page: "Add Server", needs: [.toggle, .segmented])
+        // Server Type is a menu row on an iPhone in portrait, where six
+        // segments don't fit (#161), and segments everywhere else.
+        let typeRow: Kind = UIDevice.current.userInterfaceIdiom == .phone ? .picker : .segmented
+        checkRows(page: "Add Server", needs: [.toggle, typeRow])
         if UIDevice.current.userInterfaceIdiom == .pad {
             XCUIDevice.shared.orientation = .landscapeLeft
             addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
