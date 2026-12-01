@@ -74,6 +74,10 @@ enum SavedFormats {
         // Adds old-scan clean-up to reader picture settings (`tone`,
         // `denoise`). Built on the Look Up fixture.
         "appstate-v1-2026-11-30-old-scans",
+        // Adds `pencilDraws` to reader settings (iPad: the Apple Pencil
+        // draws always or only while annotating). Built on the old-scans
+        // fixture.
+        "appstate-v1-2026-12-01-pencil-draws",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -221,6 +225,8 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(reader.picture.upscaling, .lanczos)
         XCTAssertEqual(reader.picture.tone, .restoreFaded)
         XCTAssertEqual(reader.picture.denoise, .low)
+        XCTAssertEqual(reader.pencilDraws, .whileAnnotating)
+        XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.pencilDraws, .always)
     }
 
     /// Tap zones saved before the Mihon-style layouts keep what they did.

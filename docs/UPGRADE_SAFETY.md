@@ -19,6 +19,13 @@ app saves, the rules for changing it, and the tests that enforce them.
 | iCloud offline queue | UserDefaults `mangareader.sync.journal.v1` | `SyncJournal` | `sync-journal-v1.json` |
 | Backup files people export | a file | `MangaBackup` | `backup-v1.json` |
 
+Reader settings that only some devices use (Apple Pencil Draws on iPad,
+Tap Zones, Orientation and Look Up on iPhone and iPad) are saved and synced
+with the rest of `ReaderSettings`. Devices that ignore a field still decode
+and save it unchanged, so an iPad's Apple Pencil Draws survives a round trip
+through an iPhone or an Apple TV. The newest such field, `pencilDraws`, is
+in `appstate-v1-2026-12-01-pencil-draws.json`.
+
 Not covered on purpose, because they are rebuilt: the iCloud sync ledger
 (Caches), the Top Shelf snapshot (rewritten on every launch), image caches.
 Small flags (`mangareader.icloud.enabled`, reader hint counts) are plain
