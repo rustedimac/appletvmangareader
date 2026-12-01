@@ -49,6 +49,46 @@ final class PageTextTests: XCTestCase {
         XCTAssertEqual(PageTextGrouping.bubbles(from: lines.reversed(), aspect: 0.7).map(\.text), bubbles.map(\.text))
     }
 
+    /// Furigana beside a column (code-drawn: small kana on the column's
+    /// right) is left out, so the sentence reads only the text.
+    func testFuriganaBesideAColumnIsLeftOut() {
+        let lines = [
+            column("俺が小学生の時に", x: 0.60, y: 0.10, width: 0.04, charHeight: 0.04),
+            column("しょうがくせい", x: 0.645, y: 0.18, width: 0.018, charHeight: 0.018),  // reading of 小学生
+            column("おれ", x: 0.645, y: 0.10, width: 0.018, charHeight: 0.018),          // reading of 俺
+            column("いきなり", x: 0.55, y: 0.10, width: 0.04, charHeight: 0.04),
+            column("行方不明になって", x: 0.50, y: 0.10, width: 0.04, charHeight: 0.04),
+            column("ゆくえ", x: 0.543, y: 0.10, width: 0.018, charHeight: 0.018),        // between two columns
+        ]
+        let bubbles = PageTextGrouping.bubbles(from: lines, aspect: 0.7)
+        XCTAssertEqual(bubbles.map(\.text), ["俺が小学生の時にいきなり行方不明になって"])
+        let split = PageTextGrouping.separatingRuby(lines, aspect: 0.7)
+        XCTAssertEqual(Set(split.ruby.map(\.text)), ["しょうがくせい", "おれ", "ゆくえ"])
+    }
+
+    /// Furigana above a horizontal line is left out too; small kana that
+    /// stand on their own (a sound effect, a short line) are kept.
+    func testFuriganaAboveARowIsLeftOutButSmallTextAloneStays() {
+        let lines = [
+            row("学校に行く", x: 0.2, y: 0.30, charWidth: 0.05, height: 0.05),
+            row("がっこう", x: 0.2, y: 0.28, charWidth: 0.02, height: 0.02),
+            row("ドキドキ", x: 0.7, y: 0.80, charWidth: 0.02, height: 0.02),
+        ]
+        XCTAssertEqual(Set(PageTextGrouping.bubbles(from: lines, aspect: 0.7).map(\.text)), ["学校に行く", "ドキドキ"])
+    }
+
+    /// A caption column in big lettering and the small narration strip right
+    /// beside it are two texts, not one sentence.
+    func testColumnsOfDifferentSizesStayApart() {
+        let lines = [
+            column("売れない", x: 0.12, y: 0.40, width: 0.05, charHeight: 0.05),
+            column("画家だった", x: 0.065, y: 0.40, width: 0.05, charHeight: 0.05),
+            column("幼少期。父の背中。すべてここから、始まった。", x: 0.03, y: 0.02, width: 0.02, charHeight: 0.02),
+        ]
+        let bubbles = PageTextGrouping.bubbles(from: lines, aspect: 0.7)
+        XCTAssertEqual(Set(bubbles.map(\.text)), ["売れない画家だった", "幼少期。父の背中。すべてここから、始まった。"])
+    }
+
     func testAVerticalAndAHorizontalLineNeverJoin() {
         let bubbles = PageTextGrouping.bubbles(from: [column("材料", x: 0.5, y: 0.1), row("材料", x: 0.5, y: 0.17)], aspect: 1)
         XCTAssertEqual(bubbles.count, 2)
