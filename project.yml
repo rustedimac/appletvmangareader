@@ -153,6 +153,10 @@ targets:
         NSLocalNetworkUsageDescription: Manga Reader connects to your Kavita and Suwayomi servers on your local network.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
+        # Files → On My iPhone → Manga Reader: books put there are the
+        # "On This iPhone" Folder server (docs/FOLDERS.md).
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
     settings:
       base:
         PRODUCT_NAME: MangaReader

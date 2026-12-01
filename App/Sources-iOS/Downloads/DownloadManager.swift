@@ -76,6 +76,7 @@ final class DownloadManager {
             MainActor.assumeIsolated {
                 self?.endBackgroundTask()
                 self?.removeFinished()
+                self?.syncIfDue(.foreground)
             }
         })
         removeFinished()
@@ -356,11 +357,30 @@ final class DownloadManager {
 
     private func networkChanged(_ now: DownloadNetwork) {
         guard fixedNetwork == nil, now != network else { return }
+        let cameOnline = now.isOnline && !network.isOnline
+        let wentOffline = !now.isOnline && network.isOnline
         network = now
         if now.allowsDownloads(settings) {
             store.mutate { $0.requeueWaiting() }
         }
         pump()
+        if cameOnline { syncIfDue(.networkUp) }
+        if wentOffline { syncIfDue(.networkDown) }
+    }
+
+    // MARK: Back online (docs/DOWNLOADS.md §5)
+
+    @ObservationIgnored private var syncTrigger = SyncTrigger()
+
+    /// Once when the network comes back or the app comes to the foreground
+    /// (debounced, never for a guest): push queued progress and bookmarks,
+    /// wake waiting downloads, and top up Keep Next Unread.
+    func syncIfDue(_ event: SyncTrigger.Event) {
+        guard let model, syncTrigger.shouldSync(event, isGuest: model.guestSession != nil) else { return }
+        store.mutate { $0.requeueWaiting() }
+        refresh()
+        pump()
+        Task { await model.syncAfterReconnect() }
     }
 
     /// Picks up index changes made straight on the store.

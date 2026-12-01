@@ -12,6 +12,8 @@ import MangaCore
 ///   downloaded, one at 45%, one queued, one failed; series 2: three
 ///   downloaded; series 3: one, the newest), and the first series page
 ///   opened gets one chapter in each state.
+/// - `-downloadsDemoUnreachable` / `-downloadsDemoNoNetwork`: Home's offline
+///   modes (a server unreachable, or no network at all), after seeding.
 enum DownloadsDemo {
     static var isEnabled: Bool {
         let args = ProcessInfo.processInfo.arguments
@@ -23,6 +25,25 @@ enum DownloadsDemo {
     static var offlineAfter: Int? { UITestingSeed.value(after: "-downloadsDemoOfflineAfter").flatMap { Int($0) } }
 
     static var seedsStates: Bool { ProcessInfo.processInfo.arguments.contains("-downloadsDemoStates") }
+
+    /// `-downloadsDemoUnreachable`: the demo servers stop answering once the
+    /// seeded downloads are in (Home's partly offline mode).
+    static var startsUnreachable: Bool {
+        ProcessInfo.processInfo.arguments.contains("-downloadsDemoUnreachable") || hasNoNetwork
+    }
+
+    /// `-downloadsDemoNoNetwork`: no network at all (and the demo servers
+    /// unreachable): Home's fully offline mode.
+    static var hasNoNetwork: Bool { ProcessInfo.processInfo.arguments.contains("-downloadsDemoNoNetwork") }
+
+    /// After seeding (or at once without it): the demo servers go away
+    /// and Home reloads to show it.
+    @MainActor
+    static func goUnreachableIfAsked(model: AppModel) async {
+        guard startsUnreachable else { return }
+        model.setDemoServersUnreachable(true)
+        await model.reloadHome()
+    }
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var _unreachable = false
@@ -56,7 +77,10 @@ enum DownloadsDemo {
     @MainActor
     static func seedLibrary(model: AppModel) {
         guard seedsStates, let downloads = model.downloads,
-              let server = model.servers.first(where: { $0.kind == .kavita }) else { return }
+              let server = model.servers.first(where: { $0.kind == .kavita }) else {
+            Task { @MainActor in await goUnreachableIfAsked(model: model) }
+            return
+        }
         let client = model.client(for: server)
         Task { @MainActor in
             let base = Date().addingTimeInterval(-3600)
@@ -83,6 +107,7 @@ enum DownloadsDemo {
                 }
             }
             downloads.reload()
+            await goUnreachableIfAsked(model: model)
         }
     }
 

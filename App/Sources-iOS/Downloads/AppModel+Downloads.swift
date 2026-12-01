@@ -16,7 +16,8 @@ extension AppModel {
         let store = DownloadStore(directory: folder)
         let manager = DownloadManager(model: self, store: store,
                                       pipeline: DownloadsDemo.isEnabled ? DownloadsDemo.pipeline : .shared,
-                                      settings: DownloadSettings(), fixedNetwork: DownloadNetwork(isOnline: true))
+                                      settings: DownloadSettings(),
+                                      fixedNetwork: DownloadNetwork(isOnline: !DownloadsDemo.hasNoNetwork))
         manager.holdsQueue = DownloadsDemo.seedsStates
         downloads = manager
         DownloadsDemo.seedLibrary(model: self)
@@ -87,5 +88,67 @@ extension AppModel {
         let profile = activeProfile.id
         update { $0.setRemoveAfterReading(value, for: ref, profile: profile) }
         downloads?.removeFinished()
+    }
+}
+
+extension AppModel {
+    // MARK: Keep Next Unread Downloaded (docs/DOWNLOADS.md §2)
+
+    var keepNextUnreadDefault: Int { state.keepNextUnreadDefault(profile: activeProfile.id) }
+
+    func setKeepNextUnreadDefault(_ count: Int) {
+        let profile = activeProfile.id
+        update { $0.setKeepNextUnreadDefault(count, profile: profile) }
+        Task { await keepNextUnreadForAll() }
+    }
+
+    func keepNextUnread(for ref: SeriesRef) -> KeepNextUnreadChoice {
+        state.keepNextUnread(for: ref, profile: activeProfile.id)
+    }
+
+    /// Nil: Reset to Default. Takes effect at once for this series.
+    func setKeepNextUnread(_ count: Int?, for ref: SeriesRef, detail: SeriesDetail?) {
+        let profile = activeProfile.id
+        update { $0.setKeepNextUnread(count, for: ref, profile: profile) }
+        if let detail { keepNextUnread(in: detail) }
+    }
+
+    /// Queues the next unread chapters of a series loaded from its server,
+    /// when the series takes part (`KeepNextUnread.applies`). The queue's
+    /// network and space rules decide when they download.
+    func keepNextUnread(in detail: SeriesDetail) {
+        guard let downloads, downloads.canDownload else { return }
+        let ref = detail.summary.ref
+        let choice = keepNextUnread(for: ref)
+        guard KeepNextUnread.applies(choice, hasDownloads: !downloads.entries(of: ref).isEmpty),
+              showsDownload(of: detail.summary) else { return }
+        let chapters = KeepNextUnread.chaptersToQueue(detail, count: choice.value, index: downloads.index,
+                                                      profile: activeProfile.id)
+        if !chapters.isEmpty { downloads.download(chapters, of: detail) }
+    }
+
+    /// At foreground and back online: every series that takes part is
+    /// loaded (which tops it up through `seriesDetail`). At most 20 series
+    /// a time, one after another, so the servers aren't flooded.
+    func keepNextUnreadForAll() async {
+        guard let downloads, downloads.canDownload else { return }
+        let profile = activeProfile.id
+        let downloaded = Set(downloads.index.entries(for: profile).map(\.key.seriesRef))
+        let refs = downloaded.union(state.keepNextUnreadSeries(profile: profile))
+            .filter { KeepNextUnread.applies(keepNextUnread(for: $0), hasDownloads: downloaded.contains($0)) }
+            .sorted { $0.storageKey < $1.storageKey }
+        for ref in refs.prefix(20) {
+            guard activeProfile.id == profile else { return }
+            // Unreachable servers fall back to the saved copy: nothing to queue then.
+            _ = try? await seriesDetail(ref)
+        }
+    }
+
+    /// Back online or in the foreground again (`DownloadManager.syncIfDue`).
+    func syncAfterReconnect() async {
+        guard guestSession == nil else { return }
+        await syncPendingProgress()
+        await syncAllBookmarks()
+        await keepNextUnreadForAll()
     }
 }
