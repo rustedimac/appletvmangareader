@@ -219,6 +219,22 @@ final class BookmarksUITests: XCTestCase {
                                  "Stats runs into the bottom overscan margin")
     }
 
+    /// With History open, coming down from the tab bar lands on the open
+    /// History tab, never on Stats beside it.
+    func testSectionTabsTakeFocusOnTheOpenTab() {
+        launchLibrary(tab: "history", extra: ["-demoHistory"])
+        let history = element("collection.section.history")
+        XCTAssertTrue(history.waitForExistence(timeout: 15))
+        // Up until the app's tab bar has focus, then Down once.
+        for _ in 0..<4 where !app.tabBars.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch.exists {
+            remote.press(.up)
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        remote.press(.down)
+        wait(history, "hasFocus == true")
+        XCTAssertFalse(element("collection.section.stats").hasFocus, "Focus went to the nearest tab")
+    }
+
     func testSeriesDetailShowsBookmarks() {
         launchLibrary(tab: "favorites")
         let poster = app.buttons["poster.1"]
