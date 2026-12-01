@@ -2,7 +2,7 @@
 """One queue for simulator test jobs on the maintainer's Mac (docs/CI.md).
 
 Every simulator test run on the Mac (any thread, the self-hosted runner,
-by hand) goes through this, so at most 3 run at once (see SLOTS), first come first served.
+by hand) goes through this, so at most 4 run at once (see SLOTS), first come first served.
 
   python3 ~/Developer/Agentic/_ci/mac_slot.py run [--sim UDID]... [--dd DIR] -- <command...>
       Waits for a slot (FIFO), runs the command, then shuts down every --sim
@@ -30,8 +30,10 @@ Never pass a GameScanner simulator.
 
 DerivedData: a job's DerivedData folders are locked while it runs: every
 -derivedDataPath in its command (also inside a `bash -c "..."` script), the
-DerivedData holding an -xctestrun file, plus --dd (a throwaway, deleted at
-the end) and --lock DIR (a shared one, kept). A job in either lane waits
+DerivedData holding an -xctestrun file, plus --dd (a throwaway: deleted when
+a `run` ends, unless another queued or running job names it; kept on `build`)
+and --lock DIR (a shared one, kept). A test run with no built app under its
+DerivedData exits 3 instead of reporting 0 tests. A job in either lane waits
 while a running job uses the same folder, so a build never overwrites the
 app another job is testing. Before a `run` starts, the built apps under its
 DerivedData must carry the commit under test (MRGitCommit in Info.plist,
@@ -39,7 +41,7 @@ stamped by project.yml, against `git rev-parse --short HEAD` in the job's
 folder); if they don't, the job exits 3 without running ("rebuild first").
 --no-commit-check skips that, for commands that don't test this repo's app.
 
-Env: MAC_SLOTS (default 3, or the number in _ci/slots), MAC_BUILD_SLOTS
+Env: MAC_SLOTS (default 4, or the number in _ci/slots), MAC_BUILD_SLOTS
 (default 2, or the number in _ci/build_slots), MAC_SLOT_MIN_FREE_GB (default 20; a job waits,
 it doesn't start, while free space is below this).
 """
@@ -59,7 +61,7 @@ HOME = os.path.expanduser("~")
 DIR = os.path.join(HOME, "Developer", "Agentic", "_ci")
 STATE = os.path.join(DIR, "queue.json")
 LOCK = os.path.join(DIR, "queue.lock")
-# John, 2026-12-01: more simulators at once is fine. 3 by default; the file
+# John, 2026-12-01: more simulators at once is fine. 4 by default; the file
 # ~/Developer/Agentic/_ci/slots (one number) or MAC_SLOTS overrides it.
 def _slots():
     if os.environ.get("MAC_SLOTS"):
@@ -68,7 +70,7 @@ def _slots():
         with open(os.path.join(DIR, "slots")) as f:
             return int(f.read().strip())
     except (OSError, ValueError):
-        return 3
+        return 4
 
 
 def _build_slots():
@@ -232,18 +234,17 @@ def products_dir_hint(cmd, sims=()):
     return "*"
 
 
-def commit_problem(dds, cwd, products="*"):
+def commit_problem(dds, cwd, products="*", needs_app=False):
     """None if the apps built under dds carry HEAD's commit, else a message."""
     try:
         head = subprocess.run(["git", "-C", cwd, "rev-parse", "--short", "HEAD"],
                               capture_output=True, text=True, timeout=30).stdout.strip()
     except Exception:
-        return None
-    if not head:
-        return None  # not a git checkout: nothing to compare
-    seen = []
+        head = ""
+    seen, apps = [], 0
     for d in dds:
         for plist in glob.glob(os.path.join(d, "Build", "Products", products, "*.app", "Info.plist")):
+            apps += 1
             try:
                 with open(plist, "rb") as f:
                     c = plistlib.load(f).get("MRGitCommit")
@@ -251,8 +252,11 @@ def commit_problem(dds, cwd, products="*"):
                 continue
             if c:
                 seen.append((plist, c.rstrip("+")))
-    if not seen:
-        return None  # nothing stamped (another app, or not built yet: xcodebuild will say)
+    if needs_app and dds and not apps:
+        return "no built app under %s (deleted, or never built)" % ", ".join(
+            os.path.join(d, "Build", "Products", products) for d in dds)
+    if not seen or not head:
+        return None  # nothing stamped, or not a git checkout: nothing to compare
     n = min(len(head), 7)
     bad = [(p, c) for p, c in seen if c[:n] != head[:n]]
     if not bad:
@@ -287,6 +291,13 @@ def run(argv, kind="test"):
                  "       mac_slot.py build [--dd DIR] -- <command...>")
     cmd = argv[1:]
     cwd = os.getcwd()
+    if kind == "build" and dd:
+        # A build that deleted its own output when it ended left the next
+        # test run with no app (2026-12-01, PR #186's runs). Keep it.
+        print("mac_slot: warning: build --dd keeps the folder (treated as --lock); "
+              "use --lock for a shared DerivedData", file=sys.stderr, flush=True)
+        locks.append(dd)
+        dd = None
     dds = dd_paths(cmd, cwd, [p for p in [dd] + locks if p])
     if kind == "test" and not dds:
         print("mac_slot: warning: no DerivedData found in this command (use -derivedDataPath, "
@@ -303,7 +314,14 @@ def run(argv, kind="test"):
             q.q["jobs"] = [j for j in q.q["jobs"] if j["ticket"] != ticket]
         shared = os.path.join(HOME, "Developer", "Agentic", "_derived")
         if dd and os.path.isdir(dd) and not os.path.realpath(dd).startswith(os.path.realpath(shared)):
-            shutil.rmtree(dd, ignore_errors=True)
+            # Keep it while any other queued or running job names it.
+            with Queue() as q:
+                others = [j for j in q.q["jobs"] if overlaps(j.get("dds", []), [os.path.realpath(dd)])]
+            if others:
+                print(f"mac_slot: #{ticket} kept {dd}: job #{others[0]['ticket']} still needs it",
+                      file=sys.stderr, flush=True)
+            else:
+                shutil.rmtree(dd, ignore_errors=True)
 
     def on_signal(sig, _):
         leave()
@@ -345,7 +363,8 @@ def run(argv, kind="test"):
         time.sleep(float(os.environ.get("MAC_SLOT_POLL", "15")))
 
     if kind == "test" and check:
-        problem = commit_problem(dds, cwd, products_dir_hint(cmd, sims))
+        problem = commit_problem(dds, cwd, products_dir_hint(cmd, sims),
+                                 needs_app="test-without-building" in _words(cmd))
         if problem:
             leave()
             print(f"mac_slot: #{ticket} not run: {problem}. Rebuild (mac_slot.py build) and queue again.",

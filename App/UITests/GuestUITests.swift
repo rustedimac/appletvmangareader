@@ -41,7 +41,7 @@ final class GuestUITests: XCTestCase {
         XCTAssertFalse(app.element("settings.icloud").exists)
         XCTAssertFalse(app.element("settings.switchProfile").exists)
 
-        selectTab(app, "Favorites")
+        selectTab(app, "Collection")
         XCTAssertTrue(app.staticTexts["No favorites yet"].waitForExistence(timeout: 10))
 
         selectTab(app, "Settings")
@@ -49,7 +49,7 @@ final class GuestUITests: XCTestCase {
         XCTAssertTrue(app.element("settings.startGuest").waitForExistence(timeout: 10))
         XCTAssertTrue(app.element("settings.addServer").exists)
 
-        selectTab(app, "Favorites")
+        selectTab(app, "Collection")
         XCTAssertTrue(app.buttons["favorites.sort.title"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["No favorites yet"].exists)
     }
