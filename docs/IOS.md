@@ -15,7 +15,7 @@ instead of the Siri Remote. Status of each step is in section 9.
 | Platform seams | `App/Sources/Shared/Platform/` holds the shims (`tvFocusSection()`, `posterButtonStyle()`, `Platform.isTV`, …). Shared views call the shim, never a tvOS-only API directly. Inline `#if os(tvOS)` inside a modifier chain is fine for one-offs. | Keeps tvOS behaviour byte-for-byte the same while iOS gets the touch version. |
 | Design tokens | `DesignTokens.swift` keeps its names; values switch per platform (`#if os(tvOS)` for the 1920 × 1080 canvas, otherwise iOS values in points, iPad wider than iPhone via size class where a token needs it). | Screens keep using `Space.l`, `Grid.posterWidth`, … and get sensible sizes on a phone. |
 | Settings layout | `SettingsPage` on iOS is a plain inset-grouped `Form` with a large navigation title (the tvOS hero column is tvOS only). | iOS HIG: navigation titles collapse into the bar, nothing pins over rows. |
-| Profiles | iOS has no per-user app data, so in-app profiles are the profile system (the tvOS fallback). `SingleUserDevice` identity. "Who's reading?" shows at launch only with several profiles, like the tvOS fallback. | `DeviceUserIdentity` is already the seam (docs/ARCHITECTURE.md). |
+| Profiles | An iPhone, iPad or Mac is normally one person's, so in-app profiles are hidden by default and the app runs as one profile. Settings → Advanced → Shared Device turns them on (the tvOS fallback: "Who's reading?" at launch with several profiles, Switch/Manage Profiles, Read as Guest, "Only <name>" servers). Off keeps every profile's data; on brings them back. A device setting, never synced or backed up; on after an upgrade that already has several profiles. `SingleUserDevice` identity. | Each person has their own device and (with iCloud) their own Apple ID; profiles are for a family iPad (John 2026-11-30). `DeviceUserIdentity` is the seam (docs/ARCHITECTURE.md). |
 | iCloud | Same `CloudSyncController`, still off until the paid membership (empty `MR_ICLOUD_CONTAINER`). When it is on, the iPhone, iPad and Apple TV share one container, so favorites, progress and bookmarks follow the person. | docs/ICLOUD.md |
 | Backup | iOS replaces the Wi-Fi backup web page with Files: Export Backup (`fileExporter`, `.mangabackup` JSON) and Import Backup (`fileImporter`). Same `MangaBackup` format both ways, so a phone backup restores on the TV page and vice versa. | iOS has Files; the TV doesn't. |
 | Phone setup (QR) | Not on iOS: the phone *is* the keyboard. The server editor hides "Set Up from Your Phone". | |
@@ -28,7 +28,7 @@ instead of the Siri Remote. Status of each step is in section 9.
 
 ## 2. Navigation
 
-- **iPhone**: bottom tab bar with Home, Library, Favorites, Bookmarks, Search, Settings (Search uses the iOS 18 search tab role, so it sits on its own). Each tab is a `NavigationStack` with large titles.
+- **iPhone**: bottom tab bar with Home, Library, Collection, Settings, Search (Search uses the iOS 18 search tab role, so it sits on its own). Each tab is a `NavigationStack` with large titles.
 - **iPad**: the same `TabView` with `.sidebarAdaptable`: a tab bar at the top that the person can turn into a sidebar listing servers and libraries. In Split View and Slide Over the window gets compact width and the app switches to the iPhone layout by size class, not by device.
 - The reader opens as a `fullScreenCover` from series detail on both (it already does on tvOS). On iPad the cover takes the whole window, never a sheet.
 - Swipe back works everywhere (no custom back buttons). Swipe down on the reader's chrome-hidden page does nothing (no accidental dismiss); the close button and the chrome's back arrow close it.
@@ -40,7 +40,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 
 | Action | Paged | Vertical | Book |
 | --- | --- | --- | --- |
-| Tap centre | show / hide the chrome (top bar: back, title, chapter, bookmark, options; bottom: Play, Pages (page grid), page slider + page number; Liquid Glass capsules on iOS 26) | same | same |
+| Tap centre | show / hide the chrome (top bar: back, title, chapter, bookmark, Annotate (paged), options; bottom: Play, Pages (page grid), page slider + page number; Liquid Glass capsules on iOS 26) | same | same |
 | Tap left / right third | previous / next page (direction follows reading direction; right-to-left manga flips them) | scroll one screen up / down | previous / next page |
 | Swipe left / right | turn page (interactive, follows the finger) | — | turn page |
 | Pinch | zoom 1x to 4x, page pans while zoomed, turns disabled until back at 1x | zoom the strip (columns stay joined) | text size |
@@ -48,6 +48,8 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 | Long-press a page | page menu: bookmark this page, share the page image, Look Up (Japanese text on the pages on screen, [LOOKUP.md](LOOKUP.md)) | same | — |
 | Tap Japanese text (Look Up on) | Look Up panel for that bubble instead of the tap zone ([LOOKUP.md](LOOKUP.md)) | same | — |
 | Drag the bottom slider | scrub pages (the tvOS scrubber's thumbnails above it) | jump | jump |
+| Apple Pencil on a page (iPad) | draws on the active layer (docs/ANNOTATIONS.md); double-tap or squeeze turns Annotate on | — | — |
+| Annotate button (top bar) | shows the tool palette (the page bar steps aside); on iPhone a finger draws while it is on | — | — |
 
 - Tap zones are reader settings modeled on Mihon/Suwayomi (John, 2026-11-29: "L-shape needs to be implemented"), per series with a global default in Default Reader Settings, shown in the options on iOS only:
   - `tapZones`: **Default** (Right and Left in the paged reader, L-Shape in the vertical reader), **Edge** (both side columns forward, bottom of the middle back), **Kindle** (top third Menu; below it the left third back, the rest forward), **L-Shape** (top band and left middle back, right middle and bottom band forward, centre Menu), **Right and Left** (left/right thirds, centre Menu), **Disabled** (every tap toggles the chrome).
@@ -70,7 +72,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 - Reader Pages view (iOS): `ReaderPagePanel`, a glass panel that slides up above the page bar to about the middle of the screen (42% of the height, at least 280 pt, at most 70%), holding `ReaderPageGrid`: rows following the reading direction, bookmarked pages marked, and a header bookmark toggle for bookmarked pages only (replacing the TV bottom strip). The bar's Pages button toggles it, and a drag down on its top edge closes it; the X still closes the reader. The top bar's title opens a popover with the full series title and chapter.
 - Series page (iOS): the title and each author name (links in the meta line) open a choice of Search in App (`SeriesQueryView`, every server's search) or Search the Web (a Google search in the browser). Genres and tags are wrapping capsules (`TagChips`, `FlowLayout`); a tag opens every series with it on that server (MangaCore `GenreSearch`: the library genre filter across every library, or a text search where the server can't filter). The synopsis shows 2 lines, the second fading, with a chevron to expand (`ExpandableText`). The meta line wraps only after a dot (`MetaLine`) and carries "(42%)" after the read count when Show Percentage Read is on. tvOS keeps plain text.
 - Look Up (Japanese word lookup, docs/LOOKUP.md): `ReaderSettings.lookUp`, per series with its default in Default Reader Settings > Japanese Look Up, the last row of the reader options on iOS (`ReaderMenuItem.lookUp`). Bubbles take their own taps; the double-tap zoom layer leaves them out (`LookupBubbleFramesKey`).
-- Books use the profile's default Tap Zones and Invert, read left to right (books have no per-series reader settings).
+- Books use the profile's default Tap Zones and Invert, read left to right (books have no per-series reader settings). Book pages use touch geometry (`BookPageGeometry.touch`: half the TV text size, width-based margins, two columns only when each is 400 pt or wider, docs/BOOKS-AND-PDF.md).
 - The vertical reader scrolls with a finger (its pan recognizer takes direct touches on iOS, gain 1); side taps scroll `webtoonScrollStep` of a screen.
 - Choices on iOS (reader options and every `SettingsPicker`) are `MenuValueRow`s: name on the left, value and an up/down chevron on the right, opening the system pop-up menu with a checkmark, like iOS Settings. The TV's slide-in choices panel (`PanelChoiceList` on `.choicePanel`, `SettingsChoicesPanel`) is tvOS only.
 - Options: the same `ReaderMenu` / `BookReaderMenu` panels in a popover from the chrome's options button, a sheet (medium / large) on iPhone. No Done button: drag the sheet down or tap outside the sheet or popover to close.
@@ -93,7 +95,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 - Sort & View on iPhone and iPad is a half-height sheet (`LibraryOptionsSheet`) with Filter, Sort and Display tabs over the live grid; tvOS keeps the page (`LibraryOptionsView`). Random is a sort (`LibrarySort.random`, `RandomOrder`): the category is loaded in title order and shuffled with a seed, so the order holds while scrolling; the shuffle button or picking Random again reshuffles. The old Small poster size is now the List layout (`GridDensity.list`, `SeriesList`), per library or as the profile default; tvOS draws the standard grid for it until it has a list.
 - Series page: compact width puts a 120 pt cover beside the title and the rest below, with Continue as a full-width prominent button and bordered Favorite / sort / More under it; chapter rows put pages and date under the title. Regular width keeps the TV layout at 220 pt.
 - A–Z jump bar: a narrow iOS-style index.
-- Bookmarks opens as a sheet from a button in Favorites' bar on every device, never from a tab bar or the sidebar.
+- Favorites and Bookmarks are sections of the Collection tab on every device (docs/COLLECTION.md), never tabs of their own.
 - `platformValue(tv:touch:)` for one-off spacings; the tvOS numbers are the old ones.
 - Servers are listed in the iPad sidebar (polish, see §3 "As built").
 
@@ -106,7 +108,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 - A server's library and category strip is capsule chips (`chipStyle`) instead of plain blue text; the A–Z index sits over the trailing margin.
 - "Who's reading?" uses hand-held tile sizes (96 pt avatars) instead of the TV's 220 pt.
 - Edit Profile is an inset-grouped form on iPhone and iPad (name, avatar and color grids of 44 pt tiles, Add / Delete buttons); it used the TV's 88 pt tiles in six fixed columns, which ran past an iPhone's edge.
-- iPad tab bar: five tabs (Home, Library, Favorites, Settings, Search); Bookmarks is not a tab (Favorites' bar opens it), because iOS 27 fit just four tabs plus Search in the top bar at 1,032 pt (iPad Pro 13" portrait) and 1,133 pt (iPad mini landscape) and hid Settings behind the overflow arrow. The top bar needs about 1,000 pt (`IOSTabMetrics.topBarMinWidth`); narrower regular-width windows get the bottom tab bar (the tab view sees a compact size class; screens keep the real one).
+- iPad tab bar: five tabs (Home, Library, Collection, Settings, Search); Bookmarks is a Collection section, not a tab, because iOS 27 fit just four tabs plus Search in the top bar at 1,032 pt (iPad Pro 13" portrait) and 1,133 pt (iPad mini landscape) and hid Settings behind the overflow arrow. The top bar needs about 1,000 pt (`IOSTabMetrics.topBarMinWidth`); narrower regular-width windows get the bottom tab bar (the tab view sees a compact size class; screens keep the real one).
 - Series page bookmarks are small cards (`cardButtonStyle()`) instead of accent-tinted text.
 - Poster grids reach both margins (fixed columns, spare width shared as spacing, from PR #106); the collections grid puts each cover at the leading edge of its adaptive column (`PosterGridMetrics.cellAlignment`).
 
@@ -127,7 +129,7 @@ John tested on a 13-inch iPad (`LargeScreenLayoutUITests`, TESTING_GUIDE IOS-31)
 - Server editor: no "Set Up from Your Phone" on iOS. Settings: no Remote and Controller page; the reader's controls tutorial isn't offered; remote hints and the Siri Remote legend are tvOS only.
 - Text: "this Apple TV" reads "this iPhone" / "this iPad" (`Platform.deviceName`), retry hints say "Tap to retry", empty Bookmarks and Search explain the touch way.
 - The app follows the system's light or dark setting on iOS. The reader stays dark-backed.
-- Profiles: in-app profiles with `SingleUserDevice` (from step 1); "Who's reading?" shows only with several profiles.
+- Profiles: hidden unless Settings → Advanced → Shared Device is on (`SharedDevice`, `AppModel.showsProfiles`); with it on, in-app profiles with `SingleUserDevice` (from step 1) and "Who's reading?" only with several profiles. Content Filters (age limit, libraries, genres, tags) work the same either way: the levels are one set for the device, and the age limit belongs to the profile that's open. UI tests that use profiles on iPhone/iPad seed two profiles (which turns it on) or pass `-sharedDevice`.
 
 ## 5. Files and local content
 

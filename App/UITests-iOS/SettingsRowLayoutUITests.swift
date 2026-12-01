@@ -2,9 +2,10 @@ import XCTest
 
 /// Rows of an iPhone / iPad settings form share one height and one trailing
 /// line (docs/DESIGN_GUIDE.md "Form rows: one height, one trailing edge"):
-/// a row that picks a value is as tall as a toggle row beside it, and the
-/// up/down chevron ends where the switches end. (Picker rows were 74 pt
-/// beside 52 pt toggles, and the switches sat 2 pt right of the chevrons.)
+/// a row that picks a value or holds a segmented picker is as tall as a
+/// toggle row beside it, and switches, up/down chevrons and link chevrons
+/// all end on one line. (Picker rows were 74 pt and segmented rows 61 pt
+/// beside 52 pt toggles; switches ended 4 pt right of the link chevrons.)
 ///
 /// Heights come from the accessibility frames of the form's cells. The
 /// trailing line is measured in the pixels of each row: the last column of
@@ -14,6 +15,9 @@ final class SettingsRowLayoutUITests: XCTestCase {
 
     private static let heightTolerance: CGFloat = 0.5
     private static let edgeTolerance: CGFloat = 0.75
+    /// A row whose last ink is further in than this has no trailing
+    /// control (a plain button row).
+    private static let noTrailingControl: CGFloat = 40
 
     override func setUp() {
         continueAfterFailure = true
@@ -38,6 +42,50 @@ final class SettingsRowLayoutUITests: XCTestCase {
         checkRows(page: "Customize Home")
     }
 
+    /// Add Server: the segmented server type row, the Sync Reading Progress
+    /// toggle (one line on every iPhone), the value rows and link rows.
+    func testServerEditorRowsShareHeightAndTrailingEdge() {
+        openSettingsPage("settings.addServer", title: nil)
+        // Server Type is a menu row on an iPhone in portrait, where six
+        // segments don't fit (#161), and segments everywhere else.
+        let typeRow: Kind = UIDevice.current.userInterfaceIdiom == .phone ? .picker : .segmented
+        checkRows(page: "Add Server", needs: [.toggle, typeRow])
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCUIDevice.shared.orientation = .landscapeLeft
+            addTeardownBlock { XCUIDevice.shared.orientation = .portrait }
+            sleep(2)
+            checkRows(page: "Add Server, landscape", needs: [.toggle, .segmented])
+        }
+    }
+
+    /// The Settings page itself: link rows end on the same line as the
+    /// switches of the pages they open.
+    func testSettingsLinkChevronsEndOnTheSwitchLine() {
+        let settings = settingsTab()
+        XCTAssertTrue(settings.waitForExistence(timeout: 15), "No Settings tab")
+        settings.tap()
+        sleep(1)
+        // Link rows with a chevron: a plain button row (Add Server) has
+        // nothing near its trailing edge.
+        let links = collectRows(page: "Settings").filter { row in
+            guard row.kind == .link, let inset = row.trailingInset else { return false }
+            return inset < Self.noTrailingControl
+        }
+        XCTAssertFalse(links.isEmpty, "Settings: no link rows found:\n\(app.debugDescription)")
+        for _ in 0..<6 { app.swipeDown() }
+        app.descendants(matching: .any)["settings.readerDefaults"].tap()
+        sleep(1)
+        let toggles = collectRows(page: "Default Reader Settings").filter { $0.kind == .toggle && $0.trailingInset != nil }
+        guard let switchLine = toggles.first?.trailingInset else {
+            XCTFail("Default Reader Settings: couldn't measure a switch")
+            return
+        }
+        for link in links {
+            XCTAssertEqual(link.trailingInset!, switchLine, accuracy: Self.edgeTolerance,
+                           "Settings: \"\(link.name)\" ends \(link.trailingInset!) pt from its row's edge, switches end \(switchLine) pt from it")
+        }
+    }
+
     // MARK: Helpers
 
     private func openSettingsPage(_ identifier: String, title: String?) {
@@ -45,7 +93,13 @@ final class SettingsRowLayoutUITests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 15), "No Settings tab:\n\(app.debugDescription)")
         settings.tap()
         let row = app.descendants(matching: .any)[identifier]
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "No \(identifier) row:\n\(app.debugDescription)")
+        // The list builds its rows as they scroll in: a row below the
+        // screen (Add Server on an iPhone, now that Downloads sits above
+        // it) doesn't exist until then, so scroll for it before giving up.
+        if !row.waitForExistence(timeout: 5) {
+            for _ in 0..<6 where !row.exists { app.swipeUp() }
+        }
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "No \(identifier) row:\n\(app.debugDescription)")
         for _ in 0..<4 where !row.isHittable { app.swipeUp() }
         row.tap()
         if let title {
@@ -62,18 +116,56 @@ final class SettingsRowLayoutUITests: XCTestCase {
         return app.buttons.matching(NSPredicate(format: "label == 'Settings'")).firstMatch
     }
 
+    private enum Kind: String {
+        case toggle, picker, link, segmented
+    }
+
     private struct Row {
         let name: String
-        let isToggle: Bool
+        let kind: Kind
         let frame: CGRect
         /// From the last drawn pixel of the row's control to the cell's
         /// trailing edge, in points.
         let trailingInset: CGFloat?
     }
 
-    /// Measures the toggle and picker rows on screen, scrolls, and measures
-    /// again to the bottom of the page.
-    private func checkRows(page: String, file: StaticString = #filePath, line: UInt = #line) {
+    /// Measures the rows on screen, scrolls, and measures again to the
+    /// bottom of the page. Toggle, picker and segmented rows are as tall as
+    /// the first toggle row; toggle and picker rows end on its line.
+    /// Link rows aren't height-checked (server and profile rows have two
+    /// lines).
+    private func checkRows(page: String, needs: [Kind] = [.toggle, .picker],
+                           file: StaticString = #filePath, line: UInt = #line) {
+        let rows = collectRows(page: page)
+        for kind in needs {
+            XCTAssertTrue(rows.contains { $0.kind == kind }, "\(page): no \(kind.rawValue) rows found:\n\(app.debugDescription)",
+                          file: file, line: line)
+        }
+        guard let reference = rows.first(where: { $0.kind == .toggle }) else { return }
+
+        for row in rows where row.kind != .link {
+            XCTAssertEqual(row.frame.height, reference.frame.height, accuracy: Self.heightTolerance,
+                           "\(page): \"\(row.name)\" is \(row.frame.height) pt tall, \"\(reference.name)\" is \(reference.frame.height) pt",
+                           file: file, line: line)
+        }
+        guard let referenceInset = reference.trailingInset else {
+            XCTFail("\(page): couldn't measure the switch of \"\(reference.name)\"", file: file, line: line)
+            return
+        }
+        // Link rows: see testSettingsLinkChevronsEndOnTheSwitchLine (a plain
+        // button row such as Add Another Address has no trailing control).
+        for row in rows where row.kind == .toggle || row.kind == .picker {
+            guard let inset = row.trailingInset else {
+                XCTFail("\(page): couldn't measure the trailing edge of \"\(row.name)\"", file: file, line: line)
+                continue
+            }
+            XCTAssertEqual(inset, referenceInset, accuracy: Self.edgeTolerance,
+                           "\(page): \"\(row.name)\" ends \(inset) pt from its row's edge, \"\(reference.name)\" ends \(referenceInset) pt from it",
+                           file: file, line: line)
+        }
+    }
+
+    private func collectRows(page: String) -> [Row] {
         var rows: [Row] = []
         var seen = Set<String>()
         var lastSignature = ""
@@ -92,37 +184,15 @@ final class SettingsRowLayoutUITests: XCTestCase {
             app.swipeUp()
             sleep(1)
         }
-        let toggles = rows.filter(\.isToggle)
-        let pickers = rows.filter { !$0.isToggle }
         for row in rows {
-            print("ROWLAYOUT \(page) | \(row.isToggle ? "toggle" : "picker") | \(row.name) | height \(row.frame.height) | trailing inset \(row.trailingInset.map { "\($0)" } ?? "?")")
+            print("ROWLAYOUT \(page) | \(row.kind.rawValue) | \(row.name) | height \(row.frame.height) | trailing inset \(row.trailingInset.map { "\($0)" } ?? "?")")
         }
-        XCTAssertFalse(toggles.isEmpty, "\(page): no toggle rows found:\n\(app.debugDescription)", file: file, line: line)
-        XCTAssertFalse(pickers.isEmpty, "\(page): no picker rows found:\n\(app.debugDescription)", file: file, line: line)
-        guard let reference = toggles.first else { return }
-
-        for row in rows {
-            XCTAssertEqual(row.frame.height, reference.frame.height, accuracy: Self.heightTolerance,
-                           "\(page): \"\(row.name)\" is \(row.frame.height) pt tall, \"\(reference.name)\" is \(reference.frame.height) pt",
-                           file: file, line: line)
-        }
-        guard let referenceInset = reference.trailingInset else {
-            XCTFail("\(page): couldn't measure the switch of \"\(reference.name)\"", file: file, line: line)
-            return
-        }
-        for row in rows {
-            guard let inset = row.trailingInset else {
-                XCTFail("\(page): couldn't measure the trailing edge of \"\(row.name)\"", file: file, line: line)
-                continue
-            }
-            XCTAssertEqual(inset, referenceInset, accuracy: Self.edgeTolerance,
-                           "\(page): \"\(row.name)\" ends \(inset) pt from its row's edge, \"\(reference.name)\" ends \(referenceInset) pt from it",
-                           file: file, line: line)
-        }
+        return rows
     }
 
-    /// The form cells fully on screen that hold a switch (toggle row) or a
-    /// menu button (picker row).
+    /// The form cells fully on screen that hold one control: a switch
+    /// (toggle row), a menu button with a value (picker row), a segmented
+    /// picker, or a button without a value (link row).
     private func visibleRows() -> [Row] {
         guard let snap = try? app.windows.firstMatch.snapshot() else {
             XCTFail("No accessibility snapshot")
@@ -131,7 +201,7 @@ final class SettingsRowLayoutUITests: XCTestCase {
         let window = snap.frame
         var cells: [XCUIElementSnapshot] = []
         Self.collect(snap, into: &cells) { $0.elementType == .cell }
-        var named: [(name: String, isToggle: Bool, frame: CGRect)] = []
+        var named: [(name: String, kind: Kind, frame: CGRect)] = []
         for cell in cells {
             let frame = cell.frame
             // Fully on screen, clear of the bars.
@@ -142,17 +212,24 @@ final class SettingsRowLayoutUITests: XCTestCase {
             var controls: [XCUIElementSnapshot] = []
             Self.collect(cell, into: &controls, outermostOnly: true) {
                 $0.elementType == .switch || $0.elementType == .button || $0.elementType == .popUpButton
+                    || $0.elementType == .segmentedControl
             }
             guard controls.count == 1, let control = controls.first else { continue }
-            let isToggle = control.elementType == .switch
-            // A picker row's button carries the value; a link row's button
-            // is the row itself (no value).
-            if !isToggle && ((control.value as? String) ?? "").isEmpty { continue }
-            named.append((control.label, isToggle, frame))
+            let kind: Kind
+            switch control.elementType {
+            case .switch: kind = .toggle
+            case .segmentedControl: kind = .segmented
+            default:
+                // A picker row's button carries the value; a link row's
+                // button is the row itself (no value).
+                kind = ((control.value as? String) ?? "").isEmpty ? .link : .picker
+            }
+            let name = control.label.isEmpty ? control.identifier : control.label
+            named.append((name, kind, frame))
         }
         guard !named.isEmpty else { return [] }
         let shot = app.windows.firstMatch.screenshot().image
-        return named.map { Row(name: $0.name, isToggle: $0.isToggle, frame: $0.frame,
+        return named.map { Row(name: $0.name, kind: $0.kind, frame: $0.frame,
                                trailingInset: Self.trailingInset(of: $0.frame, in: shot, window: window)) }
     }
 

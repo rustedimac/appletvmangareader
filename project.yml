@@ -50,7 +50,10 @@ targets:
         CFBundleDisplayName: Manga Reader
         CFBundleShortVersionString: "0.1.0"
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
-        UILaunchScreen: {}
+        # The same color the splash starts with (LaunchSplash), so a quick
+        # launch goes straight from the launch screen to Home.
+        UILaunchScreen:
+          UIColorName: LaunchBackground
         UIRequiredDeviceCapabilities: [arm64]
         # Always dark: the app is designed dark, and following the system let
         # screens flip to light mid-edit (Add Server, 2026-11-25).
@@ -153,6 +156,10 @@ targets:
         NSLocalNetworkUsageDescription: Manga Reader connects to your Kavita and Suwayomi servers on your local network.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
+        # Files → On My iPhone → Manga Reader: books put there are the
+        # "On This iPhone" Folder server (docs/FOLDERS.md).
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
     settings:
       base:
         PRODUCT_NAME: MangaReader

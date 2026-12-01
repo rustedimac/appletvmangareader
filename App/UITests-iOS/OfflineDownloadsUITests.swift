@@ -29,6 +29,13 @@ final class OfflineDownloadsUITests: XCTestCase {
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
+    /// A menu item by identifier, or by title: iOS 27 menus don't always
+    /// carry identifiers through, and may not show items as buttons.
+    private func menuItem(_ identifier: String, _ title: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ OR label == %@", identifier, title)).firstMatch
+    }
+
     /// The download controls in list order, and their chapter ids.
     private var downloadControls: XCUIElementQuery {
         app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'chapterDownload.'"))
@@ -74,7 +81,7 @@ final class OfflineDownloadsUITests: XCTestCase {
 
         // The server has gone away; the page comes back from the saved copy.
         app.navigationBars.buttons.firstMatch.tap()
-        app.tabBars.buttons["Favorites"].firstMatch.tap()
+        app.tabBars.buttons["Collection"].firstMatch.tap()  // opens on Favorites in UI tests
         openFirstSeries()
         expectLabel(containing: "Offline", element("series.downloads"))
         expectValue(element("chapterDownload.\(id)"), "downloaded")
@@ -103,7 +110,7 @@ final class OfflineDownloadsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["series.title"].isHittable, "The swipe also opened the chapter")
 
         app.buttons["chapter.\(id)"].press(forDuration: 1.2)
-        let delete = app.buttons["chapter.menu.deleteDownload"]
+        let delete = menuItem("chapter.menu.deleteDownload", "Delete Download")
         XCTAssertTrue(delete.waitForExistence(timeout: 5), "No Delete Download in the long-press menu")
         delete.tap()
         expectValue(element("chapterDownload.\(id)"), "not downloaded")
@@ -117,7 +124,9 @@ final class OfflineDownloadsUITests: XCTestCase {
         XCTAssertTrue(downloadControls.firstMatch.waitForExistence(timeout: 10))
         let total = downloadControls.count
         app.buttons["series.download"].tap()
-        app.buttons["series.download.next5"].tap()
+        let next5 = menuItem("series.download.next5", "Next 5 Unread")
+        XCTAssertTrue(next5.waitForExistence(timeout: 5), "No Next 5 Unread in the Download menu")
+        next5.tap()
         let wanted = min(5, total)
         let downloaded = NSPredicate(format: "value == 'downloaded'")
         let done = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
@@ -128,7 +137,7 @@ final class OfflineDownloadsUITests: XCTestCase {
         expectLabel(containing: "\(wanted) chapters downloaded", element("series.downloads"))
 
         app.buttons["series.download"].tap()
-        app.buttons["series.download.delete"].tap()
+        menuItem("series.download.delete", "Delete Downloads").tap()
         let confirm = app.buttons.matching(identifier: "series.download.deleteConfirm").firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         confirm.tap()

@@ -8,13 +8,24 @@ import SwiftUI
 
 #if os(iOS)
 extension Layout {
-    /// The system's side margin: where the large navigation title and the
-    /// cards of an inset-grouped form start. 16 pt in compact windows
-    /// narrower than `wideCompactWidth` (iPhone SE … iPhone Pro), 20 pt in
-    /// wider ones (Plus / Pro Max phones) and in regular width (iPad, also
-    /// in Split View and Stage Manager). Follows the window, not the device.
-    static func contentMargin(width: CGFloat, sizeClass: UserInterfaceSizeClass?) -> CGFloat {
-        sizeClass == .regular || width >= wideCompactWidth ? 20 : 16
+    /// The system's side margin: where a form's inset-grouped cards start,
+    /// and so where every screen's content and its bar title start. 16 pt
+    /// in compact windows narrower than `wideCompactWidth` (iPhone SE …
+    /// iPhone Pro), 20 pt in wider ones (Plus / Pro Max phones) and in
+    /// regular width (iPad, also in Split View and Stage Manager). An
+    /// iPhone in landscape beside the Dynamic Island or notch
+    /// (`sideSafeArea` > 0) has 16 pt from the safe area's edge, as system
+    /// forms do on iOS 26 (78 pt from the window edge on an iPhone 17 Pro,
+    /// 62 + 16; before iOS 26 forms there keep 20 pt, so content does too);
+    /// an iPhone SE in landscape has no side safe area and keeps 20 pt.
+    /// The iPad sidebar is a side safe area too, but iPads keep 20 pt.
+    /// Follows the window, not the device, except for that phone case.
+    static func contentMargin(width: CGFloat, sizeClass: UserInterfaceSizeClass?,
+                              sideSafeArea: CGFloat = 0) -> CGFloat {
+        // iOS 26 forms sit 16 pt from a phone's side safe area; before
+        // iOS 26 they keep the width rule (20 pt in landscape).
+        if #available(iOS 26.0, *), sideSafeArea > 0, UIDevice.current.userInterfaceIdiom == .phone { return 16 }
+        return sizeClass == .regular || width >= wideCompactWidth ? 20 : 16
     }
 
     /// UIKit's minimum layout margin grows from 16 to 20 pt at this width.
@@ -27,8 +38,9 @@ extension Layout {
     /// sidebar is a safe-area inset). A window only a little wider than the
     /// column (iPad mini in portrait, 744 pt) keeps the plain margin.
     static func readableTrailingInset(available: CGFloat, sizeClass: UserInterfaceSizeClass?,
+                                      sideSafeArea: CGFloat = 0,
                                       column: CGFloat = Size.formColumn) -> CGFloat {
-        let margin = contentMargin(width: available, sizeClass: sizeClass)
+        let margin = contentMargin(width: available, sizeClass: sizeClass, sideSafeArea: sideSafeArea)
         let spare = (available - margin - column).rounded(.down)
         return spare >= margin + readableSlack ? spare : margin
     }
@@ -47,6 +59,27 @@ extension Layout {
     /// How much wider than the margin the spare width must be before the
     /// column is capped.
     static let readableSlack: CGFloat = Space.xl
+
+    /// Where the content of the screen (or sheet) that `container` spans
+    /// starts, in window coordinates: the container's leading edge, its
+    /// leading safe-area inset, then `contentMargin`. `container` is the
+    /// navigation bar a tab root's title sits in (`browseBar`): it is as
+    /// wide as the page, so in a form sheet on iPad the line is the
+    /// sheet's, not the window's. Nil until it is in a window with a size.
+    static func contentLine(in container: UIView) -> CGFloat? {
+        guard container.window != nil else { return nil }
+        let insets = container.safeAreaInsets
+        let available = container.bounds.width - insets.left - insets.right
+        guard available > 0 else { return nil }
+        let sizeClass: UserInterfaceSizeClass? = switch container.traitCollection.horizontalSizeClass {
+        case .regular: .regular
+        case .compact: .compact
+        default: nil
+        }
+        let leadingEdge = container.convert(CGPoint.zero, to: nil).x
+        return leadingEdge + insets.left
+            + contentMargin(width: available, sizeClass: sizeClass, sideSafeArea: max(insets.left, insets.right))
+    }
 }
 #endif
 
@@ -57,9 +90,6 @@ extension EnvironmentValues {
     /// True on a page with the grouped background, where row cards use the
     /// grouped card color.
     @Entry var isGroupedPage = false
-    /// iPhone and iPad: Bookmarks has its own tab (a wide window); otherwise
-    /// Favorites offers it from a toolbar button (`IOSMainTabs`).
-    @Entry var bookmarksInTabBar = true
     /// iPad with the top tab bar (or sidebar): the bar already names the
     /// screen, so tab roots draw no title of their own (`browseBar`).
     @Entry var tabBarNamesScreen = false
@@ -89,6 +119,8 @@ private struct MarginRule: ViewModifier {
         var available: CGFloat = 0
         var leadingSafeArea: CGFloat = 0
         var trailingSafeArea: CGFloat = 0
+        /// The larger side inset (an iPhone in landscape has both).
+        var sideSafeArea: CGFloat { max(leadingSafeArea, trailingSafeArea) }
     }
 
     let kind: Kind
@@ -96,14 +128,16 @@ private struct MarginRule: ViewModifier {
     @State private var room = Room()
 
     func body(content: Content) -> some View {
-        let margin = Layout.contentMargin(width: room.available, sizeClass: sizeClass)
+        let margin = Layout.contentMargin(width: room.available, sizeClass: sizeClass,
+                                          sideSafeArea: room.sideSafeArea)
         ruled(content, margin: margin)
             .environment(\.contentMargin, margin)
             .onGeometryChange(for: Room.self) { proxy in
                 // The proxy's size is already inside the safe area (beside
                 // an iPad sidebar: 853 pt wide with a 280 pt leading inset
                 // in a 1,133 pt window), so the insets aren't subtracted.
-                Room(available: proxy.size.width, leadingSafeArea: proxy.safeAreaInsets.leading,
+                Room(available: proxy.size.width,
+                     leadingSafeArea: proxy.safeAreaInsets.leading,
                      trailingSafeArea: proxy.safeAreaInsets.trailing)
             } action: { newRoom in
                 room = newRoom
@@ -116,7 +150,8 @@ private struct MarginRule: ViewModifier {
         case .screen:
             content.safeAreaPadding(.horizontal, margin)
         case .form:
-            let trailing = Layout.readableTrailingInset(available: room.available, sizeClass: sizeClass)
+            let trailing = Layout.readableTrailingInset(available: room.available, sizeClass: sizeClass,
+                                                        sideSafeArea: room.sideSafeArea)
             // The leading side always keeps the form's own inset (it lines
             // up with the large title, also beside the iPad sidebar); narrow
             // windows keep the trailing one too (nil).
@@ -131,7 +166,7 @@ private struct MarginRule: ViewModifier {
                 .contentMargins(.trailing, side.map { $0 + room.trailingSafeArea }, for: .scrollContent)
         case .column(let column):
             let trailing = Layout.readableTrailingInset(available: room.available, sizeClass: sizeClass,
-                                                        column: column)
+                                                        sideSafeArea: room.sideSafeArea, column: column)
             content
                 .safeAreaPadding(.leading, margin)
                 .safeAreaPadding(.trailing, trailing)
@@ -197,6 +232,20 @@ extension View {
         #else
         background(Color(uiColor: .systemGroupedBackground))
             .environment(\.isGroupedPage, true)
+        #endif
+    }
+
+    /// The grouped background only while `isOn` (a screen whose sections
+    /// differ, like Collection: Bookmarks' row cards on it, Favorites'
+    /// posters on the plain background).
+    /// The same view either way, so switching keeps scroll position and
+    /// focus.
+    @ViewBuilder func groupedPageBackground(_ isOn: Bool) -> some View {
+        #if os(tvOS)
+        self
+        #else
+        background(Color(uiColor: isOn ? .systemGroupedBackground : .systemBackground))
+            .environment(\.isGroupedPage, isOn)
         #endif
     }
 

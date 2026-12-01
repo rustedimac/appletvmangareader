@@ -105,8 +105,8 @@ struct SeriesListRow: View {
     /// Both text lines are always there (an empty detail keeps its line),
     /// so titles line up across the two columns.
     private var tvRow: some View {
-        let style = model.posterCaption
-        let badges = PosterBadges(series: badgeSeries, caption: style == .off ? .chapters : style)
+        let style = PosterCaption.chapters
+        let badges = PosterBadges(series: badgeSeries, caption: style)
         let blurred = model.isBlurred(series)
         let detail = tvDetail(badges)
         return NavigationLink(value: series) {
@@ -120,7 +120,7 @@ struct SeriesListRow: View {
                     Text(series.title)
                         .lineLimit(1)
                     Text(detail.isEmpty ? " " : detail)
-                        .font(.caption)
+                        .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -159,7 +159,6 @@ struct SeriesListRow: View {
             Text(markError ?? "")
         }
         .onAppear { requestCountIfNeeded(style) }
-        .onChange(of: style) { _, new in requestCountIfNeeded(new) }
         .onDisappear { model.seriesCounts.cancel(series.ref) }
     }
 
@@ -177,9 +176,9 @@ struct SeriesListRow: View {
 
     #if os(iOS)
     private var touchRow: some View {
-        let style = model.posterCaption
+        let style = PosterCaption.chapters
         let shown = badgeSeries
-        let badges = PosterBadges(series: shown, caption: style == .off ? .chapters : style)
+        let badges = PosterBadges(series: shown, caption: style)
         let blurred = model.isBlurred(series)
         return NavigationLink(value: series) {
             HStack(spacing: Space.m) {
@@ -195,7 +194,7 @@ struct SeriesListRow: View {
                         .accessibilityIdentifier("poster.title.\(series.ref.seriesID)")
                     if let detail = detail(badges) {
                         Text(detail)
-                            .font(.caption)
+                            .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
@@ -235,7 +234,7 @@ struct SeriesListRow: View {
             // Information, not a control: plain secondary digits like a
             // mail count, no tinted capsule (the row itself is the button).
             Text("\(n)")
-                .font(.caption.monospacedDigit())
+                .font(TextStyle.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("\(n) unread")
         case .finished:

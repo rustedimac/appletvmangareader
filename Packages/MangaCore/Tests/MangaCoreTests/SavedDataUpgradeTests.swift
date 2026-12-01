@@ -74,6 +74,18 @@ enum SavedFormats {
         // Adds old-scan clean-up to reader picture settings (`tone`,
         // `denoise`). Built on the Look Up fixture.
         "appstate-v1-2026-11-30-old-scans",
+        // Adds a profile's `activity` (Collection tab: reading log per day
+        // and device, History hides and clear date). Built on the old-scans
+        // fixture.
+        "appstate-v1-2026-11-30-activity",
+        // Adds a profile's `downloads` (Remove After Reading default and a
+        // per-series override, iPhone/iPad downloads). Built on the
+        // activity fixture.
+        "appstate-v1-2026-11-30-downloads",
+        // Adds Keep Next Unread Downloaded (`keepNextUnread`, and a
+        // per-series count) to a profile's `downloads`. Built on the
+        // downloads fixture.
+        "appstate-v1-2026-11-30-keep-next",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -112,6 +124,10 @@ enum SavedFormats {
         "profileData.*.browse.home.order[]", "profileData.*.browse.home.hidden[]",
         "profileData.*.browse.libraries.*.filter.statuses[]",
         "profileData.*.browse.libraryDefaults.filter.statuses[]",
+        // A Remove After Reading choice this build doesn't offer: the series
+        // follows the profile default instead (never deletes more than Off
+        // would, and the person can set it again).
+        "profileData.*.downloads.removeAfterReadingOverrides.*",
     ]
 
     /// A different unknown value for each string, so sets keep their size.
@@ -193,7 +209,20 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(data.bookSettings?.columns, 1)
         XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .latestChapter, ascending: true))
         XCTAssertEqual(data.webtoonAutoScrollLevel, 7)
+        XCTAssertEqual(s.removeAfterReadingDefault(profile: me), .oneDay)
+        XCTAssertEqual(s.removeAfterReading(for: lantern, profile: me).value, .afterFinishing)
+        XCTAssertEqual(s.removeAfterReading(for: tide, profile: me).value, .oneDay)
+        XCTAssertEqual(s.keepNextUnreadDefault(profile: me), 3)
+        XCTAssertEqual(s.keepNextUnread(for: lantern, profile: me).value, 5)
+        XCTAssertEqual(s.keepNextUnread(for: tide, profile: me), KeepNextUnreadChoice(value: 3, isOverride: false, profileDefault: 3))
         XCTAssertEqual(data.recentSeries?[tide.storageKey]?.title, "Tidewater Notes")
+        let activity = try XCTUnwrap(data.activity)
+        XCTAssertEqual(activity.deviceID, "7D2C1E4F-0000-4A7B-9C3D-0000000000D1")
+        XCTAssertEqual(activity.day("2026-11-30"), ReadingDay(seconds: 850, pages: 43, chapters: 1))
+        XCTAssertEqual(activity.total.pages, 127)
+        XCTAssertEqual(activity.total.chapters, 4)
+        XCTAssertEqual(activity.hiddenFromHistory[lantern.storageKey], Date(timeIntervalSinceReferenceDate: 786100000))
+        XCTAssertEqual(activity.historyClearedAt, Date(timeIntervalSinceReferenceDate: 786000000))
 
         let browse = try XCTUnwrap(data.browse)
         XCTAssertEqual(browse.home.serverRows, .perServer)

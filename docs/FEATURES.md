@@ -10,8 +10,8 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 91 |
-| Open PR | 2 |
+| Shipped | 94 |
+| Open PR | 4 |
 | In progress | 5 |
 | Built, off until paid membership | 3 |
 | Planned | 6 |
@@ -51,8 +51,9 @@ library.
 **Library and browsing**
 
 - Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults
-- Sort and View: sort options, poster size, captions, per-library defaults with Reset
+- Sort and View: sort options, poster size, per-library defaults with Reset
 - A to Z jump index for big libraries
+- Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online (iPhone, iPad)
 
 **Search, favorites and bookmarks**
 
@@ -143,14 +144,14 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Pick which libraries or categories to import, per profile per server | Yes | Yes | Yes | Shipped | #12 |  |
 | Several addresses per server (LAN and remote) with automatic failover | Yes | Yes | Yes | Shipped | #34 | Remembers the last address that worked |
 | Set up a server from your phone by QR code (stays on the LAN) | Yes | n/a | n/a | Shipped | #34 | Not needed on iPhone/iPad, the phone is the keyboard |
-| Servers for all users or one profile only; each profile can turn a server off | Yes | Yes | Yes | Shipped | #107 |  |
+| Servers for all users or one profile only; each profile can turn a server off | Yes | Yes | Yes | Shipped | #107 | iPhone, iPad and Mac: Available To shows with Shared Device on; off, a server can still be turned off |
 | Kavita reading lists, collections and smart filters | Yes | Yes | Yes | Shipped | #71 | Read-only |
 | Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home | Yes | Yes | Yes | Shipped | #115 |  |
 | Series counts under server names and on category buttons | Yes | Yes | Yes | Shipped | #108 |  |
-| Plain folders over WebDAV or SMB (NAS shares) | No | No | No | In progress | docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters. Core client first; settings UI next; SMB after |
+| Plain folders over WebDAV (NAS shares); SMB to follow | Yes | Yes | Yes | Open PR | #153 #161 docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters; covers read from inside CBZ files |
 | Native Codex and Stump clients (progress sync) | No | No | No | Planned | docs/SERVERS.md | OPDS already reads them |
-| CBR/RAR and CB7 archives | No | No | No | Planned | docs/BOOKS-AND-PDF.md | Comes with NAS and local files (thread started 2026-11-30) |
-| Open files from the Files app (on-device source) | n/a | No | No | Planned | docs/IOS.md §5 | Thread started 2026-11-30 with NAS folders |
+| CBR/RAR and CB7 archives | No | No | No | Planned | docs/BOOKS-AND-PDF.md | CBZ/ZIP only today |
+| Folders from the Files app (On My iPhone, iCloud Drive, USB drives, SMB servers connected in Files) | n/a | Yes | Yes | Open PR | #161 docs/FOLDERS.md | Folder type with a picked folder or the app's own Manga Reader folder in Files |
 | Kavita and Suwayomi clients hardened against live API shapes | Yes | Yes | Yes | Open PR | #7 |  |
 
 ### Home
@@ -161,21 +162,22 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Merged rows across servers (default) or one row set per server | Yes | Yes | Yes | Shipped | #44 |  |
 | Customize Home: reorder and hide rows, remove from Continue Reading, Caught Up shelf | Yes | Yes | Yes | Shipped | #27 |  |
 | Home updates while you read, after closing a book and on return, no relaunch | Yes | Yes | Yes | Shipped | #125 |  |
+| Launch splash; Home appears whole once every server has loaded, 8 s limit per server, unreachable ones flagged with "!" in Library | Yes | Yes | Yes | Shipped | #184 | Splash at launch and after picking a profile; config changes reload behind the old rows and swap them in at once |
 
 ### Library and browsing
 
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Library: server, then libraries/categories, then poster grid with infinite paging | Yes | Yes | Yes | Shipped | #5 |  |
+| Library: server, then libraries/categories, then poster grid with infinite paging | Yes | Yes | Yes | Shipped | #5 | iPhone/iPad: posters grow to fill each row, gaps stay small and even |
 | Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults | Yes | Yes | Yes | Shipped | #56 |  |
-| Sort and View: sort options, poster size, captions, per-library defaults with Reset | Yes | Yes | Yes | Shipped | #27 #116 | Live preview drawer on Apple TV, sheet on iPhone |
-| A to Z jump index for big libraries | Yes | Yes | Yes | Shipped | #27 #116 |  |
+| Sort and View: sort options, poster size, per-library defaults with Reset | Yes | Yes | Yes | Shipped | #27 #116 | Live preview drawer on Apple TV, sheet on iPhone |
+| A to Z jump index for big libraries | Yes | Yes | Yes | Shipped | #27 #116 | Korean/Japanese titles sorted before or after the Latin ones don't throw off the letters |
 | List layout as well as poster grid | Yes | Yes | Yes | Shipped | #123 #141 |  |
 | Shuffle button for a random order | Yes | Yes | Yes | Shipped | #123 #141 |  |
 | Reading direction default per library; right-to-left grids for manga | Yes | Yes | Yes | Shipped | #27 |  |
-| Poster badges: unread count, finished check, percent read, PDF/EPUB tags | Yes | Yes | Yes | Shipped | #41 #49 #55 #74 |  |
+| Poster badges: unread count, finished check, percent read, PDF/EPUB tags | Yes | Yes | Yes | Shipped | #41 #49 #55 #74 | Only the title under a poster (Home adds Server · Library); progress is the bar on the cover with an optional % badge in its corner, off by default |
 | Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad) | Yes | Yes | Yes | Shipped | #115 #116 |  |
-| Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | No | No | In progress | docs/DOWNLOADS.md | Never on Apple TV (John 2026-11-30). PR 1 core model; PR 2 download engine, offline reading and series page download buttons; Downloads screen, settings and offline Home follow |
+| Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | Yes | Yes | Shipped | #150 #155 #157 #158 #159 | Never on Apple TV (John 2026-11-30); design in docs/DOWNLOADS.md. PR 1 core model; PR 2 download engine, offline reading and series page download buttons; PR 3 Downloads screen (from Favorites), Settings > Downloads and Remove After Reading; PR 4 offline Home (Downloaded row), sync when back online, Keep Next Unread Downloaded; PR 5 background URLSession and EPUB/text downloads. |
 
 ### Series page
 
@@ -194,6 +196,9 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server) | Yes | Yes | Yes | Shipped | #27 | Never written to servers by design |
 | Search across all servers, grouped by server | Yes | Yes | Yes | Shipped | #5 |  |
 | Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | Shipped | #8 #15 |  |
+| Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile | Yes | Yes | Yes | In progress |  | Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data |
+| Reading history: every series read, newest first, with chapter and page; remove from History without losing progress | Yes | Yes | Yes | Planned |  | Built from saved progress |
+| Reading stats: time read, pages, chapters, series finished, streak, last 30 days | Yes | Yes | Yes | In progress |  | App-only, per profile; time and pages counted from this update on, merged across devices by day |
 | One personal tab: Favorites and Bookmarks merged, with reading history and stats | No | No | No | Planned | thread | John 2026-11-30; thread started; per-profile privacy rules needed (profiles share one Apple TV) |
 
 ### Page reader
@@ -250,7 +255,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Failed pages retry in place, never kick you out of the chapter | Yes | Yes | Yes | Shipped | #23 |  |
 | Progress never lost: saved every page, exact resume, survives upgrades | Yes | Yes | Yes | Shipped | #21 #70 |  |
 | Natural (number-aware) sort for pages, chapters and files | Yes | Yes | Yes | Shipped | #23 |  |
-| Apple Pencil annotations as layers | n/a | No | No | In progress | #138 | Model and storage merged; reader UI next |
+| Apple Pencil ink over CBZ and PDF pages: draws the moment it touches on iPad, Annotate on iPhone | n/a | Yes | Yes | In progress | #138 #146 | Ink in the page reader (#146); layers page, export next |
 | Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) | n/a | Yes | Yes | Shipped | #143 | JMdict/KANJIDIC2 dictionary downloaded on first use; vertical text needs iOS 26; sentence translation needs iOS 18 and Apple's on-device languages; saved words and Anki later |
 
 ### Controls and input
@@ -269,8 +274,9 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Each Apple TV user is a profile automatically | Yes | n/a | n/a | Built, off until paid membership | #18 | Needs the paid membership (User Management entitlement) |
-| In-app profiles (Who's reading?) with name, symbol and colour | Yes | Yes | Yes | Shipped | #4 |  |
-| Guest session: read without touching anyone's progress | Yes | Yes | Yes | Shipped | #69 |  |
+| In-app profiles (Who's reading?) with name, symbol and colour | Yes | Yes | Yes | Shipped | #4 | iPhone, iPad and Mac: only with Shared Device on (off by default; profiles are kept while it's off) |
+| Shared Device switch: one person's iPhone or iPad has no profiles until it's on | n/a | Yes | Yes | Shipped | #173 | Settings → Advanced; a device setting, never synced or backed up; on after an upgrade that already has several profiles |
+| Guest session: read without touching anyone's progress | Yes | Yes | Yes | Shipped | #69 | iPhone, iPad and Mac: with Shared Device on |
 | First-run welcome with Free Library picks | Yes | Yes | Yes | Shipped | #43 #91 |  |
 
 ### Parental controls
@@ -288,10 +294,10 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | --- | --- | --- | --- | --- | --- | --- |
 | Progress and read state sync back to Kavita, Komga and Suwayomi | Yes | Yes | Yes | Shipped | #15 #21 #65 #66 | Retries queued writes |
 | iCloud sync of profiles, servers, favorites, progress, bookmarks, settings | Yes | Yes | Yes | Built, off until paid membership | #29 #104 | Built and tested against a fake store; off until the paid membership |
+| AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered | Yes | Yes | Yes | In progress |  | Core logic in PR 1; sign-in and the Track sheet follow (docs/TRACKERS.md) |
 | Silent push so other devices update at once | Yes | Yes | Yes | Built, off until paid membership | #104 |  |
 | Backup and restore: Wi-Fi backup page (Apple TV), Files export/import (iPhone/iPad) | Yes | Yes | Yes | Shipped | #29 #86 | Same backup format both ways |
 | Upgrade-safety tests: saved data from every past version still opens | Yes | Yes | Yes | Shipped | #70 |  |
-| AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered | Yes | Yes | Yes | In progress |  | Core logic in PR 1; sign-in and the Track sheet follow (docs/TRACKERS.md) |
 
 ### Apple TV system integration
 

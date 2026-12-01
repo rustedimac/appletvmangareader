@@ -40,17 +40,23 @@ struct SeriesPoster: View {
     @Environment(\.posterWidth) private var width
     let series: SeriesSummary
     var showsServer = false
+    /// Home: a line under the title says where the series lives, the
+    /// server and its library ("Kavita · Manga"). Library grids leave it
+    /// out so posters get the room (John, 2026-12-01).
+    var showsPlace = false
     /// Adds "Remove from Continue Reading" to the long-press menu.
     var onRemoveFromContinueReading: (() -> Void)? = nil
     /// Lets a grid move focus to this poster (A–Z jump).
     var focus: FocusState<SeriesRef?>.Binding? = nil
+    /// Replaces the line under the title whatever the caption setting
+    /// (Home's Downloaded row: "3 downloaded").
+    var captionOverride: String? = nil
     @State private var markError: String?
     /// Whether this poster's button has focus (moves the title down).
     @FocusState private var isPosterFocused: Bool
 
     var body: some View {
-        let style = model.posterCaption
-        let badges = PosterBadges(series: badgeSeries, caption: style)
+        let badges = PosterBadges(series: badgeSeries, caption: .off)
         let showsPercent = model.browsePreferences.showsProgressPercent
         VStack(alignment: .leading, spacing: platformValue(tv: 14, touch: Space.xs)) {
             link(badges, showsPercent: showsPercent)
@@ -59,7 +65,7 @@ struct SeriesPoster: View {
                 } message: {
                     Text(markError ?? "")
                 }
-            captionBlock(badges, style: style, showsPercent: showsPercent)
+            captionBlock
                 .frame(width: width, alignment: .leading)
                 // The focused cover grows over the space under it; move the
                 // title out of its way (like the TV app does).
@@ -68,20 +74,22 @@ struct SeriesPoster: View {
         }
         // Grids that fill right to left flip only the layout, not the text.
         .environment(\.layoutDirection, .leftToRight)
-        .onAppear { requestCountIfNeeded(style) }
-        .onChange(of: style) { _, new in requestCountIfNeeded(new) }
+        .onAppear {
+            requestCountIfNeeded()
+            requestLibraryNameIfNeeded()
+        }
         .onDisappear { model.seriesCounts.cancel(series.ref) }
     }
 
-    /// Everything under the cover, at a fixed height per row: the title
-    /// always takes two lines, and each line the row's settings call for
-    /// (count, progress bar, server) is there even while its value is
-    /// missing. So every poster in a row is the same height and the bars,
-    /// percentages and server names line up, whatever the title's length.
+    /// Under the cover: only the title, always two lines tall, plus the
+    /// server's name where a mixed row asks for it under the title. Counts,
+    /// pages and a progress bar under the title are gone (John,
+    /// 2026-11-30): the corner badge has the unread count, the bar on the
+    /// cover the progress, and posters get the room. Every poster in a row
+    /// is the same height, so titles and server names line up.
     @ViewBuilder
-    private func captionBlock(_ badges: PosterBadges, style: PosterCaption, showsPercent: Bool) -> some View {
+    private var captionBlock: some View {
         let id = series.ref.seriesID
-        let underTitle = showsServer && serverLabel == .underTitle
         VStack(alignment: .leading, spacing: 2) {
             Text(series.title)
                 .font(width < PosterMetrics.width ? .caption2 : .caption)
@@ -90,20 +98,13 @@ struct SeriesPoster: View {
                 // squeeze a long title onto one truncated line.
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("poster.title.\(id)")
-            switch style {
-            case .chapters, .pages:
-                // The server name shares the count's line, so a merged row
-                // doesn't get taller.
-                let text = [badges.caption, underTitle ? serverName : nil].compactMap { $0 }.joined(separator: " · ")
-                secondaryLine(text, identifier: badges.caption != nil ? "poster.caption.\(id)"
-                                                : underTitle ? "poster.server.\(id)" : nil)
-            case .progress, .off:
-                if style == .progress {
-                    progressRow(badges.titleProgress, showsPercent: showsPercent)
-                }
-                if underTitle {
-                    secondaryLine(serverName ?? "", identifier: "poster.server.\(id)")
-                }
+            if let captionOverride {
+                // Home's Downloaded row: its own line in the place line's spot.
+                secondaryLine(captionOverride, identifier: "poster.caption.\(id)")
+            } else if showsPlace {
+                secondaryLine(placeText, identifier: "poster.place.\(id)")
+            } else if showsServer && serverLabel == .underTitle {
+                secondaryLine(serverName ?? "", identifier: "poster.server.\(id)")
             }
         }
     }
@@ -113,7 +114,7 @@ struct SeriesPoster: View {
     @ViewBuilder
     private func secondaryLine(_ text: String, identifier: String?) -> some View {
         let line = Text(text.isEmpty ? " " : text)
-            .font(.caption2)
+            .font(TextStyle.badge)
             .foregroundStyle(.secondary)
             .lineLimit(1)
         if text.isEmpty {
@@ -125,34 +126,29 @@ struct SeriesPoster: View {
         }
     }
 
-    /// The bar and "40%" under the title. A series the server can't
-    /// measure gets an invisible row of the same height.
-    @ViewBuilder
-    private func progressRow(_ read: Double?, showsPercent: Bool) -> some View {
-        let id = series.ref.seriesID
-        HStack(spacing: 12) {
-            TitleProgressBar(fraction: read ?? 0)
-                .accessibilityElement()
-                .accessibilityLabel("Reading progress")
-                .accessibilityValue("\(Int(((read ?? 0) * 100).rounded())) percent")
-                .accessibilityIdentifier("poster.titleProgress.\(id)")
-            if showsPercent {
-                ProgressPercentLabel(fraction: read ?? 0)
-                    .accessibilityIdentifier("poster.titlePercent.\(id)")
-            }
-        }
-        .padding(.top, 6)
-        .opacity(read == nil ? 0 : 1)
-        .accessibilityHidden(read == nil)
-    }
-
     /// Kavita listings have no chapter count; fetch it for posters on
     /// screen (see `SeriesCountStore`).
     /// Also fetched for the unread badge of page-counted series.
-    private func requestCountIfNeeded(_ style: PosterCaption) {
-        guard style.needsChapterCount(badgeSeries), model.seriesCounts.count(for: series.ref) == nil,
+    private func requestCountIfNeeded() {
+        guard PosterCaption.off.needsChapterCount(badgeSeries), model.seriesCounts.count(for: series.ref) == nil,
               let client = model.client(for: series.ref) else { return }
         model.seriesCounts.request(series.ref, client: client)
+    }
+
+    /// Home's line under the title: the server (unless Customize Home puts
+    /// it on the cover or turns it off) and the series' library or
+    /// catalog, once its name has loaded.
+    private var placeText: String {
+        let server = serverLabel == .underTitle ? model.state.server(series.ref.serverID)?.name : nil
+        let library = model.libraryNames.name(server: series.ref.serverID, library: series.libraryID)
+        return [server, library].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    private func requestLibraryNameIfNeeded() {
+        guard showsPlace, series.libraryID != nil,
+              model.libraryNames.name(server: series.ref.serverID, library: series.libraryID) == nil,
+              let server = model.state.server(series.ref.serverID) else { return }
+        model.libraryNames.request(server: server.id, client: model.client(for: server))
     }
 
     /// The server's name, when this poster should say which server it's from.
@@ -193,8 +189,7 @@ struct SeriesPoster: View {
                     if let progress = badges.progress { ProgressBadge(fraction: progress) }
                 }
                 .overlay(alignment: .bottomTrailing) {
-                    // The bar under the title carries the number when shown.
-                    if showsPercent, badges.titleProgress == nil, let progress = badges.progress {
+                    if showsPercent, let progress = badges.progress {
                         CoverPercentBadge(fraction: progress)
                             .padding(10)
                             .padding(.bottom, 8)
@@ -308,7 +303,7 @@ private struct ServerTag: View {
 
     var body: some View {
         Text(name)
-            .font(.caption2.bold())
+            .font(TextStyle.badge.bold())
             .lineLimit(1)
             .truncationMode(.middle)
             .padding(.horizontal, 10) // margin-ok: inside a badge
@@ -322,6 +317,14 @@ private struct ServerTag: View {
     }
 }
 
+/// The fill of every read-progress bar. System blue, not `.tint`: on
+/// Apple TV the tint inside a focusable card is grey, and the cover bar
+/// was dark grey on the black track, hard to see from the couch (John,
+/// 2026-12-01). iPhone and iPad already drew this blue.
+enum ProgressBarStyle {
+    static let fill = Color.blue
+}
+
 /// A thin read-progress bar along the bottom of a cover.
 private struct ProgressBadge: View {
     let fraction: Double
@@ -330,25 +333,10 @@ private struct ProgressBadge: View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Rectangle().fill(Color.black.opacity(0.55))
-                Rectangle().fill(.tint).frame(width: geo.size.width * fraction)
+                Rectangle().fill(ProgressBarStyle.fill).frame(width: geo.size.width * fraction)
             }
         }
         .frame(height: 8)
-    }
-}
-
-/// "40%" beside the bar under the title. Fixed size so a long title or a
-/// small poster squeezes the bar, never the number.
-private struct ProgressPercentLabel: View {
-    let fraction: Double
-
-    var body: some View {
-        Text(PosterBadges.percentText(fraction))
-            .font(.caption2)
-            .monospacedDigit()
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
-            .fixedSize()
     }
 }
 
@@ -359,7 +347,7 @@ private struct CoverPercentBadge: View {
 
     var body: some View {
         Text(PosterBadges.percentText(fraction))
-            .font(.caption2.bold())
+            .font(TextStyle.badge.bold())
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
@@ -369,8 +357,8 @@ private struct CoverPercentBadge: View {
     }
 }
 
-/// The `.progress` caption: a thin bar under the title, full width of the
-/// poster, empty for unread series.
+/// A thin progress bar under a row's text (List rows, reading lists),
+/// empty for unread series.
 struct TitleProgressBar: View {
     let fraction: Double
 
@@ -378,7 +366,7 @@ struct TitleProgressBar: View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.secondary.opacity(0.35))
-                Capsule().fill(.tint).frame(width: geo.size.width * min(1, max(0, fraction)))
+                Capsule().fill(ProgressBarStyle.fill).frame(width: geo.size.width * min(1, max(0, fraction)))
             }
         }
         .frame(height: 6)
@@ -392,8 +380,12 @@ struct SeriesShelf: View {
     let series: [SeriesSummary]
     var identifier: String? = nil
     var showsServer = false
+    /// Home rows: the server and library under each title.
+    var showsPlace = false
     /// When set, posters offer "Remove from Continue Reading".
     var onRemove: ((SeriesSummary) -> Void)? = nil
+    /// When set, the line under each title (`SeriesPoster.captionOverride`).
+    var caption: ((SeriesSummary) -> String?)? = nil
 
     var body: some View {
         // Shelves follow the profile's poster size too, and change as soon
@@ -406,8 +398,9 @@ struct SeriesShelf: View {
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: density.spacingPoints) {
                     ForEach(series) { item in
-                        SeriesPoster(series: item, showsServer: showsServer,
-                                     onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) })
+                        SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
+                                     onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) },
+                                     captionOverride: caption?(item))
                     }
                 }
                 // Lazy stacks can keep cells at their old size; rebuild.
@@ -427,10 +420,42 @@ struct SeriesShelf: View {
 }
 
 enum PosterGridMetrics {
-    /// Where a poster sits in its adaptive column (columns can be up to
-    /// 20 pt wider than the poster). iPhone and iPad: leading, so the first
-    /// column starts at the content margin like the title above it.
-    static let cellAlignment: Alignment = Platform.isTV ? .top : .topLeading
+    /// How a poster grid fills `available` points. iPhone and iPad: as many
+    /// columns as fit at the poster size (`minimum`), then the posters grow
+    /// to share the leftover, so the gap stays `spacing` and the first and
+    /// last columns sit on the margins. Fixed posters with the leftover put
+    /// in the gaps gave a 70 pt gap between two Large posters on a 402 pt
+    /// iPhone, over four times the 16 pt side margins (John, 2026-11-30).
+    /// TV: the HIG poster width, the leftover shared out as spacing.
+    /// Before the first measure (`available` 0): adaptive columns.
+    static func fit(available: CGFloat, minimum: CGFloat, spacing: CGFloat) -> PosterGridFit {
+        guard available > 0 else {
+            return PosterGridFit(columns: [GridItem(.adaptive(minimum: minimum, maximum: minimum + 20),
+                                                    spacing: spacing, alignment: .top)],
+                                 posterWidth: minimum)
+        }
+        let count = max(1, Int((available + spacing) / (minimum + spacing)))
+        let width: CGFloat
+        if Platform.isTV {
+            width = minimum
+        } else {
+            // Whole points, so poster edges land on pixels; the few
+            // points left over go to the gaps.
+            width = max(minimum.rounded(.down),
+                        ((available - CGFloat(count - 1) * spacing) / CGFloat(count)).rounded(.down))
+        }
+        let gap = count > 1 ? max(spacing, (available - CGFloat(count) * width) / CGFloat(count - 1)) : 0
+        return PosterGridFit(columns: Array(repeating: GridItem(.fixed(width), spacing: gap, alignment: .top),
+                                            count: count),
+                             posterWidth: width)
+    }
+}
+
+/// The columns of a poster grid and the width each poster is drawn at
+/// (`PosterGridMetrics.fit`).
+struct PosterGridFit {
+    let columns: [GridItem]
+    let posterWidth: CGFloat
 }
 
 /// A vertical poster grid sized by the profile's poster size, or the
@@ -461,9 +486,9 @@ struct SeriesGrid: View {
     }
 
     @ViewBuilder private func grid(_ density: GridDensity) -> some View {
-        let width = density.points
-        LazyVGrid(columns: columns(width: width, spacing: density.spacingPoints),
-                  alignment: .leading, spacing: density.spacingPoints + 8) {
+        let fit = PosterGridMetrics.fit(available: available, minimum: density.points,
+                                        spacing: density.spacingPoints)
+        LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
                 SeriesPoster(series: item, showsServer: showsServer, focus: focus)
                     .id(item.ref)
@@ -477,26 +502,10 @@ struct SeriesGrid: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { available = $0 }
         // Lazy grids can keep cells at their old size; rebuild on a new one.
         .id(density)
-        .environment(\.posterWidth, width)
+        .environment(\.posterWidth, fit.posterWidth)
         .environment(\.layoutDirection, rightToLeft ? .rightToLeft : .leftToRight)
         .padding(.vertical, platformValue(tv: 30, touch: Space.s))
         .tvFocusSection()
-    }
-}
-
-extension SeriesGrid {
-    /// As many fixed poster columns as fit, with the leftover
-    /// width shared out as spacing, so the first and last columns sit on
-    /// both margins. Adaptive columns capped at poster width + 20 left the
-    /// spare width on the trailing side (85 pt on an iPad Air in portrait,
-    /// so the grid leaned left).
-    fileprivate func columns(width: CGFloat, spacing: CGFloat) -> [GridItem] {
-        if available > 0 {
-            let count = max(1, Int((available + spacing) / (width + spacing)))
-            let gap = count > 1 ? max(spacing, (available - CGFloat(count) * width) / CGFloat(count - 1)) : 0
-            return Array(repeating: GridItem(.fixed(width), spacing: gap, alignment: .top), count: count)
-        }
-        return [GridItem(.adaptive(minimum: width, maximum: width + 20), spacing: spacing, alignment: .top)]
     }
 }
 
@@ -544,7 +553,7 @@ struct FormatBadge: View {
 
     var body: some View {
         Text(text)
-            .font(.caption2.bold())
+            .font(TextStyle.badge.bold())
             .padding(.horizontal, 10) // margin-ok: inside a badge
             .padding(.vertical, 4)
             .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: 0.75)

@@ -33,6 +33,8 @@ struct ServerCollectionsView: View {
     @State private var items: [ServerCollection] = []
     @State private var loaded = false
     @State private var errorMessage: String?
+    /// The grid's measured width (`PosterGridMetrics.fit`); 0 until laid out.
+    @State private var gridWidth: CGFloat = 0
 
     var body: some View {
         ScrollView(.vertical) {
@@ -62,14 +64,15 @@ struct ServerCollectionsView: View {
 
     private var grid: some View {
         let density = model.gridDensity
-        let width = density.points
-        let columns = [GridItem(.adaptive(minimum: width, maximum: width + 20),
-                                spacing: density.spacingPoints, alignment: PosterGridMetrics.cellAlignment)]
-        return LazyVGrid(columns: columns, alignment: .leading, spacing: density.spacingPoints + 8) {
+        let fit = PosterGridMetrics.fit(available: gridWidth, minimum: density.points,
+                                        spacing: density.spacingPoints)
+        return LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(items) { item in
-                CollectionPoster(collection: item, server: server, width: width)
+                CollectionPoster(collection: item, server: server, width: fit.posterWidth)
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
         .padding(.vertical, 30)
         .tvFocusSection()
     }
@@ -124,12 +127,12 @@ private struct CollectionPoster: View {
             .accessibilityIdentifier("collection.\(collection.collectionID)")
             VStack(alignment: .leading, spacing: 2) {
                 Text(collection.title)
-                    .font(width < PosterMetrics.width ? .caption2 : .caption)
+                    .font(width < PosterMetrics.width ? TextStyle.badge : TextStyle.caption)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 if let caption = collection.caption {
                     Text(caption)
-                        .font(.caption2)
+                        .font(TextStyle.badge)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -154,7 +157,7 @@ private struct CollectionHeader: View {
                 .accessibilityIdentifier("collection.title")
             Text([collection.kind.singularTitle, server.name, collection.caption]
                 .compactMap { $0 }.joined(separator: " · "))
-                .font(.caption)
+                .font(TextStyle.detail)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             if let summary = collection.summary.map(SeriesDetailView.plainText), !summary.isEmpty {
@@ -303,7 +306,7 @@ struct ReadingListView: View {
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(entry.title).lineLimit(1)
                         Text(entry.seriesTitle)
-                            .font(.caption)
+                            .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                         if let progress = entry.progress {

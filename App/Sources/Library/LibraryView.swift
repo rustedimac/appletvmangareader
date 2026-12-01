@@ -77,7 +77,7 @@ private struct ServerListView: View {
                     ServerScopeBadge(server: server)
                 }
                 Text(model.serverCaption(server))
-                    .font(.caption)
+                    .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
                 if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
             }
@@ -98,7 +98,7 @@ private struct ServerListView: View {
                     ServerScopeBadge(server: server)
                 }
                 Text(model.serverCaption(server))
-                    .font(.caption)
+                    .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
                 if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
             }
@@ -215,6 +215,16 @@ struct ServerLibraryView: View {
             if let selected {
                 LibraryOptionsSheet(server: server, category: selected)
             }
+        }
+        // Leaving the page (Back, a tab switch) takes Sort & View with it
+        // at once, with no slide-down: it lingered over the server list
+        // after Back (John, 2026-11-30). The outside tap that closes the
+        // sheet (`slideUpSheet()`) normally gets there first.
+        .onDisappear {
+            guard showsOptions else { return }
+            var instant = Transaction()
+            instant.disablesAnimations = true
+            withTransaction(instant) { showsOptions = false }
         }
         .navigationDestination(item: $menuRoute) { route in
             switch route {

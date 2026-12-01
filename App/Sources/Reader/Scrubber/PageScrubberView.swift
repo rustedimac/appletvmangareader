@@ -57,7 +57,7 @@ struct PageScrubberView: View {
                     // A remote hint; touch screens drag the strip instead.
                     if Platform.isTV {
                         Text("Up or down: 10 pages")
-                            .font(.caption)
+                            .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -125,7 +125,7 @@ struct PageScrubberView: View {
             .accessibilityIdentifier("reader.scrubber.page.\(page)")
             // "Before": the page a jump left, where one click goes back to.
             Text(isCurrent ? "\(page + 1) · Now" : (isReturn ? "\(page + 1) · Before" : "\(page + 1)"))
-                .font(.caption)
+                .font(TextStyle.caption)
                 .monospacedDigit()
                 .foregroundStyle(isCurrent || isReturn ? .primary : .secondary)
                 .accessibilityIdentifier(isReturn ? "reader.scrubber.before" : "reader.scrubber.caption.\(page)")
