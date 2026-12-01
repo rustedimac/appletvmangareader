@@ -28,6 +28,13 @@ tvOS, and tvOS Screen Time doesn't expose its content limits to apps. On the
 iPhone/iPad port it can pick a starting age limit for a child's profile
 (follow-up).
 
+**iPhone, iPad and Mac without profiles.** There's no parental PIN there
+(Content Filters only), and profiles are hidden unless Settings → Advanced
+→ Shared Device is on (docs/IOS.md). Hidden, the app runs as one profile,
+so the filters simply apply to the device: the levels are the same single
+set as always, and the age limit is the open profile's. Nothing moves when
+the switch changes.
+
 ## What the PIN protects
 
 With a parental PIN set, the app asks for it **every time** one of these

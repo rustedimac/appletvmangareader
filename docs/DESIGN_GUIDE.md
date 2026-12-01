@@ -427,6 +427,11 @@ A drawer or settings page has two leading lines and no others (John,
   that takes focus draws its highlight as a platter on the edge, with the
   text on the text line, like a row.
 
+iPhone and iPad reader options are the exception: their rows have no
+platter, so row titles sit on the edge and the text line is the edge too
+(`PanelFootnote(_:leading:)` with `MenuMetrics.footnoteLeading`, 0 on
+touch). Help text there starts where the titles and the Page Timer note do.
+
 Never use another inset (16, 24) for text between rows, and don't use a
 leading symbol on a caption (a `Label`, or an `Image` first): a symbol's
 ink starts about 3 pt inside its frame, so the caption looks indented. Put
