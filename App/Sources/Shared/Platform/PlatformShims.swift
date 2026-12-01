@@ -194,7 +194,19 @@ extension View {
         #if os(tvOS)
         self
         #else
-        modifier(BrowseBar(title: title, alwaysTitled: titled, actionCount: actionCount, actions: actions()))
+        modifier(BrowseBar(title: title, alwaysTitled: titled, actionCount: actionCount, actions: actions(),
+                           center: Optional<EmptyView>.none))
+        #endif
+    }
+
+    /// A browse bar with `center` in the middle of its row (Collection's
+    /// sections on iPad, where the floating tab menu leaves the top free).
+    @ViewBuilder func browseBar<Center: View, Actions: View>(_ title: String, center: Center?,
+                                                             @ViewBuilder actions: () -> Actions) -> some View {
+        #if os(tvOS)
+        self
+        #else
+        modifier(BrowseBar(title: title, alwaysTitled: false, actionCount: 0, actions: actions(), center: center))
         #endif
     }
 
@@ -215,15 +227,16 @@ extension View {
 }
 
 #if os(iOS)
-private struct BrowseBar<Actions: View>: ViewModifier {
+private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
     @Environment(\.horizontalSizeClass) private var sizeClass
     let title: String
     let alwaysTitled: Bool
     let actionCount: Int
     let actions: Actions
-    /// The screen's width, which the bar spans (beside the iPad sidebar,
-    /// the detail column's).
+    /// In the middle of the bar's row, or nil.
+    let center: Center?
+    /// The screen's width, which the bar spans.
     @State private var barWidth: CGFloat = 0
 
     func body(content: Content) -> some View {
@@ -254,7 +267,10 @@ private struct BrowseBar<Actions: View>: ViewModifier {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
                 .toolbar {
-                    BarTitle(title: title, isLarge: !alwaysTitled, room: room)
+                    BarTitle(title: title, isLarge: !alwaysTitled, room: room, hasCenter: center != nil)
+                    if let center {
+                        ToolbarItem(placement: .principal) { center }
+                    }
                     ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions) }
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
@@ -363,6 +379,9 @@ private struct BarTitle: ToolbarContent {
     /// (`BrowseBarMetrics.titleRoom`), zero while unknown; a tab root's
     /// title is one short word and is never capped (`.infinity`).
     let room: CGFloat
+    /// The bar has its own principal item, which hides the system title
+    /// on iOS 18 already.
+    var hasCenter = false
 
     var body: some ToolbarContent {
         #if compiler(>=6.2)
@@ -371,11 +390,15 @@ private struct BarTitle: ToolbarContent {
                 .sharedBackgroundVisibility(.hidden)
         } else {
             ToolbarItem(placement: .topBarLeading) { label }
-            ToolbarItem(placement: .principal) { HiddenSystemTitle() }
+            if !hasCenter {
+                ToolbarItem(placement: .principal) { HiddenSystemTitle() }
+            }
         }
         #else
         ToolbarItem(placement: .topBarLeading) { label }
-        ToolbarItem(placement: .principal) { HiddenSystemTitle() }
+        if !hasCenter {
+            ToolbarItem(placement: .principal) { HiddenSystemTitle() }
+        }
         #endif
     }
 

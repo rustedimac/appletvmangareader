@@ -76,10 +76,21 @@ final class ScreenMarginsUITests: XCTestCase {
         checkLeadingEdge(title: "Collection", content: { snap in
             Self.first(in: snap) { $0.elementType == .button && $0.identifier.hasPrefix("poster.") }
         })
-        // The section tabs' track starts on the same line as the posters.
-        checkLeadingEdge(title: "Collection", content: { snap in
-            Self.first(in: snap) { $0.identifier == "collection.sections" }
-        })
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            // iPad: the sections are centered in the top bar (the floating
+            // tab menu left it free), not a second row under it.
+            let sections = app.descendants(matching: .any)["collection.sections"]
+            XCTAssertTrue(sections.waitForExistence(timeout: 5), "No Collection sections")
+            let bar: CGRect = app.navigationBars.firstMatch.frame
+            let frame: CGRect = sections.frame
+            XCTAssertEqual(frame.midX, bar.midX, accuracy: 2, "Sections aren't centered in the bar: \(frame) in \(bar)")
+            XCTAssertTrue(bar.contains(CGPoint(x: frame.midX, y: frame.midY)), "Sections aren't in the bar: \(frame) in \(bar)")
+        } else {
+            // The section tabs' track starts on the same line as the posters.
+            checkLeadingEdge(title: "Collection", content: { snap in
+                Self.first(in: snap) { $0.identifier == "collection.sections" }
+            })
+        }
     }
 
     /// A server's library: the A–Z index starts below the chip strip, so
@@ -184,11 +195,6 @@ final class ScreenMarginsUITests: XCTestCase {
 
     // MARK: Helpers
 
-    /// iPad window wide enough for the top tab bar (IOSMainTabs).
-    private func isTopTabBar(_ window: CGRect) -> Bool {
-        UIDevice.current.userInterfaceIdiom == .pad && window.width >= 1000
-    }
-
     private func tab(_ title: String) -> XCUIElement {
         let inBar = app.tabBars.buttons[title]
         if inBar.exists { return inBar }
@@ -240,11 +246,7 @@ final class ScreenMarginsUITests: XCTestCase {
                                   file: StaticString = #filePath, line: UInt = #line) {
         sleep(1)  // let the large title settle
         let snap = snapshot()
-        // iPad with the top tab bar: tab roots draw no title of their own
-        // (the tab bar names the screen); content starts at the margin.
-        let untitled = isTopTabBar(snap.frame) && Self.titleEdge(title, in: snap) == nil
-        guard let titleX = untitled ? expectedMargin(snap.frame)
-                                    : Self.titleEdge(title, in: snap) else {
+        guard let titleX = Self.titleEdge(title, in: snap) else {
             XCTFail("No large title \(title):\n\(app.debugDescription)", file: file, line: line)
             return
         }
@@ -279,9 +281,7 @@ final class ScreenMarginsUITests: XCTestCase {
         sleep(1)
         let snap = snapshot()
         let window: CGRect = snap.frame
-        let untitled = isTopTabBar(window) && Self.titleEdge(title, in: snap) == nil
-        guard let titleX = untitled ? expectedMargin(window)
-                                    : Self.titleEdge(title, in: snap) else {
+        guard let titleX = Self.titleEdge(title, in: snap) else {
             XCTFail("No large title \(title):\n\(app.debugDescription)", file: file, line: line)
             return
         }
@@ -296,9 +296,7 @@ final class ScreenMarginsUITests: XCTestCase {
         // A page whose title is inline (centered in the bar) has no large
         // title edge; use the margin the rule gives this window instead.
         let largeTitle: Bool = titleX < window.midX / 2
-        // Untitled under the iPad top tab bar: titleX is already the
-        // content area's margin (beside the sidebar too).
-        let margin: CGFloat = largeTitle || untitled ? titleX : expectedMargin(window)
+        let margin: CGFloat = largeTitle ? titleX : expectedMargin(window)
         for cell in cells {
             XCTAssertLessThanOrEqual(cell.frame.maxX, window.maxX + Self.tolerance,
                                      "\(title): a row ends past the window at \(cell.frame.maxX)", file: file, line: line)

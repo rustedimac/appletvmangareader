@@ -93,6 +93,10 @@ extension EnvironmentValues {
     /// iPad with the top tab bar (or sidebar): the bar already names the
     /// screen, so tab roots draw no title of their own (`browseBar`).
     @Entry var tabBarNamesScreen = false
+    /// iPad in a regular-width window: the tabs are a floating menu in the
+    /// bottom trailing corner (`IPadTabMenu`), so the top of the screen is
+    /// the screen's own (Collection puts its sections there).
+    @Entry var usesIPadTabMenu = false
     /// Set by `tabRootTitle()` on a tab's root page only (pushed pages
     /// don't inherit it): `SettingsPage` then draws no title.
     @Entry var hidesTabRootTitle = false

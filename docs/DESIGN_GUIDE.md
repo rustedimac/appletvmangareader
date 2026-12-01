@@ -136,13 +136,15 @@ Small tappable cards in a horizontal strip (a series page's bookmarks) use
 Search (Apple TV: Home, Library, Collection, Search, Settings). Collection
 holds Favorites and Bookmarks as sections (section tabs at the content's
 leading edge, docs/COLLECTION.md). Never a sixth tab: as one, iOS 27 hid
-Settings behind the iPad top bar's overflow arrow at 1,032-1,133 pt. When the iPad top tab bar
-names the screen, tab roots draw no title of their own; the bar row then
-holds the tab bar and the screen's icons. iPad shows the
-top tab bar only from about 1,000 pt (`IOSTabMetrics.topBarMinWidth`);
-narrower windows (iPad mini, 11-inch iPads in portrait, Split View) get the
-bottom tab bar. Decide by the window width and size class, never by the
-device idiom.
+Settings behind the iPad top bar's overflow arrow at 1,032-1,133 pt. iPad in
+a regular-width window (every iPad size and orientation) has no system tab
+bar, no top tab bar and no sidebar: the tabs are a floating glass menu in
+the bottom trailing corner (`IPadTabMenu`, John 2026-12-01), horizontal or
+stacked (Settings > iPad > Menu), and every tab gets a bottom safe-area
+inset (`IPadTabMenuMetrics.clearance`) so the end of a page scrolls clear of
+it. Tab roots draw their own title in the bar row, as on iPhone, and
+Collection centers its sections in that bar. iPhone and compact iPad
+windows (Split View, Slide Over) keep the system bottom tab bar.
 
 **Browse bar.** Every browse screen (Home, Library, a server's library,
 Collection, Search) uses `browseBar(_:actions:)`: the title bold
