@@ -1,0 +1,339 @@
+
+[iPhone 17 Pro, iOS 27.2]
+Customize Home | toggle | Continue Reading | h 52.00 | inset 22.33
+Customize Home | toggle | Favorites | h 52.0 | inset 22.33
+Customize Home | toggle | Recently Updated | h 52.0 | inset 22.33
+Customize Home | toggle | Newly Added | h 52.0 | inset 22.33
+Customize Home | toggle | Caught Up | h 52.0 | inset 22.33
+Customize Home | link | Reset Home Rows | h 51.99 | inset 212.66
+Customize Home | picker | Server Rows | h 52.0 | inset 22.66
+Customize Home | picker | Server Name | h 52.0 | inset 22.66
+Customize Home | picker | Poster Size | h 52.0 | inset 22.66
+Customize Home | toggle | Show Percentage Read | h 52.0 | inset 22.33
+Customize Home | link | Library Defaults, Title A–Z, Everything | h 52.0 | inset 22.33
+Default Reader Settings | picker | Reading Mode | h 52.00 | inset 22.66
+Default Reader Settings | picker | Direction | h 52.0 | inset 22.66
+Default Reader Settings | picker | Background | h 52.0 | inset 22.66
+Default Reader Settings | toggle | Direction Arrow | h 52.0 | inset 22.33
+Default Reader Settings | picker | Tap Zones | h 52.0 | inset 22.66
+Default Reader Settings | picker | Invert Tap Zones | h 52.0 | inset 22.66
+Default Reader Settings | picker | Orientation | h 52.0 | inset 22.66
+Default Reader Settings | toggle | Look Up | h 52.0 | inset 22.33
+Default Reader Settings | link | Dictionary | h 52.0 | inset 22.33
+Default Reader Settings | picker | Page Layout | h 52.0 | inset 22.66
+Default Reader Settings | toggle | First Page Alone | h 52.0 | inset 22.33
+Default Reader Settings | picker | Page Fit | h 52.0 | inset 22.66
+Default Reader Settings | toggle | Crop Borders | h 52.0 | inset 22.33
+Default Reader Settings | picker | Double-Tap Zoom | h 52.0 | inset 22.66
+Default Reader Settings | picker | Brightness | h 52.0 | inset 22.66
+Default Reader Settings | picker | Contrast | h 52.0 | inset 22.66
+Default Reader Settings | picker | Color | h 52.0 | inset 22.66
+Default Reader Settings | picker | Page Tone | h 52.0 | inset 22.66
+Default Reader Settings | picker | Noise Reduction | h 52.0 | inset 22.66
+Default Reader Settings | picker | Sharpen | h 52.0 | inset 22.66
+Default Reader Settings | picker | Upscaling | h 52.0 | inset 22.66
+Default Reader Settings | picker | Column Width | h 52.0 | inset 22.66
+Default Reader Settings | picker | Scroll per Click | h 52.0 | inset 22.66
+Default Reader Settings | toggle | Preload Chapters | h 52.0 | inset 22.33
+Default Reader Settings | picker | Preload Cache | h 52.0 | inset 22.66
+Default Reader Settings | link | Reset to Defaults | h 52.0 | inset 220.33
+Add Server | picker | Type | h 52.00 | inset 22.66
+Add Server | picker | Sign In With | h 52.0 | inset 22.66
+Add Server | link | Add Another Address | h 52.0 | inset 148.33
+Add Server | toggle | Sync Reading Progress | h 52.0 | inset 22.33
+Add Server | link | Test Connection | h 52.0 | inset 227.0
+Add Server | link | Add Server | h 52.0 | inset 265.66
+Settings | link | Default Reader Settings | h 52.00 | inset 22.33
+Settings | link | Content Filters, Everything shown | h 52.0 | inset 22.33
+Settings | link | Customize Home | h 52.0 | inset 22.33
+Settings | link | Library Defaults | h 52.0 | inset 22.33
+Settings | toggle | Download over Cellular | h 52.0 | inset 22.33
+Settings | picker | Storage Limit | h 52.0 | inset 22.66
+Settings | picker | Remove After Reading | h 52.0 | inset 22.66
+Settings | picker | Keep Next Unread | h 52.0 | inset 22.66
+Settings | link | Demo Kavita, Kavita · demo.invalid, Not signed in | h 68.66 | inset 22.33
+Settings | link | Demo Suwayomi, Suwayomi · demo.invalid | h 68.66 | inset 22.33
+Settings | link | Add Server | h 52.0 | inset 22.33
+Settings | link | Add the Free Library | h 52.0 | inset 155.66
+Settings | link | iCloud Sync and Backup | h 52.0 | inset 22.33
+Settings | toggle | Shared Device | h 52.0 | inset 22.33
+
+[iPad Pro 13-inch (M5), iOS 27.2]
+Customize Home | toggle | Continue Reading | h 52.0 | inset 22.5
+Customize Home | toggle | Favorites | h 52.0 | inset 22.5
+Customize Home | toggle | Recently Updated | h 52.0 | inset 22.5
+Customize Home | toggle | Newly Added | h 52.0 | inset 22.5
+Customize Home | toggle | Caught Up | h 52.0 | inset 22.5
+Customize Home | link | Reset Home Rows | h 52.0 | inset 542.5
+Customize Home | picker | Server Rows | h 52.0 | inset 22.5
+Customize Home | picker | Server Name | h 52.0 | inset 22.5
+Customize Home | picker | Poster Size | h 52.0 | inset 22.5
+Customize Home | toggle | Show Percentage Read | h 52.0 | inset 22.5
+Customize Home | link | Library Defaults, Title A–Z, Everything | h 52.0 | inset 22.5
+Default Reader Settings | picker | Reading Mode | h 52.0 | inset 22.5
+Default Reader Settings | picker | Direction | h 52.0 | inset 22.5
+Default Reader Settings | picker | Background | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Direction Arrow | h 52.0 | inset 22.5
+Default Reader Settings | picker | Tap Zones | h 52.0 | inset 22.5
+Default Reader Settings | picker | Invert Tap Zones | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Look Up | h 52.0 | inset 22.5
+Default Reader Settings | link | Dictionary | h 52.0 | inset 22.5
+Default Reader Settings | picker | Page Layout | h 52.0 | inset 22.5
+Default Reader Settings | toggle | First Page Alone | h 52.0 | inset 22.5
+Default Reader Settings | picker | Page Fit | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Crop Borders | h 52.0 | inset 22.5
+Default Reader Settings | picker | Double-Tap Zoom | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Split Wide Pages | h 52.0 | inset 22.5
+Default Reader Settings | picker | Brightness | h 52.0 | inset 22.5
+Default Reader Settings | picker | Contrast | h 52.0 | inset 22.5
+Default Reader Settings | picker | Color | h 52.0 | inset 22.5
+Default Reader Settings | picker | Page Tone | h 52.0 | inset 22.5
+Default Reader Settings | picker | Noise Reduction | h 52.0 | inset 22.5
+Default Reader Settings | picker | Sharpen | h 52.0 | inset 22.5
+Default Reader Settings | picker | Upscaling | h 52.0 | inset 22.5
+Default Reader Settings | picker | Column Width | h 52.0 | inset 22.5
+Default Reader Settings | picker | Scroll per Click | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Preload Chapters | h 52.0 | inset 22.5
+Default Reader Settings | picker | Preload Cache | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Reading Mode | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Direction | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Background | h 52.0 | inset 22.5
+Default Reader Settings, landscape | toggle | Direction Arrow | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Tap Zones | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Invert Tap Zones | h 52.0 | inset 22.5
+Default Reader Settings, landscape | toggle | Look Up | h 52.0 | inset 22.5
+Default Reader Settings, landscape | link | Dictionary | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Page Layout | h 52.0 | inset 22.5
+Default Reader Settings, landscape | toggle | First Page Alone | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Page Fit | h 52.0 | inset 22.5
+Default Reader Settings, landscape | toggle | Crop Borders | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Double-Tap Zoom | h 52.0 | inset 22.5
+Default Reader Settings, landscape | toggle | Split Wide Pages | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Brightness | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Contrast | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Color | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Page Tone | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Noise Reduction | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Sharpen | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Upscaling | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Column Width | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Scroll per Click | h 52.0 | inset 22.5
+Default Reader Settings, landscape | toggle | Preload Chapters | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Preload Cache | h 52.0 | inset 22.5
+Add Server | segmented | serverEditor.kind | h 52.0 | inset 20.0
+Add Server | picker | Sign In With | h 52.0 | inset 22.5
+Add Server | link | Add Another Address | h 52.0 | inset 478.5
+Add Server | toggle | Sync Reading Progress | h 52.0 | inset 22.5
+Add Server | link | Test Connection | h 52.0 | inset 557.0
+Add Server | link | Add Server | h 52.0 | inset 596.0
+Add Server, landscape | segmented | serverEditor.kind | h 52.0 | inset 20.0
+Add Server, landscape | picker | Sign In With | h 52.0 | inset 22.5
+Add Server, landscape | link | Add Another Address | h 52.0 | inset 478.5
+Add Server, landscape | toggle | Sync Reading Progress | h 52.0 | inset 22.5
+Settings | link | Default Reader Settings | h 52.0 | inset 22.5
+Settings | link | Content Filters, Everything shown | h 52.0 | inset 22.5
+Settings | link | Customize Home | h 52.0 | inset 22.5
+Settings | link | Library Defaults | h 52.0 | inset 22.5
+Settings | toggle | Download over Cellular | h 52.0 | inset 22.5
+Settings | picker | Storage Limit | h 52.0 | inset 22.5
+Settings | picker | Remove After Reading | h 52.0 | inset 22.5
+Settings | picker | Keep Next Unread | h 52.0 | inset 22.5
+Settings | link | Delete All Downloads | h 52.0 | inset 519.5
+Settings | link | Demo Kavita, Kavita · demo.invalid, Not signed in | h 69.0 | inset 22.5
+Settings | link | Demo Suwayomi, Suwayomi · demo.invalid | h 69.0 | inset 22.5
+Settings | link | Add Server | h 52.0 | inset 22.5
+Settings | link | Add the Free Library | h 52.0 | inset 485.5
+Settings | link | iCloud Sync and Backup | h 52.0 | inset 22.5
+Settings | toggle | Shared Device | h 52.0 | inset 22.5
+
+[iPad mini (A17 Pro), iOS 27.2]
+Customize Home | toggle | Continue Reading | h 52.0 | inset 22.5
+Customize Home | toggle | Favorites | h 52.0 | inset 22.5
+Customize Home | toggle | Recently Updated | h 52.0 | inset 22.5
+Customize Home | toggle | Newly Added | h 52.0 | inset 22.5
+Customize Home | toggle | Caught Up | h 52.0 | inset 22.5
+Customize Home | link | Reset Home Rows | h 52.0 | inset 546.5
+Customize Home | picker | Server Rows | h 52.0 | inset 22.5
+Customize Home | picker | Server Name | h 52.0 | inset 22.5
+Customize Home | picker | Poster Size | h 52.0 | inset 22.5
+Customize Home | toggle | Show Percentage Read | h 52.0 | inset 22.5
+Customize Home | link | Library Defaults, Title A–Z, Everything | h 52.0 | inset 22.5
+Default Reader Settings | picker | Reading Mode | h 52.0 | inset 22.5
+Default Reader Settings | picker | Direction | h 52.0 | inset 22.5
+Default Reader Settings | picker | Background | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Direction Arrow | h 52.0 | inset 22.5
+Default Reader Settings | picker | Tap Zones | h 52.0 | inset 22.5
+Default Reader Settings | picker | Invert Tap Zones | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Look Up | h 52.0 | inset 22.5
+Default Reader Settings | link | Dictionary | h 52.0 | inset 22.5
+Default Reader Settings | picker | Page Layout | h 52.0 | inset 22.5
+Default Reader Settings | toggle | First Page Alone | h 52.0 | inset 22.5
+Default Reader Settings | picker | Page Fit | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Crop Borders | h 52.0 | inset 22.5
+Default Reader Settings | picker | Double-Tap Zoom | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Split Wide Pages | h 52.0 | inset 22.5
+Default Reader Settings | picker | Brightness | h 52.0 | inset 22.5
+Default Reader Settings | picker | Contrast | h 52.0 | inset 22.5
+Default Reader Settings | picker | Color | h 52.0 | inset 22.5
+Default Reader Settings | picker | Page Tone | h 52.0 | inset 22.5
+Default Reader Settings | picker | Noise Reduction | h 52.0 | inset 22.5
+Default Reader Settings | picker | Sharpen | h 52.0 | inset 22.5
+Default Reader Settings | picker | Upscaling | h 52.0 | inset 22.5
+Default Reader Settings | picker | Column Width | h 52.0 | inset 22.5
+Default Reader Settings | picker | Scroll per Click | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Preload Chapters | h 52.0 | inset 22.5
+Default Reader Settings | picker | Preload Cache | h 52.0 | inset 22.5
+Default Reader Settings | link | Reset to Defaults | h 52.0 | inset 554.5
+Default Reader Settings, landscape | picker | Brightness | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Contrast | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Color | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Page Tone | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Noise Reduction | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Sharpen | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Column Width | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Scroll per Click | h 52.0 | inset 22.5
+Default Reader Settings, landscape | toggle | Preload Chapters | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Preload Cache | h 52.0 | inset 22.5
+Add Server | segmented | serverEditor.kind | h 52.0 | inset 20.0
+Add Server | picker | Sign In With | h 52.0 | inset 22.5
+Add Server | link | Add Another Address | h 52.0 | inset 482.5
+Add Server | toggle | Sync Reading Progress | h 52.0 | inset 22.5
+Add Server | link | Test Connection | h 52.0 | inset 561.0
+Add Server, landscape | segmented | serverEditor.kind | h 52.0 | inset 20.0
+Add Server, landscape | link | Add Another Address | h 52.0 | inset 478.5
+Add Server, landscape | toggle | Sync Reading Progress | h 52.0 | inset 22.5
+Settings | link | Default Reader Settings | h 52.0 | inset 22.5
+Settings | link | Content Filters, Everything shown | h 52.0 | inset 22.5
+Settings | link | Customize Home | h 52.0 | inset 22.5
+Settings | link | Library Defaults | h 52.0 | inset 22.5
+Settings | toggle | Download over Cellular | h 52.0 | inset 22.5
+Settings | picker | Storage Limit | h 52.0 | inset 22.5
+Settings | picker | Remove After Reading | h 52.0 | inset 22.5
+Settings | picker | Keep Next Unread | h 52.0 | inset 22.5
+Settings | link | Delete All Downloads | h 52.0 | inset 523.5
+Settings | link | Demo Kavita, Kavita · demo.invalid, Not signed in | h 69.0 | inset 22.5
+Settings | link | Demo Suwayomi, Suwayomi · demo.invalid | h 69.0 | inset 22.5
+Settings | link | Add Server | h 52.0 | inset 22.5
+Settings | link | Add the Free Library | h 52.0 | inset 489.5
+Settings | link | iCloud Sync and Backup | h 52.0 | inset 22.5
+Settings | toggle | Shared Device | h 52.0 | inset 22.5
+
+[iPhone 16 Pro, iOS 26.2]
+Customize Home | toggle | Continue Reading | h 52.00 | inset 18.33
+Customize Home | toggle | Favorites | h 52.0 | inset 18.33
+Customize Home | toggle | Recently Updated | h 52.0 | inset 18.33
+Customize Home | toggle | Newly Added | h 52.0 | inset 18.33
+Customize Home | toggle | Caught Up | h 52.0 | inset 18.33
+Customize Home | link | Reset Home Rows | h 51.99 | inset 216.66
+Customize Home | picker | Server Rows | h 52.0 | inset 18.66
+Customize Home | picker | Server Name | h 52.0 | inset 18.66
+Customize Home | picker | Poster Size | h 52.0 | inset 18.66
+Customize Home | toggle | Show Percentage Read | h 52.0 | inset 18.33
+Customize Home | link | Library Defaults, Title A–Z, Everything | h 52.0 | inset 18.33
+Default Reader Settings | picker | Reading Mode | h 52.00 | inset 18.66
+Default Reader Settings | picker | Direction | h 52.0 | inset 18.66
+Default Reader Settings | picker | Background | h 52.0 | inset 18.66
+Default Reader Settings | toggle | Direction Arrow | h 52.0 | inset 18.33
+Default Reader Settings | picker | Tap Zones | h 52.0 | inset 18.66
+Default Reader Settings | picker | Invert Tap Zones | h 52.0 | inset 18.66
+Default Reader Settings | picker | Orientation | h 52.0 | inset 18.66
+Default Reader Settings | toggle | Look Up | h 52.0 | inset 18.33
+Default Reader Settings | link | Dictionary | h 52.0 | inset 18.33
+Default Reader Settings | picker | Page Layout | h 52.0 | inset 18.66
+Default Reader Settings | toggle | First Page Alone | h 52.0 | inset 18.33
+Default Reader Settings | picker | Page Fit | h 52.0 | inset 18.66
+Default Reader Settings | toggle | Crop Borders | h 52.0 | inset 18.33
+Default Reader Settings | picker | Double-Tap Zoom | h 52.0 | inset 18.66
+Default Reader Settings | picker | Brightness | h 52.0 | inset 18.66
+Default Reader Settings | picker | Contrast | h 52.0 | inset 18.66
+Default Reader Settings | picker | Color | h 52.0 | inset 18.66
+Default Reader Settings | picker | Page Tone | h 52.0 | inset 18.66
+Default Reader Settings | picker | Noise Reduction | h 52.0 | inset 18.66
+Default Reader Settings | picker | Sharpen | h 52.0 | inset 18.66
+Default Reader Settings | picker | Upscaling | h 52.0 | inset 18.66
+Default Reader Settings | picker | Column Width | h 52.0 | inset 18.66
+Default Reader Settings | picker | Scroll per Click | h 52.0 | inset 18.66
+Default Reader Settings | toggle | Preload Chapters | h 52.0 | inset 18.33
+Default Reader Settings | picker | Preload Cache | h 52.0 | inset 18.66
+Default Reader Settings | link | Reset to Defaults | h 52.0 | inset 224.33
+Add Server | picker | Type | h 52.00 | inset 18.66
+Add Server | picker | Sign In With | h 52.0 | inset 18.66
+Add Server | link | Add Another Address | h 52.0 | inset 152.33
+Add Server | toggle | Sync Reading Progress | h 52.0 | inset 18.33
+Add Server | link | Test Connection | h 52.0 | inset 231.0
+Add Server | link | Add Server | h 52.0 | inset 269.66
+Settings | link | Default Reader Settings | h 52.00 | inset 18.33
+Settings | link | Content Filters, Everything shown | h 52.0 | inset 18.33
+Settings | link | Customize Home | h 52.0 | inset 18.33
+Settings | link | Library Defaults | h 52.0 | inset 18.33
+Settings | toggle | Download over Cellular | h 52.0 | inset 18.33
+Settings | picker | Storage Limit | h 52.0 | inset 18.66
+Settings | picker | Remove After Reading | h 52.0 | inset 18.66
+Settings | picker | Keep Next Unread | h 52.0 | inset 18.66
+Settings | link | Demo Kavita, Kavita · demo.invalid, Not signed in | h 68.66 | inset 18.33
+Settings | link | Demo Suwayomi, Suwayomi · demo.invalid | h 68.66 | inset 18.33
+Settings | link | Add Server | h 51.99 | inset 18.33
+Settings | link | Add the Free Library | h 52.0 | inset 159.66
+Settings | link | iCloud Sync and Backup | h 52.0 | inset 18.33
+Settings | toggle | Shared Device | h 52.0 | inset 18.33
+
+[iPhone 16 Pro, iOS 18.6]
+Customize Home | toggle | Continue Reading | h 44.0 | inset 20.66
+Customize Home | toggle | Favorites | h 44.0 | inset 20.66
+Customize Home | toggle | Recently Updated | h 44.0 | inset 20.66
+Customize Home | toggle | Newly Added | h 44.0 | inset 20.66
+Customize Home | toggle | Caught Up | h 44.0 | inset 20.66
+Customize Home | link | Reset Home Rows | h 44.0 | inset 204.66
+Customize Home | picker | Server Rows | h 44.0 | inset 20.66
+Customize Home | picker | Server Name | h 44.0 | inset 20.66
+Customize Home | picker | Poster Size | h 44.0 | inset 20.66
+Customize Home | toggle | Show Percentage Read | h 44.0 | inset 20.66
+Customize Home | link | Library Defaults, Title A–Z, Everything | h 44.0 | inset 20.66
+Default Reader Settings | picker | Reading Mode | h 44.0 | inset 20.66
+Default Reader Settings | picker | Direction | h 44.0 | inset 20.66
+Default Reader Settings | picker | Background | h 44.0 | inset 20.66
+Default Reader Settings | toggle | Direction Arrow | h 44.0 | inset 20.66
+Default Reader Settings | picker | Tap Zones | h 44.0 | inset 20.66
+Default Reader Settings | picker | Invert Tap Zones | h 44.0 | inset 20.66
+Default Reader Settings | picker | Orientation | h 44.0 | inset 20.66
+Default Reader Settings | toggle | Look Up | h 44.0 | inset 20.66
+Default Reader Settings | link | Dictionary | h 44.0 | inset 20.66
+Default Reader Settings | picker | Page Layout | h 44.0 | inset 20.66
+Default Reader Settings | toggle | First Page Alone | h 44.0 | inset 20.66
+Default Reader Settings | picker | Page Fit | h 44.0 | inset 20.66
+Default Reader Settings | toggle | Crop Borders | h 44.0 | inset 20.66
+Default Reader Settings | picker | Double-Tap Zoom | h 44.0 | inset 20.66
+Default Reader Settings | toggle | Split Wide Pages | h 44.0 | inset 20.66
+Default Reader Settings | picker | Brightness | h 44.0 | inset 20.66
+Default Reader Settings | picker | Contrast | h 44.0 | inset 20.66
+Default Reader Settings | picker | Color | h 44.0 | inset 20.66
+Default Reader Settings | picker | Page Tone | h 44.0 | inset 20.66
+Default Reader Settings | picker | Noise Reduction | h 44.0 | inset 20.66
+Default Reader Settings | picker | Sharpen | h 44.0 | inset 20.66
+Default Reader Settings | picker | Upscaling | h 44.0 | inset 20.66
+Default Reader Settings | picker | Column Width | h 44.0 | inset 20.66
+Default Reader Settings | picker | Scroll per Click | h 44.0 | inset 20.66
+Default Reader Settings | toggle | Preload Chapters | h 44.0 | inset 20.66
+Default Reader Settings | picker | Preload Cache | h 44.0 | inset 20.66
+Default Reader Settings | link | Reset to Defaults | h 44.0 | inset 212.33
+Add Server | picker | Type | h 44.0 | inset 20.66
+Add Server | picker | Sign In With | h 44.0 | inset 20.66
+Add Server | link | Add Another Address | h 44.0 | inset 136.33
+Add Server | toggle | Sync Reading Progress | h 44.0 | inset 20.66
+Add Server | link | Test Connection | h 44.0 | inset 219.0
+Add Server | link | Add Server | h 44.0 | inset 257.66
+Settings | link | Default Reader Settings | h 44.0 | inset 20.66
+Settings | link | Content Filters, Everything shown | h 44.0 | inset 20.66
+Settings | link | Customize Home | h 44.0 | inset 20.66
+Settings | link | Library Defaults | h 44.0 | inset 20.66
+Settings | toggle | Download over Cellular | h 44.0 | inset 20.66
+Settings | picker | Storage Limit | h 44.0 | inset 20.66
+Settings | picker | Remove After Reading | h 44.0 | inset 20.66
+Settings | picker | Keep Next Unread | h 44.0 | inset 20.66
+Settings | link | Delete All Downloads | h 44.0 | inset 181.66
+Settings | link | Demo Kavita, Kavita · demo.invalid, Not signed in | h 60.66 | inset 20.66
+Settings | link | Demo Suwayomi, Suwayomi · demo.invalid | h 60.66 | inset 20.66
+Settings | link | Add Server | h 44.0 | inset 20.66
+Settings | link | Add the Free Library | h 44.0 | inset 143.66
+Settings | link | iCloud Sync and Backup | h 44.0 | inset 20.66
+Settings | toggle | Shared Device | h 44.0 | inset 20.66

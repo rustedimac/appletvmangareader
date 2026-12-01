@@ -1,0 +1,402 @@
+iOS UI test pass for claude/project-thread-gqqbpd: results
+
+Commit tested: 07c726dc (your duplicate-name fix). Note: 49fece3e did not compile ("invalid redeclaration of 'three'", OfflineHomeUITests.swift:132). I renamed it locally until your fix landed, then rebuilt on 07c726dc. All runs used one build in my own DerivedData. That build also held the temporary OCRDBG NSLog and a temporary test file (ZZTemp*, test target only). Both are reverted now and nothing was committed except the screenshots.
+
+RUNTIMES: iOS 27.2, 26.2 and 18.6 are installed; all three ran. Throwaway clones: iPhone 17 Pro / iPad Pro 13-inch (M5) / iPad mini (A17 Pro) on 27.2, and iPhone 16 Pro on 26.2 and on 18.6.
+
+PASS/FAIL
+SettingsRowLayoutUITests (CustomizeHome / ReaderDefaults / ServerEditor / SettingsLinkChevrons):
+- iPhone 17 Pro 27.2: pass / pass / FAIL / pass
+- iPad Pro 13 27.2:   pass / pass / pass / pass
+- iPad mini 27.2:     pass / pass / pass / pass
+- iPhone 16 Pro 26.2: pass / pass / FAIL / pass
+- iPhone 16 Pro 18.6: pass / pass / FAIL / pass
+iPhone 17 Pro 27.2, the others:
+- DownloadsScreenUITests/testSettingsDownloadsGroup: pass
+- FolderUITests/testOnThisDeviceFolderHidesTheNetworkRows: pass
+- OfflineHomeUITests/testKeepNextUnreadDownloadsTheNextChapters: pass
+- ReaderAnnotationsUITests/testStrokeWhileAnnotatingInksThePageWithoutTurning: pass
+- SharedDeviceUITests/testProfilesHiddenUntilSharedDeviceIsOn: pass
+- ReaderTouchUITests/testQuickSideTapsTurnTwiceAndDontZoom: FAIL
+- LookupUITests/testVerticalBubbleShowsTheDictionaryForm: FAIL
+- BrowseBarUITests/testLongServerNamesTruncateAndKeepTheIcons: FAIL
+
+FAILURES (verbatim, with context)
+1) SettingsRowLayoutUITests.testServerEditorRowsShareHeightAndTrailingEdge. Same failure on all 3 iPhones:
+  SettingsRowLayoutUITests.swift:93: XCTAssertTrue failed - No settings.addServer row: <tree>
+  SettingsRowLayoutUITests.swift:49: XCTAssertTrue failed - Add Server: no segmented rows found: <tree>
+  Context: on iPhone the Settings tree at the time of the line 93 failure ends at the Downloads footer cell (y 824). The Add Server row hasn't been created yet (lazy list), so waitForExistence(10) fails. The swipe loop then scrolls it in and row.tap() opens Add Server anyway. On iPhone the server type is a menu picker ("Type", value Kavita), not a segmented control. So needs: [.toggle, .segmented] can't pass there (iPad shows the segmented serverEditor.kind). The rows themselves line up: 27.2 is all 52 pt, inset 22.66 for pickers and 22.33 for the switch; 26.2 is 52 pt, 18.66/18.33; 18.6 is 44 pt, 20.66/20.66. So this is a test problem, not a layout one: scroll before waiting, and accept picker or segmented for Type on compact width.
+2) ReaderTouchUITests.swift:85: XCTAssertEqual failed: ("XCTWaiterResult(rawValue: 2)") is not equal to ("XCTWaiterResult(rawValue: 1)") - Expected 3 / 6, got 2 / 6
+  Source 82-85: point(0.1,0.5).doubleTap(); XCTAssertFalse(reader.zoom…) passed (no zoom); point(0.5,0.5).tap(); expectPage("3 / 6")
+3) LookupUITests.swift:111: XCTAssertTrue failed - The vertical bubble wasn't read: <tree>
+  Relevant tree lines:
+    Other 'reader.page.0' {{0,135.7},{402,603}} label 'Page 1' value loaded
+    Button 'reader.lookup.bubble.0' {{262.3,199.3},{70,162.3}} label 'を 明集 日めのて材る料'
+    Button 'reader.lookup.bubble.1' {{46,524.7},{284.3,38}} label '猫が魚を食べている'
+  The test waits for a bubble containing "集め". The OCR read the two vertical columns across, row by row (see OCRDBG).
+4) BrowseBarUITests.testLongServerNamesTruncateAndKeepTheIcons:
+  BrowseBarUITests.swift:140: XCTAssertTrue failed - No library.chooseCategories: <tree>
+  BrowseBarUITests.swift:140: XCTAssertTrue failed - No library.options: <tree>
+  BrowseBarUITests.swift:347: Failed to get matching snapshot: No matches found for Elements matching predicate '"library.options" IN identifiers'
+  Bar buttons in the tree: BackButton 'Library', library.random 'Random Order', TopOverflowBarButtonItem 'More', then the library.jump.* index. With the long title ("My Very Long Kavita Server Name At Home"), iOS 27 puts Options and Choose Categories in the system "More" overflow menu instead of the bar.
+
+OCRDBG (iPhone 17 Pro 27.2, the page with the 明日の材料 / を集めてる bubble). Format: line, box (x,y,w,h page fractions), vertical, char boxes:
+line=を 明 box=(0.669,0.115,0.139,0.043) vertical=false chars=(0.669,0.115,0.078,0.041) (0.000,0.000,0.000,0.000) (0.746,0.117,0.063,0.041)
+line=集 日 box=(0.668,0.168,0.139,0.042) vertical=false chars=(0.668,0.168,0.081,0.042) (0.000,0.000,0.000,0.000) (0.750,0.168,0.056,0.042)
+line=めの box=(0.671,0.216,0.135,0.043) vertical=false chars=(0.671,0.216,0.075,0.043) (0.746,0.216,0.061,0.043)
+line=て材 box=(0.669,0.269,0.142,0.045) vertical=false chars=(0.669,0.269,0.076,0.044) (0.743,0.270,0.069,0.043)
+line=る料 box=(0.671,0.323,0.139,0.042) vertical=false chars=(0.671,0.323,0.073,0.042) (0.744,0.323,0.066,0.042)
+line=猫が魚を食べている box=(0.129,0.655,0.677,0.043) vertical=false chars=(0.129,0.655,0.076,0.043) (0.205,0.655,0.080,0.043) (0.285,0.655,0.080,0.043) (0.365,0.655,0.080,0.043) (0.445,0.655,0.072,0.043) (0.517,0.655,0.088,0.043) (0.605,0.655,0.064,0.043) (0.669,0.655,0.088,0.043) (0.758,0.655,0.049,0.043)
+line=ゴゴ ゴ box=(0.174,0.897,0.213,0.039) vertical=false chars=(0.174,0.897,0.082,0.039) (0.256,0.897,0.073,0.039) (0.000,0.000,0.000,0.000) (0.329,0.897,0.058,0.039)
+Notes: Vision on 27.2 gives 5 horizontal 2-character observations across both columns. The left column is を集めてる (x≈0.669) and the right is 明日の材料 (x≈0.746). It doesn't return vertical lines. The space characters get an all-zero box, not nil. Rebuilding the columns needs regrouping by character x, right column first, then top to bottom.
+
+SIDE TAPS (iPhone 17 Pro 27.2, -test-iterations 3)
+- testSideTapsTurnAndHideTheControls: pass, pass, pass
+- testQuickSideTapsTurnTwiceAndDontZoom: fail, fail, fail. Every time it was "Expected 3 / 6, got 2 / 6", with no zoom.
+- Experiment, two separate .tap() at (0.1,0.5) with Thread.sleep(0.15) between: reached 3 / 6 all 3 times, no zoom. Timing: each .tap() takes about 0.33-0.35 s itself, so the taps actually started about 0.48 s apart and the whole pair took about 0.83-0.84 s.
+  So taps about 0.5 s apart turn twice, but XCUITest's doubleTap() (two taps within a double-tap interval) turns only once. The second tap of a real double tap is still being swallowed (on 27.2 at least).
+
+SCREENSHOTS: branch claude/project-thread-gqqbpd-shots, folder screens/ios27-rows/, 35 PNGs at scale 2, landscape rotated upright. Names are {iphone17pro|ipadpro13|ipadmini}-{portrait|landscape}-{settings|reader-defaults-top|reader-defaults-scrolled1|reader-defaults-scrolled2|customize-home|add-server}.png. One is missing: iphone17pro-landscape-add-server. The Add Server row wasn't created in time on the iPhone landscape Settings list, the same lazy-list problem as failure 1. I didn't re-queue just for that one shot because about 15 jobs were waiting.
+
+CLEANUP: all 5 clones were shut down after their runs and deleted with mac_slot.py delete-sim (in-use was 1 for each). My dd and the result bundles are deleted, and the temporary edits are reverted. Nothing was pushed to claude/project-thread-gqqbpd.
+
+ROWLAYOUT (all lines, de-duplicated per device; h = height in pt, inset = trailing inset in pt; doubled toggle labels "X, X" shortened to X):
+
+[iPhone 17 Pro, iOS 27.2]
+Customize Home | toggle | Continue Reading | h 52.00 | inset 22.33
+Customize Home | toggle | Favorites | h 52.0 | inset 22.33
+Customize Home | toggle | Recently Updated | h 52.0 | inset 22.33
+Customize Home | toggle | Newly Added | h 52.0 | inset 22.33
+Customize Home | toggle | Caught Up | h 52.0 | inset 22.33
+Customize Home | link | Reset Home Rows | h 51.99 | inset 212.66
+Customize Home | picker | Server Rows | h 52.0 | inset 22.66
+Customize Home | picker | Server Name | h 52.0 | inset 22.66
+Customize Home | picker | Poster Size | h 52.0 | inset 22.66
+Customize Home | toggle | Show Percentage Read | h 52.0 | inset 22.33
+Customize Home | link | Library Defaults, Title A–Z, Everything | h 52.0 | inset 22.33
+Default Reader Settings | picker | Reading Mode | h 52.00 | inset 22.66
+Default Reader Settings | picker | Direction | h 52.0 | inset 22.66
+Default Reader Settings | picker | Background | h 52.0 | inset 22.66
+Default Reader Settings | toggle | Direction Arrow | h 52.0 | inset 22.33
+Default Reader Settings | picker | Tap Zones | h 52.0 | inset 22.66
+Default Reader Settings | picker | Invert Tap Zones | h 52.0 | inset 22.66
+Default Reader Settings | picker | Orientation | h 52.0 | inset 22.66
+Default Reader Settings | toggle | Look Up | h 52.0 | inset 22.33
+Default Reader Settings | link | Dictionary | h 52.0 | inset 22.33
+Default Reader Settings | picker | Page Layout | h 52.0 | inset 22.66
+Default Reader Settings | toggle | First Page Alone | h 52.0 | inset 22.33
+Default Reader Settings | picker | Page Fit | h 52.0 | inset 22.66
+Default Reader Settings | toggle | Crop Borders | h 52.0 | inset 22.33
+Default Reader Settings | picker | Double-Tap Zoom | h 52.0 | inset 22.66
+Default Reader Settings | picker | Brightness | h 52.0 | inset 22.66
+Default Reader Settings | picker | Contrast | h 52.0 | inset 22.66
+Default Reader Settings | picker | Color | h 52.0 | inset 22.66
+Default Reader Settings | picker | Page Tone | h 52.0 | inset 22.66
+Default Reader Settings | picker | Noise Reduction | h 52.0 | inset 22.66
+Default Reader Settings | picker | Sharpen | h 52.0 | inset 22.66
+Default Reader Settings | picker | Upscaling | h 52.0 | inset 22.66
+Default Reader Settings | picker | Column Width | h 52.0 | inset 22.66
+Default Reader Settings | picker | Scroll per Click | h 52.0 | inset 22.66
+Default Reader Settings | toggle | Preload Chapters | h 52.0 | inset 22.33
+Default Reader Settings | picker | Preload Cache | h 52.0 | inset 22.66
+Default Reader Settings | link | Reset to Defaults | h 52.0 | inset 220.33
+Add Server | picker | Type | h 52.00 | inset 22.66
+Add Server | picker | Sign In With | h 52.0 | inset 22.66
+Add Server | link | Add Another Address | h 52.0 | inset 148.33
+Add Server | toggle | Sync Reading Progress | h 52.0 | inset 22.33
+Add Server | link | Test Connection | h 52.0 | inset 227.0
+Add Server | link | Add Server | h 52.0 | inset 265.66
+Settings | link | Default Reader Settings | h 52.00 | inset 22.33
+Settings | link | Content Filters, Everything shown | h 52.0 | inset 22.33
+Settings | link | Customize Home | h 52.0 | inset 22.33
+Settings | link | Library Defaults | h 52.0 | inset 22.33
+Settings | toggle | Download over Cellular | h 52.0 | inset 22.33
+Settings | picker | Storage Limit | h 52.0 | inset 22.66
+Settings | picker | Remove After Reading | h 52.0 | inset 22.66
+Settings | picker | Keep Next Unread | h 52.0 | inset 22.66
+Settings | link | Demo Kavita, Kavita · demo.invalid, Not signed in | h 68.66 | inset 22.33
+Settings | link | Demo Suwayomi, Suwayomi · demo.invalid | h 68.66 | inset 22.33
+Settings | link | Add Server | h 52.0 | inset 22.33
+Settings | link | Add the Free Library | h 52.0 | inset 155.66
+Settings | link | iCloud Sync and Backup | h 52.0 | inset 22.33
+Settings | toggle | Shared Device | h 52.0 | inset 22.33
+
+[iPad Pro 13-inch (M5), iOS 27.2]
+Customize Home | toggle | Continue Reading | h 52.0 | inset 22.5
+Customize Home | toggle | Favorites | h 52.0 | inset 22.5
+Customize Home | toggle | Recently Updated | h 52.0 | inset 22.5
+Customize Home | toggle | Newly Added | h 52.0 | inset 22.5
+Customize Home | toggle | Caught Up | h 52.0 | inset 22.5
+Customize Home | link | Reset Home Rows | h 52.0 | inset 542.5
+Customize Home | picker | Server Rows | h 52.0 | inset 22.5
+Customize Home | picker | Server Name | h 52.0 | inset 22.5
+Customize Home | picker | Poster Size | h 52.0 | inset 22.5
+Customize Home | toggle | Show Percentage Read | h 52.0 | inset 22.5
+Customize Home | link | Library Defaults, Title A–Z, Everything | h 52.0 | inset 22.5
+Default Reader Settings | picker | Reading Mode | h 52.0 | inset 22.5
+Default Reader Settings | picker | Direction | h 52.0 | inset 22.5
+Default Reader Settings | picker | Background | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Direction Arrow | h 52.0 | inset 22.5
+Default Reader Settings | picker | Tap Zones | h 52.0 | inset 22.5
+Default Reader Settings | picker | Invert Tap Zones | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Look Up | h 52.0 | inset 22.5
+Default Reader Settings | link | Dictionary | h 52.0 | inset 22.5
+Default Reader Settings | picker | Page Layout | h 52.0 | inset 22.5
+Default Reader Settings | toggle | First Page Alone | h 52.0 | inset 22.5
+Default Reader Settings | picker | Page Fit | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Crop Borders | h 52.0 | inset 22.5
+Default Reader Settings | picker | Double-Tap Zoom | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Split Wide Pages | h 52.0 | inset 22.5
+Default Reader Settings | picker | Brightness | h 52.0 | inset 22.5
+Default Reader Settings | picker | Contrast | h 52.0 | inset 22.5
+Default Reader Settings | picker | Color | h 52.0 | inset 22.5
+Default Reader Settings | picker | Page Tone | h 52.0 | inset 22.5
+Default Reader Settings | picker | Noise Reduction | h 52.0 | inset 22.5
+Default Reader Settings | picker | Sharpen | h 52.0 | inset 22.5
+Default Reader Settings | picker | Upscaling | h 52.0 | inset 22.5
+Default Reader Settings | picker | Column Width | h 52.0 | inset 22.5
+Default Reader Settings | picker | Scroll per Click | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Preload Chapters | h 52.0 | inset 22.5
+Default Reader Settings | picker | Preload Cache | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Reading Mode | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Direction | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Background | h 52.0 | inset 22.5
+Default Reader Settings, landscape | toggle | Direction Arrow | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Tap Zones | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Invert Tap Zones | h 52.0 | inset 22.5
+Default Reader Settings, landscape | toggle | Look Up | h 52.0 | inset 22.5
+Default Reader Settings, landscape | link | Dictionary | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Page Layout | h 52.0 | inset 22.5
+Default Reader Settings, landscape | toggle | First Page Alone | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Page Fit | h 52.0 | inset 22.5
+Default Reader Settings, landscape | toggle | Crop Borders | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Double-Tap Zoom | h 52.0 | inset 22.5
+Default Reader Settings, landscape | toggle | Split Wide Pages | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Brightness | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Contrast | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Color | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Page Tone | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Noise Reduction | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Sharpen | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Upscaling | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Column Width | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Scroll per Click | h 52.0 | inset 22.5
+Default Reader Settings, landscape | toggle | Preload Chapters | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Preload Cache | h 52.0 | inset 22.5
+Add Server | segmented | serverEditor.kind | h 52.0 | inset 20.0
+Add Server | picker | Sign In With | h 52.0 | inset 22.5
+Add Server | link | Add Another Address | h 52.0 | inset 478.5
+Add Server | toggle | Sync Reading Progress | h 52.0 | inset 22.5
+Add Server | link | Test Connection | h 52.0 | inset 557.0
+Add Server | link | Add Server | h 52.0 | inset 596.0
+Add Server, landscape | segmented | serverEditor.kind | h 52.0 | inset 20.0
+Add Server, landscape | picker | Sign In With | h 52.0 | inset 22.5
+Add Server, landscape | link | Add Another Address | h 52.0 | inset 478.5
+Add Server, landscape | toggle | Sync Reading Progress | h 52.0 | inset 22.5
+Settings | link | Default Reader Settings | h 52.0 | inset 22.5
+Settings | link | Content Filters, Everything shown | h 52.0 | inset 22.5
+Settings | link | Customize Home | h 52.0 | inset 22.5
+Settings | link | Library Defaults | h 52.0 | inset 22.5
+Settings | toggle | Download over Cellular | h 52.0 | inset 22.5
+Settings | picker | Storage Limit | h 52.0 | inset 22.5
+Settings | picker | Remove After Reading | h 52.0 | inset 22.5
+Settings | picker | Keep Next Unread | h 52.0 | inset 22.5
+Settings | link | Delete All Downloads | h 52.0 | inset 519.5
+Settings | link | Demo Kavita, Kavita · demo.invalid, Not signed in | h 69.0 | inset 22.5
+Settings | link | Demo Suwayomi, Suwayomi · demo.invalid | h 69.0 | inset 22.5
+Settings | link | Add Server | h 52.0 | inset 22.5
+Settings | link | Add the Free Library | h 52.0 | inset 485.5
+Settings | link | iCloud Sync and Backup | h 52.0 | inset 22.5
+Settings | toggle | Shared Device | h 52.0 | inset 22.5
+
+[iPad mini (A17 Pro), iOS 27.2]
+Customize Home | toggle | Continue Reading | h 52.0 | inset 22.5
+Customize Home | toggle | Favorites | h 52.0 | inset 22.5
+Customize Home | toggle | Recently Updated | h 52.0 | inset 22.5
+Customize Home | toggle | Newly Added | h 52.0 | inset 22.5
+Customize Home | toggle | Caught Up | h 52.0 | inset 22.5
+Customize Home | link | Reset Home Rows | h 52.0 | inset 546.5
+Customize Home | picker | Server Rows | h 52.0 | inset 22.5
+Customize Home | picker | Server Name | h 52.0 | inset 22.5
+Customize Home | picker | Poster Size | h 52.0 | inset 22.5
+Customize Home | toggle | Show Percentage Read | h 52.0 | inset 22.5
+Customize Home | link | Library Defaults, Title A–Z, Everything | h 52.0 | inset 22.5
+Default Reader Settings | picker | Reading Mode | h 52.0 | inset 22.5
+Default Reader Settings | picker | Direction | h 52.0 | inset 22.5
+Default Reader Settings | picker | Background | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Direction Arrow | h 52.0 | inset 22.5
+Default Reader Settings | picker | Tap Zones | h 52.0 | inset 22.5
+Default Reader Settings | picker | Invert Tap Zones | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Look Up | h 52.0 | inset 22.5
+Default Reader Settings | link | Dictionary | h 52.0 | inset 22.5
+Default Reader Settings | picker | Page Layout | h 52.0 | inset 22.5
+Default Reader Settings | toggle | First Page Alone | h 52.0 | inset 22.5
+Default Reader Settings | picker | Page Fit | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Crop Borders | h 52.0 | inset 22.5
+Default Reader Settings | picker | Double-Tap Zoom | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Split Wide Pages | h 52.0 | inset 22.5
+Default Reader Settings | picker | Brightness | h 52.0 | inset 22.5
+Default Reader Settings | picker | Contrast | h 52.0 | inset 22.5
+Default Reader Settings | picker | Color | h 52.0 | inset 22.5
+Default Reader Settings | picker | Page Tone | h 52.0 | inset 22.5
+Default Reader Settings | picker | Noise Reduction | h 52.0 | inset 22.5
+Default Reader Settings | picker | Sharpen | h 52.0 | inset 22.5
+Default Reader Settings | picker | Upscaling | h 52.0 | inset 22.5
+Default Reader Settings | picker | Column Width | h 52.0 | inset 22.5
+Default Reader Settings | picker | Scroll per Click | h 52.0 | inset 22.5
+Default Reader Settings | toggle | Preload Chapters | h 52.0 | inset 22.5
+Default Reader Settings | picker | Preload Cache | h 52.0 | inset 22.5
+Default Reader Settings | link | Reset to Defaults | h 52.0 | inset 554.5
+Default Reader Settings, landscape | picker | Brightness | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Contrast | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Color | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Page Tone | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Noise Reduction | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Sharpen | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Column Width | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Scroll per Click | h 52.0 | inset 22.5
+Default Reader Settings, landscape | toggle | Preload Chapters | h 52.0 | inset 22.5
+Default Reader Settings, landscape | picker | Preload Cache | h 52.0 | inset 22.5
+Add Server | segmented | serverEditor.kind | h 52.0 | inset 20.0
+Add Server | picker | Sign In With | h 52.0 | inset 22.5
+Add Server | link | Add Another Address | h 52.0 | inset 482.5
+Add Server | toggle | Sync Reading Progress | h 52.0 | inset 22.5
+Add Server | link | Test Connection | h 52.0 | inset 561.0
+Add Server, landscape | segmented | serverEditor.kind | h 52.0 | inset 20.0
+Add Server, landscape | link | Add Another Address | h 52.0 | inset 478.5
+Add Server, landscape | toggle | Sync Reading Progress | h 52.0 | inset 22.5
+Settings | link | Default Reader Settings | h 52.0 | inset 22.5
+Settings | link | Content Filters, Everything shown | h 52.0 | inset 22.5
+Settings | link | Customize Home | h 52.0 | inset 22.5
+Settings | link | Library Defaults | h 52.0 | inset 22.5
+Settings | toggle | Download over Cellular | h 52.0 | inset 22.5
+Settings | picker | Storage Limit | h 52.0 | inset 22.5
+Settings | picker | Remove After Reading | h 52.0 | inset 22.5
+Settings | picker | Keep Next Unread | h 52.0 | inset 22.5
+Settings | link | Delete All Downloads | h 52.0 | inset 523.5
+Settings | link | Demo Kavita, Kavita · demo.invalid, Not signed in | h 69.0 | inset 22.5
+Settings | link | Demo Suwayomi, Suwayomi · demo.invalid | h 69.0 | inset 22.5
+Settings | link | Add Server | h 52.0 | inset 22.5
+Settings | link | Add the Free Library | h 52.0 | inset 489.5
+Settings | link | iCloud Sync and Backup | h 52.0 | inset 22.5
+Settings | toggle | Shared Device | h 52.0 | inset 22.5
+
+[iPhone 16 Pro, iOS 26.2]
+Customize Home | toggle | Continue Reading | h 52.00 | inset 18.33
+Customize Home | toggle | Favorites | h 52.0 | inset 18.33
+Customize Home | toggle | Recently Updated | h 52.0 | inset 18.33
+Customize Home | toggle | Newly Added | h 52.0 | inset 18.33
+Customize Home | toggle | Caught Up | h 52.0 | inset 18.33
+Customize Home | link | Reset Home Rows | h 51.99 | inset 216.66
+Customize Home | picker | Server Rows | h 52.0 | inset 18.66
+Customize Home | picker | Server Name | h 52.0 | inset 18.66
+Customize Home | picker | Poster Size | h 52.0 | inset 18.66
+Customize Home | toggle | Show Percentage Read | h 52.0 | inset 18.33
+Customize Home | link | Library Defaults, Title A–Z, Everything | h 52.0 | inset 18.33
+Default Reader Settings | picker | Reading Mode | h 52.00 | inset 18.66
+Default Reader Settings | picker | Direction | h 52.0 | inset 18.66
+Default Reader Settings | picker | Background | h 52.0 | inset 18.66
+Default Reader Settings | toggle | Direction Arrow | h 52.0 | inset 18.33
+Default Reader Settings | picker | Tap Zones | h 52.0 | inset 18.66
+Default Reader Settings | picker | Invert Tap Zones | h 52.0 | inset 18.66
+Default Reader Settings | picker | Orientation | h 52.0 | inset 18.66
+Default Reader Settings | toggle | Look Up | h 52.0 | inset 18.33
+Default Reader Settings | link | Dictionary | h 52.0 | inset 18.33
+Default Reader Settings | picker | Page Layout | h 52.0 | inset 18.66
+Default Reader Settings | toggle | First Page Alone | h 52.0 | inset 18.33
+Default Reader Settings | picker | Page Fit | h 52.0 | inset 18.66
+Default Reader Settings | toggle | Crop Borders | h 52.0 | inset 18.33
+Default Reader Settings | picker | Double-Tap Zoom | h 52.0 | inset 18.66
+Default Reader Settings | picker | Brightness | h 52.0 | inset 18.66
+Default Reader Settings | picker | Contrast | h 52.0 | inset 18.66
+Default Reader Settings | picker | Color | h 52.0 | inset 18.66
+Default Reader Settings | picker | Page Tone | h 52.0 | inset 18.66
+Default Reader Settings | picker | Noise Reduction | h 52.0 | inset 18.66
+Default Reader Settings | picker | Sharpen | h 52.0 | inset 18.66
+Default Reader Settings | picker | Upscaling | h 52.0 | inset 18.66
+Default Reader Settings | picker | Column Width | h 52.0 | inset 18.66
+Default Reader Settings | picker | Scroll per Click | h 52.0 | inset 18.66
+Default Reader Settings | toggle | Preload Chapters | h 52.0 | inset 18.33
+Default Reader Settings | picker | Preload Cache | h 52.0 | inset 18.66
+Default Reader Settings | link | Reset to Defaults | h 52.0 | inset 224.33
+Add Server | picker | Type | h 52.00 | inset 18.66
+Add Server | picker | Sign In With | h 52.0 | inset 18.66
+Add Server | link | Add Another Address | h 52.0 | inset 152.33
+Add Server | toggle | Sync Reading Progress | h 52.0 | inset 18.33
+Add Server | link | Test Connection | h 52.0 | inset 231.0
+Add Server | link | Add Server | h 52.0 | inset 269.66
+Settings | link | Default Reader Settings | h 52.00 | inset 18.33
+Settings | link | Content Filters, Everything shown | h 52.0 | inset 18.33
+Settings | link | Customize Home | h 52.0 | inset 18.33
+Settings | link | Library Defaults | h 52.0 | inset 18.33
+Settings | toggle | Download over Cellular | h 52.0 | inset 18.33
+Settings | picker | Storage Limit | h 52.0 | inset 18.66
+Settings | picker | Remove After Reading | h 52.0 | inset 18.66
+Settings | picker | Keep Next Unread | h 52.0 | inset 18.66
+Settings | link | Demo Kavita, Kavita · demo.invalid, Not signed in | h 68.66 | inset 18.33
+Settings | link | Demo Suwayomi, Suwayomi · demo.invalid | h 68.66 | inset 18.33
+Settings | link | Add Server | h 51.99 | inset 18.33
+Settings | link | Add the Free Library | h 52.0 | inset 159.66
+Settings | link | iCloud Sync and Backup | h 52.0 | inset 18.33
+Settings | toggle | Shared Device | h 52.0 | inset 18.33
+
+[iPhone 16 Pro, iOS 18.6]
+Customize Home | toggle | Continue Reading | h 44.0 | inset 20.66
+Customize Home | toggle | Favorites | h 44.0 | inset 20.66
+Customize Home | toggle | Recently Updated | h 44.0 | inset 20.66
+Customize Home | toggle | Newly Added | h 44.0 | inset 20.66
+Customize Home | toggle | Caught Up | h 44.0 | inset 20.66
+Customize Home | link | Reset Home Rows | h 44.0 | inset 204.66
+Customize Home | picker | Server Rows | h 44.0 | inset 20.66
+Customize Home | picker | Server Name | h 44.0 | inset 20.66
+Customize Home | picker | Poster Size | h 44.0 | inset 20.66
+Customize Home | toggle | Show Percentage Read | h 44.0 | inset 20.66
+Customize Home | link | Library Defaults, Title A–Z, Everything | h 44.0 | inset 20.66
+Default Reader Settings | picker | Reading Mode | h 44.0 | inset 20.66
+Default Reader Settings | picker | Direction | h 44.0 | inset 20.66
+Default Reader Settings | picker | Background | h 44.0 | inset 20.66
+Default Reader Settings | toggle | Direction Arrow | h 44.0 | inset 20.66
+Default Reader Settings | picker | Tap Zones | h 44.0 | inset 20.66
+Default Reader Settings | picker | Invert Tap Zones | h 44.0 | inset 20.66
+Default Reader Settings | picker | Orientation | h 44.0 | inset 20.66
+Default Reader Settings | toggle | Look Up | h 44.0 | inset 20.66
+Default Reader Settings | link | Dictionary | h 44.0 | inset 20.66
+Default Reader Settings | picker | Page Layout | h 44.0 | inset 20.66
+Default Reader Settings | toggle | First Page Alone | h 44.0 | inset 20.66
+Default Reader Settings | picker | Page Fit | h 44.0 | inset 20.66
+Default Reader Settings | toggle | Crop Borders | h 44.0 | inset 20.66
+Default Reader Settings | picker | Double-Tap Zoom | h 44.0 | inset 20.66
+Default Reader Settings | toggle | Split Wide Pages | h 44.0 | inset 20.66
+Default Reader Settings | picker | Brightness | h 44.0 | inset 20.66
+Default Reader Settings | picker | Contrast | h 44.0 | inset 20.66
+Default Reader Settings | picker | Color | h 44.0 | inset 20.66
+Default Reader Settings | picker | Page Tone | h 44.0 | inset 20.66
+Default Reader Settings | picker | Noise Reduction | h 44.0 | inset 20.66
+Default Reader Settings | picker | Sharpen | h 44.0 | inset 20.66
+Default Reader Settings | picker | Upscaling | h 44.0 | inset 20.66
+Default Reader Settings | picker | Column Width | h 44.0 | inset 20.66
+Default Reader Settings | picker | Scroll per Click | h 44.0 | inset 20.66
+Default Reader Settings | toggle | Preload Chapters | h 44.0 | inset 20.66
+Default Reader Settings | picker | Preload Cache | h 44.0 | inset 20.66
+Default Reader Settings | link | Reset to Defaults | h 44.0 | inset 212.33
+Add Server | picker | Type | h 44.0 | inset 20.66
+Add Server | picker | Sign In With | h 44.0 | inset 20.66
+Add Server | link | Add Another Address | h 44.0 | inset 136.33
+Add Server | toggle | Sync Reading Progress | h 44.0 | inset 20.66
+Add Server | link | Test Connection | h 44.0 | inset 219.0
+Add Server | link | Add Server | h 44.0 | inset 257.66
+Settings | link | Default Reader Settings | h 44.0 | inset 20.66
+Settings | link | Content Filters, Everything shown | h 44.0 | inset 20.66
+Settings | link | Customize Home | h 44.0 | inset 20.66
+Settings | link | Library Defaults | h 44.0 | inset 20.66
+Settings | toggle | Download over Cellular | h 44.0 | inset 20.66
+Settings | picker | Storage Limit | h 44.0 | inset 20.66
+Settings | picker | Remove After Reading | h 44.0 | inset 20.66
+Settings | picker | Keep Next Unread | h 44.0 | inset 20.66
+Settings | link | Delete All Downloads | h 44.0 | inset 181.66
+Settings | link | Demo Kavita, Kavita · demo.invalid, Not signed in | h 60.66 | inset 20.66
+Settings | link | Demo Suwayomi, Suwayomi · demo.invalid | h 60.66 | inset 20.66
+Settings | link | Add Server | h 44.0 | inset 20.66
+Settings | link | Add the Free Library | h 44.0 | inset 143.66
+Settings | link | iCloud Sync and Backup | h 44.0 | inset 20.66
+Settings | toggle | Shared Device | h 44.0 | inset 20.66
