@@ -216,7 +216,7 @@ public enum PageTextGrouping {
         let lines = separatingRuby(lines.filter { isLookUpText($0.text) }, aspect: aspect).text
         let sizes = lines.map { glyphSize($0, aspect: aspect) }
         func similar(_ i: Int, _ j: Int) -> Bool {
-            min(sizes[i], sizes[j]) >= 0.7 * max(sizes[i], sizes[j])
+            min(sizes[i], sizes[j]) >= 0.6 * max(sizes[i], sizes[j])
         }
         let n = lines.count
         var parent = Array(0..<n)
