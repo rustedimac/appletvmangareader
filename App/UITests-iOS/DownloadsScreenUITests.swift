@@ -29,9 +29,9 @@ final class DownloadsScreenUITests: XCTestCase {
     }
 
     private func openDownloads() {
-        tab("Favorites")
-        let button = app.buttons["favorites.downloads"]
-        XCTAssertTrue(button.waitForExistence(timeout: 10), "No Downloads button in the Favorites bar")
+        tab("Collection")
+        let button = app.buttons["collection.downloads"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "No Downloads button in the Collection bar")
         button.tap()
         XCTAssertTrue(element("downloads.storage").waitForExistence(timeout: 10), "The Downloads screen didn't open")
     }
@@ -51,15 +51,18 @@ final class DownloadsScreenUITests: XCTestCase {
                        file: file, line: line)
     }
 
-    /// The Bookmarks and Downloads buttons sit side by side in the bar.
-    func testDownloadsSitsNextToBookmarks() {
-        tab("Favorites")
-        let downloads = app.buttons["favorites.downloads"], bookmarks = app.buttons["favorites.bookmarks"]
+    /// Downloads is an icon button on the Collection bar row, trailing,
+    /// as tall as the bar's other controls.
+    func testDownloadsSitsInTheCollectionBar() {
+        tab("Collection")
+        let downloads = app.buttons["collection.downloads"]
         XCTAssertTrue(downloads.waitForExistence(timeout: 10))
-        XCTAssertTrue(bookmarks.exists)
-        XCTAssertEqual(downloads.frame.midY, bookmarks.frame.midY, accuracy: 1)
-        XCTAssertEqual(downloads.frame.height, bookmarks.frame.height, accuracy: 1)
-        XCTAssertLessThan(abs(downloads.frame.minX - bookmarks.frame.maxX), 60, "Not next to Bookmarks")
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(downloads.frame.midX, window.midX, "Not on the trailing side of the bar")
+        XCTAssertGreaterThanOrEqual(downloads.frame.height, 44 - 1, "Smaller than a touch target")
+        let sections = element("collection.sections")
+        XCTAssertTrue(sections.waitForExistence(timeout: 5))
+        XCTAssertLessThan(downloads.frame.maxY, sections.frame.minY, "Not in the bar above the section tabs")
     }
 
     /// Storage bar, the queue in order with each state, and the series,

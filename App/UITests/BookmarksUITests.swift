@@ -178,6 +178,20 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(element("reader.bookmarked").waitForExistence(timeout: 5))
     }
 
+    /// Collection opens on Favorites; its Bookmarks section tab switches
+    /// to the bookmarks, which open the reader as before.
+    func testCollectionSwitchesToBookmarks() {
+        launchLibrary(tab: "favorites")
+        XCTAssertTrue(app.buttons["poster.1"].waitForExistence(timeout: 15))
+        choose(element("collection.section.bookmarks"))
+        let row = element("bookmark.1-2.4")
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "Bookmarks didn't open")
+        XCTAssertTrue(element("collection.section.bookmarks").isSelected)
+        XCTAssertFalse(app.buttons["poster.1"].exists, "Favorites still shows")
+        choose(row)
+        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 15))
+    }
+
     func testSeriesDetailShowsBookmarks() {
         launchLibrary(tab: "favorites")
         let poster = app.buttons["poster.1"]
