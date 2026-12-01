@@ -88,15 +88,18 @@ final class ProgressPercentTests: XCTestCase {
         XCTAssertEqual(fresh.countUnit, .volume)
     }
 
-    func testShowsPercentIsOnByDefaultAndSaved() throws {
-        XCTAssertTrue(BrowsePreferences().showsProgressPercent)
+    /// An option, off by default (John, 2026-11-30).
+    func testShowsPercentIsOffByDefaultAndSaved() throws {
+        XCTAssertFalse(BrowsePreferences().showsProgressPercent)
         XCTAssertEqual(String(decoding: try JSONEncoder().encode(BrowsePreferences()), as: UTF8.self), "{}")
         var prefs = BrowsePreferences()
-        prefs.showsProgressPercent = false
+        prefs.showsProgressPercent = true
         let data = try JSONEncoder().encode(prefs)
-        XCTAssertEqual(String(decoding: data, as: UTF8.self), #"{"showsProgressPercent":false}"#)
-        XCTAssertFalse(try JSONDecoder().decode(BrowsePreferences.self, from: data).showsProgressPercent)
-        XCTAssertTrue(try JSONDecoder().decode(BrowsePreferences.self, from: Data(#"{"showsProgressPercent":"x"}"#.utf8))
-            .showsProgressPercent, "bad values fall back to on")
+        XCTAssertEqual(String(decoding: data, as: UTF8.self), #"{"showsProgressPercent":true}"#)
+        XCTAssertTrue(try JSONDecoder().decode(BrowsePreferences.self, from: data).showsProgressPercent)
+        XCTAssertFalse(try JSONDecoder().decode(BrowsePreferences.self, from: Data(#"{"showsProgressPercent":false}"#.utf8))
+            .showsProgressPercent)
+        XCTAssertFalse(try JSONDecoder().decode(BrowsePreferences.self, from: Data(#"{"showsProgressPercent":"x"}"#.utf8))
+            .showsProgressPercent, "bad values fall back to off")
     }
 }

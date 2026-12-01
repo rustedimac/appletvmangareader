@@ -242,17 +242,34 @@ public enum AlphabetIndex {
     }
 
     /// Where to jump for `letter` in `titles`, which are sorted by title
-    /// (`descending` for Z–A). The first title at or past the letter wins,
-    /// so a letter with no titles lands on the next one. When the loaded
+    /// (`descending` for Z–A). The first A–Z title at or past the letter
+    /// wins, so a letter with no titles lands on the next one. "#" lands on
+    /// the first title outside A–Z.
+    ///
+    /// Servers put titles in other scripts (Korean, Japanese) before or
+    /// after the Latin ones (Kavita: after Z), so those never count as
+    /// "past" a letter: otherwise every letter after the last Latin title
+    /// fell through to the end of the list, and in Z–A order every letter
+    /// matched the non-Latin titles at the top. Once the Latin run is over
+    /// (a non-Latin title follows it), a missing letter lands just past
+    /// where it would be without loading more pages. When the loaded
     /// titles end before the letter and more pages exist, returns
     /// `.needsMore`; when everything is loaded, the last item.
     public static func jump(to letter: String, in titles: [String], descending: Bool = false, hasMore: Bool) -> Jump {
         let target = rank(letter)
-        let found = titles.firstIndex { title in
-            let r = rank(Self.letter(for: title))
-            return descending ? r <= target : r >= target
+        let ranks = titles.map { rank(Self.letter(for: $0)) }
+        if target == 0 {
+            // Ascending: digits and symbols sort first, so the top.
+            if !descending, !ranks.isEmpty { return .index(0) }
+            if let found = ranks.firstIndex(of: 0) { return .index(found) }
+        } else {
+            let found = ranks.firstIndex { r in r > 0 && (descending ? r <= target : r >= target) }
+            if let found { return .index(found) }
+            // The Latin run is over when a non-Latin title follows it.
+            if let lastLatin = ranks.lastIndex(where: { $0 > 0 }), lastLatin < ranks.count - 1 {
+                return .index(lastLatin + 1)
+            }
         }
-        if let found { return .index(found) }
         if hasMore { return .needsMore }
         return titles.isEmpty ? .none : .index(titles.count - 1)
     }
