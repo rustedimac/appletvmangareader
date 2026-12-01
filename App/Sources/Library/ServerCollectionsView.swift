@@ -33,6 +33,8 @@ struct ServerCollectionsView: View {
     @State private var items: [ServerCollection] = []
     @State private var loaded = false
     @State private var errorMessage: String?
+    /// The grid's measured width (`PosterGridMetrics.fit`); 0 until laid out.
+    @State private var gridWidth: CGFloat = 0
 
     var body: some View {
         ScrollView(.vertical) {
@@ -62,14 +64,15 @@ struct ServerCollectionsView: View {
 
     private var grid: some View {
         let density = model.gridDensity
-        let width = density.points
-        let columns = [GridItem(.adaptive(minimum: width, maximum: width + 20),
-                                spacing: density.spacingPoints, alignment: PosterGridMetrics.cellAlignment)]
-        return LazyVGrid(columns: columns, alignment: .leading, spacing: density.spacingPoints + 8) {
+        let fit = PosterGridMetrics.fit(available: gridWidth, minimum: density.points,
+                                        spacing: density.spacingPoints)
+        return LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(items) { item in
-                CollectionPoster(collection: item, server: server, width: width)
+                CollectionPoster(collection: item, server: server, width: fit.posterWidth)
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
         .padding(.vertical, 30)
         .tvFocusSection()
     }
