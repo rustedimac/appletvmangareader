@@ -120,7 +120,9 @@ struct SettingsView: View {
                 }
 
                 #if os(iOS)
-<<<<<<< HEAD
+                if !model.isGuest {
+                    advancedSection
+                }
                 // Measures scrolling smoothness on the device (docs/PERFORMANCE.md).
                 Section {
                     Toggle("Frame Rate Meter", isOn: $showsFrameMeter)
@@ -129,10 +131,6 @@ struct SettingsView: View {
                     SettingsHeader("Diagnostics")
                 } footer: {
                     Text("Shows the frame rate and any stutter at the top of the vertical reader while it scrolls.")
-=======
-                if !model.isGuest {
-                    advancedSection
->>>>>>> origin/main
                 }
                 #endif
 
