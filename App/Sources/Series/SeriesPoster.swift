@@ -317,6 +317,14 @@ private struct ServerTag: View {
     }
 }
 
+/// The fill of every read-progress bar. System blue, not `.tint`: on
+/// Apple TV the tint inside a focusable card is grey, and the cover bar
+/// was dark grey on the black track, hard to see from the couch (John,
+/// 2026-12-01). iPhone and iPad already drew this blue.
+enum ProgressBarStyle {
+    static let fill = Color.blue
+}
+
 /// A thin read-progress bar along the bottom of a cover.
 private struct ProgressBadge: View {
     let fraction: Double
@@ -325,7 +333,7 @@ private struct ProgressBadge: View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Rectangle().fill(Color.black.opacity(0.55))
-                Rectangle().fill(.tint).frame(width: geo.size.width * fraction)
+                Rectangle().fill(ProgressBarStyle.fill).frame(width: geo.size.width * fraction)
             }
         }
         .frame(height: 8)
@@ -358,7 +366,7 @@ struct TitleProgressBar: View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.secondary.opacity(0.35))
-                Capsule().fill(.tint).frame(width: geo.size.width * min(1, max(0, fraction)))
+                Capsule().fill(ProgressBarStyle.fill).frame(width: geo.size.width * min(1, max(0, fraction)))
             }
         }
         .frame(height: 6)
