@@ -26,6 +26,13 @@ struct ReaderMenu: View {
     @Environment(AppModel.self) private var model
     @State private var tab: Tab = .settings
     @FocusState private var focus: String?
+    #if os(iOS)
+    /// The open chapter's ink (docs/ANNOTATIONS.md). Nil in the book reader;
+    /// its session is nil in the tutorial and the vertical reader.
+    @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
+    /// Pages pushed over the options (iPhone/iPad): the layers page.
+    @State private var pages: [ReaderMenuPage] = []
+    #endif
 
     enum Tab: String, CaseIterable, Identifiable {
         case settings
@@ -45,6 +52,30 @@ struct ReaderMenu: View {
     private var settings: ReaderSettings { session.settings }
 
     var body: some View {
+        #if os(iOS)
+        // A stack so the Layers row can push its page inside the popover /
+        // sheet. The options themselves keep no bar (and the system glass
+        // shows through every page).
+        NavigationStack(path: $pages) {
+            menu
+                .navigationTitle("Options")
+                .toolbar(.hidden, for: .navigationBar)
+                .containerBackground(.clear, for: .navigation)
+                .navigationDestination(for: ReaderMenuPage.self) { page in
+                    switch page {
+                    case .layers:
+                        if let annotations {
+                            ReaderLayersPage(annotations: annotations, session: session)
+                        }
+                    }
+                }
+        }
+        #else
+        menu
+        #endif
+    }
+
+    private var menu: some View {
         layout
             .tvFocusSection()
             .defaultFocus($focus, initialFocus)
@@ -176,6 +207,11 @@ struct ReaderMenu: View {
         static let stepperButton = platformValue(tv: 50, touch: Size.minTarget)
         static let stepperValue = platformValue(tv: 110, touch: 64)
         static let speedValue = platformValue(tv: 180, touch: 72)
+        /// Touch: the − glyph sits at its target's leading edge and the +
+        /// at its trailing edge, so a stepper row's last glyph ends on the
+        /// rows' trailing line like the values and chevrons.
+        static let lessGlyph: Alignment = Platform.isTV ? .center : .leading
+        static let moreGlyph: Alignment = Platform.isTV ? .center : .trailing
         /// Captions between the drawer's rows start on the rows' text line
         /// on the TV (`RowMetrics.textLeading`); the touch form keeps them
         /// on its own margin.
@@ -183,6 +219,20 @@ struct ReaderMenu: View {
     }
 
     private var header: some View {
+        #if os(iOS)
+        // Share Page at the header's trailing end, on the line the rows'
+        // values end on (John, 2026-11-30; it left the hold menu).
+        HStack(alignment: .top, spacing: Space.s) {
+            headerText
+            Spacer(minLength: 0)
+            ReaderShareButton(session: session)
+        }
+        #else
+        headerText
+        #endif
+    }
+
+    private var headerText: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(session.series.title)
                 .font(.headline)
@@ -268,7 +318,19 @@ struct ReaderMenu: View {
             }
             if settings.mode == .paged {
                 stepperSection("Page Timer") { playControls }
+                #if os(iOS)
+                PanelFootnote(playCaption)
+                #endif
             }
+            #if os(iOS)
+            // The iPhone/iPad page reader's ink, between the reading rows
+            // and Picture (settings stay grouped, John): never in the
+            // tutorial, the vertical reader or on Apple TV.
+            if let annotations, annotations.session != nil {
+                Divider().padding(.vertical, Space.s)
+                annotationsPane(annotations)
+            }
+            #endif
             Divider().padding(.vertical, Space.s)
             picturePane
             // The tutorial saves no settings, so no Set as Default there.
@@ -290,7 +352,8 @@ struct ReaderMenu: View {
     @ViewBuilder
     private func row(_ item: ReaderMenuItem) -> some View {
         switch item {
-        case .mode, .layout, .direction, .fit, .zoom, .background, .tapZones, .tapZoneInvert, .orientationLock:
+        case .mode, .layout, .direction, .fit, .zoom, .background, .tapZones, .tapZoneInvert, .orientationLock,
+             .pencilDraws:
             pickerRow(.setting(item))
         case .firstPageAlone:
             // The one pairing control. It is saved per series, so it also
@@ -321,6 +384,9 @@ struct ReaderMenu: View {
             stepperSection(item.title) { widthStepper }
         case .autoScroll:
             stepperSection(item.title) { playControls }
+            #if os(iOS)
+            PanelFootnote(playCaption)
+            #endif
         }
     }
 
@@ -406,13 +472,16 @@ struct ReaderMenu: View {
                             selected: settings.background) { set(\.background, $0) }
             case .tapZones:
                 return spec(item, TapZones.allCases.map { ($0, $0.rawValue, $0.title) },
-                            selected: settings.tapZones) { set(\.tapZones, $0) }
+                            selected: settings.tapZones) { set(\.tapZones, $0); closeToShowTapZones() }
             case .tapZoneInvert:
                 return spec(item, TapZoneInvert.allCases.map { ($0, $0.rawValue, $0.title) },
-                            selected: settings.tapZoneInvert) { set(\.tapZoneInvert, $0) }
+                            selected: settings.tapZoneInvert) { set(\.tapZoneInvert, $0); closeToShowTapZones() }
             case .orientationLock:
                 return spec(item, OrientationLock.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.orientationLock) { set(\.orientationLock, $0) }
+            case .pencilDraws:
+                return spec(item, ApplePencilDraws.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.pencilDraws) { set(\.pencilDraws, $0) }
             case .firstPageAlone, .cropBorders, .keepZoom, .splitWidePages, .directionCue, .webtoonWidth,
                  .autoScroll, .lookUp:
                 // Toggles and steppers never open a list.
@@ -467,8 +536,13 @@ struct ReaderMenu: View {
                    pick: { k in if let value = options.first(where: { $0.1 == k })?.0 { select(value) } })
     }
 
-    /// A stepper keeps its title above it, like the Picture steppers.
+    /// A stepper row. iPhone/iPad: one row like the others, the title on
+    /// the left and − value + on the right, ending on the rows' trailing
+    /// line, so a thumb reaches it and it takes one row (John, 2026-11-30).
+    /// tvOS: the title above the stepper.
+    @ViewBuilder
     private func stepperSection<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        #if os(tvOS)
         VStack(alignment: .leading, spacing: MenuMetrics.titleToControl) {
             Text(title)
                 .font(.callout.weight(.semibold))
@@ -477,6 +551,17 @@ struct ReaderMenu: View {
             content()
         }
         .padding(.vertical, Space.xs)
+        #else
+        HStack(spacing: Space.m) {
+            Text(title)
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            content()
+                .layoutPriority(1)
+        }
+        .frame(maxWidth: .infinity, minHeight: Size.minTarget)
+        #endif
     }
 
     private var widthStepper: some View {
@@ -485,7 +570,7 @@ struct ReaderMenu: View {
             Button {
                 set(\.webtoonWidth, ReaderMenuOptions.steppedWidth(width, by: -1))
             } label: {
-                Image(systemName: "minus").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
+                Image(systemName: "minus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
             }
             .disabled(!ReaderMenuOptions.canStepWidth(width, by: -1))
             .focused($focus, equals: "webtoonWidth.decrease")
@@ -500,7 +585,7 @@ struct ReaderMenu: View {
             Button {
                 set(\.webtoonWidth, ReaderMenuOptions.steppedWidth(width, by: 1))
             } label: {
-                Image(systemName: "plus").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
+                Image(systemName: "plus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
             }
             .disabled(!ReaderMenuOptions.canStepWidth(width, by: 1))
             .focused($focus, equals: "webtoonWidth.increase")
@@ -527,13 +612,11 @@ struct ReaderMenu: View {
     #if os(iOS)
     private var touchPlayControls: some View {
         let level = session.autoScrollLevel
-        let webtoon = settings.mode == .webtoon
-        return VStack(alignment: .leading, spacing: MenuMetrics.titleToControl) {
-            HStack(spacing: MenuMetrics.stepperSpacing) {
+        return HStack(spacing: MenuMetrics.stepperSpacing) {
                 Button {
                     session.setAutoScrollLevel(WebtoonAutoScroll.stepped(level, by: -1))
                 } label: {
-                    Image(systemName: "minus").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
+                    Image(systemName: "minus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
                 }
                 .disabled(!WebtoonAutoScroll.canStep(level, by: -1))
                 .accessibilityLabel("Slower")
@@ -547,19 +630,19 @@ struct ReaderMenu: View {
                 Button {
                     session.setAutoScrollLevel(WebtoonAutoScroll.stepped(level, by: 1))
                 } label: {
-                    Image(systemName: "plus").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
+                    Image(systemName: "plus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
                 }
                 .disabled(!WebtoonAutoScroll.canStep(level, by: 1))
                 .accessibilityLabel("Faster")
                 .accessibilityIdentifier("reader.menu.autoScroll.faster")
-            }
-            Text(webtoon
-                 ? "Start it with ▶ in the reader controls. While it runs, tap the sides to change speed."
-                 : "Start it with ▶ in the reader controls. It stops at the end of the chapter.")
-                .font(TextStyle.detail)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    /// Under the speed row on touch screens.
+    private var playCaption: String {
+        settings.mode == .webtoon
+            ? "Start it with ▶ in the reader controls. While it runs, tap the sides to change speed."
+            : "Start it with ▶ in the reader controls. It stops at the end of the chapter."
     }
     #endif
 
@@ -646,6 +729,36 @@ struct ReaderMenu: View {
         }
     }
 
+    // MARK: Annotations
+
+    #if os(iOS)
+    /// Show Annotations, the Layers page and (iPad) Apple Pencil Draws. The
+    /// first two belong to the chapter's annotations (`AnnotationBook`);
+    /// Apple Pencil Draws is a reader setting, saved per series with the
+    /// rest and covered by Set as Default.
+    private func annotationsPane(_ annotations: ReaderAnnotations) -> some View {
+        let _ = annotations.revision
+        return VStack(alignment: .leading, spacing: Space.s) {
+            Text("Annotations")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("reader.menu.annotations")
+            PanelValueRow(title: "Show Annotations", isOn: annotations.showsAnnotations) {
+                annotations.setShowsAnnotations(!annotations.showsAnnotations)
+            }
+            .accessibilityIdentifier("reader.menu.showAnnotations")
+            PanelValueRow(title: "Layers", value: annotations.layersSummary) { pages.append(.layers) }
+                .accessibilityIdentifier("reader.menu.layers")
+            ForEach(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad)) { item in
+                pickerRow(.setting(item))
+                PanelFootnote("Always draws the moment the Pencil touches a page. While Annotating draws only while Annotate is on.",
+                              leading: MenuMetrics.footnoteLeading)
+                    .accessibilityIdentifier("reader.menu.\(item.rawValue).hint")
+            }
+        }
+    }
+    #endif
+
     // MARK: Picture
 
     private var picture: PictureSettings { settings.picture }
@@ -717,7 +830,7 @@ struct ReaderMenu: View {
             Button {
                 set(PictureSettings.stepped(value, in: steps, by: -1))
             } label: {
-                Image(systemName: less.0).frame(width: MenuMetrics.stepperButton).lineHeightLabel()
+                Image(systemName: less.0).frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
             }
             .disabled(!PictureSettings.canStep(value, in: steps, by: -1))
             .focused($focus, equals: "picture.\(item.rawValue).decrease")
@@ -732,7 +845,7 @@ struct ReaderMenu: View {
             Button {
                 set(PictureSettings.stepped(value, in: steps, by: 1))
             } label: {
-                Image(systemName: more.0).frame(width: MenuMetrics.stepperButton).lineHeightLabel()
+                Image(systemName: more.0).frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
             }
             .disabled(!PictureSettings.canStep(value, in: steps, by: 1))
             .focused($focus, equals: "picture.\(item.rawValue).increase")
@@ -743,6 +856,19 @@ struct ReaderMenu: View {
 
     private func set<V>(_ keyPath: WritableKeyPath<ReaderSettings, V>, _ value: V) {
         session.updateSettings(settings.with(keyPath, value).normalizedPairing)
+    }
+
+    /// iPhone/iPad: picking Tap Zones or Invert closes the options, so the
+    /// new zones show over the whole page (`TapZoneOverlay` flashes them
+    /// once the sheet is down; John, 2026-11-30). Every other setting keeps
+    /// the options open for changes on the fly. After the pop-up menu has
+    /// gone, so the two dismissals don't collide.
+    private func closeToShowTapZones() {
+        #if os(iOS)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            if session.isMenuPresented, session.overlay == .menu { session.isMenuPresented = false }
+        }
+        #endif
     }
 }
 
@@ -959,3 +1085,11 @@ private struct ReaderControlsLegendStop: View {
         .focused($focused)
     }
 }
+
+#if os(iOS)
+/// Pages the reader options push on iPhone and iPad.
+enum ReaderMenuPage: Hashable {
+    /// The chapter's annotation layers (`ReaderLayersPage`).
+    case layers
+}
+#endif

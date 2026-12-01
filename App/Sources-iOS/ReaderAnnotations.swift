@@ -9,8 +9,13 @@ import MangaCore
 /// (`SpreadInkOverlay`) read and write through it.
 ///
 /// Input rules: on iPad the Apple Pencil draws the moment it touches a page
-/// and a finger never draws, so every reader gesture keeps working. On
-/// iPhone a finger draws only while Annotate is on.
+/// (or, with Apple Pencil Draws set to While Annotating, only while
+/// Annotate is on) and a finger never draws, so every reader gesture keeps
+/// working. On iPhone a finger draws only while Annotate is on.
+///
+/// The layers page (`ReaderLayersPage`) changes layers only through the
+/// methods here: each saves any ink still waiting first, then changes the
+/// session and bumps `revision` so the overlays reload.
 @MainActor @Observable
 final class ReaderAnnotations {
     /// Annotate is on: the tool palette shows (and on iPhone a finger draws).
@@ -22,6 +27,13 @@ final class ReaderAnnotations {
     private(set) var session: AnnotationSession?
     /// Bumped when layers are added, removed or shown, so overlays reload.
     private(set) var revision = 0
+    /// The series' Apple Pencil Draws setting (`ReaderSettings.pencilDraws`),
+    /// kept current by the reader.
+    var pencilSetting: ApplePencilDraws = .always
+    /// Ink canvases on screen now that show strokes, counted by the overlays
+    /// after each update. For the UI-test probe: Show Annotations off must
+    /// take every stroke off the page.
+    private(set) var canvasesShowingInk = 0
 
     @ObservationIgnored let toolPicker = PKToolPicker()
     @ObservationIgnored private var pending: [InkKey: PKDrawing] = [:]
@@ -44,16 +56,16 @@ final class ReaderAnnotations {
 
     /// iPad: the Pencil draws, fingers read. iPhone: fingers draw while
     /// Annotate is on.
-    static let isPad = UIDevice.current.userInterfaceIdiom == .pad
+    static let isPad = Platform.isPad
     /// UI tests can't draw with a Pencil: `-annotationFingerDraws` lets a
     /// finger draw on iPad while Annotate is on.
     static let fingerDrawsForTests = ProcessInfo.processInfo.arguments.contains("-annotationFingerDraws")
 
     /// Whether a finger draws now.
     var fingerDraws: Bool { isAnnotating && (!Self.isPad || Self.fingerDrawsForTests) }
-    /// Whether the Pencil draws now (John, 2026-11-29: always, the moment it
-    /// touches a page).
-    var pencilDraws: Bool { Self.isPad }
+    /// Whether the Pencil draws now: on iPad, the moment it touches a page
+    /// (Always, the default, John 2026-11-29), or only while Annotate is on.
+    var pencilDraws: Bool { Self.isPad && (pencilSetting == .always || isAnnotating) }
     /// The reader's swipe, pinch, tap zones and long press are off: a
     /// finger draws, or a Pencil is on the page. Ancestor SwiftUI gestures
     /// would otherwise win the touch and cancel the stroke (iOS 18).
@@ -117,12 +129,19 @@ final class ReaderAnnotations {
         if let id = target, let existing = current.book.layer(id) {
             shown = existing.isVisible && current.book.showsAnnotations
         }
+        var drawing = drawing
         if !shown {
             guard !drawing.strokes.isEmpty else { return nil }
             let before = current.book
             current.update { target = $0.layerForDrawing().id }
             session = current
             if current.book != before { revision += 1 }
+            // The canvas was blank because the layer was hidden: keep the
+            // ink it already had on this page under the new strokes.
+            if let target {
+                let earlier = self.drawing(layer: target, page: page)
+                if !earlier.strokes.isEmpty { drawing = earlier.appending(drawing) }
+            }
         }
         guard let target else { return nil }
         pending[InkKey(layer: target, page: page)] = drawing
@@ -162,6 +181,93 @@ final class ReaderAnnotations {
         session = current
     }
 
+    // MARK: Layers
+
+    /// The open book's layers, in the order they were made (later ones
+    /// draw on top).
+    var layers: [AnnotationLayer] { session?.book.layers ?? [] }
+
+    /// Off hides every layer without changing their own switches.
+    var showsAnnotations: Bool { session?.book.showsAnnotations ?? true }
+
+    var canAddLayer: Bool { session?.book.canAddLayer ?? false }
+
+    /// The Layers row's value in the reader options: the layer new ink goes
+    /// to, or None before the first stroke.
+    var layersSummary: String { session?.book.activeLayer?.name ?? "None" }
+
+    func setShowsAnnotations(_ on: Bool) {
+        change { $0.showsAnnotations = on }
+    }
+
+    /// Adds "Layer N" and makes it the active layer. Nil at the limit.
+    @discardableResult
+    func addLayer() -> UUID? {
+        var added: UUID?
+        change { added = $0.addLayer()?.id }
+        return added
+    }
+
+    /// Renames a layer; an empty name is ignored and the rest is cut to
+    /// `AnnotationLayer.nameLimit`.
+    func renameLayer(_ id: UUID, to name: String) {
+        change { $0.renameLayer(id, to: name) }
+    }
+
+    func setLayer(_ id: UUID, visible: Bool) {
+        change { $0.setLayer(id, visible: visible) }
+    }
+
+    func setActiveLayer(_ id: UUID) {
+        change { $0.setActiveLayer(id) }
+    }
+
+    /// Deletes a layer and all its ink. Can't be undone: the page asks first.
+    func deleteLayer(_ id: UUID) {
+        flush()
+        guard var current = session else { return }
+        current.deleteLayer(id)
+        session = current
+        revision += 1
+    }
+
+    /// Whether the active layer has ink on any of these pages, saved or not.
+    func activeLayerHasInk(on pages: [Int]) -> Bool {
+        guard let book = session?.book, let active = book.activeLayerID else { return false }
+        return pages.contains { page in
+            if let waiting = pending[InkKey(layer: active, page: page)] { return !waiting.strokes.isEmpty }
+            return book.hasInk(layer: active, page: page)
+        }
+    }
+
+    /// Erases the active layer's ink on these pages (the spread on screen).
+    /// Can't be undone: the page asks first.
+    func clearActiveLayer(pages: [Int]) {
+        flush()
+        guard var current = session, let active = current.book.activeLayerID else { return }
+        for page in pages where current.book.hasInk(layer: active, page: page) {
+            current.setInk(nil, layer: active, page: page)
+        }
+        session = current
+        revision += 1
+    }
+
+    /// Saves waiting ink, then changes the index and reloads the overlays.
+    private func change(_ edit: (inout AnnotationBook) -> Void) {
+        flush()
+        guard var current = session else { return }
+        let before = current.book
+        current.update(edit)
+        guard current.book != before else { return }
+        session = current
+        revision += 1
+    }
+
+    /// The overlays report how many canvases show strokes (probe only).
+    func noteCanvasesShowingInk(_ count: Int) {
+        if canvasesShowingInk != count { canvasesShowingInk = count }
+    }
+
     // MARK: Touches
 
     /// A touch went down on (or lifted from) an ink canvas.
@@ -178,8 +284,10 @@ final class ReaderAnnotations {
 
     // MARK: Status
 
-    /// For VoiceOver and UI tests: "layers 1, active Layer 1, inked pages 1,
-    /// annotating on".
+    /// For UI tests: "layers 1, active Layer 1, inked pages 1, annotating
+    /// on, visible 1, shown on, ink on screen 1, pencil on". `visible` counts
+    /// the layers drawn now (none while Show Annotations is off); `ink on
+    /// screen` the canvases showing strokes; `pencil` is `pencilDraws`.
     var statusText: String {
         let book = session?.book
         let layers = book?.layers.count ?? 0
@@ -188,7 +296,9 @@ final class ReaderAnnotations {
         for (key, drawing) in pending {
             if drawing.strokes.isEmpty { inked.remove(key.page) } else { inked.insert(key.page) }
         }
-        return "layers \(layers), active \(active), inked pages \(inked.count), annotating \(isAnnotating ? "on" : "off")"
+        return "layers \(layers), active \(active), inked pages \(inked.count), annotating \(isAnnotating ? "on" : "off"), "
+            + "visible \(visibleLayers.count), shown \(showsAnnotations ? "on" : "off"), "
+            + "ink on screen \(canvasesShowingInk), pencil \(pencilDraws ? "on" : "off")"
     }
 
     // MARK: Stores
@@ -222,6 +332,7 @@ struct ReaderAnnotationsProbe: View {
     var body: some View {
         // Read so the probe follows the session and Annotate.
         let _ = annotations.revision
+        let _ = annotations.canvasesShowingInk
         Color.clear
             .frame(width: 1, height: 1)
             .allowsHitTesting(false)

@@ -68,6 +68,15 @@ enum Platform {
         #endif
     }
 
+    /// iPad (Apple Pencil settings). False on iPhone and Apple TV.
+    static var isPad: Bool {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .pad
+        #else
+        false
+        #endif
+    }
+
     /// iPhone only: an iPad app that supports Split View can't lock its
     /// orientation, so the reader's Orientation setting isn't offered there.
     static var canLockOrientation: Bool {

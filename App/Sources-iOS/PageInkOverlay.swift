@@ -49,7 +49,8 @@ struct SpreadInkOverlay: UIViewRepresentable {
     func updateUIView(_ view: InkOverlayView, context: Context) {
         view.acceptsInput = acceptsInput && annotations.takesInput
         context.coordinator.update(view: view, pages: pages, revision: revision,
-                                   isAnnotating: isAnnotating, input: view.acceptsInput)
+                                   isAnnotating: isAnnotating, input: view.acceptsInput,
+                                   current: acceptsInput)
     }
 
     static func dismantleUIView(_ view: InkOverlayView, coordinator: InkOverlayCoordinator) {
@@ -154,10 +155,18 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
 
     // MARK: Layout
 
-    func update(view: InkOverlayView, pages: [InkPage], revision: Int, isAnnotating: Bool, input: Bool) {
+    /// `input`: this overlay takes strokes now. `current`: it is the spread
+    /// being read (not one sliding in), so the Pencil's double-tap and
+    /// squeeze can turn Annotate on even while the Pencil doesn't draw.
+    func update(view: InkOverlayView, pages: [InkPage], revision: Int, isAnnotating: Bool, input: Bool,
+                current: Bool) {
+        self.current = current
         let bounds = view.bounds
         let layers = annotations.visibleLayers.map(\.id)
-        let active = annotations.activeLayerID
+        // A hidden active layer (or every layer, with Show Annotations off)
+        // gets a blank input canvas: its ink stays off the page until a
+        // stroke shows the layer again (`ReaderAnnotations.inkChanged`).
+        let active = annotations.activeLayerID.flatMap { layers.contains($0) ? $0 : nil }
         var wanted: [(CanvasKey, InkPage)] = []
         for page in pages {
             for layer in layers where !(input && layer == active) {
@@ -190,9 +199,20 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
             // Bottom layer first, the input canvas on top.
             view.bringSubviewToFront(canvas.view)
         }
-        pencil.isEnabled = input && !isAnnotating
+        pencil.isEnabled = current && annotations.session != nil && !isAnnotating
         showToolPicker(isAnnotating && input ? inputCanvas : nil)
+        reportInk()
     }
+
+    /// Tells the probe how many canvases show strokes, after this update.
+    private func reportInk() {
+        guard current else { return }
+        let count = canvases.values.filter { !$0.view.isHidden && !$0.view.drawing.strokes.isEmpty }.count
+        DispatchQueue.main.async { [annotations] in annotations.noteCanvasesShowingInk(count) }
+    }
+
+    /// The spread being read (`update`'s `current`). Only its overlay reports.
+    private var current = false
 
     private func makeCanvas(_ key: CanvasKey) -> Canvas {
         let view = PKCanvasView()
@@ -280,12 +300,14 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
         guard !loading, let canvas = canvases.values.first(where: { $0.view === canvasView }) else { return }
         let layer = annotations.inkChanged(canvasView.drawing, layer: canvas.key.layer,
                                            page: canvas.key.page, pageSize: canvas.pageSize)
-        // The first stroke made the first layer: this canvas is now its.
+        // The first stroke made the first layer (or showed a hidden one):
+        // this canvas is now its.
         if let layer, canvas.key.layer != layer {
             canvases[canvas.key] = nil
             canvas.key.layer = layer
             canvases[canvas.key] = canvas
         }
+        reportInk()
     }
 
     // MARK: UIPencilInteractionDelegate

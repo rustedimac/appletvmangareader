@@ -3,7 +3,8 @@ import MangaCore
 
 /// Sort & View for one library or category on iPhone and iPad: a sheet
 /// from the library's bar that opens at half height, so the grid above
-/// stays visible and changes live as options change (no Save button).
+/// stays visible and changes live as options change (no Save button). A
+/// tap outside the sheet closes it (`slideUpSheet()`).
 /// Three tabs: Filter, Sort, Display. Under each tab's options, a line
 /// says whether the library uses Library Defaults for them or its own,
 /// with Reset to Default when it has its own. tvOS keeps `LibraryOptionsView`.
@@ -46,10 +47,10 @@ struct LibraryOptionsSheet: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
         }
-        .presentationDetents([.medium, .large])
-        // The grid behind stays usable (and visible) at half height.
-        .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-        .presentationContentInteraction(.scrolls)
+        // Half height, so the grid behind stays in view and changes live;
+        // a tap on it (or anywhere outside the sheet) closes the sheet
+        // (John, 2026-11-30), it doesn't open a series.
+        .slideUpSheet()
         // Solid: the half-height sheet's default glass let the grid show
         // through the rows and made them hard to read.
         .presentationBackground(Color(uiColor: .systemGroupedBackground))

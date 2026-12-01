@@ -51,7 +51,7 @@ pg.direction,Page reader,"Right-to-left and left-to-right, per series with a glo
 pg.cue,Page reader,Reading-direction arrow when a book opens,Y,Y,Y,shipped,#117,N,
 pg.fitzoom,Page reader,"Fit width/height/screen, zoom and pan, crop borders",Y,Y,Y,shipped,#17,Y,
 pg.split,Page reader,Split wide scanned double pages in single-page layout,Y,Y,Y,shipped,#35,Y,
-pg.scrubber,Page reader,Page scrubber with thumbnails; page grid sheet on iPhone/iPad,Y,Y,Y,shipped,#35 #115,Y,
+pg.scrubber,Page reader,Page scrubber with thumbnails; horizontal Pages strip on iPhone/iPad,Y,Y,Y,shipped,#35 #115 #168,Y,"Every iPhone/iPad slide-up sheet closes on a tap outside it, which does nothing else"
 pg.transition,Page reader,Chapter transition card and next chapter loading,Y,Y,Y,shipped,#6,N,
 pg.timer,Page reader,Page timer (auto page turn) with countdown ring,Y,Y,Y,shipped,#100,N,
 pg.holdzoom,Page reader,"Hold Select to zoom while held, drag to pan",Y,-,-,shipped,#101,N,
@@ -79,7 +79,7 @@ pic.preload,Picture and page tools,"Whole-chapter preload, next chapter at 70%, 
 pic.retry,Picture and page tools,"Failed pages retry in place, never kick you out of the chapter",Y,Y,Y,shipped,#23,N,
 pic.progress,Picture and page tools,"Progress never lost: saved every page, exact resume, survives upgrades",Y,Y,Y,shipped,#21 #70,Y,
 pic.sort,Picture and page tools,"Natural (number-aware) sort for pages, chapters and files",Y,Y,Y,shipped,#23,N,
-pic.annot,Picture and page tools,"Apple Pencil ink over CBZ and PDF pages: draws the moment it touches on iPad, Annotate on iPhone",-,Y,Y,in-progress,#138 #146,N,"Ink in the page reader (#146); layers page, export next"
+pic.annot,Picture and page tools,"Apple Pencil ink over CBZ and PDF pages in up to 3 layers you can show, hide, rename and delete; on iPad the Pencil draws the moment it touches (or only while annotating), Annotate on iPhone",-,Y,Y,in-progress,#138 #146,N,"Ink, layers page and Apple Pencil Draws in the page reader; export next"
 pic.learner,Picture and page tools,"Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device)",-,Y,Y,shipped,#143,Y,"JMdict/KANJIDIC2 dictionary downloaded on first use; vertical text needs iOS 26; sentence translation needs iOS 18 and Apple's on-device languages; saved words and Anki later"
 in.remote,Controls and input,"Siri Remote: one input per action, hold Play/Pause for options, documented button map",Y,-,-,shipped,#67,Y,
 in.tutorial,Controls and input,Controls tutorial and in-app Remote and Controller page,Y,-,-,shipped,#67 #84,N,

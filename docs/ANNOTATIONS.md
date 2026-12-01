@@ -7,9 +7,9 @@ other apps handle layers, Pencil input and EPUB) is in the project's
 "Annotation overlays: research and design" document.
 
 Status: the model and storage are in `MangaCore/Annotations` and tested.
-Ink in the iPhone/iPad page reader is in (see Reader below). The layers
-page, the Apple Pencil Draws setting and export follow in later pull
-requests.
+Ink in the iPhone/iPad page reader, the layers page and the Apple Pencil
+Draws setting are in (see Reader and Layers page below). Export follows in
+a later pull request.
 
 ## Scope
 
@@ -17,7 +17,7 @@ requests.
 | --- | --- |
 | Formats | Image books in the page reader: CBZ and other archives, PDF (servers hand PDF pages over as images), picture-only EPUB |
 | Not yet | Vertical (webtoon) reader, EPUB and text books, highlights and typed notes |
-| iPad | Apple Pencil draws; fingers keep every reader gesture |
+| iPad | Apple Pencil draws (always, or only while annotating: Apple Pencil Draws); fingers keep every reader gesture |
 | iPhone | Shows overlays; a finger draws only while Annotate is on |
 | Apple TV | No annotations, nothing shown |
 
@@ -129,8 +129,55 @@ stroke.
   a Pencil double-tap or squeeze turns it on; while on, the palette
   handles them (switching tools).
 - Removing a profile removes its ink folder.
+- A hidden active layer (or every layer, with Show Annotations off) gets a
+  blank input canvas, so its ink stays off the page. A stroke there shows
+  the layer again and keeps the ink it had on that page under the new
+  strokes (`ReaderAnnotations.inkChanged`).
 - `reader.annotations.status` (UI tests only) reads "layers 1, active
-  Layer 1, inked pages 1, annotating on".
+  Layer 1, inked pages 1, annotating on, visible 1, shown on, ink on
+  screen 1, pencil on": `visible` counts the layers drawn now, `ink on
+  screen` the canvases that show strokes (reported by the overlay after
+  each update), `pencil` whether the Pencil draws now.
+
+## Layers page and options (iPhone and iPad)
+
+The reader options of the page reader have an **Annotations** group
+between the reading rows (Page Timer) and Picture. Never in the vertical
+reader, the tutorial or on Apple TV (it shows only while
+`ReaderAnnotations.session` is open).
+
+| Row | What it does |
+| --- | --- |
+| Show Annotations | `AnnotationBook.showsAnnotations`: off hides every layer, the layers' own switches stay |
+| Layers | Opens the layers page; the value is the active layer, or None before the first stroke |
+| Apple Pencil Draws (iPad) | `ReaderSettings.pencilDraws`: Always (default, John 2026-11-29) or While Annotating |
+
+The options are a `NavigationStack` whose first page has no bar, so the
+Layers row can push `ReaderLayersPage` inside the popover or sheet.
+
+`ReaderLayersPage` lists the top layer first (later layers draw on top).
+Each row has an eye (show or hide) and a checkmark on the active layer; a
+tap on the name makes it active. Swipe a row, or touch and hold it, to
+Rename or Delete. Rename pushes `ReaderLayerNamePage`: the name applies as
+it is typed, stops at `AnnotationLayer.nameLimit` (`TextLimit.layerName`,
+with the app's counter) and an empty name keeps the old one. Add Layer is
+off at `layerLimit` (footer "Up to 3 layers."). Clear This Page (Clear
+These Pages on a two-page spread) erases the active layer on the spread on
+screen. Delete and Clear ask first and say they can't be undone.
+
+Every change goes through `ReaderAnnotations` (`addLayer`, `renameLayer`,
+`setLayer(_:visible:)`, `setActiveLayer`, `deleteLayer`,
+`clearActiveLayer(pages:)`, `setShowsAnnotations`): each writes waiting ink
+first, then changes the session and bumps `revision` so the overlays
+reload. Guests work on their memory store as before.
+
+**Apple Pencil Draws** is a reader setting, so it is saved per series from
+the options, has its default in Default Reader Settings > Annotations
+(iPad only) and syncs with the other reader settings; iPhones and Apple
+TVs keep the value without using it. `ReaderAnnotations.pencilDraws` is
+`isPad && (setting == .always || isAnnotating)`. With While Annotating the
+Pencil turns pages and taps like a finger until Annotate is on; a Pencil
+double-tap or squeeze still turns Annotate on.
 
 Needs a real iPad: Pencil pressure and tilt, palm rejection, double-tap
 and squeeze. The simulator and UI tests draw with a finger.
