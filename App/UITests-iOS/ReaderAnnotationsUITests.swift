@@ -58,8 +58,11 @@ final class ReaderAnnotationsUITests: XCTestCase {
         XCTAssertTrue(element("reader.chrome.pageNumber").waitForNonExistence(timeout: 3))
         // The palette shows: the ink canvas stays first responder (the
         // reader's key catcher steps aside while annotating).
-        let eraser = app.buttons["Eraser"]
-        XCTAssertTrue(eraser.waitForExistence(timeout: 5), "No tool palette:\n\(app.debugDescription)")
+        // iOS 27 shows a compact palette on iPhone (only the current tool),
+        // so look for the palette itself, or its eraser on older systems.
+        let palette = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == 'Drawing-Palette' OR label == 'Eraser'")).firstMatch
+        XCTAssertTrue(palette.waitForExistence(timeout: 5), "No tool palette:\n\(app.debugDescription)")
 
         point(0.25, 0.45).press(forDuration: 0.1, thenDragTo: point(0.8, 0.55))
         expectStatus(containing: "layers 1, active Layer 1, inked pages 1")
@@ -70,7 +73,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         annotate.tap()
         expectStatus(containing: "annotating off")
         expectPage("1 / 6")
-        XCTAssertTrue(eraser.waitForNonExistence(timeout: 5), "The tool palette should hide")
+        XCTAssertTrue(palette.waitForNonExistence(timeout: 5), "The tool palette should hide")
     }
 
     /// Once Annotate is off, fingers read again: taps and swipes turn.
@@ -84,8 +87,8 @@ final class ReaderAnnotationsUITests: XCTestCase {
         annotate.tap()
         expectPage("1 / 6")
 
+        // Turns leave the controls up, so the page number stays in view.
         point(0.1, 0.5).tap()
-        point(0.5, 0.5).tap()
         expectPage("2 / 6")
         // Right to left: dragging to the left goes back to the inked page.
         point(0.85, 0.5).press(forDuration: 0.05, thenDragTo: point(0.2, 0.5))

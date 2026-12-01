@@ -28,33 +28,51 @@ extension AppModel {
         return override > 0 ? override : HomeRefreshPolicy.pollInterval
     }
 
-    /// Loads every server in parallel and shows each one's rows as soon
-    /// as they arrive, so a slow or offline server doesn't hold up the
-    /// others. Until a server answers, its rows from the last load stay
-    /// (same servers, libraries and logins only). A newer reload, or
-    /// cancelling the calling task, stops this one.
+    /// How long Home waits for each server (`HomeLoader.serverTimeout`).
+    /// UI tests shorten it with `-homeServerTimeout <seconds>`.
+    var homeServerTimeout: Duration {
+        let override = UserDefaults.standard.double(forKey: "homeServerTimeout")
+        return override > 0 ? .milliseconds(Int(override * 1000)) : HomeLoader.serverTimeout
+    }
+
+    /// The most Home waits for queued progress and content-filter lists
+    /// before it asks for the feeds. Past it they finish in the background.
+    static let homePreparationLimit: Duration = .seconds(2)
+
+    /// Loads every server in parallel and reveals them all at once when
+    /// the last one has answered or timed out (John 2026-12-01: "load
+    /// everything at once, instead of displaying whatever that gets loaded
+    /// first"). Each server gets `homeServerTimeout`; one that doesn't
+    /// answer by then is left out and flagged (`ServerIssue`), which puts
+    /// the "!" on the Library tab and on its row there. Until the reload is
+    /// in, the rows from the last load stay (same servers, libraries and
+    /// logins only). A newer reload, or cancelling the calling task, stops
+    /// this one.
     func reloadHome() async {
         homeRefresh.lastStarted = Date()
         let key = contentKey
         let servers = self.servers
-        var reload = home.beginReload(key: key, order: servers.map(\.id))
-        // Queued progress goes up first so Continue Reading is current.
-        await syncPendingProgress()
-        guard !Task.isCancelled, home.isCurrent(reload) else { return }
-        // Filtered clients cache the hidden ids, so the feeds reuse them.
-        await refreshHiddenSeries()
+        let reload = home.beginReload(key: key, order: servers.map(\.id))
+        // Queued progress goes up first so Continue Reading is current, and
+        // filtered clients cache the hidden ids for the feeds to reuse. A
+        // server that doesn't answer mustn't hold Home up here either.
+        await Deadline.waitAtMost(Self.homePreparationLimit) { [weak self] in
+            await self?.syncPendingProgress()
+            await self?.refreshHiddenSeries()
+        }
         guard !Task.isCancelled, home.isCurrent(reload) else { return }
         let sources = servers.map { server in
             let syncs = syncsProgress(to: server.id)
             return HomeSource(server: client(for: server), includeContinueReading: syncs,
                               localContinueReading: syncs ? [] : localContinueReading(for: server))
         }
-        for await (_, section) in HomeLoader.each(sources) {
+        var sections: [HomeServerSection] = []
+        for await (_, section) in HomeLoader.each(sources, timeout: homeServerTimeout) {
             guard !Task.isCancelled, home.isCurrent(reload) else { return }
-            home.receive(section, in: &reload)
+            sections.append(section)
         }
         guard !Task.isCancelled, home.isCurrent(reload) else { return }
-        home.finish(reload)
+        home.apply(sections, for: reload)
         // The Top Shelf's Continue Reading includes the servers' rows.
         scheduleTopShelf()
         // A Caught Up series that shows up with unread chapters isn't anymore.

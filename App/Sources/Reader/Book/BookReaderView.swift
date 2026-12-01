@@ -44,7 +44,7 @@ struct BookReaderView: View {
                         switch ReaderTouch.tap(location, zones: reader.tapZones, invert: reader.tapZoneInvert,
                                                mode: .paged, direction: .leftToRight) {
                         case .turn(let direction):
-                            chromeVisible = false
+                            // The bars stay as they are (docs/CONTROLS.md).
                             Task { await session.turn(forward: direction == .right) }
                         case .toggleChrome: chromeVisible.toggle()
                         case .scroll, .none: break
