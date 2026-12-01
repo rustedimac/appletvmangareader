@@ -157,22 +157,18 @@ private struct ReaderLookupPresentation: ViewModifier {
 }
 
 /// The cue that Look Up is on (John, 2026-11-30): a small tinted button at
-/// the top of the page. Its menu says how Look Up works and turns it off
-/// for this series. The bubbles it has read carry a dashed outline
+/// the top of the page. A tap asks to turn it off for this series and says
+/// how Look Up works. The bubbles it has read carry a dashed outline
 /// (`LookupPageOverlay`).
 private struct LookupModeBadge: View {
     let session: ReaderSession
+    @State private var showsOptions = false
 
     var body: some View {
-        Menu {
-            Text("Hold on Japanese text to look it up")
-            Button(role: .destructive) {
-                session.lookup.dismiss()
-                session.updateSettings(session.settings.with(\.lookUp, false))
-            } label: {
-                Label("Turn Off Look Up", systemImage: "xmark.circle")
-            }
-            .accessibilityIdentifier("reader.lookupBadge.turnOff")
+        // A button and a confirmation dialog (a popover on iPad), like the
+        // page menu was: a SwiftUI Menu over the reader didn't open on a tap.
+        Button {
+            showsOptions = true
         } label: {
             Label("Look Up", systemImage: "character.book.closed")
                 .font(.caption.weight(.semibold))
@@ -183,5 +179,14 @@ private struct LookupModeBadge: View {
         .environment(\.colorScheme, .dark)
         .accessibilityHint("Look Up is on. Shows how to turn it off.")
         .accessibilityIdentifier("reader.lookupBadge")
+        .confirmationDialog("Look Up Is On", isPresented: $showsOptions, titleVisibility: .visible) {
+            Button("Turn Off Look Up", role: .destructive) {
+                session.lookup.dismiss()
+                session.updateSettings(session.settings.with(\.lookUp, false))
+            }
+            .accessibilityIdentifier("reader.lookupBadge.turnOff")
+        } message: {
+            Text("Hold on Japanese text to look it up.")
+        }
     }
 }

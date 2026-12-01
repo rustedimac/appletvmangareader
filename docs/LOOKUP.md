@@ -25,7 +25,7 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
 - **The cue.** While Look Up is on, a small **Look Up** button sits at the
   top of the page (below the reader's bars while they show), and every
   bubble it has read has a faint dashed outline, so it's plain that it's on
-  and where a hold works. The button's menu turns it off for the series
+  and where a hold works. A tap on the button offers to turn it off for the series
   (`LookupModeBadge`, `LookupPageOverlay`).
 - **Hold a bubble.** Taps always do what the tap zones say (turn the page,
   show the bars), on text too. A finger held still on a bubble for 0.8 s

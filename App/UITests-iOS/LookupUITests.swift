@@ -141,7 +141,8 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(badge.waitForExistence(timeout: 5), "No Look Up cue:\n\(app.debugDescription)")
         // The first touch after launch can go to putting away the
         // reading-direction arrow or the tap zones: try again.
-        let off = element("reader.lookupBadge.turnOff")
+        // iPad shows the dialog as a popover whose button can appear twice.
+        let off = app.buttons["reader.lookupBadge.turnOff"].firstMatch
         for _ in 0..<3 where !off.exists {
             badge.tap()
             _ = off.waitForExistence(timeout: 3)
