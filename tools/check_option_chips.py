@@ -29,7 +29,7 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent / "App" / "Sources"
 # The Favorites sort toggle sits beside the grid, like a toolbar.
-CHIP_ALLOWED = {"Favorites/FavoritesView.swift"}
+CHIP_ALLOWED = {"Collection/FavoritesSection.swift"}
 GLYPH = re.compile(r'"checkmark\.circle\.fill"\s*:\s*"circle"')
 # Components whose labels must stay on one line, and the file they live in.
 ONE_LINE = {
