@@ -137,7 +137,7 @@ struct SettingsView: View {
                 } header: {
                     SettingsHeader("Diagnostics")
                 } footer: {
-                    Text("Shows the frame rate and any stutter at the top of the vertical reader while it scrolls.")
+                    SettingsFooter("Shows the frame rate and any stutter at the top of the vertical reader while it scrolls.")
                 }
                 #endif
 
