@@ -21,18 +21,22 @@ public struct DownloadedPage: Codable, Hashable, Sendable {
 public struct DownloadedChapter: Codable, Hashable, Sendable {
     public var chapter: Chapter
     public var pages: [DownloadedPage]
+    /// An EPUB or text chapter's file instead of pages.
+    public var book: DownloadedBookFile?
 
-    public init(chapter: Chapter, pages: [DownloadedPage]) {
+    public init(chapter: Chapter, pages: [DownloadedPage], book: DownloadedBookFile? = nil) {
         self.chapter = chapter
         self.pages = pages
+        self.book = book
     }
 
-    enum CodingKeys: String, CodingKey { case chapter, pages }
+    enum CodingKeys: String, CodingKey { case chapter, pages, book }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         chapter = try c.decode(Chapter.self, forKey: .chapter)
         pages = c.tolerantArray(.pages)
+        book = c.tolerant(.book)
     }
 }
 
@@ -172,7 +176,13 @@ public final class DownloadStore: @unchecked Sendable {
     /// readers. Nil unless the download is complete and every file is
     /// there (a purged or half-deleted folder never opens as offline).
     public func offlinePages(_ key: DownloadKey) -> [PageDescriptor]? {
-        guard index[key]?.state == .complete, let manifest = manifest(key), !manifest.pages.isEmpty else { return nil }
+        guard index[key]?.state == .complete, let manifest = manifest(key) else { return nil }
+        // A picture-book EPUB reads as pages from its unpacked folder.
+        if manifest.book != nil {
+            guard case .epub(let package)? = offlineBook(key), let images = package.imagePages else { return nil }
+            return images.enumerated().map { PageDescriptor(index: $0, url: $1) }
+        }
+        guard !manifest.pages.isEmpty else { return nil }
         let folder = chapterDirectory(key)
         var pages: [PageDescriptor] = []
         for page in manifest.pages.sorted(by: { $0.index < $1.index }) {
@@ -181,6 +191,56 @@ public final class DownloadStore: @unchecked Sendable {
             pages.append(PageDescriptor(index: page.index, url: url, size: page.size))
         }
         return pages
+    }
+
+    // MARK: Books
+
+    /// Saves a book chapter's whole file (`book.epub` / `book.txt`) and, for
+    /// an EPUB, unpacks it beside it. Throws unless it reads as a book: an
+    /// EPUB must parse (`EPUBPackage`), a text file must hold text.
+    public func writeBook(_ data: Data, kind: ContentKind, for key: DownloadKey) throws -> DownloadedBookFile {
+        let folder = chapterDirectory(key)
+        try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+        switch kind {
+        case .epub:
+            let unpacked = folder.appendingPathComponent("book", isDirectory: true)
+            try? fm.removeItem(at: unpacked)
+            try fm.createDirectory(at: unpacked, withIntermediateDirectories: true)
+            do {
+                try LocalArchiveCache.unzipAll(data, into: unpacked)
+                _ = try EPUBPackage(folder: unpacked)
+            } catch {
+                try? fm.removeItem(at: unpacked)
+                throw DownloadError.bookDidNotParse
+            }
+            try data.write(to: folder.appendingPathComponent("book.epub"), options: .atomic)
+            return DownloadedBookFile(file: "book.epub", kind: "epub", folder: "book")
+        case .text:
+            guard !LocalBook.decode(data).trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw DownloadError.bookDidNotParse
+            }
+            try data.write(to: folder.appendingPathComponent("book.txt"), options: .atomic)
+            return DownloadedBookFile(file: "book.txt", kind: "text")
+        case .comicArchive, .pdf, .other:
+            throw DownloadError.bookDidNotParse
+        }
+    }
+
+    /// A complete book download, read from the device. Nil unless it's
+    /// complete and its files are all there.
+    public func offlineBook(_ key: DownloadKey) -> LocalBook? {
+        guard index[key]?.state == .complete, let book = manifest(key)?.book else { return nil }
+        return localBook(book, key: key)
+    }
+
+    func localBook(_ book: DownloadedBookFile, key: DownloadKey) -> LocalBook? {
+        let folder = chapterDirectory(key)
+        if book.isEPUB {
+            guard let sub = book.folder else { return nil }
+            return (try? EPUBPackage(folder: folder.appendingPathComponent(sub, isDirectory: true))).map(LocalBook.epub)
+        }
+        guard let data = fm.contents(atPath: folder.appendingPathComponent(book.file).path) else { return nil }
+        return .text(LocalBook.decode(data))
     }
 
     /// Bytes of a chapter's files on disk.

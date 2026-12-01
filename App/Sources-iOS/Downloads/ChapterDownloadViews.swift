@@ -3,8 +3,9 @@ import MangaCore
 
 /// A chapter row's download state, drawn on one ring so every state lines
 /// up the same (docs/DOWNLOADS.md §1): a download arrow, a dashed ring
-/// while queued, the progress ring with a stop square, a check when it's
-/// on the device, an orange retry arrow when it failed.
+/// while queued, the progress ring with a stop square (a spinning arc for
+/// a one-file book, the still dashed ring under Reduce Motion), a check
+/// when it's on the device, an orange retry arrow when it failed.
 struct DownloadStatusGlyph: View {
     enum Style {
         /// Series page: tapping a running download stops (deletes) it.
@@ -19,6 +20,7 @@ struct DownloadStatusGlyph: View {
     /// both ends of the row weigh the same.
     @ScaledMetric(relativeTo: .body) private var diameter: CGFloat = 20
     @ScaledMetric(relativeTo: .body) private var line: CGFloat = 1.5
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -33,13 +35,27 @@ struct DownloadStatusGlyph: View {
 
     @ViewBuilder private var ring: some View {
         switch state {
-        case .downloading(let fraction):
+        case .downloading(let fraction?):
             Circle().stroke(Color.secondary.opacity(0.3), lineWidth: line)
             Circle()
                 .trim(from: 0, to: max(0.02, fraction))
                 .stroke(Color.accentColor, style: StrokeStyle(lineWidth: line, lineCap: .round))
                 .rotationEffect(.degrees(-90))
                 .animation(.easeOut(duration: 0.2), value: fraction)
+        case .downloading(nil) where reduceMotion:
+            // One file, Reduce Motion: the still queued ring.
+            Circle().stroke(Color.secondary, style: StrokeStyle(lineWidth: line, dash: [2.5, 2.5]))
+        case .downloading(nil):
+            // One file (a book) has no pages to count: a quarter arc goes
+            // round the same track, once a second.
+            Circle().stroke(Color.secondary.opacity(0.3), lineWidth: line)
+            TimelineView(.animation) { context in
+                let turn = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1)
+                Circle()
+                    .trim(from: 0, to: 0.25)
+                    .stroke(Color.accentColor, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                    .rotationEffect(.degrees(turn * 360 - 90))
+            }
         case .queued:
             Circle().stroke(Color.secondary, style: StrokeStyle(lineWidth: line, dash: [2.5, 2.5]))
         default:
@@ -59,6 +75,7 @@ struct DownloadStatusGlyph: View {
 
     private var color: Color {
         switch state {
+        case .downloading(nil) where reduceMotion: return .secondary
         case .none, .downloading: return .accentColor
         case .failed: return .orange
         case .queued, .paused, .downloaded: return .secondary
