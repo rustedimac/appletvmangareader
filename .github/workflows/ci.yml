@@ -88,10 +88,11 @@ jobs:
     # doesn't hold one of the 5 macOS runners for nothing.
     needs: [changes, ui-lint]
     if: needs.changes.outputs.core == 'true'
-    # PRs run on the maintainer's Mac (label mangareader-mac) while
-    # MAC_RUNNER is "on": plain swift test, no simulator. Merges, nightly
-    # and manual runs, and any run with MAC_RUNNER off, use GitHub.
-    runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on' && github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'macos-15' }}  
+    # Merges to main and PRs from this repository run on the maintainer's
+    # Mac (label mangareader-mac) while MAC_RUNNER is "on": plain swift
+    # test, no simulator. Forks, nightly and manual runs, and any run with
+    # MAC_RUNNER off, use GitHub.
+    runs-on: ${{ (vars.MAC_RUNNER == 'on' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'macos-15' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
@@ -118,11 +119,11 @@ jobs:
     # Merges to main run on the maintainer's Mac (self-hosted runner, label
     # mangareader-mac, tools/mac_runner_setup.sh) while the repository
     # variable MAC_RUNNER is "on": ~24 min instead of ~55 on GitHub, and it
-    # frees a GitHub runner for an hour per merge. PRs, nightly and manual
-    # runs stay on GitHub, so PR code never runs on the Mac and nightly
-    # still checks main with GitHub's Xcode 16. Set MAC_RUNNER to anything
-    # else to send merges back to GitHub. See docs/CI.md.
-    runs-on: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.MAC_RUNNER == 'on') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'macos-15' }}
+    # frees a GitHub runner for an hour per merge. PRs from this repository
+    # run there too (forks, nightly and manual runs stay on GitHub, so
+    # nightly still checks main with GitHub's Xcode 16). Set MAC_RUNNER to
+    # anything else to send everything back to GitHub. See docs/CI.md.
+    runs-on: ${{ (vars.MAC_RUNNER == 'on' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'macos-15' }}
     # The full UI suite took 52 minutes at 125 tests (run 372); the PR smoke
     # set about 18. Tests run one at a time on purpose: parallel simulator
     # clones made each test 2-5x slower on these 3-core runners (PR #42).
@@ -265,24 +266,36 @@ jobs:
   # large-screen layout tests on an iPad Pro 13-inch and an iPad mini.
   ios:
     name: iOS app build and smoke tests
-    # Waits for the Linux checks (under a minute) so a PR with a lint error
-    # doesn't hold one of the 5 macOS runners for nothing.
     needs: [changes, ui-lint]
     if: needs.changes.outputs.ios == 'true'
-    runs-on: macos-15
+    # PRs from this repository run on the maintainer's Mac while MAC_RUNNER
+    # is "on" (forks stay on GitHub), with the tvOS job's guards: disk check,
+    # dedicated "CI ..." simulators, tools/mac_slot.py, cleanup.
+    runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on' && github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'macos-15' }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
+        if: runner.environment == 'github-hosted'
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+      - name: Check the Mac
+        if: runner.environment == 'self-hosted'
+        run: |
+          xcodebuild -version
+          free_gb=$(df -g /System/Volumes/Data | awk 'NR==2 {print $4}')
+          echo "Free: ${free_gb} GB"
+          if [ "$free_gb" -lt 10 ]; then echo "::error::Under 10 GB free on the Mac"; exit 1; fi
       - name: Install XcodeGen
-        run: brew install xcodegen
+        run: command -v xcodegen || brew install xcodegen
       - name: Generate project
         run: xcodegen generate
       - name: Build and test
         run: |
           mkdir -p build
+          MAC=""
+          [ "${{ runner.environment }}" = "self-hosted" ] && MAC=1
           DD="$RUNNER_TEMP/DerivedData"
+          [ -n "$MAC" ] && DD="$HOME/Developer/Agentic/_derived/MangaReader-ci-ios"
           xcrun simctl list devices available -j > "$RUNNER_TEMP/sims.json" &
           sims_pid=$!
           set +e
@@ -298,64 +311,68 @@ jobs:
           if [ $status -ne 0 ]; then tail -80 build/ios-build.log; exit $status; fi
           wait $sims_pid
           set -e
-          UDID=$(python3 -c '
-          import json,sys
-          d=json.load(open(sys.argv[1]))["devices"]
-          # The iOS 18 runtime that matches Xcode 16: with a newer runtime
-          # (26.x) the UI test runner timed out waiting for accessibility.
-          c=[(r,x) for r,v in d.items() if "iOS-18" in r for x in v if x["name"].startswith("iPhone")]
-          c.sort(key=lambda t:(t[0], "Pro" in t[1]["name"]))
-          print(c[-1][1]["udid"])' "$RUNNER_TEMP/sims.json")
-          echo "Simulator: $UDID"
-          # Boot it fully before testing so the runner doesn't time out.
-          xcrun simctl bootstatus "$UDID" -b
-          set +e
-          xcodebuild test-without-building \
-            -project MangaReader.xcodeproj \
-            -scheme MangaReaderiOS \
-            -destination "id=$UDID" \
-            -derivedDataPath "$DD" \
-            -resultBundlePath build/iOSResults.xcresult \
-            CODE_SIGNING_ALLOWED=NO \
-            2>&1 | tee build/ios-test.log \
-            | grep --line-buffered -iE "error:|Test Case .*(passed|failed)|\*\* (BUILD|TEST)"
-          status=${PIPESTATUS[0]}
-          set -e
-          if [ $status -ne 0 ]; then tail -80 build/ios-test.log; exit $status; fi
-          # The large-screen layout checks again on the two iPads John
-          # tests on (docs/IOS.md "As built (large iPads)"): a 13-inch iPad
-          # Pro and an iPad mini, same iOS 18 runtime. Skipped with a note if
-          # the runner image has no such simulator.
-          for kind in "iPad Pro 13" "iPad mini"; do
-            IPAD=$(python3 -c '
-          import json,sys
-          d=json.load(open(sys.argv[1]))["devices"]
-          c=[(r,x) for r,v in d.items() if "iOS-18" in r for x in v if x["name"].startswith(sys.argv[2])]
-          c.sort(key=lambda t:t[0])
-          print(c[-1][1]["udid"] if c else "")' "$RUNNER_TEMP/sims.json" "$kind")
-            if [ -z "$IPAD" ]; then echo "::warning::No iOS 18 $kind simulator on this runner"; continue; fi
-            echo "Simulator ($kind): $IPAD"
-            xcrun simctl shutdown "$UDID" || true
-            xcrun simctl bootstatus "$IPAD" -b
-            log="build/ios-test-$(echo "$kind" | tr ' ' '-').log"
+          # GitHub: the image's iOS 18 simulator (a newer runtime timed out
+          # waiting for accessibility). Mac: a dedicated "CI <kind>" simulator,
+          # made once on iOS 18 if installed, else the newest runtime; never
+          # the maintainer's own.
+          pick_sim() {
+            python3 - "$RUNNER_TEMP/sims.json" "$1" "$MAC" <<'PY'
+          import json, subprocess, sys
+          path, kind, mac = sys.argv[1], sys.argv[2], sys.argv[3]
+          devs = json.load(open(path))["devices"]
+          key = lambda n: ("Pro" in n, n)
+          if not mac:
+              c = [(r, x) for r, v in devs.items() if "iOS-18" in r for x in v if x["name"].startswith(kind)]
+              c.sort(key=lambda t: (t[0], key(t[1]["name"])))
+              print(c[-1][1]["udid"] if c else "")
+              sys.exit()
+          name = "CI " + kind
+          for r, v in devs.items():
+              for x in v:
+                  if "iOS" in r and x["name"] == name:
+                      print(x["udid"]); sys.exit()
+          rts = [r for r in json.loads(subprocess.check_output(["xcrun", "simctl", "list", "runtimes", "iOS", "-j"]))["runtimes"] if r["isAvailable"]]
+          rt = next((r for r in reversed(rts) if r["version"].startswith("18.")), rts[-1])
+          types = sorted((t for t in rt["supportedDeviceTypes"] if t["name"].startswith(kind)), key=lambda t: key(t["name"]))
+          if not types:
+              print(""); sys.exit()
+          print(subprocess.check_output(["xcrun", "simctl", "create", name, types[-1]["identifier"], rt["identifier"]], text=True).strip())
+          PY
+          }
+          # One test pass. On the Mac it waits for a slot in the shared
+          # simulator queue (tools/mac_slot.py) before booting.
+          run_tests() {
+            local sim=$1 res=$2 log=$3; shift 3
+            local slot=""
+            [ -n "$MAC" ] && slot="python3 tools/mac_slot.py run --sim $sim --"
             set +e
-            xcodebuild test-without-building \
-              -project MangaReader.xcodeproj \
-              -scheme MangaReaderiOS \
-              -destination "id=$IPAD" \
-              -derivedDataPath "$DD" \
-              -resultBundlePath "build/iOSResults-$(echo "$kind" | tr ' ' '-').xcresult" \
-              -only-testing:MangaReaderiOSUITests/LargeScreenLayoutUITests \
-              -only-testing:MangaReaderiOSUITests/WelcomeLayoutUITests \
-              -only-testing:MangaReaderiOSUITests/SharedDeviceUITests \
-              CODE_SIGNING_ALLOWED=NO \
+            $slot bash -c 'sim=$1; shift; xcrun simctl bootstatus "$sim" -b && exec xcodebuild test-without-building "$@"' _ "$sim" \
+              -project MangaReader.xcodeproj -scheme MangaReaderiOS \
+              -destination "id=$sim" -derivedDataPath "$DD" \
+              -resultBundlePath "$res" "$@" CODE_SIGNING_ALLOWED=NO \
               2>&1 | tee "$log" \
               | grep --line-buffered -iE "error:|Test Case .*(passed|failed)|\*\* (BUILD|TEST)"
-            status=${PIPESTATUS[0]}
+            local status=${PIPESTATUS[0]}
             set -e
-            xcrun simctl shutdown "$IPAD" || true
-            UDID="$IPAD"
-            if [ $status -ne 0 ]; then tail -80 "$log"; exit $status; fi
+            xcrun simctl shutdown "$sim" 2>/dev/null || true
+            if [ $status -ne 0 ]; then tail -80 "$log"; fi
+            return $status
+          }
+          UDID=$(pick_sim "iPhone")
+          [ -n "$UDID" ] || { echo "::error::No iPhone simulator found"; exit 1; }
+          echo "Simulator: $UDID"
+          run_tests "$UDID" build/iOSResults.xcresult build/ios-test.log
+          # The large-screen layout checks on a 13-inch iPad Pro and an iPad
+          # mini (docs/IOS.md "As built (large iPads)").
+          for kind in "iPad Pro 13" "iPad mini"; do
+            IPAD=$(pick_sim "$kind")
+            if [ -z "$IPAD" ]; then echo "::warning::No $kind simulator on this runner"; continue; fi
+            echo "Simulator ($kind): $IPAD"
+            tag=$(echo "$kind" | tr ' ' '-')
+            run_tests "$IPAD" "build/iOSResults-$tag.xcresult" "build/ios-test-$tag.log" \
+              -only-testing:MangaReaderiOSUITests/LargeScreenLayoutUITests \
+              -only-testing:MangaReaderiOSUITests/WelcomeLayoutUITests \
+              -only-testing:MangaReaderiOSUITests/SharedDeviceUITests
           done
       - name: Upload results
         if: failure() || cancelled()
@@ -363,6 +380,11 @@ jobs:
         with:
           name: ios-results
           path: build/
+      - name: Clean up the Mac
+        if: always() && runner.environment == 'self-hosted'
+        run: |
+          for s in "CI iPhone" "CI iPad Pro 13" "CI iPad mini"; do xcrun simctl shutdown "$s" 2>/dev/null || true; done
+          rm -rf build
 
   # A full run on main (merge, nightly or manual) that fails opens an issue,
   # or comments on the open one; the next green full run closes it. PRs only
