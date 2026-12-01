@@ -44,9 +44,9 @@ final class ReaderTouchUITests: XCTestCase {
         // The tap reaches the page underneath (it turns) and hides the arrow.
         point(0.1, 0.5).tap()
         XCTAssertTrue(cue.waitForNonExistence(timeout: 2), "A touch should hide the arrow at once")
-        point(0.5, 0.5).tap()
-        XCTAssertTrue(element("reader.chrome").waitForExistence(timeout: 3))
+        // The turn leaves the controls up (they show when a book opens).
         expectPage("2 / 6")
+        XCTAssertTrue(element("reader.chrome").exists, "The turn hid the controls")
 
         app.terminate()
         launch(["-readerMode", "webtoon", "-readerDirectionCue", "-readerDirectionCueSeconds", "30"])
@@ -95,7 +95,7 @@ final class ReaderTouchUITests: XCTestCase {
         expectPage("1 / 6")
         point(0.1, 0.5).doubleTap()
         XCTAssertFalse(element("reader.zoom").waitForExistence(timeout: 1), "A side double-tap zoomed")
-        point(0.5, 0.5).tap()
+        // Turns leave the controls up, so the page number is still there.
         expectPage("3 / 6")
     }
 
@@ -364,16 +364,23 @@ final class ReaderTouchUITests: XCTestCase {
         launch()
         element("reader.chrome.options").tap()
         XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5))
+        // The Mode row's value; its trailing edge is the rows' trailing line.
         let mode: CGRect = app.buttons["reader.menu.mode"].frame
-        for id in ["reader.menu.autoScroll.faster", "reader.menu.picture.brightness.increase",
-                   "reader.menu.picture.contrast.increase"] {
+        for (id, title) in [("reader.menu.autoScroll.faster", "Page Timer"),
+                            ("reader.menu.picture.brightness.increase", "Brightness"),
+                            ("reader.menu.picture.contrast.increase", "Contrast")] {
             let more = app.buttons[id]
             for _ in 0..<8 where !(more.exists && more.isHittable) { element("reader.menu").swipeUp() }
             XCTAssertTrue(more.exists, "No \(id)")
             XCTAssertEqual(more.frame.maxX, mode.maxX, accuracy: 2, "\(id) doesn't end on the rows' trailing line")
             let less = app.buttons[id.replacingOccurrences(of: "faster", with: "slower")
                                     .replacingOccurrences(of: "increase", with: "decrease")]
-            XCTAssertGreaterThan(less.frame.minX, mode.midX - 60, "\(id): the stepper isn't on the right")
+            // The title on the left, the whole stepper after it on the same
+            // row (a narrow iPad popover leaves little room between them).
+            let label: CGRect = element("reader.menu").staticTexts[title].firstMatch.frame
+            XCTAssertLessThan(label.minX, window.frame.midX, "\(title) isn't on the row's left: \(label)")
+            XCTAssertGreaterThan(less.frame.minX, label.maxX, "\(id): the stepper isn't after the title: \(less.frame) \(label)")
+            XCTAssertEqual(less.frame.midY, label.midY, accuracy: 6, "\(id): the stepper isn't on the title's row")
         }
     }
 
@@ -388,8 +395,10 @@ final class ReaderTouchUITests: XCTestCase {
         let s: CGRect = share.frame
         let title: CGRect = element("reader.menu.title").frame
         let mode: CGRect = app.buttons["reader.menu.mode"].frame
-        XCTAssertGreaterThanOrEqual(s.width, 44)
-        XCTAssertGreaterThanOrEqual(s.height, 44)
+        // The button is a fixed 44 pt square; a sheet at its middle height
+        // draws its content a few percent smaller, so allow for that.
+        XCTAssertGreaterThanOrEqual(s.width, 42, "Share target too small: \(s)")
+        XCTAssertEqual(s.width, s.height, accuracy: 1, "Share target isn't square: \(s)")
         XCTAssertEqual(s.maxX, mode.maxX, accuracy: 2, "Share doesn't end on the rows' trailing line: \(s) \(mode)")
         XCTAssertLessThan(s.minY, title.maxY, "Share isn't on the title's row: \(s) \(title)")
         share.tap()
@@ -500,9 +509,8 @@ final class ReaderTouchUITests: XCTestCase {
         point(0.1, 0.5).tap()
         XCTAssertTrue(element("reader.page.1").waitForExistence(timeout: 5))
         XCTAssertFalse(element("reader.page.2").exists, "Landscape paired pages with Single Page set")
-        // The turn hid the controls; a centre tap brings them back.
-        point(0.5, 0.5).tap()
-        XCTAssertTrue(element("reader.chrome.options").waitForExistence(timeout: 3), "Controls didn't come back")
+        // Turns leave the controls up (John, 2026-11-30).
+        XCTAssertTrue(element("reader.chrome.options").waitForExistence(timeout: 3), "The turn hid the controls")
         element("reader.chrome.options").tap()
         let layout = app.buttons["reader.menu.layout"]
         XCTAssertTrue(layout.waitForExistence(timeout: 5), "No Page Layout row:\n\(app.debugDescription)")

@@ -7,35 +7,42 @@ import MangaCore
 
 extension View {
     /// Adds the long-press page menu to an image reader.
-    func readerPageMenu(session: ReaderSession) -> some View {
-        modifier(ReaderPageMenu(session: session))
+    func readerPageMenu(session: ReaderSession, annotations: ReaderAnnotations? = nil) -> some View {
+        modifier(ReaderPageMenu(session: session, annotations: annotations))
     }
 }
 
 private struct ReaderPageMenu: ViewModifier {
     let session: ReaderSession
+    /// A Pencil held on the page draws; it doesn't open this menu.
+    let annotations: ReaderAnnotations?
+    @Environment(\.imagePipeline) private var pipeline
     @State private var showsMenu = false
+
+    private func openMenu() {
+        guard session.loadState == .loaded, session.edge == nil, !session.isMenuPresented,
+              !session.isTutorial, annotations?.inkTouchIsRecent != true,
+              annotations?.fingerDraws != true else { return }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        // The finger's release must not also count as a tap on the page
+        // (turn, bars). The menu's buttons never get it: a touch stays
+        // with the view it started on.
+        session.holdConsumesRelease = true
+        showsMenu = true
+    }
 
     func body(content: Content) -> some View {
         content
             // Simultaneous, so it fires as soon as the hold passes with the
             // finger still down: as a plain long press it waited for the
             // page's tap gesture to fail, which only happens on release.
-            .simultaneousGesture(LongPressGesture(minimumDuration: ReaderTouch.holdDuration).onEnded { _ in
-                guard session.loadState == .loaded, session.edge == nil, !session.isMenuPresented,
-                      !session.isTutorial else { return }
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                // The finger's release must not also count as a tap on the
-                // page (turn, bars). The menu's buttons never get it: a
-                // touch stays with the view it started on.
-                session.holdConsumesRelease = true
-                showsMenu = true
-            })
+            .simultaneousGesture(LongPressGesture(minimumDuration: ReaderTouch.holdDuration).onEnded { _ in openMenu() },
+                                 including: annotations?.blocksReaderGestures == true ? .subviews : .all)
             // When the finger lifts, the release has been ignored; later taps work.
             .simultaneousGesture(DragGesture(minimumDistance: 0).onEnded { _ in
                 guard session.holdConsumesRelease else { return }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { session.holdConsumesRelease = false }
-            })
+            }, including: annotations?.blocksReaderGestures == true ? .subviews : .all)
             .confirmationDialog("Page \(session.currentPage + 1)", isPresented: $showsMenu, titleVisibility: .visible) {
                 Button(session.isShowingBookmarkedPage ? "Remove Bookmark" : "Bookmark This Page") {
                     session.toggleBookmark()

@@ -19,6 +19,9 @@ struct ReaderPageStrip: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.verticalSizeClass) private var verticalSizeClass
     @State private var bookmarkedOnly = false
+    /// The thumbnail centered in the strip. Set to the current page when
+    /// the panel opens, so the strip lays out already centered on it.
+    @State private var position: Int?
     /// Dragging the header (the panel's grab area): the distance so far,
     /// then the end with its predicted distance.
     var onHeaderDrag: (CGFloat) -> Void = { _ in }
@@ -46,10 +49,15 @@ struct ReaderPageStrip: View {
                             cell(page, bookmarked: bookmarked.contains(page)).id(page)
                         }
                     }
+                    .scrollTargetLayout()
+                    // Thumbnails line up with the header's text at rest and
+                    // scroll out to the panel's edge. Padding, not content
+                    // margins: centering the first or last page with
+                    // `scrollPosition` ignored the margins and left it on
+                    // the glass edge.
+                    .padding(.horizontal, Space.l)
                 }
-                // Thumbnails line up with the header's text at rest and
-                // scroll out to the panel's edge.
-                .contentMargins(.horizontal, Space.l, for: .scrollContent)
+                .scrollPosition(id: $position, anchor: .center)
                 .frame(height: thumbnailHeight + ReaderPageStripMetrics.captionHeight + Space.xs)
                 .overlay {
                     if pages.isEmpty {
@@ -67,11 +75,16 @@ struct ReaderPageStrip: View {
         .accessibilityIdentifier("reader.scrubber")
     }
 
-    /// The strip is lazy: a page far down the chapter may not exist on the
-    /// first pass, so scroll again once it has been laid out.
+    /// The strip is lazy, and the panel is still sliding in when it
+    /// appears: a page far down the chapter may not exist on the first
+    /// pass (and on a CI iPhone a right-to-left strip stayed at its start),
+    /// so set the position and scroll again once it has been laid out.
     private func center(on page: Int, proxy: ScrollViewProxy) {
+        position = page
         proxy.scrollTo(page, anchor: .center)
-        DispatchQueue.main.async { proxy.scrollTo(page, anchor: .center) }
+        for delay in [0.05, 0.3] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { proxy.scrollTo(page, anchor: .center) }
+        }
     }
 
     private func header(bookmarked: Set<Int>) -> some View {

@@ -250,7 +250,7 @@ private struct BookPositionLine: View {
             }
             Text(label).accessibilityIdentifier("book.position")
         }
-        .font(.caption)
+        .font(TextStyle.caption)
         .foregroundStyle(Color(uiColor: session.settings.theme.secondaryColor))
         .frame(maxWidth: 1400)
     }

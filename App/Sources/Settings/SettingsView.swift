@@ -14,7 +14,7 @@ struct SettingsView: View {
                     AppleTVUserSection()
                 }
 
-                Section(settingsHeader: model.perAppleTVUser || model.isGuest ? "Reading" : "Profile") {
+                Section(settingsHeader: model.perAppleTVUser || model.isGuest || !model.showsProfiles ? "Reading" : "Profile") {
                     if showsInAppProfiles {
                         Button {
                             model.isPickingProfile = true
@@ -27,7 +27,7 @@ struct SettingsView: View {
                                 VStack(alignment: .leading, spacing: Space.xxs) {
                                     #if os(tvOS)
                                     Text(model.activeProfile.name).lineLimit(1)
-                                    Text("Switch Profile").font(.caption).foregroundStyle(.secondary)
+                                    Text("Switch Profile").font(TextStyle.detail).foregroundStyle(.secondary)
                                     #else
                                     Text(model.activeProfile.name).lineLimit(1).foregroundStyle(Color(uiColor: .label))
                                     Text("Switch Profile").font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
@@ -68,7 +68,7 @@ struct SettingsView: View {
                                 #endif
                                 Spacer()
                                 Text(model.hasContentFilter ? "Filtered" : "Everything shown")
-                                    .font(.caption)
+                                    .font(TextStyle.detail)
                                     .foregroundStyle(.secondary)
                             }
                         }
@@ -111,15 +111,28 @@ struct SettingsView: View {
                     #endif
                 }
 
+                #if os(iOS)
+                // Offline downloads (iPhone and iPad); guests can't download.
+                if !model.isGuest {
+                    DownloadSettingsSection()
+                }
+                #endif
+
                 // A guest can't change servers, logins, sync or backups.
                 if !model.isGuest {
                     ownerSections
                 }
 
+                #if os(iOS)
+                if !model.isGuest {
+                    advancedSection
+                }
+                #endif
+
                 // Which build this is, last on the page (John, 2026-11-29).
                 Section {} footer: {
-                    Text(AppVersionLabel.text(info: Bundle.main.infoDictionary))
-                        .font(.caption)
+                    SettingsFooter(AppVersionLabel.text(info: Bundle.main.infoDictionary))
+                        .font(TextStyle.detail)
                         .monospacedDigit()
                         .foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity)
@@ -176,9 +189,9 @@ struct SettingsView: View {
             SettingsHeader("Servers")
         } footer: {
             if model.settingsServers.isEmpty {
-                Text("Add a Kavita or Suwayomi server to start reading.")
-            } else {
-                Text("Logins are saved separately for each profile.")
+                SettingsFooter("Add a Kavita or Suwayomi server to start reading.")
+            } else if model.showsProfiles {
+                SettingsFooter("Logins are saved separately for each profile.")
             }
         }
 
@@ -194,14 +207,37 @@ struct SettingsView: View {
             .accessibilityIdentifier("settings.icloud")
         }
 
-        GuestStartSection()
+        // A visitor on a device that's one person's can just be handed it.
+        if model.showsProfiles {
+            GuestStartSection()
+        }
     }
+
+    #if os(iOS)
+    /// iPhone, iPad and Mac: profiles are for a device several people share,
+    /// so they're off until this is on (docs/IOS.md, "Profiles").
+    private var advancedSection: some View {
+        Section {
+            Toggle(isOn: Binding(get: { model.sharedDevice }, set: { model.setSharedDevice($0) })) {
+                Label("Shared Device", systemImage: "person.2")
+            }
+            .accessibilityIdentifier("settings.sharedDevice")
+        } header: {
+            SettingsHeader("Advanced")
+        } footer: {
+            Text(model.sharedDevice
+                 ? "Profiles and Read as Guest are on, for a \(Platform.deviceName) several people use. Turning this off keeps every profile; the app stays on \(model.activeProfile.name)."
+                 : "Turn on if several people read on this \(Platform.deviceName): each gets a profile with their own progress, favorites and settings, and visitors can read as a guest. Profiles you already have come back.")
+        }
+    }
+    #endif
 
     /// In-app profiles are the fallback when there are no Apple TV users.
     /// With Apple TV users they only show for older state that already has
     /// several profiles.
+    /// On iPhone, iPad and Mac they show only with Shared Device on.
     private var showsInAppProfiles: Bool {
-        !model.isGuest && (!model.perAppleTVUser || model.state.profiles.count > 1)
+        !model.isGuest && model.showsProfiles && (!model.perAppleTVUser || model.state.profiles.count > 1)
     }
 }
 
@@ -239,7 +275,7 @@ private struct ServerRow: View {
                     if turnedOff { ServerTurnedOffBadge() }
                 }
                 Text(subtitle)
-                    .font(.caption)
+                    .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
             }
             Spacer()
@@ -247,12 +283,12 @@ private struct ServerRow: View {
                 if let issue {
                     ServerIssueLabel(issue: issue)
                 } else if server.kind.requiresLogin && credential == nil {
-                    Text(server.kind == .kavita ? "Not signed in" : "No login").font(.caption).foregroundStyle(.orange)
+                    Text(server.kind == .kavita ? "Not signed in" : "No login").font(TextStyle.detail).foregroundStyle(.orange)
                 } else if let user = credential?.username {
-                    Text(user).font(.caption).foregroundStyle(.secondary)
+                    Text(user).font(TextStyle.detail).foregroundStyle(.secondary)
                 }
                 if !syncs && server.kind != .freeLibrary {
-                    Text("Progress saved locally").font(.caption).foregroundStyle(.secondary)
+                    Text("Progress saved locally").font(TextStyle.detail).foregroundStyle(.secondary)
                 }
             }
             .accessibilityElement(children: .combine)

@@ -200,7 +200,9 @@ final class BrowseBarUITests: XCTestCase {
         sleep(1)
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.exists && poster.frame.midY < tabs.frame.minY, "No poster above the sheet")
-        poster.tap()
+        // Tap its centre by coordinate: the dimmed grid behind the sheet
+        // isn't hittable, so poster.tap() tries to scroll it first.
+        poster.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         XCTAssertTrue(waitForNonExistence(tabs, timeout: 5), "A tap on the grid didn't close the sheet")
         XCTAssertTrue(options.waitForExistence(timeout: 3), "The tap that closed the sheet also opened a series")
         XCTAssertTrue(options.isHittable, "The tap that closed the sheet also opened a series")
@@ -315,7 +317,11 @@ final class BrowseBarUITests: XCTestCase {
     /// The title text in the bar and the status bar's bottom (the bar's top).
     private func titleRow(_ title: String) -> (title: CGRect, statusBottom: CGFloat)? {
         let bar = app.navigationBars.firstMatch
-        let text = bar.staticTexts[title]
+        // Tab roots draw their own title (browseBar.title); iOS 18 also
+        // keeps the hidden system title under the same label, so prefer ours.
+        let ours = bar.staticTexts.matching(NSPredicate(format: "label == %@ AND identifier == 'browseBar.title'", title))
+            .firstMatch
+        let text = ours.exists ? ours : bar.staticTexts.matching(NSPredicate(format: "label == %@", title)).firstMatch
         guard bar.exists, text.waitForExistence(timeout: 5) else {
             XCTFail("No \(title) title in the bar:\n\(app.debugDescription)")
             return nil

@@ -133,7 +133,7 @@ private struct WebtoonIndicator: View {
                 .accessibilityLabel(text)
             ReaderTimeLeft(session: session)
         }
-        .font(.caption)
+        .font(TextStyle.caption)
         .monospacedDigit()
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
@@ -150,7 +150,7 @@ private struct AutoScrollBadge: View {
     var body: some View {
         let text = "Auto-scroll · \(WebtoonAutoScroll.label(level))"
         Label(text, systemImage: "play.fill")
-            .font(.caption)
+            .font(TextStyle.caption)
             .monospacedDigit()
             .padding(.horizontal, 16)
             .padding(.vertical, 6)

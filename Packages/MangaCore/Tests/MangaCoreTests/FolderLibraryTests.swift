@@ -383,3 +383,49 @@ final class WebDAVSourceTests: XCTestCase {
         XCTAssertEqual(part, Data("234".utf8))
     }
 }
+
+/// The Add Server form's Folder type (`ServerDraft`).
+final class FolderDraftTests: XCTestCase {
+    func testWebDAVAddressKeepsItsPath() {
+        var draft = ServerDraft(kind: .folder)
+        XCTAssertEqual(draft.validationMessage, "Choose a folder, or enter a WebDAV address.")
+        draft.address = "nas.local:5006/books/manga/"
+        XCTAssertEqual(draft.resolvedURL?.absoluteString, "http://nas.local:5006/books/manga")
+        XCTAssertFalse(draft.isLocalFolder)
+        XCTAssertNil(draft.validationMessage)
+        XCTAssertEqual(draft.resolvedName, "nas.local")
+    }
+
+    func testPickedFolderAndOnThisDevice() {
+        var draft = ServerDraft(kind: .folder)
+        draft.address = "file:///private/var/mobile/Library/Mobile%20Documents/Manga/"
+        XCTAssertTrue(draft.isLocalFolder)
+        XCTAssertEqual(draft.resolvedName, "Manga")
+        XCTAssertNil(draft.validationMessage)
+        draft.address = LocalFolderAccess.onThisDeviceURL.absoluteString
+        XCTAssertEqual(draft.resolvedURL, LocalFolderAccess.onThisDeviceURL)
+        XCTAssertEqual(draft.resolvedName, LocalFolderAccess.onThisDeviceName)
+        // Other types never take a file address.
+        var opds = ServerDraft(kind: .opds)
+        opds.address = "file:///tmp/x"
+        XCTAssertNil(opds.resolvedURL)
+    }
+
+    func testSMBAddressIsKept() {
+        var draft = ServerDraft(kind: .folder)
+        draft.address = "smb://nas.local/manga"
+        XCTAssertEqual(draft.resolvedURL?.scheme, "smb")
+        draft.address = "smb://"
+        XCTAssertNotNil(draft.validationMessage)
+        XCTAssertTrue(ServerKind.userAddable.contains(.folder))
+    }
+
+    func testOnThisDeviceResolvesToDocuments() {
+        let config = ServerConfig(kind: .folder, name: "x", baseURL: LocalFolderAccess.onThisDeviceURL)
+        #if os(tvOS)
+        XCTAssertNil(LocalFolderAccess.resolve(config))
+        #else
+        XCTAssertEqual(LocalFolderAccess.resolve(config), LocalFolderAccess.documentsFolder)
+        #endif
+    }
+}

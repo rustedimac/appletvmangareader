@@ -175,6 +175,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(thumb.waitForExistence(timeout: 5), "Pages didn't open (\(orientation))")
         sleep(1)
         let panel: CGRect = panelElement.frame
+        // The panel element's frame takes in thumbnails scrolled off the
+        // screen, so its sides come from the strip's scroll view, which
+        // spans the panel's glass edge to edge.
+        let strip: CGRect = panelElement.scrollViews.firstMatch.frame
         let top: CGRect = app.descendants(matching: .any)["reader.chrome"].firstMatch.frame
         let button: CGRect = pages.frame
         let first: CGRect = thumb.frame
@@ -187,17 +191,21 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertLessThanOrEqual(panel.maxY, button.minY, "Pages covers the page bar (\(orientation)): \(panel)")
         // Centered, at least the content margin from each edge (the line
         // the glass bars sit on), no wider than the bars' column on iPad.
-        XCTAssertEqual(panel.minX - window.minX, window.maxX - panel.maxX, accuracy: 1,
-                       "Pages isn't centered (\(orientation)): \(panel) in \(window)")
-        XCTAssertGreaterThanOrEqual(panel.minX - window.minX, 16, "Pages runs into the edge (\(orientation)): \(panel)")
-        XCTAssertLessThanOrEqual(panel.width, 701, "Pages is wider than the bars' column (\(orientation)): \(panel)")
+        XCTAssertEqual(strip.minX - window.minX, window.maxX - strip.maxX, accuracy: 1,
+                       "Pages isn't centered (\(orientation)): \(strip) in \(window)")
+        XCTAssertGreaterThanOrEqual(strip.minX - window.minX, 16, "Pages runs into the edge (\(orientation)): \(strip)")
+        // No wider than the bars' column: at most 700 pt on iPad, between
+        // the safe areas on a sideways iPhone. The top bar's element frame
+        // is its buttons, a few points inside its glass, hence the slack.
+        XCTAssertLessThanOrEqual(strip.width, min(top.width + 12, 701),
+                                 "Pages is wider than the bars' column (\(orientation)): \(strip) \(top)")
         // The current page's thumbnail is whole and inside the panel.
         XCTAssertTrue(thumb.isHittable, "Current page isn't on screen (\(orientation))")
         XCTAssertGreaterThanOrEqual(first.minY, panel.minY, "Thumbnail sticks out of the top (\(orientation))")
         XCTAssertLessThanOrEqual(first.maxY, panel.maxY, "Thumbnail sticks out of the bottom (\(orientation))")
-        XCTAssertGreaterThanOrEqual(first.minX, panel.minX, "Thumbnail clipped (\(orientation)): \(first) \(panel)")
-        XCTAssertLessThanOrEqual(first.maxX, panel.maxX, "Thumbnail clipped (\(orientation)): \(first) \(panel)")
-        XCTAssertLessThanOrEqual(panel.maxX, window.maxX)
+        XCTAssertGreaterThanOrEqual(first.minX, strip.minX, "Thumbnail clipped (\(orientation)): \(first) \(strip)")
+        XCTAssertLessThanOrEqual(first.maxX, strip.maxX, "Thumbnail clipped (\(orientation)): \(first) \(strip)")
+        XCTAssertLessThanOrEqual(strip.maxX, window.maxX)
         // A tap on the page above it closes it, the bars stay.
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0))
             .withOffset(CGVector(dx: 0, dy: (top.maxY + panel.minY) / 2)).tap()

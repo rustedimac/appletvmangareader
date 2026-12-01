@@ -29,7 +29,7 @@ struct ProfilesListView: View {
                     .accessibilityIdentifier("profiles.row.\(profile.name)")
                 }
             } footer: {
-                Text("Each profile has its own favorites, reading progress, reader settings and server logins.")
+                SettingsFooter("Each profile has its own favorites, reading progress, reader settings and server logins.")
             }
 
             Section {

@@ -38,6 +38,7 @@ struct SettingsPage<Hero: View, Content: View>: View {
         // that collapses into the bar (docs/IOS.md §1). No hero column.
         content
             .formStyle(.grouped)
+            .formRowTrailingLine()
             .readableFormColumn()
             .navigationTitle(title)
             .modifier(SettingsTitleMode(hidesTitle: hidesTabRootTitle))
@@ -171,6 +172,32 @@ struct SettingsHeader: View {
     }
 }
 
+/// A section footer in a settings form. On Apple TV it's body size
+/// (`TextStyle.detail`, 29 pt): the system footer style is caption size,
+/// too small to read from the couch (John, 2026-11-30). The color stays the
+/// system's footer color, so `.foregroundStyle(.red)` still works for an
+/// error. iPhone and iPad keep the system footer style.
+struct SettingsFooter: View {
+    private let text: Text
+
+    init(_ key: LocalizedStringKey) {
+        text = Text(key)
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(_ string: S) {
+        text = Text(string)
+    }
+
+    var body: some View {
+        #if os(tvOS)
+        text.font(TextStyle.detail)
+        #else
+        text
+        #endif
+    }
+}
+
 extension Section where Parent == SettingsHeader, Footer == EmptyView, Content: View {
     /// `Section(settingsHeader: "Reading") { … }`
     init(settingsHeader title: String, @ViewBuilder content: () -> Content) {
@@ -211,13 +238,17 @@ extension View {
     /// The track then spans the row, lined up with the text fields below.
     /// iOS keeps the normal row, so the track sits inside the form inset
     /// like every other row.
+    /// On iOS the track's own height (plus the form's row padding) made
+    /// segmented rows 61 pt beside 52 pt rows; the row's vertical inset is
+    /// trimmed so the row is as tall as every other form row
+    /// (`FormRowMetrics.segmentedTrim`).
     @ViewBuilder
     func settingsSegmentedRow() -> some View {
         #if os(tvOS)
         listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
         #else
-        self
+        padding(.vertical, -FormRowMetrics.segmentedTrim)
         #endif
     }
 

@@ -113,7 +113,7 @@ struct SeriesPoster: View {
     @ViewBuilder
     private func secondaryLine(_ text: String, identifier: String?) -> some View {
         let line = Text(text.isEmpty ? " " : text)
-            .font(.caption2)
+            .font(TextStyle.badge)
             .foregroundStyle(.secondary)
             .lineLimit(1)
         if text.isEmpty {
@@ -308,7 +308,7 @@ private struct ServerTag: View {
 
     var body: some View {
         Text(name)
-            .font(.caption2.bold())
+            .font(TextStyle.badge.bold())
             .lineLimit(1)
             .truncationMode(.middle)
             .padding(.horizontal, 10) // margin-ok: inside a badge
@@ -344,7 +344,7 @@ private struct ProgressPercentLabel: View {
 
     var body: some View {
         Text(PosterBadges.percentText(fraction))
-            .font(.caption2)
+            .font(TextStyle.badge)
             .monospacedDigit()
             .foregroundStyle(.secondary)
             .lineLimit(1)
@@ -359,7 +359,7 @@ private struct CoverPercentBadge: View {
 
     var body: some View {
         Text(PosterBadges.percentText(fraction))
-            .font(.caption2.bold())
+            .font(TextStyle.badge.bold())
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
@@ -544,7 +544,7 @@ struct FormatBadge: View {
 
     var body: some View {
         Text(text)
-            .font(.caption2.bold())
+            .font(TextStyle.badge.bold())
             .padding(.horizontal, 10) // margin-ok: inside a badge
             .padding(.vertical, 4)
             .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: 0.75)

@@ -150,13 +150,13 @@ final class TapZonesUITests: XCTestCase {
         XCTAssertTrue(overlay.waitForExistence(timeout: 5), "No tap zone overlay at first open")
         let barsUp = element("reader.chrome").exists
         // The bottom band goes forward in L-shape.
-        point(0.5, 0.9).tap()
+        point(0.5, 0.78).tap()
         XCTAssertTrue(overlay.waitForNonExistence(timeout: 2), "A tap didn't put the zones away")
         XCTAssertEqual(element("reader.chrome").exists, barsUp, "The tap also showed or hid the bars")
         expectPage("1 / 6")
         // Now the same zone turns.
         sleep(1)
-        point(0.5, 0.9).tap()
+        point(0.5, 0.78).tap()
         expectPage("2 / 6")
     }
 

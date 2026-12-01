@@ -163,6 +163,10 @@ final class ReaderSession {
     #if os(iOS)
     /// A hold just opened the page menu: the finger's release isn't a tap.
     @ObservationIgnored var holdConsumesRelease = false
+    /// The tap-zone overlay is showing (iOS). The reader lays a catcher
+    /// over the page, under the bars, while it is: a tap on the page only
+    /// puts the zones away, and the bars' buttons still work.
+    var tapZonesShowing = false
     /// Japanese Look Up for this reader (docs/LOOKUP.md). iPhone and iPad only.
     @ObservationIgnored private(set) lazy var lookup = LookupSession(isGuest: model.isGuest)
     #endif
@@ -916,6 +920,7 @@ final class ReaderSession {
     /// progress once the save lands.
     func close() {
         flushProgress()
+        if !isTutorial { model.stopReadingClock() }
         loadTask?.cancel()
         preloader?.stop()
         stopAutoTurn()
