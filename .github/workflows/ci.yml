@@ -343,13 +343,15 @@ jobs:
           import json, re, subprocess, sys
           path, kind, mac, n, sdk = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
           devs = json.load(open(path))["devices"]
-          # Plain numbered iPhones only ("iPhone 17", "iPhone 17 Pro"): no
-          # foldables, Air, e, Plus or Max, whose names sort after the numbers.
-          std = lambda n: not n.startswith("iPhone") or re.fullmatch(r"iPhone \d+( Pro)?", n) is not None
-          key = lambda n: (std(n), "Pro" in n, n)
+          # Plain numbered iPhones only (iPhone-17, iPhone-17-Pro), judged by
+          # the device type ID, not the display name: the foldable's ID is
+          # iPhone-Duo whatever it's called. No Air, e, Plus or Max either.
+          std = lambda t: not t["name"].startswith("iPhone") or re.search(r"\.iPhone-\d+(-Pro)?$", t["identifier"]) is not None
+          num = lambda t: int(m.group()) if (m := re.search(r"\d+", t["name"])) else 0
+          key = lambda t: (std(t), num(t), "Pro" in t["name"], t["name"])
           if not mac:
               c = [(r, x) for r, v in devs.items() if "iOS-18" in r for x in v if x["name"].startswith(kind)]
-              c.sort(key=lambda t: (t[0], key(t[1]["name"])))
+              c.sort(key=lambda t: (t[0], "Pro" in t[1]["name"], t[1]["name"]))
               print(c[-1][1]["udid"] if c else "")
               sys.exit()
           name = "CI " + kind + n
@@ -357,7 +359,7 @@ jobs:
           rts = [r for r in json.loads(subprocess.check_output(["xcrun", "simctl", "list", "runtimes", "iOS", "-j"]))["runtimes"]
                  if r["isAvailable"] and ver(r["version"]) <= ver(sdk)]
           rt = max(rts, key=lambda r: ver(r["version"]))
-          types = sorted((t for t in rt["supportedDeviceTypes"] if t["name"].startswith(kind)), key=lambda t: key(t["name"]))
+          types = sorted((t for t in rt["supportedDeviceTypes"] if t["name"].startswith(kind)), key=key)
           if not types:
               print(""); sys.exit()
           want = types[-1]["identifier"]
