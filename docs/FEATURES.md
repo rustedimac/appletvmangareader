@@ -12,9 +12,9 @@ it; see the end of this page).
 | --- | --- |
 | Shipped | 93 |
 | Open PR | 5 |
-| In progress | 4 |
+| In progress | 5 |
 | Built, off until paid membership | 3 |
-| Planned | 7 |
+| Planned | 6 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -51,7 +51,7 @@ library.
 **Library and browsing**
 
 - Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults
-- Sort and View: sort options, poster size, captions, per-library defaults with Reset
+- Sort and View: sort options, poster size, per-library defaults with Reset
 - A to Z jump index for big libraries
 - Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online (iPhone, iPad)
 
@@ -167,14 +167,14 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 
 | Feature | Apple TV | iPhone | iPad | Mac | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| Library: server, then libraries/categories, then poster grid with infinite paging | Yes | Yes | Yes | No | Shipped | #5 |  |
+| Library: server, then libraries/categories, then poster grid with infinite paging | Yes | Yes | Yes | No | Shipped | #5 | iPhone/iPad: posters grow to fill each row, gaps stay small and even |
 | Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults | Yes | Yes | Yes | No | Shipped | #56 |  |
-| Sort and View: sort options, poster size, captions, per-library defaults with Reset | Yes | Yes | Yes | No | Shipped | #27 #116 | Live preview drawer on Apple TV, sheet on iPhone |
-| A to Z jump index for big libraries | Yes | Yes | Yes | No | Shipped | #27 #116 |  |
+| Sort and View: sort options, poster size, per-library defaults with Reset | Yes | Yes | Yes | No | Shipped | #27 #116 | Live preview drawer on Apple TV, sheet on iPhone |
+| A to Z jump index for big libraries | Yes | Yes | Yes | No | Shipped | #27 #116 | Korean/Japanese titles sorted before or after the Latin ones don't throw off the letters |
 | List layout as well as poster grid | Yes | Yes | Yes | No | Shipped | #123 #141 |  |
 | Shuffle button for a random order | Yes | Yes | Yes | No | Shipped | #123 #141 |  |
 | Reading direction default per library; right-to-left grids for manga | Yes | Yes | Yes | No | Shipped | #27 |  |
-| Poster badges: unread count, finished check, percent read, PDF/EPUB tags | Yes | Yes | Yes | No | Shipped | #41 #49 #55 #74 |  |
+| Poster badges: unread count, finished check, percent read, PDF/EPUB tags | Yes | Yes | Yes | No | Shipped | #41 #49 #55 #74 | Only the title under a poster (Home adds Server · Library); progress is the bar on the cover with an optional % badge in its corner, off by default |
 | Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad) | Yes | Yes | Yes | No | Shipped | #115 #116 |  |
 | Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | Yes | Yes | No | Shipped | #150 #155 #157 #158 #159 | Never on Apple TV (John 2026-11-30); design in docs/DOWNLOADS.md. PR 1 core model; PR 2 download engine, offline reading and series page download buttons; PR 3 Downloads screen (from Favorites), Settings > Downloads and Remove After Reading; PR 4 offline Home (Downloaded row), sync when back online, Keep Next Unread Downloaded; PR 5 background URLSession and EPUB/text downloads. |
 
@@ -195,7 +195,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server) | Yes | Yes | Yes | No | Shipped | #27 | Never written to servers by design |
 | Search across all servers, grouped by server | Yes | Yes | Yes | No | Shipped | #5 |  |
 | Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | No | Shipped | #8 #15 |  |
-| Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile | Yes | Yes | Yes | No | Planned |  | Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data |
+| Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile | Yes | Yes | Yes | No | In progress |  | Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data |
 | Reading history: every series read, newest first, with chapter and page; remove from History without losing progress | Yes | Yes | Yes | No | Planned |  | Built from saved progress |
 | Reading stats: time read, pages, chapters, series finished, streak, last 30 days | Yes | Yes | Yes | No | In progress |  | App-only, per profile; time and pages counted from this update on, merged across devices by day |
 

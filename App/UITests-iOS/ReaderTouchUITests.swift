@@ -230,8 +230,10 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertFalse(app.buttons["reader.options.done"].exists, "No Done button on iOS")
     }
 
-    /// Right after a pick, the row's value sits fully inside the panel (it
-    /// used to show cut off while the label animated its width).
+    /// Right after a pick, the row's value sits fully inside the panel at
+    /// its final width (it used to show cut off while the label animated its
+    /// width). Compared with the settled width rather than a fixed minimum:
+    /// "Paged" plus the chevron is under 60 pt wide on some phones.
     func testPickedValueShowsAtFullWidthAtOnce() {
         launch()
         element("reader.chrome.options").tap()
@@ -250,8 +252,12 @@ final class ReaderTouchUITests: XCTestCase {
             XCTAssertEqual(mode.value as? String, choice)
             XCTAssertGreaterThanOrEqual(row.minX, bounds.minX, "Value starts outside the panel after picking \(choice)")
             XCTAssertLessThanOrEqual(row.maxX, bounds.maxX, "Value ends outside the panel after picking \(choice)")
-            XCTAssertGreaterThanOrEqual(row.width, 60, "Value squeezed (\(row.width) pt) after picking \(choice)")
             sleep(1)
+            let settled: CGRect = mode.frame
+            XCTAssertEqual(row.width, settled.width, accuracy: 0.5,
+                           "Value was \(row.width) pt wide right after picking \(choice), \(settled.width) pt once settled")
+            XCTAssertEqual(row.maxX, settled.maxX, accuracy: 0.5,
+                           "Value moved from x=\(row.maxX) to \(settled.maxX) after picking \(choice)")
         }
     }
 

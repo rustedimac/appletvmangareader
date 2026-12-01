@@ -137,8 +137,16 @@ them ran three simulators at once. On the Mac:
   GameScanner simulators.
 - **Clean up at the end of every run**: delete the `.xcresult` bundles once
   the screenshots or failures are copied out, and delete the throwaway
-  simulators the run created (`xcrun simctl delete <udid>`). Keep the
-  standing UI-test simulators and never erase the maintainer's own.
+  simulators the run created. Delete simulators only with
+  `python3 ~/Developer/Agentic/_ci/mac_slot.py delete-sim <udid>...`, never
+  `xcrun simctl delete` directly: it keeps any simulator a queued or running
+  job names (`--sim`, its UDID or its name), any booted one, and the
+  protected ones (the maintainer's own, GameScanner's, the CI and standing
+  UI-test simulators). On 2026-12-01 a cleanup deleted another thread's
+  three simulators while its jobs waited in the queue, and they failed with
+  "Unable to find a device". Delete only your own thread's simulators, even
+  when asked to "delete the <x> sims". `mac_slot.py in-use <udid>` shows
+  who needs one.
 - Check free space first (`df -h /System/Volumes/Data`); don't start a
   simulator run with less than 5 GB free.
 

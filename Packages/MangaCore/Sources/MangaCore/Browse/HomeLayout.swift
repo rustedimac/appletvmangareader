@@ -200,9 +200,13 @@ public struct CaughtUpEntry: Codable, Hashable, Identifiable, Sendable {
 public struct BrowsePreferences: Codable, Hashable, Sendable {
     public var home: HomeLayout
     public var gridDensity: GridDensity
-    /// What posters show under the title.
+    /// What posters showed under the title. Kept so old data decodes; posters
+    /// show only the title now (2026-11-30) and nothing reads it.
     public var posterCaption: PosterCaption
-    /// Shows "40%" next to poster progress bars. On by default.
+    /// Shows "40%" as a badge in the bottom right corner of a started
+    /// poster, and "(40%)" on series pages. Off by default (John, 2026-11-30:
+    /// an option); saved data from before, which only stored it when off,
+    /// reads as off too.
     public var showsProgressPercent: Bool
     /// Keyed by `LibraryKey.storageKey`.
     public var libraries: [String: LibraryOptions]
@@ -219,7 +223,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     public static let dismissedLimit = 100
 
     public init(home: HomeLayout = .default, gridDensity: GridDensity = .default,
-                posterCaption: PosterCaption = .default, showsProgressPercent: Bool = true, libraries: [String: LibraryOptions] = [:], dismissedContinueReading: [String: Date] = [:],
+                posterCaption: PosterCaption = .default, showsProgressPercent: Bool = false, libraries: [String: LibraryOptions] = [:], dismissedContinueReading: [String: Date] = [:],
                 caughtUp: [CaughtUpEntry] = [], libraryDefaults: LibraryDefaults = .default) {
         self.home = home
         self.libraryDefaults = libraryDefaults
@@ -240,7 +244,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         home = (try? c.decodeIfPresent(HomeLayout.self, forKey: .home)) ?? .default
         gridDensity = (try? c.decodeIfPresent(GridDensity.self, forKey: .gridDensity)) ?? .default
         posterCaption = (try? c.decodeIfPresent(PosterCaption.self, forKey: .posterCaption)) ?? .default
-        showsProgressPercent = (try? c.decodeIfPresent(Bool.self, forKey: .showsProgressPercent)) ?? true
+        showsProgressPercent = (try? c.decodeIfPresent(Bool.self, forKey: .showsProgressPercent)) ?? false
         // One unreadable entry costs that entry, not the list.
         libraries = c.tolerantDictionary(.libraries)
         dismissedContinueReading = c.tolerantDictionary(.dismissedContinueReading)
@@ -253,7 +257,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         if !home.isDefault { try c.encode(home, forKey: .home) }
         if gridDensity != .default { try c.encode(gridDensity, forKey: .gridDensity) }
         if posterCaption != .default { try c.encode(posterCaption, forKey: .posterCaption) }
-        if !showsProgressPercent { try c.encode(showsProgressPercent, forKey: .showsProgressPercent) }
+        if showsProgressPercent { try c.encode(showsProgressPercent, forKey: .showsProgressPercent) }
         if !libraries.isEmpty { try c.encode(libraries, forKey: .libraries) }
         if !dismissedContinueReading.isEmpty { try c.encode(dismissedContinueReading, forKey: .dismissedContinueReading) }
         if !caughtUp.isEmpty { try c.encode(caughtUp, forKey: .caughtUp) }
