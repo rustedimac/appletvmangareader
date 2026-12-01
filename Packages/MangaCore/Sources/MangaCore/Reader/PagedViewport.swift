@@ -188,15 +188,20 @@ public struct PagedViewport: Hashable, Sendable {
         return v
     }
 
-    /// Moves with a finger on the touch surface: the canvas follows the
-    /// finger, so dragging right shows more of the left. `dx`/`dy` are in
-    /// screen points, scaled by `gain`, and the result is clamped to the
-    /// canvas edges.
-    public func dragged(dx: Double, dy: Double, gain: Double = 1, canvas: Extent, screen: Extent) -> PagedViewport {
+    /// Moves with a finger. `natural` (a finger on a touch screen, or the
+    /// Apple TV's Natural Scrolling option): the canvas follows the finger,
+    /// so dragging right shows more of the left. Otherwise (the Apple TV
+    /// default) the view goes the way the finger goes, so dragging right
+    /// shows more of the right, like moving focus. `dx`/`dy` are in screen
+    /// points, scaled by `gain`, and the result is clamped to the canvas
+    /// edges.
+    public func dragged(dx: Double, dy: Double, gain: Double = 1, natural: Bool = true,
+                        canvas: Extent, screen: Extent) -> PagedViewport {
         let t = travel(canvas: canvas, screen: screen)
+        let sign: Double = natural ? -1 : 1
         var v = self
-        if t.width > 0 { v.x = Self.unit(x - dx * gain / t.width) }
-        if t.height > 0 { v.y = Self.unit(y - dy * gain / t.height) }
+        if t.width > 0 { v.x = Self.unit(x + sign * dx * gain / t.width) }
+        if t.height > 0 { v.y = Self.unit(y + sign * dy * gain / t.height) }
         return v
     }
 

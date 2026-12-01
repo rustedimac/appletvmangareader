@@ -8,7 +8,8 @@ does one thing: **holding Play/Pause (half a second) opens the reader
 options in every reader**, deliberately not one easy press away. A
 Play/Pause press plays: auto-scroll in the vertical reader, a page-turn timer
 in the page reader. A light tap on the touch surface (not a click) shows the
-page number for a few seconds, with a "Hold for options" hint in the corner.
+page number, with a "Hold for options" hint in the corner. It stays up while
+you turn pages (click or swipe, zoomed or not) until the next tap or Menu.
 Menu (Back) closes one thing at a time before it closes the reader. The first
 few times each reader mode opens, a hint at the top of the screen says this,
 and the same list is at the bottom of the reader options under **Controls**.
@@ -28,12 +29,12 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | --- | --- |
 | Hold Play/Pause | Reader options |
 | Play/Pause | Turn pages on a timer (start or stop) |
-| Tap the touch surface | Show the page number |
+| Tap the touch surface | Show the page number and reading info; they stay up through page turns and zoom until the next tap (or Menu) |
 | Swipe or click left / right | Turn the page (follows the reading direction); pans first when zoomed |
 | Hold left / right | Flip through pages: after half a second about 3 pages a second, then 5, then 10. The page number shows while flipping. Stops on the chapter's first or last page |
 | Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). A swipe never bookmarks |
 | Click down | Page thumbnails (pans down first when zoomed). A swipe never opens them |
-| Swipe while zoomed (or Fit Width / Fit Height) | The page follows your finger; it stops at the page's own edges, never showing the black bars beside it |
+| Swipe while zoomed (or Fit Width / Fit Height) | The view moves the way your finger goes (swipe right to see more of the right side); it stops at the page's own edges, never showing the black bars beside it. With Natural Scrolling on, the page follows your finger instead |
 | Hold Select | Zoom in, as soon as the hold time (0.5 s) passes, while still held. Letting go keeps the zoom |
 | Click | Zoom out, right away (retries a page that didn't load) |
 | Click after jumping pages | Go back to the page you were on, while "Click to go back to page 12" shows |
@@ -45,7 +46,7 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | --- | --- |
 | Hold Play/Pause | Reader options (stops auto-scroll) |
 | Play/Pause | Start or stop auto-scroll |
-| Tap the touch surface | Show the page number |
+| Tap the touch surface | Show the page number and reading info; they stay up while you scroll until the next tap (or Menu) |
 | Swipe up / down | Scroll, with momentum. While auto-scrolling: faster / slower. |
 | Click up / down | Scroll a step; hold to keep scrolling. While auto-scrolling: faster / slower. |
 | Click left / right | Previous / next page |
@@ -76,12 +77,21 @@ so the same press returns to where you looked. Looking further ahead keeps the
 first page, the one you were reading. Reading on for 5 pages, or opening
 another chapter, forgets it.
 
-**Keep Zoom.** A page turn normally zooms back out. With Keep Zoom on (reader
-options, under Click to Zoom; default in Default Reader Settings, off) the
-next page opens at the same zoom, at the corner reading starts from (top
-right for manga), and turning back opens the page before at its end. Menu or a
-click still zooms out. Apple TV only for now: on iPhone and iPad a zoomed page
+**Keep Zoom.** On by default (reader options, under Click to Zoom; default
+in Default Reader Settings). A zoomed page stays zoomed when the page turns:
+the next page opens at the same zoom, at the corner reading starts from (top
+right for manga, top left for left to right), and turning back opens the page
+before at its end. Menu or a click still zooms out. Switched off, a page turn
+zooms back out. Apple TV only for now: on iPhone and iPad a zoomed page
 doesn't turn.
+
+**Natural Scrolling.** Off by default (reader options, under Keep Zoom;
+default in Default Reader Settings). Off, a swipe on a zoomed page (or one
+bigger than the screen with Fit Width or Fit Height) moves the view the way
+your finger goes, like moving focus: swipe right to see more of the right
+side, swipe down to read further down. On, the page follows your finger, like
+dragging a photo on a phone. Apple TV only: on iPhone and iPad your finger is
+on the page, so it always follows the finger.
 
 **Direction arrow.** When a book opens, a see-through arrow shows in the
 middle of the screen for about a second and a half, pointing the way the book
@@ -222,11 +232,13 @@ side, a swipe, a key or a page turner, never hides them or brings them back,
 so once they're up they stay up until you tap the middle again (John,
 2026-11-30). The same rule is meant for Apple TV's page number.
 
-**Swipe down to close** (page reader only). A swipe straight down on the page
-pulls it down, shrinking and fading like the Photos viewer; let go far
+**Swipe down to close** (page reader only). A swipe straight down in the
+middle half of the page pulls it down, shrinking and fading like the Photos viewer; let go far
 enough down (or quickly) and the reader closes, otherwise the page springs
 back. It only counts when the swipe leans clearly vertical (a slanted swipe
 turns the page), never while the page is zoomed in or bigger than the screen
+(on the left and right quarters an up-or-down slide sets the screen
+brightness instead, when Slide for Brightness is on; John, 2026-12-01)
 (there a drag pans), and not while Look Up is open. In the vertical reader, where a swipe
 down scrolls, **swipe right** to close instead: the strip slides with the
 finger and fades, and closes if you let go far enough (a third of the
@@ -234,15 +246,16 @@ screen) or quickly. A swipe that leans vertical scrolls as before.
 
 **Holds.** A hold acts as soon as the finger has been still for
 `ReaderTouch.holdDuration` (0.4 s), with a light tap of haptic feedback,
-while the finger is still down: holding a page opens the page menu
-(Bookmark, Look Up) right then, not when you let go. **Share Page** is the
-share button at the top right of the reader options. Lifting the
-finger afterwards does nothing more: it doesn't pick a menu item, turn the
-page or show the bars; pick an item with a fresh tap. Long-press menus
+while the finger is still down: holding a page bookmarks it (or removes
+its bookmark) right then, with the "Bookmarked" notice, not when you let go.
+With Look Up on, a hold on Japanese text it has read is Look Up's instead
+(below): it never bookmarks. **Share Page** is the share button at the top
+right of the reader options. Lifting the finger afterwards does nothing
+more: it doesn't turn the page or show the bars. Long-press menus
 elsewhere (posters, chapters, bookmarks) are the system's context menus,
 which work the same way.
 
-**Notices** ("Tap Japanese text to look it up", "Bookmarked") show at the top,
+**Notices** ("Bookmarked") show at the top,
 below the top bar while the bars are up and below the status bar while
 they're hidden, never under either.
 
@@ -307,14 +320,19 @@ vertical, never while zoomed or panning, and never in the vertical reader.
 ## Japanese Look Up (iPhone and iPad)
 
 **Look Up** is the last row of the reader options (and in Settings >
-Default Reader Settings > Japanese Look Up). With it on:
+Default Reader Settings > Japanese Look Up). While it's on, a **Look Up**
+button sits at the top of the page (below the bars while they show) and
+every bubble it has read has a faint dashed outline; the button's menu
+turns Look Up off for the series. Off, nothing of Look Up runs: no page is
+read and a hold only bookmarks (John, 2026-11-30). With it on:
 
 | Touch | Does |
 | --- | --- |
-| Tap Japanese text on a page | Opens the Look Up panel for that bubble (page and vertical reader); taps elsewhere use the tap zones as before |
-| Tap another bubble, or a word chip in the panel | Shows that word's card |
-| Tap the page anywhere else while the panel is open | Closes the panel (and nothing else: no page turn) |
-| Long-press a page > **Look Up** | Look Up for the pages on screen only, without the setting |
+| Tap anywhere, text included | What the tap zones say: turn the page or show the bars. A tap never looks anything up |
+| Hold Japanese text (0.8 s, Settings > Hold to Look Up) | The bubble fills in while you hold, then the Look Up panel opens on it at the word under your finger (page and vertical reader, zoomed or not) |
+| Hold the page off text (0.4 s) | Bookmarks the page, as with Look Up off |
+| Hold another bubble, or tap a word chip in the panel | Shows that word's card |
+| Tap the page while the panel is open | Closes the panel (and nothing else: no page turn) |
 | Drag the sheet down, or tap the panel's X | Closes the panel |
 
 Not on Apple TV. How it works: [LOOKUP.md](LOOKUP.md).

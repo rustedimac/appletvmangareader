@@ -221,6 +221,86 @@ final class ReaderTouchUITests: XCTestCase {
         expectPage(text)
     }
 
+    /// Sliding up or down on a paged page sets the screen's brightness (up
+    /// brighter, down dimmer) on either side edge with a level indicator,
+    /// and never turns the page or closes the reader; a sideways swipe still turns and leaves the brightness alone.
+    /// The options have no Brightness row. (The simulator has no backlight;
+    /// a stored level stands in, starting at 50%.)
+    func testSlidingUpAndDownSetsBrightnessAndNeverTurns() {
+        launch(["-readerBrightnessSeconds", "30"])
+        expectPage("1 / 6")
+        let level = element("reader.brightness")
+        XCTAssertFalse(level.exists, "The indicator only shows while sliding")
+        func percent() -> Int { Int((level.value as? String ?? "").dropLast()) ?? -1 }
+
+        // The middle of the page isn't a brightness strip (a swipe down
+        // there closes the reader, John 2026-12-01).
+        point(0.5, 0.6).press(forDuration: 0.05, thenDragTo: point(0.5, 0.45))
+        sleep(1)
+        XCTAssertFalse(level.exists, "Only the side edges set the brightness")
+        expectPage("1 / 6")
+
+        // The right edge.
+        point(0.9, 0.6).press(forDuration: 0.05, thenDragTo: point(0.9, 0.45))
+        XCTAssertTrue(level.waitForExistence(timeout: 5), "No brightness indicator:\n\(app.debugDescription)")
+        let raised = percent()
+        XCTAssertGreaterThan(raised, 55, "Sliding up should brighten")
+        XCTAssertLessThan(raised, 100, "A short slide shouldn't jump to full")
+        expectPage("1 / 6")
+
+        // A long slide down the left edge reaches the bottom of the range
+        // and stops, and never closes the reader.
+        point(0.1, 0.2).press(forDuration: 0.05, thenDragTo: point(0.1, 0.85))
+        XCTAssertEqual(percent(), 0)
+        expectPage("1 / 6")
+
+        // The pill sits in the middle of the screen.
+        let pill: CGRect = level.frame
+        let screen: CGRect = window.frame
+        XCTAssertEqual(pill.midX, screen.midX, accuracy: 1)
+        XCTAssertEqual(pill.midY, screen.midY, accuracy: 1)
+
+        // Sideways still turns, and doesn't touch the brightness.
+        point(0.2, 0.5).press(forDuration: 0.05, thenDragTo: point(0.85, 0.5))
+        expectPage("2 / 6")
+        XCTAssertEqual(percent(), 0)
+
+        element("reader.chrome.options").tap()
+        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
+        let contrast = element("reader.menu.picture.contrast.value")
+        for _ in 0..<6 where !contrast.exists || !contrast.isHittable { element("reader.menu").swipeUp() }
+        XCTAssertTrue(contrast.exists, "No Contrast row:\n\(app.debugDescription)")
+        XCTAssertFalse(element("reader.menu.picture.brightness.value").exists,
+                       "iPhone and iPad have no Brightness row")
+    }
+
+    /// Slide for Brightness off: sliding up or down does nothing (no
+    /// indicator, no turn) and sideways still turns. Turning the row back
+    /// on in the options brings the slide back.
+    func testSlideForBrightnessCanBeTurnedOff() {
+        launch(["-readerBrightnessSeconds", "30", "-readerBrightnessSlideOff", "1"])
+        expectPage("1 / 6")
+        let level = element("reader.brightness")
+        point(0.9, 0.6).press(forDuration: 0.05, thenDragTo: point(0.9, 0.3))
+        sleep(1)
+        XCTAssertFalse(level.exists, "Slide for Brightness is off")
+        expectPage("1 / 6")
+        point(0.2, 0.5).press(forDuration: 0.05, thenDragTo: point(0.85, 0.5))
+        expectPage("2 / 6")
+
+        element("reader.chrome.options").tap()
+        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
+        let row = element("reader.menu.brightnessSlide")
+        for _ in 0..<6 where !row.exists || !row.isHittable { element("reader.menu").swipeUp() }
+        XCTAssertTrue(row.exists, "No Slide for Brightness row:\n\(app.debugDescription)")
+        row.tap()
+        sleep(1)
+        closeOptions()
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Options didn't close")
+        point(0.9, 0.6).press(forDuration: 0.05, thenDragTo: point(0.9, 0.3))
+        XCTAssertTrue(level.waitForExistence(timeout: 5), "Turned on: sliding should show the level")
+    }
+
     func testOptionsOpenWithTapZones() {
         launch()
         element("reader.chrome.options").tap()
@@ -530,20 +610,20 @@ final class ReaderTouchUITests: XCTestCase {
                       "Automatic didn't pair pages in landscape:\n\(app.debugDescription)")
     }
 
+    /// A hold on the page bookmarks it at once, with no menu (John,
+    /// 2026-11-30: Look Up has its own hold on text, Share Page is in the
+    /// options' header). Holding again removes the bookmark.
     func testLongPressBookmarksThePage() {
         launch()
         let bookmark = element("reader.chrome.bookmark")
         XCTAssertTrue(bookmark.waitForExistence(timeout: 5))
         XCTAssertEqual(bookmark.label, "Bookmark This Page")
         point(0.5, 0.5).press(forDuration: 1.0)
-        // iPad shows the dialog as a popover whose button can appear twice.
-        let menuItem = app.buttons["reader.pageMenu.bookmark"].firstMatch
-        XCTAssertTrue(menuItem.waitForExistence(timeout: 5), "No page menu:\n\(app.debugDescription)")
-        // Share Page moved to the options' header (John, 2026-11-30).
-        XCTAssertFalse(app.buttons["reader.pageMenu.share"].firstMatch.exists)
-        menuItem.tap()
-        let removed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Remove Bookmark'"), object: bookmark)
-        XCTAssertEqual(XCTWaiter().wait(for: [removed], timeout: 5), .completed, "Page wasn't bookmarked")
+        let added = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Remove Bookmark'"), object: bookmark)
+        XCTAssertEqual(XCTWaiter().wait(for: [added], timeout: 5), .completed,
+                       "The hold didn't bookmark the page:\n\(app.debugDescription)")
+        XCTAssertFalse(app.buttons["reader.pageMenu.bookmark"].firstMatch.exists, "A hold opened a menu")
+        XCTAssertFalse(app.buttons["reader.menu.share"].firstMatch.exists, "Share Page belongs in the options")
         // With the bars hidden, a small ribbon marks the page, inside the
         // safe area at the trailing margin (John, 2026-11-30: it was huge).
         point(0.5, 0.5).tap()
@@ -558,25 +638,23 @@ final class ReaderTouchUITests: XCTestCase {
         shot.name = "bookmark-ribbon"
         shot.lifetime = .keepAlways
         add(shot)
+        // A second hold takes the bookmark away.
+        point(0.5, 0.5).press(forDuration: 1.0)
+        XCTAssertTrue(ribbon.waitForNonExistence(timeout: 5), "A second hold didn't remove the bookmark")
     }
 
-    /// The page menu's Look Up notice sits below the top bar, not under it,
-    /// and the release of the hold neither turns the page nor hides the bars.
-    func testHoldMenuNoticeSitsBelowTheTopBar() {
+    /// The release of a hold neither turns the page nor hides the bars.
+    func testHoldReleaseLeavesThePageAndTheBars() {
         launch()
         let chrome = element("reader.chrome")
         XCTAssertTrue(chrome.waitForExistence(timeout: 5))
-        point(0.5, 0.5).press(forDuration: 1.0)
-        let lookUp = app.buttons["reader.pageMenu.lookUp"].firstMatch
-        XCTAssertTrue(lookUp.waitForExistence(timeout: 5), "No page menu")
+        point(0.1, 0.5).press(forDuration: 1.0)
+        let bookmark = element("reader.chrome.bookmark")
+        let added = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Remove Bookmark'"), object: bookmark)
+        XCTAssertEqual(XCTWaiter().wait(for: [added], timeout: 5), .completed, "The hold didn't bookmark the page")
+        sleep(1)
         XCTAssertTrue(chrome.exists, "The hold's release hid the bars")
         expectPage("1 / 6")
-        lookUp.tap()
-        let notice = element("reader.notice")
-        if notice.waitForExistence(timeout: 3) {
-            XCTAssertGreaterThanOrEqual(notice.frame.minY, element("reader.chrome.close").frame.maxY,
-                                        "The notice sits under the top bar: \(notice.frame)")
-        }
     }
 
     func testOrientationLockTurnsTheReader() throws {

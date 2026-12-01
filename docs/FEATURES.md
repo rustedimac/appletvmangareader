@@ -10,9 +10,9 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 100 |
-| Open PR | 5 |
-| In progress | 3 |
+| Shipped | 106 |
+| Open PR | 2 |
+| In progress | 2 |
 | Built, off until paid membership | 3 |
 | Planned | 3 |
 | Not planned | 4 |
@@ -42,6 +42,8 @@ library.
 - Several addresses per server (LAN and remote) with automatic failover
 - Set up a server from your phone by QR code (stays on the LAN) (Apple TV)
 - Kavita reading lists, collections and smart filters
+- Plain folders over SMB or WebDAV (NAS shares)
+- CBR/RAR and CB7 archives
 - Folders from the Files app (On My iPhone, iCloud Drive, USB drives, SMB servers connected in Files) (iPhone, iPad)
 
 **Home**
@@ -59,7 +61,7 @@ library.
 **Search, favorites and bookmarks**
 
 - Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server)
-- Search across all servers, grouped by server
+- Search across all servers by title, author or genre, best title match first, grouped by server
 - Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters)
 - Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile
 - Reading history: every series read, newest first, with chapters read; remove from History without losing progress
@@ -91,7 +93,7 @@ library.
 - Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series
 - Whole-chapter preload, next chapter at 70%, last 3 chapters kept
 - Progress never lost: saved every page, exact resume, survives upgrades
-- Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) (iPhone, iPad)
+- Japanese Look Up: hold a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language (iPhone, iPad)
 
 **Controls and input**
 
@@ -152,9 +154,9 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Kavita reading lists, collections and smart filters | Yes | Yes | Yes | Shipped | #71 | Read-only |
 | Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home | Yes | Yes | Yes | Shipped | #115 |  |
 | Series counts under server names and on category buttons | Yes | Yes | Yes | Shipped | #108 |  |
-| Plain folders over SMB or WebDAV (NAS shares) | Yes | Yes | Yes | Open PR | #153 #161 #186 docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters; covers read from inside CBZ files |
+| Plain folders over SMB or WebDAV (NAS shares) | Yes | Yes | Yes | Shipped | #153 #161 #186 docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters; covers read from inside CBZ files |
 | Native Codex and Stump clients (progress sync) | No | No | No | Planned | docs/SERVERS.md | OPDS already reads them |
-| CBR/RAR and CB7 archives | Yes | Yes | Yes | Open PR | #186 docs/FOLDERS.md | RAR 4/5 via bundled libarchive; LZMA CB7 and passwords not yet |
+| CBR/RAR and CB7 archives | Yes | Yes | Yes | Shipped | #186 docs/FOLDERS.md | RAR 4/5 via bundled libarchive; LZMA CB7 and passwords not yet |
 | Folders from the Files app (On My iPhone, iCloud Drive, USB drives, SMB servers connected in Files) | n/a | Yes | Yes | Shipped | #161 docs/FOLDERS.md | Folder type with a picked folder or the app's own Manga Reader folder in Files |
 | Kavita and Suwayomi clients hardened against live API shapes | Yes | Yes | Yes | Open PR | #7 |  |
 
@@ -188,7 +190,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Series page: cover, synopsis (2 lines, expand), genres and tags, chapter list with read state, Continue/Start | Yes | Yes | Yes | Shipped | #5 #115 #116 |  |
-| Tap title, author or tag to search in the app or on the web | Yes | Yes | Yes | Shipped | #115 #116 |  |
+| Tap title, author or tag to search in the app or on the web; Search in App runs in the Search tab (iPhone, iPad) or opens over the series page so Back returns to it (Apple TV) | Yes | Yes | Yes | Shipped | #115 #116 |  |
 | Mark chapters read or unread, chapter options button | Yes | Yes | Yes | Shipped | #11 #45 |  |
 | Series progress: chapters read and percent read | Yes | Yes | Yes | Shipped | #74 #115 |  |
 | Kavita unread-chapter badge on posters | Yes | Yes | Yes | Shipped | #74 |  |
@@ -198,7 +200,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server) | Yes | Yes | Yes | Shipped | #27 | Never written to servers by design |
-| Search across all servers, grouped by server | Yes | Yes | Yes | Shipped | #5 |  |
+| Search across all servers by title, author or genre, best title match first, grouped by server | Yes | Yes | Yes | Shipped | #5 |  |
 | Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | Shipped | #8 #15 |  |
 | Notes on bookmarks, and search across bookmark notes, chapters and series | Yes | Yes | Yes | Open PR | #200 | App-only, per profile; kept when bookmarks sync with Kavita or Suwayomi |
 | Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile | Yes | Yes | Yes | Shipped | #178 | Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data |
@@ -222,12 +224,13 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Page timer (auto page turn) with countdown ring | Yes | Yes | Yes | Shipped | #100 |  |
 | Hold Select to zoom while held, drag to pan | Yes | n/a | n/a | Shipped | #101 |  |
 | Hold left or right to flip through pages fast | Yes | n/a | n/a | Shipped | #134 |  |
-| Keep Zoom across page turns | Yes | No | No | Shipped | #135 | iPhone/iPad follow-up |
+| Keep Zoom across page turns (on by default), next page opens at its first corner | Yes | No | No | Shipped | #135 #164 | iPhone/iPad follow-up |
+| Swipe on a zoomed page moves the view the way the finger goes; Natural Scrolling option reverses it | Yes | n/a | n/a | Shipped | #164 | Off by default (John, 2026-11-30) |
 | Go back to the page you were on after a jump | Yes | Yes | Yes | Shipped | #133 |  |
 | Time left in chapter at your own pace; clock on Apple TV | Yes | Yes | Yes | Shipped | #132 |  |
 | Tap zones: L-Shape, Kindle, Edge, Right and Left, Off, with Invert and a zone overlay | n/a | Yes | Yes | Shipped | #118 |  |
 | Double Tap to Zoom: Off, Center Only, Everywhere | n/a | Yes | Yes | In progress | branch | Opens after #118 (merged) |
-| Slide up or down on the page for screen brightness | n/a | Yes | Yes | Open PR | #131 |  |
+| Slide up or down along a page's side edge for screen brightness | n/a | Yes | Yes | Shipped | #131 |  |
 | Orientation lock per series | n/a | Yes | Yes | Shipped | #87 |  |
 | Panel-by-panel (guided) view | No | No | No | Not planned | docs/READER_FEATURE_DECISIONS.md | John 2026-11-30: leave out |
 
@@ -261,13 +264,14 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Progress never lost: saved every page, exact resume, survives upgrades | Yes | Yes | Yes | Shipped | #21 #70 |  |
 | Natural (number-aware) sort for pages, chapters and files | Yes | Yes | Yes | Shipped | #23 |  |
 | Apple Pencil ink over CBZ and PDF pages in up to 3 layers you can show, hide, rename and delete; on iPad the Pencil draws the moment it touches (or only while annotating), Annotate on iPhone | n/a | Yes | Yes | In progress | #138 #146 | Ink, layers page and Apple Pencil Draws in the page reader; export next |
-| Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) | n/a | Yes | Yes | Shipped | #143 | JMdict/KANJIDIC2 dictionary downloaded on first use; vertical text needs iOS 26; sentence translation needs iOS 18 and Apple's on-device languages; saved words and Anki later |
+| Japanese Look Up: hold a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language | n/a | Yes | Yes | Shipped | #143 #174 | JMdict/KANJIDIC2 dictionary downloaded on first use; meanings in 8 more JMdict languages as optional downloads, others machine-translated on device; panel labels in 14 languages; best installed Japanese voice with picker and rate; vertical text needs iOS 26; saved words and Anki later |
 
 ### Controls and input
 
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Siri Remote: one input per action, hold Play/Pause for options, documented button map | Yes | n/a | n/a | Shipped | #67 |  |
+| Tap shows the page number, title and clock; stays up through page turns until the next tap | Yes | n/a | n/a | Shipped | #164 | No auto-hide (John, 2026-11-30); iPhone/iPad in another thread |
 | Controls tutorial and in-app Remote and Controller page | Yes | n/a | n/a | Shipped | #67 #84 |  |
 | Game controllers (Xbox, PlayStation, MFi): shoulders turn pages, triggers change chapters, sticks scroll | Yes | Yes | Yes | Shipped | #16 |  |
 | Bluetooth page turners, keyboards and controller keys | n/a | Yes | Yes | Shipped | #137 |  |
@@ -300,7 +304,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | --- | --- | --- | --- | --- | --- | --- |
 | Progress and read state sync back to Kavita, Komga and Suwayomi | Yes | Yes | Yes | Shipped | #15 #21 #65 #66 | Retries queued writes |
 | iCloud sync of profiles, servers, favorites, progress, bookmarks, settings | Yes | Yes | Yes | Built, off until paid membership | #29 #104 | Built and tested against a fake store; off until the paid membership |
-| AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered | Yes | Yes | Yes | In progress |  | Core logic (#152) and sign-in plus the Trackers settings page are in; the Tracking sheet and pushes follow (docs/TRACKERS.md) |
+| AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered | Yes | Yes | Yes | Shipped | #152 #171 | Sign in from Settings > Sync and Backup > Trackers (Apple TV through the phone); link a series from More > Tracking or automatically from Kavita/Komga web links; finished chapters push automatically (docs/TRACKERS.md) |
 | Silent push so other devices update at once | Yes | Yes | Yes | Built, off until paid membership | #104 |  |
 | Backup and restore: Wi-Fi backup page (Apple TV), Files export/import (iPhone/iPad) | Yes | Yes | Yes | Shipped | #29 #86 | Same backup format both ways |
 | Upgrade-safety tests: saved data from every past version still opens | Yes | Yes | Yes | Shipped | #70 |  |

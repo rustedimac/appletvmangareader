@@ -71,6 +71,55 @@ extension AppModel {
         }
     }
 
+    // MARK: Series
+
+    /// The active profile's links for a series.
+    func trackerLinks(_ ref: SeriesRef) -> [TrackerService: TrackerLink] {
+        trackerData.links(for: ref)
+    }
+
+    /// Signed in (and the sign-in still works) to at least one tracker.
+    var hasActiveTracker: Bool {
+        let data = trackerData
+        return availableTrackers.contains { data.isActive($0) }
+    }
+
+    func linkTracker(_ media: TrackerMedia, to series: SeriesRef) {
+        trackers.link(media, to: series, profile: activeProfile.id, isGuest: isGuest)
+        trackerRevision += 1
+    }
+
+    func unlinkTracker(_ service: TrackerService, from series: SeriesRef) {
+        trackers.unlink(service, from: series, profile: activeProfile.id, isGuest: isGuest)
+        trackerRevision += 1
+    }
+
+    func autoLinkTrackers(_ detail: SeriesDetail) async {
+        guard !isGuest, hasActiveTracker, !detail.webLinks.isEmpty else { return }
+        let linked = await trackers.autoLink(detail.summary.ref, webLinks: detail.webLinks,
+                                             profile: activeProfile.id, isGuest: false)
+        if !linked.isEmpty { trackerRevision += 1 }
+    }
+
+    /// Finished chapters move the series forward on its linked trackers
+    /// (never back). Runs in the background; a failure stays queued and
+    /// goes with the next retry (back in the foreground, or the next
+    /// finished chapter).
+    func trackFinished(_ chapters: [Chapter], in ref: SeriesRef) {
+        guard !isGuest, hasActiveTracker, !trackerLinks(ref).isEmpty else { return }
+        let profile = activeProfile.id
+        let finished = chapters.map { c -> Chapter in
+            var c = c
+            c.isRead = true
+            return c
+        }
+        let trackers = self.trackers
+        Task { [weak self] in
+            await trackers.recordFinished(series: ref, chapters: finished, profile: profile, isGuest: false)
+            self?.trackerRevision += 1
+        }
+    }
+
     /// Sends queued tracker updates for the active profile.
     func pushTrackerProgress() async {
         guard !isGuest else { return }

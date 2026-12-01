@@ -22,6 +22,15 @@ final class LookupModel {
     /// A dictionary file named on the command line (Debug builds: simulator runs and UI tests).
     @ObservationIgnored private let overridePath: String?
 
+    /// Meanings in other languages, by JMdict code ("ger"): optional
+    /// downloads next to the dictionary (`LookupGlosses.swift`).
+    private(set) var glossStates: [String: LookupDictionaryState] = [:]
+    /// What each language's download weighs, once its manifest is known.
+    private(set) var glossAvailable: [String: LookupDictionaryManifest] = [:]
+    @ObservationIgnored private var glossDictionaries: [String: LookupGlossDictionary] = [:]
+    @ObservationIgnored private var glossTasks: [String: Task<Void, Never>] = [:]
+    @ObservationIgnored private let directory: URL
+
     @ObservationIgnored private let recognizer: PageTextRecognizer
     /// A guest's page text stays in memory only.
     @ObservationIgnored private let guestRecognizer = PageTextRecognizer(cache: PageTextCache(directory: nil))
@@ -33,7 +42,8 @@ final class LookupModel {
         self.session = session
         let fm = FileManager.default
         let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? fm.temporaryDirectory
-        files = LookupDictionaryFiles(directory: support.appendingPathComponent("LookUp", isDirectory: true))
+        directory = support.appendingPathComponent("LookUp", isDirectory: true)
+        files = LookupDictionaryFiles(directory: directory)
         let caches = fm.urls(for: .cachesDirectory, in: .userDomainMask).first ?? fm.temporaryDirectory
         let pageText = PageTextCache(directory: caches.appendingPathComponent("LookUpPageText", isDirectory: true))
         recognizer = PageTextRecognizer(cache: pageText)
@@ -44,6 +54,7 @@ final class LookupModel {
         overridePath = nil
         #endif
         open()
+        openGlosses()
     }
 
     #if DEBUG
@@ -176,20 +187,98 @@ final class LookupModel {
         }
     }
 
-    private func fetchManifest() async throws -> LookupDictionaryManifest {
+    // MARK: Meanings in other languages
+
+    private func glossFiles(_ code: String) -> LookupDictionaryFiles {
+        LookupDictionaryFiles(directory: directory, kind: .glosses(code))
+    }
+
+    /// Opens the meaning languages already on this device.
+    private func openGlosses() {
+        for code in Set(LookupLanguage.jmdictCodes.values) where code != "eng" {
+            let files = glossFiles(code)
+            guard let manifest = files.installed, let glosses = try? LookupGlossDictionary(path: files.database.path) else { continue }
+            glossDictionaries[code] = glosses
+            glossStates[code] = .installed(manifest)
+        }
+    }
+
+    /// A language's meanings, when downloaded.
+    func glosses(for code: String) -> LookupGlossDictionary? { glossDictionaries[code] }
+
+    func glossState(_ code: String) -> LookupDictionaryState { glossStates[code] ?? .notInstalled }
+
+    /// Downloads one language's meanings.
+    func downloadGlosses(_ code: String) {
+        guard code != "eng", !glossState(code).isBusy else { return }
+        glossStates[code] = .downloading(0)
+        let files = glossFiles(code)
+        glossTasks[code] = Task { [weak self] in
+            guard let self else { return }
+            do {
+                let manifest = try await self.fetchManifest(LookupGlossRelease.manifestURL(code), schema: files.schema)
+                self.glossAvailable[code] = manifest
+                guard let url = LookupDictionaryRelease.fileURL(for: manifest) else { throw LookupDictionaryInstallError.badManifest }
+                let file = try await self.downloadFile(url) { fraction in
+                    Task { @MainActor in
+                        if case .downloading = self.glossStates[code] { self.glossStates[code] = .downloading(fraction) }
+                    }
+                }
+                defer { try? FileManager.default.removeItem(at: file) }
+                try Task.checkCancellation()
+                self.glossStates[code] = .installing
+                try await Task.detached(priority: .userInitiated) { try files.install(compressed: file, manifest: manifest) }.value
+                let glosses = try LookupGlossDictionary(path: files.database.path)
+                self.glossDictionaries[code] = glosses
+                self.glossStates[code] = .installed(manifest)
+            } catch is CancellationError {
+                self.glossStates[code] = .notInstalled
+            } catch let error as LookupDictionaryInstallError {
+                self.glossStates[code] = .failed(error)
+            } catch {
+                self.glossStates[code] = (error as? URLError)?.code == .cancelled ? .notInstalled : .failed(.badDownload)
+            }
+            self.glossTasks[code] = nil
+        }
+    }
+
+    func cancelGlosses(_ code: String) {
+        glossTasks[code]?.cancel()
+        glossTasks[code] = nil
+    }
+
+    func deleteGlosses(_ code: String) {
+        cancelGlosses(code)
+        glossDictionaries[code] = nil
+        glossFiles(code).remove()
+        glossStates[code] = .notInstalled
+    }
+
+    /// Looks up the size of a language's download. Quiet on failure.
+    func refreshGlossAvailable(_ code: String) {
+        guard code != "eng", glossAvailable[code] == nil else { return }
+        let schema = glossFiles(code).schema
+        Task { [weak self] in
+            guard let self, let manifest = try? await self.fetchManifest(LookupGlossRelease.manifestURL(code), schema: schema) else { return }
+            self.glossAvailable[code] = manifest
+        }
+    }
+
+    private func fetchManifest(_ url: URL = LookupDictionaryRelease.manifestURL,
+                               schema: String = LookupDictionarySchema.version) async throws -> LookupDictionaryManifest {
         #if DEBUG
         // `-lookupDictionaryRelease unpublished`: answer as if no dictionary
         // has been published yet, without the network (UI tests).
         if defaults.string(forKey: "lookupDictionaryRelease") == "unpublished" { throw LookupDictionaryInstallError.notPublished }
         #endif
-        var request = URLRequest(url: LookupDictionaryRelease.manifestURL)
+        var request = URLRequest(url: url)
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.timeoutInterval = 30
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw LookupDictionaryInstallError.badDownload }
         if http.statusCode == 404 { throw LookupDictionaryInstallError.notPublished }
         guard http.statusCode == 200 else { throw LookupDictionaryInstallError.badDownload }
-        return try LookupDictionaryFiles.decodeManifest(data)
+        return try LookupDictionaryFiles.decodeManifest(data, schema: schema)
     }
 
     private func downloadFile(_ url: URL, progress: @escaping @Sendable (Double) -> Void) async throws -> URL {

@@ -195,15 +195,18 @@ public enum CrossServerSearch {
         return trimmed.isEmpty ? nil : trimmed
     }
 
-    /// Searches every server in parallel. Results keep the order of
-    /// `servers`; servers with no matches and no error are left out.
+    /// Searches every server in parallel (titles, authors and genres, see
+    /// `SearchMatch`), each server's series ranked best match first.
+    /// Results keep the order of `servers`; servers with no matches and no
+    /// error are left out.
     public static func run(_ query: String, on servers: [MangaServer]) async -> [ServerSearchResults] {
         guard let q = normalize(query) else { return [] }
         return await withTaskGroup(of: (Int, ServerSearchResults).self) { group in
             for (index, server) in servers.enumerated() {
                 group.addTask {
                     do {
-                        return (index, ServerSearchResults(server: server.config, series: try await server.search(q)))
+                        return (index, ServerSearchResults(server: server.config,
+                                                            series: SearchMatch.rank(try await server.search(q), query: q)))
                     } catch {
                         return (index, ServerSearchResults(server: server.config, series: [], errorMessage: userMessage(error)))
                     }

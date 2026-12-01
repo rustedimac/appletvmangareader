@@ -130,6 +130,17 @@ public struct PictureSettings: Codable, Hashable, Sendable {
     /// True when nothing changes how pages look.
     public var isDefault: Bool { self == .default }
 
+    /// These settings with the picture brightness left at 0. iPhone and
+    /// iPad use the screen's own brightness instead and have no Brightness
+    /// row, so a value saved by an older build (or synced from an Apple TV)
+    /// must not keep dimming pages there with no way to change it. The
+    /// saved value is untouched and still applies on Apple TV.
+    public var withoutBrightness: PictureSettings {
+        var copy = self
+        copy.brightness = 0
+        return copy
+    }
+
     /// Clean-up, sharpening or Lanczos upscaling is on, so page images are
     /// re-rendered.
     public var needsProcessing: Bool {

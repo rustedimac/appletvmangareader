@@ -21,7 +21,8 @@ final class LookupDictionaryBuilderTests: XCTestCase {
                              "--kanjidic", data.appendingPathComponent("kanjidic2-en.json").path,
                              "--pitch", data.appendingPathComponent("accents.txt").path,
                              "--jlpt", data.appendingPathComponent("jlpt").path,
-                             "--out", out.path, "--version", "20261129"]
+                             "--out", out.path, "--version", "20261129",
+                             "--jmdict-all", data.appendingPathComponent("jmdict-all.json").path]
         let pipe = Pipe()
         process.standardOutput = pipe; process.standardError = pipe
         do { try process.run() } catch { throw XCTSkip("python3 isn't available: \(error)") }
@@ -54,6 +55,22 @@ final class LookupDictionaryBuilderTests: XCTestCase {
         XCTAssertEqual(dictionary.kanji("猫")?.meanings, ["cat"])
         let ashita = try XCTUnwrap(finder.lookup("明日").first)
         XCTAssertEqual(ashita.entry.readings.map(\.text).prefix(2), ["あした", "あす"])
+
+        // German meanings: their own file, which installs and fills the card.
+        let germanManifest = try LookupDictionaryFiles.decodeManifest(
+            Data(contentsOf: out.appendingPathComponent(LookupGlossRelease.manifestName("ger"))), schema: LookupGlossSchema.version)
+        XCTAssertEqual(germanManifest.file, "learner-gloss-ger.sqlite.gz")
+        XCTAssertEqual(germanManifest.entries, 2)
+        let germanFiles = LookupDictionaryFiles(directory: out.appendingPathComponent("installed"), kind: .glosses("ger"))
+        try germanFiles.install(compressed: out.appendingPathComponent(germanManifest.file), manifest: germanManifest)
+        let german = try LookupGlossDictionary(path: germanFiles.database.path)
+        let germanCard = LookupCard(match: match, dictionary: dictionary, meaningLanguage: "ger", glosses: german)
+        XCTAssertEqual(germanCard.meaningSource, .target)
+        XCTAssertEqual(germanCard.senses.first?.glosses, ["sammeln", "versammeln"])
+        // No sense of its own carries parts of speech: the English ones all agree, so they're borrowed.
+        XCTAssertTrue(germanCard.senses[0].partsOfSpeech.contains("ichidan verb"))
+        // Languages with no meanings in the input get no file.
+        XCTAssertFalse(FileManager.default.fileExists(atPath: out.appendingPathComponent(LookupGlossRelease.manifestName("swe")).path))
     }
 }
 #endif

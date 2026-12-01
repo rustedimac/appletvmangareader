@@ -6,13 +6,14 @@ final class ReaderMenuOptionsTests: XCTestCase {
         let s = ReaderSettings(mode: .paged, layout: .double)
         XCTAssertEqual(ReaderMenuOptions.items(for: s),
                        [.mode, .layout, .direction, .firstPageAlone,
-                        .fit, .cropBorders, .zoom, .keepZoom, .background, .directionCue])
+                        .fit, .cropBorders, .zoom, .keepZoom, .naturalScrolling, .background, .directionCue])
     }
 
     func testPagedSingleHidesPairingRows() {
         let s = ReaderSettings(mode: .paged, layout: .single)
         XCTAssertEqual(ReaderMenuOptions.items(for: s),
-                       [.mode, .layout, .direction, .fit, .cropBorders, .zoom, .keepZoom, .splitWidePages,
+                       [.mode, .layout, .direction, .fit, .cropBorders, .zoom, .keepZoom, .naturalScrolling,
+                        .splitWidePages,
                         .background, .directionCue])
     }
 
@@ -33,15 +34,43 @@ final class ReaderMenuOptionsTests: XCTestCase {
         XCTAssertEqual(ReaderMenuItem.keepZoom.title, "Keep Zoom")
     }
 
-    func testKeepZoomIsOffByDefaultAndSurvivesOlderSaves() throws {
-        XCTAssertFalse(ReaderSettings.default.keepZoom)
+    /// On by default since 2026-11-30 (John): settings saved before the
+    /// field existed load with it on; a saved choice is kept.
+    func testKeepZoomIsOnByDefaultAndSurvivesOlderSaves() throws {
+        XCTAssertTrue(ReaderSettings.default.keepZoom)
         let old = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"mode":"paged"}"#.utf8))
-        XCTAssertFalse(old.keepZoom)
+        XCTAssertTrue(old.keepZoom)
         let garbage = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"keepZoom":"yes please"}"#.utf8))
-        XCTAssertFalse(garbage.keepZoom)
-        let on = ReaderSettings.default.with(\.keepZoom, true)
+        XCTAssertTrue(garbage.keepZoom)
+        let off = ReaderSettings.default.with(\.keepZoom, false)
+        let decoded = try JSONDecoder().decode(ReaderSettings.self, from: JSONEncoder().encode(off))
+        XCTAssertFalse(decoded.keepZoom)
+        XCTAssertEqual(decoded, off)
+        let savedOff = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"keepZoom":false}"#.utf8))
+        XCTAssertFalse(savedOff.keepZoom)
+    }
+
+    /// Natural Scrolling follows Keep Zoom on Apple TV, and isn't offered
+    /// on touch screens (the finger is on the page) or in the vertical reader.
+    func testNaturalScrollingIsAnAppleTVPagedRow() {
+        let paged = ReaderMenuOptions.items(for: .default)
+        let keep = paged.firstIndex(of: .keepZoom)
+        XCTAssertNotNil(keep)
+        XCTAssertEqual(keep.map { paged[$0 + 1] }, .naturalScrolling)
+        XCTAssertFalse(ReaderMenuOptions.items(for: .default, touch: true).contains(.naturalScrolling))
+        XCTAssertFalse(ReaderMenuOptions.items(for: .webtoonDefault).contains(.naturalScrolling))
+        XCTAssertEqual(ReaderMenuItem.naturalScrolling.title, "Natural Scrolling")
+    }
+
+    func testNaturalScrollingIsOffByDefaultAndSurvivesOlderSaves() throws {
+        XCTAssertFalse(ReaderSettings.default.naturalScrolling)
+        let old = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"mode":"paged","keepZoom":true}"#.utf8))
+        XCTAssertFalse(old.naturalScrolling)
+        let garbage = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"naturalScrolling":"sure"}"#.utf8))
+        XCTAssertFalse(garbage.naturalScrolling)
+        let on = ReaderSettings.default.with(\.naturalScrolling, true)
         let decoded = try JSONDecoder().decode(ReaderSettings.self, from: JSONEncoder().encode(on))
-        XCTAssertTrue(decoded.keepZoom)
+        XCTAssertTrue(decoded.naturalScrolling)
         XCTAssertEqual(decoded, on)
     }
 

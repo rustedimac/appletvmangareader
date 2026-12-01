@@ -148,3 +148,19 @@ actor SuwayomiGridCache {
         storedAt = Date()
     }
 }
+
+/// A search result with the fields an author or genre match is checked on.
+struct SuwayomiSearchManga: Decodable, @unchecked Sendable {
+    var grid: SuwayomiGridManga
+    var author: String?
+    var artist: String?
+
+    private enum CodingKeys: String, CodingKey { case author, artist }
+
+    init(from decoder: Decoder) throws {
+        grid = try SuwayomiGridManga(from: decoder)
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        author = try? c.decodeIfPresent(String.self, forKey: .author)
+        artist = try? c.decodeIfPresent(String.self, forKey: .artist)
+    }
+}

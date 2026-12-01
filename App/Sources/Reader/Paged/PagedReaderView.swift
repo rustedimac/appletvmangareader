@@ -57,6 +57,9 @@ struct PagedReaderView: View {
     /// A one-finger drag is panning a zoomed (or bigger than the screen)
     /// spread rather than swiping to turn.
     @State private var touchPanning = false
+    /// A one-finger drag that began up or down at fit is setting the
+    /// screen's brightness (`ReaderTouch.pagedDrag`), not turning.
+    @State private var slidingBrightness = false
     /// A swiped page is sliding the rest of the way in.
     @State private var settling = false
     /// How far a mostly vertical downward drag has pulled the page (swipe
@@ -74,11 +77,6 @@ struct PagedReaderView: View {
         self.session = session
         _viewport = State(initialValue: .start(session.settings.direction))
     }
-
-    #if os(iOS)
-    /// Look Up's tap targets on screen (global), cut out of the double-tap layer.
-    @State private var lookupHoles: [CGRect] = []
-    #endif
 
     private var settings: ReaderSettings { session.settings }
 
@@ -118,9 +116,6 @@ struct PagedReaderView: View {
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
-            #if os(iOS)
-            .onPreferenceChange(LookupBubbleFramesKey.self) { lookupHoles = $0 }
-            #endif
             .background {
                 #if os(tvOS)
                 TouchSurfacePan(isEnabled: canDrag, activity: touchActivity, onChanged: drag, onEnded: { dragStart = nil })
@@ -362,8 +357,11 @@ struct PagedReaderView: View {
         let start = dragStart ?? viewport
         dragStart = start
         guard max(abs(translation.width), abs(translation.height)) > Self.dragThreshold else { return }
+        // Apple TV: the view goes the way the finger goes unless Natural
+        // Scrolling is on (John, 2026-11-30: "ditch natural scrolling").
         let next = start.dragged(dx: Double(translation.width), dy: Double(translation.height),
-                                 gain: Self.dragGain, canvas: currentCanvas, screen: screen)
+                                 gain: Self.dragGain, natural: settings.naturalScrolling,
+                                 canvas: currentCanvas, screen: screen)
         guard next != viewport else { return }
         viewport = next
         lastDragMove = Date()
@@ -485,6 +483,10 @@ struct PagedReaderView: View {
     /// otherwise swipes to turn: the spread follows the finger with the
     /// next one beside it, and a swipe that turns slides the next one all
     /// the way in (John, 2026-11-29: it snapped back showing the new page).
+    /// A drag that starts up or down on a side edge of a page at fit sets
+    /// the screen's brightness instead (up brighter, down dimmer); in the
+    /// middle a swipe down closes the reader. Which job a drag has gets
+    /// decided once, when it starts.
     private var touchDrag: some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
@@ -493,7 +495,18 @@ struct PagedReaderView: View {
                 if annotations?.inkTouchIsRecent == true, dragStart == nil { return }
                 if dragStart == nil {
                     dragStart = viewport
-                    touchPanning = session.edge == nil && viewport.canDrag(canvas: currentCanvas, screen: screen)
+                    let kind = ReaderTouch.pagedDrag(
+                        dx: Double(value.translation.width), dy: Double(value.translation.height),
+                        canPan: session.edge == nil && viewport.canDrag(canvas: currentCanvas, screen: screen),
+                        startX: Double(value.startLocation.x), width: Double(container.width),
+                        brightness: settings.brightnessSlide)
+                    touchPanning = kind == .pan
+                    slidingBrightness = kind == .brightness && !viewport.isZoomed
+                }
+                if slidingBrightness {
+                    ReaderScreenBrightness.shared.slide(dy: Double(value.translation.height),
+                                                        height: Double(container.height))
+                    return
                 }
                 if touchPanning, let start = dragStart {
                     viewport = start.dragged(dx: Double(value.translation.width),
@@ -516,6 +529,11 @@ struct PagedReaderView: View {
                 let panned = touchPanning
                 dragStart = nil
                 touchPanning = false
+                if slidingBrightness {
+                    slidingBrightness = false
+                    ReaderScreenBrightness.shared.slideEnded()
+                    return
+                }
                 guard !settling else { return }
                 if !panned, !viewport.isZoomed, closeDragAllowed,
                    ReaderTouch.swipeDownCloses(dx: Double(value.translation.width),
@@ -575,23 +593,16 @@ struct PagedReaderView: View {
     /// `ReaderTouch.doubleTapZooms`): the Menu cells of the tap-zone grid.
     /// A double-tap gesture over a turning zone would hold every tap there
     /// back by the double-tap interval.
-    ///
-    /// Look Up's tap targets on the pages (`LookupBubbleFramesKey`) are cut
-    /// out, so a tap on Japanese text in a Menu cell opens Look Up at once.
     private var doubleTapZones: some View {
         let zoomed = viewport.isZoomed
         let grid = TapZoneGrid(zones: settings.tapZones, mode: .paged, direction: settings.direction,
                                invert: settings.tapZoneInvert)
         let cells = (0..<3).flatMap { row in (0..<3).map { col in (row, col) } }
             .filter { zoomed || grid.cells[$0.0][$0.1] == .menu }
-        return GeometryReader { geo in
-            let origin = geo.frame(in: .global).origin
-            Color.clear
-                .contentShape(DoubleTapArea(cells: cells.map { ($0.0, $0.1) },
-                                            holes: lookupHoles.map { $0.offsetBy(dx: -origin.x, dy: -origin.y) }))
-                .onTapGesture(count: 2, perform: doubleTapZoom)
-        }
-        .accessibilityHidden(true)
+        return Color.clear
+            .contentShape(DoubleTapArea(cells: cells.map { ($0.0, $0.1) }))
+            .onTapGesture(count: 2, perform: doubleTapZoom)
+            .accessibilityHidden(true)
     }
 
     private func swipeTurn(_ value: DragGesture.Value) -> ScreenDirection? {
@@ -854,7 +865,7 @@ private struct PageImageView: View {
     /// VoiceOver and UI tests.
     private var accessibilityText: (label: String, value: String, hint: String) {
         let name = half.map { "Page \(index + 1), \($0.rawValue) half" } ?? "Page \(index + 1)"
-        let adjusted = session.settings.picture.isDefault ? "" : ", adjusted"
+        let adjusted = session.settings.picture.onThisDevice.isDefault ? "" : ", adjusted"
         if loaded != nil { return (name, (crop.isZero ? "loaded" : "cropped") + adjusted, "") }
         if failure != nil { return ("Page \(index + 1) didn't load", "failed", Platform.retryHint) }
         return (name, "loading", "")
@@ -893,11 +904,10 @@ private struct PageImageView: View {
     }
 
     #if os(iOS)
-    /// The page's identity while Look Up reads this page (the setting, or
-    /// "Look Up" from the page menu); nil otherwise.
+    /// The page's identity while Look Up is on; nil otherwise. Off, nothing
+    /// of Look Up runs: no scan, no outlines, no hold on text.
     private var lookupPage: String? {
-        guard !session.isTutorial, let id = session.page(index)?.url.absoluteString,
-              session.lookup.isActive(page: id, setting: session.settings.lookUp) else { return nil }
+        guard !session.isTutorial, session.settings.lookUp, let id = session.page(index)?.url.absoluteString else { return nil }
         return id
     }
 
@@ -1166,10 +1176,9 @@ struct ChapterTransitionCard: View {
 }
 
 #if os(iOS)
-/// The Menu cells of the 3 × 3 tap-zone grid, less Look Up's tap targets.
+/// The Menu cells of the 3 × 3 tap-zone grid.
 private struct DoubleTapArea: Shape {
     var cells: [(row: Int, col: Int)]
-    var holes: [CGRect]
 
     func path(in rect: CGRect) -> Path {
         let w = rect.width / 3, h = rect.height / 3
@@ -1177,10 +1186,7 @@ private struct DoubleTapArea: Shape {
         for cell in cells {
             area.addRect(CGRect(x: rect.minX + CGFloat(cell.col) * w, y: rect.minY + CGFloat(cell.row) * h, width: w, height: h))
         }
-        guard !holes.isEmpty else { return area }
-        var cut = Path()
-        holes.forEach { cut.addRect($0) }
-        return area.subtracting(cut)
+        return area
     }
 }
 #endif

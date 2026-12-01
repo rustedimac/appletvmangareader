@@ -565,6 +565,7 @@ final class AppModel {
             }
         }
         progressSaves[ref] = task
+        if completed { trackFinished([chapter], in: ref) }
         return task
     }
 
@@ -614,6 +615,7 @@ final class AppModel {
         retryTask?.cancel()
         retryTask = nil
         pushFailures = 0
+        await pushTrackerProgress()
         guard hasPendingProgress else { return }
         await syncPendingProgress()
     }
@@ -698,6 +700,7 @@ final class AppModel {
             // A queued partial-page push would undo the read mark.
             $0.clearPending(ref, chapterIDs: ids, through: .distantFuture, profile: profile)
         }
+        trackFinished(chapters, in: ref)
         if syncsProgress(to: ref.serverID), let client = client(for: ref) {
             try await client.markRead(chapters: chapters, libraryID: libraryID)
         }

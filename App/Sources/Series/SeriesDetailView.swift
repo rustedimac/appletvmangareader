@@ -46,10 +46,15 @@ private struct SeriesDetailContent: View {
     @State private var placement: SeriesPlacement?
     /// A tapped title or author waiting for Search in App / Search the Web.
     @State private var lookup: Lookup?
-    /// The results page a lookup or tag opened.
+    /// The genre page a tag opened, or (Apple TV) a Search in App's
+    /// results. On iPhone and iPad title and author lookups run in the
+    /// Search tab instead (`SearchHandoff`).
     @State private var query: SeriesQuery?
+    @Environment(SearchHandoff.self) private var searchHandoff: SearchHandoff?
     /// The cover enlarged over the page.
     @State private var showsCover = false
+    /// The Tracking sheet (AniList / MyAnimeList links).
+    @State private var showsTracking = false
     #if os(iOS)
     /// Delete Downloads asks first.
     @State private var confirmsDeleteDownloads = false
@@ -153,6 +158,9 @@ private struct SeriesDetailContent: View {
             }
         }) { route in
             ReaderHost(route: route)
+        }
+        .sheet(isPresented: $showsTracking) {
+            SeriesTrackingView(series: summary)
         }
         .alert(markError?.title ?? "", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
             Button("OK", role: .cancel) {}
@@ -418,7 +426,7 @@ private struct SeriesDetailContent: View {
     /// to the view it should point at.
     private func lookupChoices(for source: Lookup.Source) -> LookupChoices {
         LookupChoices(lookup: $lookup, source: source,
-                      searchInApp: { query = .text($0) },
+                      searchInApp: { searchHandoff?.search($0) },
                       searchWeb: { if let url = Self.webSearchURL($0) { openURL(url) } })
     }
 
@@ -501,9 +509,12 @@ private struct SeriesDetailContent: View {
                 } else {
                     lookupButton("Search in App", systemImage: "magnifyingglass", field: .lookupApp,
                                  identifier: "series.lookup.app") {
+                        // Results open on top of this page, so Back comes
+                        // back here with focus where it was (John,
+                        // 2026-12-01: the Search tab's Back closed the app).
                         let text = lookup.text
-                        self.lookup = nil
-                        query = .text(text)
+                        closeLookup()
+                        DispatchQueue.main.async { query = .search(text) }
                     }
                     lookupButton("Search the Web on Phone", systemImage: "qrcode", field: .lookupWeb,
                                  identifier: "series.lookup.web") {
@@ -639,6 +650,15 @@ private struct SeriesDetailContent: View {
                 }
                 .disabled(!detail.hasProgress)
                 .accessibilityIdentifier("series.more.unread")
+                // Only with a tracker signed in (docs/TRACKERS.md).
+                if model.showsTrackers && model.hasActiveTracker {
+                    Button {
+                        showsTracking = true
+                    } label: {
+                        Label("Tracking", systemImage: "chart.line.uptrend.xyaxis")
+                    }
+                    .accessibilityIdentifier("series.more.tracking")
+                }
             } label: {
                 #if os(iOS)
                 // As tall as Favorite and the sort button beside it: the

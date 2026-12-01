@@ -198,6 +198,39 @@ final class ReaderControlsUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["reader.pageIndicator"].exists)
     }
 
+    /// What a tap shows (page number, title, "Hold for options") stays up
+    /// through page turns and zoom until the next tap or Menu: no timer
+    /// (John, 2026-11-30). `-readerHUDPinned` shows it as a tap would.
+    func testTapOverlayStaysUpThroughPageTurnsUntilMenu() {
+        launchReader("paged", ["-readerHUDOnTap", "-readerHUDPinned", "-readerZoom", "3"])
+        let hint = element("reader.hud.hint")
+        let page = app.staticTexts["reader.pageIndicator"]
+        XCTAssertTrue(hint.waitForExistence(timeout: 5), "No overlay:\n\(app.debugDescription)")
+        XCTAssertTrue(page.exists)
+        // Turn forward (right to left: Left) twice, then wait past the old
+        // 3-second hide.
+        remote.press(.left)
+        wait(page, "label == '2–3 / 6'")
+        remote.press(.left)
+        wait(page, "label == '4 / 6'")
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertTrue(hint.exists, "the overlay stays up after page turns")
+        XCTAssertTrue(page.exists)
+        // Zoomed, and turning on from the zoomed page's edge: still up.
+        remote.press(.select, forDuration: 1.0)
+        XCTAssertTrue(element("reader.zoom").waitForExistence(timeout: 5))
+        for _ in 0..<4 where page.label == "4 / 6" {
+            remote.press(.left)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        wait(page, "label == '5–6 / 6'")
+        XCTAssertTrue(hint.exists, "the overlay stays up through zoomed page turns")
+        // Menu takes the overlay away first (the zoom stays).
+        remote.press(.menu)
+        wait(hint, "exists == false")
+        XCTAssertTrue(element("reader.zoom").exists)
+    }
+
     // MARK: First-use hint
 
     func testVerticalHintNamesTheRouteAndGoesAwayWithTheOptions() {
