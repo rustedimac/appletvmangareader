@@ -412,6 +412,7 @@ jobs:
             run_tests "$IPAD" "build/iOSResults-$tag.xcresult" "build/ios-test-$tag.log" \
               -only-testing:MangaReaderiOSUITests/LargeScreenLayoutUITests \
               -only-testing:MangaReaderiOSUITests/WelcomeLayoutUITests \
+              -only-testing:MangaReaderiOSUITests/ScrollIndicatorUITests \
               -only-testing:MangaReaderiOSUITests/SharedDeviceUITests
           done
       - name: Upload results
