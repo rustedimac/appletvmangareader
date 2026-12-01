@@ -88,11 +88,15 @@ jobs:
     # doesn't hold one of the 5 macOS runners for nothing.
     needs: [changes, ui-lint]
     if: needs.changes.outputs.core == 'true'
-    runs-on: macos-15
+    # PRs run on the maintainer's Mac (label mangareader-mac) while
+    # MAC_RUNNER is "on": plain swift test, no simulator. Merges, nightly
+    # and manual runs, and any run with MAC_RUNNER off, use GitHub.
+    runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'macos-15' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
+        if: runner.environment == 'github-hosted'
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
       - name: swift test
         working-directory: Packages/MangaCore
