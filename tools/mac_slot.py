@@ -108,7 +108,7 @@ def status():
         print(f"#{j['ticket']} {state:7} {since:3} min  pid {j['pid']}  {j['cwd']}  {j['cmd'][:90]}")
     if not jobs:
         print("No jobs.")
-    print(f"Slots: {SLOTS}. Free disk: {free_gb():.0f} GB.")
+    print(f"Slots: {_slots()}. Free disk: {free_gb():.0f} GB.")
     for name, udid in booted():
         print(f"Booted: {name} {udid}")
 
@@ -154,7 +154,7 @@ def run(argv):
         ticket = q.q["next"]
         q.q["next"] += 1
         q.q["jobs"].append({"ticket": ticket, "pid": os.getpid(), "cwd": os.getcwd(),
-                            "cmd": " ".join(cmd), "queued": time.time(), "started": None})
+                            "cmd": " ".join(cmd), "queued": time.time(), "started": None, "v": 2})
 
     def leave(*_):
         shutdown(sims)
@@ -177,9 +177,14 @@ def run(argv):
         with Queue() as q:
             jobs = sorted(q.q["jobs"], key=lambda j: j["ticket"])
             running = [j for j in jobs if j.get("started")]
-            ahead = [j for j in jobs if not j.get("started") and j["ticket"] < ticket]
+            # Re-read the limit every pass, so a change to _ci/slots applies
+            # to jobs already waiting. Waiters from before this version
+            # (no "v") hold an older limit in memory and start on their own
+            # terms; don't let them block the line for everyone behind.
+            limit = _slots()
+            ahead = [j for j in jobs if not j.get("started") and j["ticket"] < ticket and j.get("v")]
             ok_disk = free_gb() >= MIN_FREE_GB
-            if len(running) < SLOTS and not ahead and ok_disk:
+            if len(running) < limit and not ahead and ok_disk:
                 for j in q.q["jobs"]:
                     if j["ticket"] == ticket:
                         j["started"] = time.time()
