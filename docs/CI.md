@@ -89,7 +89,7 @@ them ran three simulators at once. On the Mac:
   folders.
 - **Every simulator test run goes through the queue**
   `python3 ~/Developer/Agentic/_ci/mac_slot.py run --sim <udid> -- xcodebuild test-without-building ...`
-  (the same file as `tools/mac_slot.py`). At most 2 run at once, first come
+  (the same file as `tools/mac_slot.py`). At most 3 run at once (John, 2026-12-01; change it with a number in `~/Developer/Agentic/_ci/slots`), first come
   first served; it shuts the `--sim` simulators down when the run ends, pass
   or fail, and deletes a throwaway `--dd` DerivedData. `mac_slot.py status`
   shows who is running and waiting. Builds (`build-for-testing`) may run

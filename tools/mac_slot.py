@@ -2,7 +2,7 @@
 """One queue for simulator test jobs on the maintainer's Mac (docs/CI.md).
 
 Every simulator test run on the Mac (any thread, the self-hosted runner,
-by hand) goes through this, so at most 2 run at once, first come first served.
+by hand) goes through this, so at most 3 run at once (see SLOTS), first come first served.
 
   python3 ~/Developer/Agentic/_ci/mac_slot.py run [--sim UDID]... [--dd DIR] -- <command...>
       Waits for a slot (FIFO), runs the command, then shuts down every --sim
@@ -22,7 +22,7 @@ simulator inside the slot, not before. Use the shared DerivedData
 ~/Developer/Agentic/_derived/<scheme> unless you pass --dd for a throwaway.
 Never pass a GameScanner simulator.
 
-Env: MAC_SLOTS (default 2), MAC_SLOT_MIN_FREE_GB (default 10; a job waits,
+Env: MAC_SLOTS (default 3, or the number in _ci/slots), MAC_SLOT_MIN_FREE_GB (default 10; a job waits,
 it doesn't start, while free space is below this).
 """
 import fcntl
@@ -38,7 +38,19 @@ HOME = os.path.expanduser("~")
 DIR = os.path.join(HOME, "Developer", "Agentic", "_ci")
 STATE = os.path.join(DIR, "queue.json")
 LOCK = os.path.join(DIR, "queue.lock")
-SLOTS = int(os.environ.get("MAC_SLOTS", "2"))
+# John, 2026-12-01: more simulators at once is fine. 3 by default; the file
+# ~/Developer/Agentic/_ci/slots (one number) or MAC_SLOTS overrides it.
+def _slots():
+    if os.environ.get("MAC_SLOTS"):
+        return int(os.environ["MAC_SLOTS"])
+    try:
+        with open(os.path.join(DIR, "slots")) as f:
+            return int(f.read().strip())
+    except (OSError, ValueError):
+        return 3
+
+
+SLOTS = _slots()
 MIN_FREE_GB = float(os.environ.get("MAC_SLOT_MIN_FREE_GB", "10"))
 
 
