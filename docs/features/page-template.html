@@ -128,7 +128,7 @@ a{color:var(--ink)}
 
 <section class="band gaps"><div class="wrap">
   <h2>Gaps worth considering</h2>
-  <p>What several rivals advertise and this app doesn't have yet, roughly in order of value.</p>
+  <p>What several rivals advertise and this app doesn't have yet, roughly in order of value. John wants all of them; panel-by-panel reading is left out on purpose.</p>
   <div class="gapGrid" id="gaps"></div>
 </div></section>
 
@@ -202,7 +202,7 @@ drawMatrix();
 
 $('strengths').innerHTML=S.strengths.map(s=>`<li>${esc(s)}</li>`).join('');
 $('unique').innerHTML=S.unique.map(s=>`<li>${esc(s)}</li>`).join('');
-$('gaps').innerHTML=S.gaps.map(g=>`<div><h3>${esc(g.title)}</h3><p style="margin:0">${esc(g.why)}</p><small>Seen in: ${esc(g.who)}</small></div>`).join('');
+$('gaps').innerHTML=S.gaps.map(g=>`<div><h3>${esc(g.title)}</h3><p style="margin:0">${esc(g.why)}</p><small>Seen in: ${esc(g.who)}</small>${g.status?`<small><b>${esc(g.status)}</b></small>`:''}</div>`).join('');
 $('tv').innerHTML=S.appleTv.map(t=>{const a=byKey[t.app];return `<div><h3><a href="${esc(a.app_store_url)}">${esc(a.name)}</a></h3><p class="note" style="margin:0 0 6px">${esc(a.publisher)} · version ${esc(a.version)}, updated ${esc(a.last_updated)}</p><p style="margin:0">${esc(t.verdict)}</p></div>`;}).join('');
 
 const cats=[...new Set(D.features.map(f=>f.category))];

@@ -207,6 +207,16 @@ struct SettingsView: View {
                 Label("iCloud Sync and Backup", systemImage: "icloud")
             }
             .accessibilityIdentifier("settings.icloud")
+            // AniList and MyAnimeList, per profile; only in builds with
+            // their client ids (docs/TRACKERS.md).
+            if model.showsTrackers {
+                NavigationLink {
+                    TrackersSettingsView()
+                } label: {
+                    Label(TrackersSettingsView.title, systemImage: "chart.line.uptrend.xyaxis")
+                }
+                .accessibilityIdentifier("settings.trackers")
+            }
         }
 
         // A visitor on a device that's one person's can just be handed it.
