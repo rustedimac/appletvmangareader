@@ -322,7 +322,9 @@ server's name in a grid that mixes servers (Favorites). No count, page count or 
 2026-11-30: the corner badge already has the unread count, the bar along
 the cover's bottom edge the progress, and the posters get the room). The
 saved `PosterCaption` is kept for old data but nothing reads it; List rows
-keep their "42 chapters" detail line. Don't add lines under a poster.
+keep their "42 chapters" detail line. Don't add lines under a poster. Every progress bar (cover bar, List rows) fills with `ProgressBarStyle.fill`
+(system blue), never `.tint`: on Apple TV the tint inside a focusable card is grey and
+the bar disappeared on its dark track.
 
 Posters (`SeriesPoster`):
 

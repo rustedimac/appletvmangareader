@@ -15,10 +15,15 @@ by hand) goes through this, so at most 4 run at once (see SLOTS), first come fir
       threads don't swamp the CPU. A build waits only for other builds.
   python3 ~/Developer/Agentic/_ci/mac_slot.py status
       Shows running and waiting jobs, booted simulators and free disk.
-  python3 ~/Developer/Agentic/_ci/mac_slot.py in-use <path>
+  python3 ~/Developer/Agentic/_ci/mac_slot.py in-use <path | simulator UDID>
       Exit 0 (and print the job) if a running or queued job names <path> in
-      its command or works under it; exit 1 if none does. Any cleanup must
-      check this before deleting a DerivedData or result folder.
+      its command or works under it, or names the simulator (--sim, its UDID
+      or its name); exit 1 if none does. Any cleanup must check this before
+      deleting a DerivedData, result folder or simulator.
+  python3 ~/Developer/Agentic/_ci/mac_slot.py delete-sim <UDID>...
+      The only way to delete simulators: deletes each one unless a queued or
+      running job needs it, it's booted, or it's protected (the maintainer's
+      own, GameScanner's, the CI/UI-test ones). Exit 1 if any was kept.
 
 Rules: every compile (`build-for-testing`, `swift build`, `swift test`) goes
 through `build`, and every `xcodebuild test` / `test-without-building` through
@@ -50,6 +55,7 @@ import glob
 import json
 import os
 import plistlib
+import re
 import shlex
 import shutil
 import signal
@@ -151,7 +157,77 @@ def status():
         print(f"Booted: {name} {udid}")
 
 
+UDID = re.compile(r"^[0-9A-Fa-f]{8}(-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}$")
+
+
+def sim_jobs(udid, name=None):
+    """Queued or running jobs that name this simulator (--sim, or its UDID or
+    name anywhere in the command)."""
+    udid = udid.upper()
+    with Queue() as q:
+        jobs = list(q.q["jobs"])
+    hits = []
+    for j in jobs:
+        text = j["cmd"]
+        if (udid in j.get("sims", []) or udid in text.upper()
+                or (name and (f"name={name}" in text or f"'{name}'" in text or f'"{name}"' in text))):
+            hits.append(j)
+    return hits
+
+
+def sim_info():
+    """{UDID: (name, state)} for every simulator."""
+    try:
+        out = subprocess.run(["xcrun", "simctl", "list", "devices", "-j"],
+                             capture_output=True, text=True, timeout=60).stdout
+        return {x["udid"].upper(): (x["name"], x.get("state", "")) for v in json.loads(out)["devices"].values() for x in v}
+    except Exception:
+        return {}
+
+
+# Never deleted by delete-sim: the maintainer's own simulators, GameScanner's,
+# and the standing CI / UI-test ones (docs/CI.md).
+KEEP_UDIDS = ("07BBADF0", "4EBA8AC3", "05B57BD2", "A53651BB")
+KEEP_NAMES = re.compile(r"gamescanner|john|^CI |^Apple TV$|^LT |^ann-|^iPhone 18 Pro|^iPhone 17$|^iPad mini \(A1[0-9] Pro\)$|^iPad mini \(A20 Pro\)$", re.I)
+
+
+def delete_sims(udids):
+    """Delete simulators, refusing any a queued or running job needs, any
+    booted one, and the protected ones. Exit 1 if any was refused."""
+    info = sim_info()
+    refused = 0
+    for u in udids:
+        U = u.upper()
+        name, state = info.get(U, (None, ""))
+        why = None
+        if not UDID.match(u):
+            why = "not a full simulator UDID"
+        elif name is None:
+            why = "no such simulator"
+        elif U.startswith(KEEP_UDIDS) or KEEP_NAMES.search(name):
+            why = f"protected ({name})"
+        elif state == "Booted":
+            why = f"booted ({name})"
+        else:
+            jobs = sim_jobs(U, name)
+            if jobs:
+                why = f"job #{jobs[0]['ticket']} ({jobs[0]['cwd']}) still needs it ({name})"
+        if why:
+            refused = 1
+            print(f"kept {u}: {why}")
+            continue
+        r = subprocess.run(["xcrun", "simctl", "delete", U], capture_output=True, text=True)
+        print(f"deleted {u} ({name})" if r.returncode == 0 else f"failed {u} ({name}): {r.stderr.strip()}")
+        refused |= r.returncode != 0
+    return refused
+
+
 def in_use(path):
+    if UDID.match(path):
+        jobs = sim_jobs(path, sim_info().get(path.upper(), (None, ""))[0])
+        for j in jobs:
+            print(f"#{j['ticket']} pid {j['pid']} {j['cwd']}: {j['cmd'][:120]}")
+        return 0 if jobs else 1
     path = os.path.realpath(os.path.expanduser(path))
     with Queue() as q:
         jobs = list(q.q["jobs"])
@@ -306,7 +382,8 @@ def run(argv, kind="test"):
         ticket = q.q["next"]
         q.q["next"] += 1
         q.q["jobs"].append({"ticket": ticket, "pid": os.getpid(), "cwd": os.getcwd(),
-                            "cmd": " ".join(cmd), "queued": time.time(), "started": None, "v": 2, "lane": kind, "dds": dds})
+                            "cmd": " ".join(cmd), "queued": time.time(), "started": None, "v": 2, "lane": kind, "dds": dds,
+                            "sims": [u.upper() for u in sims]})
 
     def leave(*_):
         shutdown(sims)
@@ -381,6 +458,8 @@ def run(argv, kind="test"):
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == "in-use":
         return in_use(sys.argv[2])
+    if len(sys.argv) >= 3 and sys.argv[1] == "delete-sim":
+        return delete_sims(sys.argv[2:])
     if len(sys.argv) < 2 or sys.argv[1] not in ("run", "build", "status"):
         print(__doc__)
         return 2
