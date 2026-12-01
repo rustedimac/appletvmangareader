@@ -20,6 +20,7 @@ and Mac windows. Status of each step is in section 7.
 | Backup | Files export / import (`FilesBackupView`), as on iOS. | |
 | iCloud | Off, as everywhere, until the paid membership. `project-paid.yml` must then add the iCloud keys to `App/MangaReaderMac.entitlements` too (the Mac build uses its own entitlements file). | docs/ICLOUD.md |
 | Orientation lock, Top Shelf, phone setup (QR) | Not on the Mac. | |
+| Look Up: Translate | Not on the Mac: the Translation framework is unavailable to Mac Catalyst. The rest of Look Up works. | `LookupTranslation.swift` |
 
 ## 2. Input
 
