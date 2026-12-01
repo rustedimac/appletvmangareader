@@ -95,6 +95,8 @@ struct IOSMainTabs: View {
                             }
                             .realSizeClass(sizeClass)
                         }
+                        // Didn't load on Home: the same "!" as the Library tab.
+                        .badge(model.serverIssue(for: server) == nil ? nil : Text("!"))
                         .accessibilityIdentifier("tab.server.\(server.id)")
                         .customizationID("tab.server.\(server.id)")
                     }
