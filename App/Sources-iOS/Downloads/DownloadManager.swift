@@ -73,8 +73,12 @@ final class DownloadManager {
         })
         observers.append(center.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil,
                                             queue: .main) { [weak self] _ in
-            MainActor.assumeIsolated { self?.endBackgroundTask() }
+            MainActor.assumeIsolated {
+                self?.endBackgroundTask()
+                self?.removeFinished()
+            }
         })
+        removeFinished()
         pump()
     }
 
@@ -159,7 +163,9 @@ final class DownloadManager {
         delete(keys: entries(of: ref).map(\.key))
     }
 
-    private func delete(keys: [DownloadKey]) {
+    /// These keys no longer belong to the active profile (the Downloads
+    /// screen's Delete, Cancel and Edit).
+    func delete(keys: [DownloadKey]) {
         guard let owner, !keys.isEmpty else { return }
         let orphaned = store.mutate { $0.remove(keys, owner: owner) }
         for key in orphaned { running.removeValue(forKey: key)?.cancel() }
@@ -185,6 +191,75 @@ final class DownloadManager {
         refresh()
         pump()
     }
+
+    /// Settings > Delete All Downloads: every download on this device,
+    /// whoever asked for it (the storage is the device's).
+    func deleteEverything() {
+        for (_, task) in running { task.cancel() }
+        running = [:]
+        let gone = store.mutate { $0.removeAll() }
+        store.deleteFiles(gone)
+        refresh()
+    }
+
+    // MARK: Pause and resume
+
+    /// Pauses queued or running downloads; the pages saved so far stay.
+    func pause(_ keys: [DownloadKey]) {
+        for key in keys { running.removeValue(forKey: key)?.cancel() }
+        store.mutate { $0.pause(keys) }
+        refresh()
+        pump()
+    }
+
+    /// Resumes paused downloads and retries failed ones.
+    func resume(_ keys: [DownloadKey]) {
+        store.mutate { $0.resume(keys) }
+        refresh()
+        pump()
+    }
+
+    /// The active profile's downloads that aren't finished: running,
+    /// queued, waiting, paused or failed, in queue order.
+    var queue: [DownloadEntry] {
+        guard let owner else { return [] }
+        return index.order.compactMap { index[$0] }.filter { $0.owners.contains(owner) && $0.state != .complete }
+    }
+
+    // MARK: Remove After Reading
+
+    /// The active profile finished reading `chapter`: its download's clock
+    /// starts (docs/DOWNLOADS.md §2). Removal happens on `removeFinished`,
+    /// when the reader closes and when the app opens or comes back, so a
+    /// chapter never disappears under the open reader.
+    func chapterFinished(_ chapter: Chapter) {
+        guard let owner, canDownload, index[DownloadKey(chapter)]?.owners.contains(owner) == true else { return }
+        store.mutate { $0.markFinished([DownloadKey(chapter)], by: owner) }
+        refresh()
+    }
+
+    /// Marked unread: reading it again, so it stays.
+    func chaptersUnread(_ chapters: [Chapter]) {
+        guard let owner else { return }
+        store.mutate { $0.clearFinished(chapters.map(DownloadKey.init), by: owner) }
+        refresh()
+    }
+
+    /// Deletes the active profile's finished downloads its Remove After
+    /// Reading rule (the series' own, or the profile default) says should go.
+    func removeFinished(now: Date = Date()) {
+        guard let model, let owner, canDownload else { return }
+        let state = model.state
+        let due = DownloadRemoval.due(in: store.index, profile: owner,
+                                      rule: { state.removeAfterReading(for: $0, profile: owner).value }, now: now)
+        guard !due.isEmpty else { return }
+        delete(keys: due)
+    }
+
+    // MARK: Storage
+
+    /// Bytes every download on this device takes.
+    var downloadedBytes: Int { index.totalBytes }
 
     /// Failed or paused: try again.
     func retry(_ chapter: Chapter) {

@@ -48,7 +48,7 @@ The repository gets at most **5 macOS runners at once** (GitHub free plan). With
 - The UI tests themselves are the cost: 43 minutes at 91 tests on main (run 280). A few take far longer than the rest, e.g. `CategorySelectionUITests.testServerEditorListsCategoriesAndSavesTicks` (170 s), `DesignLayoutUITests.testSettingsScreens` (127 s), `FreeLibraryUITests.testSettingsShowsCreditsAndCanRemoveAndRestore` (82 s). Speeding those up is where further time comes from. That cost is also why PRs run only the smoke set.
 
 
-Push runs happen only on `main`. Each PR gets one run per push, and a new push cancels the previous run for that PR, queued or running. Runs on main (merges, nightly, manual) each get a concurrency group of their own, so none is ever cancelled or replaced: every merge gets its full run. (Before 2026-11-30 they shared a group, and a newer merge silently replaced a queued main run.)
+Push runs happen only on `main`. Each PR gets one run per push, and a new push cancels the previous run for that PR, queued or running. Runs on main (merges, nightly, manual) each get a concurrency group of their own, so none is ever cancelled or replaced: every merge gets its full run. (Before 2026-11-30 they shared a group, and a newer merge silently replaced a queued main run.) One exception, since 2026-12-01: the tvOS job of merges on the maintainer's Mac. A running Mac suite always finishes, but when several merges wait for it, only the newest waits on (it contains the others' changes) and the older waiting jobs are cancelled. Their runs don't report to the "CI is red on main" issue; the newest one does. The GitHub jobs of every run (MangaCore, iOS) and the nightly full run are unaffected.
 
 A run that sits in "queued" for a long time is waiting for a free macOS runner. It has not hung. To check, compare each job's `created_at` with its `started_at`. Don't re-run superseded runs.
 
@@ -92,10 +92,16 @@ them ran three simulators at once. On the Mac:
   (the same file as `tools/mac_slot.py`). At most 3 run at once (John, 2026-12-01; change it with a number in `~/Developer/Agentic/_ci/slots`), first come
   first served; it shuts the `--sim` simulators down when the run ends, pass
   or fail, and deletes a throwaway `--dd` DerivedData. `mac_slot.py status`
-  shows who is running and waiting. Builds (`build-for-testing`) may run
-  outside it; boot your simulator only once you hold the slot. On
-  2026-11-30 ten threads ran simulator jobs at once, each with its own
-  DerivedData, and free disk fell from 81 GB to 29 GB.
+  shows who is running and waiting. Boot your simulator only once you hold
+  the slot. On 2026-11-30 ten threads ran simulator jobs at once, each with
+  its own DerivedData, and free disk fell from 81 GB to 29 GB.
+- **Every compile goes through the build lane**
+  `python3 ~/Developer/Agentic/_ci/mac_slot.py build -- xcodebuild build-for-testing ...`
+  (also `swift build` and `swift test`). At most 2 run at once (a number in
+  `~/Developer/Agentic/_ci/build_slots` changes it). A build waits only for
+  other builds, never for simulator runs. On 2026-12-01 parallel threads'
+  compiles ran outside any limit: about 50 `swift-frontend` processes and a
+  load average over 600 on the MacBook.
 - **Delete only your own DerivedData and result bundles**, and only once
   your runs are done. A cleanup across threads deletes a folder only if
   `mac_slot.py in-use <path>` exits 1 (no running or queued job names it or

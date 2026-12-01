@@ -9,6 +9,10 @@ by hand) goes through this, so at most 3 run at once (see SLOTS), first come fir
       and deletes --dd (a throwaway DerivedData), pass or fail. Exit code is
       the command's. Example:
         mac_slot.py run --sim "$UDID" -- xcodebuild test-without-building ... -destination "id=$UDID"
+  python3 ~/Developer/Agentic/_ci/mac_slot.py build -- <command...>
+      Same queue, separate lane for compiles (xcodebuild build-for-testing,
+      swift build, swift test): at most 2 at once (BUILD_SLOTS), so parallel
+      threads don't swamp the CPU. A build waits only for other builds.
   python3 ~/Developer/Agentic/_ci/mac_slot.py status
       Shows running and waiting jobs, booted simulators and free disk.
   python3 ~/Developer/Agentic/_ci/mac_slot.py in-use <path>
@@ -16,13 +20,16 @@ by hand) goes through this, so at most 3 run at once (see SLOTS), first come fir
       its command or works under it; exit 1 if none does. Any cleanup must
       check this before deleting a DerivedData or result folder.
 
-Rules: build (build-for-testing) outside the slot if you like, but every
-`xcodebuild test` / `test-without-building` goes inside one. Boot your
+Rules: every compile (`build-for-testing`, `swift build`, `swift test`) goes
+through `build`, and every `xcodebuild test` / `test-without-building` through
+`run`. Don't put a test run under `build` (it would boot a simulator outside
+the simulator limit). Boot your
 simulator inside the slot, not before. Use the shared DerivedData
 ~/Developer/Agentic/_derived/<scheme> unless you pass --dd for a throwaway.
 Never pass a GameScanner simulator.
 
-Env: MAC_SLOTS (default 3, or the number in _ci/slots), MAC_SLOT_MIN_FREE_GB (default 10; a job waits,
+Env: MAC_SLOTS (default 3, or the number in _ci/slots), MAC_BUILD_SLOTS
+(default 2, or the number in _ci/build_slots), MAC_SLOT_MIN_FREE_GB (default 10; a job waits,
 it doesn't start, while free space is below this).
 """
 import fcntl
@@ -48,6 +55,20 @@ def _slots():
             return int(f.read().strip())
     except (OSError, ValueError):
         return 3
+
+
+def _build_slots():
+    if os.environ.get("MAC_BUILD_SLOTS"):
+        return int(os.environ["MAC_BUILD_SLOTS"])
+    try:
+        with open(os.path.join(DIR, "build_slots")) as f:
+            return int(f.read().strip())
+    except (OSError, ValueError):
+        return 2
+
+
+def lane(j):
+    return j.get("lane", "test")
 
 
 SLOTS = _slots()
@@ -105,10 +126,11 @@ def status():
     for j in jobs:
         state = "running" if j.get("started") else "waiting"
         since = int((now - (j.get("started") or j["queued"])) / 60)
-        print(f"#{j['ticket']} {state:7} {since:3} min  pid {j['pid']}  {j['cwd']}  {j['cmd'][:90]}")
+        state += " build" if lane(j) == "build" else ""
+        print(f"#{j['ticket']} {state:13} {since:3} min  pid {j['pid']}  {j['cwd']}  {j['cmd'][:90]}")
     if not jobs:
         print("No jobs.")
-    print(f"Slots: {SLOTS}. Free disk: {free_gb():.0f} GB.")
+    print(f"Slots: {_slots()} test, {_build_slots()} build. Free disk: {free_gb():.0f} GB.")
     for name, udid in booted():
         print(f"Booted: {name} {udid}")
 
@@ -137,7 +159,7 @@ def shutdown(sims):
         subprocess.run(["xcrun", "simctl", "shutdown", udid], capture_output=True)
 
 
-def run(argv):
+def run(argv, kind="test"):
     sims, dd = [], None
     while argv and argv[0] != "--":
         a = argv.pop(0)
@@ -148,13 +170,14 @@ def run(argv):
         else:
             sys.exit(f"unknown option {a}")
     if not argv or len(argv) < 2:
-        sys.exit("usage: mac_slot.py run [--sim UDID]... [--dd DIR] -- <command...>")
+        sys.exit("usage: mac_slot.py run [--sim UDID]... [--dd DIR] -- <command...>\n"
+                 "       mac_slot.py build [--dd DIR] -- <command...>")
     cmd = argv[1:]
     with Queue() as q:
         ticket = q.q["next"]
         q.q["next"] += 1
         q.q["jobs"].append({"ticket": ticket, "pid": os.getpid(), "cwd": os.getcwd(),
-                            "cmd": " ".join(cmd), "queued": time.time(), "started": None})
+                            "cmd": " ".join(cmd), "queued": time.time(), "started": None, "v": 2, "lane": kind})
 
     def leave(*_):
         shutdown(sims)
@@ -175,11 +198,16 @@ def run(argv):
     told = 0
     while True:
         with Queue() as q:
-            jobs = sorted(q.q["jobs"], key=lambda j: j["ticket"])
+            jobs = sorted((j for j in q.q["jobs"] if lane(j) == kind), key=lambda j: j["ticket"])
             running = [j for j in jobs if j.get("started")]
-            ahead = [j for j in jobs if not j.get("started") and j["ticket"] < ticket]
+            # Re-read the limit every pass, so a change to _ci/slots applies
+            # to jobs already waiting. Waiters from before this version
+            # (no "v") hold an older limit in memory and start on their own
+            # terms; don't let them block the line for everyone behind.
+            limit = _build_slots() if kind == "build" else _slots()
+            ahead = [j for j in jobs if not j.get("started") and j["ticket"] < ticket and j.get("v")]
             ok_disk = free_gb() >= MIN_FREE_GB
-            if len(running) < SLOTS and not ahead and ok_disk:
+            if len(running) < limit and not ahead and ok_disk:
                 for j in q.q["jobs"]:
                     if j["ticket"] == ticket:
                         j["started"] = time.time()
@@ -188,7 +216,7 @@ def run(argv):
             why = "disk below %.0f GB" % MIN_FREE_GB if not ok_disk else f"{len(running)} running, {len(ahead)} ahead"
             print(f"mac_slot: #{ticket} waiting ({why})", file=sys.stderr, flush=True)
             told = time.time()
-        time.sleep(15)
+        time.sleep(float(os.environ.get("MAC_SLOT_POLL", "15")))
 
     print(f"mac_slot: #{ticket} running", file=sys.stderr, flush=True)
     try:
@@ -201,13 +229,13 @@ def run(argv):
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == "in-use":
         return in_use(sys.argv[2])
-    if len(sys.argv) < 2 or sys.argv[1] not in ("run", "status"):
+    if len(sys.argv) < 2 or sys.argv[1] not in ("run", "build", "status"):
         print(__doc__)
         return 2
     if sys.argv[1] == "status":
         status()
         return 0
-    return run(sys.argv[2:])
+    return run(sys.argv[2:], "build" if sys.argv[1] == "build" else "test")
 
 
 if __name__ == "__main__":
