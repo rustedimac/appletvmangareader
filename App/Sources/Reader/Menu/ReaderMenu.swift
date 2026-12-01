@@ -312,26 +312,39 @@ struct ReaderMenu: View {
     /// their − value + buttons.
     private var settingsPane: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            ForEach(ReaderMenuOptions.items(for: settings, touch: !Platform.isTV)
-                        .filter { $0 != .orientationLock || Platform.canLockOrientation }) { item in
+            #if os(tvOS)
+            ForEach(ReaderMenuOptions.items(for: settings)) { item in
                 row(item)
             }
             if settings.mode == .paged {
                 stepperSection("Page Timer") { playControls }
-                #if os(iOS)
-                PanelFootnote(playCaption)
-                #endif
             }
-            #if os(iOS)
-            // The iPhone/iPad page reader's ink, between the reading rows
-            // and Picture (settings stay grouped, John): never in the
-            // tutorial, the vertical reader or on Apple TV.
-            if let annotations, annotations.session != nil {
+            Divider().padding(.vertical, Space.s)
+            #else
+            // iPhone/iPad: titled groups (Reading, Pages, Display, Taps and
+            // Zoom, Vertical Scroll), each closed by a divider like Picture below, so the
+            // list reads as groups however long it grows.
+            ForEach(ReaderMenuOptions.touchSections(for: settings)) { group in
+                sectionTitle(group.section.title, identifier: "reader.menu.section.\(group.id)")
+                ForEach(group.items.filter { $0 != .orientationLock || Platform.canLockOrientation }) { item in
+                    row(item)
+                }
+                // The page timer turns pages: with the page rows, as
+                // Auto-Scroll sits with the vertical reader's.
+                if group.section == .pages {
+                    stepperSection("Page Timer") { playControls }
+                    PanelFootnote(playCaption)
+                }
                 Divider().padding(.vertical, Space.s)
+            }
+            // The page reader's ink, its own group between the reading
+            // rows and Picture (settings stay grouped, John): never in the
+            // tutorial or the vertical reader.
+            if let annotations, annotations.session != nil {
                 annotationsPane(annotations)
+                Divider().padding(.vertical, Space.s)
             }
             #endif
-            Divider().padding(.vertical, Space.s)
             picturePane
             // The tutorial saves no settings, so no Set as Default there.
             if !session.isTutorial {
@@ -355,6 +368,10 @@ struct ReaderMenu: View {
         case .mode, .layout, .direction, .fit, .zoom, .background, .tapZones, .tapZoneInvert, .orientationLock,
              .pencilDraws:
             pickerRow(.setting(item))
+        case .doubleTapZoom:
+            pickerRow(.setting(item))
+            PanelFootnote(settings.doubleTapZoom.detail, leading: MenuMetrics.footnoteLeading)
+                .accessibilityIdentifier("reader.menu.doubleTapZoom.hint")
         case .firstPageAlone:
             // The one pairing control. It is saved per series, so it also
             // fixes a book whose spreads come out split (the old "Shift by
@@ -490,6 +507,9 @@ struct ReaderMenu: View {
             case .orientationLock:
                 return spec(item, OrientationLock.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.orientationLock) { set(\.orientationLock, $0) }
+            case .doubleTapZoom:
+                return spec(item, DoubleTapZoom.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.doubleTapZoom) { set(\.doubleTapZoom, $0) }
             case .pencilDraws:
                 return spec(item, ApplePencilDraws.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.pencilDraws) { set(\.pencilDraws, $0) }
@@ -533,10 +553,18 @@ struct ReaderMenu: View {
         spec(item.rawValue, Self.title(item), options, selected: selected, select: select)
     }
 
-    /// The row's name on this device: touch screens zoom with a double-tap.
+    /// The row's name on this device: on touch screens the zoom row is how
+    /// far a double tap zooms ("Zoom Level", under Double Tap to Zoom).
     static func title(_ item: ReaderMenuItem) -> String {
-        if item == .zoom, !Platform.isTV { return "Double-Tap Zoom" }
-        return item.title
+        Platform.isTV ? item.title : item.touchTitle
+    }
+
+    /// A group's title in the options (and Picture's), on the rows' margin.
+    private func sectionTitle(_ title: String, identifier: String) -> some View {
+        Text(title)
+            .font(.headline)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier(identifier)
     }
 
     private func spec<V: Hashable>(_ key: String, _ title: String, _ options: [(V, String, String)], selected: V,
@@ -779,10 +807,7 @@ struct ReaderMenu: View {
     /// layout settings in the same pane.
     private var picturePane: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            Text("Picture")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("reader.menu.picture")
+            sectionTitle("Picture", identifier: "reader.menu.picture")
             // iPhone and iPad: no Brightness row; a slide up or down on
             // the page sets the screen's brightness (ReaderBrightness.swift).
             ForEach(ReaderMenuOptions.pictureItems(for: settings, brightness: Platform.isTV)) { item in

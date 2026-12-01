@@ -74,10 +74,13 @@ final class ReaderMenuOptionsTests: XCTestCase {
         XCTAssertEqual(decoded, on)
     }
 
-    /// Look Up is the last touch row, in both readers, and never on Apple TV.
+    /// Look Up is in Taps and Zoom (it changes what a tap does), in both
+    /// readers, and never on Apple TV.
     func testLookUpIsATouchRow() {
-        XCTAssertEqual(ReaderMenuOptions.items(for: .default, touch: true).last, .lookUp)
-        XCTAssertEqual(ReaderMenuOptions.items(for: .webtoonDefault, touch: true).last, .lookUp)
+        for settings in [ReaderSettings.default, .webtoonDefault] {
+            let touch = ReaderMenuOptions.touchSections(for: settings).first { $0.section == .touch }
+            XCTAssertEqual(touch?.items.contains(.lookUp), true)
+        }
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.lookUp))
         XCTAssertFalse(ReaderMenuOptions.items(for: .webtoonDefault).contains(.lookUp))
         XCTAssertEqual(ReaderMenuItem.lookUp.title, "Look Up")

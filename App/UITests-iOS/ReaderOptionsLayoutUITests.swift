@@ -66,9 +66,24 @@ final class ReaderOptionsLayoutUITests: XCTestCase {
             let signature = rows.map { "\(Int($0.minY))" }.joined(separator: ",")
             if signature == lastSignature { break }  // reached the bottom
             lastSignature = signature
-            panel.swipeUp()
+            scrollUp(inside: edges)
             sleep(1)
         }
+    }
+
+    /// Drags up inside the part of the panel that's on screen. Not
+    /// `swipeUp()`: on iPad mini with iOS 27 the popover reports an empty
+    /// visible frame and XCUITest refuses to swipe it.
+    private func scrollUp(inside edges: XCUIElement) {
+        let win: CGRect = app.windows.firstMatch.frame
+        let visible: CGRect = edges.frame.intersection(win)
+        func point(_ y: CGFloat) -> XCUICoordinate {
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: (visible.midX - win.minX) / win.width,
+                                                                            dy: (y - win.minY) / win.height))
+        }
+        let start: CGFloat = visible.maxY - 40
+        let end: CGFloat = max(visible.minY + 80, start - win.height * 0.35)
+        point(start).press(forDuration: 0.05, thenDragTo: point(end), withVelocity: .fast, thenHoldForDuration: 0.2)
     }
 
     func testPagedOptionsLayout() {

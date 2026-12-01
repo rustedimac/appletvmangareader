@@ -15,6 +15,7 @@ import MangaCore
 /// - `-readerSplitWide YES` splits wide pages (single-page layout)
 /// - `-readerTapZones lShape|kindle|edge|rightAndLeft|disabled|default` and
 ///   `-readerTapZoneInvert none|horizontal|vertical|both` (touch screens)
+///   `-readerDoubleTap off|center|everywhere` (touch screens)
 /// - `-readerDemoLongChapter <n>`: chapter 1 has n pages
 /// - `-readerDirectionCueOff 1` turns the opening direction arrow off (the
 ///   arrow itself only shows under `-uiTesting` with `-readerDirectionCue`)
@@ -134,6 +135,9 @@ enum ReaderDemo {
                     settings.naturalScrolling = natural == "1"
                 }
                 if defaults.string(forKey: "readerBrightnessSlideOff") == "1" { settings.brightnessSlide = false }
+                if let d = defaults.string(forKey: "readerDoubleTap").flatMap(DoubleTapZoom.init(rawValue:)) {
+                    settings.doubleTapZoom = d
+                }
                 if let lookUp = defaults.string(forKey: "readerLookUp") { settings.lookUp = lookUp == "1" }
                 if let language = defaults.string(forKey: "readerLookUpLanguage") { settings.lookUpLanguage = language }
                 model.setReaderSettings(settings, for: DemoMangaServer.series.ref)
