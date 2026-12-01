@@ -88,6 +88,7 @@ in.gamepad,Controls and input,"Game controllers (Xbox, PlayStation, MFi): should
 in.keys,Controls and input,"Bluetooth page turners, keyboards and controller keys",-,Y,Y,shipped,#137,Y,
 in.touch,Controls and input,"Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom",-,Y,Y,shipped,#85 #115,N,
 in.livemenu,Controls and input,"Reader options change live while reading, per series with global defaults and reset",Y,Y,Y,shipped,#8 #45 #59,Y,Every per-series setting has a global default
+in.close,Controls and input,"One way to close everything: edge swipe back, swipe down, tap outside, Esc, Menu steps out one layer",Y,Y,Y,shipped,#175,N,"Enlarged cover and book reader swipe down; link screens get a ✕; Esc on keyboards and Mac"
 prof.tvusers,Profiles and household,Each Apple TV user is a profile automatically,Y,-,-,paid,#18,Y,Needs the paid membership (User Management entitlement)
 prof.inapp,Profiles and household,"In-app profiles (Who's reading?) with name, symbol and colour",Y,Y,Y,shipped,#4,Y,"iPhone, iPad and Mac: only with Shared Device on (off by default; profiles are kept while it's off)"
 prof.shared,Profiles and household,"Shared Device switch: one person's iPhone or iPad has no profiles until it's on",-,Y,Y,shipped,#173,N,"Settings → Advanced; a device setting, never synced or backed up; on after an upgrade that already has several profiles"

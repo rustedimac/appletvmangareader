@@ -55,7 +55,7 @@ struct DeepLinkHost: View {
                 model.openForLink(profile)
                 unlocked = true
             }
-            .onRemoteExit { dismiss() }
+            .modalExit(identifier: "deepLink.close") { dismiss() }
         } else {
             DeepLinkView(link: route.link)
         }
@@ -79,12 +79,12 @@ struct DeepLinkView: View {
             } else if let errorMessage {
                 BrowseMessage(title: "Couldn't open this series", message: errorMessage,
                               systemImage: "exclamationmark.triangle") { Task { await load() } }
-                    .onRemoteExit { dismiss() }
+                    .modalExit(identifier: "deepLink.close") { dismiss() }
             } else {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .accessibilityIdentifier("deepLink.loading")
-                    .onRemoteExit { dismiss() }
+                    .modalExit(identifier: "deepLink.close") { dismiss() }
             }
         }
         // No accessibilityIdentifier on this Group: it would land on each
@@ -99,6 +99,7 @@ struct DeepLinkView: View {
             NavigationStack {
                 SeriesDetailView(series: summary(detail))
                     .seriesNavigation()
+                    .deepLinkCloseItem { dismiss() }
             }
         case .read(_, let chapterID, let page, _):
             if let chapter = detail.chapters.first(where: { $0.id == chapterID }) ?? detail.continueChapter {
@@ -106,15 +107,17 @@ struct DeepLinkView: View {
                 // Top Shelf leaves Blurred series out, but an older shelf
                 // can still link to one: ask for the PIN like its page does.
                 if model.isBlurred(series) && model.hasParentalPIN {
-                    PINGate(reason: "Enter the parental PIN to open \(series.title).") {
+                    // The ✕ (iPhone/iPad) or Menu (Apple TV) only while the
+                    // PIN shows: the reader has its own Close.
+                    PINGate(reason: "Enter the parental PIN to open \(series.title).",
+                            onCancel: { dismiss() }) {
                         reader(series, detail: detail, chapter: chapter, chapterID: chapterID, page: page)
                     }
-                    .onRemoteExit { dismiss() }
                 } else {
                     reader(series, detail: detail, chapter: chapter, chapterID: chapterID, page: page)
                 }
             } else {
-                NavigationStack { SeriesDetailView(series: summary(detail)) }
+                NavigationStack { SeriesDetailView(series: summary(detail)).deepLinkCloseItem { dismiss() } }
             }
         }
     }
@@ -146,5 +149,26 @@ struct DeepLinkView: View {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+}
+
+private extension View {
+    /// A linked series page's way back to the app: a ✕ in its bar and
+    /// Escape on iPhone, iPad and Mac (`modalExit` covers the other link
+    /// screens). Apple TV's Menu closes the cover by itself.
+    @ViewBuilder func deepLinkCloseItem(_ action: @escaping () -> Void) -> some View {
+        #if os(iOS)
+        toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(action: action) {
+                    Label("Close", systemImage: "xmark")
+                }
+                .accessibilityIdentifier("deepLink.close")
+            }
+        }
+        .closesOnEscape(action)
+        #else
+        self
+        #endif
     }
 }
