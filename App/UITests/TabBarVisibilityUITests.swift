@@ -100,10 +100,10 @@ final class TabBarVisibilityUITests: XCTestCase {
         attachScreenshot(app, name: "Library with the server flagged")
     }
 
-    /// All six tabs fit the bar: none is cut off at the screen edge and the
+    /// All five tabs fit the bar: none is cut off at the screen edge and the
     /// bar never scrolls sideways when focus moves along it.
     func testAllTabsFitInTheBar() {
-        let names = ["Home", "Library", "Favorites", "Bookmarks", "Search", "Settings"]
+        let names = ["Home", "Library", "Collection", "Search", "Settings"]
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers"]
         app.launch()

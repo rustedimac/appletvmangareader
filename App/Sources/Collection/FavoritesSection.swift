@@ -8,68 +8,30 @@ extension AppModel {
     var favorites: [Favorite] { state.visibleFavorites(profile: activeProfile.id, gates: contentGates) }
 }
 
-struct FavoritesView: View {
+/// Collection > Favorites: the sort bar and the poster grid. Lives inside
+/// `CollectionView`'s scroll view and navigation stack.
+struct FavoritesSection: View {
     @Environment(AppModel.self) private var model
-    #if os(iOS)
-    @Environment(\.bookmarksInTabBar) private var bookmarksInTabBar
-    /// iPhone: Bookmarks has no tab of its own (IOSMainTabs), so it opens
-    /// from here.
-    @State private var showsBookmarks = false
-    /// Offline downloads (docs/DOWNLOADS.md): a sheet like Bookmarks.
-    @State private var showsDownloads = false
-    #endif
 
     var body: some View {
-        NavigationStack {
-            ScrollView(.vertical) {
-                if model.favorites.isEmpty {
-                    BrowseMessage(title: "No favorites yet",
-                                  message: "Open a series and choose Favorite to keep it here.",
-                                  systemImage: "heart")
-                } else {
-                    VStack(alignment: .leading, spacing: 0) {
-                        FavoritesSortBar()
-                        FavoritesGrid()
-                    }
+        Group {
+            if model.favorites.isEmpty {
+                BrowseMessage(title: "No favorites yet",
+                              message: "Open a series and choose Favorite to keep it here.",
+                              systemImage: "heart")
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    FavoritesSortBar()
+                    FavoritesGrid()
                 }
             }
-            .screenMargins()
-            #if os(iOS)
-            .browseBar("Favorites") {
-                if !bookmarksInTabBar {
-                    Button { showsBookmarks = true } label: {
-                        Label("Bookmarks", systemImage: "bookmark")
-                    }
-                    .accessibilityIdentifier("favorites.bookmarks")
-                }
-                // Guests can't download, so they don't see Downloads.
-                if model.downloads?.canDownload == true {
-                    Button { showsDownloads = true } label: {
-                        Label("Downloads", systemImage: "arrow.down.circle")
-                    }
-                    .accessibilityIdentifier("favorites.downloads")
-                }
-            }
-            .sheet(isPresented: $showsBookmarks) {
-                // A sheet isn't named by the tab bar: keep its title.
-                BookmarksView(onClose: { showsBookmarks = false }).environment(\.tabBarNamesScreen, false)
-            }
-            .sheet(isPresented: $showsDownloads) {
-                DownloadsView().environment(\.tabBarNamesScreen, false)
-            }
-            #else
-            .browseBar("Favorites")
-            #endif
-            .seriesNavigation()
-            .task(id: model.contentKey) { await model.refreshStaleFavorites() }
         }
-        .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
-        .resetsNavigationWhenLeft()
+        .task(id: model.contentKey) { await model.refreshStaleFavorites() }
     }
 }
 
 /// The favorites in the profile's order. Its own view, so the sort it
-/// depends on is read here and not only by `FavoritesView`, whose body can
+/// depends on is read here and not only by `FavoritesSection`, whose body can
 /// re-run during the press that changes the sort.
 private struct FavoritesGrid: View {
     @Environment(AppModel.self) private var model

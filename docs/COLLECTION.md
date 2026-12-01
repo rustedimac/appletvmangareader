@@ -6,8 +6,20 @@ across the top of one screen (`SectionTabBar`, the reader menu's tabs). It
 replaces the separate Favorites and Bookmarks tabs on Apple TV, and the
 Favorites tab (with its Bookmarks button) on iPhone and iPad.
 
-Status: the reading log (below) is recorded since PR "Reading log for
-Collection > Stats". The tab itself, History and Stats follow in their own PRs.
+Status: the reading log (below) is recorded since #151; the tab with its
+Favorites and Bookmarks sections came next. History and Stats follow.
+
+## Layout
+
+- One tab named Collection: Apple TV Home, Library, Collection, Search,
+  Settings; iPhone and iPad Home, Library, Collection, Settings, Search.
+- Section tabs (`SectionTabBar`) at the top of the content, their track on
+  the screen margin line that the posters and row cards below start on.
+  Favorites keeps its sort bar under them; Bookmarks its grouped row cards
+  (iPhone/iPad: grouped background while Bookmarks is open).
+- The open section is remembered per profile on this device (UserDefaults
+  `mangareader.collection.section.<profile>`; not for a guest, not in UI
+  tests). Tests open a section with `-uiTestingTab favorites|bookmarks`.
 
 ## Where the data lives
 
