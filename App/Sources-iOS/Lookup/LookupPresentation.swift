@@ -78,9 +78,11 @@ private struct ReaderLookupPresentation: ViewModifier {
         .sheet(isPresented: Binding(get: { presented && !side && !bottom }, set: { if !$0 { lookup?.dismiss() } })) {
             if let lookup {
                 LookupPanel(lookup: lookup)
-                    .presentationDetents([.fraction(LookupPanelMetrics.sheetFraction), .large], selection: $detent)
-                    // The page stays live above the sheet: tap another bubble, or turn the page.
-                    .presentationBackgroundInteraction(.enabled(upThrough: .fraction(LookupPanelMetrics.sheetFraction)))
+                    .presentationDetents([.fraction(LookupPanelMetrics.sheetFraction), .large], selection: $detent) // sheet-ok: Look Up, see below
+                    // The page stays live above the sheet: tap another bubble, or
+                    // swipe the page. Any other tap on the page closes the sheet
+                    // and goes no further (ReaderView.handleTap, SlideUpSheet.swift).
+                    .presentationBackgroundInteraction(.enabled(upThrough: .fraction(LookupPanelMetrics.sheetFraction))) // sheet-ok: bubbles stay tappable
                     .presentationDragIndicator(.visible)
                     .presentationBackground(Color(.systemGroupedBackground))
             }

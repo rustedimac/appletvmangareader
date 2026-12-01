@@ -442,4 +442,29 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.doubleTapZoom))
         XCTAssertEqual(ReaderMenuItem.zoom.title, "Click to Zoom")
     }
+
+    func testSwipeDownClosesOnlyWhenMostlyVerticalAndFarOrFast() {
+        // Far enough down, straight.
+        XCTAssertTrue(ReaderTouch.swipeDownCloses(dx: 0, dy: 200, velocity: 100, height: 800))
+        // Short but quick.
+        XCTAssertTrue(ReaderTouch.swipeDownCloses(dx: 10, dy: 60, velocity: 1200, height: 800))
+        // Too short and slow.
+        XCTAssertFalse(ReaderTouch.swipeDownCloses(dx: 0, dy: 60, velocity: 200, height: 800))
+        // Up never closes.
+        XCTAssertFalse(ReaderTouch.swipeDownCloses(dx: 0, dy: -300, velocity: -1500, height: 800))
+        // A slanted page-turn swipe never closes.
+        XCTAssertFalse(ReaderTouch.swipeDownCloses(dx: 180, dy: 200, velocity: 1500, height: 800))
+        XCTAssertNil(ReaderTouch.swipeTurn(dx: 20, dy: 200, velocity: 100, width: 400))
+        XCTAssertTrue(ReaderTouch.isCloseDrag(dx: 10, dy: 30))
+        XCTAssertFalse(ReaderTouch.isCloseDrag(dx: 30, dy: 30))
+    }
+
+    func testSwipeRightClosesTheVerticalReaderOnlyWhenMostlyHorizontal() {
+        XCTAssertTrue(ReaderTouch.swipeRightCloses(dx: 150, dy: 10, velocity: 100, width: 400))
+        XCTAssertTrue(ReaderTouch.swipeRightCloses(dx: 60, dy: 5, velocity: 1200, width: 400))
+        XCTAssertFalse(ReaderTouch.swipeRightCloses(dx: 60, dy: 5, velocity: 200, width: 400))
+        XCTAssertFalse(ReaderTouch.swipeRightCloses(dx: -200, dy: 0, velocity: -1500, width: 400))
+        // A slanted scroll never closes.
+        XCTAssertFalse(ReaderTouch.swipeRightCloses(dx: 150, dy: 140, velocity: 1500, width: 400))
+    }
 }

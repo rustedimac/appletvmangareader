@@ -193,6 +193,27 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertTrue(waitForValue(scope, "defaults"), "Scope reads \(String(describing: scope.value)) after Reset")
     }
 
+    /// A tap on the grid above the half-height sheet closes the sheet and
+    /// does nothing else: no series opens (John, 2026-11-30).
+    func testSortAndViewClosesOnATapOutside() {
+        launch()
+        openServer("Demo Kavita")
+        let options = app.buttons["library.options"]
+        XCTAssertTrue(options.waitForExistence(timeout: 10))
+        options.tap()
+        let tabs = app.segmentedControls["libraryOptions.tabs"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 5), "Sort & View didn't open")
+        sleep(1)
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.exists && poster.frame.midY < tabs.frame.minY, "No poster above the sheet")
+        // Tap its centre by coordinate: the dimmed grid behind the sheet
+        // isn't hittable, so poster.tap() tries to scroll it first.
+        poster.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(waitForNonExistence(tabs, timeout: 5), "A tap on the grid didn't close the sheet")
+        XCTAssertTrue(options.waitForExistence(timeout: 3), "The tap that closed the sheet also opened a series")
+        XCTAssertTrue(options.isHittable, "The tap that closed the sheet also opened a series")
+    }
+
     func testRandomReordersTheLibrary() {
         launch()
         openServer("Demo Kavita")

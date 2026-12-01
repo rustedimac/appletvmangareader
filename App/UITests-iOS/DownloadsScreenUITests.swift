@@ -18,6 +18,20 @@ final class DownloadsScreenUITests: XCTestCase {
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
+    /// A menu item by identifier, or by the start of its title: iOS 27
+    /// menus don't always carry identifiers through, and may not show
+    /// items as buttons (as in OfflineDownloadsUITests).
+    private func menuItem(_ identifier: String, _ title: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ OR label BEGINSWITH %@", identifier, title)).firstMatch
+    }
+
+    /// Label and value together: an iOS 27 menu item may put a submenu's
+    /// current choice in either.
+    private func shown(_ element: XCUIElement) -> String {
+        "\(element.label) \(element.value as? String ?? "")"
+    }
+
     private func tab(_ title: String) {
         // iPhone tab bar, iPad top tab bar, or iPad sidebar row.
         let label = NSPredicate(format: "label == %@", title)
@@ -59,7 +73,16 @@ final class DownloadsScreenUITests: XCTestCase {
         XCTAssertTrue(downloads.waitForExistence(timeout: 10))
         let window = app.windows.firstMatch.frame
         XCTAssertGreaterThan(downloads.frame.midX, window.midX, "Not on the trailing side of the bar")
-        XCTAssertGreaterThanOrEqual(downloads.frame.height, 44 - 1, "Smaller than a touch target")
+        // A system bar button: 44 pt on iOS 18, a 36 pt glass button on
+        // iOS 27 (its touch area reaches past it). As tall as the bar's
+        // other buttons, whatever the system makes them.
+        XCTAssertGreaterThanOrEqual(downloads.frame.height, 36 - 1, "Smaller than a bar button")
+        let siblings = app.navigationBars.firstMatch.buttons.allElementsBoundByIndex
+            .filter { $0.identifier != "collection.downloads" && $0.frame.height > 30 }
+        for sibling in siblings {
+            XCTAssertEqual(downloads.frame.height, sibling.frame.height, accuracy: 1,
+                           "Downloads is \(downloads.frame.height) pt, \(sibling.identifier) is \(sibling.frame.height) pt")
+        }
         let sections = element("collection.sections")
         XCTAssertTrue(sections.waitForExistence(timeout: 5))
         XCTAssertLessThan(downloads.frame.maxY, sections.frame.minY, "Not in the bar above the section tabs")
@@ -166,8 +189,8 @@ final class DownloadsScreenUITests: XCTestCase {
         let menu = app.buttons["series.download"]
         XCTAssertTrue(menu.waitForExistence(timeout: 10))
         menu.tap()
-        let rule = app.buttons["series.download.removeAfterReading"]
-        XCTAssertTrue(rule.waitForExistence(timeout: 5))
-        XCTAssertTrue(rule.label.contains("Default (1 Day After)"), rule.label)
+        let rule = menuItem("series.download.removeAfterReading", "Remove After Reading")
+        XCTAssertTrue(rule.waitForExistence(timeout: 5), "No Remove After Reading:\n\(app.debugDescription)")
+        XCTAssertTrue(shown(rule).contains("Default (1 Day After)"), shown(rule))
     }
 }

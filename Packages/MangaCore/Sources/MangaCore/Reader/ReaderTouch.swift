@@ -240,6 +240,58 @@ public enum ReaderTouch {
         return dx > 0 ? .left : .right
     }
 
+    /// Paged reader: how far down (a fraction of the screen height) a
+    /// mostly vertical swipe has to go to close the reader, or…
+    public static let closeSwipeDistance = 0.18
+    /// …how fast (points per second) a shorter one has to be going.
+    public static let closeSwipeVelocity = 800.0
+
+    /// Whether a mostly vertical downward drag is a swipe to close the
+    /// page reader (John, 2026-11-30: like the Photos viewer). The drag must
+    /// lean at least 1.5 : 1 toward vertical, so a slightly slanted page-turn
+    /// swipe never closes. Callers only ask when the page isn't zoomed or
+    /// being panned, and never in the vertical reader (down scrolls there).
+    public static func swipeDownCloses(dx: Double, dy: Double, velocity: Double, height: Double) -> Bool {
+        guard height > 0, dy > 0, isCloseDrag(dx: dx, dy: dy) else { return false }
+        let far = dy >= height * closeSwipeDistance
+        let fast = velocity >= closeSwipeVelocity && dy > 40
+        return far || fast
+    }
+
+    /// The drag leans vertical and down enough to be (the start of) a swipe
+    /// to close, so the page follows the finger down instead of sideways.
+    public static func isCloseDrag(dx: Double, dy: Double) -> Bool {
+        dy > 0 && dy >= abs(dx) * 1.5
+    }
+
+    /// Vertical reader: how far right (a fraction of the screen width) a
+    /// mostly horizontal swipe has to go to close the reader. Fast swipes
+    /// use `closeSwipeVelocity`.
+    public static let closeSideSwipeDistance = 0.3
+
+    /// Whether a mostly horizontal swipe to the right closes the vertical
+    /// reader (John, 2026-11-30). Down scrolls there, so the close swipe is
+    /// sideways; it must lean 1.5 : 1 toward horizontal so a slanted scroll
+    /// never closes.
+    public static func swipeRightCloses(dx: Double, dy: Double, velocity: Double, width: Double) -> Bool {
+        guard width > 0, isSideCloseDrag(dx: dx, dy: dy) else { return false }
+        let far = dx >= width * closeSideSwipeDistance
+        let fast = velocity >= closeSwipeVelocity && dx > 40
+        return far || fast
+    }
+
+    /// The drag leans right enough to be (the start of) a swipe to close the
+    /// vertical reader, so the strip follows the finger sideways.
+    public static func isSideCloseDrag(dx: Double, dy: Double) -> Bool {
+        dx > 0 && dx >= abs(dy) * 1.5
+    }
+
+    /// How long a finger holds still before a hold acts (the page menu),
+    /// in seconds. The hold acts as soon as this passes, with the finger
+    /// still down; lifting it afterwards does nothing more (John,
+    /// 2026-11-30: the menu only came up on release).
+    public static let holdDuration = 0.4
+
     /// Pinch result kept in range.
     public static func clampedZoom(_ zoom: Double) -> Double {
         guard zoom.isFinite else { return 1 }

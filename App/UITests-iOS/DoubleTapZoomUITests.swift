@@ -1,7 +1,7 @@
 import XCTest
 
 /// Double Tap to Zoom on iPhone and iPad (Off / Center Only / Everywhere,
-/// IOS-33) and the grouped reader options (IOS-34), on the demo series,
+/// IOS-34) and the grouped reader options (IOS-35), on the demo series,
 /// which reads right to left: a left tap goes forward.
 ///
 /// A double-tap gesture holds every tap under it back by the double-tap
@@ -184,7 +184,7 @@ final class DoubleTapZoomUITests: XCTestCase {
                           "Off side taps should be quicker than Everywhere's\n\(report)")
     }
 
-    // MARK: The options (IOS-34)
+    // MARK: The options (IOS-35)
 
     private func openOptions() {
         if !element("reader.chrome.options").exists { point(0.5, 0.5).tap() }
