@@ -20,10 +20,14 @@ else:
 }
 curl -fsSL -o "$dest/jmdict-eng.tgz" "$(asset 'jmdict-eng-[0-9.+]+\.json\.tgz')"
 curl -fsSL -o "$dest/kanjidic2-en.tgz" "$(asset 'kanjidic2-en-[0-9.+]+\.json\.tgz')"
+# Every language, for the optional meanings files (build.py --jmdict-all).
+curl -fsSL -o "$dest/jmdict-all.tgz" "$(asset 'jmdict-all-[0-9.+]+\.json\.tgz')"
 tar -xzf "$dest/jmdict-eng.tgz" -C "$dest"
 tar -xzf "$dest/kanjidic2-en.tgz" -C "$dest"
+tar -xzf "$dest/jmdict-all.tgz" -C "$dest"
 mv "$dest"/jmdict-eng-*.json "$dest/jmdict-eng.json"
 mv "$dest"/kanjidic2-en-*.json "$dest/kanjidic2-en.json"
+mv "$dest"/jmdict-all-*.json "$dest/jmdict-all.json"
 
 # Kanjium pitch accents.
 curl -fsSL -o "$dest/accents.txt" https://raw.githubusercontent.com/mvf/kanjium/master/data/source_files/raw/accents.txt

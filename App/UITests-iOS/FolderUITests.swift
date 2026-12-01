@@ -77,8 +77,11 @@ final class FolderUITests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 15), "No Settings tab:\n\(app.debugDescription)")
         settings.tap()
         let add = app.descendants(matching: .any)["settings.addServer"]
-        XCTAssertTrue(add.waitForExistence(timeout: 10), "No Add Server row")
-        XCTAssertTrue(scrollTo(add), "Add Server row not reachable")
+        // iOS 27 lists only the rows near the screen in the accessibility
+        // tree, and the Downloads group pushed Add Server below the fold.
+        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 10),
+                      "Settings didn't open:\n\(app.debugDescription)")
+        XCTAssertTrue(scrollTo(add), "Add Server row not reachable:\n\(app.debugDescription)")
         add.tap()
         XCTAssertTrue(app.textFields["serverEditor.name"].waitForExistence(timeout: 5), "Add Server didn't open")
     }

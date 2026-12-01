@@ -47,9 +47,22 @@ what the service handed it and never stores anything.
   sends.
 
 Client ids are public by design (they are in every sign-in URL) and live in
-`Config/Trackers.xcconfig` as `ANILIST_CLIENT_ID` / `MAL_CLIENT_ID`, read
-from Info.plist by `TrackerConfiguration`. Empty values hide the feature.
-There is no client secret anywhere.
+`project.yml` as the build settings `ANILIST_CLIENT_ID` / `MAL_CLIENT_ID`,
+copied into Info.plist and read by `TrackerConfiguration`. An empty one hides
+that tracker. There is no client secret anywhere.
+
+### Setting up the tracker apps (once)
+
+1. AniList: anilist.co/settings/developer → Create New Client, Redirect URL
+   `https://rustedimac.github.io/appletvmangareader/oauth/`. The Client ID is
+   a number.
+2. MyAnimeList: myanimelist.net/apiconfig → Create ID, App Type **iOS** (no
+   client secret), same App Redirect URL.
+3. GitHub: Settings → Pages → Source: **GitHub Actions**. The Pages workflow
+   (`.github/workflows/pages.yml`) publishes `web/` on every change to it on
+   main.
+4. Put both ids in `project.yml` and run `xcodegen generate`. (Done 2026-11-30:
+   AniList 58543, MyAnimeList client registered as an iOS app.)
 
 ## Accounts, profiles, guests
 

@@ -40,9 +40,9 @@ struct LibraryOptionsSheet: View {
             // The tabs are the sheet's title, in a header of our own, not
             // the navigation bar: as the bar's principal item the picker sat
             // at the very top of the sheet, over the grabber (John,
-            // 2026-11-29). The header leaves the grabber its room and is
-            // solid, so rows scroll under it cleanly at half height.
-            .safeAreaInset(edge: .top, spacing: 0) { header }
+            // 2026-11-29). The header leaves the grabber its room; rows
+            // fade out under it (`headerBar`) instead of a hard cut.
+            .modifier(SheetHeaderBar { header })
             .navigationTitle(category.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
@@ -75,7 +75,6 @@ struct LibraryOptionsSheet: View {
         .padding(.horizontal, Space.l)
         .padding(.top, SheetMetrics.headerTop)
         .padding(.bottom, Space.s)
-        .background(Color(uiColor: .systemGroupedBackground))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("libraryOptions.header")
     }
@@ -304,6 +303,43 @@ struct LibraryOptionsSheet: View {
 
 enum LibraryOptionsSheetMetrics {
     static let tabsMaxWidth: CGFloat = 320
+    /// Before iOS 26: how far under the header the rows fade out.
+    static let fadeHeight: CGFloat = Space.l
+}
+
+/// The sheet's own header above its form. On iOS 26 and later it's a
+/// safe-area bar, so the form gets the system's soft scroll edge under it,
+/// like a navigation bar's; the header has no background of its own.
+/// Before iOS 26 the header is solid and fades into the rows below it.
+private struct SheetHeaderBar<Header: View>: ViewModifier {
+    @ViewBuilder let header: Header
+
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            content
+                .scrollEdgeEffectStyle(.soft, for: .top)
+                .safeAreaBar(edge: .top, spacing: 0) { header }
+        } else {
+            content.safeAreaInset(edge: .top, spacing: 0) { solidHeader }
+        }
+        #else
+        content.safeAreaInset(edge: .top, spacing: 0) { solidHeader }
+        #endif
+    }
+
+    private var solidHeader: some View {
+        let background = Color(uiColor: .systemGroupedBackground)
+        return header
+            .background(background)
+            .overlay(alignment: .bottom) {
+                LinearGradient(colors: [background, background.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: LibraryOptionsSheetMetrics.fadeHeight)
+                    .offset(y: LibraryOptionsSheetMetrics.fadeHeight)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+    }
 }
 
 /// A row that turns an option on: a checkbox for options that combine

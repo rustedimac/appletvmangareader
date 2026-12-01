@@ -7,13 +7,16 @@ replaces the separate Favorites and Bookmarks tabs on Apple TV, and the
 Favorites tab (with its Bookmarks button) on iPhone and iPad.
 
 Status: the reading log (below) is recorded since #151; the tab with its
-Favorites and Bookmarks sections came next. History and Stats follow.
+Favorites and Bookmarks sections came next, then History, Stats and
+Settings > History and Stats > Clear History & Stats.
 
 ## Layout
 
 - One tab named Collection: Apple TV Home, Library, Collection, Search,
   Settings; iPhone and iPad Home, Library, Collection, Settings, Search.
-- Section tabs (`SectionTabBar`) at the top of the content, their track on
+- Section tabs (`SectionTabBar`) at the top of the content (an iPhone too
+  narrow for all four pills, about 395 pt, gets the system segmented control
+  instead, so no section hides off the edge), their track on
   the screen margin line that the posters and row cards below start on.
   Favorites keeps its sort bar under them; Bookmarks its grouped row cards
   (iPhone/iPad: grouped background while Bookmarks is open).
@@ -69,3 +72,18 @@ never saved, so guests leave no history or stats behind.
   `historyClearedAt`; History then shows only series read after it.
 - Removing a server drops its History hides; time already read stays in the
   stats.
+
+## History and Stats screens
+
+- History: rows with a small cover, title, chapters read (and the server
+  when there are several), and when: the time for today and yesterday, the
+  weekday within the week, the date before. Grouped under Today, Yesterday,
+  Last 7 Days and Earlier. A Home-style list: Blurred and Hidden series stay
+  out, like Continue Reading.
+- Stats: Today, Last 7 Days, Streak, Pages Read (from the log); Chapters Read,
+  Series Read, Caught Up (from read state, so complete from the start);
+  Favorites, Bookmarks; then minutes per day for the last 30 days (Swift
+  Charts). Nothing takes focus on Apple TV, so it fits a 1080p screen under
+  the section tabs (`BookmarksUITests.testCollectionHistoryAndStatsOpen`).
+- Caught Up counts series with read chapters whose summary says nothing is
+  unread, as of the server's last count.

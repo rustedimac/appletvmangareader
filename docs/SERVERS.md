@@ -51,7 +51,8 @@ Enter the catalog URL, or just the host: the client tries
 | Calibre-Web | `/opds` | No: downloads the file | Live against Calibre-Web 0.6.27 (CBZ, EPUB, PDF), 2026-11-28 |
 | Calibre content server | `/opds` | No: downloads the file | Live against calibre 9.19 with Digest login; the native Calibre type is better (series grouping) |
 
-Limits today: CBR/RAR archives aren't supported, MOBI/AZW3 aren't read,
+Limits today: CBR/RAR opens (RAR 4 and 5, through the bundled libarchive)
+but LZMA-compressed CB7 and password-protected archives don't, MOBI/AZW3 aren't read,
 and OPDS has no standard way to write progress back.
 
 ### Test servers
@@ -161,7 +162,7 @@ Kavita and Komga ones, with fixtures and UI tests.
 | 1 | ~~PDF/EPUB from OPDS~~ | Done | | EPUB, PDF and TXT files from OPDS, Calibre and Komga open on device (2026-11-28). |
 | 2 | **Codex** native | Medium | Medium | Popular with comic readers and has a REST API with per-user progress and filters. OPDS already works, so a native client mainly adds progress sync. |
 | 3 | **Stump** native | Medium | Medium | Young but growing; GraphQL and REST APIs with per-user progress. OPDS already works. |
-| 4 | **Plain folders over WebDAV or SMB** (NAS shares of CBZ/PDF/EPUB); in progress, see `docs/FOLDERS.md` | High | Large | Many people have no server at all, just a NAS. WebDAV is plain HTTP (doable with `URLSession`); SMB needs a library such as AMSMB2. Folder names become series; files become chapters; CBZ pages unpack through `LocalArchiveCache`. Progress stays local. |
+| 4 | **Plain folders over WebDAV or SMB** (NAS shares of CBZ/PDF/EPUB); see `docs/FOLDERS.md` | High | Large | Many people have no server at all, just a NAS. WebDAV is plain HTTP (`URLSession`); SMB 2 is our own client (the common libraries are LGPL). Folder names become series; files become chapters; CBZ pages unpack through `LocalArchiveCache`. Progress stays local. |
 | 5 | ~~Calibre content server native~~ | Done | | `CalibreClient` (2026-11-28). |
 | 6 | **Audiobookshelf** (ebooks only) | Low to medium | Medium | Mainly audiobooks and podcasts; its ebook support (EPUB/PDF/CBZ) is secondary. Only worth it after the book reader, and only for its ebook libraries. |
 | 7 | **Ubooquity** | Low | Small | Older and little maintained. OPDS covers it fully. |

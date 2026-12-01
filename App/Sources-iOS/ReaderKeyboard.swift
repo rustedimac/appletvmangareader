@@ -21,9 +21,10 @@ extension View {
             if let session {
                 ReaderKeyCatcher(takesKeys: !yieldsKeys) { key, shift, covered in
                     guard isActive else { return nil }
-                    // Covered by its own options: Escape closes them. By
-                    // anything else: the keys aren't the reader's.
-                    if covered, !(key == .escape && session.isMenuPresented) { return nil }
+                    // Covered by its own options or Look Up: Escape closes
+                    // them. By anything else: the keys aren't the reader's.
+                    let ownLayer = session.isMenuPresented || session.lookup.isPanelPresented
+                    if covered, !(key == .escape && ownLayer) { return nil }
                     return ReaderKeyboard.perform(key, shift: shift, session: session,
                                                   chromeVisible: chromeVisible, onClose: onClose)
                 }
@@ -69,7 +70,15 @@ enum ReaderKeyboard {
         case .jumpPage(let forward):
             session.jumpWebtoonPage(forward: forward)
         case .back:
-            if session.isMenuPresented { session.isMenuPresented = false } else { onClose() }
+            // One layer at a time, like Menu on Apple TV: Look Up, then the
+            // options or Pages, then the reader.
+            if session.lookup.isPanelPresented {
+                session.lookup.dismiss()
+            } else if session.isMenuPresented {
+                session.isMenuPresented = false
+            } else {
+                onClose()
+            }
         }
         return action
     }

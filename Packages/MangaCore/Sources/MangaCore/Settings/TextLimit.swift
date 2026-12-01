@@ -25,6 +25,8 @@ public enum TextLimit: CaseIterable, Sendable {
     case address
     /// API key, or the OPDS URL pasted into it.
     case apiKey
+    /// Annotation layer name (`AnnotationLayer.nameLimit`): 32.
+    case layerName
 
     public var max: Int {
         switch self {
@@ -34,11 +36,12 @@ public enum TextLimit: CaseIterable, Sendable {
         case .username: return 254
         case .password: return 256
         case .address, .apiKey: return 2048
+        case .layerName: return AnnotationLayer.nameLimit
         }
     }
 
     /// Names show a "12/32" counter once they're this close to the limit.
-    public var showsCounter: Bool { self == .serverName || self == .profileName }
+    public var showsCounter: Bool { self == .serverName || self == .profileName || self == .layerName }
 
     /// The counter text once `text` is near the limit (the last quarter),
     /// nil before that.

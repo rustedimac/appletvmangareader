@@ -46,42 +46,44 @@
     {
       "title": "Folders on a NAS (SMB or WebDAV) and files on the device",
       "why": "Comink, Versa, Chunky and Panels read these. It is the largest group of people with no server, and it's already ranked next in docs/SERVERS.md.",
-      "who": "Comink, Versa, Chunky, Panels"
+      "who": "Comink, Versa, Chunky, Panels",
+      "status": "In progress: WebDAV and local folder core merged (#153); SMB and settings next."
     },
     {
       "title": "CBR, RAR and CB7 files",
       "why": "Every file-based rival opens them. Servers already convert them, so this matters only once NAS or local folders exist.",
-      "who": "Comink, Versa, Chunky, Panels, YACReader"
+      "who": "Comink, Versa, Chunky, Panels, YACReader",
+      "status": "Comes with the NAS and local files thread."
     },
     {
       "title": "Offline downloads on iPhone and iPad",
-      "why": "Nearly every phone reader has it. It was turned down for the Apple TV, but on a phone away from home it is the most common ask. Worth asking John again for iPhone and iPad only.",
-      "who": "Almost all"
-    },
-    {
-      "title": "Panel-by-panel reading as an opt-in mode",
-      "why": "KMReader, Comink, Panels and YACReader have it. It was held back because it broke the edge page-turn rule; as an off-by-default mode on iPhone it wouldn't touch that rule.",
-      "who": "KMReader, Comink, Panels, YACReader"
+      "why": "Nearly every phone reader has it, and on a phone away from home it is the most common ask.",
+      "who": "Almost all",
+      "status": "John wants it; iPhone and iPad thread started 2026-11-30."
     },
     {
       "title": "Clean-up for old scans (upscaling, faded-page fix)",
       "why": "KMReader, Comink, Chunky and Versa advertise it. It suits the public-domain Free Library well.",
-      "who": "KMReader, Comink, Chunky, Versa"
+      "who": "KMReader, Comink, Chunky, Versa",
+      "status": "Shipped on iPhone, iPad and Apple TV (#149), paged reader."
     },
     {
       "title": "Reading history and stats",
       "why": "KMReader (heatmap, streaks), Mangura and the Aidoku-named listing show reading time. A per-profile calendar needs privacy rules first, since profiles share one TV.",
-      "who": "KMReader, Mangura"
+      "who": "KMReader, Mangura",
+      "status": "Becomes part of the merged Favorites and Bookmarks tab; thread started 2026-11-30."
     },
     {
       "title": "AniList and MyAnimeList trackers",
       "why": "KMReader and Mangura sync to trackers. Users coming from Mihon and Tachiyomi expect it.",
-      "who": "KMReader, Mangura"
+      "who": "KMReader, Mangura",
+      "status": "In progress: tracker core merged (#152); sign-in and Track sheet next."
     },
     {
       "title": "A Mac app",
       "why": "KMReader, Versa, Chunky, BiblioFuse and Panels run on the Mac. The iOS target is already the seam for it.",
-      "who": "KMReader, Versa, Chunky, BiblioFuse, Panels"
+      "who": "KMReader, Versa, Chunky, BiblioFuse, Panels",
+      "status": "Planned (John: eventually)."
     }
   ],
   "method": [

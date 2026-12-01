@@ -110,9 +110,15 @@ public struct ServerDraft: Equatable, Sendable {
     }
 
     /// A Folder server's `file://` folder (picked in the Files app) or
-    /// `smb://` share, kept as typed; nil for anything else.
+    /// `smb://` share, kept as typed; nil for anything else. A Windows
+    /// path (`\\nas\share\folder`) reads as the same share over SMB.
     static func folderURL(_ text: String) -> URL? {
-        let s = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        var s = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.hasPrefix("\\\\") {
+            let parts = s.split(whereSeparator: { $0 == "\\" || $0 == "/" }).map(String.init)
+            let encoded = parts.map { $0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? $0 }
+            s = "smb://" + encoded.joined(separator: "/")
+        }
         let lower = s.lowercased()
         guard lower.hasPrefix("file://") || lower.hasPrefix("smb://"), let url = URL(string: s) else { return nil }
         if url.scheme?.lowercased() == "smb", url.host?.isEmpty ?? true { return nil }

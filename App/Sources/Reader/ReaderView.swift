@@ -129,7 +129,7 @@ struct ReaderView: View {
                                   onClose: closeReader,
                                   optionsPresented: Binding(get: { session.isMenuPresented && session.overlay == .menu },
                                                             set: { session.isMenuPresented = $0 }),
-                                  options: { ReaderMenu(session: session).environment(model) },
+                                  options: { ReaderMenu(session: session).environment(model).environment(annotations) },
                                   bottom: {
                                       // The tool palette takes the bottom
                                       // while annotating.
@@ -155,11 +155,14 @@ struct ReaderView: View {
         .animation(.easeInOut(duration: 0.2), value: annotations.isAnnotating)
         .onChange(of: annotationsKey, initial: true) { _, _ in openAnnotations() }
         .onChange(of: session?.currentSpread) { _, _ in annotations.flush() }
+        .onChange(of: session?.settings.pencilDraws, initial: true) { _, setting in
+            annotations.pencilSetting = setting ?? .always
+        }
         .readerSystemOverlays(visible: chromeVisible)
         .readerKeyboardShortcuts(session: session, isActive: remoteIsOurs, yieldsKeys: annotations.isAnnotating,
                                  chromeVisible: $chromeVisible, onClose: closeReader)
         .readerOrientationLock(session?.settings.orientationLock)
-        .readerLookup(session: session)
+        .readerLookup(session: session, chromeVisible: chromeVisible)
         // Reading shouldn't dim and lock the screen.
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
@@ -290,12 +293,9 @@ struct ReaderView: View {
         // A tap on a page that failed to load retries it first.
         if session.retryVisibleFailedPages() { return }
         let settings = session.settings
-        // Vertical reader with Look Up: a tap on text it has read opens the
-        // panel (the page reader's text takes its own taps, LookupPageOverlay).
-        if settings.mode == .webtoon,
-           session.webtoonInput?.lookUp(at: location) == true { return }
-        // Look Up open: a tap on the page anywhere but a bubble closes it
-        // and does nothing else (SlideUpSheet.swift).
+        // Look Up open: a tap on the page closes it and does nothing else
+        // (SlideUpSheet.swift). Text is looked up with a hold, never a tap
+        // (ReaderPageMenu, docs/LOOKUP.md).
         if session.lookup.isPanelPresented {
             session.lookup.dismiss()
             return
