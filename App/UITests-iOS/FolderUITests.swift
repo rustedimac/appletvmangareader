@@ -77,8 +77,9 @@ final class FolderUITests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 15), "No Settings tab:\n\(app.debugDescription)")
         settings.tap()
         let add = app.descendants(matching: .any)["settings.addServer"]
-        XCTAssertTrue(add.waitForExistence(timeout: 10), "No Add Server row")
-        XCTAssertTrue(scrollTo(add), "Add Server row not reachable")
+        // Below the fold the row may not exist until the list scrolls to it.
+        _ = add.waitForExistence(timeout: 10)
+        XCTAssertTrue(scrollTo(add), "Add Server row not reachable:\n\(app.debugDescription)")
         add.tap()
         XCTAssertTrue(app.textFields["serverEditor.name"].waitForExistence(timeout: 5), "Add Server didn't open")
     }
