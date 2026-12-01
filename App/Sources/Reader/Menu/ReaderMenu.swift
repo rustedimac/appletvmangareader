@@ -171,6 +171,11 @@ struct ReaderMenu: View {
         static let stepperButton = platformValue(tv: 50, touch: Size.minTarget)
         static let stepperValue = platformValue(tv: 110, touch: 64)
         static let speedValue = platformValue(tv: 180, touch: 72)
+        /// Touch: the − glyph sits at its target's leading edge and the +
+        /// at its trailing edge, so a stepper row's last glyph ends on the
+        /// rows' trailing line like the values and chevrons.
+        static let lessGlyph: Alignment = Platform.isTV ? .center : .leading
+        static let moreGlyph: Alignment = Platform.isTV ? .center : .trailing
         /// Captions between the drawer's rows start on the rows' text line
         /// on the TV (`RowMetrics.textLeading`); the touch form keeps them
         /// on its own margin.
@@ -277,6 +282,9 @@ struct ReaderMenu: View {
             }
             if settings.mode == .paged {
                 stepperSection("Page Timer") { playControls }
+                #if os(iOS)
+                PanelFootnote(playCaption)
+                #endif
             }
             Divider().padding(.vertical, Space.s)
             picturePane
@@ -330,6 +338,9 @@ struct ReaderMenu: View {
             stepperSection(item.title) { widthStepper }
         case .autoScroll:
             stepperSection(item.title) { playControls }
+            #if os(iOS)
+            PanelFootnote(playCaption)
+            #endif
         }
     }
 
@@ -468,8 +479,13 @@ struct ReaderMenu: View {
                    pick: { k in if let value = options.first(where: { $0.1 == k })?.0 { select(value) } })
     }
 
-    /// A stepper keeps its title above it, like the Picture steppers.
+    /// A stepper row. iPhone/iPad: one row like the others, the title on
+    /// the left and − value + on the right, ending on the rows' trailing
+    /// line, so a thumb reaches it and it takes one row (John, 2026-11-30).
+    /// tvOS: the title above the stepper.
+    @ViewBuilder
     private func stepperSection<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+        #if os(tvOS)
         VStack(alignment: .leading, spacing: MenuMetrics.titleToControl) {
             Text(title)
                 .font(.callout.weight(.semibold))
@@ -478,6 +494,17 @@ struct ReaderMenu: View {
             content()
         }
         .padding(.vertical, Space.xs)
+        #else
+        HStack(spacing: Space.m) {
+            Text(title)
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            content()
+                .layoutPriority(1)
+        }
+        .frame(maxWidth: .infinity, minHeight: Size.minTarget)
+        #endif
     }
 
     private var widthStepper: some View {
@@ -486,7 +513,7 @@ struct ReaderMenu: View {
             Button {
                 set(\.webtoonWidth, ReaderMenuOptions.steppedWidth(width, by: -1))
             } label: {
-                Image(systemName: "minus").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
+                Image(systemName: "minus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
             }
             .disabled(!ReaderMenuOptions.canStepWidth(width, by: -1))
             .focused($focus, equals: "webtoonWidth.decrease")
@@ -501,7 +528,7 @@ struct ReaderMenu: View {
             Button {
                 set(\.webtoonWidth, ReaderMenuOptions.steppedWidth(width, by: 1))
             } label: {
-                Image(systemName: "plus").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
+                Image(systemName: "plus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
             }
             .disabled(!ReaderMenuOptions.canStepWidth(width, by: 1))
             .focused($focus, equals: "webtoonWidth.increase")
@@ -528,13 +555,11 @@ struct ReaderMenu: View {
     #if os(iOS)
     private var touchPlayControls: some View {
         let level = session.autoScrollLevel
-        let webtoon = settings.mode == .webtoon
-        return VStack(alignment: .leading, spacing: MenuMetrics.titleToControl) {
-            HStack(spacing: MenuMetrics.stepperSpacing) {
+        return HStack(spacing: MenuMetrics.stepperSpacing) {
                 Button {
                     session.setAutoScrollLevel(WebtoonAutoScroll.stepped(level, by: -1))
                 } label: {
-                    Image(systemName: "minus").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
+                    Image(systemName: "minus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
                 }
                 .disabled(!WebtoonAutoScroll.canStep(level, by: -1))
                 .accessibilityLabel("Slower")
@@ -548,19 +573,19 @@ struct ReaderMenu: View {
                 Button {
                     session.setAutoScrollLevel(WebtoonAutoScroll.stepped(level, by: 1))
                 } label: {
-                    Image(systemName: "plus").frame(width: MenuMetrics.stepperButton).lineHeightLabel()
+                    Image(systemName: "plus").frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
                 }
                 .disabled(!WebtoonAutoScroll.canStep(level, by: 1))
                 .accessibilityLabel("Faster")
                 .accessibilityIdentifier("reader.menu.autoScroll.faster")
-            }
-            Text(webtoon
-                 ? "Start it with ▶ in the reader controls. While it runs, tap the sides to change speed."
-                 : "Start it with ▶ in the reader controls. It stops at the end of the chapter.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
         }
+    }
+
+    /// Under the speed row on touch screens.
+    private var playCaption: String {
+        settings.mode == .webtoon
+            ? "Start it with ▶ in the reader controls. While it runs, tap the sides to change speed."
+            : "Start it with ▶ in the reader controls. It stops at the end of the chapter."
     }
     #endif
 
@@ -711,7 +736,7 @@ struct ReaderMenu: View {
             Button {
                 set(PictureSettings.stepped(value, in: steps, by: -1))
             } label: {
-                Image(systemName: less.0).frame(width: MenuMetrics.stepperButton).lineHeightLabel()
+                Image(systemName: less.0).frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.lessGlyph).lineHeightLabel()
             }
             .disabled(!PictureSettings.canStep(value, in: steps, by: -1))
             .focused($focus, equals: "picture.\(item.rawValue).decrease")
@@ -726,7 +751,7 @@ struct ReaderMenu: View {
             Button {
                 set(PictureSettings.stepped(value, in: steps, by: 1))
             } label: {
-                Image(systemName: more.0).frame(width: MenuMetrics.stepperButton).lineHeightLabel()
+                Image(systemName: more.0).frame(width: MenuMetrics.stepperButton, alignment: MenuMetrics.moreGlyph).lineHeightLabel()
             }
             .disabled(!PictureSettings.canStep(value, in: steps, by: 1))
             .focused($focus, equals: "picture.\(item.rawValue).increase")
