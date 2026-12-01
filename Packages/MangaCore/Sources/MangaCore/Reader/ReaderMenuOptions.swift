@@ -27,6 +27,10 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     case doubleTapZoom
     /// iPhone and iPad: Japanese word lookup (docs/LOOKUP.md).
     case lookUp
+    /// iPad page reader: when the Apple Pencil draws. Shown in the
+    /// Annotations group (`annotationItems(for:pad:)`), not with the rows
+    /// above.
+    case pencilDraws
 
     public var id: String { rawValue }
 
@@ -50,6 +54,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .orientationLock: return "Orientation"
         case .doubleTapZoom: return "Double Tap to Zoom"
         case .lookUp: return "Look Up"
+        case .pencilDraws: return "Apple Pencil Draws"
         }
     }
 
@@ -185,6 +190,13 @@ public enum ReaderMenuOptions {
                 TouchSection(section: .display, items: display),
                 TouchSection(section: .touch, items: touch),
                 TouchSection(section: .verticalScroll, items: vertical)].filter { !$0.items.isEmpty }
+    }
+
+    /// Setting rows of the Annotations group (iPhone and iPad page reader,
+    /// docs/ANNOTATIONS.md). Apple Pencil Draws is for iPad only: on iPhone
+    /// a finger draws, and only while Annotate is on.
+    public static func annotationItems(for settings: ReaderSettings, pad: Bool) -> [ReaderMenuItem] {
+        settings.mode == .paged && pad ? [.pencilDraws] : []
     }
 
     /// Magnifications offered for click-to-zoom in the paged reader.

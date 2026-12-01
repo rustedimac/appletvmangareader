@@ -13,10 +13,10 @@ srv.scope,Servers and sources,Servers for all users or one profile only; each pr
 srv.collections,Servers and sources,"Kavita reading lists, collections and smart filters",Y,Y,Y,shipped,#71,Y,Read-only
 srv.status,Servers and sources,"Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home",Y,Y,Y,shipped,#115,N,
 srv.counts,Servers and sources,Series counts under server names and on category buttons,Y,Y,Y,shipped,#108,N,
-srv.webdav,Servers and sources,Plain folders over WebDAV (NAS shares); SMB to follow,Y,Y,Y,open-pr,#153 #161 docs/FOLDERS.md,Y,Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters; covers read from inside CBZ files
+srv.webdav,Servers and sources,Plain folders over SMB or WebDAV (NAS shares),Y,Y,Y,shipped,#153 #161 #186 docs/FOLDERS.md,Y,Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters; covers read from inside CBZ files
 srv.codex,Servers and sources,Native Codex and Stump clients (progress sync),N,N,N,planned,docs/SERVERS.md,N,OPDS already reads them
-srv.cbr,Servers and sources,CBR/RAR and CB7 archives,N,N,N,planned,docs/BOOKS-AND-PDF.md,N,CBZ/ZIP only today
-srv.files,Servers and sources,"Folders from the Files app (On My iPhone, iCloud Drive, USB drives, SMB servers connected in Files)",-,Y,Y,open-pr,#161 docs/FOLDERS.md,Y,Folder type with a picked folder or the app's own Manga Reader folder in Files
+srv.cbr,Servers and sources,CBR/RAR and CB7 archives,Y,Y,Y,shipped,#186 docs/FOLDERS.md,Y,RAR 4/5 via bundled libarchive; LZMA CB7 and passwords not yet
+srv.files,Servers and sources,"Folders from the Files app (On My iPhone, iCloud Drive, USB drives, SMB servers connected in Files)",-,Y,Y,shipped,#161 docs/FOLDERS.md,Y,Folder type with a picked folder or the app's own Manga Reader folder in Files
 srv.harden,Servers and sources,Kavita and Suwayomi clients hardened against live API shapes,Y,Y,Y,open-pr,#7,N,
 home.rows,Home,"Home rows: Continue Reading, Recently Updated, Newly Added, Favorites",Y,Y,Y,shipped,#5 #27,Y,
 home.merged,Home,Merged rows across servers (default) or one row set per server,Y,Y,Y,shipped,#44,N,
@@ -42,8 +42,9 @@ fav.favorites,"Search, favorites and bookmarks","Favorites across all servers, a
 fav.search,"Search, favorites and bookmarks","Search across all servers, grouped by server",Y,Y,Y,shipped,#5,Y,
 fav.bookmarks,"Search, favorites and bookmarks","Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters)",Y,Y,Y,shipped,#8 #15,Y,
 fav.collection,"Search, favorites and bookmarks","Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile",Y,Y,Y,in-progress,,Y,"Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data"
-fav.history,"Search, favorites and bookmarks","Reading history: every series read, newest first, with chapter and page; remove from History without losing progress",Y,Y,Y,planned,,Y,Built from saved progress
-fav.stats,"Search, favorites and bookmarks","Reading stats: time read, pages, chapters, series finished, streak, last 30 days",Y,Y,Y,in-progress,,Y,"App-only, per profile; time and pages counted from this update on, merged across devices by day"
+fav.history,"Search, favorites and bookmarks","Reading history: every series read, newest first, with chapters read; remove from History without losing progress",Y,Y,Y,in-progress,,Y,Built from saved progress
+fav.stats,"Search, favorites and bookmarks","Reading stats: time read, pages, chapters, series read and caught up, streak, last 30 days chart",Y,Y,Y,in-progress,,Y,"App-only, per profile; time and pages counted from this update on, merged across devices by day"
+me.hub,"Search, favorites and bookmarks","One personal tab: Favorites and Bookmarks merged, with reading history and stats",N,N,N,planned,thread,N,John 2026-11-30; thread started; per-profile privacy rules needed (profiles share one Apple TV)
 pg.spreads,Page reader,"Two-page spreads drawn edge to edge, no seam",Y,Y,Y,shipped,#6,Y,Two Pages default on Apple TV
 pg.pairing,Page reader,"Automatic spread pairing: wide pages alone, First Page Alone fixes offset pairs",Y,Y,Y,shipped,#58,Y,
 pg.layout,Page reader,"Page Layout: Single Page, Two Pages, Automatic (follows rotation)",P,Y,Y,shipped,#130,N,Automatic is touch only
@@ -63,7 +64,7 @@ pg.taps,Page reader,"Tap zones: L-Shape, Kindle, Edge, Right and Left, Off, with
 pg.doubletap,Page reader,"Double Tap to Zoom: Off, Center Only, Everywhere",-,Y,Y,shipped,#160,N,"Center Only (default) keeps side taps instant; Zoom Level sits under it"
 pg.brightness,Page reader,Slide up or down on the page for screen brightness,-,Y,Y,open-pr,#131,N,
 pg.orient,Page reader,Orientation lock per series,-,Y,Y,shipped,#87,N,
-pg.panel,Page reader,Panel-by-panel (guided) view,N,N,N,not-planned,docs/READER_FEATURE_DECISIONS.md,N,Conflicts with the zoomed page-turn rule (#72); opt-in only if John asks
+pg.panel,Page reader,Panel-by-panel (guided) view,N,N,N,not-planned,docs/READER_FEATURE_DECISIONS.md,N,John 2026-11-30: leave out
 web.strip,Vertical (webtoon) reader,"Seamless vertical strip, pages joined with no seams",Y,Y,Y,shipped,#10,Y,
 web.width,Vertical (webtoon) reader,Column width and scroll step settings,Y,Y,Y,shipped,#10,N,
 web.auto,Vertical (webtoon) reader,Auto-scroll with named speed steps,Y,Y,Y,shipped,#16,Y,
@@ -79,8 +80,8 @@ pic.preload,Picture and page tools,"Whole-chapter preload, next chapter at 70%, 
 pic.retry,Picture and page tools,"Failed pages retry in place, never kick you out of the chapter",Y,Y,Y,shipped,#23,N,
 pic.progress,Picture and page tools,"Progress never lost: saved every page, exact resume, survives upgrades",Y,Y,Y,shipped,#21 #70,Y,
 pic.sort,Picture and page tools,"Natural (number-aware) sort for pages, chapters and files",Y,Y,Y,shipped,#23,N,
-pic.annot,Picture and page tools,"Apple Pencil ink over CBZ and PDF pages: draws the moment it touches on iPad, Annotate on iPhone",-,Y,Y,in-progress,#138 #146,N,"Ink in the page reader (#146); layers page, export next"
-pic.learner,Picture and page tools,"Japanese Look Up: tap a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device)",-,Y,Y,shipped,#143,Y,"JMdict/KANJIDIC2 dictionary downloaded on first use; vertical text needs iOS 26; sentence translation needs iOS 18 and Apple's on-device languages; saved words and Anki later"
+pic.annot,Picture and page tools,"Apple Pencil ink over CBZ and PDF pages in up to 3 layers you can show, hide, rename and delete; on iPad the Pencil draws the moment it touches (or only while annotating), Annotate on iPhone",-,Y,Y,in-progress,#138 #146,N,"Ink, layers page and Apple Pencil Draws in the page reader; export next"
+pic.learner,Picture and page tools,"Japanese Look Up: hold a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language",-,Y,Y,shipped,#143 #174,Y,"JMdict/KANJIDIC2 dictionary downloaded on first use; meanings in 8 more JMdict languages as optional downloads, others machine-translated on device; panel labels in 14 languages; best installed Japanese voice with picker and rate; vertical text needs iOS 26; saved words and Anki later"
 in.remote,Controls and input,"Siri Remote: one input per action, hold Play/Pause for options, documented button map",Y,-,-,shipped,#67,Y,
 in.tutorial,Controls and input,Controls tutorial and in-app Remote and Controller page,Y,-,-,shipped,#67 #84,N,
 in.gamepad,Controls and input,"Game controllers (Xbox, PlayStation, MFi): shoulders turn pages, triggers change chapters, sticks scroll",Y,Y,Y,shipped,#16,Y,
@@ -88,6 +89,7 @@ in.keys,Controls and input,"Bluetooth page turners, keyboards and controller key
 in.touch,Controls and input,"Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom",-,Y,Y,shipped,#85 #115,N,
 in.livemenu,Controls and input,"Reader options change live while reading, per series with global defaults and reset",Y,Y,Y,shipped,#8 #45 #59,Y,Every per-series setting has a global default
 in.optgroups,Controls and input,"iPhone/iPad reader options and Default Reader Settings grouped the same way: Reading, Pages, Display, Taps and Zoom, Picture",-,Y,Y,shipped,#160,N,New touch settings join their group instead of the end of the list
+in.close,Controls and input,"One way to close everything: edge swipe back, swipe down, tap outside, Esc, Menu steps out one layer",Y,Y,Y,shipped,#175,N,"Enlarged cover and book reader swipe down; link screens get a ✕; Esc on keyboards and Mac"
 prof.tvusers,Profiles and household,Each Apple TV user is a profile automatically,Y,-,-,paid,#18,Y,Needs the paid membership (User Management entitlement)
 prof.inapp,Profiles and household,"In-app profiles (Who's reading?) with name, symbol and colour",Y,Y,Y,shipped,#4,Y,"iPhone, iPad and Mac: only with Shared Device on (off by default; profiles are kept while it's off)"
 prof.shared,Profiles and household,"Shared Device switch: one person's iPhone or iPad has no profiles until it's on",-,Y,Y,shipped,#173,N,"Settings → Advanced; a device setting, never synced or backed up; on after an upgrade that already has several profiles"
@@ -99,7 +101,7 @@ par.pin,Parental controls,"Parental PIN, one for the household; reset with a Kav
 par.buttonpin,Parental controls,Button PIN: blind PIN of remote presses that never shows on screen,Y,-,-,shipped,#122,Y,
 sync.server,Sync and backup,"Progress and read state sync back to Kavita, Komga and Suwayomi",Y,Y,Y,shipped,#15 #21 #65 #66,Y,Retries queued writes
 sync.icloud,Sync and backup,"iCloud sync of profiles, servers, favorites, progress, bookmarks, settings",Y,Y,Y,paid,#29 #104,Y,Built and tested against a fake store; off until the paid membership
-sync.trackers,Sync and backup,"AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered",Y,Y,Y,in-progress,,N,"Core logic in PR 1; sign-in and the Track sheet follow (docs/TRACKERS.md)"
+sync.trackers,Sync and backup,"AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered",Y,Y,Y,shipped,#152 #171,N,"Sign in from Settings > Sync and Backup > Trackers (Apple TV through the phone); link a series from More > Tracking or automatically from Kavita/Komga web links; finished chapters push automatically (docs/TRACKERS.md)"
 sync.push,Sync and backup,Silent push so other devices update at once,Y,Y,Y,paid,#104,N,
 sync.backup,Sync and backup,"Backup and restore: Wi-Fi backup page (Apple TV), Files export/import (iPhone/iPad)",Y,Y,Y,shipped,#29 #86,Y,Same backup format both ways
 sync.upgrade,Sync and backup,Upgrade-safety tests: saved data from every past version still opens,Y,Y,Y,shipped,#70,N,
@@ -111,6 +113,7 @@ look.a11y,"Look, accessibility and privacy","Follows Reduce Motion, Reduce Trans
 look.privacy,"Look, accessibility and privacy","No ads, no tracking, no account; privacy manifests; logins in the Keychain only",Y,Y,Y,shipped,#109,Y,
 look.limits,"Look, accessibility and privacy",Character limits on every text field,Y,Y,Y,shipped,#115,N,
 look.version,"Look, accessibility and privacy","Version, build and commit at the bottom of Settings",Y,Y,Y,shipped,#115,N,
+look.mac,"Look, accessibility and privacy",Mac app,-,-,-,planned,sheet,N,John 2026-11-30: wanted eventually; on the iOS target seam
 no.downloads,Not built by choice,Browsing online sources (Suwayomi extensions) and Apple TV downloads,N,N,N,not-planned,requirements,N,John: not wanted; iPhone/iPad downloads are lib.downloads
 no.favsync,Not built by choice,Favorites written to server lists (Want to Read etc.),N,N,N,not-planned,requirements,N,Favorites are app-only by design
 no.translate,Not built by choice,Page re-translation or cloud AI,N,N,N,not-planned,learner mode,N,On-device helpers only

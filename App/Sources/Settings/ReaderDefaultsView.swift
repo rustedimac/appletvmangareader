@@ -8,6 +8,9 @@ struct ReaderDefaultsView: View {
 
     private static let widths: [Double] = [0.4, 0.5, 0.6, 0.75, 0.9, 1.0]
     private static let steps: [Double] = [0.5, 0.75, 0.9]
+    #if os(iOS)
+    @AppStorage(LookupHold.key) private var lookupHold = LookupHold.standard
+    #endif
 
     private var settings: Binding<ReaderSettings> {
         Binding(get: { model.defaultReaderSettings }, set: { model.setDefaultReaderSettings($0) })
@@ -173,16 +176,6 @@ struct ReaderDefaultsView: View {
                                    options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right") { $0.title }
                         .accessibilityIdentifier("readerDefaults.tapZoneInvert")
                 }
-                // Japanese word lookup (docs/LOOKUP.md): a tap on Japanese
-                // text opens it instead of its zone, so it sits with the taps.
-                Toggle(ReaderMenuItem.lookUp.title, isOn: settings.lookUp)
-                    .accessibilityIdentifier("readerDefaults.lookUp")
-                NavigationLink {
-                    LookupSettingsView()
-                } label: {
-                    Text("Look Up Dictionary")
-                }
-                .accessibilityIdentifier("readerDefaults.lookUpDictionary")
                 SettingsPicker(ReaderMenuItem.doubleTapZoom.title, selection: settings.doubleTapZoom,
                                options: DoubleTapZoom.allCases, systemImage: "hand.tap") { $0.title }
                     .accessibilityIdentifier("readerDefaults.doubleTapZoom")
@@ -197,7 +190,51 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.touch.title)
             } footer: {
-                SettingsFooter("Tap Zones set where a tap turns back or forward; the rest of the page shows the controls. Default uses Right and Left for pages and L-Shape for vertical scrolling, mirrored for right-to-left books. Look Up: a tap on Japanese text shows that bubble's words, readings and meanings instead of turning the page (it needs a dictionary, downloaded once). Double Tap to Zoom: Center Only keeps page turns instant, Everywhere makes them wait a moment for a second tap, Off leaves zooming to a pinch.")
+                SettingsFooter("Tap Zones set where a tap turns back or forward; the rest of the page shows the controls. Default uses Right and Left for pages and L-Shape for vertical scrolling, mirrored for right-to-left books. Double Tap to Zoom: Center Only keeps page turns instant, Everywhere makes them wait a moment for a second tap, Off leaves zooming to a pinch.")
+            }
+
+            // Japanese word lookup (docs/LOOKUP.md): iPhone and iPad only.
+            Section {
+                Toggle(ReaderMenuItem.lookUp.title, isOn: settings.lookUp)
+                    .accessibilityIdentifier("readerDefaults.lookUp")
+                SettingsPicker("Translate Into", selection: settings.lookUpLanguage,
+                               options: [LookupLanguage.device] + LookupLanguage.targets(), systemImage: "globe") {
+                    $0.isEmpty ? "Device Language (\(LookupLanguage.name(LookupLanguage.resolve($0))))" : LookupLanguage.name($0)
+                }
+                .accessibilityIdentifier("readerDefaults.lookUpLanguage")
+                SettingsPicker("Hold to Look Up", selection: $lookupHold, options: LookupHold.options,
+                               systemImage: "hand.tap") { LookupHold.label($0) }
+                    .accessibilityIdentifier("readerDefaults.lookUpHold")
+                NavigationLink {
+                    LookupVoiceSettingsView()
+                } label: {
+                    Label("Voice", systemImage: "speaker.wave.2")
+                }
+                .accessibilityIdentifier("readerDefaults.lookUpVoice")
+                NavigationLink {
+                    LookupSettingsView()
+                } label: {
+                    Label("Dictionary", systemImage: "character.book.closed")
+                }
+                .accessibilityIdentifier("readerDefaults.lookUpDictionary")
+            } header: {
+                SettingsHeader("Japanese Look Up")
+            } footer: {
+                SettingsFooter("With Look Up on, hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings. Taps still turn pages, and a hold anywhere else bookmarks the page. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once.")
+            }
+
+            // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for
+            // iPad only; on iPhone a finger draws, only while annotating.
+            if Platform.isPad {
+                Section {
+                    SettingsPicker(ReaderMenuItem.pencilDraws.title, selection: settings.pencilDraws,
+                                   options: ApplePencilDraws.allCases, systemImage: "applepencil") { $0.title }
+                        .accessibilityIdentifier("readerDefaults.pencilDraws")
+                } header: {
+                    SettingsHeader("Annotations")
+                } footer: {
+                    SettingsFooter("Always draws the moment the Apple Pencil touches a page. While Annotating draws only while Annotate is on, so the Pencil turns pages and taps like a finger the rest of the time. Series you change in the reader keep their own setting.")
+                }
             }
 
             Section(settingsHeader: ReaderMenuSection.verticalScroll.title) {

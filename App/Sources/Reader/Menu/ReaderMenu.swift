@@ -26,6 +26,13 @@ struct ReaderMenu: View {
     @Environment(AppModel.self) private var model
     @State private var tab: Tab = .settings
     @FocusState private var focus: String?
+    #if os(iOS)
+    /// The open chapter's ink (docs/ANNOTATIONS.md). Nil in the book reader;
+    /// its session is nil in the tutorial and the vertical reader.
+    @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
+    /// Pages pushed over the options (iPhone/iPad): the layers page.
+    @State private var pages: [ReaderMenuPage] = []
+    #endif
 
     enum Tab: String, CaseIterable, Identifiable {
         case settings
@@ -45,6 +52,30 @@ struct ReaderMenu: View {
     private var settings: ReaderSettings { session.settings }
 
     var body: some View {
+        #if os(iOS)
+        // A stack so the Layers row can push its page inside the popover /
+        // sheet. The options themselves keep no bar (and the system glass
+        // shows through every page).
+        NavigationStack(path: $pages) {
+            menu
+                .navigationTitle("Options")
+                .toolbar(.hidden, for: .navigationBar)
+                .containerBackground(.clear, for: .navigation)
+                .navigationDestination(for: ReaderMenuPage.self) { page in
+                    switch page {
+                    case .layers:
+                        if let annotations {
+                            ReaderLayersPage(annotations: annotations, session: session)
+                        }
+                    }
+                }
+        }
+        #else
+        menu
+        #endif
+    }
+
+    private var menu: some View {
         layout
             .tvFocusSection()
             .defaultFocus($focus, initialFocus)
@@ -287,9 +318,6 @@ struct ReaderMenu: View {
             }
             if settings.mode == .paged {
                 stepperSection("Page Timer") { playControls }
-                #if os(iOS)
-                PanelFootnote(playCaption)
-                #endif
             }
             Divider().padding(.vertical, Space.s)
             #else
@@ -305,7 +333,15 @@ struct ReaderMenu: View {
                 // Auto-Scroll sits with the vertical reader's.
                 if group.section == .pages {
                     stepperSection("Page Timer") { playControls }
+                    PanelFootnote(playCaption)
                 }
+                Divider().padding(.vertical, Space.s)
+            }
+            // The page reader's ink, its own group between the reading
+            // rows and Picture (settings stay grouped, John): never in the
+            // tutorial or the vertical reader.
+            if let annotations, annotations.session != nil {
+                annotationsPane(annotations)
                 Divider().padding(.vertical, Space.s)
             }
             #endif
@@ -329,7 +365,8 @@ struct ReaderMenu: View {
     @ViewBuilder
     private func row(_ item: ReaderMenuItem) -> some View {
         switch item {
-        case .mode, .layout, .direction, .fit, .zoom, .background, .tapZones, .tapZoneInvert, .orientationLock:
+        case .mode, .layout, .direction, .fit, .zoom, .background, .tapZones, .tapZoneInvert, .orientationLock,
+             .pencilDraws:
             pickerRow(.setting(item))
         case .doubleTapZoom:
             pickerRow(.setting(item))
@@ -462,6 +499,9 @@ struct ReaderMenu: View {
             case .doubleTapZoom:
                 return spec(item, DoubleTapZoom.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.doubleTapZoom) { set(\.doubleTapZoom, $0) }
+            case .pencilDraws:
+                return spec(item, ApplePencilDraws.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.pencilDraws) { set(\.pencilDraws, $0) }
             case .firstPageAlone, .cropBorders, .keepZoom, .splitWidePages, .directionCue, .webtoonWidth,
                  .autoScroll, .lookUp:
                 // Toggles and steppers never open a list.
@@ -716,6 +756,36 @@ struct ReaderMenu: View {
             }
         }
     }
+
+    // MARK: Annotations
+
+    #if os(iOS)
+    /// Show Annotations, the Layers page and (iPad) Apple Pencil Draws. The
+    /// first two belong to the chapter's annotations (`AnnotationBook`);
+    /// Apple Pencil Draws is a reader setting, saved per series with the
+    /// rest and covered by Set as Default.
+    private func annotationsPane(_ annotations: ReaderAnnotations) -> some View {
+        let _ = annotations.revision
+        return VStack(alignment: .leading, spacing: Space.s) {
+            Text("Annotations")
+                .font(.headline)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("reader.menu.annotations")
+            PanelValueRow(title: "Show Annotations", isOn: annotations.showsAnnotations) {
+                annotations.setShowsAnnotations(!annotations.showsAnnotations)
+            }
+            .accessibilityIdentifier("reader.menu.showAnnotations")
+            PanelValueRow(title: "Layers", value: annotations.layersSummary) { pages.append(.layers) }
+                .accessibilityIdentifier("reader.menu.layers")
+            ForEach(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad)) { item in
+                pickerRow(.setting(item))
+                PanelFootnote("Always draws the moment the Pencil touches a page. While Annotating draws only while Annotate is on.",
+                              leading: MenuMetrics.footnoteLeading)
+                    .accessibilityIdentifier("reader.menu.\(item.rawValue).hint")
+            }
+        }
+    }
+    #endif
 
     // MARK: Picture
 
@@ -1040,3 +1110,11 @@ private struct ReaderControlsLegendStop: View {
         .focused($focused)
     }
 }
+
+#if os(iOS)
+/// Pages the reader options push on iPhone and iPad.
+enum ReaderMenuPage: Hashable {
+    /// The chapter's annotation layers (`ReaderLayersPage`).
+    case layers
+}
+#endif

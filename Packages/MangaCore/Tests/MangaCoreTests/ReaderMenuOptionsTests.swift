@@ -69,6 +69,43 @@ final class ReaderMenuOptionsTests: XCTestCase {
         XCTAssertEqual(decoded, on)
     }
 
+    /// Apple Pencil Draws (docs/ANNOTATIONS.md): Always by default (John,
+    /// 2026-11-29), and settings saved before it, or with a value this
+    /// build doesn't know, keep drawing the moment the Pencil touches.
+    func testPencilDrawsDefaultsToAlwaysAndSurvivesOlderSaves() throws {
+        XCTAssertEqual(ReaderSettings.default.pencilDraws, .always)
+        XCTAssertEqual(ReaderSettings.webtoonDefault.pencilDraws, .always)
+        let old = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"mode":"paged","lookUp":true}"#.utf8))
+        XCTAssertEqual(old.pencilDraws, .always)
+        XCTAssertTrue(old.lookUp)
+        let unknown = try JSONDecoder().decode(ReaderSettings.self,
+                                               from: Data(#"{"pencilDraws":"withTheEraserEnd","fit":"width"}"#.utf8))
+        XCTAssertEqual(unknown.pencilDraws, .always)
+        XCTAssertEqual(unknown.fit, .width, "an unknown Pencil value must not reset other settings")
+        let garbage = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"pencilDraws":7}"#.utf8))
+        XCTAssertEqual(garbage.pencilDraws, .always)
+        let saved = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"pencilDraws":"whileAnnotating"}"#.utf8))
+        XCTAssertEqual(saved.pencilDraws, .whileAnnotating)
+        let set = ReaderSettings.default.with(\.pencilDraws, .whileAnnotating)
+        let json = try XCTUnwrap(String(data: JSONEncoder().encode(set), encoding: .utf8))
+        XCTAssertTrue(json.contains(#""pencilDraws":"whileAnnotating""#), json)
+        XCTAssertEqual(try JSONDecoder().decode(ReaderSettings.self, from: Data(json.utf8)), set)
+    }
+
+    /// The row sits in the Annotations group of the iPad page reader only:
+    /// never with the rows above it, on iPhone, in webtoon or on Apple TV.
+    func testPencilDrawsIsAnIPadAnnotationsRow() {
+        XCTAssertEqual(ReaderMenuItem.pencilDraws.title, "Apple Pencil Draws")
+        XCTAssertEqual(ApplePencilDraws.allCases.map(\.title), ["Always", "While Annotating"])
+        XCTAssertEqual(ReaderMenuOptions.annotationItems(for: .default, pad: true), [.pencilDraws])
+        XCTAssertEqual(ReaderMenuOptions.annotationItems(for: .default, pad: false), [])
+        XCTAssertEqual(ReaderMenuOptions.annotationItems(for: .webtoonDefault, pad: true), [])
+        for settings in [ReaderSettings.default, .webtoonDefault] {
+            XCTAssertFalse(ReaderMenuOptions.items(for: settings, touch: true).contains(.pencilDraws))
+            XCTAssertFalse(ReaderMenuOptions.items(for: settings).contains(.pencilDraws))
+        }
+    }
+
     func testZoomLabel() {
         XCTAssertEqual(ReaderMenuOptions.zoomLabel(2), "2×")
         XCTAssertEqual(ReaderMenuOptions.zoomLabel(1.5), "1.5×")

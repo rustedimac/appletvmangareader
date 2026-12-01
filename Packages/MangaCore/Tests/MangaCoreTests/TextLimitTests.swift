@@ -10,6 +10,9 @@ final class TextLimitTests: XCTestCase {
         XCTAssertEqual(TextLimit.password.max, 256)
         // A Kavita OPDS URL can be pasted into the API key field.
         XCTAssertEqual(TextLimit.apiKey.max, TextLimit.address.max)
+        // Layer names are cut to the same length when saved.
+        XCTAssertEqual(TextLimit.layerName.max, AnnotationLayer.nameLimit)
+        XCTAssertTrue(TextLimit.layerName.showsCounter)
     }
 
     func testTypingUnderTheLimitIsNeverRewritten() {

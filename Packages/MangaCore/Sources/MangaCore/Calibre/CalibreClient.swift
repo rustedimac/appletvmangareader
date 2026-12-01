@@ -32,7 +32,8 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
 
     /// Formats the app reads, best first, and what each is.
     static let formatPreference: [(name: String, kind: ContentKind)] = [
-        ("CBZ", .comicArchive), ("ZIP", .comicArchive), ("EPUB", .epub), ("KEPUB", .epub),
+        ("CBZ", .comicArchive), ("ZIP", .comicArchive), ("CBR", .comicArchive), ("RAR", .comicArchive),
+        ("CB7", .comicArchive), ("EPUB", .epub), ("KEPUB", .epub),
         ("PDF", .pdf), ("TXT", .text),
     ]
     /// Books read per `ajax/books` request.
