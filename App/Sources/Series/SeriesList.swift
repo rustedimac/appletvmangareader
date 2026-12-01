@@ -120,7 +120,7 @@ struct SeriesListRow: View {
                     Text(series.title)
                         .lineLimit(1)
                     Text(detail.isEmpty ? " " : detail)
-                        .font(.caption)
+                        .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -194,7 +194,7 @@ struct SeriesListRow: View {
                         .accessibilityIdentifier("poster.title.\(series.ref.seriesID)")
                     if let detail = detail(badges) {
                         Text(detail)
-                            .font(.caption)
+                            .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
@@ -234,7 +234,7 @@ struct SeriesListRow: View {
             // Information, not a control: plain secondary digits like a
             // mail count, no tinted capsule (the row itself is the button).
             Text("\(n)")
-                .font(.caption.monospacedDigit())
+                .font(TextStyle.caption.monospacedDigit())
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("\(n) unread")
         case .finished:

@@ -152,3 +152,40 @@ enum SheetMetrics {
     static let headerTop: CGFloat = 32
 }
 
+/// Text styles below body (docs/DESIGN_GUIDE.md §4 "Text sizes on Apple TV").
+/// Apple TV is read from across the room, so every line a person reads in a
+/// settings page, form, drawer, sheet or hint is at least body size (29 pt):
+/// row subtitles and values, status lines, footers, help lines, counters.
+/// Only captions under posters, the reader's info pills and badges go
+/// smaller, and never below caption2 (23 pt, the HIG minimum). iPhone and
+/// iPad keep their usual small styles. tools/check_tv_text_size.py (CI)
+/// rejects a raw `.caption`/`.caption2`/`.footnote` in Apple TV code.
+enum TextStyle {
+    /// A secondary line a person reads: a row's subtitle, value or status,
+    /// a footer, a hint, a counter. Apple TV 29 pt (body); touch caption.
+    static var detail: Font {
+        #if os(tvOS)
+        .body
+        #else
+        .caption
+        #endif
+    }
+
+    /// Like `detail` where iPhone and iPad use their smallest style.
+    /// Apple TV 29 pt (body); touch caption2.
+    static var fineDetail: Font {
+        #if os(tvOS)
+        .body
+        #else
+        .caption2
+        #endif
+    }
+
+    /// Text that labels artwork or floats on the reader: a poster's title,
+    /// page numbers, the reader's info pills. Apple TV 25 pt.
+    static let caption: Font = .caption
+
+    /// The smallest text: badges and the lines under a poster title.
+    /// Apple TV 23 pt, the HIG minimum. Never go below it.
+    static let badge: Font = .caption2
+}

@@ -351,7 +351,7 @@ struct PINSetupView: View {
                         .accessibilityIdentifier("pinSetup.length")
                 }
             } footer: {
-                Text(kind == .buttons ? Self.buttonsExplanation(length: length) : Self.digitsExplanation)
+                SettingsFooter(kind == .buttons ? Self.buttonsExplanation(length: length) : Self.digitsExplanation)
                     .accessibilityIdentifier("pinSetup.explanation")
             }
             Section {

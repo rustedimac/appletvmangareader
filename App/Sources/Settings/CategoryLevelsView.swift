@@ -42,7 +42,7 @@ struct CategoryLevelsView: View {
                 } else if let error {
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text("Couldn't load \(noun)")
-                        Text(error).font(.caption).foregroundStyle(.secondary)
+                        Text(error).font(TextStyle.detail).foregroundStyle(.secondary)
                     }
                     .accessibilityElement(children: .combine)
                     Button("Try Again") { Task { await load() } }
@@ -57,7 +57,7 @@ struct CategoryLevelsView: View {
             } header: {
                 SettingsHeader(server.kind.categoryNoun)
             } footer: {
-                Text(footer)
+                SettingsFooter(footer)
             }
         }
         .settingsPage("\(server.name) \(server.kind.categoryNoun)", systemImage: "eye")

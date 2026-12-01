@@ -127,12 +127,12 @@ private struct CollectionPoster: View {
             .accessibilityIdentifier("collection.\(collection.collectionID)")
             VStack(alignment: .leading, spacing: 2) {
                 Text(collection.title)
-                    .font(width < PosterMetrics.width ? .caption2 : .caption)
+                    .font(width < PosterMetrics.width ? TextStyle.badge : TextStyle.caption)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 if let caption = collection.caption {
                     Text(caption)
-                        .font(.caption2)
+                        .font(TextStyle.badge)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -157,7 +157,7 @@ private struct CollectionHeader: View {
                 .accessibilityIdentifier("collection.title")
             Text([collection.kind.singularTitle, server.name, collection.caption]
                 .compactMap { $0 }.joined(separator: " · "))
-                .font(.caption)
+                .font(TextStyle.detail)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             if let summary = collection.summary.map(SeriesDetailView.plainText), !summary.isEmpty {
@@ -306,7 +306,7 @@ struct ReadingListView: View {
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(entry.title).lineLimit(1)
                         Text(entry.seriesTitle)
-                            .font(.caption)
+                            .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                         if let progress = entry.progress {

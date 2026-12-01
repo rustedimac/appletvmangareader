@@ -38,7 +38,7 @@ struct AlphabetJumpBar: View {
                     // as narrow as the 16 pt screen margin it sits in, so it
                     // never covers the grid.
                     Text(letter)
-                        .font(.caption2.weight(.semibold))
+                        .font(TextStyle.badge.weight(.semibold))
                         .frame(width: Space.l, height: rowHeight)
                     #endif
                 }

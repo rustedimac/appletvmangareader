@@ -737,6 +737,15 @@ final class AppModel {
     /// server's, merged with any queued local changes (latest wins), which
     /// are pushed.
     func seriesDetail(_ ref: SeriesRef) async throws -> SeriesDetail {
+        let detail = try await resolvedSeriesDetail(ref)
+        #if os(iOS)
+        // From the server (not the saved copy): Keep Next Unread tops up.
+        if downloads?.isShowingSavedCopy(ref) == false { keepNextUnread(in: detail) }
+        #endif
+        return detail
+    }
+
+    private func resolvedSeriesDetail(_ ref: SeriesRef) async throws -> SeriesDetail {
         guard let client = client(for: ref) else { throw MangaError.notFound }
         let detail: SeriesDetail
         do {

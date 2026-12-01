@@ -77,7 +77,7 @@ private struct ServerListView: View {
                     ServerScopeBadge(server: server)
                 }
                 Text(model.serverCaption(server))
-                    .font(.caption)
+                    .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
                 if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
             }
@@ -98,7 +98,7 @@ private struct ServerListView: View {
                     ServerScopeBadge(server: server)
                 }
                 Text(model.serverCaption(server))
-                    .font(.caption)
+                    .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
                 if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
             }

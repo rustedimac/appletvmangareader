@@ -15,7 +15,7 @@ struct ServerIssueLabel: View {
 
     var body: some View {
         Label(issue.title, systemImage: issue.systemImage)
-            .font(.caption)
+            .font(TextStyle.detail)
             .foregroundStyle(issue.tint)
             .labelStyle(.titleAndIcon)
     }

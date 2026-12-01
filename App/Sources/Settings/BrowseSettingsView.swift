@@ -44,7 +44,7 @@ struct BrowseSettingsView: View {
             } header: {
                 SettingsHeader("Home Rows")
             } footer: {
-                Text("Turn a row off to hide it. Tap Edit to change the order.")
+                SettingsFooter("Turn a row off to hide it. Tap Edit to change the order.")
             }
 
             Section {
@@ -54,7 +54,7 @@ struct BrowseSettingsView: View {
             } header: {
                 SettingsHeader("Servers on Home")
             } footer: {
-                Text(layout.serverRows == .merged
+                SettingsFooter(layout.serverRows == .merged
                      ? "Continue Reading, Recently Updated and Newly Added each show every server's series in one row, newest first."
                      : "Continue Reading, Recently Updated and Newly Added get a row for each server.")
             }
@@ -71,7 +71,7 @@ struct BrowseSettingsView: View {
             } header: {
                 SettingsHeader("Posters")
             } footer: {
-                Text("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages.")
+                SettingsFooter("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages.")
             }
 
             Section {
@@ -85,7 +85,7 @@ struct BrowseSettingsView: View {
             } header: {
                 SettingsHeader("Libraries")
             } footer: {
-                Text("The sort, filters and grid order for libraries that don't set their own in Sort & View.")
+                SettingsFooter("The sort, filters and grid order for libraries that don't set their own in Sort & View.")
             }
         }
         .formStyle(.grouped)
