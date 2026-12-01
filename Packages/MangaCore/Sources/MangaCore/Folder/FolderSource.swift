@@ -189,7 +189,7 @@ public enum FolderSources {
             do {
                 let address = try SMBAddress(url)
                 return SMBSource(address: address, username: credential?.username ?? "", password: credential?.password ?? "",
-                                 connector: NWSMBStream.connect)
+                                 connector: { host, port in try await NWSMBStream.connect(host: host, port: port) })
             } catch {
                 return UnavailableFolderSource(reason: (error as? FolderError)?.message ?? "Use an address like smb://server/share.")
             }
