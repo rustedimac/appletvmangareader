@@ -85,7 +85,7 @@ final class BrowseUITests: XCTestCase {
         remote.press(.menu)
         XCTAssertTrue(app.staticTexts["shelf.favorites"].waitForExistence(timeout: 10))
 
-        selectTab("Favorites")
+        selectTab("Collection")
         XCTAssertTrue(app.buttons["poster.\(id)"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["No favorites yet"].exists)
     }

@@ -1,0 +1,115 @@
+import SwiftUI
+import MangaCore
+
+/// The sections of the Collection tab (docs/COLLECTION.md): the reader's own
+/// things, never a server's.
+enum CollectionSection: String, CaseIterable, Identifiable {
+    case favorites
+    case bookmarks
+
+    /// The tab's value in `RootView` / `IOSMainTabs`.
+    static let tab = "collection"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .favorites: "Favorites"
+        case .bookmarks: "Bookmarks"
+        }
+    }
+}
+
+/// The Collection tab: Favorites and Bookmarks as sections under one title,
+/// switched with the section tabs (`SectionTabBar`, as in the reader menu).
+/// The section bar sits at the content's leading edge, on the same line as
+/// the posters and rows below it.
+///
+/// The open section is remembered per profile on this device
+/// (`AppModel.collectionSection`).
+struct CollectionView: View {
+    @Environment(AppModel.self) private var model
+    @State private var path = NavigationPath()
+    @State private var section: CollectionSection = .favorites
+    @State private var restored = false
+    @FocusState private var focus: String?
+    #if os(iOS)
+    /// Offline downloads: a sheet from the bar (docs/DOWNLOADS.md).
+    @State private var showsDownloads = false
+    #endif
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 0) {
+                    SectionTabBar(tabs: CollectionSection.allCases, selection: $section, title: \.title,
+                                  identifier: { "collection.section.\($0.rawValue)" }, focus: $focus,
+                                  focusKey: { "section.\($0.rawValue)" }, trackIdentifier: "collection.sections")
+                        // The whole width is one focus area, so Down from the
+                        // tab bar and Up from the sort chips (which reach far
+                        // past the pills) land on the pills.
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .tvFocusSection()
+                        .padding(.top, platformValue(tv: 20, touch: Space.s))
+                    content
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .screenMargins()
+            .groupedPageBackground(section == .bookmarks)
+            #if os(iOS)
+            .browseBar("Collection") {
+                // Offline downloads (docs/DOWNLOADS.md). Guests can't
+                // download, so they don't see it.
+                if model.downloads?.canDownload == true {
+                    Button { showsDownloads = true } label: {
+                        Label("Downloads", systemImage: "arrow.down.circle")
+                    }
+                    .accessibilityIdentifier("collection.downloads")
+                }
+            }
+            .sheet(isPresented: $showsDownloads) {
+                DownloadsView().environment(\.tabBarNamesScreen, false)
+            }
+            #else
+            .browseBar("Collection")
+            #endif
+            .seriesNavigation()
+        }
+        .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
+        .resetsNavigationWhenLeft(path: $path)
+        .onAppear {
+            guard !restored else { return }
+            restored = true
+            section = UITestingSeed.initialCollectionSection ?? model.collectionSection
+        }
+        .onChange(of: section) { _, new in model.setCollectionSection(new) }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch section {
+        case .favorites: FavoritesSection()
+        case .bookmarks: BookmarksSection(path: $path)
+        }
+    }
+}
+
+extension AppModel {
+    private var collectionSectionKey: String { "mangareader.collection.section.\(activeProfile.id.uuidString)" }
+
+    /// The Collection section this profile last opened on this device. UI
+    /// tests always start on Favorites (or the seeded section), whatever an
+    /// earlier test left.
+    var collectionSection: CollectionSection {
+        guard !UITestingSeed.isUITesting else { return .favorites }
+        return UserDefaults.standard.string(forKey: collectionSectionKey).flatMap(CollectionSection.init(rawValue:))
+            ?? .favorites
+    }
+
+    /// Remembers the open section. A guest's choice isn't kept.
+    func setCollectionSection(_ section: CollectionSection) {
+        guard !isGuest, !UITestingSeed.isUITesting else { return }
+        UserDefaults.standard.set(section.rawValue, forKey: collectionSectionKey)
+    }
+}

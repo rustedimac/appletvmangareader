@@ -29,11 +29,11 @@ final class SmokeUITests: XCTestCase {
         app.launch()
         let home = tabButton("Home", in: app)
         XCTAssertTrue(home.waitForExistence(timeout: 15), "No Home tab:\n\(app.debugDescription)")
-        // Bookmarks is never in a tab bar (IOSMainTabs): five tabs, all
-        // visible on every device (iOS 27 hid Settings behind the iPad top
-        // bar's overflow arrow when Bookmarks was a sixth).
+        // Five tabs, all visible on every device (iOS 27 hid Settings
+        // behind the iPad top bar's overflow arrow when Bookmarks was a
+        // sixth): Bookmarks is a Collection section.
         // Search goes last: on iPhone the bar collapses while it's open.
-        let titles = ["Library", "Favorites", "Settings", "Home", "Search"]
+        let titles = ["Library", "Collection", "Settings", "Home", "Search"]
         for title in titles {
             let tab = tabButton(title, in: app)
             XCTAssertTrue(tab.waitForExistence(timeout: 5), "No \(title) tab:\n\(app.debugDescription)")
@@ -42,18 +42,21 @@ final class SmokeUITests: XCTestCase {
         }
     }
 
-    /// Bookmarks opens from Favorites' bar on every device (iPad: also
-    /// from the sidebar), never from a tab bar.
+    /// Bookmarks is a section of Collection on every device, never a tab,
+    /// and switching sections there works.
     func testBookmarksReachableOnEveryDevice() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-uiTestingTab", "favorites"]
         app.launch()
         XCTAssertTrue(tabButton("Home", in: app).waitForExistence(timeout: 15))
         XCTAssertFalse(app.tabBars.buttons["Bookmarks"].exists, "Bookmarks is back in the tab bar")
-        let button = app.buttons["favorites.bookmarks"]
-        XCTAssertTrue(button.waitForExistence(timeout: 10), "No Bookmarks button in Favorites:\n\(app.debugDescription)")
+        XCTAssertTrue(app.staticTexts["No favorites yet"].waitForExistence(timeout: 10),
+                      "Collection didn't open on Favorites:\n\(app.debugDescription)")
+        let button = app.buttons["collection.section.bookmarks"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "No Bookmarks section in Collection:\n\(app.debugDescription)")
         button.tap()
         XCTAssertTrue(app.staticTexts["No bookmarks yet"].waitForExistence(timeout: 5), "Bookmarks didn't open")
+        XCTAssertTrue(button.isSelected, "the Bookmarks section isn't marked open")
     }
 
     /// iPad: the sidebar lists the servers and opens a server's library.

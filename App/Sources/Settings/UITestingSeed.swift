@@ -37,7 +37,19 @@ enum UITestingSeed {
 
     static var isUITesting: Bool { arguments.contains("-uiTesting") }
 
-    static var initialTab: String? { isUITesting ? value(after: "-uiTestingTab") : nil }
+    static var initialTab: String? {
+        guard isUITesting, let tab = value(after: "-uiTestingTab") else { return nil }
+        // Favorites and Bookmarks are sections of Collection now; tests
+        // still name them as before.
+        return CollectionSection(rawValue: tab) != nil ? CollectionSection.tab : tab
+    }
+
+    /// The Collection section a test opens on (`-uiTestingTab favorites`,
+    /// `bookmarks`, ...).
+    static var initialCollectionSection: CollectionSection? {
+        guard isUITesting else { return nil }
+        return value(after: "-uiTestingTab").flatMap(CollectionSection.init(rawValue:))
+    }
 
     static var navigationResetDelay: Duration? {
         guard isUITesting, let raw = value(after: "-uiTestingNavigationResetDelay"),
