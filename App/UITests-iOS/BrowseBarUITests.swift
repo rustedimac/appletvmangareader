@@ -261,15 +261,23 @@ final class BrowseBarUITests: XCTestCase {
         sleep(2)
         let bar: CGRect = app.navigationBars.firstMatch.frame
         let window: CGRect = app.windows.firstMatch.frame
-        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
-            .map { ($0.label, $0.frame as CGRect) }
-            .filter { $0.1.minY >= bar.maxY - 2 && $0.1.maxY <= window.maxY && $0.1.height > 0 }
-            .sorted { $0.1.minY < $1.1.minY }
+        let posters: [XCUIElement] = app.buttons
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
+        var rows: [(label: String, frame: CGRect)] = []
+        for poster in posters {
+            let frame: CGRect = poster.frame
+            let below: Bool = frame.minY >= bar.maxY - 2
+            let onScreen: Bool = frame.maxY <= window.maxY && frame.height > 0
+            if below && onScreen { rows.append((label: poster.label, frame: frame)) }
+        }
+        rows.sort { (a: (label: String, frame: CGRect), b: (label: String, frame: CGRect)) -> Bool in
+            a.frame.minY < b.frame.minY
+        }
         guard let top = rows.first else {
             XCTFail("No rows on screen (\(when)):\n\(app.debugDescription)")
             return
         }
-        XCTAssertTrue(top.0.hasPrefix(word), "The top row is \"\(top.0)\", not \(word)… (\(when))")
+        XCTAssertTrue(top.label.hasPrefix(word), "The top row is \"\(top.label)\", not \(word)… (\(when))")
     }
 
     /// The bar title's width in its font (bold title 3).
