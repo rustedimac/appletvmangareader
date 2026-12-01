@@ -7,9 +7,10 @@ import SwiftUI
 /// Unlike tvOS, tabs keep their screens while out of sight (iOS convention),
 /// so none of them opt in to `NavigationReset`.
 ///
-/// Five tabs on every device: Home, Library, Favorites, Settings and
-/// Search. Bookmarks is never a tab: it opens from Favorites' bar (and each
-/// series page lists its own bookmarks). The iPhone tab bar holds four tabs
+/// Five tabs on every device: Home, Library, Collection, Settings and
+/// Search. Collection holds Favorites and Bookmarks as sections
+/// (docs/COLLECTION.md), and each series page lists its own bookmarks. The
+/// iPhone tab bar holds four tabs
 /// plus Search before it folds the rest into "More"; as a sixth tab on iPad,
 /// iOS 27 hid Settings behind the top bar's overflow arrow at 1,032-1,133 pt.
 ///
@@ -39,8 +40,6 @@ struct IOSMainTabs: View {
     var body: some View {
         tabs
             .environment(\.horizontalSizeClass, topBarFits ? sizeClass : .compact)
-            // Bookmarks is never a tab, so Favorites always offers it.
-            .environment(\.bookmarksInTabBar, false)
             // The top tab bar highlights the screen's name: tab roots drop
             // their own title there (John 2026-11-29).
             .environment(\.tabBarNamesScreen, topBarFits)
@@ -65,16 +64,15 @@ struct IOSMainTabs: View {
             .badge(model.serversWithIssues.isEmpty ? nil : Text("!"))
             .accessibilityIdentifier("tab.library")
             .customizationID("tab.library")
-            Tab("Favorites", systemImage: "heart", value: "favorites") {
-                FavoritesView().realSizeClass(sizeClass)
+            Tab("Collection", systemImage: "heart.text.square", value: CollectionSection.tab) {
+                CollectionView().realSizeClass(sizeClass)
             }
-            .accessibilityIdentifier("tab.favorites")
-            .customizationID("tab.favorites")
-            // No Bookmarks tab: it opens from Favorites' bar on every
-            // device. As a sixth tab, iOS 27 hid Settings behind the iPad
+            .accessibilityIdentifier("tab.collection")
+            .customizationID("tab.collection")
+            // Never a sixth tab: as one, iOS 27 hid Settings behind the iPad
             // top bar's overflow arrow at 1,032-1,133 pt (and
             // `.defaultVisibility(.hidden, for: .tabBar)` doesn't keep a
-            // plain tab out of that bar).
+            // plain tab out of that bar). Bookmarks is a Collection section.
             Tab("Settings", systemImage: "gearshape", value: "settings") {
                 SettingsView().realSizeClass(sizeClass)
             }

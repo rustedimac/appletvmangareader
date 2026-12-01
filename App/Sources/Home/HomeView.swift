@@ -132,19 +132,21 @@ struct HomeView: View {
             // Blurred favorites stay in the Favorites tab, not on Home.
             let favorites = model.favorites.map(\.series).filter { !model.isBlurred($0) }
             if !favorites.isEmpty {
-                SeriesShelf(title: kind.title, series: favorites, identifier: "favorites", showsServer: isMultiServer)
+                SeriesShelf(title: kind.title, series: favorites, identifier: "favorites", showsServer: isMultiServer,
+                            showsPlace: true)
             }
         case .caughtUp:
             let caughtUp = model.caughtUpSeries
             if !caughtUp.isEmpty {
-                SeriesShelf(title: kind.title, series: caughtUp, identifier: "caughtUp", showsServer: isMultiServer)
+                SeriesShelf(title: kind.title, series: caughtUp, identifier: "caughtUp", showsServer: isMultiServer,
+                            showsPlace: true)
             }
         case .continueReading, .recentlyUpdated, .newlyAdded:
             if let feed = kind.feed, mergesServers {
                 let merged = HomeMerge.merge(currentSections.map { series(feed, in: $0) })
                 if !merged.isEmpty {
                     SeriesShelf(title: kind.title, series: merged, identifier: feed.rawValue,
-                                showsServer: isMultiServer,
+                                showsServer: isMultiServer, showsPlace: true,
                                 onRemove: feed == .continueReading ? removeFromContinueReading : nil)
                 }
             } else if let feed = kind.feed {
@@ -154,6 +156,7 @@ struct HomeView: View {
                         SeriesShelf(title: isMultiServer ? "\(kind.title) · \(section.server.name)" : kind.title,
                                     series: series,
                                     identifier: "\(section.server.name).\(feed.rawValue)",
+                                    showsPlace: true,
                                     onRemove: feed == .continueReading ? removeFromContinueReading : nil)
                     }
                 }
