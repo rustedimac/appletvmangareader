@@ -10,6 +10,10 @@ import UIKit
 /// `badgeValue` on tvOS too. This finds that controller from the window
 /// and sets the badge on the tab at `index`, so it shows before the tab is
 /// ever opened (tvOS builds a tab's screen only when it's first selected).
+///
+/// tvOS pins the badge to the title's top right corner, over its last
+/// letter, so the tab's title gets room after it while badged
+/// (`TVTabBadge.title(_:badged:)`). tvOS hides badges on the focused tab.
 struct TVTabBadge: UIViewControllerRepresentable {
     /// The tab's position in the TabView, from 0.
     var index: Int
@@ -17,6 +21,12 @@ struct TVTabBadge: UIViewControllerRepresentable {
     var value: String?
 
     func makeUIViewController(context: Context) -> Controller { Controller() }
+
+    /// The tab's title, with room after it for the badge when there is
+    /// one (no-break spaces, which UIKit doesn't trim).
+    static func title(_ title: String, badged: Bool) -> String {
+        badged ? title + "\u{00A0}\u{00A0}\u{00A0}" : title
+    }
 
     func updateUIViewController(_ controller: Controller, context: Context) {
         controller.badge = (index, value)
@@ -39,54 +49,20 @@ struct TVTabBadge: UIViewControllerRepresentable {
         }
 
         private func apply() {
-            // The tab bar may not exist on the first pass; try again soon.
-            guard let items = tabBarController()?.tabBar.items else {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in self?.applyOnce() }
-                return
-            }
-            set(items)
+            applyNow()
+            // SwiftUI may still be building the tab bar, or rebuild an item
+            // when its title changes: set it again once that has settled.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.applyNow() }
         }
 
-        private func applyOnce() {
-            if let items = tabBarController()?.tabBar.items { set(items) }
-        }
-
-        private func set(_ items: [UITabBarItem]) {
-            guard items.indices.contains(badge.index) else { return }
+        private func applyNow() {
+            guard let items = tabBarController()?.tabBar.items,
+                  items.indices.contains(badge.index) else { return }
             let item = items[badge.index]
-            if plainTitle == nil { plainTitle = item.title }
             guard item.badgeValue != badge.value else { return }
             item.badgeValue = badge.value
             item.badgeColor = .systemRed
-            // tvOS pins the badge to the title's top right corner, where it
-            // covered the last letter of a text-only tab. Trying two ways
-            // to move it clear (`-tvBadgeStyle pad|offset|plain`, pad by
-            // default) until one is picked from screenshots.
-            let style = UserDefaults.standard.string(forKey: "tvBadgeStyle") ?? "pad"
-            switch style {
-            case "offset":
-                let appearance = UITabBarAppearance()
-                appearance.configureWithDefaultBackground()
-                for layout in [appearance.stackedLayoutAppearance, appearance.inlineLayoutAppearance,
-                               appearance.compactInlineLayoutAppearance] {
-                    layout.normal.badgePositionAdjustment = UIOffset(horizontal: 26, vertical: 0)
-                }
-                item.standardAppearance = badge.value == nil ? nil : appearance
-            case "pad":
-                // Room after the title for the badge (no-break spaces,
-                // which UIKit doesn't trim).
-                if let plainTitle {
-                    item.title = badge.value == nil ? plainTitle : plainTitle + "\u{00A0}\u{00A0}\u{00A0}"
-                    item.accessibilityLabel = plainTitle
-                }
-            default:
-                break
-            }
-            item.accessibilityValue = badge.value == nil ? nil : "Server problem"
         }
-
-        /// The tab's title without the room made for the badge.
-        private var plainTitle: String?
 
         private func tabBarController() -> UITabBarController? {
             guard let root = view.window?.rootViewController else { return nil }

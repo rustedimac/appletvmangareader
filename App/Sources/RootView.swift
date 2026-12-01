@@ -144,7 +144,10 @@ struct RootView: View {
                 LibraryView()
                     // A server that can't load (Home leaves it out) badges the
                     // tab, as on iOS (`TVTabBadge`).
-                    .tabItem { Text("Library") }
+                    .tabItem {
+                        Text(TVTabBadge.title("Library", badged: !model.serversWithIssues.isEmpty))
+                            .accessibilityLabel("Library")
+                    }
                     .tag("library")
                     .navigationResetTab("library")
                 FavoritesView()
