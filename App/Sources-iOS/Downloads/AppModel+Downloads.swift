@@ -8,18 +8,31 @@ extension AppModel {
     func installDownloads(uiTesting: Bool) {
         guard downloads == nil else { return }
         guard uiTesting else {
-            downloads = DownloadManager(model: self, store: DownloadStore())
+            // Pages and books in a background URLSession, so a long queue
+            // goes on while the app is suspended (docs/DOWNLOADS.md §4).
+            BackgroundFetcher.shared.activate()
+            downloads = DownloadManager(model: self, store: DownloadStore(), fetcher: BackgroundFetcher.shared)
             return
         }
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent("UITestDownloads", isDirectory: true)
         try? FileManager.default.removeItem(at: folder)
         let store = DownloadStore(directory: folder)
-        let manager = DownloadManager(model: self, store: store,
-                                      pipeline: DownloadsDemo.isEnabled ? DownloadsDemo.pipeline : .shared,
+        // UI tests download in the app process: the demo servers live here,
+        // out of a background session's reach. `-downloadsBackgroundSession`
+        // uses the real background session (with `-downloadsDemoPageHost`,
+        // pages from a server on the Mac) to check downloads go on while the
+        // app is suspended.
+        let fetcher: DownloadFetching = DownloadsDemo.usesBackgroundSession
+            ? BackgroundFetcher.shared
+            : ForegroundFetcher(pipeline: DownloadsDemo.isEnabled ? DownloadsDemo.pipeline : .shared,
+                                transport: DownloadsDemo.isEnabled ? DownloadsDemo.Transport() : URLSessionTransport())
+        if DownloadsDemo.usesBackgroundSession { BackgroundFetcher.shared.activate() }
+        let manager = DownloadManager(model: self, store: store, fetcher: fetcher,
                                       settings: DownloadSettings(),
                                       fixedNetwork: DownloadNetwork(isOnline: !DownloadsDemo.hasNoNetwork))
         manager.holdsQueue = DownloadsDemo.seedsStates
         downloads = manager
+        DownloadsDemo.prepareServers(model: self)
         DownloadsDemo.seedLibrary(model: self)
     }
 
@@ -150,5 +163,13 @@ extension AppModel {
         await syncPendingProgress()
         await syncAllBookmarks()
         await keepNextUnreadForAll()
+    }
+}
+
+extension AppModel {
+    /// Whether a series' server hands out books (EPUB, text) as files, so
+    /// they can be downloaded (`BookFileSource`: OPDS, Calibre, Komga).
+    func offersBookFiles(_ ref: SeriesRef) -> Bool {
+        client(for: ref)?.unfiltered is BookFileSource
     }
 }
