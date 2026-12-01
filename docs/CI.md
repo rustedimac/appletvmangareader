@@ -92,8 +92,11 @@ them ran three simulators at once. On the Mac:
 - **A shared DerivedData is locked while a job uses it.** The queue finds
   it from `-derivedDataPath` (also inside a `bash -c "..."` script), from an
   `-xctestrun …/Build/Products/x.xctestrun` path, or from `--lock DIR`
-  (`--dd DIR` is for a throwaway it deletes afterwards). If it can't find
-  one it warns, and the job is neither locked nor commit-checked: a
+  (`--dd DIR` is a throwaway: a `run` deletes it when it ends, unless another
+  queued or running job still names it; on `build` it's kept, as `--lock`).
+  A test run whose DerivedData has no built app exits 3 instead of
+  reporting 0 tests. If it can't find a DerivedData it warns, and the job is
+  neither locked nor commit-checked: a
   build or test run waits while another running job uses the same folder.
   Before a `run` starts, the queue checks the commit stamped in the built
   app (`MRGitCommit`) against `git rev-parse --short HEAD` in the job's
