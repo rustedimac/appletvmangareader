@@ -9,7 +9,7 @@ struct ServerScopeBadge: View {
     let server: ServerConfig
 
     var body: some View {
-        if let name = model.onlyForName(server) {
+        if model.showsProfiles, let name = model.onlyForName(server) {
             Label(ServerScopeBadge.text(name), systemImage: "person.fill")
                 .font(TextStyle.detail)
                 .foregroundStyle(.secondary)

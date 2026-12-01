@@ -14,7 +14,7 @@ struct SettingsView: View {
                     AppleTVUserSection()
                 }
 
-                Section(settingsHeader: model.perAppleTVUser || model.isGuest ? "Reading" : "Profile") {
+                Section(settingsHeader: model.perAppleTVUser || model.isGuest || !model.showsProfiles ? "Reading" : "Profile") {
                     if showsInAppProfiles {
                         Button {
                             model.isPickingProfile = true
@@ -116,6 +116,12 @@ struct SettingsView: View {
                     ownerSections
                 }
 
+                #if os(iOS)
+                if !model.isGuest {
+                    advancedSection
+                }
+                #endif
+
                 // Which build this is, last on the page (John, 2026-11-29).
                 Section {} footer: {
                     SettingsFooter(AppVersionLabel.text(info: Bundle.main.infoDictionary))
@@ -177,7 +183,7 @@ struct SettingsView: View {
         } footer: {
             if model.settingsServers.isEmpty {
                 SettingsFooter("Add a Kavita or Suwayomi server to start reading.")
-            } else {
+            } else if model.showsProfiles {
                 SettingsFooter("Logins are saved separately for each profile.")
             }
         }
@@ -194,14 +200,37 @@ struct SettingsView: View {
             .accessibilityIdentifier("settings.icloud")
         }
 
-        GuestStartSection()
+        // A visitor on a device that's one person's can just be handed it.
+        if model.showsProfiles {
+            GuestStartSection()
+        }
     }
+
+    #if os(iOS)
+    /// iPhone, iPad and Mac: profiles are for a device several people share,
+    /// so they're off until this is on (docs/IOS.md, "Profiles").
+    private var advancedSection: some View {
+        Section {
+            Toggle(isOn: Binding(get: { model.sharedDevice }, set: { model.setSharedDevice($0) })) {
+                Label("Shared Device", systemImage: "person.2")
+            }
+            .accessibilityIdentifier("settings.sharedDevice")
+        } header: {
+            SettingsHeader("Advanced")
+        } footer: {
+            Text(model.sharedDevice
+                 ? "Profiles and Read as Guest are on, for a \(Platform.deviceName) several people use. Turning this off keeps every profile; the app stays on \(model.activeProfile.name)."
+                 : "Turn on if several people read on this \(Platform.deviceName): each gets a profile with their own progress, favorites and settings, and visitors can read as a guest. Profiles you already have come back.")
+        }
+    }
+    #endif
 
     /// In-app profiles are the fallback when there are no Apple TV users.
     /// With Apple TV users they only show for older state that already has
     /// several profiles.
+    /// On iPhone, iPad and Mac they show only with Shared Device on.
     private var showsInAppProfiles: Bool {
-        !model.isGuest && (!model.perAppleTVUser || model.state.profiles.count > 1)
+        !model.isGuest && model.showsProfiles && (!model.perAppleTVUser || model.state.profiles.count > 1)
     }
 }
 

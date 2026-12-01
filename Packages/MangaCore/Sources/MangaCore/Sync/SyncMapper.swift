@@ -10,7 +10,8 @@ import Foundation
 ///   per-series reader settings, and browse preferences (Home rows, poster
 ///   size, per-library sort and reading style), whether the profile
 ///   finished the first-run welcome, bookmarks, book reader settings, the
-///   Favorites sort and the webtoon auto-scroll speed,
+///   Favorites sort and the webtoon auto-scroll speed, the reading log
+///   and History choices (Collection tab),
 /// - whether the built-in Free Library was removed.
 ///
 /// Secrets stay in the device's Keychain. New features add a `Domain` to
@@ -282,6 +283,48 @@ public enum SyncMapper {
                apply: { state, id, value, _ in
                    guard id == "removed" else { return }
                    state.freeLibraryRemoved = value == true ? true : nil
+               }),
+        // Reading log: one record per profile, day and device ("<day>|<device>"),
+        // so two devices reading on the same day add up instead of one
+        // overwriting the other.
+        domain(.readingDay, order: 14, ReadingDay.self,
+               values: { perProfile($0) { d in
+                   var out: [String: ReadingDay] = [:]
+                   for (day, devices) in d.activity?.days ?? [:] {
+                       for (device, reading) in devices where !reading.isEmpty { out["\(day)|\(device)"] = reading }
+                   }
+                   return out
+               } },
+               apply: { state, id, value, _ in
+                   guard let (profile, key) = split(id), let bar = key.firstIndex(of: "|") else { return }
+                   let day = String(key[..<bar]), device = String(key[key.index(after: bar)...])
+                   guard ReadingActivity.date(fromDayKey: day) != nil, !device.isEmpty else { return }
+                   data(&state, profile) { d in
+                       var a = d.activity ?? ReadingActivity()
+                       a.days[day, default: [:]][device] = value
+                       if a.days[day]?.isEmpty == true { a.days[day] = nil }
+                       d.activity = a
+                   }
+               }),
+        domain(.historyHidden, order: 15, Date.self, natural: { $0 },
+               values: { perProfile($0) { $0.activity?.hiddenFromHistory ?? [:] } },
+               apply: { state, id, value, _ in
+                   guard let (profile, key) = split(id) else { return }
+                   data(&state, profile) { d in
+                       var a = d.activity ?? ReadingActivity()
+                       a.hiddenFromHistory[key] = value
+                       d.activity = a
+                   }
+               }),
+        domain(.historyCleared, order: 16, Date.self, natural: { $0 },
+               values: { state in state.profileData.compactMapValues { $0.activity?.historyClearedAt } },
+               apply: { state, id, value, _ in
+                   guard let profile = UUID(uuidString: id) else { return }
+                   data(&state, profile) { d in
+                       var a = d.activity ?? ReadingActivity()
+                       a.historyClearedAt = value
+                       d.activity = a
+                   }
                }),
     ]
 

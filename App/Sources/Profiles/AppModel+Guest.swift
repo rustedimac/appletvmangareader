@@ -37,7 +37,7 @@ extension AppModel {
         guestBookPositions = BookPositionStore(backing: InMemoryKeyValueStore())
         update { $0 = owner }
         resetClients()
-        isPickingProfile = showPicker && !perAppleTVUser && state.profiles.count > 1
+        isPickingProfile = showPicker && showsProfiles && !perAppleTVUser && state.profiles.count > 1
         // The owner's queued pushes waited while the guest read.
         Task { await retryPendingProgressNow() }
     }

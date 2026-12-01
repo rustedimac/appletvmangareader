@@ -147,7 +147,7 @@ struct WelcomeView: View {
     }
 
     private var collectionsHeader: String {
-        model.state.profiles.count > 1
+        model.showsProfiles && model.state.profiles.count > 1
             ? "Free Library Collections for \(model.activeProfile.name)"
             : "Free Library Collections"
     }
