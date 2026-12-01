@@ -26,9 +26,13 @@ Settings > History and Stats > Clear History & Stats.
 
 ## Where the data lives
 
-Nothing moves. Favorites (`ProfileData.favorites`) and bookmarks
-(`ProfileData.bookmarks`) stay where they are and keep their rules: favorites
-are app-only, bookmarks sync to Kavita (pages) and Suwayomi (chapters).
+The Collection tab didn't move or reformat anything: favorites
+(`ProfileData.favorites`) and bookmarks (`ProfileData.bookmarks`) stay where
+they were. Favorites never go to a Kavita or Suwayomi server; bookmarks also
+sync to Kavita (pages) and Suwayomi (chapters). With iCloud on, favorites,
+bookmarks (notes included), the reading log and History's hides and clear
+date all sync between the profile's devices (docs/ICLOUD.md); until then,
+Wi-Fi backup and restore carry the same records.
 
 | Section | Built from | New saved data |
 | --- | --- | --- |
