@@ -180,14 +180,65 @@ public enum FolderSources {
             let auth = PasswordAuth(username: username, password: credential?.password ?? "")
             return WebDAVSource(baseURL: url, transport: PasswordAuthTransport(inner: transport, auth: auth, host: url.host))
         case "file":
-            guard FileManager.default.fileExists(atPath: url.path) else {
-                return UnavailableFolderSource(reason: "This folder isn't on this device. Folders picked in the Files app open only on the device they were picked on.")
+            guard let folder = LocalFolderAccess.resolve(config) else {
+                return UnavailableFolderSource(reason: "This folder isn't on this device. Folders picked in the Files app open only on the device they were picked on; pick it again in Settings → Servers if it moved.")
             }
-            return LocalFolderSource(root: url)
+            return LocalFolderSource(root: folder)
         case "smb":
             return UnavailableFolderSource(reason: "SMB shares open in a coming update. Until then, use the share's WebDAV address.")
         default:
             return UnavailableFolderSource(reason: "Use a WebDAV address that starts with http:// or https://.")
         }
+    }
+}
+
+/// Folders on this device. A folder picked in the Files app is only
+/// readable through a security-scoped bookmark the app keeps (iOS:
+/// `FolderBookmarks`), so the app installs a resolver; the address saved
+/// with the server is just for showing its name.
+///
+/// `onThisDeviceURL` stands for the app's own Documents folder ("On My
+/// iPhone → Manga Reader" in the Files app), whose real path changes when
+/// the app is updated.
+public enum LocalFolderAccess {
+    public static let onThisDeviceURL = URL(string: "file:///on-this-device/")!
+
+    /// The fallback name; the app names it "On This iPhone/iPad".
+    public static let onThisDeviceName = "On This Device"
+
+    public typealias Resolver = @Sendable (ServerConfig) -> URL?
+
+    private static let lock = NSLock()
+    private static var resolver: Resolver?
+
+    /// Called once at launch by the app.
+    public static func setResolver(_ resolver: @escaping Resolver) {
+        lock.lock()
+        self.resolver = resolver
+        lock.unlock()
+    }
+
+    /// The app's Documents folder, created if needed.
+    public static var documentsFolder: URL {
+        let url = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        try? FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    /// The readable folder for a `file://` Folder server, or nil when it
+    /// isn't on this device.
+    public static func resolve(_ config: ServerConfig) -> URL? {
+        if config.baseURL == onThisDeviceURL {
+            #if os(tvOS)
+            return nil
+            #else
+            return documentsFolder
+            #endif
+        }
+        lock.lock()
+        let custom = resolver
+        lock.unlock()
+        if let url = custom?(config) { return url }
+        return FileManager.default.fileExists(atPath: config.baseURL.path) ? config.baseURL : nil
     }
 }
