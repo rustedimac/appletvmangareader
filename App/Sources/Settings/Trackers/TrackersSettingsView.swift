@@ -48,14 +48,14 @@ struct TrackersSettingsView: View {
             } header: {
                 SettingsHeader("Accounts")
             } footer: {
-                Text("Each profile signs in to its own accounts. Sign-ins stay in this \(Platform.deviceName)'s Keychain and aren't synced or backed up.")
+                SettingsFooter("Each profile signs in to its own accounts. Sign-ins stay in this \(Platform.deviceName)'s Keychain and aren't synced or backed up.")
             }
 
             Section {
                 Toggle("Update Progress Automatically", isOn: $model.updatesTrackersAutomatically)
                     .accessibilityIdentifier("trackers.autoUpdate")
             } footer: {
-                Text("When you finish a chapter, the series moves forward on your tracker if it's linked there. It never goes backwards, and paused, dropped or completed series are left alone.")
+                SettingsFooter("When you finish a chapter, the series moves forward on your tracker if it's linked there. It never goes backwards, and paused, dropped or completed series are left alone.")
             }
         }
         .settingsPage(Self.title, systemImage: "chart.line.uptrend.xyaxis")
@@ -102,7 +102,7 @@ struct TrackerAccountView: View {
                     }
                 } footer: {
                     if account.needsSignIn {
-                        Text("\(service.displayName) no longer accepts this sign-in. Sign in again; updates waiting to be sent are kept.")
+                        SettingsFooter("\(service.displayName) no longer accepts this sign-in. Sign in again; updates waiting to be sent are kept.")
                     }
                 }
             }
@@ -116,12 +116,12 @@ struct TrackerAccountView: View {
             } footer: {
                 #if os(iOS)
                 if let problem {
-                    Text(problem).accessibilityIdentifier("tracker.problem")
+                    SettingsFooter(problem).accessibilityIdentifier("tracker.problem")
                 } else {
-                    Text("Opens \(service.displayName)'s sign-in page. Manga Reader only reads and updates your manga list.")
+                    SettingsFooter("Opens \(service.displayName)'s sign-in page. Manga Reader only reads and updates your manga list.")
                 }
                 #else
-                Text("You sign in on your phone: the Apple TV shows a code to scan. Manga Reader only reads and updates your manga list.")
+                SettingsFooter("You sign in on your phone: the Apple TV shows a code to scan. Manga Reader only reads and updates your manga list.")
                 #endif
             }
         }
