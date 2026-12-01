@@ -79,6 +79,8 @@ jobs:
       - run: python3 tools/check_button_chrome.py
       # Secure fields keep the system dots (see tools/check_secure_fields.py).
       - run: python3 tools/check_secure_fields.py
+      # Apple TV text at least body size in settings, 23 pt anywhere (tools/check_tv_text_size.py).
+      - run: python3 tools/check_tv_text_size.py
       # Every test class is named in docs/TESTING_GUIDE.md; check IDs unique.
       - run: python3 tools/check_testing_guide.py
 
@@ -230,6 +232,24 @@ jobs:
         with:
           name: xcodebuild-results
           path: build/
+      # The design audit's screenshots and text-size reports (DesignLayoutUITests
+      # attachments), on passing runs too, for review without a Mac.
+      - name: Export screenshots
+        if: always()
+        run: |
+          if [ -d build/Results.xcresult ]; then
+            mkdir -p build/screens
+            xcrun xcresulttool export attachments --path build/Results.xcresult \
+              --output-path build/screens || echo "no attachments exported"
+          fi
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tvos-screenshots
+          path: build/screens/
+          if-no-files-found: ignore
+          retention-days: 14
       # The Mac keeps its workspace between runs: shut the CI simulator down
       # and drop the result bundle (uploaded above when the run failed).
       - name: Clean up the Mac

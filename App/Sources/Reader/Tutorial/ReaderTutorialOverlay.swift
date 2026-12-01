@@ -36,7 +36,7 @@ struct ReaderTutorialOverlay: View {
                 .frame(width: 80)
             VStack(alignment: .leading, spacing: Space.xs) {
                 Text(finished ? "Controls Tutorial" : "Step \(step.id + 1) of \(count - 1)")
-                    .font(.caption)
+                    .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
                 Text(step.input)
                     .font(.headline)
@@ -45,13 +45,13 @@ struct ReaderTutorialOverlay: View {
                     .fixedSize(horizontal: false, vertical: true)
                 if finished {
                     Text(ReaderTutorial.sampleCredit)
-                        .font(.caption)
+                        .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("reader.tutorial.credit")
                 } else {
                     Text("Press Menu with nothing open to leave the tutorial.")
-                        .font(.caption)
+                        .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
                 }
             }

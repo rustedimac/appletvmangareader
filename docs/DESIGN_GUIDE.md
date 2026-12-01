@@ -232,6 +232,35 @@ Type and bold text keep working. tvOS sizes for reference:
 
 - `.footnote` and `.subheadline` aren't in the tvOS table; use `.caption` or
   `.body` instead.
+
+### Text sizes on Apple TV
+
+John (2026-11-30): text in Settings was still too small from the couch,
+for example the Kavita username under a server. Anything a person reads is
+at least body size (29 pt); only artwork labels and badges go smaller.
+
+| Token (`TextStyle`, DesignTokens.swift) | Apple TV | iPhone/iPad | Use |
+| --- | --- | --- | --- |
+| `TextStyle.detail` | 29 pt (body) | caption | Row subtitles, values and status lines, footers, help lines, hints, counters |
+| `TextStyle.fineDetail` | 29 pt (body) | caption2 | The same, where touch uses its smallest style |
+| `TextStyle.caption` | 25 pt | caption | Poster titles, page numbers, the reader's info pills |
+| `TextStyle.badge` | 23 pt (HIG minimum) | caption2 | Badges, the lines under a poster title |
+
+- Settings pages, forms, the PIN pad, profiles, the welcome, the reader
+  options drawer and Sort & View use `detail` or larger, never `caption`
+  or `badge`.
+- Form section footers are `SettingsFooter("…")`, never `Text`: the system
+  footer style is caption size on Apple TV.
+- Never shrink Apple TV text: `minimumScaleFactor` is 1 there
+  (`platformValue(tv: 1, touch: x)`).
+- Text fields keep `SettingsFieldFont.text` (38 pt, see below).
+- Enforced by `tools/check_tv_text_size.py` (CI ui-lint: no raw
+  `.caption`/`.caption2`/`.footnote`, footers, fixed sizes under 23 pt,
+  shrinking) and by `DesignLayoutUITests` on the drawn screens (every
+  one-line text on the audited settings, PIN, profile and welcome screens
+  measures at least 29 pt, everywhere else at least 23 pt; each screen's
+  measurements are a "text sizes" attachment). CI uploads every audited
+  screenshot as the `tvos-screenshots` artifact.
 - Avoid Light/Thin weights. Use `.semibold`/`.bold` for emphasis.
 - Secondary text uses `.secondary`; never go lower than `.tertiary` for text
   someone needs to read.
