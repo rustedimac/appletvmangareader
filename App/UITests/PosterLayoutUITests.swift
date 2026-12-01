@@ -172,7 +172,7 @@ final class PosterLayoutUITests: XCTestCase {
         let heights = titles.map(\.frame.height)
         XCTAssertLessThan(heights.max()! - heights.min()!, 1, "titles take different heights: \(heights)")
         XCTAssertGreaterThan(heights.min()!, 50, "titles don't reserve two lines: \(heights)")
-        for prefix in ["poster.title.", "poster.caption.", "poster.server."] {
+        for prefix in ["poster.title.", "poster.place.", "poster.server."] {
             let tops = onScreen(prefix).map(\.frame.minY)
             guard let first = tops.first else { continue }
             XCTAssertTrue(tops.allSatisfy { abs($0 - first) < 1 }, "\(prefix) lines don't line up: \(tops)")

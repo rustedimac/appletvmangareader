@@ -59,16 +59,27 @@ public enum HomeLoader {
         return sections.compactMap { $0 }
     }
 
+    /// How long Home waits for one server before leaving it out and
+    /// flagging it (John 2026-12-01: "something short like up to 5~10
+    /// seconds. even a remote server should load by then").
+    public static let serverTimeout: Duration = .seconds(8)
+
     /// Loads every server's feeds in parallel and hands over each server's
-    /// section as soon as it's ready, with its index in `sources`, so Home
-    /// can show the fast servers without waiting for the slowest one.
-    /// Cancelling the consuming task cancels the loads.
-    public static func each(_ sources: [HomeSource], limit: Int = 20) -> AsyncStream<(Int, HomeServerSection)> {
+    /// section when it's ready, with its index in `sources`. A server that
+    /// hasn't answered within `timeout` comes back as a section with a
+    /// connection issue (and only its local Continue Reading), so one
+    /// unreachable server can't hold Home up. Cancelling the consuming task
+    /// cancels the loads.
+    public static func each(_ sources: [HomeSource], limit: Int = 20,
+                            timeout: Duration = serverTimeout) -> AsyncStream<(Int, HomeServerSection)> {
         AsyncStream { continuation in
             let task = Task {
                 await withTaskGroup(of: (Int, HomeServerSection).self) { group in
                     for (index, source) in sources.enumerated() {
-                        group.addTask { (index, await load(source, limit: limit)) }
+                        group.addTask {
+                            let section = await Deadline.race(timeout) { await load(source, limit: limit) }
+                            return (index, section ?? timedOut(source, after: timeout, limit: limit))
+                        }
                     }
                     for await result in group { continuation.yield(result) }
                 }
@@ -76,6 +87,17 @@ public enum HomeLoader {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+
+    /// The section for a server that didn't answer in time: no server
+    /// rows, the profile's own Continue Reading if it keeps one locally.
+    static func timedOut(_ source: HomeSource, after timeout: Duration, limit: Int) -> HomeServerSection {
+        var rows: [HomeRow] = []
+        if !source.includeContinueReading, !source.localContinueReading.isEmpty {
+            rows.append(HomeRow(feed: .continueReading, series: Array(source.localContinueReading.prefix(limit))))
+        }
+        return HomeServerSection(server: source.server.config, rows: rows,
+                                 issue: .timedOut(after: timeout))
     }
 
     public static func load(_ source: HomeSource, limit: Int = 20) async -> HomeServerSection {

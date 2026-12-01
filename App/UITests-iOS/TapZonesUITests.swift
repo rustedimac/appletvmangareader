@@ -107,6 +107,7 @@ final class TapZonesUITests: XCTestCase {
         expectPage("1 / 6")
         point(0.08, 0.5).tap()
         XCTAssertTrue(element("reader.chrome").waitForNonExistence(timeout: 3), "A tap should hide the controls")
+        sleep(1)
         point(0.92, 0.78).tap()
         XCTAssertTrue(element("reader.chrome").waitForExistence(timeout: 3), "A tap should show the controls")
         expectPage("1 / 6")
@@ -133,13 +134,30 @@ final class TapZonesUITests: XCTestCase {
         let kindle = app.buttons["Kindle"].firstMatch
         XCTAssertTrue(kindle.waitForExistence(timeout: 3), "No pop-up menu:\n\(app.debugDescription)")
         kindle.tap()
-        // The options sheet hides the page from accessibility; the overlay
-        // shows again once it closes.
-        sleep(1)
-        closeOptions()
-        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Options didn't close")
+        // Picking a layout closes the options by itself (John, 2026-11-30),
+        // and the overlay shows the new zones over the whole page.
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Picking Tap Zones didn't close the options")
         XCTAssertTrue(overlay.waitForExistence(timeout: 5), "No overlay after changing the layout")
         XCTAssertEqual(element("reader.tapZones.area.0").label, "Menu")
+    }
+
+    /// A tap while the zones show only puts them away, at once: on a Next
+    /// zone it doesn't turn the page, and the bars stay as they were
+    /// (John, 2026-11-30). The next tap works as usual.
+    func testATapPutsTheOverlayAwayAndDoesNothingElse() {
+        launch(["-tapZoneOverlay", "-readerTapZones", "lShape"])
+        let overlay = element("reader.tapZones.overlay")
+        XCTAssertTrue(overlay.waitForExistence(timeout: 5), "No tap zone overlay at first open")
+        let barsUp = element("reader.chrome").exists
+        // The bottom band goes forward in L-shape.
+        point(0.5, 0.78).tap()
+        XCTAssertTrue(overlay.waitForNonExistence(timeout: 2), "A tap didn't put the zones away")
+        XCTAssertEqual(element("reader.chrome").exists, barsUp, "The tap also showed or hid the bars")
+        expectPage("1 / 6")
+        // Now the same zone turns.
+        sleep(1)
+        point(0.5, 0.78).tap()
+        expectPage("2 / 6")
     }
 
     func testInvertRowShowsInOptions() {
@@ -154,8 +172,13 @@ final class TapZonesUITests: XCTestCase {
         let both = app.buttons["Both"].firstMatch
         XCTAssertTrue(both.waitForExistence(timeout: 3), "No pop-up menu:\n\(app.debugDescription)")
         both.tap()
-        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Both'"),
-                                                object: app.buttons["reader.menu.tapZoneInvert"])
-        XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 5), .completed, "Row didn't show Both")
+        // Picking closes the options so the zones show on the page; the row
+        // has the new value when they open again.
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Picking Invert didn't close the options")
+        if !element("reader.chrome.options").exists { point(0.5, 0.5).tap() }
+        element("reader.chrome.options").tap()
+        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open again")
+        for _ in 0..<6 where !row.isHittable { element("reader.menu").swipeUp() }
+        XCTAssertEqual(app.buttons["reader.menu.tapZoneInvert"].value as? String, "Both")
     }
 }
