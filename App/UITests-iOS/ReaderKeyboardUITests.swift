@@ -52,8 +52,7 @@ final class ReaderKeyboardUITests: XCTestCase {
         app.typeKey(key.input, modifierFlags: shift ? .shift : [])
     }
 
-    /// The page number is in the controls, which a key turn hides: show
-    /// them again to read it.
+    /// The page number is in the controls: show them if they're hidden.
     private func expectPage(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
         let label = element("reader.chrome.pageNumber")
         if !label.waitForExistence(timeout: 1) {
@@ -93,14 +92,14 @@ final class ReaderKeyboardUITests: XCTestCase {
     }
 
     /// Arrows are sides of the screen, like the tap zones: in a
-    /// right-to-left book the left arrow goes forward. A key turn hides
-    /// the controls, as a tap turn does.
+    /// right-to-left book the left arrow goes forward. A key turn leaves
+    /// the controls as they are, as a tap turn does.
     func testArrowKeysAreScreenSidesRightToLeft() {
         launch()
         expectPage("1 / 6")
         key(.leftArrow)
-        XCTAssertTrue(element("reader.chrome").waitForNonExistence(timeout: 3), "A key turn should hide the controls")
         expectPage("2 / 6")
+        XCTAssertTrue(element("reader.chrome").exists, "A key turn hid the controls")
         key(.leftArrow)
         expectPage("3 / 6")
         key(.rightArrow)

@@ -620,6 +620,31 @@ longer than two lines fades its second line and shows More; a click opens
 it in place and Less closes it. Text that fits stays plain, unfocusable
 text.
 
+### Slide-up sheets (iPhone and iPad)
+
+Every sheet or panel that slides up from the bottom (reader Pages, reader
+options on iPhone, Sort & View, share) behaves the same way, from
+`App/Sources-iOS/SlideUpSheet.swift` (John, 2026-11-30):
+
+- It shows a grabber and can be dragged down. A swipe on its content scrolls
+  the content; it never grows the sheet (only the grabber resizes it).
+- A sheet you change settings in leaves the page in view: the reader options
+  are `.slideUpSheet([.medium])` on an upright iPhone and a popover on a
+  sideways iPhone (every sheet is full height there) and on iPad.
+- **A tap anywhere outside it closes it**, including on the page or grid
+  behind it, and that tap does nothing else (no page turn, no bars toggled,
+  no series opened). The content behind stays visible, not usable.
+- System sheets: `.slideUpSheet()` (half height and full height, grabber,
+  background interaction off). Never `.presentationBackgroundInteraction(.enabled…)`.
+- Panels the app draws: `TapOutsideToClose(action:)` behind the panel, under
+  the bars so their buttons still work.
+- Stepper rows in the reader options (Page Timer, Column Width, Brightness,
+  Contrast) are one row on iPhone and iPad: title left, − value + right,
+  the + glyph on the rows' trailing line. tvOS keeps the title above.
+- The one exception is Look Up, whose bubbles stay tappable under its sheet;
+  any other tap on the page closes it.
+- `tools/check_sheets.py` (CI) enforces this; `// sheet-ok: <reason>` allows a line.
+
 ### Motion
 
 Movement follows Reduce Motion (HIG "Motion"). Panels that slide in (reader

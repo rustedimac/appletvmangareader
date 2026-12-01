@@ -68,7 +68,7 @@ library.
 - Right-to-left and left-to-right, per series with a global default
 - Fit width/height/screen, zoom and pan, crop borders
 - Split wide scanned double pages in single-page layout
-- Page scrubber with thumbnails; page grid sheet on iPhone/iPad
+- Page scrubber with thumbnails; horizontal Pages strip on iPhone/iPad
 - Time left in chapter at your own pace; clock on Apple TV
 
 **Vertical (webtoon) reader**
@@ -211,7 +211,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Reading-direction arrow when a book opens | Yes | Yes | Yes | Shipped | #117 |  |
 | Fit width/height/screen, zoom and pan, crop borders | Yes | Yes | Yes | Shipped | #17 |  |
 | Split wide scanned double pages in single-page layout | Yes | Yes | Yes | Shipped | #35 |  |
-| Page scrubber with thumbnails; page grid sheet on iPhone/iPad | Yes | Yes | Yes | Shipped | #35 #115 |  |
+| Page scrubber with thumbnails; horizontal Pages strip on iPhone/iPad | Yes | Yes | Yes | Shipped | #35 #115 #168 | Every iPhone/iPad slide-up sheet closes on a tap outside it, which does nothing else |
 | Chapter transition card and next chapter loading | Yes | Yes | Yes | Shipped | #6 |  |
 | Page timer (auto page turn) with countdown ring | Yes | Yes | Yes | Shipped | #100 |  |
 | Hold Select to zoom while held, drag to pan | Yes | n/a | n/a | Shipped | #101 |  |
