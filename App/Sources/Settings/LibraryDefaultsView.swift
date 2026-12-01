@@ -33,7 +33,7 @@ struct LibraryDefaultsView: View {
             } header: {
                 SettingsHeader("Grid Order")
             } footer: {
-                Text("Right to left puts the first series at the top right, the way manga shelves read.")
+                SettingsFooter("Right to left puts the first series at the top right, the way manga shelves read.")
             }
 
             Section {
@@ -43,7 +43,7 @@ struct LibraryDefaultsView: View {
                 .disabled(defaults.isDefault)
                 .accessibilityIdentifier("libraryDefaults.reset")
             } footer: {
-                Text("A library's own Sort & View choices override these. Filters apply on Kavita, Komga and Suwayomi; genres are picked per library.")
+                SettingsFooter("A library's own Sort & View choices override these. Filters apply on Kavita, Komga and Suwayomi; genres are picked per library.")
             }
         }
         .settingsPage("Library Defaults", systemImage: "square.grid.3x3")

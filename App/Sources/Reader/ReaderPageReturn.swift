@@ -98,7 +98,7 @@ struct ReaderReturnOffer: View {
                     Image(systemName: "arrow.uturn.backward")
                     Text(text)
                 }
-                    .font(.caption)
+                    .font(TextStyle.caption)
                     .monospacedDigit()
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
