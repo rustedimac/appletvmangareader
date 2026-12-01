@@ -50,11 +50,14 @@ struct ReaderPageStrip: View {
                         }
                     }
                     .scrollTargetLayout()
+                    // Thumbnails line up with the header's text at rest and
+                    // scroll out to the panel's edge. Padding, not content
+                    // margins: centering the first or last page with
+                    // `scrollPosition` ignored the margins and left it on
+                    // the glass edge.
+                    .padding(.horizontal, Space.l)
                 }
                 .scrollPosition(id: $position, anchor: .center)
-                // Thumbnails line up with the header's text at rest and
-                // scroll out to the panel's edge.
-                .contentMargins(.horizontal, Space.l, for: .scrollContent)
                 .frame(height: thumbnailHeight + ReaderPageStripMetrics.captionHeight + Space.xs)
                 .overlay {
                     if pages.isEmpty {
