@@ -108,11 +108,11 @@ struct StatsSection: View {
         return "Reading time and pages are counted since \(start.formatted(date: .long, time: .omitted)). " + counts
     }
 
-    /// "1 hr 5 min", "12 min", "0 min".
+    /// "1h 5m", "12m", "0m": short enough for the narrowest tile.
     static func duration(_ seconds: Double) -> String {
         let minutes = Int((seconds / 60).rounded(.down))
         return Duration.seconds(minutes * 60)
-            .formatted(.units(allowed: [.hours, .minutes], width: .abbreviated, zeroValueUnits: .hide))
+            .formatted(.units(allowed: [.hours, .minutes], width: .narrow, zeroValueUnits: .hide))
             .ifEmpty("0 min")
     }
 }

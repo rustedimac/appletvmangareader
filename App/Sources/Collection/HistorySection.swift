@@ -61,13 +61,17 @@ struct HistorySection: View {
                             title: entry.series.title)
                     .frame(width: HistoryMetrics.coverWidth, height: HistoryMetrics.coverWidth * 1.5)
                     .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+                    .accessibilityHidden(true)
+                // Title and detail wrap on narrow phones rather than lose
+                // the series name or server to the date column.
                 VStack(alignment: .leading, spacing: Space.xxs) {
-                    Text(entry.series.title).lineLimit(1)
+                    Text(entry.series.title).lineLimit(HistoryMetrics.textLines)
                     Text(detail(entry))
                         .font(.callout)
                         .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                        .lineLimit(HistoryMetrics.textLines)
                 }
+                .layoutPriority(1)
                 Spacer(minLength: Space.s)
                 Text(when(entry.readAt))
                     .font(.callout)
@@ -107,7 +111,7 @@ struct HistorySection: View {
             return date.formatted(date: .omitted, time: .shortened)
         }
         if let week = calendar.date(byAdding: .day, value: -6, to: calendar.startOfDay(for: Date())), date >= week {
-            return date.formatted(.dateTime.weekday(.wide))
+            return date.formatted(.dateTime.weekday(HistoryMetrics.weekday))
         }
         return date.formatted(date: .abbreviated, time: .omitted)
     }
@@ -116,6 +120,15 @@ struct HistorySection: View {
 enum HistoryMetrics {
     /// Cover thumbnail width (2:3 covers).
     static let coverWidth: CGFloat = platformValue(tv: 60, touch: 40)
+    #if os(tvOS)
+    static let textLines = 1
+    static let weekday: Date.FormatStyle.Symbol.Weekday = .wide
+    #else
+    /// Title and detail wrap to two lines on phones.
+    static let textLines = 2
+    /// "Thu" leaves the title room on iPhone SE.
+    static let weekday: Date.FormatStyle.Symbol.Weekday = .abbreviated
+    #endif
 }
 
 /// History entries under a heading by how long ago they were read.
