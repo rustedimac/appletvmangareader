@@ -55,6 +55,7 @@ struct ReaderLayersPage: View {
                     Text(annotations.showsAnnotations
                          ? "New ink goes to the checked layer. Higher layers draw on top."
                          : "Show Annotations is off, so no layer is on the page. Drawing turns it back on.")
+                        .foregroundStyle(.secondary)
                         .accessibilityIdentifier("reader.layers.footer")
                 }
             }
@@ -65,6 +66,7 @@ struct ReaderLayersPage: View {
                     .accessibilityIdentifier("reader.layers.add")
             } footer: {
                 Text("Up to \(AnnotationBook.layerLimit) layers.")
+                    .foregroundStyle(.secondary)
                     .accessibilityIdentifier("reader.layers.limit")
             }
 
@@ -75,6 +77,7 @@ struct ReaderLayersPage: View {
                         .accessibilityIdentifier("reader.layers.clearPage")
                 } footer: {
                     Text("Erases \(active.name) on \(pageLabel). Other layers and pages keep their ink.")
+                        .foregroundStyle(.secondary)
                 }
             }
         }
@@ -193,6 +196,7 @@ struct ReaderLayerNamePage: View {
                     .settingsTextFieldRow()
             } footer: {
                 Text("Up to \(AnnotationLayer.nameLimit) characters. An empty name keeps the old one.")
+                    .foregroundStyle(.secondary)
             }
         }
         .readerMenuPageBackground()
@@ -215,6 +219,10 @@ private extension View {
             .padding(.vertical, -extra)
     }
 
+    /// Footers are `.secondary` by hand: the options popover sets
+    /// `.foregroundStyle(.primary)` on everything inside it, which made
+    /// them as bright as the rows.
+    ///
     /// Pages pushed over the reader options show the options' own
     /// background: the system glass on iOS 26, else the solid grouped color.
     func readerMenuPageBackground() -> some View {
