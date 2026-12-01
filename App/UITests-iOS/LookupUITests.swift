@@ -80,6 +80,44 @@ final class LookupUITests: XCTestCase {
         expectPage("1 / 6")
         XCTAssertNotEqual(element("reader.chrome.bookmark").label, "Remove Bookmark", "A hold on text bookmarked the page")
         XCTAssertFalse(element("reader.bookmarked").exists, "A hold on text bookmarked the page")
+        assertNoPageMenu()
+    }
+
+    /// The old hold menu (Bookmark This Page / Look Up / Share Page) is gone
+    /// (John, 2026-12-01): no hold, on text or off it, opens it.
+    private func assertNoPageMenu(file: StaticString = #filePath, line: UInt = #line) {
+        for id in ["reader.pageMenu.bookmark", "reader.pageMenu.lookUp", "reader.pageMenu.share"] {
+            XCTAssertFalse(app.buttons[id].firstMatch.exists, "A hold opened the old page menu (\(id))", file: file, line: line)
+        }
+        for label in ["Bookmark This Page", "Share Page"] {
+            XCTAssertFalse(app.buttons[label].firstMatch.exists, "A hold opened the old page menu (\(label))", file: file, line: line)
+        }
+        XCTAssertFalse(app.otherElements["ActivityListView"].exists, "A hold opened the share sheet", file: file, line: line)
+    }
+
+    /// Text that isn't Japanese (John, 2026-12-01): Look Up never reads it,
+    /// a tap on it opens nothing, and a hold on it does nothing of Look Up's
+    /// and opens no menu; like a hold anywhere off Japanese text, it
+    /// bookmarks the page.
+    func testNonJapaneseTextNeverLooksUp() {
+        launchReader(["-readerTapZones", "disabled"])
+        // Japanese is read once the page is in, so the English has been seen too.
+        XCTAssertTrue(bubble(containing: "魚").waitForExistence(timeout: Self.scanTimeout), "The horizontal bubble wasn't read:\n\(app.debugDescription)")
+        XCTAssertFalse(bubble(containing: "HELLO").exists, "Look Up read English text as a bubble")
+        let page = element("reader.page.0")
+        // Where the demo page draws "HELLO" (`DemoJapanesePage`).
+        let english = page.coordinate(withNormalizedOffset: CGVector(dx: 0.30, dy: 0.445))
+        english.tap()
+        XCTAssertFalse(element("lookup.panel").waitForExistence(timeout: 2), "A tap on English text opened Look Up")
+        english.press(forDuration: 1.5)
+        XCTAssertFalse(element("lookup.panel").waitForExistence(timeout: 2), "A hold on English text opened Look Up")
+        assertNoPageMenu()
+        let marked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
+            self.element("reader.chrome.bookmark").label == "Remove Bookmark" || self.element("reader.bookmarked").exists
+        }, object: nil)
+        XCTAssertEqual(XCTWaiter().wait(for: [marked], timeout: 5), .completed,
+                       "A hold off Japanese text didn't bookmark like a hold anywhere:\n\(app.debugDescription)")
+        expectPage("1 / 6")
     }
 
     /// Hold Text to Look Up, the reader options' last row, turns it off for
@@ -121,16 +159,18 @@ final class LookupUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [marked], timeout: 5), .completed,
                        "The hold didn't bookmark:\n\(app.debugDescription)")
         XCTAssertFalse(element("lookup.panel").exists, "Look Up opened while off")
+        assertNoPageMenu()
         XCTAssertFalse(bubble(containing: "魚").exists, "The page was read while Look Up was off")
     }
 
     /// A tap on text is a tap: it never opens Look Up.
     func testATapOnTextDoesNotLookUp() {
-        launchReader(["-readerLookUp", "1", "-readerTapZones", "disabled"])
+        launchReader(["-readerTapZones", "disabled"])
         let target = bubble(containing: "魚")
         XCTAssertTrue(target.waitForExistence(timeout: Self.scanTimeout), "The horizontal bubble wasn't read:\n\(app.debugDescription)")
         target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
         XCTAssertFalse(element("lookup.panel").waitForExistence(timeout: 2), "A tap on text opened Look Up")
+        assertNoPageMenu()
     }
 
     /// Another target language: the panel's words follow it, and a card says
