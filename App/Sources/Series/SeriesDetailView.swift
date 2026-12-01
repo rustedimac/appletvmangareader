@@ -46,8 +46,10 @@ private struct SeriesDetailContent: View {
     @State private var placement: SeriesPlacement?
     /// A tapped title or author waiting for Search in App / Search the Web.
     @State private var lookup: Lookup?
-    /// The results page a lookup or tag opened.
+    /// The genre page a tag opened. Title and author lookups run in the
+    /// Search tab instead (`SearchHandoff`).
     @State private var query: SeriesQuery?
+    @Environment(SearchHandoff.self) private var searchHandoff: SearchHandoff?
     /// The cover enlarged over the page.
     @State private var showsCover = false
     /// The Tracking sheet (AniList / MyAnimeList links).
@@ -423,7 +425,7 @@ private struct SeriesDetailContent: View {
     /// to the view it should point at.
     private func lookupChoices(for source: Lookup.Source) -> LookupChoices {
         LookupChoices(lookup: $lookup, source: source,
-                      searchInApp: { query = .text($0) },
+                      searchInApp: { searchHandoff?.search($0) },
                       searchWeb: { if let url = Self.webSearchURL($0) { openURL(url) } })
     }
 
@@ -508,7 +510,7 @@ private struct SeriesDetailContent: View {
                                  identifier: "series.lookup.app") {
                         let text = lookup.text
                         self.lookup = nil
-                        query = .text(text)
+                        searchHandoff?.search(text)
                     }
                     lookupButton("Search the Web on Phone", systemImage: "qrcode", field: .lookupWeb,
                                  identifier: "series.lookup.web") {

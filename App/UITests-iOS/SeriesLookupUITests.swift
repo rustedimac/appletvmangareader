@@ -1,8 +1,10 @@
 import XCTest
 
 /// IOS-21: the series page's title, authors and tags look things up
-/// (John, 2026-11-29). Demo servers: every series is by "Demo Author" and
-/// tagged "Demo".
+/// (John, 2026-11-29). Search in App runs in the Search tab with the text
+/// in its field, and the tab the series page is on keeps it (John,
+/// 2026-11-30). Demo servers: every series is by "Demo Author" and tagged
+/// "Demo".
 final class SeriesLookupUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -30,23 +32,56 @@ final class SeriesLookupUITests: XCTestCase {
         XCTAssertTrue(resultPosters.firstMatch.waitForExistence(timeout: 10), "No series for the tag")
     }
 
+    /// Results in the Search tab: the server shelves under the field.
+    private var searchPosters: XCUIElementQuery {
+        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+    }
+
+    private func tab(_ title: String) -> XCUIElement {
+        let inBar = app.tabBars.buttons[title]
+        if inBar.exists { return inBar }
+        let row = app.cells.matching(NSPredicate(format: "label == %@", title)).firstMatch
+        if row.exists && row.isHittable { return row }
+        return app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
+    }
+
+    /// Search in App lands on the Search tab with `text` in the field and
+    /// results under it, then Home still shows the series page.
+    private func assertSearchTab(for text: String, file: StaticString = #filePath, line: UInt = #line) {
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "Search in App didn't open the Search tab", file: file, line: line)
+        XCTAssertEqual(field.value as? String, text, "the search isn't in the field to refine", file: file, line: line)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'shelf.search.'"))
+            .firstMatch.waitForExistence(timeout: 15), "No results for \(text)", file: file, line: line)
+        XCTAssertTrue(searchPosters.firstMatch.exists, file: file, line: line)
+        XCTAssertFalse(results.exists, "no separate results page any more", file: file, line: line)
+        tab("Home").tap()
+        XCTAssertTrue(app.buttons["series.title"].waitForExistence(timeout: 10),
+                      "Home lost the series page", file: file, line: line)
+    }
+
     func testTitleOffersAppAndWebSearch() {
-        app.buttons["series.title"].tap()
+        let title = app.buttons["series.title"]
+        let name = title.label
+        title.tap()
         let inApp = app.buttons["Search in App"]
         XCTAssertTrue(inApp.waitForExistence(timeout: 5), "No lookup choices")
         XCTAssertTrue(app.buttons["Search the Web"].exists)
         inApp.tap()
-        XCTAssertTrue(results.waitForExistence(timeout: 10), "Search in App didn't open results")
-        XCTAssertTrue(resultPosters.firstMatch.waitForExistence(timeout: 10), "The title didn't find its own series")
+        assertSearchTab(for: name)
     }
 
-    func testAuthorIsALink() {
+    func testAuthorIsALinkAndFindsTheAuthorsSeries() {
         // The author leads the meta line ("Demo Author · …"); XCUI doesn't
         // always expose links inside Text, so tap where the name is.
         let meta = app.staticTexts["series.meta"]
         XCTAssertTrue(meta.waitForExistence(timeout: 10), "No meta line")
         meta.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 12, dy: 0)).tap()
-        XCTAssertTrue(app.buttons["Search in App"].waitForExistence(timeout: 5), "No lookup choices for the author")
+        let inApp = app.buttons["Search in App"]
+        XCTAssertTrue(inApp.waitForExistence(timeout: 5), "No lookup choices for the author")
+        inApp.tap()
+        // Titles never contain "Demo Author": these are the author's series.
+        assertSearchTab(for: "Demo Author")
     }
 
     /// IOS-24: the cover enlarges over the dimmed page; a tap outside it

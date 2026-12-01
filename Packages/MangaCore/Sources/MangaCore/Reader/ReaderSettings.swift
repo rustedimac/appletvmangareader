@@ -288,6 +288,9 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// moving focus. On: the page follows the finger, like a phone.
     /// iPhone and iPad always follow the finger (it's on the page).
     public var naturalScrolling: Bool
+    /// Touch screens, paged reader: sliding up or down on a page sets the
+    /// screen's brightness. On by default. Ignored on Apple TV.
+    public var brightnessSlide: Bool
     /// iPhone and iPad: a tap on Japanese text opens Look Up (word lookup,
     /// docs/LOOKUP.md) instead of turning the page. Off by default.
     /// Ignored on Apple TV.
@@ -320,6 +323,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 showsDirectionCue: Bool = true,
                 keepZoom: Bool = true,
                 naturalScrolling: Bool = false,
+                brightnessSlide: Bool = true,
                 lookUp: Bool = false,
                 lookUpLanguage: String = "",
                 pencilDraws: ApplePencilDraws = .always) {
@@ -342,6 +346,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.showsDirectionCue = showsDirectionCue
         self.keepZoom = keepZoom
         self.naturalScrolling = naturalScrolling
+        self.brightnessSlide = brightnessSlide
         self.lookUp = lookUp
         self.lookUpLanguage = lookUpLanguage
         self.pencilDraws = pencilDraws
@@ -353,6 +358,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case tapZones, tapZoneInvert, orientationLock, showsDirectionCue
         case keepZoom
         case naturalScrolling
+        case brightnessSlide
         case lookUp
         case lookUpLanguage
         case pencilDraws
@@ -386,6 +392,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         showsDirectionCue = value(.showsDirectionCue, d.showsDirectionCue)
         keepZoom = value(.keepZoom, d.keepZoom)
         naturalScrolling = value(.naturalScrolling, d.naturalScrolling)
+        brightnessSlide = value(.brightnessSlide, d.brightnessSlide)
         lookUp = value(.lookUp, d.lookUp)
         lookUpLanguage = value(.lookUpLanguage, d.lookUpLanguage)
         pencilDraws = value(.pencilDraws, d.pencilDraws)

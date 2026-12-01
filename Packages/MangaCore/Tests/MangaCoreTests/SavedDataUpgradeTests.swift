@@ -93,8 +93,12 @@ enum SavedFormats {
         // Adds `lookUpLanguage` to reader settings (Look Up's target
         // language; empty follows the device). Built on the pencil-draws fixture.
         "appstate-v1-2026-11-30-look-up-language",
+        // Adds `brightnessSlide` to reader settings (slide up or down for
+        // the screen's brightness on iPhone and iPad).
+        // Built on the look-up-language fixture.
+        "appstate-v1-2026-11-29-brightness-slide",
         // Adds `naturalScrolling` to reader settings (Apple TV swipe
-        // direction on a zoomed page). Built on the look-up-language fixture.
+        // direction on a zoomed page). Built on the brightness-slide fixture.
         "appstate-v1-2026-11-30-natural-scrolling",
     ]
     static var newestAppState: String { appStateFixtures.last! }
@@ -277,6 +281,16 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.tapZones, .lShape)
         XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.tapZoneInvert, .vertical)
         XCTAssertEqual(new.readerSettings(for: lantern, profile: me).tapZones, .default)
+    }
+
+    /// Slide for Brightness is on for state saved before it existed, and
+    /// keeps what was saved after.
+    func testBrightnessSlideDefaultsOn() throws {
+        let me = UUID(uuidString: F.meID)!
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-29-tapzone-layouts"))
+        XCTAssertEqual(old.profileData[me.uuidString]?.defaultReaderSettings.brightnessSlide, true)
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-29-brightness-slide"))
+        XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.brightnessSlide, false)
     }
 
     /// A field added after this build saved its state is simply absent. Each

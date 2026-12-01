@@ -133,6 +133,7 @@ enum ReaderDemo {
                 if let natural = defaults.string(forKey: "readerNaturalScrolling") {
                     settings.naturalScrolling = natural == "1"
                 }
+                if defaults.string(forKey: "readerBrightnessSlideOff") == "1" { settings.brightnessSlide = false }
                 if let lookUp = defaults.string(forKey: "readerLookUp") { settings.lookUp = lookUp == "1" }
                 if let language = defaults.string(forKey: "readerLookUpLanguage") { settings.lookUpLanguage = language }
                 model.setReaderSettings(settings, for: DemoMangaServer.series.ref)

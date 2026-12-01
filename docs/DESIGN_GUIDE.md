@@ -637,8 +637,9 @@ reaches past the text so the column still lines up. Authors (with a person
 symbol) and genres/tags sit under the title block as one wrapping row of
 66 pt chips (`TagChips`, `FlowLayout`, `Space.l` apart), so the remote moves
 across them like any row. A title or author opens the choices panel with
-Search in App and Search the Web on Phone (a QR code, since Apple TV has no
-browser); a tag opens every series with it on that server. A description
+Search in App (the Search tab runs it, with the text in its field; the tab
+the series page is on keeps it) and Search the Web on Phone (a QR code,
+since Apple TV has no browser); a tag opens every series with it on that server. A description
 longer than two lines fades its second line and shows More; a click opens
 it in place and Less closes it. Text that fits stays plain, unfocusable
 text.

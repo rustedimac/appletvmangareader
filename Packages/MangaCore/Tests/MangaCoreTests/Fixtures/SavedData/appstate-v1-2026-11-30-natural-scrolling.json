@@ -169,6 +169,7 @@
       },
       "defaultReaderSettings" : {
         "background" : "black",
+        "brightnessSlide" : false,
         "cropBorders" : false,
         "direction" : "rightToLeft",
         "firstPageAlone" : true,
@@ -306,6 +307,7 @@
       "readerOverrides" : {
         "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12" : {
           "background" : "gray",
+          "brightnessSlide" : true,
           "cropBorders" : true,
           "direction" : "leftToRight",
           "firstPageAlone" : false,
@@ -402,6 +404,7 @@
       },
       "defaultReaderSettings" : {
         "background" : "white",
+        "brightnessSlide" : true,
         "cropBorders" : false,
         "direction" : "leftToRight",
         "firstPageAlone" : true,
