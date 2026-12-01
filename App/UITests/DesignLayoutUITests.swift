@@ -54,6 +54,21 @@ final class DesignLayoutUITests: XCTestCase {
         audit(app, "settings-controls")
         back(app, to: "settings.controls")
 
+        select(app.element("settings.libraryDefaults"))
+        XCTAssertTrue(pageTitle(app, is: "Library Defaults"))
+        audit(app, "settings-library-defaults")
+        back(app, to: "settings.libraryDefaults")
+
+        select(app.element("settings.content"))
+        XCTAssertTrue(pageTitle(app, is: "Content & PIN"))
+        audit(app, "settings-content")
+        back(app, to: "settings.content")
+
+        select(app.element("settings.icloud"))
+        XCTAssertTrue(pageTitle(app, is: "iCloud Sync and Backup"))
+        audit(app, "settings-icloud")
+        back(app, to: "settings.icloud")
+
         select(app.element("settings.addServer"))
         XCTAssertTrue(app.element("serverEditor.address").waitForExistence(timeout: 5))
         audit(app, "settings-add-server")
@@ -65,6 +80,17 @@ final class DesignLayoutUITests: XCTestCase {
         audit(app, "settings-edit-server")
         focus(app.element("serverEditor.remove"), maxPresses: 22)
         audit(app, "settings-edit-server-bottom")
+    }
+
+    /// The parental PIN pad (profile with a PIN to open) and the profile
+    /// picker in front of it.
+    func testPINEntry() {
+        let app = XCUIApplication.launched(seed: "pins", tab: "settings")
+        XCTAssertTrue(app.element("profilePicker.Me").waitForExistence(timeout: 10))
+        audit(app, "profile-picker-pins")
+        select(app.element("profilePicker.Me"), .left)
+        XCTAssertTrue(app.element("pin.title").waitForExistence(timeout: 5))
+        audit(app, "pin-entry")
     }
 
     /// Settings pages keep their title in the left column, so scrolling the
@@ -192,8 +218,9 @@ final class DesignLayoutUITests: XCTestCase {
         XCTAssertTrue(title.exists, "\(name) has no settings page title", file: file, line: line)
 
         for step in ["top", "bottom", "back-to-top"] {
-            if step == "bottom" { focus(last, maxPresses: 20) }
-            if step == "back-to-top" { focus(first, .up, maxPresses: 20) }
+            // 30: Default Reader Settings has 21 rows above Reset since #149 (Page Tone, Noise Reduction).
+            if step == "bottom" { focus(last, maxPresses: 30) }
+            if step == "back-to-top" { focus(first, .up, maxPresses: 30) }
             Thread.sleep(forTimeInterval: 0.8)
             audit(app, "\(name)-\(step)", file: file, line: line)
             let form = app.element("settingsPage.form").frame
@@ -368,6 +395,7 @@ final class DesignLayoutUITests: XCTestCase {
         }
 
         assertUniformRowHeights(app, name, screen: screen, file: file, line: line)
+        assertReadableText(app, name, screen: screen, file: file, line: line)
 
         // Rows in a settings page stay inside the form column.
         if let form = snapshot(of: app.element("settingsPage.form")) {
@@ -460,6 +488,49 @@ final class DesignLayoutUITests: XCTestCase {
         }
     }
 
+    /// Text is big enough to read from the couch (DESIGN_GUIDE §4, "Text
+    /// sizes on Apple TV"): at least body size (29 pt) on settings pages,
+    /// forms, the PIN pad, the profile picker and the welcome, and never
+    /// under 23 pt (the HIG minimum) anywhere. tools/check_tv_text_size.py
+    /// checks the code; this checks what's drawn, so a system style (a form
+    /// footer) or a missed modifier can't slip through.
+    ///
+    /// A text's frame is its line height, about 1.19x its point size in SF
+    /// Pro (29 pt body draws 34.6 pt tall, 25 pt caption 29.8). Only
+    /// one-line texts are measured: two lines of the smallest allowed size
+    /// are taller (55 pt) than any single line checked here. Every
+    /// measured text goes in a "text sizes" attachment.
+    private func assertReadableText(_ app: XCUIApplication, _ name: String, screen: CGRect,
+                                    file: StaticString = #filePath, line: UInt = #line) {
+        guard let root = snapshot(of: app) else { return }
+        let scale = screen.width / 1920
+        let readsLikeBody = ["settings", "welcome", "profile", "pin"].contains { name.hasPrefix($0) }
+        let minimum: CGFloat = readsLikeBody ? 29 : 23
+        var report: [String] = []
+        for text in all(in: root, where: { $0.elementType == .staticText }) {
+            let f = text.frame
+            let label = text.label.trimmingCharacters(in: .whitespacesAndNewlines)
+            // Off screen, under the system tab bar, or empty.
+            guard !f.isEmpty, screen.contains(f), f.minY >= 140 * scale, !label.isEmpty else { continue }
+            let height = f.height / scale
+            guard height < 53 else {
+                report.append("\(Int(height)) pt tall, several lines: \(label.prefix(60))")
+                continue
+            }
+            let points = height / 1.193
+            report.append(String(format: "%.1f pt  %@", points, String(label.prefix(60))))
+            // Half a point of slack for rounding of the frame.
+            XCTAssertGreaterThanOrEqual(points, minimum - 0.5,
+                                        "[\(name)] \"\(label.prefix(50))\" draws at about \(Int(points.rounded())) pt; "
+                                        + "the minimum here is \(Int(minimum)) pt (use TextStyle.detail or larger)",
+                                        file: file, line: line)
+        }
+        let attachment = XCTAttachment(string: report.joined(separator: "\n"))
+        attachment.name = "\(name) text sizes"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
     private func snapshot(of element: XCUIElement) -> XCUIElementSnapshot? {
         guard element.exists else { return nil }
         return try? element.snapshot()
@@ -531,6 +602,13 @@ final class DesignLayoutUITests: XCTestCase {
     }
 
     // MARK: Helpers
+
+    /// Waits for the settings page with this title (the hero column's).
+    private func pageTitle(_ app: XCUIApplication, is title: String) -> Bool {
+        let predicate = NSPredicate(format: "label == %@", title)
+        let found = expectation(for: predicate, evaluatedWith: app.element("settingsPage.title"))
+        return XCTWaiter.wait(for: [found], timeout: 5) == .completed
+    }
 
     private func back(_ app: XCUIApplication, to id: String) {
         remote.press(.menu)

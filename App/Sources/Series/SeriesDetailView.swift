@@ -513,7 +513,7 @@ private struct SeriesDetailContent: View {
                         DispatchQueue.main.async { focus = .lookupWeb }
                     }
                     Text("Press Menu to go back.")
-                        .font(.caption)
+                        .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
                         .padding(.top, Space.xs)
                 }
@@ -719,7 +719,8 @@ private struct SeriesDetailContent: View {
     private func downloadContext(_ chapter: Chapter, detail: SeriesDetail) -> ChapterDownloadContext? {
         guard let downloads = model.downloads else { return nil }
         let offline = downloads.isShowingSavedCopy(series.ref)
-        let canDownload = downloads.canDownload && !(chapter.format?.isText ?? false)
+        // Books download as one file, from servers that hand them out.
+        let canDownload = downloads.canDownload && (!(chapter.format?.isText ?? false) || model.offersBookFiles(series.ref))
         return ChapterDownloadContext(
             state: downloads.rowState(for: chapter),
             canDownload: canDownload && !offline,
@@ -752,7 +753,10 @@ private struct SeriesDetailContent: View {
                     .accessibilityIdentifier("series.download.\(Self.identifier(choice))")
                 }
             }
-            Section { removeAfterReadingMenu }
+            Section {
+                removeAfterReadingMenu
+                keepNextUnreadMenu(detail)
+            }
             Section {
                 Button(role: .destructive) {
                     confirmsDeleteDownloads = true
@@ -794,9 +798,39 @@ private struct SeriesDetailContent: View {
             Button {
                 model.setRemoveAfterReading(nil, for: ref)
             } label: {
-                Label("Reset to Default", systemImage: "arrow.uturn.backward")
+                Label("Reset Remove After Reading", systemImage: "arrow.uturn.backward")
             }
             .accessibilityIdentifier("series.download.removeAfterReading.reset")
+        }
+    }
+
+    /// "Keep Next Unread / Default (Off)": how many unread chapters this
+    /// series keeps on the device, with Reset to Default once it has its own.
+    @ViewBuilder
+    private func keepNextUnreadMenu(_ detail: SeriesDetail) -> some View {
+        let choice = model.keepNextUnread(for: series.ref)
+        let ref = series.ref
+        Picker(selection: Binding(get: { choice.isOverride ? Optional(choice.value) : nil },
+                                  set: { model.setKeepNextUnread($0, for: ref, detail: detail) })) {
+            Text("Default (\(KeepNextUnread.title(choice.profileDefault)))").tag(Int?.none)
+            ForEach(KeepNextUnread.choices, id: \.self) { count in
+                Text(KeepNextUnread.title(count)).tag(Optional(count))
+            }
+        } label: {
+            Image(systemName: "arrow.down.to.line.circle")
+            Text("Keep Next Unread")
+            Text(choice.subtitle)
+        }
+        .pickerStyle(.menu)
+        .accessibilityLabel("Keep Next Unread: \(choice.subtitle)")
+        .accessibilityIdentifier("series.download.keepNextUnread")
+        if choice.isOverride {
+            Button {
+                model.setKeepNextUnread(nil, for: ref, detail: detail)
+            } label: {
+                Label("Reset Keep Next Unread", systemImage: "arrow.uturn.backward")
+            }
+            .accessibilityIdentifier("series.download.keepNextUnread.reset")
         }
     }
 
@@ -999,6 +1033,12 @@ private struct ChapterRow: View {
         if let download, download.canDownload || download.state.isOnDevice {
             ChapterDownloadButton(chapter: chapter, state: download.state, download: download.download,
                                   delete: download.delete, retry: download.retry)
+        } else if let download, !download.isAvailable {
+            // Offline the other rows have no control: keep its slot so the
+            // format badges stay in one column.
+            Color.clear
+                .frame(width: Size.icon, height: Size.minTarget)
+                .accessibilityHidden(true)
         }
     }
 
@@ -1014,9 +1054,16 @@ private struct ChapterRow: View {
     }
 
     private func tapped() {
-        // The finger lifting at the end of a swipe isn't a tap.
-        guard Date().timeIntervalSince(lastSwipe) > 0.4 else { return }
-        open()
+        // The finger lifting at the end of a swipe isn't a tap. iOS 27 can
+        // run the button's action before the swipe's own callbacks for the
+        // same touch, so look a moment later, once they've run.
+        let tappedAt = Date()
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(80))
+            // A swipe moved the row shortly before this touch ended, or ends with it.
+            guard lastSwipe < tappedAt.addingTimeInterval(-0.4) else { return }
+            open()
+        }
     }
 
     @ViewBuilder

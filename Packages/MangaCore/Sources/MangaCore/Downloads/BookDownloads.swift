@@ -1,0 +1,125 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+/// Where a book chapter's whole file comes from (docs/DOWNLOADS.md §7):
+/// the request (with the server's auth) and what kind of file it is.
+public struct BookFileRequest: Sendable {
+    public var request: URLRequest
+    public var kind: ContentKind
+
+    public init(request: URLRequest, kind: ContentKind) {
+        self.request = request
+        self.kind = kind
+    }
+
+    /// The file name a downloaded book is saved as.
+    public var fileName: String { kind == .text ? "book.txt" : "book.epub" }
+}
+
+/// A server that hands out a book chapter (EPUB or text) as one file, so it
+/// can be downloaded for offline reading: OPDS catalogs, Calibre, Komga.
+/// Kavita serves EPUBs section by section, so its books don't download yet.
+public protocol BookFileSource: MangaServer {
+    func bookFile(for chapter: Chapter) async throws -> BookFileRequest
+}
+
+extension OPDSClient: BookFileSource {
+    public func bookFile(for chapter: Chapter) async throws -> BookFileRequest {
+        guard let book = OPDSBook(chapterID: chapter.id), let download = download(book) else { throw MangaError.notFound }
+        return BookFileRequest(request: download.request, kind: download.kind)
+    }
+}
+
+extension CalibreClient: BookFileSource {
+    public func bookFile(for chapter: Chapter) async throws -> BookFileRequest {
+        let download = try await download(chapter)
+        return BookFileRequest(request: download.request, kind: download.kind)
+    }
+}
+
+extension KomgaClient: BookFileSource {
+    public func bookFile(for chapter: Chapter) async throws -> BookFileRequest {
+        let download = try await download(chapter)
+        return BookFileRequest(request: download.request, kind: download.kind)
+    }
+}
+
+/// A downloaded book chapter's file, in the chapter folder (`chapter.json`).
+public struct DownloadedBookFile: Codable, Hashable, Sendable {
+    /// "book.epub" or "book.txt".
+    public var file: String
+    /// "epub" or "text".
+    public var kind: String
+    /// An EPUB is also unpacked here, for reading.
+    public var folder: String?
+
+    public init(file: String, kind: String, folder: String? = nil) {
+        self.file = file
+        self.kind = kind
+        self.folder = folder
+    }
+
+    public var isEPUB: Bool { kind == "epub" }
+}
+
+/// A downloaded book, read from the device by the book reader.
+public enum LocalBook: Sendable {
+    case epub(EPUBPackage)
+    case text(String)
+
+    public func manifest(title: String) -> BookManifest {
+        switch self {
+        case .epub(let package):
+            var manifest = package.manifest
+            if manifest.title.isEmpty { manifest.title = title }
+            return manifest
+        case .text(let text):
+            return BookManifest(title: title, sectionCount: DownloadedBook.textSections(text).count)
+        }
+    }
+
+    public func section(_ index: Int) throws -> BookSection {
+        switch self {
+        case .epub(let package):
+            return try package.section(index)
+        case .text(let text):
+            let parts = DownloadedBook.textSections(text)
+            guard parts.indices.contains(index) else { throw MangaError.notFound }
+            return PlainTextBookParser.parse(parts[index], section: index)
+        }
+    }
+
+    /// Text decoding the way the online book reader does it.
+    static func decode(_ data: Data) -> String {
+        String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
+    }
+}
+
+/// The book reader's server for downloaded books: manifest and sections
+/// from the device, everything else (progress) from the wrapped client.
+public final class OfflineBookServer: OfflineServer, BookProviding, @unchecked Sendable {
+    private let book: @Sendable (Chapter) -> LocalBook?
+    private let online: BookProviding?
+
+    /// `book` returns the local book for a complete download; other
+    /// chapters go to `online` when the server reads books itself.
+    public init(base: MangaServer, book: @escaping @Sendable (Chapter) -> LocalBook?) {
+        self.book = book
+        self.online = base.unfiltered as? BookProviding
+        super.init(base: base, offlinePages: { _ in nil })
+    }
+
+    public func bookManifest(for chapter: Chapter) async throws -> BookManifest {
+        if let local = book(chapter) { return local.manifest(title: chapter.title) }
+        guard let online else { throw MangaError.notFound }
+        return try await online.bookManifest(for: chapter)
+    }
+
+    public func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection {
+        if let local = book(chapter) { return try local.section(index) }
+        guard let online else { throw MangaError.notFound }
+        return try await online.bookSection(index, of: chapter)
+    }
+}
