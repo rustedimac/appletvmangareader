@@ -6,6 +6,8 @@ import MangaCore
 enum CollectionSection: String, CaseIterable, Identifiable {
     case favorites
     case bookmarks
+    case history
+    case stats
 
     /// The tab's value in `RootView` / `IOSMainTabs`.
     static let tab = "collection"
@@ -16,11 +18,14 @@ enum CollectionSection: String, CaseIterable, Identifiable {
         switch self {
         case .favorites: "Favorites"
         case .bookmarks: "Bookmarks"
+        case .history: "History"
+        case .stats: "Stats"
         }
     }
 }
 
-/// The Collection tab: Favorites and Bookmarks as sections under one title,
+/// The Collection tab: Favorites, Bookmarks, History and Stats as sections
+/// under one title,
 /// switched with the section tabs (`SectionTabBar`, as in the reader menu).
 /// The section bar sits at the content's leading edge, on the same line as
 /// the posters and rows below it.
@@ -42,9 +47,7 @@ struct CollectionView: View {
         NavigationStack(path: $path) {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 0) {
-                    SectionTabBar(tabs: CollectionSection.allCases, selection: $section, title: \.title,
-                                  identifier: { "collection.section.\($0.rawValue)" }, focus: $focus,
-                                  focusKey: { "section.\($0.rawValue)" }, trackIdentifier: "collection.sections")
+                    sectionPicker
                         // The whole width is one focus area, so Down from the
                         // tab bar and Up from the sort chips (which reach far
                         // past the pills) land on the pills.
@@ -56,7 +59,7 @@ struct CollectionView: View {
                 }
             }
             .screenMargins()
-            .groupedPageBackground(section == .bookmarks)
+            .groupedPageBackground(section == .bookmarks || section == .history)
             #if os(iOS)
             .browseBar("Collection") {
                 // Offline downloads (docs/DOWNLOADS.md). Guests can't
@@ -86,11 +89,40 @@ struct CollectionView: View {
         .onChange(of: section) { _, new in model.setCollectionSection(new) }
     }
 
+    private var tabs: some View {
+        SectionTabBar(tabs: CollectionSection.allCases, selection: $section, title: \.title,
+                      identifier: { "collection.section.\($0.rawValue)" }, focus: $focus,
+                      focusKey: { "section.\($0.rawValue)" }, trackIdentifier: "collection.sections")
+    }
+
+    /// The section tabs, or on an iPhone too narrow for all four pills
+    /// (they need about 395 pt), the system segmented control, which
+    /// always fits and never hides a section off the edge.
+    @ViewBuilder
+    private var sectionPicker: some View {
+        #if os(tvOS)
+        tabs
+        #else
+        ViewThatFits(in: .horizontal) {
+            tabs
+            Picker("Section", selection: $section) {
+                ForEach(CollectionSection.allCases) { s in
+                    Text(s.title).tag(s).accessibilityIdentifier("collection.section.\(s.rawValue)")
+                }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("collection.sections")
+        }
+        #endif
+    }
+
     @ViewBuilder
     private var content: some View {
         switch section {
         case .favorites: FavoritesSection()
         case .bookmarks: BookmarksSection(path: $path)
+        case .history: HistorySection(path: $path)
+        case .stats: StatsSection()
         }
     }
 }

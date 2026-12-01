@@ -71,7 +71,9 @@ struct BookmarksSection: View {
             Task { await open(bookmark) }
         } label: {
             HStack(spacing: BookmarkRowMetrics.spacing) {
-                Image(systemName: "bookmark.fill").foregroundStyle(.red).frame(width: BookmarkRowMetrics.iconWidth)
+                Image(systemName: "bookmark.fill").foregroundStyle(.red)
+                    // Leading, so the icon starts on the series heading's line.
+                    .frame(width: BookmarkRowMetrics.iconWidth, alignment: .leading)
                 Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle)
                     .lineLimit(1)
                     .layoutPriority(1)
