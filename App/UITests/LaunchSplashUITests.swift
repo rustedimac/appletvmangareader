@@ -49,8 +49,12 @@ final class LaunchSplashUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(splash(app).waitForExistence(timeout: 5))
         waitUntilGone(splash(app), timeout: 8)
-        let flagged = app.tabBars.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Library' AND label CONTAINS '!'")).firstMatch
-        XCTAssertTrue(flagged.waitForExistence(timeout: 5), "No \"!\" on the Library tab:\n\(app.debugDescription)")
+        // The badge is a real tab badge now (`TVTabBadge`), not "!" in the title.
+        let library = app.tabBars.buttons["Library"]
+        XCTAssertTrue(library.waitForExistence(timeout: 5), "No Library tab:\n\(app.debugDescription)")
+        let badged = NSPredicate(format: "value CONTAINS '!'")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: badged, object: library)], timeout: 5), .completed,
+                       "No badge on the Library tab: value \(library.value ?? "nil")")
         attachScreenshot(app, name: "Home with no server in time")
     }
 }

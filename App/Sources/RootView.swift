@@ -136,9 +136,9 @@ struct RootView: View {
                     .tag("home")
                     .navigationResetTab("home")
                 LibraryView()
-                    // tvOS has no tab badges: a server that can't load (Home
-                    // leaves it out) puts a "!" after the title instead.
-                    .tabItem { model.serversWithIssues.isEmpty ? Text("Library") : Text("Library ") + Text("!").bold() }
+                    // A server that can't load (Home leaves it out) badges the
+                    // tab, as on iOS (`TVTabBadge`).
+                    .tabItem { Text("Library") }
                     .tag("library")
                     .navigationResetTab("library")
                 FavoritesView()
@@ -158,6 +158,8 @@ struct RootView: View {
                     .tag("settings")
                     .navigationResetTab("settings")
             }
+            // Library is the second tab.
+            .background(TVTabBadge(index: 1, value: model.serversWithIssues.isEmpty ? nil : "!"))
     }
     #endif
 }
