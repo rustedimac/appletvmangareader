@@ -81,7 +81,7 @@ struct BlindPINPadView: View {
     #if os(tvOS)
     private var input: some View {
         Text("Press Up, Down, Left, Right or the center button on the remote. Keep the remote out of sight.\nPlay/Pause starts over.")
-            .font(.caption)
+            .font(TextStyle.detail)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
             .frame(maxWidth: Size.messageText)
