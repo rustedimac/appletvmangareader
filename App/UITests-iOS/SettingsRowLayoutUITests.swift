@@ -90,7 +90,13 @@ final class SettingsRowLayoutUITests: XCTestCase {
         XCTAssertTrue(settings.waitForExistence(timeout: 15), "No Settings tab:\n\(app.debugDescription)")
         settings.tap()
         let row = app.descendants(matching: .any)[identifier]
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "No \(identifier) row:\n\(app.debugDescription)")
+        // The list builds its rows as they scroll in: a row below the
+        // screen (Add Server on an iPhone, now that Downloads sits above
+        // it) doesn't exist until then, so scroll for it before giving up.
+        if !row.waitForExistence(timeout: 5) {
+            for _ in 0..<6 where !row.exists { app.swipeUp() }
+        }
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "No \(identifier) row:\n\(app.debugDescription)")
         for _ in 0..<4 where !row.isHittable { app.swipeUp() }
         row.tap()
         if let title {

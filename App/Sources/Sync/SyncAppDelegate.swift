@@ -18,6 +18,19 @@ final class SyncAppDelegate: NSObject, UIApplicationDelegate {
     }
 
     #if os(iOS)
+    /// Offline downloads finished while the app was suspended or not
+    /// running (docs/DOWNLOADS.md §4): iOS waits for this handler until the
+    /// background session has delivered them.
+    func application(_ application: UIApplication, handleEventsForBackgroundURLSession identifier: String,
+                     completionHandler: @escaping () -> Void) {
+        guard identifier == BackgroundFetcher.identifier else {
+            completionHandler()
+            return
+        }
+        BackgroundFetcher.shared.systemCompletion = completionHandler
+        BackgroundFetcher.shared.activate()
+    }
+
     /// The reader's Orientation setting (OrientationGate).
     func application(_ application: UIApplication,
                      supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {

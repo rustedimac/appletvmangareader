@@ -48,7 +48,7 @@ The repository gets at most **5 macOS runners at once** (GitHub free plan). With
 - The UI tests themselves are the cost: 43 minutes at 91 tests on main (run 280). A few take far longer than the rest, e.g. `CategorySelectionUITests.testServerEditorListsCategoriesAndSavesTicks` (170 s), `DesignLayoutUITests.testSettingsScreens` (127 s), `FreeLibraryUITests.testSettingsShowsCreditsAndCanRemoveAndRestore` (82 s). Speeding those up is where further time comes from. That cost is also why PRs run only the smoke set.
 
 
-Push runs happen only on `main`. Each PR gets one run per push, and a new push cancels the previous run for that PR, queued or running. Runs on main (merges, nightly, manual) each get a concurrency group of their own, so none is ever cancelled or replaced: every merge gets its full run. (Before 2026-11-30 they shared a group, and a newer merge silently replaced a queued main run.)
+Push runs happen only on `main`. Each PR gets one run per push, and a new push cancels the previous run for that PR, queued or running. Runs on main (merges, nightly, manual) each get a concurrency group of their own, so none is ever cancelled or replaced: every merge gets its full run. (Before 2026-11-30 they shared a group, and a newer merge silently replaced a queued main run.) One exception, since 2026-12-01: the tvOS job of merges on the maintainer's Mac. A running Mac suite always finishes, but when several merges wait for it, only the newest waits on (it contains the others' changes) and the older waiting jobs are cancelled. Their runs don't report to the "CI is red on main" issue; the newest one does. The GitHub jobs of every run (MangaCore, iOS) and the nightly full run are unaffected.
 
 A run that sits in "queued" for a long time is waiting for a free macOS runner. It has not hung. To check, compare each job's `created_at` with its `started_at`. Don't re-run superseded runs.
 
@@ -87,6 +87,22 @@ them ran three simulators at once. On the Mac:
   as `-derivedDataPath`; the scripts in `tools/` use it (override with
   `MR_DERIVED_DATA`). No per-thread `dd*` / `DD` / `build/DerivedData`
   folders.
+- **A shared DerivedData is locked while a job uses it.** The queue finds
+  it from `-derivedDataPath` (also inside a `bash -c "..."` script), from an
+  `-xctestrun …/Build/Products/x.xctestrun` path, or from `--lock DIR`
+  (`--dd DIR` is for a throwaway it deletes afterwards). If it can't find
+  one it warns, and the job is neither locked nor commit-checked: a
+  build or test run waits while another running job uses the same folder.
+  Before a `run` starts, the queue checks the commit stamped in the built
+  app (`MRGitCommit`) against `git rev-parse --short HEAD` in the job's
+  folder. If another thread rebuilt the folder since your build, the job
+  exits 3 without testing: build again, then queue again. On 2026-12-01
+  threads overwrote `_derived/MangaReader` and `_derived/MangaReaderiOS`
+  mid-run and some Mac results were for the wrong commit; results from
+  before this check aren't evidence. `--no-commit-check` is only for commands
+  that don't test this repository's apps.
+- **Free disk:** the queue starts no job (either lane) while the Mac has
+  under 20 GB free (`MAC_SLOT_MIN_FREE_GB`).
 - **Every simulator test run goes through the queue**
   `python3 ~/Developer/Agentic/_ci/mac_slot.py run --sim <udid> -- xcodebuild test-without-building ...`
   (the same file as `tools/mac_slot.py`). At most 3 run at once (John, 2026-12-01; change it with a number in `~/Developer/Agentic/_ci/slots`), first come
