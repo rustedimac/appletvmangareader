@@ -24,6 +24,8 @@ final class SharedDeviceUITests: XCTestCase {
         XCTAssertFalse(element("settings.startGuest").exists, "Read as Guest showed with Shared Device off")
 
         tapSwitch(shared)
+        // The profile rows come in above it and push it along; find it again.
+        find(shared)
         XCTAssertEqual(shared.value as? String, "1", "Shared Device didn't turn on")
         // Read as Guest comes in above Shared Device (with Sync and
         // Backup), off screen on an iPhone, and iOS 27 lists only rows
@@ -38,6 +40,7 @@ final class SharedDeviceUITests: XCTestCase {
         // Off again hides them without a relaunch.
         scrollTo(shared)
         tapSwitch(shared)
+        find(shared)
         XCTAssertEqual(shared.value as? String, "0", "Shared Device didn't turn off")
         // Look where they were: rows off screen aren't listed on iOS 27.
         for _ in 0..<4 { app.swipeDown() }
@@ -84,6 +87,15 @@ final class SharedDeviceUITests: XCTestCase {
             if up { app.swipeDown() } else { app.swipeUp() }
         }
         XCTAssertTrue(target.exists && target.isHittable, "Couldn't scroll to \(target):\n\(app.debugDescription)")
+    }
+
+    /// Scrolls to an element that rows coming or going above it may have
+    /// pushed either way: down the page first, then back up.
+    private func find(_ target: XCUIElement) {
+        sleep(1)
+        for _ in 0..<4 where !(target.exists && target.isHittable) { app.swipeUp() }
+        for _ in 0..<8 where !(target.exists && target.isHittable) { app.swipeDown() }
+        XCTAssertTrue(target.exists && target.isHittable, "Couldn't find \(target):\n\(app.debugDescription)")
     }
 
     /// Taps the switch itself: a tap on the middle of a wide toggle row can
