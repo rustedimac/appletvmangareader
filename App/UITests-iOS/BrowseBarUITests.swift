@@ -168,8 +168,8 @@ final class BrowseBarUITests: XCTestCase {
                       "The library didn't switch to the list while the sheet is open")
         // The scope line sits under the tab's options, above Library Defaults.
         let displayScope = app.descendants(matching: .any)["libraryOptions.scope.display"]
-        XCTAssertTrue(revealInSheet(displayScope), "No scope line under the Display options")
-        XCTAssertEqual(displayScope.value as? String, "own")
+        XCTAssertTrue(revealInSheet(displayScope), "No scope line under the Display options:\n\(app.debugDescription)")
+        XCTAssertTrue(waitForValue(displayScope, "own"), "Scope reads \(String(describing: displayScope.value)), not own")
         let reset = app.buttons["libraryOptions.reset.display"]
         XCTAssertTrue(reset.waitForExistence(timeout: 3), "No Reset to Default")
         XCTAssertLessThan(reset.frame.maxY, app.buttons["libraryOptions.defaults"].frame.minY,
@@ -186,10 +186,11 @@ final class BrowseBarUITests: XCTestCase {
         ongoing.tap()
         XCTAssertEqual(ongoing.value as? String, "selected")
         let scope = app.descendants(matching: .any)["libraryOptions.scope.filter"]
-        XCTAssertTrue(revealInSheet(scope), "No scope line under the filters")
-        XCTAssertEqual(scope.value as? String, "own")
+        XCTAssertTrue(revealInSheet(scope), "No scope line under the filters:\n\(app.debugDescription)")
+        XCTAssertTrue(waitForValue(scope, "own"), "Scope reads \(String(describing: scope.value)), not own")
         app.buttons["libraryOptions.reset.filter"].tap()
-        XCTAssertEqual(scope.value as? String, "defaults")
+        // The header redraws a moment after the tap.
+        XCTAssertTrue(waitForValue(scope, "defaults"), "Scope reads \(String(describing: scope.value)) after Reset")
     }
 
     func testRandomReordersTheLibrary() {
@@ -354,12 +355,16 @@ final class BrowseBarUITests: XCTestCase {
 
     /// Scrolls the half-height Sort & View sheet (down, or back `up`) until
     /// `element` is on screen (the scope line is under the tab's options).
+    /// Scrolls the sheet's rows until `element` is on screen. The drag
+    /// stays inside the sheet (a few rows under its tabs): on iPad the
+    /// sheet doesn't reach the window's bottom, and a drag from there
+    /// scrolled the grid behind it instead.
     private func revealInSheet(_ element: XCUIElement, up: Bool = false) -> Bool {
         let tabs = app.segmentedControls["libraryOptions.tabs"]
         for _ in 0..<6 {
             if element.waitForExistence(timeout: 1) && element.isHittable { return true }
-            let low = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
-            let high = tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 3))
+            let low = tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 7))
+            let high = tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 2))
             if up {
                 high.press(forDuration: 0.05, thenDragTo: low)
             } else {
@@ -367,6 +372,11 @@ final class BrowseBarUITests: XCTestCase {
             }
         }
         return element.exists && element.isHittable
+    }
+
+    private func waitForValue(_ element: XCUIElement, _ value: String, timeout: TimeInterval = 5) -> Bool {
+        let match = expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: element)
+        return XCTWaiter.wait(for: [match], timeout: timeout) == .completed
     }
 
     private func posterIDs() -> [String] {
