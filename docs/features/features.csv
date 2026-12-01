@@ -100,7 +100,7 @@ par.pin,Parental controls,"Parental PIN, one for the household; reset with a Kav
 par.buttonpin,Parental controls,Button PIN: blind PIN of remote presses that never shows on screen,Y,-,-,shipped,#122,Y,
 sync.server,Sync and backup,"Progress and read state sync back to Kavita, Komga and Suwayomi",Y,Y,Y,shipped,#15 #21 #65 #66,Y,Retries queued writes
 sync.icloud,Sync and backup,"iCloud sync of profiles, servers, favorites, progress, bookmarks, settings",Y,Y,Y,paid,#29 #104,Y,Built and tested against a fake store; off until the paid membership
-sync.trackers,Sync and backup,"AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered",Y,Y,Y,in-progress,,N,"Core logic (#152) and sign-in plus the Trackers settings page are in; the Tracking sheet and pushes follow (docs/TRACKERS.md)"
+sync.trackers,Sync and backup,"AniList and MyAnimeList trackers: per-profile sign-in, chapter progress pushed to linked entries, never lowered",Y,Y,Y,shipped,#152 #171,N,"Sign in from Settings > Sync and Backup > Trackers (Apple TV through the phone); link a series from More > Tracking or automatically from Kavita/Komga web links; finished chapters push automatically (docs/TRACKERS.md)"
 sync.push,Sync and backup,Silent push so other devices update at once,Y,Y,Y,paid,#104,N,
 sync.backup,Sync and backup,"Backup and restore: Wi-Fi backup page (Apple TV), Files export/import (iPhone/iPad)",Y,Y,Y,shipped,#29 #86,Y,Same backup format both ways
 sync.upgrade,Sync and backup,Upgrade-safety tests: saved data from every past version still opens,Y,Y,Y,shipped,#70,N,
