@@ -10,6 +10,8 @@ struct SearchView: View {
     @Environment(SearchHandoff.self) private var handoff: SearchHandoff?
     @State private var query = ""
     @State private var path = NavigationPath()
+    /// A Search in App's text, while it's still the search (tvOS heading).
+    @State private var handedOff: String?
     @State private var results: [ServerSearchResults] = []
     @State private var searchedQuery: String?
     @State private var isSearching = false
@@ -42,6 +44,7 @@ struct SearchView: View {
             // Back to the results, with the new search in the field.
             path = NavigationPath()
             query = text
+            handedOff = CrossServerSearch.normalize(text)
         }
         .task(id: "\(model.contentKey)|\(query)") {
             // Results from before a server or library change are dropped.
@@ -72,9 +75,10 @@ struct SearchView: View {
         } else {
             #if os(tvOS)
             // tvOS doesn't show text the app puts in the search field (a
-            // Search in App from a series page), so the results say what
-            // they're for.
-            if let searchedQuery {
+            // Search in App from a series page), so those results say what
+            // they're for. Typed searches show in the field and keep the
+            // room for the shelves.
+            if let searchedQuery, searchedQuery == handedOff {
                 Text("Results for “\(searchedQuery)”")
                     .font(.title3.bold())
                     .lineLimit(2)
