@@ -41,7 +41,11 @@ struct CollectionView: View {
                     SectionTabBar(tabs: CollectionSection.allCases, selection: $section, title: \.title,
                                   identifier: { "collection.section.\($0.rawValue)" }, focus: $focus,
                                   focusKey: { "section.\($0.rawValue)" }, trackIdentifier: "collection.sections")
-                        .tvPadding(.horizontal, 20)
+                        // The whole width is one focus area, so Down from the
+                        // tab bar and Up from the sort chips (which reach far
+                        // past the pills) land on the pills.
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .tvFocusSection()
                         .padding(.top, platformValue(tv: 20, touch: Space.s))
                     content
                         .frame(maxWidth: .infinity)

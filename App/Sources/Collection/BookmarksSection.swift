@@ -33,8 +33,11 @@ struct BookmarksSection: View {
                         section(group)
                     }
                 }
-                .tvPadding(.horizontal, 20)
-                .padding(.vertical, platformValue(tv: 30, touch: Space.l))
+                // On the screen margin line with the section tabs and the
+                // Favorites posters; the first heading sits about where
+                // Favorites' sort row does.
+                .padding(.top, platformValue(tv: Space.l, touch: Space.l))
+                .padding(.bottom, platformValue(tv: 30, touch: Space.l))
             }
         }
         // Again after a server is added or a login changes.
@@ -54,7 +57,7 @@ struct BookmarksSection: View {
             .padding(.horizontal, RowCardMetrics.inset)
             #endif
             .accessibilityIdentifier("bookmarks.series.\(group.series.ref.seriesID)")
-            RowCard(tvSpacing: 12, separatorLeading: 40 + 24) {
+            RowCard(tvSpacing: 12, separatorLeading: BookmarkRowMetrics.iconWidth + BookmarkRowMetrics.spacing) {
                 ForEach(group.bookmarks) { bookmark in
                     row(bookmark)
                 }
@@ -67,15 +70,18 @@ struct BookmarksSection: View {
         Button {
             Task { await open(bookmark) }
         } label: {
-            HStack(spacing: 24) {
-                Image(systemName: "bookmark.fill").foregroundStyle(.red).frame(width: 40)
-                Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).lineLimit(1)
-                Spacer()
+            HStack(spacing: BookmarkRowMetrics.spacing) {
+                Image(systemName: "bookmark.fill").foregroundStyle(.red).frame(width: BookmarkRowMetrics.iconWidth)
+                Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                Spacer(minLength: BookmarkRowMetrics.spacing)
                 if opening == bookmark.id { ProgressView() }
-                Text(bookmark.pageLabel).font(.callout).foregroundStyle(.secondary)
-                Text(bookmark.createdAt, format: .dateTime.year().month().day())
+                Text(bookmark.pageLabel).font(.callout).foregroundStyle(.secondary).fixedSize()
+                Text(bookmark.createdAt, format: .dateTime.year().month(.abbreviated).day())
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                    .fixedSize()
             }
             .frame(maxWidth: .infinity)
         }
@@ -132,4 +138,10 @@ struct BookmarkGroup: Identifiable {
             return BookmarkGroup(series: first.series, bookmarks: sorted)
         }
     }
+}
+
+/// A bookmark row: the red bookmark, the chapter, then page and date.
+enum BookmarkRowMetrics {
+    static let iconWidth: CGFloat = platformValue(tv: 40, touch: 24)
+    static let spacing: CGFloat = platformValue(tv: Space.m, touch: Space.m)
 }
