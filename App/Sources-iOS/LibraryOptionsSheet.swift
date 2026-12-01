@@ -292,10 +292,12 @@ struct LibraryOptionsSheet: View {
                     .accessibilityIdentifier("libraryOptions.reset.\(scope.identifier)")
                 }
             }
-            .textCase(nil)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("libraryOptions.scope.\(scope.identifier)")
             .accessibilityValue(scope.isOwn ? "own" : "defaults")
+            // Last, so the header's capitals reach neither the text nor the
+            // accessibility value (it read "OWN").
+            .textCase(nil)
         } footer: {
             Text("What every library without its own settings uses.")
         }

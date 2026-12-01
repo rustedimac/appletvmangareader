@@ -181,7 +181,8 @@ final class BrowseBarUITests: XCTestCase {
         // Filter: options read as options, the scope line says whose they are.
         tabs.buttons["Filter"].tap()
         let ongoing = app.buttons["libraryFilter.status.ongoing"]
-        XCTAssertTrue(ongoing.waitForExistence(timeout: 5), "No status filter:\n\(app.debugDescription)")
+        // The sheet may still be scrolled down from the Display tab.
+        XCTAssertTrue(revealInSheet(ongoing, up: true), "No status filter:\n\(app.debugDescription)")
         ongoing.tap()
         XCTAssertEqual(ongoing.value as? String, "selected")
         let scope = app.descendants(matching: .any)["libraryOptions.scope.filter"]
@@ -347,15 +348,19 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(titleFrame.minX, window.minX, "Title off screen: \(titleFrame)")
     }
 
-    /// Scrolls the half-height Sort & View sheet until `element` is on
-    /// screen (the scope line is under the tab's options).
-    private func revealInSheet(_ element: XCUIElement) -> Bool {
+    /// Scrolls the half-height Sort & View sheet (down, or back `up`) until
+    /// `element` is on screen (the scope line is under the tab's options).
+    private func revealInSheet(_ element: XCUIElement, up: Bool = false) -> Bool {
         let tabs = app.segmentedControls["libraryOptions.tabs"]
         for _ in 0..<6 {
-            if element.exists && element.isHittable { return true }
-            let from = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
-            let to = tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 3))
-            from.press(forDuration: 0.05, thenDragTo: to)
+            if element.waitForExistence(timeout: 1) && element.isHittable { return true }
+            let low = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.9))
+            let high = tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 3))
+            if up {
+                high.press(forDuration: 0.05, thenDragTo: low)
+            } else {
+                low.press(forDuration: 0.05, thenDragTo: high)
+            }
         }
         return element.exists && element.isHittable
     }
