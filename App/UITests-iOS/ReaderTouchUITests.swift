@@ -455,7 +455,7 @@ final class ReaderTouchUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    /// Stepper rows (Page Timer, Brightness, Contrast) are one row each:
+    /// Stepper rows (Page Timer, Contrast) are one row each:
     /// the title on the left, − value + on the right ending on the rows'
     /// trailing line (John, 2026-11-30: reachable with a thumb).
     func testStepperRowsSitOnTheRight() {
@@ -465,10 +465,10 @@ final class ReaderTouchUITests: XCTestCase {
         // The Mode row's value; its trailing edge is the rows' trailing line.
         let mode: CGRect = app.buttons["reader.menu.mode"].frame
         for (id, title) in [("reader.menu.autoScroll.faster", "Page Timer"),
-                            ("reader.menu.picture.brightness.increase", "Brightness"),
                             ("reader.menu.picture.contrast.increase", "Contrast")] {
             let more = app.buttons[id]
-            for _ in 0..<8 where !(more.exists && more.isHittable) { element("reader.menu").swipeUp() }
+            // No Brightness row on iPhone and iPad (#131: the side-edge slide).
+            revealInOptions(more)
             XCTAssertTrue(more.exists, "No \(id)")
             XCTAssertEqual(more.frame.maxX, mode.maxX, accuracy: 2, "\(id) doesn't end on the rows' trailing line")
             let less = app.buttons[id.replacingOccurrences(of: "faster", with: "slower")
