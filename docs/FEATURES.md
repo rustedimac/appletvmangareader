@@ -10,8 +10,8 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 110 |
-| Open PR | 2 |
+| Shipped | 111 |
+| Open PR | 1 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
 | Planned | 3 |
@@ -64,6 +64,7 @@ library.
 - Search across all servers by title, author or genre, best title match first, grouped by server
 - Search by voice: one tap on the microphone in the Search bar and what you say fills the field (on device where the language allows) (iPhone, iPad)
 - Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters)
+- Notes on bookmarks, and search across bookmark notes, chapters and series
 - Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile
 - Reading history: every series read, newest first, with chapters read; remove from History without losing progress
 - Reading stats: time read, pages, chapters, series read and caught up, streak, last 30 days chart
@@ -205,7 +206,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Search across all servers by title, author or genre, best title match first, grouped by server | Yes | Yes | Yes | Shipped | #5 |  |
 | Search by voice: one tap on the microphone in the Search bar and what you say fills the field (on device where the language allows) | n/a | Yes | Yes | Shipped | #208 | Apple TV uses the Siri Remote microphone |
 | Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | Shipped | #8 #15 |  |
-| Notes on bookmarks, and search across bookmark notes, chapters and series | Yes | Yes | Yes | Open PR | #200 | App-only, per profile; kept when bookmarks sync with Kavita or Suwayomi |
+| Notes on bookmarks, and search across bookmark notes, chapters and series | Yes | Yes | Yes | Shipped | #200 | App-only, per profile; kept when bookmarks sync with Kavita or Suwayomi |
 | Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile | Yes | Yes | Yes | Shipped | #178 | Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data |
 | Reading history: every series read, newest first, with chapters read; remove from History without losing progress | Yes | Yes | Yes | Shipped | #194 | Built from saved progress |
 | Reading stats: time read, pages, chapters, series read and caught up, streak, last 30 days chart | Yes | Yes | Yes | Shipped | #194 | App-only, per profile; time and pages counted from this update on, merged across devices by day |
