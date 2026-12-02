@@ -23,6 +23,16 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
   Look Up for every series) is on by default (`ReaderSettings.lookUp`,
   saved as `holdLookUp`; the old off-by-default `lookUp` switch from
   2026-11-30 builds is not read).
+- **Nothing is read ahead** (John, 2026-12-02: "tap and hold should
+  analyze the area tapped and show results … just like how text select
+  works on apple photos app"). Pages are not scanned as they come on
+  screen. A hold reads only the part of the page around the finger (half
+  the page's width across, 0.6 of it down); if the bubble under the finger
+  runs past that area's edge, the area grows around the bubble and is read
+  once more. What a hold read is kept for the reader session, so a second
+  hold there opens at once. With VoiceOver running, pages are read whole
+  as they come on screen, so each bubble can be an element that looks up
+  its words.
 - **Off means off.** With it off, no page is read and a hold on text
   bookmarks the page like a hold anywhere (John, 2026-11-30).
 - **Hold a bubble.** Taps always do what the tap zones say (turn the page,
@@ -109,11 +119,11 @@ the horizontal bubble so they run on every supported iOS.
 
 | Step | Where | Notes |
 | --- | --- | --- |
-| Read the page | `PageTextRecognizer` (iOS) | Vision's `RecognizeTextRequest` (iOS 18), accurate level, Japanese. On iOS 26 it reads vertical columns, which the older `VNRecognizeTextRequest` can't (see Which iOS). A page is scanned once it is on screen and Look Up is on for it. |
+| Read the page | `PageTextRecognizer` (iOS) | Vision's `RecognizeTextRequest` (iOS 18), accurate level, Japanese. On iOS 26 it reads vertical columns, which the older `VNRecognizeTextRequest` can't (see Which iOS). Nothing is read ahead: a hold reads the area under the finger (`PageTextRecognizer.text(in:…)`, `LookupSession.read(at:)`), never cached on disk. Only with VoiceOver running is a page read whole (and cached) as it comes on screen. |
 | Long strips | `PageTextTiling` (MangaCore) | A page taller than 1.5 screens is read in tiles 1.5 screens tall with 20 % overlap; a line two tiles both read is kept once. The vertical reader keeps pages as column-width tiles (`WebtoonPageImage`); `WebtoonLookup.render` draws one scan tile at a time from them, never one huge bitmap. |
 | Group into bubbles | `PageTextGrouping` | Vertical columns read right to left, horizontal lines top to bottom; lines without Japanese are dropped. Only lines whose characters are about the same size join (a caption's big lettering and the small narration beside it stay two texts). Furigana (small kana-only lines on a column's right or above a row, `separatingRuby`) is left out; when a page has any, `PageTextRecognizer` paints it white and reads the page again, because furigana pressed against a column also garbles the column's own reading. iOS 27 can read a tight vertical bubble across its columns, as a stack of short rows ("を明", "集日", …); a stack of 3 or more equally short rows that is taller than wide is rebuilt into columns from its characters' boxes (`columnsFromRows`). |
 | Cache | `PageTextCache` | In memory and in Caches/LookUpPageText under a hashed page key, trimmed by size; `PageText.currentVersion` redoes older entries. A guest keeps nothing on disk. |
-| Hold → character | `ReaderPageMenu`, `LookupSession.hit(atScreen:)`, `PageTextBubble.characterIndex` | The overlay takes no touches. Each page overlay reports where it sits on screen (it moves with page turns and zoom); a finger that comes down within 6 pt of a bubble starts the hold, which fills the bubble in and opens the panel after `LookupHold.duration` unless the finger moves 10 pt. The vertical reader is UIKit: the hold asks `WebtoonStripController.lookupHit(atWindowPoint:)`, and `WebtoonLookupLayer` (hosted in each strip page) draws the outlines and highlight. |
+| Hold → character | `ReaderPageMenu`, `LookupSession.spot(atScreen:)`, `LookupSession.read(at:)`, `PageTextBubble.characterIndex` | The overlay takes no touches and draws nothing until a hold finds text. Each page overlay reports where it sits on screen (it moves with page turns and zoom), and each loaded page hands its picture to the session (`register(page:source:)`, the newest 6 kept). A finger that comes down starts a read of the area under it; if a bubble lies within 6 pt of the finger, it fills in over what is left of `LookupHold.duration` (at least 0.25 s) and the panel opens unless the finger moves 10 pt. The page hold (0.4 s, bookmark) waits for the read: it bookmarks only if no Japanese text is under the finger, even when the finger has lifted by then. The vertical reader is UIKit: the hold asks `WebtoonStripController.lookupSpot(atWindowPoint:)`, and `WebtoonLookupLayer` (hosted in each strip page) hands over the page's tiles and draws the highlight. |
 | Split into words | `WordFinder` | Longest dictionary match at each position, with a few rules so particles don't swallow the next word, counters and context readings follow the tokenizer's hint, and kana-only words get no furigana. |
 | Conjugations | `Deinflector` | Rule tables written from grammar references for this app (no GPL/AGPL code copied): godan, ichidan, する / 来る, polite forms, て-form auxiliaries, colloquial contractions (てる, とく, ちゃう), い-adjectives. The card says how the form is built: "集めてる = 集める + て-form + progressive (てる)". |
 | Card | `LookupCard`, `LookupPanel` | Readable part-of-speech names (never tag codes), Tokyo pitch pattern drawn over the reading, JLPT level marked unofficial, up to four meanings per kanji. |

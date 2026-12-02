@@ -845,6 +845,9 @@ private struct PageImageView: View {
 
     @State private var loaded: LoadedImage?
     @State private var processed: CGImage?
+    #if os(iOS)
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    #endif
 
     init(session: ReaderSession, index: Int, images: PageImages, crop: CropInsets,
          half: PageHalf? = nil, size: CGSize, scale: CGFloat) {
@@ -895,8 +898,12 @@ private struct PageImageView: View {
                     LookupPageOverlay(lookup: session.lookup, page: lookupPage, size: size, crop: crop, half: half)
                 }
             }
-            .task(id: LookupKey(page: lookupPage, loaded: loaded != nil)) {
-                if let lookupPage, let loaded { await session.lookup.recognize(page: lookupPage, image: loaded.cgImage) }
+            // Keeps the page's picture for a hold; nothing is read until a
+            // finger holds the page (VoiceOver reads it whole for its elements).
+            .task(id: LookupKey(page: lookupPage, loaded: loaded != nil, voiceOver: voiceOver)) {
+                guard let lookupPage, let loaded else { return }
+                session.lookup.register(page: lookupPage, source: .image(loaded.cgImage))
+                if voiceOver { await session.lookup.recognizeForVoiceOver(page: lookupPage) }
             }
             #endif
             .clipped()
@@ -910,7 +917,7 @@ private struct PageImageView: View {
 
     #if os(iOS)
     /// The page's identity unless Hold Text to Look Up is off; nil then, and
-    /// nothing of Look Up runs: no scan, no hold on text.
+    /// nothing of Look Up runs: no picture kept, no hold on text.
     private var lookupPage: String? {
         guard !session.isTutorial, session.settings.lookUp, let id = session.page(index)?.url.absoluteString else { return nil }
         return id
@@ -919,6 +926,7 @@ private struct PageImageView: View {
     private struct LookupKey: Hashable {
         var page: String?
         var loaded: Bool
+        var voiceOver: Bool
     }
     #endif
 
