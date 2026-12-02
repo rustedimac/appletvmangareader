@@ -40,7 +40,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 
 | Action | Paged | Vertical | Book |
 | --- | --- | --- | --- |
-| Tap centre | show / hide the chrome (top bar: back, title, chapter, bookmark, Annotate (paged), options; bottom: Play, Pages (page grid), page slider + page number; Liquid Glass capsules on iOS 26) | same | same |
+| Tap centre | show / hide the chrome (top bar: back, title, chapter, bookmark, Annotate (paged); bottom: Play, Pages (page grid), page slider, page number, options (the book reader and annotating keep options in the top bar); grouped buttons on a 36 pt pitch, both capsules' end glyphs 24 pt from their ends; Liquid Glass capsules on iOS 26) | same | same |
 | Tap left / right third | previous / next page (direction follows reading direction; right-to-left manga flips them) | scroll one screen up / down | previous / next page |
 | Swipe left / right | turn page (interactive, follows the finger) | — | turn page |
 | Slide up / down | on the left or right quarter of the page: screen brightness, up brighter, down dimmer, with a level pill in the middle of the screen; in the middle half a swipe down closes the reader (pans instead while zoomed or in Fit Width) | scroll | — |

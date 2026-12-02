@@ -135,14 +135,17 @@ struct ReaderView: View {
                                   optionsPresented: Binding(get: { session.isMenuPresented && session.overlay == .menu },
                                                             set: { session.isMenuPresented = $0 }),
                                   options: { ReaderMenu(session: session).environment(model).environment(annotations) },
-                                  bottom: {
+                                  bottom: { options in
                                       // The tool palette takes the bottom
-                                      // while annotating.
+                                      // while annotating (Options goes back
+                                      // to the top bar then, and while the
+                                      // page bar is clear).
                                       if !annotations.isAnnotating {
                                           ReaderPageReturnRow(session: session)
-                                          ReaderPageBar(session: session)
+                                          ReaderPageBar(session: session, options: ReaderPageBar.shows(session) ? options : nil)
                                       }
                                   },
+                                  optionsAtBottom: !annotations.isAnnotating && ReaderPageBar.shows(session),
                                   // Pages: a panel up to about the middle of the
                                   // screen, above the page bar (John, 2026-11-29).
                                   panel: session.isMenuPresented && session.overlay == .scrubber

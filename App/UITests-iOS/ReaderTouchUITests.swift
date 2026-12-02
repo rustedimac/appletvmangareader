@@ -740,8 +740,10 @@ final class ReaderTouchUITests: XCTestCase {
     }
 
     /// A four-digit chapter: the page counter keeps one line and its width,
-    /// the slider keeps room, and Play, Pages, slider and counter sit in
-    /// order inside the page bar without overlapping (John, 2026-11-29).
+    /// the slider keeps room, and Play, Pages, slider, counter and Options
+    /// sit in order inside the page bar without overlapping (John,
+    /// 2026-11-29); end margins and button spacing match the top bar's
+    /// (John, 2026-12-02).
     func testPageBarFitsFourDigitChapters() {
         launch(["-readerDemoLongChapter", "1234", "-readerStartPage", "1000"])
         expectPage("1001 / 1234")
@@ -757,8 +759,27 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertLessThanOrEqual(slider.maxX, counter.minX + 0.5, "The slider runs into the counter")
         XCTAssertGreaterThanOrEqual(slider.width, 100, "The slider was squeezed: \(slider)")
         XCTAssertLessThan(counter.height, 30, "The counter wrapped onto two lines: \(counter)")
-        XCTAssertLessThanOrEqual(counter.maxX, screen.maxX - 16, "The counter runs past the bar")
         XCTAssertGreaterThanOrEqual(play.minX, screen.minX + 16, "Play sits outside the content margin")
+        // Reader Options ends the page bar (John, 2026-12-02), right after
+        // the counter, inside the content margin.
+        let options = element("reader.chrome.options").frame
+        XCTAssertLessThanOrEqual(counter.maxX, options.minX + 0.5, "The counter runs into Options")
+        XCTAssertLessThanOrEqual(options.maxX, screen.maxX - 16, "Options runs past the bar")
+        XCTAssertGreaterThan(options.midY, screen.midY, "Options isn't in the bottom bar")
+        // Same end margins on both bars and both sides: Close and Play are
+        // as far from the left as Options and the top bar's last button
+        // from the right; same pitch between neighbours on both rows.
+        let close = element("reader.chrome.close").frame
+        let bookmark = element("reader.chrome.bookmark").frame
+        let annotate = element("reader.chrome.annotate")
+        let topLast = annotate.exists ? annotate.frame : bookmark
+        XCTAssertEqual(close.midX, play.midX, accuracy: 0.5, "Close and Play aren't on one line")
+        XCTAssertEqual(topLast.midX, options.midX, accuracy: 0.5, "The top bar's last button and Options aren't on one line")
+        XCTAssertEqual(close.midX - screen.minX, screen.maxX - options.midX, accuracy: 0.5, "Left and right end margins differ")
+        if annotate.exists {
+            XCTAssertEqual(pages.midX - play.midX, annotate.frame.midX - bookmark.midX,
+                           accuracy: 0.5, "The buttons' spacing differs between the bars")
+        }
         // Pages opens the page strip.
         element("reader.chrome.pages").tap()
         XCTAssertTrue(element("reader.scrubber").waitForExistence(timeout: 5), "Pages didn't open the page strip")

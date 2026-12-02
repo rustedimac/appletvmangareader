@@ -259,7 +259,7 @@ which work the same way.
 below the top bar while the bars are up and below the status bar while
 they're hidden, never under either.
 
-**Reader options** (the sliders button in the top bar) never cover the page,
+**Reader options** (the sliders button at the right end of the page bar; in the top bar in the book reader and while annotating) never cover the page,
 so changes show as you make them: on an upright iPhone a half-height sheet
 whose rows scroll inside it (it doesn't grow), on a sideways iPhone and on
 iPad a popover beside the options button. Picking a **Tap Zones** layout or
