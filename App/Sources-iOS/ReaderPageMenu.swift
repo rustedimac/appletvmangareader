@@ -27,6 +27,17 @@ private struct ReaderPageMenu: ViewModifier {
     /// Reads the text under a hold, then opens Look Up when the hold lasts
     /// `LookupSession.holdDuration`.
     @State private var holdTask: Task<Void, Never>?
+    /// The finger now down, while Look Up reads under it.
+    @State private var press: Press?
+
+    /// One hold's state, shared with its task (a class, so the task sees a
+    /// lift that happens while it reads).
+    private final class Press {
+        let start = ContinuousClock.now
+        var reading = true
+        var lifted = false
+        var elapsed: Double { start.duration(to: .now) / .seconds(1) }
+    }
 
     /// A finger that moves further than this is scrolling or swiping, not holding.
     private static let holdSlop: CGFloat = 10
@@ -58,7 +69,16 @@ private struct ReaderPageMenu: ViewModifier {
                 }
                 .onEnded { _ in
                     touch = nil
-                    cancelPress()
+                    // A finger lifted after a hold (past the page hold's
+                    // 0.4 s) while the text under it is still being read:
+                    // the read goes on and Look Up opens when it's done
+                    // (a read can take longer than the hold).
+                    if let press, press.reading, press.elapsed >= ReaderTouch.holdDuration {
+                        press.lifted = true
+                        session.lookup.endPress()
+                    } else {
+                        cancelPress()
+                    }
                     guard session.holdConsumesRelease else { return }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { session.holdConsumesRelease = false }
                 }, including: gestureMask)
@@ -88,13 +108,21 @@ private struct ReaderPageMenu: ViewModifier {
             return
         }
         holdTask?.cancel()
-        let start = ContinuousClock.now
+        let current = Press()
+        press = current
         holdTask = Task { @MainActor in
-            // A lift or a move cancels this task (`cancelPress`).
+            // A move, or a lift before the hold passed, cancels this task (`cancelPress`).
             let hit = await session.lookup.read(at: spot)
-            Self.log.debug("hold: read at \(spot.x), \(spot.y) found \(hit == nil ? "nothing" : "a bubble", privacy: .public), cancelled \(Task.isCancelled)")
+            current.reading = false
+            Self.log.debug("hold: read at \(spot.x), \(spot.y) found \(hit == nil ? "nothing" : "a bubble", privacy: .public), cancelled \(Task.isCancelled), lifted \(current.lifted)")
             guard let hit, !Task.isCancelled else { return }
-            let remaining = max(0.25, LookupSession.holdDuration - start.duration(to: .now) / .seconds(1))
+            if current.lifted {
+                // Held, then let go before the read finished: open now.
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                session.lookup.select(hit)
+                return
+            }
+            let remaining = max(0.25, LookupSession.holdDuration - current.elapsed)
             session.lookup.beginPress(hit, duration: remaining)
             try? await Task.sleep(for: .seconds(remaining))
             guard !Task.isCancelled, session.lookup.pressing == hit else { return }
@@ -108,6 +136,7 @@ private struct ReaderPageMenu: ViewModifier {
     private func cancelPress() {
         holdTask?.cancel()
         holdTask = nil
+        press = nil
         session.lookup.endPress()
     }
 

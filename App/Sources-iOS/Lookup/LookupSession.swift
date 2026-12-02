@@ -259,11 +259,16 @@ final class LookupSession {
             || (area.y > 0 && box.y - area.y < my) || (area.maxY < 1 && area.maxY - box.maxY < my)
     }
 
-    /// The read area grown to hold a bubble with room around it.
+    /// The read area grown to hold a bubble: by half the page's width on
+    /// each side the bubble runs into (a speech line can cross most of the
+    /// page), so one more read usually holds all of it.
     static func grown(_ area: TextBox, toHold box: TextBox, aspect: Double) -> TextBox {
-        let mx = 0.25, my = 0.25 * aspect
-        let x0 = max(0, min(area.x, box.x - mx)), y0 = max(0, min(area.y, box.y - my))
-        let x1 = min(1, max(area.maxX, box.maxX + mx)), y1 = min(1, max(area.maxY, box.maxY + my))
+        let edge = { (cut: Bool) -> Double in cut ? 0.5 : 0 }
+        let m = 0.01, mY = 0.01 * aspect
+        let x0 = max(0, area.x - edge(area.x > 0 && box.x - area.x < m))
+        let x1 = min(1, area.maxX + edge(area.maxX < 1 && area.maxX - box.maxX < m))
+        let y0 = max(0, area.y - edge(area.y > 0 && box.y - area.y < mY) * aspect)
+        let y1 = min(1, area.maxY + edge(area.maxY < 1 && area.maxY - box.maxY < mY) * aspect)
         return TextBox(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
     }
 
