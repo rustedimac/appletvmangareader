@@ -328,26 +328,40 @@ struct ReaderMenu: View {
     /// their − value + buttons.
     private var settingsPane: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            ForEach(ReaderMenuOptions.items(for: settings, touch: !Platform.isTV)
-                        .filter { $0 != .orientationLock || Platform.canLockOrientation }) { item in
+            #if os(tvOS)
+            ForEach(ReaderMenuOptions.items(for: settings)) { item in
                 row(item)
             }
             if settings.mode == .paged {
                 stepperSection("Page Timer") { playControls }
-                #if os(iOS)
-                PanelFootnote(playCaption)
-                #endif
             }
-            #if os(iOS)
-            // The iPhone/iPad page reader's ink, between the reading rows
-            // and Picture (settings stay grouped, John): never in the
-            // tutorial, the vertical reader or on Apple TV.
-            if let annotations, annotations.session != nil {
+            Divider().padding(.vertical, Space.s)
+            #else
+            // iPhone/iPad: titled groups (Reading, Pages, Display, Taps and
+            // Zoom, Vertical Scroll), each closed by a divider like Picture below, so the
+            // list reads as groups however long it grows.
+            ForEach(ReaderMenuOptions.touchSections(for: settings)) { group in
+                sectionTitle(group.section.title, identifier: "reader.menu.section.\(group.id)",
+                             changed: ReaderMenuOptions.differs(group.items, settings: settings, defaults: seriesDefaults))
+                ForEach(group.items.filter { $0 != .orientationLock || Platform.canLockOrientation }) { item in
+                    row(item)
+                }
+                // The page timer turns pages: with the page rows, as
+                // Auto-Scroll sits with the vertical reader's.
+                if group.section == .pages {
+                    stepperSection("Page Timer") { playControls }
+                    PanelFootnote(playCaption)
+                }
                 Divider().padding(.vertical, Space.s)
+            }
+            // The page reader's ink, its own group between the reading
+            // rows and Picture (settings stay grouped, John): never in the
+            // tutorial or the vertical reader.
+            if let annotations, annotations.session != nil {
                 annotationsPane(annotations)
+                Divider().padding(.vertical, Space.s)
             }
             #endif
-            Divider().padding(.vertical, Space.s)
             picturePane
             // The tutorial saves no settings, so no Set as Default there.
             if !session.isTutorial {
@@ -371,6 +385,10 @@ struct ReaderMenu: View {
         case .mode, .layout, .direction, .fit, .zoom, .background, .tapZones, .tapZoneInvert, .orientationLock,
              .pencilDraws:
             pickerRow(.setting(item))
+        case .doubleTapZoom:
+            pickerRow(.setting(item))
+            PanelFootnote(settings.doubleTapZoom.detail, leading: MenuMetrics.footnoteLeading)
+                .accessibilityIdentifier("reader.menu.doubleTapZoom.hint")
         case .firstPageAlone:
             // The one pairing control. It is saved per series, so it also
             // fixes a book whose spreads come out split (the old "Shift by
@@ -437,7 +455,7 @@ struct ReaderMenu: View {
         .focused($focus, equals: spec.key)
         .accessibilityIdentifier("reader.menu.\(spec.key)")
         #else
-        let choices: [MenuChoice<String>] = spec.choices.map { MenuChoice(id: $0.id, title: $0.title) }
+        let choices: [MenuChoice<String>] = spec.choices.map { MenuChoice(id: $0.id, title: $0.title, isEnabled: $0.isEnabled) }
         MenuValueRow(title: spec.title, choices: choices, selected: spec.selected,
                      pick: { spec.pick($0) }, identifier: "reader.menu.\(spec.key)")
         #endif
@@ -498,14 +516,29 @@ struct ReaderMenu: View {
                 return spec(item, ReaderBackground.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.background) { set(\.background, $0) }
             case .tapZones:
-                return spec(item, TapZones.allCases.map { ($0, $0.rawValue, $0.title) },
-                            selected: settings.tapZones) { set(\.tapZones, $0); closeToShowTapZones() }
+                // No "Default" (John, 2026-12-02); a saved one shows as the
+                // layout it stands for.
+                return spec(item, TapZones.choices.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.tapZones.resolved(for: settings.mode)) { zones in
+                    // A direction the new layout can't mirror goes (John,
+                    // 2026-12-02), so no greyed-out choice stays picked.
+                    session.updateSettings(settings.with(\.tapZoneInvert, zones.limiting(settings.tapZoneInvert))
+                                               .with(\.tapZones, zones).normalizedPairing)
+                    closeToShowTapZones()
+                }
             case .tapZoneInvert:
+                // Greyed out where it would change nothing: Vertical with
+                // Right and Left, Horizontal with Edge (John, 2026-12-02).
+                let zones = settings.tapZones.resolved(for: settings.mode)
                 return spec(item, TapZoneInvert.allCases.map { ($0, $0.rawValue, $0.title) },
-                            selected: settings.tapZoneInvert) { set(\.tapZoneInvert, $0); closeToShowTapZones() }
+                            selected: zones.limiting(settings.tapZoneInvert),
+                            enabled: { zones.allows($0) }) { set(\.tapZoneInvert, $0); closeToShowTapZones() }
             case .orientationLock:
                 return spec(item, OrientationLock.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.orientationLock) { set(\.orientationLock, $0) }
+            case .doubleTapZoom:
+                return spec(item, DoubleTapZoom.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.doubleTapZoom) { set(\.doubleTapZoom, $0) }
             case .pencilDraws:
                 return spec(item, ApplePencilDraws.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.pencilDraws) { set(\.pencilDraws, $0) }
@@ -545,20 +578,51 @@ struct ReaderMenu: View {
     }
 
     private func spec<V: Hashable>(_ item: ReaderMenuItem, _ options: [(V, String, String)], selected: V,
+                                   enabled: (V) -> Bool = { _ in true },
                                    select: @escaping (V) -> Void) -> PickerSpec {
-        spec(item.rawValue, Self.title(item), options, selected: selected, select: select)
+        spec(item.rawValue, Self.title(item), options, selected: selected, enabled: enabled, select: select)
     }
 
-    /// The row's name on this device: touch screens zoom with a double-tap.
+    /// The row's name on this device: on touch screens the zoom row is how
+    /// far a double tap zooms ("Zoom Level", under Double Tap to Zoom).
     static func title(_ item: ReaderMenuItem) -> String {
-        if item == .zoom, !Platform.isTV { return "Double-Tap Zoom" }
-        return item.title
+        Platform.isTV ? item.title : item.touchTitle
+    }
+
+    /// A group's title in the options (and Picture's), on the rows' margin.
+    /// A group's title. `changed`: the series has its own value for one of
+    /// the group's rows, so "This Series" sits at the trailing end of the
+    /// title's line, on the rows' trailing line (Reset to Default at the
+    /// bottom clears it). Never in the tutorial, which saves nothing.
+    private func sectionTitle(_ title: String, identifier: String, changed: Bool = false) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+            Text(title)
+                .font(.headline)
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(identifier)
+            Spacer(minLength: 0)
+            if changed, !session.isTutorial {
+                Text("This Series")
+                    .font(TextStyle.detail)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .accessibilityLabel("Changed for this series")
+                    .accessibilityIdentifier("\(identifier).changed")
+            }
+        }
+    }
+
+    /// The defaults this series' settings are compared with ("This Series").
+    private var seriesDefaults: ReaderSettings {
+        model.libraryDefaultReaderSettings(for: session.series)
     }
 
     private func spec<V: Hashable>(_ key: String, _ title: String, _ options: [(V, String, String)], selected: V,
-                                   footnote: String? = nil, select: @escaping (V) -> Void) -> PickerSpec {
+                                   footnote: String? = nil, enabled: (V) -> Bool = { _ in true },
+                                   select: @escaping (V) -> Void) -> PickerSpec {
         PickerSpec(key: key, title: title,
-                   choices: options.map { PanelChoice(id: $0.1, title: $0.2) },
+                   choices: options.map { PanelChoice(id: $0.1, title: $0.2, isEnabled: enabled($0.0)) },
                    selected: options.first { $0.0 == selected }?.1 ?? "",
                    footnote: footnote,
                    pick: { k in if let value = options.first(where: { $0.1 == k })?.0 { select(value) } })
@@ -767,10 +831,9 @@ struct ReaderMenu: View {
     private func annotationsPane(_ annotations: ReaderAnnotations) -> some View {
         let _ = annotations.revision
         return VStack(alignment: .leading, spacing: Space.s) {
-            Text("Annotations")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("reader.menu.annotations")
+            sectionTitle("Annotations", identifier: "reader.menu.annotations",
+                         changed: ReaderMenuOptions.differs(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad),
+                                                            settings: settings, defaults: seriesDefaults))
             PanelValueRow(title: "Show Annotations", isOn: annotations.showsAnnotations) {
                 annotations.setShowsAnnotations(!annotations.showsAnnotations)
             }
@@ -795,10 +858,8 @@ struct ReaderMenu: View {
     /// layout settings in the same pane.
     private var picturePane: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            Text("Picture")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("reader.menu.picture")
+            sectionTitle("Picture", identifier: "reader.menu.picture",
+                         changed: picture.onThisDevice != seriesDefaults.picture.onThisDevice)
             // iPhone and iPad: no Brightness row; a slide up or down on
             // the page sets the screen's brightness (ReaderBrightness.swift).
             ForEach(ReaderMenuOptions.pictureItems(for: settings, brightness: Platform.isTV)) { item in

@@ -53,9 +53,11 @@ final class LaunchSplashUITests: XCTestCase {
 
     func testServerThatDoesNotAnswerInTimeIsFlaggedInLibrary() {
         let app = XCUIApplication()
-        // Every demo call takes 6 s, Home waits 1 s for each server.
+        // Every demo call takes 6 s, Home and its quiet recheck wait 1 s
+        // for each server, and failures count from launch: the server is
+        // flagged once the recheck fails too (`ServerHealth`).
         app.launchArguments = ["-uiTesting", "-demoServers", "-splash", "-demoLatency", "6000",
-                               "-homeServerTimeout", "1"]
+                               "-homeServerTimeout", "1", "-serverSettleSeconds", "0"]
         app.launch()
                 let library = tabButton("Library", in: app)
         waitUntilGone(splash(app), timeout: 8)
@@ -64,8 +66,10 @@ final class LaunchSplashUITests: XCTestCase {
         library.tap()
         let row = app.buttons["library.server.Demo Kavita"]
         XCTAssertTrue(row.waitForExistence(timeout: 10), "No Demo Kavita row in Library:\n\(app.debugDescription)")
-        XCTAssertTrue((row.value as? String ?? "").hasPrefix("Can't connect"),
-                      "the row doesn't flag the server: \(row.value ?? "nil")")
+        let flagged = NSPredicate(format: "value BEGINSWITH %@", "Can't connect")
+        let wait = XCTNSPredicateExpectation(predicate: flagged, object: row)
+        XCTAssertEqual(XCTWaiter().wait(for: [wait], timeout: 15), .completed,
+                       "the row doesn't flag the server: \(row.value ?? "nil")")
         attachScreenshot(app, name: "Library with the servers flagged")
     }
 }

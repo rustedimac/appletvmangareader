@@ -100,8 +100,17 @@ enum SavedFormats {
         // Adds `naturalScrolling` to reader settings (Apple TV swipe
         // direction on a zoomed page). Built on the brightness-slide fixture.
         "appstate-v1-2026-11-30-natural-scrolling",
-        // Adds a bookmark's `note`. Built on the natural-scrolling fixture.
-        "appstate-v1-2026-12-01-bookmark-notes",
+        // Adds `doubleTapZoom` to reader settings (where a double tap
+        // zooms on iPhone/iPad: off, center, everywhere). Built on the
+        // natural-scrolling fixture, so the newest covers everything.
+        "appstate-v1-2026-11-30-double-tap-zoom",
+        // Saves the profile's library layout as `posterLayout` (Grid became
+        // every library's default, 2026-12-01; an older `gridDensity` reads
+        // as Grid unless Large Grid). Built on the double-tap-zoom fixture,
+        // so the newest covers everything.
+        "appstate-v1-2026-12-01-poster-layout",
+        // Adds a bookmark's `note`. Built on the poster-layout fixture.
+        "appstate-v1-2026-12-02-bookmark-notes",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -284,6 +293,19 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.tapZones, .lShape)
         XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.tapZoneInvert, .vertical)
         XCTAssertEqual(new.readerSettings(for: lantern, profile: me).tapZones, .default)
+    }
+
+    /// Settings saved before Double Tap to Zoom keep the behaviour they had
+    /// (Center Only); saved choices load.
+    func testDoubleTapZoomLoads() throws {
+        let me = UUID(uuidString: F.meID)!
+        let lantern = SeriesRef(serverID: UUID(uuidString: F.kavitaID)!, seriesID: "12")
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-29-tapzone-layouts"))
+        XCTAssertEqual(old.profileData[me.uuidString]?.defaultReaderSettings.doubleTapZoom, .center)
+        XCTAssertEqual(old.readerSettings(for: lantern, profile: me).doubleTapZoom, .center)
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-30-double-tap-zoom"))
+        XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.doubleTapZoom, .everywhere)
+        XCTAssertEqual(new.readerSettings(for: lantern, profile: me).doubleTapZoom, .off)
     }
 
     /// Slide for Brightness is on for state saved before it existed, and

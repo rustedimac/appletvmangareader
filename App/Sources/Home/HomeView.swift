@@ -35,13 +35,13 @@ struct HomeView: View {
                 .padding(.bottom, 60)
             }
             .screenMargins()
-            .browseBar("Home") {
+            .browseBar("Home", actionCount: showsProfileButton ? 2 : 1) {
                 // iPhone/iPad: in the bar instead of at the end of Home.
                 NavigationLink(value: Route.customize) {
                     Label("Customize Home", systemImage: "slider.horizontal.3")
                 }
                 .accessibilityIdentifier("home.customize")
-                if model.showsProfiles && model.state.profiles.count > 1 && !model.isGuest {
+                if showsProfileButton {
                     Button {
                         model.isPickingProfile = true
                     } label: {
@@ -70,6 +70,11 @@ struct HomeView: View {
     }
 
     private var isMultiServer: Bool { model.servers.count > 1 }
+
+    /// The bar's Switch Profile avatar, beside Customize Home.
+    private var showsProfileButton: Bool {
+        model.showsProfiles && model.state.profiles.count > 1 && !model.isGuest
+    }
     /// Offline mode says what's going on itself (iPhone, iPad).
     private var showsOfflineHome: Bool {
         #if os(iOS)

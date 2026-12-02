@@ -74,10 +74,13 @@ final class ReaderMenuOptionsTests: XCTestCase {
         XCTAssertEqual(decoded, on)
     }
 
-    /// Look Up is the last touch row, in both readers, and never on Apple TV.
+    /// Look Up is in Taps and Zoom (it changes what a tap does), in both
+    /// readers, and never on Apple TV.
     func testLookUpIsATouchRow() {
-        XCTAssertEqual(ReaderMenuOptions.items(for: .default, touch: true).last, .lookUp)
-        XCTAssertEqual(ReaderMenuOptions.items(for: .webtoonDefault, touch: true).last, .lookUp)
+        for settings in [ReaderSettings.default, .webtoonDefault] {
+            let touch = ReaderMenuOptions.touchSections(for: settings).first { $0.section == .touch }
+            XCTAssertEqual(touch?.items.contains(.lookUp), true)
+        }
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.lookUp))
         XCTAssertFalse(ReaderMenuOptions.items(for: .webtoonDefault).contains(.lookUp))
         XCTAssertEqual(ReaderMenuItem.lookUp.title, "Look Up")
@@ -219,5 +222,32 @@ final class ReaderSettingsCodingTests: XCTestCase {
     func testZoomIsClamped() {
         XCTAssertEqual(ReaderSettings(zoomScale: 10).clampedZoomScale, 4)
         XCTAssertEqual(ReaderSettings(zoomScale: 0.5).clampedZoomScale, 1.25)
+    }
+
+    // MARK: "This Series" marks
+
+    /// A group is marked when the series has its own value for one of its
+    /// rows, and only that group.
+    func testOnlyTheChangedGroupDiffers() {
+        let defaults = ReaderSettings.default
+        let changed = defaults.with(\.tapZones, .kindle)
+        let marked = ReaderMenuOptions.touchSections(for: changed).filter {
+            ReaderMenuOptions.differs($0.items, settings: changed, defaults: defaults)
+        }
+        XCTAssertEqual(marked.map(\.section), [.touch])
+        XCTAssertTrue(ReaderMenuOptions.touchSections(for: defaults).allSatisfy {
+            !ReaderMenuOptions.differs($0.items, settings: defaults, defaults: defaults)
+        })
+    }
+
+    /// Every row compares its own value; Auto-Scroll's speed isn't per series.
+    func testEachRowComparesItsOwnValue() {
+        let d = ReaderSettings.default
+        XCTAssertTrue(ReaderMenuItem.directionCue.differs(d.with(\.showsDirectionCue, !d.showsDirectionCue), from: d))
+        XCTAssertTrue(ReaderMenuItem.zoom.differs(d.with(\.zoomScale, d.zoomScale + 1), from: d))
+        XCTAssertTrue(ReaderMenuItem.firstPageAlone.differs(d.withFirstPageAlone(!d.showsFirstPageAlone), from: d))
+        XCTAssertFalse(ReaderMenuItem.mode.differs(d.with(\.tapZones, .kindle), from: d))
+        XCTAssertFalse(ReaderMenuItem.autoScroll.differs(d.with(\.webtoonWidth, 1), from: d))
+        for item in ReaderMenuItem.allCases { XCTAssertFalse(item.differs(d, from: d), "\(item)") }
     }
 }

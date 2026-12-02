@@ -18,6 +18,7 @@ struct ReaderDefaultsView: View {
 
     var body: some View {
         Form {
+            #if os(tvOS)
             Section {
                 SettingsPicker(ReaderMenuItem.mode.title, selection: settings.mode, options: ReadingMode.allCases,
                                systemImage: "book") { $0.title }
@@ -35,74 +36,6 @@ struct ReaderDefaultsView: View {
             } footer: {
                 SettingsFooter("Direction Arrow shows which way a book reads for a moment when it opens. Series you change in the reader keep their own setting.")
             }
-
-            #if os(iOS)
-            Section {
-                SettingsPicker(ReaderMenuItem.tapZones.title, selection: settings.tapZones, options: TapZones.allCases,
-                               systemImage: "hand.tap") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.tapZones")
-                SettingsPicker(ReaderMenuItem.tapZoneInvert.title, selection: settings.tapZoneInvert,
-                               options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right") { $0.title }
-                    .accessibilityIdentifier("readerDefaults.tapZoneInvert")
-                Toggle(ReaderMenuItem.brightnessSlide.title, isOn: settings.brightnessSlide)
-                    .accessibilityIdentifier("readerDefaults.brightnessSlide")
-                if Platform.canLockOrientation {
-                    SettingsPicker(ReaderMenuItem.orientationLock.title, selection: settings.orientationLock,
-                                   options: OrientationLock.allCases, systemImage: "rectangle.portrait.rotate") { $0.title }
-                        .accessibilityIdentifier("readerDefaults.orientationLock")
-                }
-            } header: {
-                SettingsHeader("Touch")
-            } footer: {
-                // iPad has no Orientation row (Split View can't lock it).
-                SettingsFooter("Tap Zones choose where a tap turns back or forward; the rest of the page shows or hides the controls. Default is Right and Left for pages and L-Shape for vertical scrolling. Right-to-left books mirror the zones. The reader shows the zones for a moment when you change them. Slide for Brightness makes the screen brighter or dimmer when you slide up or down along the left or right edge of a page in the paged reader."
-                     + (Platform.canLockOrientation ? " Orientation keeps the reader upright or sideways while it's open." : ""))
-            }
-
-            // Japanese word lookup (docs/LOOKUP.md): iPhone and iPad only.
-            Section {
-                Toggle(ReaderMenuItem.lookUp.title, isOn: settings.lookUp)
-                    .accessibilityIdentifier("readerDefaults.lookUp")
-                SettingsPicker("Translate Into", selection: settings.lookUpLanguage,
-                               options: [LookupLanguage.device] + LookupLanguage.targets(), systemImage: "globe") {
-                    $0.isEmpty ? "Device Language (\(LookupLanguage.name(LookupLanguage.resolve($0))))" : LookupLanguage.name($0)
-                }
-                .accessibilityIdentifier("readerDefaults.lookUpLanguage")
-                SettingsPicker("Hold to Look Up", selection: $lookupHold, options: LookupHold.options,
-                               systemImage: "hand.tap") { LookupHold.label($0) }
-                    .accessibilityIdentifier("readerDefaults.lookUpHold")
-                NavigationLink {
-                    LookupVoiceSettingsView()
-                } label: {
-                    Label("Voice", systemImage: "speaker.wave.2")
-                }
-                .accessibilityIdentifier("readerDefaults.lookUpVoice")
-                NavigationLink {
-                    LookupSettingsView()
-                } label: {
-                    Label("Dictionary", systemImage: "character.book.closed")
-                }
-                .accessibilityIdentifier("readerDefaults.lookUpDictionary")
-            } header: {
-                SettingsHeader("Japanese Look Up")
-            } footer: {
-                SettingsFooter("With Look Up on, hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings. Taps still turn pages, and a hold anywhere else bookmarks the page. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once.")
-            }
-
-            // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for
-            // iPad only; on iPhone a finger draws, only while annotating.
-            if Platform.isPad {
-                Section {
-                    SettingsPicker(ReaderMenuItem.pencilDraws.title, selection: settings.pencilDraws,
-                                   options: ApplePencilDraws.allCases, systemImage: "applepencil") { $0.title }
-                        .accessibilityIdentifier("readerDefaults.pencilDraws")
-                } header: {
-                    SettingsHeader("Annotations")
-                } footer: {
-                    Text("Always draws the moment the Apple Pencil touches a page. While Annotating draws only while Annotate is on, so the Pencil turns pages and taps like a finger the rest of the time. Series you change in the reader keep their own setting.")
-                }
-            }
-            #endif
 
             Section {
                 SettingsPicker(ReaderMenuItem.layout.title, selection: settings.layout, options: PageLayout.options(touch: !Platform.isTV),
@@ -132,9 +65,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Paged")
             } footer: {
-                SettingsFooter(Platform.isTV
-                     ? "The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Hold Select while reading to zoom; click or press Menu to zoom out. Keep Zoom stays zoomed in when the page turns, starting the next page at its first corner. With Natural Scrolling off, a swipe on a zoomed page moves the view the way your finger goes; on, the page follows your finger. Split wide pages shows a scanned two-page spread one half at a time in single-page layout."
-                     : "The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls up and down. Double-tap a page to zoom, pinch for more, double-tap again to zoom out. Automatic layout shows one page when the screen is upright and two side by side when it's turned. Split wide pages shows a scanned two-page spread one half at a time in single-page layout.")
+                SettingsFooter("The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Crop borders trims white or black margins. Fit Width fills the screen's width and scrolls with up and down. Click while reading to zoom; press Menu to zoom out. Keep Zoom stays zoomed in when the page turns. Split wide pages shows a scanned two-page spread one half at a time in single-page layout.")
             }
 
             Section {
@@ -183,11 +114,203 @@ struct ReaderDefaultsView: View {
                                options: Self.options(Self.widths, current: model.defaultReaderSettings.webtoonWidth),
                                systemImage: "arrow.left.and.right") { Self.percent($0) }
                     .accessibilityIdentifier("readerDefaults.webtoonWidth")
-                SettingsPicker("Scroll per Click", selection: settings.webtoonScrollStep,
+                SettingsPicker(Platform.isTV ? "Scroll per Click" : "Scroll per Tap", selection: settings.webtoonScrollStep,
                                options: Self.options(Self.steps, current: model.defaultReaderSettings.webtoonScrollStep),
                                systemImage: "arrow.down.to.line") { "\(Self.percent($0)) of the screen" }
                     .accessibilityIdentifier("readerDefaults.webtoonScrollStep")
             }
+            #else
+            // iPhone/iPad: the same groups, in the same order, as the
+            // reader's options (MangaCore `ReaderMenuSection`), so a setting
+            // is in the same place in both.
+            Section {
+                SettingsPicker(ReaderMenuItem.mode.title, selection: settings.mode, options: ReadingMode.allCases,
+                               systemImage: "book") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.mode")
+                SettingsPicker(ReaderMenuItem.direction.title, selection: settings.direction, options: ReadingDirection.allCases,
+                               systemImage: "arrow.left.arrow.right") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.direction")
+            } header: {
+                SettingsHeader(ReaderMenuSection.reading.title)
+            } footer: {
+                SettingsFooter("Series you change in the reader keep their own settings.")
+            }
+
+            Section {
+                SettingsPicker(ReaderMenuItem.layout.title, selection: settings.layout, options: PageLayout.options(touch: true),
+                               systemImage: "book.pages") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.layout")
+                Toggle(ReaderMenuItem.firstPageAlone.title, isOn: settings.firstPageAlone)
+                    .accessibilityIdentifier("readerDefaults.firstPageAlone")
+                Toggle(ReaderMenuItem.splitWidePages.title, isOn: settings.splitWidePages)
+                    .accessibilityIdentifier("readerDefaults.splitWidePages")
+            } header: {
+                SettingsHeader(ReaderMenuSection.pages.title)
+            } footer: {
+                SettingsFooter("Automatic layout shows one page when the screen is upright and two side by side when it's turned. The first page is usually the cover, so showing it alone keeps the spreads that follow paired correctly. Split Wide Pages shows a scanned two-page spread one half at a time in single-page layout.")
+            }
+
+            Section {
+                SettingsPicker(ReaderMenuItem.fit.title, selection: settings.fit, options: PageFit.allCases,
+                               systemImage: "arrow.up.left.and.arrow.down.right") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.fit")
+                Toggle(ReaderMenuItem.cropBorders.title, isOn: settings.cropBorders)
+                    .accessibilityIdentifier("readerDefaults.cropBorders")
+                SettingsPicker(ReaderMenuItem.background.title, selection: settings.background, options: ReaderBackground.allCases,
+                               systemImage: "circle.lefthalf.filled") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.background")
+                Toggle(ReaderMenuItem.directionCue.title, isOn: settings.showsDirectionCue)
+                    .accessibilityIdentifier("readerDefaults.directionCue")
+                if Platform.canLockOrientation {
+                    SettingsPicker(ReaderMenuItem.orientationLock.title, selection: settings.orientationLock,
+                                   options: OrientationLock.allCases, systemImage: "rectangle.portrait.rotate") { $0.title }
+                        .accessibilityIdentifier("readerDefaults.orientationLock")
+                }
+            } header: {
+                SettingsHeader(ReaderMenuSection.display.title)
+            } footer: {
+                SettingsFooter(Platform.canLockOrientation
+                     ? "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens. Orientation keeps the reader upright or sideways while it's open."
+                     : "Fit Width fills the screen's width and scrolls up and down. Crop Borders trims white or black margins. Direction Arrow shows which way a book reads for a moment when it opens.")
+            }
+
+            Section {
+                // No "Default" (John, 2026-12-02); a saved one shows as the
+                // layout it stands for.
+                SettingsPicker(ReaderMenuItem.tapZones.title,
+                               selection: Binding(get: { settings.tapZones.wrappedValue.resolved(for: model.defaultReaderSettings.mode) },
+                                                  set: { settings.tapZones.wrappedValue = $0 }),
+                               options: TapZones.choices, systemImage: "hand.tap") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.tapZones")
+                    // A direction the new layout can't mirror leaves
+                    // Invert Tap Zones, so no greyed-out choice stays picked.
+                    .onChange(of: model.defaultReaderSettings.tapZones) { _, zones in
+                        let limited = zones.resolved(for: model.defaultReaderSettings.mode)
+                            .limiting(model.defaultReaderSettings.tapZoneInvert)
+                        if limited != model.defaultReaderSettings.tapZoneInvert { settings.tapZoneInvert.wrappedValue = limited }
+                    }
+                // Nothing to mirror when every tap only shows the controls.
+                if model.defaultReaderSettings.tapZones != .disabled {
+                    // Greyed out where it would change nothing: Vertical
+                    // with Right and Left, Horizontal with Edge (John,
+                    // 2026-12-02).
+                    let zones = model.defaultReaderSettings.tapZones.resolved(for: model.defaultReaderSettings.mode)
+                    SettingsPicker(ReaderMenuItem.tapZoneInvert.title,
+                                   selection: Binding(get: { zones.limiting(settings.tapZoneInvert.wrappedValue) },
+                                                      set: { settings.tapZoneInvert.wrappedValue = $0 }),
+                                   options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right",
+                                   isEnabled: { zones.allows($0) }) { $0.title }
+                        .accessibilityIdentifier("readerDefaults.tapZoneInvert")
+                }
+                Toggle(ReaderMenuItem.brightnessSlide.title, isOn: settings.brightnessSlide)
+                    .accessibilityIdentifier("readerDefaults.brightnessSlide")
+                SettingsPicker(ReaderMenuItem.doubleTapZoom.title, selection: settings.doubleTapZoom,
+                               options: DoubleTapZoom.allCases, systemImage: "hand.tap") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.doubleTapZoom")
+                // How far a double tap zooms: nothing to set when it's off.
+                if model.defaultReaderSettings.doubleTapZoom != .off {
+                    SettingsPicker(ReaderMenuItem.zoom.touchTitle, selection: settings.zoomScale,
+                                   options: Self.options(ReaderMenuOptions.zoomScales,
+                                                         current: model.defaultReaderSettings.zoomScale),
+                                   systemImage: "plus.magnifyingglass") { ReaderMenuOptions.zoomLabel($0) }
+                        .accessibilityIdentifier("readerDefaults.zoomScale")
+                }
+            } header: {
+                SettingsHeader(ReaderMenuSection.touch.title)
+            } footer: {
+                SettingsFooter("Tap Zones set where a tap turns back or forward; the rest of the page shows the controls. Default uses Right and Left for pages and L-Shape for vertical scrolling, mirrored for right-to-left books. Slide for Brightness: slide up or down along a page's side edge to set the screen's brightness. Double Tap to Zoom: Center Only keeps page turns instant, Everywhere makes them wait a moment for a second tap, Off leaves zooming to a pinch.")
+            }
+
+            // Japanese word lookup (docs/LOOKUP.md): iPhone and iPad only.
+            Section {
+                Toggle(ReaderMenuItem.lookUp.title, isOn: settings.lookUp)
+                    .accessibilityIdentifier("readerDefaults.lookUp")
+                SettingsPicker("Translate Into", selection: settings.lookUpLanguage,
+                               options: [LookupLanguage.device] + LookupLanguage.targets(), systemImage: "globe") {
+                    $0.isEmpty ? "Device Language (\(LookupLanguage.name(LookupLanguage.resolve($0))))" : LookupLanguage.name($0)
+                }
+                .accessibilityIdentifier("readerDefaults.lookUpLanguage")
+                SettingsPicker("Hold to Look Up", selection: $lookupHold, options: LookupHold.options,
+                               systemImage: "hand.tap") { LookupHold.label($0) }
+                    .accessibilityIdentifier("readerDefaults.lookUpHold")
+                NavigationLink {
+                    LookupVoiceSettingsView()
+                } label: {
+                    Label("Voice", systemImage: "speaker.wave.2")
+                }
+                .accessibilityIdentifier("readerDefaults.lookUpVoice")
+                NavigationLink {
+                    LookupSettingsView()
+                } label: {
+                    Label("Dictionary", systemImage: "character.book.closed")
+                }
+                .accessibilityIdentifier("readerDefaults.lookUpDictionary")
+            } header: {
+                SettingsHeader("Japanese Look Up")
+            } footer: {
+                SettingsFooter("With Look Up on, hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings. Taps still turn pages; a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once.")
+            }
+
+            // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for
+            // iPad only; on iPhone a finger draws, only while annotating.
+            if Platform.isPad {
+                Section {
+                    SettingsPicker(ReaderMenuItem.pencilDraws.title, selection: settings.pencilDraws,
+                                   options: ApplePencilDraws.allCases, systemImage: "applepencil") { $0.title }
+                        .accessibilityIdentifier("readerDefaults.pencilDraws")
+                } header: {
+                    SettingsHeader("Annotations")
+                } footer: {
+                    SettingsFooter("Always draws the moment the Apple Pencil touches a page. While Annotating draws only while Annotate is on, so the Pencil turns pages and taps like a finger the rest of the time. Series you change in the reader keep their own setting.")
+                }
+            }
+
+            Section(settingsHeader: ReaderMenuSection.verticalScroll.title) {
+                SettingsPicker(ReaderMenuItem.webtoonWidth.title, selection: settings.webtoonWidth,
+                               options: Self.options(Self.widths, current: model.defaultReaderSettings.webtoonWidth),
+                               systemImage: "arrow.left.and.right") { Self.percent($0) }
+                    .accessibilityIdentifier("readerDefaults.webtoonWidth")
+                SettingsPicker(Platform.isTV ? "Scroll per Click" : "Scroll per Tap", selection: settings.webtoonScrollStep,
+                               options: Self.options(Self.steps, current: model.defaultReaderSettings.webtoonScrollStep),
+                               systemImage: "arrow.down.to.line") { "\(Self.percent($0)) of the screen" }
+                    .accessibilityIdentifier("readerDefaults.webtoonScrollStep")
+            }
+
+            Section {
+                SettingsPicker(PictureMenuItem.brightness.title, selection: settings.picture.brightness,
+                               options: Self.options(PictureSettings.brightnessSteps,
+                                                     current: model.defaultReaderSettings.picture.brightness),
+                               systemImage: "sun.max") { PictureSettings.brightnessLabel($0) }
+                    .accessibilityIdentifier("readerDefaults.brightness")
+                SettingsPicker(PictureMenuItem.contrast.title, selection: settings.picture.contrast,
+                               options: Self.options(PictureSettings.contrastSteps,
+                                                     current: model.defaultReaderSettings.picture.contrast),
+                               systemImage: "circle.righthalf.filled") { PictureSettings.contrastLabel($0) }
+                    .accessibilityIdentifier("readerDefaults.contrast")
+                SettingsPicker(PictureMenuItem.color.title, selection: settings.picture.color,
+                               options: PictureColorMode.allCases, systemImage: "paintpalette") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.color")
+                SettingsPicker(PictureMenuItem.tone.title, selection: settings.picture.tone,
+                               options: PictureTone.allCases, systemImage: "doc.plaintext",
+                               footnote: PictureFootnotes.tone) { $0.title }
+                    .accessibilityIdentifier("readerDefaults.tone")
+                SettingsPicker(PictureMenuItem.denoise.title, selection: settings.picture.denoise,
+                               options: PictureDenoise.allCases, systemImage: "aqi.medium",
+                               footnote: PictureFootnotes.denoise) { $0.title }
+                    .accessibilityIdentifier("readerDefaults.denoise")
+                SettingsPicker(PictureMenuItem.sharpen.title, selection: settings.picture.sharpen,
+                               options: PictureSharpen.allCases, systemImage: "wand.and.stars") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.sharpen")
+                SettingsPicker(PictureMenuItem.upscaling.title, selection: settings.picture.upscaling,
+                               options: PictureUpscaling.allCases,
+                               systemImage: "arrow.up.left.and.arrow.down.right.magnifyingglass") { $0.title }
+                    .accessibilityIdentifier("readerDefaults.upscaling")
+            } header: {
+                SettingsHeader("Picture")
+            } footer: {
+                SettingsFooter("Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
+            }
+            #endif
 
             if !model.isGuest {
                 PreloadSettingsSection()
