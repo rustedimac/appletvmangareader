@@ -10,11 +10,11 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 106 |
-| Open PR | 1 |
-| In progress | 4 |
+| Shipped | 110 |
+| Open PR | 2 |
+| In progress | 1 |
 | Built, off until paid membership | 3 |
-| Planned | 4 |
+| Planned | 3 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -64,6 +64,9 @@ library.
 - Search across all servers by title, author or genre, best title match first, grouped by server
 - Search by voice: one tap on the microphone in the Search bar and what you say fills the field (on device where the language allows) (iPhone, iPad)
 - Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters)
+- Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile
+- Reading history: every series read, newest first, with chapters read; remove from History without losing progress
+- Reading stats: time read, pages, chapters, series read and caught up, streak, last 30 days chart
 
 **Page reader**
 
@@ -202,10 +205,11 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Search across all servers by title, author or genre, best title match first, grouped by server | Yes | Yes | Yes | Shipped | #5 |  |
 | Search by voice: one tap on the microphone in the Search bar and what you say fills the field (on device where the language allows) | n/a | Yes | Yes | Shipped | #208 | Apple TV uses the Siri Remote microphone |
 | Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | Shipped | #8 #15 |  |
-| Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile | Yes | Yes | Yes | In progress |  | Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data |
-| Reading history: every series read, newest first, with chapters read; remove from History without losing progress | Yes | Yes | Yes | In progress |  | Built from saved progress |
-| Reading stats: time read, pages, chapters, series read and caught up, streak, last 30 days chart | Yes | Yes | Yes | In progress |  | App-only, per profile; time and pages counted from this update on, merged across devices by day |
-| One personal tab: Favorites and Bookmarks merged, with reading history and stats | No | No | No | Planned | thread | John 2026-11-30; thread started; per-profile privacy rules needed (profiles share one Apple TV) |
+| Notes on bookmarks, and search across bookmark notes, chapters and series | Yes | Yes | Yes | Open PR | #200 | App-only, per profile; kept when bookmarks sync with Kavita or Suwayomi |
+| Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile | Yes | Yes | Yes | Shipped | #178 | Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data |
+| Reading history: every series read, newest first, with chapters read; remove from History without losing progress | Yes | Yes | Yes | Shipped | #194 | Built from saved progress |
+| Reading stats: time read, pages, chapters, series read and caught up, streak, last 30 days chart | Yes | Yes | Yes | Shipped | #194 | App-only, per profile; time and pages counted from this update on, merged across devices by day |
+| One personal tab: Favorites and Bookmarks merged, with reading history and stats | Yes | Yes | Yes | Shipped | #178 #194 | John 2026-11-30; built as the Collection tab (fav.collection); per-profile privacy rules needed (profiles share one Apple TV) |
 
 ### Page reader
 
