@@ -1,6 +1,6 @@
 import XCTest
 
-/// Pages pushed from Settings keep a small title that never jumps on scroll (John 2026-12-01, iPad Customize Home), and Add Server's Server Type picker has no card behind it. TESTING_GUIDE IOS-44.
+/// Pages pushed from Settings keep a small title that never jumps on scroll (John 2026-12-01, iPad Customize Home), and Add Server's Server Type picker has no card behind it. TESTING_GUIDE IOS-52.
 final class SettingsTitleUITests: XCTestCase {
     private var app: XCUIApplication!
 

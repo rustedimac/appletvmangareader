@@ -225,3 +225,22 @@ enum DateParsing {
         return nil
     }
 }
+
+/// Calls `onAnswer` whenever the server answers a request, whatever the
+/// status: proof that it can be reached, which clears a "Can't connect"
+/// (`ServerHealth`). Files read from disk don't count.
+public struct AnswerReportingTransport: HTTPTransport {
+    let inner: HTTPTransport
+    let onAnswer: @Sendable () -> Void
+
+    public init(inner: HTTPTransport, onAnswer: @escaping @Sendable () -> Void) {
+        self.inner = inner
+        self.onAnswer = onAnswer
+    }
+
+    public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let result = try await inner.send(request)
+        if request.url?.isFileURL != true { onAnswer() }
+        return result
+    }
+}

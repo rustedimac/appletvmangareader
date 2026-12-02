@@ -27,7 +27,17 @@ struct LibraryView: View {
             // The pushed value is a snapshot; show the server as it is now,
             // so an edit in Settings (address, login) applies right away.
             .navigationDestination(for: ServerConfig.self) { ServerLibraryView(server: model.state.server($0.id) ?? $0) }
-            .browseBar("Library")
+            // Add or remove a server without going to Settings (John,
+            // 2026-12-01). One server is its own library page with its own
+            // icons, so the button is on the server list and the empty page.
+            .browseBar("Library", showsActions: !model.isGuest && model.servers.count != 1) {
+                NavigationLink {
+                    ServersPage()
+                } label: {
+                    Label("Add or Remove Servers", systemImage: "server.rack")
+                }
+                .accessibilityIdentifier("library.servers")
+            }
             .seriesNavigation()
         }
         .resetsNavigationWhenLeft()
@@ -346,11 +356,11 @@ struct ServerLibraryView: View {
                 #endif
                 // Why Home left this server out (the "!" on the Library tab).
                 if errorMessage == nil, let issue = model.serverIssue(for: server) {
+                    // Try Again checks this server now and clears the note
+                    // when it answers (John 2026-12-01: it used to stay).
                     ServerIssueNotice(issue: issue) {
-                        Task {
-                            await model.reloadHome()
-                            await load()
-                        }
+                        await model.retryServer(server)
+                        await load()
                     }
                 }
                 if let errorMessage {

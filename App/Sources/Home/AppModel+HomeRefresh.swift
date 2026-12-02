@@ -61,22 +61,32 @@ extension AppModel {
             await self?.refreshHiddenSeries()
         }
         guard !Task.isCancelled, home.isCurrent(reload) else { return }
-        let sources = servers.map { server in
-            let syncs = syncsProgress(to: server.id)
-            return HomeSource(server: client(for: server), includeContinueReading: syncs,
-                              localContinueReading: syncs ? [] : localContinueReading(for: server))
-        }
+        let sources = servers.map(homeSource(for:))
         var sections: [HomeServerSection] = []
         for await (_, section) in HomeLoader.each(sources, timeout: homeServerTimeout) {
             guard !Task.isCancelled, home.isCurrent(reload) else { return }
             sections.append(section)
         }
         guard !Task.isCancelled, home.isCurrent(reload) else { return }
+        // A failure that doesn't count yet keeps the server's rows from
+        // before and asks for a quiet recheck (`ServerHealth`).
+        let previous = Dictionary(home.sections(for: key).map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        sections = sections.map { section in
+            noteHomeResult(section)
+            return keepingRows(section, previous: previous[section.id])
+        }
         home.apply(sections, for: reload)
         // The Top Shelf's Continue Reading includes the servers' rows.
         scheduleTopShelf()
         // A Caught Up series that shows up with unread chapters isn't anymore.
         pruneCaughtUp(seenIn: home.sections.flatMap { $0.rows.flatMap(\.series) })
+    }
+
+    /// What Home loads for `server`.
+    func homeSource(for server: ServerConfig) -> HomeSource {
+        let syncs = syncsProgress(to: server.id)
+        return HomeSource(server: client(for: server), includeContinueReading: syncs,
+                          localContinueReading: syncs ? [] : localContinueReading(for: server))
     }
 
     /// Reloads Home when its last reload started at least `minimumAge`
