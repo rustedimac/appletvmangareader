@@ -114,8 +114,8 @@ final class WebtoonPageView: UIView {
     static let placeholderColor = UIColor(white: 0.5, alpha: 0.12)
     #if os(iOS)
     /// Look Up (docs/LOOKUP.md): reads this page's text and draws the
-    /// selection over it while Look Up is on. Taps reach it through the
-    /// reader's tap handler (`WebtoonStripController.lookUp(at:)`).
+    /// selection over it while Look Up is on. A hold finds its text through the
+    /// reader's hold on text (`WebtoonStripController.lookupHit(atWindowPoint:)`).
     weak var lookupSession: ReaderSession?
     private var lookupHost: UIHostingController<WebtoonLookupLayer>?
     #endif

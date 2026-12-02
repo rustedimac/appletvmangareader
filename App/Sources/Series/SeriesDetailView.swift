@@ -46,10 +46,15 @@ private struct SeriesDetailContent: View {
     @State private var placement: SeriesPlacement?
     /// A tapped title or author waiting for Search in App / Search the Web.
     @State private var lookup: Lookup?
-    /// The results page a lookup or tag opened.
+    /// The genre page a tag opened, or (Apple TV) a Search in App's
+    /// results. On iPhone and iPad title and author lookups run in the
+    /// Search tab instead (`SearchHandoff`).
     @State private var query: SeriesQuery?
+    @Environment(SearchHandoff.self) private var searchHandoff: SearchHandoff?
     /// The cover enlarged over the page.
     @State private var showsCover = false
+    /// The Tracking sheet (AniList / MyAnimeList links).
+    @State private var showsTracking = false
     #if os(iOS)
     /// Delete Downloads asks first.
     @State private var confirmsDeleteDownloads = false
@@ -153,6 +158,9 @@ private struct SeriesDetailContent: View {
             }
         }) { route in
             ReaderHost(route: route)
+        }
+        .sheet(isPresented: $showsTracking) {
+            SeriesTrackingView(series: summary)
         }
         .alert(markError?.title ?? "", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
             Button("OK", role: .cancel) {}
@@ -418,7 +426,7 @@ private struct SeriesDetailContent: View {
     /// to the view it should point at.
     private func lookupChoices(for source: Lookup.Source) -> LookupChoices {
         LookupChoices(lookup: $lookup, source: source,
-                      searchInApp: { query = .text($0) },
+                      searchInApp: { searchHandoff?.search($0) },
                       searchWeb: { if let url = Self.webSearchURL($0) { openURL(url) } })
     }
 
@@ -501,9 +509,12 @@ private struct SeriesDetailContent: View {
                 } else {
                     lookupButton("Search in App", systemImage: "magnifyingglass", field: .lookupApp,
                                  identifier: "series.lookup.app") {
+                        // Results open on top of this page, so Back comes
+                        // back here with focus where it was (John,
+                        // 2026-12-01: the Search tab's Back closed the app).
                         let text = lookup.text
-                        self.lookup = nil
-                        query = .text(text)
+                        closeLookup()
+                        DispatchQueue.main.async { query = .search(text) }
                     }
                     lookupButton("Search the Web on Phone", systemImage: "qrcode", field: .lookupWeb,
                                  identifier: "series.lookup.web") {
@@ -639,6 +650,15 @@ private struct SeriesDetailContent: View {
                 }
                 .disabled(!detail.hasProgress)
                 .accessibilityIdentifier("series.more.unread")
+                // Only with a tracker signed in (docs/TRACKERS.md).
+                if model.showsTrackers && model.hasActiveTracker {
+                    Button {
+                        showsTracking = true
+                    } label: {
+                        Label("Tracking", systemImage: "chart.line.uptrend.xyaxis")
+                    }
+                    .accessibilityIdentifier("series.more.tracking")
+                }
             } label: {
                 #if os(iOS)
                 // As tall as Favorite and the sort button beside it: the
@@ -942,24 +962,24 @@ private struct ChapterRow: View {
             optionsMenu
         }
         #else
-        // Touch: the "…" target is the whole trailing end of the row, full
-        // height and out to the card's edge (`RowCardMetrics.trailingTarget`), much
-        // larger than the glyph, which stays where it was (John,
-        // 2026-11-29: too hard to hit).
-        // The download ring sits just left of that target, outside it, so
-        // the target keeps its full size.
-        HStack(spacing: Space.m) {
+        // Touch: no "…" (John, 2026-12-01: the long-press menu has every
+        // item, and the row was cramped). The download control takes the
+        // trailing end instead, its target the whole trailing end of the
+        // row, full height and out to the card's edge
+        // (`RowCardMetrics.trailingTarget`), the glyph at the row inset.
+        // A row with no download control gives the title the full width.
+        if hasTrailingControl {
             openButton
-            downloadControl
+                .padding(.trailing, RowCardMetrics.trailingTarget(sizeClass) - RowCardMetrics.inset)
+                .overlay(alignment: .trailing) {
+                    downloadControl
+                        .padding(.trailing, -RowCardMetrics.inset)
+                }
+                .modifier(swipe)
+        } else {
+            openButton
+                .modifier(swipe)
         }
-        // The target reaches `RowCardMetrics.inset` further, into the
-        // card's padding.
-        .padding(.trailing, RowCardMetrics.trailingTarget(sizeClass) - RowCardMetrics.inset)
-        .overlay(alignment: .trailing) {
-            optionsMenu
-                .padding(.trailing, -RowCardMetrics.inset)
-        }
-        .modifier(swipe)
         #endif
     }
 
@@ -996,7 +1016,10 @@ private struct ChapterRow: View {
                         .checkMarkStyle(!chapter.isRead)
                         .frame(width: Size.icon)
                     VStack(alignment: .leading, spacing: Space.xxs) {
+                        // One size down from body, so a long title fits
+                        // more often on one line (John, 2026-12-01).
                         Text(chapter.title)
+                            .font(.subheadline) // design-ok: touch-only branch, not the tvOS table
                             .lineLimit(2)
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
                         Text(touchDetail)
@@ -1009,6 +1032,9 @@ private struct ChapterRow: View {
                         FormatBadge(text: badge)
                     }
                 }
+                // Room above the title and below the details, so the text
+                // never sits on the separators.
+                .padding(.vertical, Space.m)
                 .frame(maxWidth: .infinity, minHeight: Size.minTarget)
                 .contentShape(Rectangle())
                 #endif
@@ -1026,16 +1052,25 @@ private struct ChapterRow: View {
     }
 
     #if os(iOS)
-    /// The download ring, just left of the "…" target.
+    /// Whether the row has anything at its trailing end: the download
+    /// control, or (offline) the empty slot that keeps the format badges in
+    /// one column.
+    private var hasTrailingControl: Bool {
+        guard let download else { return false }
+        return download.canDownload || download.state.isOnDevice || !download.isAvailable
+    }
+
+    /// The download control at the row's trailing end, its target the full
+    /// trailing end (`RowCardMetrics.trailingTarget`, out to the card's
+    /// edge).
     @ViewBuilder private var downloadControl: some View {
+        let target = RowCardMetrics.trailingTarget(sizeClass)
         if let download, download.canDownload || download.state.isOnDevice {
             ChapterDownloadButton(chapter: chapter, state: download.state, download: download.download,
-                                  delete: download.delete, retry: download.retry)
+                                  delete: download.delete, retry: download.retry, target: target)
         } else if let download, !download.isAvailable {
-            // Offline the other rows have no control: keep its slot so the
-            // format badges stay in one column.
             Color.clear
-                .frame(width: Size.icon, height: Size.minTarget)
+                .frame(width: target)
                 .accessibilityHidden(true)
         }
     }
@@ -1091,28 +1126,20 @@ private struct ChapterRow: View {
     }
     #endif
 
-    /// The same items without a long press: move right, then click (tvOS);
-    /// tap the trailing end of the row (touch).
+    #if os(tvOS)
+    /// The same items without a long press: move right, then click. (Touch
+    /// rows have only the long-press menu.)
     private var optionsMenu: some View {
         Menu {
             items(prefix: "chapter.actions")
         } label: {
-            #if os(tvOS)
             Label("Chapter Options", systemImage: "ellipsis")
                 .labelStyle(.iconOnly)
-            #else
-            Image(systemName: "ellipsis")
-                .padding(.trailing, RowCardMetrics.inset)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-                .contentShape(Rectangle())
-            #endif
         }
-        #if os(iOS)
-        .frame(width: RowCardMetrics.trailingTarget(sizeClass))
-        #endif
         .accessibilityIdentifier("chapterOptions.\(chapter.id)")
         .accessibilityLabel("Options for \(chapter.title)")
     }
+    #endif
 
     @ViewBuilder
     private func items(prefix: String) -> some View {
@@ -1167,8 +1194,11 @@ private struct ChapterRow: View {
 }
 
 #if os(iOS)
-/// The title/author lookup choices, presented from the view this modifier
-/// is on so the popover's arrow points at it (iPhone on iOS 26, iPad).
+/// The title/author lookup choices, a popover whose arrow points at the
+/// view this modifier is on, on iPhone and iPad alike. Always a popover
+/// (John, 2026-12-01: a `confirmationDialog` sometimes came up as a
+/// centered alert instead, which covers the page; the bubble is less in
+/// the way). A tap outside closes it.
 private struct LookupChoices: ViewModifier {
     @Binding var lookup: SeriesDetailContent.Lookup?
     let source: SeriesDetailContent.Lookup.Source
@@ -1176,14 +1206,41 @@ private struct LookupChoices: ViewModifier {
     let searchWeb: (String) -> Void
 
     func body(content: Content) -> some View {
-        content.confirmationDialog(
-            Self.header(lookup?.text ?? ""),
+        content.popover(
             isPresented: Binding(get: { lookup?.source == source }, set: { if !$0 { lookup = nil } }),
-            titleVisibility: .visible, presenting: lookup
-        ) { item in
-            Button("Search in App") { searchInApp(item.text) }
-            Button("Search the Web") { searchWeb(item.text) }
+            arrowEdge: .top
+        ) {
+            if let item = lookup {
+                VStack(spacing: Space.s) {
+                    Text(Self.header(item.text))
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .padding(.bottom, Space.xs)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("series.lookup.title")
+                    choice("Search in App") { searchInApp(item.text) }
+                    choice("Search the Web") { searchWeb(item.text) }
+                }
+                .padding(Space.l)
+                .frame(width: 300)
+                .presentationCompactAdaptation(.popover)
+            }
         }
+    }
+
+    private func choice(_ title: String, action: @escaping () -> Void) -> some View {
+        Button {
+            lookup = nil
+            action()
+        } label: {
+            Text(title).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .tint(.primary)
     }
 
     /// A long title as the header makes the popover too tall to fit under

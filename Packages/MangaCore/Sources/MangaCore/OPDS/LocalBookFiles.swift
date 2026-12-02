@@ -189,9 +189,9 @@ public enum LocalPDFRenderer {
         let w = size.width, h = size.height
         let scale = longSide / max(w, h)
         let width = max(1, Int((w * scale).rounded())), height = max(1, Int((h * scale).rounded()))
-        guard let ctx = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
-                                  space: CGColorSpaceCreateDeviceRGB(),
-                                  bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        // Straight into the display format (`DisplayReady`), so the image
+        // pipeline doesn't have to draw the page a second time.
+        guard let ctx = DisplayReady.context(width: width, height: height, opaque: true) else { return nil }
         let rect = CGRect(x: 0, y: 0, width: width, height: height)
         ctx.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
         ctx.fill(rect)

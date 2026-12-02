@@ -96,7 +96,9 @@ struct MenuValueRow<ID: Hashable>: View {
                 .accessibilityHidden(true)
                 .padding(.trailing, -MenuValueRowMetrics.chevronBearing)
         }
-        .foregroundStyle(.secondary)
+        // Full-strength accent (John, 2026-12-01): `.secondary` inside the
+        // menu's tint drew the value pale blue, like a disabled option.
+        .foregroundStyle(.tint)
     }
 }
 
@@ -132,6 +134,14 @@ enum FormRowMetrics {
 /// (`FormRowMetrics.switchInset`). Applied to every settings page with
 /// `.formRowTrailingLine()`; the label, the switch, its accessibility and
 /// the row height stay the system's.
+///
+/// The switch takes no height in the row: the form gives the row its
+/// height from the label, as it does for a value row or a link row. On
+/// iOS 27 a bare switch in a row's content made toggle rows 58 pt beside
+/// 52 pt value rows (the system's own toggle row lets its switch reach into
+/// the row's padding; a switch inside custom row content doesn't). The
+/// switch still draws, and takes touches, at its full size, centred on the
+/// label.
 struct FormRowToggleStyle: ToggleStyle {
     func makeBody(configuration: Configuration) -> some View {
         HStack(spacing: Space.m) {
@@ -141,6 +151,8 @@ struct FormRowToggleStyle: ToggleStyle {
             Toggle(isOn: configuration.$isOn) { configuration.label }
                 .toggleStyle(.switch)
                 .labelsHidden()
+                .fixedSize()
+                .frame(height: 0)
                 .padding(.trailing, FormRowMetrics.switchInset)
         }
     }

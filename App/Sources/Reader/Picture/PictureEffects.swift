@@ -1,19 +1,30 @@
 import SwiftUI
 import CoreImage
 import CoreImage.CIFilterBuiltins
+import os
 import MangaCore
 
 extension View {
     /// Brightness, contrast and color mode from the reader's picture
     /// controls. These are GPU view effects, so they apply instantly and
     /// work on the paged reader's images and the webtoon strip alike.
-    func pictureAdjustments(_ picture: PictureSettings) -> some View {
-        self
+    /// iPhone and iPad leave the picture brightness out (`onThisDevice`).
+    func pictureAdjustments(_ saved: PictureSettings) -> some View {
+        let picture = saved.onThisDevice
+        return self
             .brightness(picture.clampedBrightness)
             .contrast(picture.clampedContrast)
             .grayscale(picture.color == .normal ? 0 : 1)
             .modifier(InvertIf(on: picture.color == .inverted))
     }
+}
+
+extension PictureSettings {
+    /// The picture settings that apply on this device. Apple TV: all of
+    /// them. iPhone and iPad: all but brightness, which the screen's own
+    /// brightness replaces there (`ReaderScreenBrightness`); the saved
+    /// value stays for Apple TV.
+    var onThisDevice: PictureSettings { Platform.isTV ? self : withoutBrightness }
 }
 
 private struct InvertIf: ViewModifier {
@@ -77,6 +88,10 @@ final class PictureProcessor: @unchecked Sendable {
     func process(_ image: CGImage, _ request: Request) async -> CGImage? {
         if let hit = cached(request) { return hit }
         let result = await Task.detached(priority: .userInitiated) { [context] () -> CGImage? in
+            // One interval per page in Instruments (docs/MEASURING.md).
+            let signposter = Signposts.signposter
+            let interval = signposter.beginInterval("Picture clean-up", id: signposter.makeSignpostID())
+            defer { signposter.endInterval("Picture clean-up", interval) }
             var output = CIImage(cgImage: image)
             if request.tone != .original {
                 let levels = Self.toneLevels(image, request.tone)

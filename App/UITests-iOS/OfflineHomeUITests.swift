@@ -16,11 +16,28 @@ final class OfflineHomeUITests: XCTestCase {
 
     private func launch(_ extra: [String]) {
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-demoServers", "-downloadsDemoPageDelay", "20"] + extra
+        // Failures count from launch (no settling time), so a server is
+        // shown as unreachable once its quiet recheck fails too (`ServerHealth`).
+        app.launchArguments = ["-uiTesting", "-demoServers", "-downloadsDemoPageDelay", "20",
+                               "-serverSettleSeconds", "0"] + extra
         app.launch()
     }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+
+    /// A menu item by identifier, or by the start of its title: iOS 27
+    /// menus don't always carry identifiers through, and may not show
+    /// items as buttons (as in OfflineDownloadsUITests).
+    private func menuItem(_ identifier: String, _ title: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ OR label BEGINSWITH %@", identifier, title)).firstMatch
+    }
+
+    /// Label and value together: an iOS 27 menu item may put a submenu's
+    /// current choice in either.
+    private func shown(_ element: XCUIElement) -> String {
+        "\(element.label) \(element.value as? String ?? "")"
+    }
     private var posters: XCUIElementQuery {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
     }
@@ -94,7 +111,10 @@ final class OfflineHomeUITests: XCTestCase {
         launch(["-downloadsDemoStates", "-downloadsDemoNoNetwork"])
         XCTAssertTrue(element("shelf.downloaded").waitForExistence(timeout: 15))
         expect(element("home.offline"), label: "You're offline")
-        XCTAssertFalse(element("shelf.recentlyUpdated").exists)
+        // The servers' rows stay until their recheck confirms they're gone.
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
+                                             object: element("shelf.recentlyUpdated"))
+        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 15), .completed, "The servers' rows stayed")
     }
 
     /// The series' Keep Next Unread: picking 3 downloads the next three
@@ -105,11 +125,13 @@ final class OfflineHomeUITests: XCTestCase {
         posters.firstMatch.tap()
         XCTAssertTrue(app.buttons["series.download"].waitForExistence(timeout: 10))
         app.buttons["series.download"].tap()
-        let keep = app.buttons["series.download.keepNextUnread"]
-        XCTAssertTrue(keep.waitForExistence(timeout: 5))
-        XCTAssertTrue(keep.label.contains("Default (Off)"), keep.label)
+        let keep = menuItem("series.download.keepNextUnread", "Keep Next Unread")
+        XCTAssertTrue(keep.waitForExistence(timeout: 5), "No Keep Next Unread:\n\(app.debugDescription)")
+        XCTAssertTrue(shown(keep).contains("Default (Off)"), shown(keep))
         keep.tap()
-        app.buttons["3"].firstMatch.tap()
+        let pickThree = app.descendants(matching: .any).matching(NSPredicate(format: "label == '3'")).firstMatch
+        XCTAssertTrue(pickThree.waitForExistence(timeout: 5), "No 3 in Keep Next Unread:\n\(app.debugDescription)")
+        pickThree.tap()
 
         let controls = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'chapterDownload.'"))
         let downloaded = NSPredicate(format: "value == 'downloaded'")
@@ -123,10 +145,13 @@ final class OfflineHomeUITests: XCTestCase {
         XCTAssertTrue(first3.allSatisfy { ($0.value as? String) == "downloaded" })
 
         app.buttons["series.download"].tap()
-        XCTAssertTrue(app.buttons["series.download.keepNextUnread"].label.contains("3"))
-        app.buttons["series.download.keepNextUnread.reset"].tap()
+        let kept = menuItem("series.download.keepNextUnread", "Keep Next Unread")
+        XCTAssertTrue(kept.waitForExistence(timeout: 5), "No Keep Next Unread:\n\(app.debugDescription)")
+        XCTAssertTrue(shown(kept).contains("3"), shown(kept))
+        menuItem("series.download.keepNextUnread.reset", "Reset Keep Next Unread").tap()
         app.buttons["series.download"].tap()
-        XCTAssertTrue(app.buttons["series.download.keepNextUnread"].waitForExistence(timeout: 5))
-        XCTAssertTrue(app.buttons["series.download.keepNextUnread"].label.contains("Default (Off)"))
+        let reset = menuItem("series.download.keepNextUnread", "Keep Next Unread")
+        XCTAssertTrue(reset.waitForExistence(timeout: 5), "No Keep Next Unread:\n\(app.debugDescription)")
+        XCTAssertTrue(shown(reset).contains("Default (Off)"), shown(reset))
     }
 }

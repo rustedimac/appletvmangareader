@@ -162,6 +162,74 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var ownerSections: some View {
+        ServersSection()
+
+        HistorySettingsSection()
+
+        Section(settingsHeader: "Sync and Backup") {
+            NavigationLink {
+                // Restoring a backup rewrites library choices and settings.
+                PINGate(reason: "Enter the parental PIN to change sync or restore a backup.") {
+                    ICloudSyncView()
+                }
+            } label: {
+                Label("iCloud Sync and Backup", systemImage: "icloud")
+            }
+            .accessibilityIdentifier("settings.icloud")
+            // AniList and MyAnimeList, per profile; only in builds with
+            // their client ids (docs/TRACKERS.md).
+            if model.showsTrackers {
+                NavigationLink {
+                    TrackersSettingsView()
+                } label: {
+                    Label(TrackersSettingsView.title, systemImage: "chart.line.uptrend.xyaxis")
+                }
+                .accessibilityIdentifier("settings.trackers")
+            }
+        }
+
+        // A visitor on a device that's one person's can just be handed it.
+        if model.showsProfiles {
+            GuestStartSection()
+        }
+    }
+
+    #if os(iOS)
+    /// iPhone, iPad and Mac: profiles are for a device several people share,
+    /// so they're off until this is on (docs/IOS.md, "Profiles").
+    private var advancedSection: some View {
+        Section {
+            Toggle(isOn: Binding(get: { model.sharedDevice }, set: { model.setSharedDevice($0) })) {
+                Label("Shared Device", systemImage: "person.2")
+            }
+            .accessibilityIdentifier("settings.sharedDevice")
+        } header: {
+            SettingsHeader("Advanced")
+        } footer: {
+            Text(model.sharedDevice
+                 ? "Profiles and Read as Guest are on, for a \(Platform.deviceName) several people use. Turning this off keeps every profile; the app stays on \(model.activeProfile.name)."
+                 : "Turn on if several people read on this \(Platform.deviceName): each gets a profile with their own progress, favorites and settings, and visitors can read as a guest. Profiles you already have come back.")
+        }
+    }
+    #endif
+
+    /// In-app profiles are the fallback when there are no Apple TV users.
+    /// With Apple TV users they only show for older state that already has
+    /// several profiles.
+    /// On iPhone, iPad and Mac they show only with Shared Device on.
+    private var showsInAppProfiles: Bool {
+        !model.isGuest && model.showsProfiles && (!model.perAppleTVUser || model.state.profiles.count > 1)
+    }
+}
+
+/// Settings' "Servers" section: every server this profile can use (each
+/// opens its editor, where it can be removed), Add Server and the Free
+/// Library. Also the whole of the Library tab's Servers page
+/// (`ServersPage`), so both stay one list.
+struct ServersSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
         Section {
             // Every server this profile can use, turned off or not.
             ForEach(model.settingsServers) { server in
@@ -206,50 +274,17 @@ struct SettingsView: View {
                 SettingsFooter("Logins are saved separately for each profile.")
             }
         }
-
-        Section(settingsHeader: "Sync and Backup") {
-            NavigationLink {
-                // Restoring a backup rewrites library choices and settings.
-                PINGate(reason: "Enter the parental PIN to change sync or restore a backup.") {
-                    ICloudSyncView()
-                }
-            } label: {
-                Label("iCloud Sync and Backup", systemImage: "icloud")
-            }
-            .accessibilityIdentifier("settings.icloud")
-        }
-
-        // A visitor on a device that's one person's can just be handed it.
-        if model.showsProfiles {
-            GuestStartSection()
-        }
     }
+}
 
-    #if os(iOS)
-    /// iPhone, iPad and Mac: profiles are for a device several people share,
-    /// so they're off until this is on (docs/IOS.md, "Profiles").
-    private var advancedSection: some View {
-        Section {
-            Toggle(isOn: Binding(get: { model.sharedDevice }, set: { model.setSharedDevice($0) })) {
-                Label("Shared Device", systemImage: "person.2")
-            }
-            .accessibilityIdentifier("settings.sharedDevice")
-        } header: {
-            SettingsHeader("Advanced")
-        } footer: {
-            Text(model.sharedDevice
-                 ? "Profiles and Read as Guest are on, for a \(Platform.deviceName) several people use. Turning this off keeps every profile; the app stays on \(model.activeProfile.name)."
-                 : "Turn on if several people read on this \(Platform.deviceName): each gets a profile with their own progress, favorites and settings, and visitors can read as a guest. Profiles you already have come back.")
+/// The Library tab's add/remove servers page: the same list as Settings'
+/// Servers section, one tap from the server list (John, 2026-12-01).
+struct ServersPage: View {
+    var body: some View {
+        Form {
+            ServersSection()
         }
-    }
-    #endif
-
-    /// In-app profiles are the fallback when there are no Apple TV users.
-    /// With Apple TV users they only show for older state that already has
-    /// several profiles.
-    /// On iPhone, iPad and Mac they show only with Shared Device on.
-    private var showsInAppProfiles: Bool {
-        !model.isGuest && model.showsProfiles && (!model.perAppleTVUser || model.state.profiles.count > 1)
+        .settingsPage("Servers", systemImage: "server.rack")
     }
 }
 
@@ -309,3 +344,28 @@ private struct ServerRow: View {
     }
 }
 
+/// Settings > History and Stats: empties Collection's History and the
+/// reading log for this profile, after asking. Progress, read chapters,
+/// favorites and bookmarks stay. Not offered to a guest (whose reading is
+/// never kept anyway).
+private struct HistorySettingsSection: View {
+    @Environment(AppModel.self) private var model
+    @State private var confirming = false
+
+    var body: some View {
+        Section(settingsHeader: "History and Stats") {
+            Button(role: .destructive) {
+                confirming = true
+            } label: {
+                RowActionLabel("Clear History & Stats", systemImage: "clock.arrow.circlepath")
+            }
+            .accessibilityIdentifier("settings.clearHistory")
+            .confirmationDialog("Clear History & Stats?", isPresented: $confirming, titleVisibility: .visible) {
+                Button("Clear", role: .destructive) { model.clearHistoryAndStats() }
+                    .accessibilityIdentifier("settings.confirmClearHistory")
+            } message: {
+                Text("\(model.activeProfile.name)'s History, reading time, pages and streak are cleared on every device that syncs. Your place in each series, read chapters, favorites and bookmarks stay.")
+            }
+        }
+    }
+}

@@ -155,6 +155,59 @@ public enum TapZoneInvert: String, Codable, CaseIterable, Sendable, Identifiable
     public var flipsVertically: Bool { self == .vertical || self == .both }
 }
 
+/// Touch screens, paged reader: where a double tap zooms. A double-tap
+/// gesture holds every single tap under it back by the double-tap
+/// interval, so where it listens decides which taps act at once (John,
+/// 2026-11-30: it got in the way of flipping through pages quickly).
+/// Pinch zoom always works. Ignored on Apple TV.
+public enum DoubleTapZoom: String, Codable, CaseIterable, Sendable, Identifiable {
+    /// No double tap anywhere: every tap acts at once, pinch to zoom.
+    case off
+    /// Only where a tap shows the controls (the Menu zones, the centre in
+    /// most layouts); taps that turn the page act at once. The default.
+    case center
+    /// The whole page, as in Mihon; taps that turn wait out the
+    /// double-tap interval.
+    case everywhere
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .off: return "Off"
+        case .center: return "Center Only"
+        case .everywhere: return "Everywhere"
+        }
+    }
+
+    /// One line under the row saying what the choice does to taps.
+    public var detail: String {
+        switch self {
+        case .off: return "Every tap acts at once. Pinch to zoom."
+        case .center: return "Double tap where a tap shows the controls. Taps that turn the page act at once."
+        case .everywhere: return "Double tap anywhere. Taps that turn the page wait a moment for a second tap."
+        }
+    }
+}
+
+/// iPad: when the Apple Pencil draws on a page (docs/ANNOTATIONS.md).
+/// Ignored on iPhone (a finger draws there, only while annotating) and on
+/// Apple TV.
+public enum ApplePencilDraws: String, Codable, CaseIterable, Sendable, Identifiable {
+    /// The moment it touches a page, Annotate on or off (the default,
+    /// John 2026-11-29).
+    case always
+    /// Only while Annotate is on; otherwise the Pencil reads like a finger.
+    case whileAnnotating
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .always: return "Always"
+        case .whileAnnotating: return "While Annotating"
+        }
+    }
+}
+
 /// Touch screens: keep the reader in one orientation while it's open.
 /// Ignored on Apple TV.
 public enum OrientationLock: String, Codable, CaseIterable, Sendable, Identifiable {
@@ -259,12 +312,34 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     public var showsDirectionCue: Bool
     /// Paged reader: a page turn keeps the zoom instead of zooming back
     /// out; the next page opens zoomed at its start (`PagedViewport`
-    /// `arriving`). Off by default.
+    /// `arriving`). On by default (John, 2026-11-30): turning a zoomed
+    /// page carries on at the same zoom from the next page's first corner.
     public var keepZoom: Bool
+    /// Touch screens, paged reader: where a double tap zooms (to
+    /// `zoomScale`). Ignored on Apple TV.
+    public var doubleTapZoom: DoubleTapZoom
+    /// Apple TV paged reader: which way a swipe on the touch surface moves
+    /// a page that is bigger than the screen (zoomed, Fit Width, Fit
+    /// Height). Off (the default, John 2026-11-30): the view goes the way
+    /// the finger goes, so a swipe right shows more of the right side, like
+    /// moving focus. On: the page follows the finger, like a phone.
+    /// iPhone and iPad always follow the finger (it's on the page).
+    public var naturalScrolling: Bool
+    /// Touch screens, paged reader: sliding up or down on a page sets the
+    /// screen's brightness. On by default. Ignored on Apple TV.
+    public var brightnessSlide: Bool
     /// iPhone and iPad: a tap on Japanese text opens Look Up (word lookup,
     /// docs/LOOKUP.md) instead of turning the page. Off by default.
     /// Ignored on Apple TV.
     public var lookUp: Bool
+    /// Look Up: the language sentence translations, meanings and the
+    /// panel's labels are shown in, as a BCP 47 identifier ("de",
+    /// "zh-Hans"); empty follows the device's language (`LookupLanguage`).
+    /// Ignored on Apple TV.
+    public var lookUpLanguage: String
+    /// iPad: whether the Apple Pencil draws on a page at any time or only
+    /// while Annotate is on. Ignored on iPhone and Apple TV.
+    public var pencilDraws: ApplePencilDraws
 
     public init(mode: ReadingMode = .paged,
                 direction: ReadingDirection = .rightToLeft,
@@ -283,8 +358,13 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 tapZoneInvert: TapZoneInvert = .none,
                 orientationLock: OrientationLock = .auto,
                 showsDirectionCue: Bool = true,
-                keepZoom: Bool = false,
-                lookUp: Bool = false) {
+                keepZoom: Bool = true,
+                doubleTapZoom: DoubleTapZoom = .center,
+                naturalScrolling: Bool = false,
+                brightnessSlide: Bool = true,
+                lookUp: Bool = false,
+                lookUpLanguage: String = "",
+                pencilDraws: ApplePencilDraws = .always) {
         self.mode = mode
         self.direction = direction
         self.layout = layout
@@ -303,15 +383,24 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.orientationLock = orientationLock
         self.showsDirectionCue = showsDirectionCue
         self.keepZoom = keepZoom
+        self.doubleTapZoom = doubleTapZoom
+        self.naturalScrolling = naturalScrolling
+        self.brightnessSlide = brightnessSlide
         self.lookUp = lookUp
+        self.lookUpLanguage = lookUpLanguage
+        self.pencilDraws = pencilDraws
     }
 
     private enum CodingKeys: String, CodingKey {
         case mode, direction, layout, firstPageAlone, shiftPairing, background
         case webtoonWidth, webtoonScrollStep, cropBorders, fit, zoomScale, splitWidePages, picture
         case tapZones, tapZoneInvert, orientationLock, showsDirectionCue
-        case keepZoom
+        case keepZoom, doubleTapZoom
+        case naturalScrolling
+        case brightnessSlide
         case lookUp
+        case lookUpLanguage
+        case pencilDraws
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -341,7 +430,12 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         orientationLock = value(.orientationLock, d.orientationLock)
         showsDirectionCue = value(.showsDirectionCue, d.showsDirectionCue)
         keepZoom = value(.keepZoom, d.keepZoom)
+        doubleTapZoom = value(.doubleTapZoom, d.doubleTapZoom)
+        naturalScrolling = value(.naturalScrolling, d.naturalScrolling)
+        brightnessSlide = value(.brightnessSlide, d.brightnessSlide)
         lookUp = value(.lookUp, d.lookUp)
+        lookUpLanguage = value(.lookUpLanguage, d.lookUpLanguage)
+        pencilDraws = value(.pencilDraws, d.pencilDraws)
     }
 
     public static let `default` = ReaderSettings()

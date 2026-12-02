@@ -44,9 +44,9 @@ final class ReaderTouchUITests: XCTestCase {
         // The tap reaches the page underneath (it turns) and hides the arrow.
         point(0.1, 0.5).tap()
         XCTAssertTrue(cue.waitForNonExistence(timeout: 2), "A touch should hide the arrow at once")
-        point(0.5, 0.5).tap()
-        XCTAssertTrue(element("reader.chrome").waitForExistence(timeout: 3))
+        // The turn leaves the controls up (they show when a book opens).
         expectPage("2 / 6")
+        XCTAssertTrue(element("reader.chrome").exists, "The turn hid the controls")
 
         app.terminate()
         launch(["-readerMode", "webtoon", "-readerDirectionCue", "-readerDirectionCueSeconds", "30"])
@@ -64,14 +64,28 @@ final class ReaderTouchUITests: XCTestCase {
         expectPage("1 / 6")
     }
 
-    func testSideTapsTurnAndHideTheControls() {
+    /// A turn leaves the bars as they are (John, 2026-11-30): up after a
+    /// tap showed them, through tap and swipe turns, until the next centre
+    /// tap; hidden stays hidden.
+    func testTurnsLeaveTheControlsAsTheyAre() {
         launch()
         expectPage("1 / 6")
+        XCTAssertTrue(element("reader.chrome").exists)
         point(0.1, 0.5).tap()
-        XCTAssertTrue(element("reader.chrome").waitForNonExistence(timeout: 3), "A turn should hide the controls")
+        expectPage("2 / 6")
+        XCTAssertTrue(element("reader.chrome").exists, "A tap turn hid the controls")
+        element("reader.paged").swipeRight()
+        expectPage("3 / 6")
+        XCTAssertTrue(element("reader.chrome").exists, "A swipe turn hid the controls")
+        point(0.5, 0.5).tap()
+        XCTAssertTrue(element("reader.chrome").waitForNonExistence(timeout: 3), "The centre tap didn't hide them")
+        sleep(1)
+        point(0.1, 0.5).tap()
+        sleep(1)
+        XCTAssertFalse(element("reader.chrome").exists, "A turn showed the controls")
         point(0.5, 0.5).tap()
         XCTAssertTrue(element("reader.chrome").waitForExistence(timeout: 3))
-        expectPage("2 / 6")
+        expectPage("4 / 6")
     }
 
     /// IOS-18: side thirds have no double-tap, so a tap there turns at once
@@ -81,14 +95,16 @@ final class ReaderTouchUITests: XCTestCase {
         expectPage("1 / 6")
         point(0.1, 0.5).doubleTap()
         XCTAssertFalse(element("reader.zoom").waitForExistence(timeout: 1), "A side double-tap zoomed")
-        point(0.5, 0.5).tap()
+        // Turns leave the controls up, so the page number is still there.
         expectPage("3 / 6")
     }
 
-    /// IOS-22: Pages slides a panel up above the page bar to about the
-    /// middle of the screen; the Pages button closes it again, so does a
-    /// drag down; a thumbnail opens its page (John, 2026-11-29).
-    func testPagesPanelRisesHalfwayAndTheButtonClosesIt() {
+    /// IOS-22: Pages slides a panel up above the page bar holding one
+    /// horizontal row of thumbnails (John, 2026-11-30: a strip, not a grid),
+    /// right to left for the demo's manga. The Pages button closes it again,
+    /// so does a drag down, and so does a tap on the page above it, which
+    /// neither turns the page nor hides the bars; a thumbnail opens its page.
+    func testPagesPanelIsAStripAndATapOutsideClosesIt() {
         launch()
         expectPage("1 / 6")
         // The Pages button sits on the bottom bar (not in the options).
@@ -100,14 +116,21 @@ final class ReaderTouchUITests: XCTestCase {
         }
         openPages()
         let panel = element("reader.pagesPanel")
-        let grid = element("reader.scrubber")
-        XCTAssertTrue(grid.waitForExistence(timeout: 5), "Pages didn't open")
+        let strip = element("reader.scrubber")
+        XCTAssertTrue(strip.waitForExistence(timeout: 5), "Pages didn't open")
         let first = element("reader.scrubber.page.0")
+        let second = element("reader.scrubber.page.1")
         XCTAssertTrue(first.waitForExistence(timeout: 5))
-        XCTAssertTrue(first.isHittable, "First thumbnail isn't on screen")
+        XCTAssertTrue(first.isHittable, "The current page's thumbnail isn't on screen")
+        // One row, page 1 on the right (right to left).
+        XCTAssertEqual(first.frame.minY, second.frame.minY, accuracy: 1, "Thumbnails aren't in one row")
+        XCTAssertGreaterThan(first.frame.minX, second.frame.maxX, "Page 1 isn't right of page 2")
+        // Thumbnails stay inside the panel, top to bottom.
+        XCTAssertGreaterThanOrEqual(first.frame.minY, panel.frame.minY)
+        XCTAssertLessThanOrEqual(first.frame.maxY, panel.frame.maxY)
         let height = window.frame.height
-        XCTAssertGreaterThan(panel.frame.minY, height * 0.35, "Pages rises too high: \(panel.frame)")
-        XCTAssertLessThan(panel.frame.minY, height * 0.65, "Pages panel is too short: \(panel.frame)")
+        // As tall as its strip: the page stays in view above it.
+        XCTAssertGreaterThan(panel.frame.minY, height * 0.4, "Pages rises too high: \(panel.frame)")
         // Sits above the page bar, which stays usable.
         XCTAssertLessThanOrEqual(panel.frame.maxY, pages.frame.minY, "The panel covers the page bar")
         XCTAssertTrue(pages.isHittable, "The Pages button is covered")
@@ -117,19 +140,31 @@ final class ReaderTouchUITests: XCTestCase {
         add(shot)
 
         pages.tap()
-        XCTAssertTrue(grid.waitForNonExistence(timeout: 5), "The Pages button didn't close the panel")
+        XCTAssertTrue(strip.waitForNonExistence(timeout: 5), "The Pages button didn't close the panel")
         XCTAssertTrue(element("reader.paged").exists, "Closing Pages closed the reader")
 
+        // A tap on the page beside and above the panel (a page-turn zone)
+        // only closes it: same page, bars still up.
         openPages()
-        XCTAssertTrue(grid.waitForExistence(timeout: 5))
-        let top = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
-        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 300)))
-        XCTAssertTrue(grid.waitForNonExistence(timeout: 5), "Dragging down didn't close the panel")
+        XCTAssertTrue(strip.waitForExistence(timeout: 5))
+        point(0.1, panel.frame.minY / height / 2).tap()
+        XCTAssertTrue(strip.waitForNonExistence(timeout: 5), "A tap on the page didn't close the panel")
+        expectPage("1 / 6")
+        XCTAssertTrue(pages.exists, "The tap that closed the panel also hid the bars")
 
         openPages()
-        XCTAssertTrue(element("reader.scrubber.page.3").waitForExistence(timeout: 5))
-        element("reader.scrubber.page.3").tap()
-        XCTAssertTrue(grid.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(strip.waitForExistence(timeout: 5))
+        let top = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02))
+        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: 300)))
+        XCTAssertTrue(strip.waitForNonExistence(timeout: 5), "Dragging down didn't close the panel")
+
+        openPages()
+        let fourth = element("reader.scrubber.page.3")
+        XCTAssertTrue(fourth.waitForExistence(timeout: 5))
+        // Swipe the strip forward (to the left) if page 4 is off screen.
+        for _ in 0..<3 where !fourth.isHittable { strip.swipeRight() }
+        fourth.tap()
+        XCTAssertTrue(strip.waitForNonExistence(timeout: 5))
         expectPage("4 / 6")
     }
 
@@ -186,6 +221,86 @@ final class ReaderTouchUITests: XCTestCase {
         expectPage(text)
     }
 
+    /// Sliding up or down on a paged page sets the screen's brightness (up
+    /// brighter, down dimmer) on either side edge with a level indicator,
+    /// and never turns the page or closes the reader; a sideways swipe still turns and leaves the brightness alone.
+    /// The options have no Brightness row. (The simulator has no backlight;
+    /// a stored level stands in, starting at 50%.)
+    func testSlidingUpAndDownSetsBrightnessAndNeverTurns() {
+        launch(["-readerBrightnessSeconds", "30"])
+        expectPage("1 / 6")
+        let level = element("reader.brightness")
+        XCTAssertFalse(level.exists, "The indicator only shows while sliding")
+        func percent() -> Int { Int((level.value as? String ?? "").dropLast()) ?? -1 }
+
+        // The middle of the page isn't a brightness strip (a swipe down
+        // there closes the reader, John 2026-12-01).
+        point(0.5, 0.6).press(forDuration: 0.05, thenDragTo: point(0.5, 0.45))
+        sleep(1)
+        XCTAssertFalse(level.exists, "Only the side edges set the brightness")
+        expectPage("1 / 6")
+
+        // The right edge.
+        point(0.9, 0.6).press(forDuration: 0.05, thenDragTo: point(0.9, 0.45))
+        XCTAssertTrue(level.waitForExistence(timeout: 5), "No brightness indicator:\n\(app.debugDescription)")
+        let raised = percent()
+        XCTAssertGreaterThan(raised, 55, "Sliding up should brighten")
+        XCTAssertLessThan(raised, 100, "A short slide shouldn't jump to full")
+        expectPage("1 / 6")
+
+        // A long slide down the left edge reaches the bottom of the range
+        // and stops, and never closes the reader.
+        point(0.1, 0.2).press(forDuration: 0.05, thenDragTo: point(0.1, 0.85))
+        XCTAssertEqual(percent(), 0)
+        expectPage("1 / 6")
+
+        // The pill sits in the middle of the screen.
+        let pill: CGRect = level.frame
+        let screen: CGRect = window.frame
+        XCTAssertEqual(pill.midX, screen.midX, accuracy: 1)
+        XCTAssertEqual(pill.midY, screen.midY, accuracy: 1)
+
+        // Sideways still turns, and doesn't touch the brightness.
+        point(0.2, 0.5).press(forDuration: 0.05, thenDragTo: point(0.85, 0.5))
+        expectPage("2 / 6")
+        XCTAssertEqual(percent(), 0)
+
+        element("reader.chrome.options").tap()
+        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
+        let contrast = element("reader.menu.picture.contrast.value")
+        for _ in 0..<6 where !contrast.exists || !contrast.isHittable { element("reader.menu").swipeUp() }
+        XCTAssertTrue(contrast.exists, "No Contrast row:\n\(app.debugDescription)")
+        XCTAssertFalse(element("reader.menu.picture.brightness.value").exists,
+                       "iPhone and iPad have no Brightness row")
+    }
+
+    /// Slide for Brightness off: sliding up or down does nothing (no
+    /// indicator, no turn) and sideways still turns. Turning the row back
+    /// on in the options brings the slide back.
+    func testSlideForBrightnessCanBeTurnedOff() {
+        launch(["-readerBrightnessSeconds", "30", "-readerBrightnessSlideOff", "1"])
+        expectPage("1 / 6")
+        let level = element("reader.brightness")
+        point(0.9, 0.6).press(forDuration: 0.05, thenDragTo: point(0.9, 0.3))
+        sleep(1)
+        XCTAssertFalse(level.exists, "Slide for Brightness is off")
+        expectPage("1 / 6")
+        point(0.2, 0.5).press(forDuration: 0.05, thenDragTo: point(0.85, 0.5))
+        expectPage("2 / 6")
+
+        element("reader.chrome.options").tap()
+        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
+        let row = element("reader.menu.brightnessSlide")
+        for _ in 0..<6 where !row.exists || !row.isHittable { element("reader.menu").swipeUp() }
+        XCTAssertTrue(row.exists, "No Slide for Brightness row:\n\(app.debugDescription)")
+        row.tap()
+        sleep(1)
+        closeOptions()
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Options didn't close")
+        point(0.9, 0.6).press(forDuration: 0.05, thenDragTo: point(0.9, 0.3))
+        XCTAssertTrue(level.waitForExistence(timeout: 5), "Turned on: sliding should show the level")
+    }
+
     func testOptionsOpenWithTapZones() {
         launch()
         element("reader.chrome.options").tap()
@@ -199,11 +314,9 @@ final class ReaderTouchUITests: XCTestCase {
         let off = app.buttons["Disabled"].firstMatch
         XCTAssertTrue(off.waitForExistence(timeout: 3), "No pop-up menu:\n\(app.debugDescription)")
         off.tap()
-        // Close the options (no Done button) once the pop-up menu has gone;
-        // with Tap Zones disabled a side tap only toggles.
-        sleep(1)
-        closeOptions()
-        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Options didn't close")
+        // Picking Tap Zones closes the options by itself, so the zones show
+        // on the page; with Tap Zones disabled a side tap only toggles.
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Picking Tap Zones didn't close the options")
         point(0.1, 0.5).tap()
         expectPageStays("1 / 6")
     }
@@ -281,6 +394,105 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 3), .completed, "− didn't change the speed back")
     }
 
+    /// The options never cover the page (John, 2026-11-30): on an upright
+    /// iPhone a half-height sheet that scrolls in place instead of growing;
+    /// sideways, a popover that leaves most of the page in view. The page
+    /// above changes live.
+    func testOptionsLeaveThePageInViewAndScroll() throws {
+        launch(["-readerTapZones", "lShape"])
+        let window: CGRect = self.window.frame
+        element("reader.chrome.options").tap()
+        let panel = element("reader.options.panel")
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), "Options didn't open")
+        sleep(1)
+        let opened: CGRect = panel.frame
+        if UIDevice.current.userInterfaceIdiom == .phone {
+            XCTAssertGreaterThan(opened.minY, window.height * 0.4, "Options cover too much of the page: \(opened)")
+            let invert = element("reader.menu.tapZoneInvert")
+            for _ in 0..<8 where !invert.isHittable { element("reader.menu").swipeUp() }
+            XCTAssertTrue(invert.isHittable, "Couldn't scroll to the last rows")
+            XCTAssertEqual(panel.frame.minY, opened.minY, accuracy: 2, "Scrolling grew the sheet over the page")
+            // The last row clears the sheet's bottom edge and home indicator.
+            XCTAssertLessThanOrEqual(invert.frame.maxY, window.maxY - 20, "Last row under the bottom edge: \(invert.frame)")
+        } else {
+            XCTAssertLessThan(opened.width, window.width * 0.6, "The popover covers the page: \(opened)")
+        }
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "reader-options-portrait"
+        shot.lifetime = .keepAlways
+        add(shot)
+        closeOptions()
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5))
+
+        guard UIDevice.current.userInterfaceIdiom == .phone else { return }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        if !element("reader.chrome.options").exists { point(0.5, 0.5).tap() }
+        element("reader.chrome.options").tap()
+        XCTAssertTrue(panel.waitForExistence(timeout: 5), "Options didn't open sideways")
+        sleep(1)
+        let side: CGRect = panel.frame
+        let wide: CGRect = self.window.frame
+        let landscape = XCTAttachment(screenshot: app.screenshot())
+        landscape.name = "reader-options-landscape"
+        landscape.lifetime = .keepAlways
+        add(landscape)
+        XCTAssertLessThan(side.width, wide.width * 0.6, "Sideways, the options cover the page: \(side) in \(wide)")
+        point(0.15, 0.5).tap()
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "A tap outside didn't close the options")
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    /// Stepper rows (Page Timer, Brightness, Contrast) are one row each:
+    /// the title on the left, − value + on the right ending on the rows'
+    /// trailing line (John, 2026-11-30: reachable with a thumb).
+    func testStepperRowsSitOnTheRight() {
+        launch()
+        element("reader.chrome.options").tap()
+        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5))
+        // The Mode row's value; its trailing edge is the rows' trailing line.
+        let mode: CGRect = app.buttons["reader.menu.mode"].frame
+        for (id, title) in [("reader.menu.autoScroll.faster", "Page Timer"),
+                            ("reader.menu.picture.brightness.increase", "Brightness"),
+                            ("reader.menu.picture.contrast.increase", "Contrast")] {
+            let more = app.buttons[id]
+            for _ in 0..<8 where !(more.exists && more.isHittable) { element("reader.menu").swipeUp() }
+            XCTAssertTrue(more.exists, "No \(id)")
+            XCTAssertEqual(more.frame.maxX, mode.maxX, accuracy: 2, "\(id) doesn't end on the rows' trailing line")
+            let less = app.buttons[id.replacingOccurrences(of: "faster", with: "slower")
+                                    .replacingOccurrences(of: "increase", with: "decrease")]
+            // The title on the left, the whole stepper after it on the same
+            // row (a narrow iPad popover leaves little room between them).
+            let label: CGRect = element("reader.menu").staticTexts[title].firstMatch.frame
+            XCTAssertLessThan(label.minX, window.frame.midX, "\(title) isn't on the row's left: \(label)")
+            XCTAssertGreaterThan(less.frame.minX, label.maxX, "\(id): the stepper isn't after the title: \(less.frame) \(label)")
+            XCTAssertEqual(less.frame.midY, label.midY, accuracy: 6, "\(id): the stepper isn't on the title's row")
+        }
+    }
+
+    /// Share Page sits at the options header's trailing end, a 44 pt target
+    /// whose glyph ends on the rows' trailing line, and opens the share sheet.
+    func testShareIsInTheOptionsHeader() {
+        launch()
+        element("reader.chrome.options").tap()
+        let share = app.buttons["reader.menu.share"]
+        XCTAssertTrue(share.waitForExistence(timeout: 5), "No Share Page in the options header")
+        sleep(1)
+        let s: CGRect = share.frame
+        let title: CGRect = element("reader.menu.title").frame
+        let mode: CGRect = app.buttons["reader.menu.mode"].frame
+        // The button is a fixed 44 pt square; a sheet at its middle height
+        // draws its content a few percent smaller, so allow for that.
+        XCTAssertGreaterThanOrEqual(s.width, 42, "Share target too small: \(s)")
+        XCTAssertEqual(s.width, s.height, accuracy: 1, "Share target isn't square: \(s)")
+        XCTAssertEqual(s.maxX, mode.maxX, accuracy: 2, "Share doesn't end on the rows' trailing line: \(s) \(mode)")
+        XCTAssertLessThan(s.minY, title.maxY, "Share isn't on the title's row: \(s) \(title)")
+        share.tap()
+        let sheet = app.otherElements["ActivityListView"].firstMatch
+        let shown = sheet.waitForExistence(timeout: 8) || app.navigationBars["UIActivityContentView"].waitForExistence(timeout: 2)
+        XCTAssertTrue(shown || app.buttons["Copy"].exists, "Share didn't open the share sheet")
+    }
+
     /// Tapping outside the options closes them (sheet on iPhone, popover on iPad).
     func testTapOutsideClosesOptions() {
         launch()
@@ -302,6 +514,39 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertTrue(element("reader.chrome.close").waitForExistence(timeout: 5))
         element("reader.chrome.close").tap()
         XCTAssertTrue(element("demo.openReader").waitForExistence(timeout: 5), "Reader didn't close")
+    }
+
+    /// Paged reader: a short or slanted drag down doesn't close it (the page
+    /// springs back); a long straight swipe down does (John, 2026-11-30).
+    func testSwipeDownClosesThePageReader() {
+        launch(["-readerDemoCover"])
+        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 5))
+        expectPage("1 / 6")
+        // A short pull springs back.
+        let start = point(0.5, 0.4)
+        start.press(forDuration: 0.05, thenDragTo: point(0.5, 0.45))
+        sleep(1)
+        XCTAssertTrue(element("reader.paged").exists, "A short pull closed the reader")
+        // A slanted swipe turns the page, never closes.
+        point(0.2, 0.5).press(forDuration: 0.05, thenDragTo: point(0.85, 0.6))
+        expectPage("2 / 6")
+        XCTAssertTrue(element("reader.paged").exists, "A slanted swipe closed the reader")
+        // A long swipe down closes it.
+        point(0.5, 0.3).press(forDuration: 0.05, thenDragTo: point(0.5, 0.85))
+        XCTAssertTrue(element("demo.openReader").waitForExistence(timeout: 5), "Swipe down didn't close the reader")
+    }
+
+    /// Vertical reader: a swipe right closes it (down scrolls there); a
+    /// slanted scroll doesn't (John, 2026-11-30).
+    func testSwipeRightClosesTheVerticalReader() {
+        launch(["-readerDemoCover", "-readerMode", "webtoon"])
+        let strip = element("reader.webtoon.strip")
+        XCTAssertTrue(strip.waitForExistence(timeout: 5))
+        point(0.5, 0.7).press(forDuration: 0.05, thenDragTo: point(0.6, 0.3))
+        sleep(1)
+        XCTAssertTrue(strip.exists, "A slanted scroll closed the reader")
+        point(0.15, 0.5).press(forDuration: 0.05, thenDragTo: point(0.85, 0.52))
+        XCTAssertTrue(element("demo.openReader").waitForExistence(timeout: 5), "Swipe right didn't close the reader")
     }
 
     /// Automatic: one page upright, two side by side once the device turns.
@@ -350,9 +595,8 @@ final class ReaderTouchUITests: XCTestCase {
         point(0.1, 0.5).tap()
         XCTAssertTrue(element("reader.page.1").waitForExistence(timeout: 5))
         XCTAssertFalse(element("reader.page.2").exists, "Landscape paired pages with Single Page set")
-        // The turn hid the controls; a centre tap brings them back.
-        point(0.5, 0.5).tap()
-        XCTAssertTrue(element("reader.chrome.options").waitForExistence(timeout: 3), "Controls didn't come back")
+        // Turns leave the controls up (John, 2026-11-30).
+        XCTAssertTrue(element("reader.chrome.options").waitForExistence(timeout: 3), "The turn hid the controls")
         element("reader.chrome.options").tap()
         let layout = app.buttons["reader.menu.layout"]
         XCTAssertTrue(layout.waitForExistence(timeout: 5), "No Page Layout row:\n\(app.debugDescription)")
@@ -366,19 +610,51 @@ final class ReaderTouchUITests: XCTestCase {
                       "Automatic didn't pair pages in landscape:\n\(app.debugDescription)")
     }
 
+    /// A hold on the page bookmarks it at once, with no menu (John,
+    /// 2026-11-30: Look Up has its own hold on text, Share Page is in the
+    /// options' header). Holding again removes the bookmark.
     func testLongPressBookmarksThePage() {
         launch()
         let bookmark = element("reader.chrome.bookmark")
         XCTAssertTrue(bookmark.waitForExistence(timeout: 5))
         XCTAssertEqual(bookmark.label, "Bookmark This Page")
         point(0.5, 0.5).press(forDuration: 1.0)
-        // iPad shows the dialog as a popover whose button can appear twice.
-        let menuItem = app.buttons["reader.pageMenu.bookmark"].firstMatch
-        XCTAssertTrue(menuItem.waitForExistence(timeout: 5), "No page menu:\n\(app.debugDescription)")
-        XCTAssertTrue(app.buttons["reader.pageMenu.share"].firstMatch.exists)
-        menuItem.tap()
-        let removed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Remove Bookmark'"), object: bookmark)
-        XCTAssertEqual(XCTWaiter().wait(for: [removed], timeout: 5), .completed, "Page wasn't bookmarked")
+        let added = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Remove Bookmark'"), object: bookmark)
+        XCTAssertEqual(XCTWaiter().wait(for: [added], timeout: 5), .completed,
+                       "The hold didn't bookmark the page:\n\(app.debugDescription)")
+        XCTAssertFalse(app.buttons["reader.pageMenu.bookmark"].firstMatch.exists, "A hold opened a menu")
+        XCTAssertFalse(app.buttons["reader.menu.share"].firstMatch.exists, "Share Page belongs in the options")
+        // With the bars hidden, a small ribbon marks the page, inside the
+        // safe area at the trailing margin (John, 2026-11-30: it was huge).
+        point(0.5, 0.5).tap()
+        let ribbon = element("reader.bookmarked")
+        XCTAssertTrue(ribbon.waitForExistence(timeout: 5), "No bookmark ribbon with the bars hidden")
+        let r: CGRect = ribbon.frame
+        let screen: CGRect = window.frame
+        XCTAssertLessThanOrEqual(r.height, 30, "The ribbon is too big: \(r)")
+        XCTAssertLessThanOrEqual(r.maxX, screen.maxX - 16, "The ribbon sits outside the margin: \(r)")
+        XCTAssertGreaterThanOrEqual(r.minY, 20, "The ribbon sits under the status bar: \(r)")
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "bookmark-ribbon"
+        shot.lifetime = .keepAlways
+        add(shot)
+        // A second hold takes the bookmark away.
+        point(0.5, 0.5).press(forDuration: 1.0)
+        XCTAssertTrue(ribbon.waitForNonExistence(timeout: 5), "A second hold didn't remove the bookmark")
+    }
+
+    /// The release of a hold neither turns the page nor hides the bars.
+    func testHoldReleaseLeavesThePageAndTheBars() {
+        launch()
+        let chrome = element("reader.chrome")
+        XCTAssertTrue(chrome.waitForExistence(timeout: 5))
+        point(0.1, 0.5).press(forDuration: 1.0)
+        let bookmark = element("reader.chrome.bookmark")
+        let added = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Remove Bookmark'"), object: bookmark)
+        XCTAssertEqual(XCTWaiter().wait(for: [added], timeout: 5), .completed, "The hold didn't bookmark the page")
+        sleep(1)
+        XCTAssertTrue(chrome.exists, "The hold's release hid the bars")
+        expectPage("1 / 6")
     }
 
     func testOrientationLockTurnsTheReader() throws {
@@ -436,8 +712,8 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertLessThan(counter.height, 30, "The counter wrapped onto two lines: \(counter)")
         XCTAssertLessThanOrEqual(counter.maxX, screen.maxX - 16, "The counter runs past the bar")
         XCTAssertGreaterThanOrEqual(play.minX, screen.minX + 16, "Play sits outside the content margin")
-        // Pages opens the page grid.
+        // Pages opens the page strip.
         element("reader.chrome.pages").tap()
-        XCTAssertTrue(element("reader.scrubber").waitForExistence(timeout: 5), "Pages didn't open the page grid")
+        XCTAssertTrue(element("reader.scrubber").waitForExistence(timeout: 5), "Pages didn't open the page strip")
     }
 }

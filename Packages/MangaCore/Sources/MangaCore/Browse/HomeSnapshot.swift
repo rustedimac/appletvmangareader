@@ -69,6 +69,16 @@ public struct HomeSnapshot: Sendable {
         loadedKey = reload.key
     }
 
+    /// Puts one server's section in outside a reload (a quiet recheck or
+    /// Try Again), in place of the one there. Ignored unless the rows
+    /// belong to `key` and the server is on Home. Returns whether it went in.
+    @discardableResult
+    public mutating func replace(_ section: HomeServerSection, key: String) -> Bool {
+        guard self.key == key, let index = sections.firstIndex(where: { $0.id == section.id }) else { return false }
+        sections[index] = section
+        return true
+    }
+
     /// Marks `reload` done. Ignored when a newer reload has started.
     public mutating func finish(_ reload: HomeReload) {
         guard isCurrent(reload) else { return }

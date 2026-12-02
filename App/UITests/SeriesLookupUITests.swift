@@ -51,19 +51,16 @@ final class SeriesLookupUITests: XCTestCase {
         XCTAssertTrue(title.exists, "Menu left the series page")
         waitFor(title, "hasFocus == true")
 
-        // Search in App runs the title as a search on every server.
+        // Search in App shows the title's results on top of the series page.
+        let name = title.label
         remote.press(.select)
         XCTAssertTrue(inApp.waitForExistence(timeout: 5))
         waitFor(inApp, "hasFocus == true")
         remote.press(.select)
-        XCTAssertTrue(results.waitForExistence(timeout: 10), "Search in App didn't open results")
-        XCTAssertTrue(app.element("seriesQuery.title").label.hasPrefix("Search · "))
-        XCTAssertTrue(resultPosters.firstMatch.waitForExistence(timeout: 10), "The title didn't find its own series")
-        remote.press(.menu)
-        XCTAssertTrue(title.waitForExistence(timeout: 10), "Menu didn't come back to the series page")
+        assertResultsThenBack(for: name, returnsTo: title)
     }
 
-    func testAuthorChipOpensTheLookupPanel() {
+    func testAuthorChipSearchesTheAuthorsSeries() {
         let author = app.buttons["series.author.Demo Author"]
         select(author, .up)
         XCTAssertTrue(panel.waitForExistence(timeout: 5), "Author didn't open the lookup panel")
@@ -71,6 +68,46 @@ final class SeriesLookupUITests: XCTestCase {
         remote.press(.menu)
         waitFor(panel, "exists == false")
         waitFor(author, "hasFocus == true")
+        // Titles never contain "Demo Author": these are the author's series.
+        remote.press(.select)
+        let inApp = app.buttons["series.lookup.app"]
+        XCTAssertTrue(inApp.waitForExistence(timeout: 5))
+        waitFor(inApp, "hasFocus == true")
+        remote.press(.select)
+        assertResultsThenBack(for: "Demo Author", returnsTo: author)
+    }
+
+    /// Search in App: the results open on top of the series page, headed
+    /// with what was searched and grouped by server. Back returns to the
+    /// series page with focus on what opened the search, and Back again
+    /// goes to Home: never out of the app (John, 2026-12-01).
+    private func assertResultsThenBack(for text: String, returnsTo origin: XCUIElement,
+                                       file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(results.waitForExistence(timeout: 10), "Search in App didn't open results", file: file, line: line)
+        let heading = app.staticTexts["seriesQuery.title"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertEqual(heading.label, "Results for “\(text)”", file: file, line: line)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'shelf.search.'"))
+            .firstMatch.waitForExistence(timeout: 15), "No results shelf", file: file, line: line)
+        XCTAssertTrue(resultPosters.firstMatch.waitForExistence(timeout: 10), "No series in the results",
+                      file: file, line: line)
+        assertBackReturnsToSeries(focusing: origin, file: file, line: line)
+    }
+
+    /// Back from a page opened on the series page: the series page, with
+    /// `origin` focused; Back again: Home, and the app is still running.
+    private func assertBackReturnsToSeries(focusing origin: XCUIElement,
+                                           file: StaticString = #filePath, line: UInt = #line) {
+        remote.press(.menu)
+        waitFor(results, "exists == false", timeout: 5, file: file, line: line)
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "Back didn't return to the series page", file: file, line: line)
+        waitFor(origin, "hasFocus == true", file: file, line: line)
+        remote.press(.menu)
+        waitFor(title, "exists == false", timeout: 5, file: file, line: line)
+        XCTAssertEqual(app.state, .runningForeground, "Back left the app", file: file, line: line)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+            .firstMatch.waitForExistence(timeout: 5), "Back from the series page didn't show Home",
+                      file: file, line: line)
     }
 
     func testTagChipShowsEverySeriesWithTheTag() {
@@ -78,6 +115,7 @@ final class SeriesLookupUITests: XCTestCase {
         XCTAssertTrue(results.waitForExistence(timeout: 10), "Tag didn't open results")
         XCTAssertTrue(app.element("seriesQuery.title").label.hasPrefix("Demo · "))
         XCTAssertTrue(resultPosters.firstMatch.waitForExistence(timeout: 10), "No series for the tag")
+        assertBackReturnsToSeries(focusing: app.buttons["series.tag.Demo"])
     }
 
     func testDescriptionShowsTwoLinesAndMoreOpensTheRest() {

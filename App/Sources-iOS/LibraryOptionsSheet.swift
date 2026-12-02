@@ -3,13 +3,13 @@ import MangaCore
 
 /// Sort & View for one library or category on iPhone and iPad: a sheet
 /// from the library's bar that opens at half height, so the grid above
-/// stays visible and changes live as options change (no Save button).
+/// stays visible and changes live as options change (no Save button). A
+/// tap outside the sheet closes it (`slideUpSheet()`).
 /// Three tabs: Filter, Sort, Display. Under each tab's options, a line
 /// says whether the library uses Library Defaults for them or its own,
 /// with Reset to Default when it has its own. tvOS keeps `LibraryOptionsView`.
 struct LibraryOptionsSheet: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     let server: ServerConfig
     let category: MangaCategory
 
@@ -39,50 +39,38 @@ struct LibraryOptionsSheet: View {
             // The tabs are the sheet's title, in a header of our own, not
             // the navigation bar: as the bar's principal item the picker sat
             // at the very top of the sheet, over the grabber (John,
-            // 2026-11-29). The header leaves the grabber its room and is
-            // solid, so rows scroll under it cleanly at half height.
-            .safeAreaInset(edge: .top, spacing: 0) { header }
+            // 2026-11-29). The header leaves the grabber its room; rows
+            // fade out under it (`headerBar`) instead of a hard cut.
+            .modifier(SheetHeaderBar { header })
             .navigationTitle(category.name)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar(.hidden, for: .navigationBar)
         }
-        .presentationDetents([.medium, .large])
-        // The grid behind stays usable (and visible) at half height.
-        .presentationBackgroundInteraction(.enabled(upThrough: .medium))
-        .presentationContentInteraction(.scrolls)
+        // Half height, so the grid behind stays in view and changes live;
+        // a tap on it (or anywhere outside the sheet) closes the sheet
+        // (John, 2026-11-30), it doesn't open a series.
+        .slideUpSheet()
         // Solid: the half-height sheet's default glass let the grid show
         // through the rows and made them hard to read.
         .presentationBackground(Color(uiColor: .systemGroupedBackground))
         .accessibilityIdentifier("libraryOptions.sheet")
     }
 
-    /// The tabs, centered, with Done at the trailing margin; a hidden copy
-    /// of Done on the leading side keeps the tabs centered.
+    /// The tabs, centered. No Done button (John, 2026-12-01): drag the
+    /// sheet down, tap outside it, or press Escape to close it.
     private var header: some View {
-        HStack(spacing: Space.m) {
-            doneButton.hidden().accessibilityHidden(true)
-            Picker("\(category.name) options", selection: $tab) {
-                ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .frame(maxWidth: LibraryOptionsSheetMetrics.tabsMaxWidth)
-            .frame(maxWidth: .infinity)
-            .accessibilityIdentifier("libraryOptions.tabs")
-            doneButton
-                .accessibilityIdentifier("libraryOptions.done")
+        Picker("\(category.name) options", selection: $tab) {
+            ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
         }
+        .pickerStyle(.segmented)
+        .frame(maxWidth: LibraryOptionsSheetMetrics.tabsMaxWidth)
+        .frame(maxWidth: .infinity)
+        .accessibilityIdentifier("libraryOptions.tabs")
         .padding(.horizontal, Space.l)
         .padding(.top, SheetMetrics.headerTop)
         .padding(.bottom, Space.s)
-        .background(Color(uiColor: .systemGroupedBackground))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("libraryOptions.header")
-    }
-
-    private var doneButton: some View {
-        Button("Done") { dismiss() }
-            .fontWeight(.semibold)
-            .frame(minHeight: Size.minTarget)
     }
 
     private var options: LibraryOptions { model.libraryOptions(server, category) }
@@ -303,6 +291,43 @@ struct LibraryOptionsSheet: View {
 
 enum LibraryOptionsSheetMetrics {
     static let tabsMaxWidth: CGFloat = 320
+    /// Before iOS 26: how far under the header the rows fade out.
+    static let fadeHeight: CGFloat = Space.l
+}
+
+/// The sheet's own header above its form. On iOS 26 and later it's a
+/// safe-area bar, so the form gets the system's soft scroll edge under it,
+/// like a navigation bar's; the header has no background of its own.
+/// Before iOS 26 the header is solid and fades into the rows below it.
+private struct SheetHeaderBar<Header: View>: ViewModifier {
+    @ViewBuilder let header: Header
+
+    func body(content: Content) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            content
+                .scrollEdgeEffectStyle(.soft, for: .top)
+                .safeAreaBar(edge: .top, spacing: 0) { header }
+        } else {
+            content.safeAreaInset(edge: .top, spacing: 0) { solidHeader }
+        }
+        #else
+        content.safeAreaInset(edge: .top, spacing: 0) { solidHeader }
+        #endif
+    }
+
+    private var solidHeader: some View {
+        let background = Color(uiColor: .systemGroupedBackground)
+        return header
+            .background(background)
+            .overlay(alignment: .bottom) {
+                LinearGradient(colors: [background, background.opacity(0)], startPoint: .top, endPoint: .bottom)
+                    .frame(height: LibraryOptionsSheetMetrics.fadeHeight)
+                    .offset(y: LibraryOptionsSheetMetrics.fadeHeight)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+    }
 }
 
 /// A row that turns an option on: a checkbox for options that combine

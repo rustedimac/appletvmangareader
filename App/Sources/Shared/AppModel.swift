@@ -18,6 +18,9 @@ final class AppModel {
     /// Bumped whenever a PIN is set or removed. The Keychain isn't
     /// observable, so views that read `hasPIN` depend on this instead.
     private(set) var pinRevision = 0
+    /// Bumped whenever tracker accounts or links change (`AppModel+Trackers`);
+    /// `TrackerStore` isn't observable.
+    var trackerRevision = 0
     /// For each server, the series the active profile's content filter
     /// hides and blurs there. Used for lists built from local data
     /// (Favorites, Continue Reading kept here, Bookmarks, Top Shelf). A
@@ -130,6 +133,7 @@ final class AppModel {
             if ProcessInfo.processInfo.arguments.contains("-mockKomga") { model.installMockKomga() }
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }
             if ProcessInfo.processInfo.arguments.contains("-demoFavorites") { model.installDemoFavoritesAndBookmarks() }
+            if ProcessInfo.processInfo.arguments.contains("-demoHistory") { model.installDemoHistory() }
             if ProcessInfo.processInfo.arguments.contains("-freeLibrary") {
                 model.installFreeLibraryDemo()
             } else if ProcessInfo.processInfo.arguments.contains("-welcome") {
@@ -213,6 +217,15 @@ final class AppModel {
     /// When Home last reloaded, and the reload waiting for the reader's
     /// saves (see `AppModel+HomeRefresh`).
     @ObservationIgnored var homeRefresh = HomeRefreshState()
+    /// Which servers' connection failures count as real (`ServerHealth`,
+    /// `AppModel+ServerIssues`). Settles from launch.
+    var serverHealth: ServerHealth = {
+        var health = ServerHealth()
+        health.beginSettling(at: Date(), for: AppModel.serverSettleDuration)
+        return health
+    }()
+    /// The quiet rechecks waiting or running, by server.
+    @ObservationIgnored var serverRechecks: [UUID: Task<Void, Never>] = [:]
 
     /// Random library sort seeds by `LibraryKey.storageKey`, for this run
     /// only: the order stays put while browsing and changes on the next
@@ -276,6 +289,8 @@ final class AppModel {
             secrets.removeCredentials(server: server.id, profiles: state.profiles.map(\.id))
         }
         locks.lock(id)
+        // Its tracker sign-ins, links and queue go too.
+        trackers.removeProfile(id)
         // Their ink goes with them (docs/ANNOTATIONS.md).
         FileAnnotationStore.defaultRoot().map(FileAnnotationStore.init(root:))?.removeProfile(id)
         update { $0.removeProfile(id) }
@@ -297,7 +312,12 @@ final class AppModel {
         let credential = secrets.credential(profile: loginProfileID, server: server.id)
         // Every screen gets the content filter through the client: the
         // shared levels, or this profile's own on a server only for it.
-        let client = ContentFilteredServer.wrapping(makeClient(server, credential, scope, transport), filter: filter)
+        // Any answer from the server clears a "Can't connect" (`ServerHealth`).
+        let id = server.id
+        let reporting = AnswerReportingTransport(inner: transport) { [weak self] in
+            Task { @MainActor in self?.noteServerAnswered(id) }
+        }
+        let client = ContentFilteredServer.wrapping(makeClient(server, credential, scope, reporting), filter: filter)
         clientCache[key] = client
         return client
     }
@@ -559,6 +579,7 @@ final class AppModel {
             }
         }
         progressSaves[ref] = task
+        if completed { trackFinished([chapter], in: ref) }
         return task
     }
 
@@ -608,6 +629,7 @@ final class AppModel {
         retryTask?.cancel()
         retryTask = nil
         pushFailures = 0
+        await pushTrackerProgress()
         guard hasPendingProgress else { return }
         await syncPendingProgress()
     }
@@ -692,6 +714,7 @@ final class AppModel {
             // A queued partial-page push would undo the read mark.
             $0.clearPending(ref, chapterIDs: ids, through: .distantFuture, profile: profile)
         }
+        trackFinished(chapters, in: ref)
         if syncsProgress(to: ref.serverID), let client = client(for: ref) {
             try await client.markRead(chapters: chapters, libraryID: libraryID)
         }
