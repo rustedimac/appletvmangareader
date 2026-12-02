@@ -109,15 +109,12 @@ enum SavedFormats {
         // as Grid unless Large Grid). Built on the double-tap-zoom fixture,
         // so the newest covers everything.
         "appstate-v1-2026-12-01-poster-layout",
-<<<<<<< HEAD
-        // Adds `authors` to series summaries (author line under poster
-        // titles, Author sort) and `showsAuthor` to browse. Built on the
-        // poster-layout fixture, so the newest covers everything.
-        "appstate-v1-2026-12-02-authors",
-=======
         // Adds a bookmark's `note`. Built on the poster-layout fixture.
         "appstate-v1-2026-12-02-bookmark-notes",
->>>>>>> origin/main
+        // Adds `authors` to series summaries (author line under poster
+        // titles, Author sort) and `showsAuthor` to browse. Built on the
+        // bookmark-notes fixture, so the newest covers everything.
+        "appstate-v1-2026-12-02-authors",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
