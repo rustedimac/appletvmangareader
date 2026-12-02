@@ -229,4 +229,31 @@ final class ReaderSettingsCodingTests: XCTestCase {
         XCTAssertEqual(ReaderSettings(zoomScale: 10).clampedZoomScale, 4)
         XCTAssertEqual(ReaderSettings(zoomScale: 0.5).clampedZoomScale, 1.25)
     }
+
+    // MARK: "This Series" marks
+
+    /// A group is marked when the series has its own value for one of its
+    /// rows, and only that group.
+    func testOnlyTheChangedGroupDiffers() {
+        let defaults = ReaderSettings.default
+        let changed = defaults.with(\.tapZones, .kindle)
+        let marked = ReaderMenuOptions.touchSections(for: changed).filter {
+            ReaderMenuOptions.differs($0.items, settings: changed, defaults: defaults)
+        }
+        XCTAssertEqual(marked.map(\.section), [.touch])
+        XCTAssertTrue(ReaderMenuOptions.touchSections(for: defaults).allSatisfy {
+            !ReaderMenuOptions.differs($0.items, settings: defaults, defaults: defaults)
+        })
+    }
+
+    /// Every row compares its own value; Auto-Scroll's speed isn't per series.
+    func testEachRowComparesItsOwnValue() {
+        let d = ReaderSettings.default
+        XCTAssertTrue(ReaderMenuItem.directionCue.differs(d.with(\.showsDirectionCue, !d.showsDirectionCue), from: d))
+        XCTAssertTrue(ReaderMenuItem.zoom.differs(d.with(\.zoomScale, d.zoomScale + 1), from: d))
+        XCTAssertTrue(ReaderMenuItem.firstPageAlone.differs(d.withFirstPageAlone(!d.showsFirstPageAlone), from: d))
+        XCTAssertFalse(ReaderMenuItem.mode.differs(d.with(\.tapZones, .kindle), from: d))
+        XCTAssertFalse(ReaderMenuItem.autoScroll.differs(d.with(\.webtoonWidth, 1), from: d))
+        for item in ReaderMenuItem.allCases { XCTAssertFalse(item.differs(d, from: d), "\(item)") }
+    }
 }

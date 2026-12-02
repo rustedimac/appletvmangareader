@@ -161,9 +161,8 @@ final class LookupUITests: XCTestCase {
     }
 
     /// Text that isn't Japanese (John, 2026-12-01): Look Up never reads it,
-    /// a tap on it opens nothing, and a hold on it does nothing of Look Up's
-    /// and opens no menu; like a hold anywhere off Japanese text, it
-    /// bookmarks the page.
+    /// a tap on it opens nothing, and a hold on it does nothing at all: no
+    /// panel, no menu and, like a hold anywhere, no bookmark (2026-12-02).
     func testNonJapaneseTextNeverLooksUp() {
         launchReader(["-readerTapZones", "disabled"])
         waitForPage()
@@ -173,18 +172,12 @@ final class LookupUITests: XCTestCase {
         english.press(forDuration: 1.5)
         XCTAssertFalse(element("lookup.panel").waitForExistence(timeout: 2), "A hold on English text opened Look Up")
         assertNoPageMenu()
-        let marked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            self.isBookmarked
-        }, object: nil)
-        // The bookmark waits for the read of what's under the finger, which
-        // loads the text recognition models the first time.
-        XCTAssertEqual(XCTWaiter().wait(for: [marked], timeout: Self.scanTimeout), .completed,
-                       "A hold off Japanese text didn't bookmark like a hold anywhere:\n\(app.debugDescription)")
+        XCTAssertFalse(isBookmarked, "A hold on English text bookmarked the page:\n\(app.debugDescription)")
         expectPage("1 / 6")
     }
 
     /// Hold Text to Look Up, the reader options' last row, turns it off for
-    /// the series: a hold on text then bookmarks, like a hold anywhere.
+    /// the series: a hold on text then does nothing, like a hold anywhere.
     func testTheOptionTurnsHoldToLookUpOff() {
         launchReader([])
         waitForPage()
@@ -202,28 +195,20 @@ final class LookupUITests: XCTestCase {
         row.tap()
         closeOptions()
         spot(.horizontal).press(forDuration: Self.hold)
-        let marked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            self.isBookmarked
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [marked], timeout: 5), .completed,
-                       "With the option off, a hold on text didn't bookmark:\n\(app.debugDescription)")
-        XCTAssertFalse(element("lookup.panel").exists, "Look Up opened with the option off")
+        XCTAssertFalse(element("lookup.panel").waitForExistence(timeout: 3), "Look Up opened with the option off")
+        XCTAssertFalse(isBookmarked, "With the option off, a hold on text bookmarked the page")
     }
 
     /// Look Up off (John, 2026-11-30): a hold on text does nothing of Look
-    /// Up's (no reading of the page, no panel); it bookmarks the page
-    /// like a hold anywhere.
-    func testLookUpOffHoldOnTextOnlyBookmarks() {
+    /// Up's (no reading of the page, no panel), and, like a hold anywhere,
+    /// doesn't bookmark the page either (John, 2026-12-02).
+    func testLookUpOffHoldOnTextDoesNothing() {
         launchReader(["-readerLookUp", "0"])
         waitForPage()
         sleep(3)
         spot(.horizontal).press(forDuration: 1.5)
-        // Bookmarked: the top bar's button says so, or the ribbon shows with the bars hidden.
-        let marked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            self.isBookmarked
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [marked], timeout: 5), .completed,
-                       "The hold didn't bookmark:\n\(app.debugDescription)")
+        sleep(1)
+        XCTAssertFalse(isBookmarked, "The hold bookmarked the page:\n\(app.debugDescription)")
         XCTAssertFalse(element("lookup.panel").exists, "Look Up opened while off")
         assertNoPageMenu()
         let bubbles = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'reader.lookup.bubble.'"))

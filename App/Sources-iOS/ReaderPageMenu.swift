@@ -4,10 +4,11 @@ import MangaCore
 
 // Holding a page (docs/IOS.md §3, docs/LOOKUP.md): with Look Up on, a hold
 // reads the part of the page under the finger (nothing is read ahead, like
-// text selection in Photos), and on Japanese text opens Look Up on that
-// bubble; a hold anywhere else bookmarks the page (or removes its
-// bookmark). Look Up off, nothing of Look Up runs: every hold bookmarks. Share Page is in the reader options'
-// header (`ReaderShareButton`).
+// text selection in Photos) and on Japanese text opens Look Up on that
+// bubble. A hold anywhere else does nothing, and its release doesn't count as a tap (John,
+// 2026-12-02: "lose hold to bookmark"; only text scan holds). Bookmark is
+// the top bar's button. Share Page is in the reader options' header
+// (`ReaderShareButton`).
 
 extension View {
     /// Adds the page hold to an image reader.
@@ -18,24 +19,16 @@ extension View {
 
 private struct ReaderPageMenu: ViewModifier {
     let session: ReaderSession
-    /// A Pencil held on the page draws; it doesn't bookmark or look up.
+    /// A Pencil held on the page draws; it doesn't look up.
     let annotations: ReaderAnnotations?
     /// Where the finger came down, while it's down (global coordinates).
     @State private var touch: CGPoint?
     /// Reads the text under a hold, then opens Look Up when the hold lasts
     /// `LookupSession.holdDuration`.
     @State private var holdTask: Task<Void, Never>?
-    /// The text under the finger is still being read.
-    @State private var reading = false
-    /// The page hold passed while the text under it was being read: it
-    /// bookmarks once the read finds no Japanese text there.
-    @State private var bookmarkWaits = false
 
     /// A finger that moves further than this is scrolling or swiping, not holding.
     private static let holdSlop: CGFloat = 10
-    /// Longest wait for the text under a hold (the first read on a device
-    /// loads the text recognition models).
-    private static let readTimeout: Double = 6
 
     func body(content: Content) -> some View {
         content
@@ -44,15 +37,10 @@ private struct ReaderPageMenu: ViewModifier {
             // page's tap gesture to fail, which only happens on release.
             .simultaneousGesture(LongPressGesture(minimumDuration: ReaderTouch.holdDuration).onEnded { _ in
                 guard canHold else { return }
-                // The finger's release must not also count as a tap on the
-                // page (turn, bars).
+                // A hold does nothing by itself (Look Up opens on text a
+                // moment later, `pressBegan`), and its release must not
+                // count as a tap on the page (turn, bars).
                 session.holdConsumesRelease = true
-                // A hold on text belongs to Look Up, which opens a moment
-                // later: it never bookmarks.
-                guard session.lookup.pressing == nil else { return }
-                // Still reading what's under the finger: bookmark only if it isn't text.
-                guard !reading else { bookmarkWaits = true; return }
-                bookmark()
             }, including: gestureMask)
             // Where the finger is, for a hold on text; when it lifts, the
             // release has been ignored and later taps work.
@@ -67,9 +55,7 @@ private struct ReaderPageMenu: ViewModifier {
                 }
                 .onEnded { _ in
                     touch = nil
-                    // A read still going on finishes: a hold that passed
-                    // off text still bookmarks; Look Up doesn't open.
-                    cancelPress(keepReading: reading && bookmarkWaits)
+                    cancelPress()
                     guard session.holdConsumesRelease else { return }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { session.holdConsumesRelease = false }
                 }, including: gestureMask)
@@ -87,24 +73,14 @@ private struct ReaderPageMenu: ViewModifier {
 
     /// A finger came down with Look Up on: the part of the page under it is
     /// read; on Japanese text the bubble fills in for the rest of the hold,
-    /// and if the finger stays, Look Up opens on it. Hold Text to Look Up
-    /// off: nothing happens here.
+    /// and if the finger stays, Look Up opens on it. Look Up off: nothing
+    /// happens here.
     private func pressBegan(at point: CGPoint) {
         guard session.settings.lookUp, canHold, let spot = lookupSpot(at: point) else { return }
         holdTask?.cancel()
-        bookmarkWaits = false
-        reading = true
         let start = ContinuousClock.now
         holdTask = Task { @MainActor in
-            let hit = await session.lookup.read(at: spot)
-            guard !Task.isCancelled else { return }
-            reading = false
-            guard let hit, touch != nil else {
-                if hit == nil, bookmarkWaits { bookmark() }
-                bookmarkWaits = false
-                return
-            }
-            bookmarkWaits = false
+            guard let hit = await session.lookup.read(at: spot), !Task.isCancelled, touch != nil else { return }
             let remaining = max(0.25, LookupSession.holdDuration - start.duration(to: .now) / .seconds(1))
             session.lookup.beginPress(hit, duration: remaining)
             try? await Task.sleep(for: .seconds(remaining))
@@ -113,35 +89,13 @@ private struct ReaderPageMenu: ViewModifier {
             session.holdConsumesRelease = true
             session.lookup.select(hit)
         }
-        // A read that doesn't finish counts as no text, so a hold off text
-        // still bookmarks.
-        let read = holdTask
-        Task { @MainActor in
-            try? await Task.sleep(for: .seconds(Self.readTimeout))
-            guard reading, holdTask == read else { return }
-            holdTask?.cancel()
-            holdTask = nil
-            reading = false
-            if bookmarkWaits { bookmark() }
-            bookmarkWaits = false
-        }
     }
 
-    /// The finger moved or lifted. `keepReading`: a hold that already passed
-    /// lets the read finish, to bookmark if it found no text.
-    private func cancelPress(keepReading: Bool = false) {
-        if !keepReading {
-            holdTask?.cancel()
-            holdTask = nil
-            reading = false
-            bookmarkWaits = false
-        }
+    /// The finger moved or lifted: the read stops and Look Up doesn't open.
+    private func cancelPress() {
+        holdTask?.cancel()
+        holdTask = nil
         session.lookup.endPress()
-    }
-
-    private func bookmark() {
-        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        session.toggleBookmark()
     }
 
     /// The page point under the finger: the vertical reader asks its strip
