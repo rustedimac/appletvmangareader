@@ -10,11 +10,11 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 107 |
+| Shipped | 112 |
 | Open PR | 1 |
-| In progress | 4 |
+| In progress | 1 |
 | Built, off until paid membership | 3 |
-| Planned | 4 |
+| Planned | 3 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -64,6 +64,10 @@ library.
 - Search across all servers by title, author or genre, best title match first, grouped by server
 - Search by voice: one tap on the microphone in the Search bar and what you say fills the field (on device where the language allows) (iPhone, iPad)
 - Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters)
+- Notes on bookmarks, and search across bookmark notes, chapters and series
+- Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile
+- Reading history: every series read, newest first, with chapters read; remove from History without losing progress
+- Reading stats: time read, pages, chapters, series read and caught up, streak, last 30 days chart
 
 **Page reader**
 
@@ -91,7 +95,7 @@ library.
 - Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series
 - Whole-chapter preload, next chapter at 70%, last 3 chapters kept
 - Progress never lost: saved every page, exact resume, survives upgrades
-- Japanese Look Up: hold a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language (iPhone, iPad)
+- Japanese Look Up: hold a bubble any time (nothing to turn on, nothing read ahead: the hold reads just the text under your finger) for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language (iPhone, iPad)
 
 **Controls and input**
 
@@ -202,10 +206,11 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Search across all servers by title, author or genre, best title match first, grouped by server | Yes | Yes | Yes | Shipped | #5 |  |
 | Search by voice: one tap on the microphone in the Search bar and what you say fills the field (on device where the language allows) | n/a | Yes | Yes | Shipped | #208 | Apple TV uses the Siri Remote microphone |
 | Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | Shipped | #8 #15 |  |
-| Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile | Yes | Yes | Yes | In progress |  | Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data |
-| Reading history: every series read, newest first, with chapters read; remove from History without losing progress | Yes | Yes | Yes | In progress |  | Built from saved progress |
-| Reading stats: time read, pages, chapters, series read and caught up, streak, last 30 days chart | Yes | Yes | Yes | In progress |  | App-only, per profile; time and pages counted from this update on, merged across devices by day |
-| One personal tab: Favorites and Bookmarks merged, with reading history and stats | No | No | No | Planned | thread | John 2026-11-30; thread started; per-profile privacy rules needed (profiles share one Apple TV) |
+| Notes on bookmarks, and search across bookmark notes, chapters and series | Yes | Yes | Yes | Shipped | #200 | App-only, per profile; kept when bookmarks sync with Kavita or Suwayomi |
+| Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile | Yes | Yes | Yes | Shipped | #178 | Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data |
+| Reading history: every series read, newest first, with chapters read; remove from History without losing progress | Yes | Yes | Yes | Shipped | #194 | Built from saved progress |
+| Reading stats: time read, pages, chapters, series read and caught up, streak, last 30 days chart | Yes | Yes | Yes | Shipped | #194 | App-only, per profile; time and pages counted from this update on, merged across devices by day |
+| One personal tab: Favorites and Bookmarks merged, with reading history and stats | Yes | Yes | Yes | Shipped | #178 #194 | John 2026-11-30; built as the Collection tab (fav.collection); per-profile privacy rules needed (profiles share one Apple TV) |
 
 ### Page reader
 
@@ -264,7 +269,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Progress never lost: saved every page, exact resume, survives upgrades | Yes | Yes | Yes | Shipped | #21 #70 |  |
 | Natural (number-aware) sort for pages, chapters and files | Yes | Yes | Yes | Shipped | #23 |  |
 | Apple Pencil ink over CBZ and PDF pages in up to 3 layers you can show, hide, rename and delete, shared with the page or exported as a PDF; on iPad the Pencil draws the moment it touches (or only while annotating), Annotate on iPhone | n/a | Yes | Yes | In progress | #138 #146 #190 | Ink, layers page, Apple Pencil Draws, Share Page with ink, PDF export of annotated pages and the Pages strip mark in the page reader |
-| Japanese Look Up: hold a bubble for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language | n/a | Yes | Yes | Shipped | #143 #174 | JMdict/KANJIDIC2 dictionary downloaded on first use; meanings in 8 more JMdict languages as optional downloads, others machine-translated on device; panel labels in 14 languages; best installed Japanese voice with picker and rate; vertical text needs iOS 26; saved words and Anki later |
+| Japanese Look Up: hold a bubble any time (nothing to turn on, nothing read ahead: the hold reads just the text under your finger) for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language | n/a | Yes | Yes | Shipped | #143 #174 | JMdict/KANJIDIC2 dictionary downloaded on first use; meanings in 8 more JMdict languages as optional downloads, others machine-translated on device; panel labels in 14 languages; best installed Japanese voice with picker and rate; vertical text needs iOS 26; saved words and Anki later |
 
 ### Controls and input
 

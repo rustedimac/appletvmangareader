@@ -27,6 +27,8 @@ public enum TextLimit: CaseIterable, Sendable {
     case apiKey
     /// Annotation layer name (`AnnotationLayer.nameLimit`): 32.
     case layerName
+    /// A bookmark's note: a few sentences, 500.
+    case bookmarkNote
 
     public var max: Int {
         switch self {
@@ -37,11 +39,15 @@ public enum TextLimit: CaseIterable, Sendable {
         case .password: return 256
         case .address, .apiKey: return 2048
         case .layerName: return AnnotationLayer.nameLimit
+        case .bookmarkNote: return 500
         }
     }
 
-    /// Names show a "12/32" counter once they're this close to the limit.
-    public var showsCounter: Bool { self == .serverName || self == .profileName || self == .layerName }
+    /// Names and bookmark notes show a "12/32" counter once they're this
+    /// close to the limit.
+    public var showsCounter: Bool {
+        self == .serverName || self == .profileName || self == .layerName || self == .bookmarkNote
+    }
 
     /// The counter text once `text` is near the limit (the last quarter),
     /// nil before that.
