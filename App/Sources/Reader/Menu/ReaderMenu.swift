@@ -439,7 +439,7 @@ struct ReaderMenu: View {
         .focused($focus, equals: spec.key)
         .accessibilityIdentifier("reader.menu.\(spec.key)")
         #else
-        let choices: [MenuChoice<String>] = spec.choices.map { MenuChoice(id: $0.id, title: $0.title) }
+        let choices: [MenuChoice<String>] = spec.choices.map { MenuChoice(id: $0.id, title: $0.title, isEnabled: $0.isEnabled) }
         MenuValueRow(title: spec.title, choices: choices, selected: spec.selected,
                      pick: { spec.pick($0) }, identifier: "reader.menu.\(spec.key)")
         #endif
@@ -501,10 +501,20 @@ struct ReaderMenu: View {
                             selected: settings.background) { set(\.background, $0) }
             case .tapZones:
                 return spec(item, TapZones.allCases.map { ($0, $0.rawValue, $0.title) },
-                            selected: settings.tapZones) { set(\.tapZones, $0); closeToShowTapZones() }
+                            selected: settings.tapZones) { zones in
+                    // A direction the new layout can't mirror goes (John,
+                    // 2026-12-02), so no greyed-out choice stays picked.
+                    session.updateSettings(settings.with(\.tapZoneInvert, zones.limiting(settings.tapZoneInvert))
+                                               .with(\.tapZones, zones).normalizedPairing)
+                    closeToShowTapZones()
+                }
             case .tapZoneInvert:
+                // Greyed out where it would change nothing: Vertical with
+                // Right and Left, Horizontal with Edge (John, 2026-12-02).
+                let zones = settings.tapZones
                 return spec(item, TapZoneInvert.allCases.map { ($0, $0.rawValue, $0.title) },
-                            selected: settings.tapZoneInvert) { set(\.tapZoneInvert, $0); closeToShowTapZones() }
+                            selected: zones.limiting(settings.tapZoneInvert),
+                            enabled: { zones.allows($0) }) { set(\.tapZoneInvert, $0); closeToShowTapZones() }
             case .orientationLock:
                 return spec(item, OrientationLock.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.orientationLock) { set(\.orientationLock, $0) }
@@ -550,8 +560,9 @@ struct ReaderMenu: View {
     }
 
     private func spec<V: Hashable>(_ item: ReaderMenuItem, _ options: [(V, String, String)], selected: V,
+                                   enabled: (V) -> Bool = { _ in true },
                                    select: @escaping (V) -> Void) -> PickerSpec {
-        spec(item.rawValue, Self.title(item), options, selected: selected, select: select)
+        spec(item.rawValue, Self.title(item), options, selected: selected, enabled: enabled, select: select)
     }
 
     /// The row's name on this device: on touch screens the zoom row is how
@@ -590,9 +601,10 @@ struct ReaderMenu: View {
     }
 
     private func spec<V: Hashable>(_ key: String, _ title: String, _ options: [(V, String, String)], selected: V,
-                                   footnote: String? = nil, select: @escaping (V) -> Void) -> PickerSpec {
+                                   footnote: String? = nil, enabled: (V) -> Bool = { _ in true },
+                                   select: @escaping (V) -> Void) -> PickerSpec {
         PickerSpec(key: key, title: title,
-                   choices: options.map { PanelChoice(id: $0.1, title: $0.2) },
+                   choices: options.map { PanelChoice(id: $0.1, title: $0.2, isEnabled: enabled($0.0)) },
                    selected: options.first { $0.0 == selected }?.1 ?? "",
                    footnote: footnote,
                    pick: { k in if let value = options.first(where: { $0.1 == k })?.0 { select(value) } })

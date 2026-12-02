@@ -85,8 +85,6 @@ public enum ReaderBackground: String, Codable, CaseIterable, Sendable, Identifia
 /// each layout gives every cell Previous, Next or Menu (show or hide the
 /// controls); `TapZoneGrid` holds the cells and does the hit-testing.
 public enum TapZones: String, Codable, CaseIterable, Sendable, Identifiable {
-    /// Right and Left in the paged reader, L-shape in the vertical reader.
-    case `default`
     /// Both side columns go forward; the bottom of the middle goes back.
     case edge
     /// The top third is Menu; below it the left third goes back and the
@@ -104,7 +102,6 @@ public enum TapZones: String, Codable, CaseIterable, Sendable, Identifiable {
     public var id: String { rawValue }
     public var title: String {
         switch self {
-        case .default: return "Default"
         case .edge: return "Edge"
         case .kindle: return "Kindle"
         case .lShape: return "L-Shape"
@@ -113,22 +110,67 @@ public enum TapZones: String, Codable, CaseIterable, Sendable, Identifiable {
         }
     }
 
-    /// The layout `.default` stands for in a reading mode.
-    public func resolved(for mode: ReadingMode) -> TapZones {
-        guard self == .default else { return self }
-        return mode == .webtoon ? .lShape : .rightAndLeft
+    /// The layout new settings start with. "Default" (Right and Left in
+    /// the paged reader, L-shape in the vertical one) is gone (John,
+    /// 2026-12-02: it was the same as Right and Left); saved "default"
+    /// values load as the layout they stood for (`ReaderSettings`).
+    public static let standard: TapZones = .rightAndLeft
+
+    /// Whether Invert Tap Zones' Horizontal changes anything: a layout
+    /// that's the same mirrored left to right (Edge) doesn't.
+    public var horizontalInvertMatters: Bool {
+        switch self {
+        case .lShape, .kindle, .rightAndLeft: return true
+        case .edge, .disabled: return false
+        }
+    }
+
+    /// Whether Invert Tap Zones' Vertical changes anything: a layout
+    /// that's the same upside down (Right and Left) doesn't.
+    public var verticalInvertMatters: Bool {
+        switch self {
+        case .lShape, .kindle, .edge: return true
+        case .rightAndLeft, .disabled: return false
+        }
+    }
+
+    /// Whether an Invert Tap Zones choice does something with this layout
+    /// (the others show greyed out). None always does; Both only when
+    /// both directions do.
+    public func allows(_ invert: TapZoneInvert) -> Bool {
+        switch invert {
+        case .none: return true
+        case .horizontal: return horizontalInvertMatters
+        case .vertical: return verticalInvertMatters
+        case .both: return horizontalInvertMatters && verticalInvertMatters
+        }
+    }
+
+    /// `invert` without the directions that do nothing with this layout,
+    /// so a layout change never leaves a greyed-out choice selected.
+    public func limiting(_ invert: TapZoneInvert) -> TapZoneInvert {
+        let h = invert.flipsHorizontally && horizontalInvertMatters
+        let v = invert.flipsVertically && verticalInvertMatters
+        switch (h, v) {
+        case (true, true): return .both
+        case (true, false): return .horizontal
+        case (false, true): return .vertical
+        case (false, false): return .none
+        }
     }
 
     /// Tolerant: values written by older builds map to their closest
-    /// layout, and an unknown value (a newer build's) falls back to Default.
+    /// layout, and an unknown value (a newer build's) falls back to
+    /// `standard`. "default" loads as Right and Left here; `ReaderSettings`
+    /// makes it L-shape for the vertical reader, as it was.
     public init(from decoder: Decoder) throws {
         let raw = try decoder.singleValueContainer().decode(String.self)
         switch raw {
         // Builds before the Mihon-style layouts (2026-11-29).
-        case "edges": self = .default
+        case "edges", "default": self = .rightAndLeft
         case "leftHanded": self = .edge
         case "off": self = .disabled
-        default: self = TapZones(rawValue: raw) ?? .default
+        default: self = TapZones(rawValue: raw) ?? .standard
         }
     }
 }
@@ -354,7 +396,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 zoomScale: Double = 2.0,
                 splitWidePages: Bool = false,
                 picture: PictureSettings = .default,
-                tapZones: TapZones = .default,
+                tapZones: TapZones = .standard,
                 tapZoneInvert: TapZoneInvert = .none,
                 orientationLock: OrientationLock = .auto,
                 showsDirectionCue: Bool = true,
@@ -426,7 +468,12 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         splitWidePages = value(.splitWidePages, d.splitWidePages)
         picture = value(.picture, d.picture)
         tapZones = value(.tapZones, d.tapZones)
-        tapZoneInvert = value(.tapZoneInvert, d.tapZoneInvert)
+        // "Default" was L-shape in the vertical reader (removed 2026-12-02).
+        let rawZones = (try? c.decodeIfPresent(String.self, forKey: .tapZones)) ?? nil
+        if ["default", "edges"].contains(rawZones), mode == .webtoon { tapZones = .lShape }
+        // Without directions the layout can't mirror (greyed out since
+        // 2026-12-02), so a saved choice always shows as one that works.
+        tapZoneInvert = tapZones.limiting(value(.tapZoneInvert, d.tapZoneInvert))
         orientationLock = value(.orientationLock, d.orientationLock)
         showsDirectionCue = value(.showsDirectionCue, d.showsDirectionCue)
         keepZoom = value(.keepZoom, d.keepZoom)

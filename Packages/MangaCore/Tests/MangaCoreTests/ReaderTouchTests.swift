@@ -43,11 +43,36 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(cells(.disabled), "MMM/MMM/MMM")
     }
 
-    func testDefaultFollowsTheMode() {
-        XCTAssertEqual(TapZones.default.resolved(for: .paged), .rightAndLeft)
-        XCTAssertEqual(TapZones.default.resolved(for: .webtoon), .lShape)
-        XCTAssertEqual(TapZones.kindle.resolved(for: .webtoon), .kindle)
-        XCTAssertEqual(cells(.default, .paged), cells(.rightAndLeft, .paged))
+    /// No "Default" layout (John, 2026-12-02): new settings start on
+    /// Right and Left, and each inversion is offered only where it changes
+    /// something.
+    func testNoDefaultLayoutAndInversionsThatMatter() {
+        XCTAssertEqual(ReaderSettings().tapZones, .rightAndLeft)
+        XCTAssertFalse(TapZones.allCases.map(\.rawValue).contains("default"))
+        XCTAssertEqual(TapZones.allCases.map(\.title), ["Edge", "Kindle", "L-Shape", "Right and Left", "Disabled"])
+        // Each "matters" flag agrees with the grid: mirroring a layout
+        // that's symmetric that way changes nothing.
+        for zones in TapZones.allCases {
+            let plain = cells(zones, .paged)
+            XCTAssertEqual(zones.horizontalInvertMatters,
+                           plain != cells(zones, .paged, .leftToRight, .horizontal), "\(zones) horizontal")
+            XCTAssertEqual(zones.verticalInvertMatters,
+                           plain != cells(zones, .paged, .leftToRight, .vertical), "\(zones) vertical")
+        }
+        XCTAssertFalse(TapZones.rightAndLeft.allows(.vertical))
+        XCTAssertFalse(TapZones.rightAndLeft.allows(.both))
+        XCTAssertTrue(TapZones.rightAndLeft.allows(.horizontal))
+        XCTAssertFalse(TapZones.edge.allows(.horizontal))
+        XCTAssertFalse(TapZones.edge.allows(.both))
+        XCTAssertTrue(TapZones.edge.allows(.vertical))
+        XCTAssertTrue(TapZones.lShape.allows(.both))
+        XCTAssertTrue(TapZones.kindle.allows(.both))
+        for zones in TapZones.allCases { XCTAssertTrue(zones.allows(.none)) }
+        // A layout change drops the directions that do nothing.
+        XCTAssertEqual(TapZones.rightAndLeft.limiting(.both), .horizontal)
+        XCTAssertEqual(TapZones.rightAndLeft.limiting(.vertical), TapZoneInvert.none)
+        XCTAssertEqual(TapZones.edge.limiting(.both), .vertical)
+        XCTAssertEqual(TapZones.lShape.limiting(.both), .both)
         XCTAssertEqual(cells(.default, .webtoon), cells(.lShape, .webtoon))
     }
 
@@ -111,10 +136,9 @@ final class ReaderTouchTests: XCTestCase {
 
     func testVerticalReaderScrolls() {
         let bottom = TapLocation(x: 0.5, y: 0.9), top = TapLocation(x: 0.5, y: 0.1)
-        // Default is L-shape there.
-        XCTAssertEqual(ReaderTouch.tap(bottom, zones: .default, mode: .webtoon, direction: .rightToLeft), .scroll(forward: true))
-        XCTAssertEqual(ReaderTouch.tap(top, zones: .default, mode: .webtoon, direction: .rightToLeft), .scroll(forward: false))
-        XCTAssertEqual(ReaderTouch.tap(right, zones: .default, mode: .webtoon, direction: .rightToLeft), .scroll(forward: true))
+        XCTAssertEqual(ReaderTouch.tap(bottom, zones: .lShape, mode: .webtoon, direction: .rightToLeft), .scroll(forward: true))
+        XCTAssertEqual(ReaderTouch.tap(top, zones: .lShape, mode: .webtoon, direction: .rightToLeft), .scroll(forward: false))
+        XCTAssertEqual(ReaderTouch.tap(right, zones: .lShape, mode: .webtoon, direction: .rightToLeft), .scroll(forward: true))
         XCTAssertEqual(ReaderTouch.tap(left, zones: .rightAndLeft, mode: .webtoon, direction: .leftToRight), .scroll(forward: false))
         XCTAssertEqual(ReaderTouch.tap(left, zones: .edge, mode: .webtoon, direction: .leftToRight), .scroll(forward: true))
     }
@@ -251,11 +275,16 @@ final class ReaderTouchTests: XCTestCase {
             try JSONDecoder().decode(ReaderSettings.self, from: Data(json.utf8))
         }
         let old = try decode(#"{"mode":"paged"}"#)
-        XCTAssertEqual(old.tapZones, .default)
+        XCTAssertEqual(old.tapZones, .rightAndLeft)
         XCTAssertEqual(old.tapZoneInvert, .none)
-        XCTAssertEqual(try decode(#"{"tapZones":"diagonal"}"#).tapZones, .default)
+        XCTAssertEqual(try decode(#"{"tapZones":"diagonal"}"#).tapZones, .rightAndLeft)
+        // "Default" (removed 2026-12-02) loads as what it did: Right and
+        // Left in the paged reader, L-shape in the vertical one.
+        XCTAssertEqual(try decode(#"{"tapZones":"default","mode":"paged"}"#).tapZones, .rightAndLeft)
+        XCTAssertEqual(try decode(#"{"tapZones":"default","mode":"webtoon"}"#).tapZones, .lShape)
         // Values from before the Mihon-style layouts.
-        XCTAssertEqual(try decode(#"{"tapZones":"edges"}"#).tapZones, .default)
+        XCTAssertEqual(try decode(#"{"tapZones":"edges"}"#).tapZones, .rightAndLeft)
+        XCTAssertEqual(try decode(#"{"tapZones":"edges","mode":"webtoon"}"#).tapZones, .lShape)
         XCTAssertEqual(try decode(#"{"tapZones":"leftHanded"}"#).tapZones, .edge)
         XCTAssertEqual(try decode(#"{"tapZones":"off"}"#).tapZones, .disabled)
         XCTAssertEqual(try decode(#"{"tapZones":"lShape","tapZoneInvert":"both"}"#).tapZoneInvert, .both)
@@ -485,7 +514,7 @@ final class ReaderTouchTests: XCTestCase {
     func testTouchRowsAppearOnceAndFlattenToItems() {
         for mode in ReadingMode.allCases {
             for layout in PageLayout.allCases {
-                for zones in [TapZones.default, .disabled] {
+                for zones in [TapZones.rightAndLeft, .disabled] {
                     for doubleTap in DoubleTapZoom.allCases {
                         let s = ReaderSettings(mode: mode, layout: layout, tapZones: zones, doubleTapZoom: doubleTap)
                         let items = ReaderMenuOptions.items(for: s, touch: true)

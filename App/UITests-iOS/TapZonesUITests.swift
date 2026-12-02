@@ -181,4 +181,55 @@ final class TapZonesUITests: XCTestCase {
         for _ in 0..<6 where !row.isHittable { element("reader.menu").swipeUp() }
         XCTAssertEqual(app.buttons["reader.menu.tapZoneInvert"].value as? String, "Both")
     }
+
+    /// No "Default" layout, and Invert Tap Zones greys out what would
+    /// change nothing: Vertical and Both with Right and Left, Horizontal
+    /// and Both with Edge; a layout change drops a direction it can't
+    /// mirror (John, 2026-12-02).
+    func testInvertGreysOutWhatChangesNothing() {
+        launch(["-readerTapZones", "rightAndLeft", "-readerTapZoneInvert", "both"])
+        func openRow(_ id: String) -> XCUIElement {
+            if !element("reader.chrome.options").exists { point(0.5, 0.5).tap() }
+            element("reader.chrome.options").tap()
+            XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
+            sleep(1)
+            let row = app.buttons[id]
+            // Drag the panel: iOS 27.2 can refuse swipeUp() on the options.
+            let panel = element("reader.options.panel").firstMatch
+            for _ in 0..<8 where !(row.exists && row.isHittable) {
+                panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+                    .press(forDuration: 0.05, thenDragTo: panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35)))
+            }
+            XCTAssertTrue(row.isHittable, "\(id) isn't on screen:\n\(app.debugDescription)")
+            return row
+        }
+        // Saved Both with Right and Left reads as Horizontal.
+        let invert = openRow("reader.menu.tapZoneInvert")
+        XCTAssertEqual(invert.value as? String, "Horizontal")
+        invert.tap()
+        let horizontal = app.buttons["Horizontal"].firstMatch
+        XCTAssertTrue(horizontal.waitForExistence(timeout: 3), "No pop-up menu:\n\(app.debugDescription)")
+        XCTAssertTrue(horizontal.isEnabled)
+        XCTAssertFalse(app.buttons["Vertical"].firstMatch.isEnabled, "Vertical does nothing with Right and Left")
+        XCTAssertFalse(app.buttons["Both"].firstMatch.isEnabled, "Both is Horizontal with Right and Left")
+        horizontal.tap()
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Picking Invert didn't close the options")
+
+        // Tap Zones: no Default; Edge drops Horizontal.
+        let zones = openRow("reader.menu.tapZones")
+        zones.tap()
+        let edge = app.buttons["Edge"].firstMatch
+        XCTAssertTrue(edge.waitForExistence(timeout: 3), "No pop-up menu:\n\(app.debugDescription)")
+        XCTAssertFalse(app.buttons["Default"].exists, "Default is the same as Right and Left")
+        edge.tap()
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Picking Tap Zones didn't close the options")
+        let again = openRow("reader.menu.tapZoneInvert")
+        XCTAssertEqual(again.value as? String, "None")
+        again.tap()
+        let vertical = app.buttons["Vertical"].firstMatch
+        XCTAssertTrue(vertical.waitForExistence(timeout: 3), "No pop-up menu:\n\(app.debugDescription)")
+        XCTAssertTrue(vertical.isEnabled)
+        XCTAssertFalse(app.buttons["Horizontal"].firstMatch.isEnabled, "Horizontal does nothing with Edge")
+        XCTAssertFalse(app.buttons["Both"].firstMatch.isEnabled, "Both is Vertical with Edge")
+    }
 }

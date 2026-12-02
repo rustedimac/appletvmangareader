@@ -63,7 +63,7 @@ pg.keepzoom,Page reader,"Keep Zoom across page turns (on by default), next page 
 pg.swipepan,Page reader,"Swipe on a zoomed page moves the view the way the finger goes; Natural Scrolling option reverses it",Y,-,-,shipped,#164,N,"Off by default (John, 2026-11-30)"
 pg.return,Page reader,Go back to the page you were on after a jump,Y,Y,Y,shipped,#133,N,
 pg.timeleft,Page reader,Time left in chapter at your own pace; clock on Apple TV,Y,Y,Y,shipped,#132,Y,
-pg.taps,Page reader,"Tap zones: L-Shape, Kindle, Edge, Right and Left, Off, with Invert and a zone overlay",-,Y,Y,shipped,#118,N,
+pg.taps,Page reader,"Tap zones: L-Shape, Kindle, Edge, Right and Left, Off, with Invert (choices that change nothing greyed out) and a zone overlay",-,Y,Y,shipped,#118 #202,N,
 pg.doubletap,Page reader,"Double Tap to Zoom: Off, Center Only, Everywhere",-,Y,Y,shipped,#160,N,"Center Only (default) keeps side taps instant; Zoom Level sits under it"
 pg.brightness,Page reader,Slide up or down along a page's side edge for screen brightness,-,Y,Y,shipped,#131,N,
 pg.orient,Page reader,Orientation lock per series,-,Y,Y,shipped,#87,N,

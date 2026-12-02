@@ -227,7 +227,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Swipe on a zoomed page moves the view the way the finger goes; Natural Scrolling option reverses it | Yes | n/a | n/a | Shipped | #164 | Off by default (John, 2026-11-30) |
 | Go back to the page you were on after a jump | Yes | Yes | Yes | Shipped | #133 |  |
 | Time left in chapter at your own pace; clock on Apple TV | Yes | Yes | Yes | Shipped | #132 |  |
-| Tap zones: L-Shape, Kindle, Edge, Right and Left, Off, with Invert and a zone overlay | n/a | Yes | Yes | Shipped | #118 |  |
+| Tap zones: L-Shape, Kindle, Edge, Right and Left, Off, with Invert (choices that change nothing greyed out) and a zone overlay | n/a | Yes | Yes | Shipped | #118 #202 |  |
 | Double Tap to Zoom: Off, Center Only, Everywhere | n/a | Yes | Yes | Shipped | #160 | Center Only (default) keeps side taps instant; Zoom Level sits under it |
 | Slide up or down along a page's side edge for screen brightness | n/a | Yes | Yes | Shipped | #131 |  |
 | Orientation lock per series | n/a | Yes | Yes | Shipped | #87 |  |

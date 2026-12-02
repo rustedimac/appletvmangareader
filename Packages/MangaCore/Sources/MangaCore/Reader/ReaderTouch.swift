@@ -64,7 +64,7 @@ public struct TapZoneGrid: Hashable, Sendable {
         let P = TapZoneAction.previous, N = TapZoneAction.next, M = TapZoneAction.menu
         // Left to right, Next on the right (Mihon's layouts).
         var grid: [[TapZoneAction]]
-        switch zones.resolved(for: mode) {
+        switch zones {
         case .lShape:
             grid = [[P, P, P],
                     [P, M, N],
@@ -77,7 +77,7 @@ public struct TapZoneGrid: Hashable, Sendable {
             grid = [[N, M, N],
                     [N, M, N],
                     [N, P, N]]
-        case .rightAndLeft, .default:
+        case .rightAndLeft:
             grid = [[P, M, N],
                     [P, M, N],
                     [P, M, N]]

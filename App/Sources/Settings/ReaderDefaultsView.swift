@@ -178,10 +178,21 @@ struct ReaderDefaultsView: View {
                 SettingsPicker(ReaderMenuItem.tapZones.title, selection: settings.tapZones, options: TapZones.allCases,
                                systemImage: "hand.tap") { $0.title }
                     .accessibilityIdentifier("readerDefaults.tapZones")
+                    // A direction the new layout can't mirror leaves
+                    // Invert Tap Zones, so no greyed-out choice stays picked.
+                    .onChange(of: model.defaultReaderSettings.tapZones) { _, zones in
+                        let limited = zones.limiting(model.defaultReaderSettings.tapZoneInvert)
+                        if limited != model.defaultReaderSettings.tapZoneInvert { settings.tapZoneInvert.wrappedValue = limited }
+                    }
                 // Nothing to mirror when every tap only shows the controls.
                 if model.defaultReaderSettings.tapZones != .disabled {
+                    // Greyed out where it would change nothing: Vertical
+                    // with Right and Left, Horizontal with Edge (John,
+                    // 2026-12-02).
+                    let zones = model.defaultReaderSettings.tapZones
                     SettingsPicker(ReaderMenuItem.tapZoneInvert.title, selection: settings.tapZoneInvert,
-                                   options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right") { $0.title }
+                                   options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right",
+                                   isEnabled: { zones.allows($0) }) { $0.title }
                         .accessibilityIdentifier("readerDefaults.tapZoneInvert")
                 }
                 Toggle(ReaderMenuItem.brightnessSlide.title, isOn: settings.brightnessSlide)

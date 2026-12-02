@@ -282,14 +282,15 @@ final class SavedDataUpgradeTests: XCTestCase {
         let (s, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-27-orientation"))
         let me = UUID(uuidString: F.meID)!
         let lantern = SeriesRef(serverID: UUID(uuidString: F.kavitaID)!, seriesID: "12")
-        // "leftHanded" (both sides forward) is closest to Edge, "edges"
-        // (left and right) is what Default does in the paged reader.
+        // "leftHanded" (both sides forward) is closest to Edge; "edges"
+        // was Default, which was L-shape in this vertical-reader series.
         XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.tapZones, .edge)
-        XCTAssertEqual(s.readerSettings(for: lantern, profile: me).tapZones, .default)
+        XCTAssertEqual(s.readerSettings(for: lantern, profile: me).tapZones, .lShape)
         let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-29-tapzone-layouts"))
         XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.tapZones, .lShape)
         XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.tapZoneInvert, .vertical)
-        XCTAssertEqual(new.readerSettings(for: lantern, profile: me).tapZones, .default)
+        // "default" (removed 2026-12-02) in a vertical-reader series.
+        XCTAssertEqual(new.readerSettings(for: lantern, profile: me).tapZones, .lShape)
     }
 
     /// Settings saved before Double Tap to Zoom keep the behaviour they had
