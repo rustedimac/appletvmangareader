@@ -7,9 +7,10 @@ other apps handle layers, Pencil input and EPUB) is in the project's
 "Annotation overlays: research and design" document.
 
 Status: the model and storage are in `MangaCore/Annotations` and tested.
-Ink in the iPhone/iPad page reader, the layers page and the Apple Pencil
-Draws setting are in (see Reader and Layers page below). Export follows in
-a later pull request.
+Ink in the iPhone/iPad page reader, the layers page, the Apple Pencil
+Draws setting, Share Page with ink, Export Annotated Pages (PDF) and the
+pencil mark in the Pages strip are in (see Reader, Layers page and Share
+and export below).
 
 ## Scope
 
@@ -181,6 +182,26 @@ double-tap or squeeze still turns Annotate on.
 
 Needs a real iPad: Pencil pressure and tilt, palm rejection, double-tap
 and squeeze. The simulator and UI tests draw with a finger.
+
+## Share and export (iPhone and iPad)
+
+Both draw through `AnnotatedPageRenderer` (App/Sources-iOS), so a shared
+page and an exported page look the same: the loaded picture, then each
+shown layer's PencilKit drawing (`AnnotationBook.visibleInkLayers(page:)`,
+bottom layer first), rendered from its page-unit canvas
+(`PageInk.canvas(for:)`) at `PageInk.scale(forImageWidth:)` so it covers
+the whole page. Ink is drawn in the light appearance, so black ink stays
+black whatever the device's setting. Waiting ink is saved first
+(`ReaderAnnotations.visibleDrawings(page:)`).
+
+| Where | What |
+| --- | --- |
+| Share Page (options header) | The current page with its shown layers when Show Annotations is on and a shown layer has ink there; otherwise the plain page as before. In a two-page spread, the current page only |
+| Export Annotated Pages (layers page, between Add Layer and Clear This Page) | A PDF with one page per book page that has ink on a shown layer (`AnnotationBook.pagesWithVisibleInk`), in book order, each page loaded through `PageImages` at 2048 pt and drawn with its shown layers. Named by `AnnotationExport.fileName`: "<series> – <chapter> annotations.pdf". Each PDF page has the picture's shape with its long side 842 pt (`AnnotationExport.pdfPageSize`), the picture at full resolution inside. The footer shows "Loading page 2 of 5…" while it works and says why when the button is off (no shown ink) or a page didn't load. Shared through the system share sheet (`ActivitySheet`); only the newest export is kept, in the temporary folder |
+| Pages strip | A pencil in the top leading corner of each thumbnail with ink on a shown layer, the bookmark mark's size and inset in the opposite corner, accessibility value "Annotated". It follows saved and waiting ink and layer changes (`ReaderAnnotations.pagesWithVisibleInk`) |
+
+Annotations never leave the device on their own: sharing and export only
+happen when someone picks a destination in the share sheet.
 
 ## EPUB and text books
 
