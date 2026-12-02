@@ -25,7 +25,10 @@ struct ServerIssueLabel: View {
 /// Try Again when trying again can help.
 struct ServerIssueNotice: View {
     let issue: ServerIssue
-    let retry: () -> Void
+    let retry: () async -> Void
+    /// While Try Again runs: the button turns into a spinner, so a press
+    /// visibly does something.
+    @State private var retrying = false
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: platformValue(tv: 24, touch: Space.m)) {
@@ -40,9 +43,26 @@ struct ServerIssueNotice: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if issue.canRetry {
-                    Button("Try Again", action: retry)
-                        .accessibilityIdentifier("server.issue.retry")
-                        .padding(.top, platformValue(tv: 8, touch: Space.xs))
+                    Button {
+                        guard !retrying else { return }
+                        retrying = true
+                        Task {
+                            await retry()
+                            retrying = false
+                        }
+                    } label: {
+                        if retrying {
+                            HStack(spacing: platformValue(tv: 12, touch: Space.xs)) {
+                                ProgressView()
+                                Text("Trying Again…")
+                            }
+                        } else {
+                            Text("Try Again")
+                        }
+                    }
+                    .disabled(retrying)
+                    .accessibilityIdentifier("server.issue.retry")
+                    .padding(.top, platformValue(tv: 8, touch: Space.xs))
                 }
             }
             Spacer(minLength: 0)

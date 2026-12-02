@@ -16,7 +16,7 @@ struct LibraryView: View {
                                   message: "Add a Kavita or Suwayomi server in Settings to browse its library.",
                                   systemImage: "server.rack")
                         .screenMargins()
-                        .browseBar("Library")
+                        .modifier(LibraryRootBar())
                 } else if model.servers.count == 1, let server = model.servers.first {
                     // Has its own margins and its own bar, titled with the
                     // server's name (it's also pushed on its own).
@@ -24,7 +24,7 @@ struct LibraryView: View {
                 } else {
                     // Margins from its readable column.
                     ServerListView(servers: model.servers)
-                        .browseBar("Library")
+                        .modifier(LibraryRootBar())
                 }
             }
             // The pushed value is a snapshot; show the server as it is now,
@@ -33,6 +33,26 @@ struct LibraryView: View {
             .seriesNavigation()
         }
         .resetsNavigationWhenLeft()
+    }
+}
+
+/// The Library tab's own bar, on the server list and the empty page (one
+/// server is its own library page, titled with its name and with its own
+/// icons). Add or remove a server without going to Settings (John,
+/// 2026-12-01).
+private struct LibraryRootBar: ViewModifier {
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        content
+            .browseBar("Library", showsActions: !model.isGuest) {
+                NavigationLink {
+                    ServersPage()
+                } label: {
+                    Label("Add or Remove Servers", systemImage: "server.rack")
+                }
+                .accessibilityIdentifier("library.servers")
+            }
     }
 }
 
@@ -356,11 +376,11 @@ struct ServerLibraryView: View {
                 #endif
                 // Why Home left this server out (the "!" on the Library tab).
                 if errorMessage == nil, let issue = model.serverIssue(for: server) {
+                    // Try Again checks this server now and clears the note
+                    // when it answers (John 2026-12-01: it used to stay).
                     ServerIssueNotice(issue: issue) {
-                        Task {
-                            await model.reloadHome()
-                            await load()
-                        }
+                        await model.retryServer(server)
+                        await load()
                     }
                 }
                 if let errorMessage {

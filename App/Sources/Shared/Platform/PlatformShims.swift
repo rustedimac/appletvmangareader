@@ -188,31 +188,40 @@ extension View {
     /// pages pass `titled: true`, their title adds information. tvOS tabs
     /// have no title (the tab bar names the screen) and no actions here.
     /// `actionCount` is how many icons `actions` puts in the bar, so a
-    /// drawn title (`titled`) gets the room the icons leave it.
+    /// drawn title (`titled`) gets the room the icons leave it; 0 or 1
+    /// draws the one action as the system's own round bar button, so pass
+    /// the real count whenever there can be two or more.
+    /// `showsActions` false leaves the trailing item out: iOS 26 draws an
+    /// empty glass circle for an item with nothing in it (Library and
+    /// Search, 2026-12-01), so a screen whose actions can all be hidden
+    /// says when.
     @ViewBuilder func browseBar<Actions: View>(_ title: String, titled: Bool = false, actionCount: Int = 0,
+                                               showsActions: Bool = true,
                                                @ViewBuilder actions: () -> Actions) -> some View {
         #if os(tvOS)
         self
         #else
-        modifier(BrowseBar(title: title, alwaysTitled: titled, actionCount: actionCount, actions: actions(),
-                           center: Optional<EmptyView>.none))
+        modifier(BrowseBar(title: title, alwaysTitled: titled, actionCount: actionCount,
+                           showsActions: showsActions, actions: actions(), center: Optional<EmptyView>.none))
         #endif
     }
 
     /// A browse bar with `center` in the middle of its row (Collection's
     /// sections on iPad, where the floating tab menu leaves the top free).
     @ViewBuilder func browseBar<Center: View, Actions: View>(_ title: String, center: Center?,
+                                                             showsActions: Bool = true,
                                                              @ViewBuilder actions: () -> Actions) -> some View {
         #if os(tvOS)
         self
         #else
-        modifier(BrowseBar(title: title, alwaysTitled: false, actionCount: 0, actions: actions(), center: center))
+        modifier(BrowseBar(title: title, alwaysTitled: false, actionCount: 0, showsActions: showsActions,
+                           actions: actions(), center: center))
         #endif
     }
 
-    /// A browse bar without actions.
+    /// A browse bar without actions: no trailing item at all.
     func browseBar(_ title: String, titled: Bool = false) -> some View {
-        browseBar(title, titled: titled) { EmptyView() }
+        browseBar(title, titled: titled, showsActions: false) { EmptyView() }
     }
 
     /// A tab's root with a standard large title (Settings): no title when
@@ -233,6 +242,7 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     let title: String
     let alwaysTitled: Bool
     let actionCount: Int
+    let showsActions: Bool
     let actions: Actions
     /// In the middle of the bar's row, or nil.
     let center: Center?
@@ -247,7 +257,11 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar(removing: .title)
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions) } }
+                .toolbar {
+                    if showsActions {
+                        ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions, isSingle: actionCount <= 1) }
+                    }
+                }
         } else {
             // The title is the bar's leading item, on the icons' row. A
             // pushed page (a server's library) has it after the back button
@@ -273,7 +287,9 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                     if let center {
                         ToolbarItem(placement: .principal) { center }
                     }
-                    ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions) }
+                    if showsActions {
+                        ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions, isSingle: actionCount <= 1) }
+                    }
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
         }
@@ -296,14 +312,25 @@ private struct RemovesSystemTitle: ViewModifier {
 /// A browse bar's icons as one item: 44 pt targets side by side with no
 /// gap, in one glass capsule on iOS 26, much tighter than the system's
 /// own group (John, 2026-11-30: give the title the room).
+///
+/// One icon is left to the system, so it is the same round glass button
+/// as a pushed page's own bar button (the series page's Download): the
+/// group's 44 pt frame inside the system's item padding drew a wider pill
+/// (Collection's Downloads, John 2026-12-01).
 private struct BarActionGroup<Actions: View>: View {
     let actions: Actions
+    let isSingle: Bool
 
     var body: some View {
-        HStack(spacing: 0) { actions }
-            .labelStyle(.iconOnly)
-            .menuStyle(.button)
-            .buttonStyle(BarIconButtonStyle())
+        if isSingle {
+            actions
+                .labelStyle(.iconOnly)
+        } else {
+            HStack(spacing: 0) { actions }
+                .labelStyle(.iconOnly)
+                .menuStyle(.button)
+                .buttonStyle(BarIconButtonStyle())
+        }
     }
 }
 

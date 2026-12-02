@@ -164,6 +164,10 @@ targets:
           - CFBundleURLName: com.rustedimac.MangaReader
             CFBundleURLSchemes: [mangareader]
         NSLocalNetworkUsageDescription: Manga Reader connects to your Kavita and Suwayomi servers on your local network.
+        # Search's microphone button: say a title, author or genre
+        # (VoiceSearch). Recognized on the device where it can be.
+        NSMicrophoneUsageDescription: Manga Reader listens only while you search by voice.
+        NSSpeechRecognitionUsageDescription: Manga Reader turns what you say into search text.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         # Files → On My iPhone → Manga Reader: books put there are the
