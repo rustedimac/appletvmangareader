@@ -76,15 +76,6 @@ private struct ReaderLookupPresentation: ViewModifier {
                     .transition(.move(edge: .bottom))
             }
         }
-        .overlay(alignment: .top) {
-            if let session, session.settings.lookUp, !session.isTutorial {
-                LookupModeBadge(session: session)
-                    // Under the top bar while the bars show (44 pt row and
-                    // its margins), else just inside the safe area.
-                    .padding(.top, chromeVisible ? Size.minTarget + Space.l : Space.xs)
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: chromeVisible)
-            }
-        }
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { size = $0 }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: presented)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: shift)
@@ -153,40 +144,5 @@ private struct ReaderLookupPresentation: ViewModifier {
         guard let session, let lookup else { return }
         let visible = session.visiblePages.compactMap { session.page($0)?.url.absoluteString }
         if session.settings.mode == .paged, let page = lookup.selection?.page, !visible.contains(page) { lookup.dismiss() }
-    }
-}
-
-/// The cue that Look Up is on (John, 2026-11-30): a small tinted button at
-/// the top of the page. A tap asks to turn it off for this series and says
-/// how Look Up works. The bubbles it has read carry a dashed outline
-/// (`LookupPageOverlay`).
-private struct LookupModeBadge: View {
-    let session: ReaderSession
-    @State private var showsOptions = false
-
-    var body: some View {
-        // A button and a confirmation dialog (a popover on iPad), like the
-        // page menu was: a SwiftUI Menu over the reader didn't open on a tap.
-        Button {
-            showsOptions = true
-        } label: {
-            Label("Look Up", systemImage: "character.book.closed")
-                .font(.caption.weight(.semibold))
-        }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .controlSize(.small)
-        .environment(\.colorScheme, .dark)
-        .accessibilityHint("Look Up is on. Shows how to turn it off.")
-        .accessibilityIdentifier("reader.lookupBadge")
-        .confirmationDialog("Look Up Is On", isPresented: $showsOptions, titleVisibility: .visible) {
-            Button("Turn Off Look Up", role: .destructive) {
-                session.lookup.dismiss()
-                session.updateSettings(session.settings.with(\.lookUp, false))
-            }
-            .accessibilityIdentifier("reader.lookupBadge.turnOff")
-        } message: {
-            Text("Hold on Japanese text to look it up.")
-        }
     }
 }
