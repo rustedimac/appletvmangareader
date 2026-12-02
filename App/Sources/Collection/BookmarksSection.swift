@@ -15,6 +15,9 @@ struct BookmarksSection: View {
     @State private var errorMessage: String?
     @State private var query = ""
     @State private var noteTarget: BookmarkNoteTarget?
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
 
     var body: some View {
         Group {
@@ -53,7 +56,7 @@ struct BookmarksSection: View {
         // Again after a server is added or a login changes.
         .task(id: model.contentKey) { await model.syncAllBookmarks() }
         .fullScreenCover(item: $reader) { ReaderHost(route: $0) }
-        .sheet(item: $noteTarget) { BookmarkNoteEditor(bookmark: $0.bookmark) }
+        .bookmarkNoteEditor(item: $noteTarget)
     }
 
     private func section(_ group: BookmarkGroup) -> some View {
@@ -84,6 +87,15 @@ struct BookmarksSection: View {
         }
     }
 
+    /// iPhone (compact width): page and date under the chapter.
+    private var stacksDetails: Bool {
+        #if os(iOS)
+        sizeClass == .compact
+        #else
+        false
+        #endif
+    }
+
     /// Adds or edits the note; filled when there is one.
     private func noteButton(_ bookmark: Bookmark) -> some View {
         Button {
@@ -109,18 +121,29 @@ struct BookmarksSection: View {
                     .frame(width: BookmarkRowMetrics.iconWidth, alignment: .leading)
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).lineLimit(1)
+                    // On a phone the page and date go under the chapter,
+                    // so the chapter and note keep the row's width.
+                    if stacksDetails {
+                        Text("\(bookmark.pageLabel) · \(bookmark.createdAt.formatted(.dateTime.year().month(.abbreviated).day()))")
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
                     BookmarkNoteLine(note: bookmark.note)
                 }
                 .layoutPriority(1)
                 Spacer(minLength: BookmarkRowMetrics.spacing)
                 if opening == bookmark.id { ProgressView() }
-                Text(bookmark.pageLabel).font(.callout).foregroundStyle(.secondary).fixedSize()
-                Text(bookmark.createdAt, format: .dateTime.year().month(.abbreviated).day())
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
-                    .fixedSize()
+                if !stacksDetails {
+                    Text(bookmark.pageLabel).font(.callout).foregroundStyle(.secondary).fixedSize()
+                    Text(bookmark.createdAt, format: .dateTime.year().month(.abbreviated).day())
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .fixedSize()
+                }
             }
             .frame(maxWidth: .infinity)
+            .padding(.vertical, stacksDetails || !bookmark.note.isEmpty ? platformValue(tv: 0, touch: Space.xs) : 0)
         }
         .listRowButtonStyle()
         .accessibilityIdentifier("bookmark.\(bookmark.chapterID).\(bookmark.page)")

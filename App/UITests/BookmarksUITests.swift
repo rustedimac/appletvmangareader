@@ -178,6 +178,21 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(element("reader.bookmarked").waitForExistence(timeout: 5))
     }
 
+    /// The note button opens an editor with a full-width field that takes
+    /// focus (in a tvOS sheet the settings page's form column was 0 pt
+    /// wide and couldn't be typed in).
+    func testBookmarkNoteEditorOpensWithAWideField() {
+        launchLibrary(tab: "bookmarks")
+        let note = element("bookmark.note.1-2.4")
+        XCTAssertTrue(note.waitForExistence(timeout: 15))
+        choose(note)
+        let field = element("bookmarkNote.field")
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "No note editor")
+        XCTAssertGreaterThan(field.frame.width, 400, "Note field is \(field.frame.width) pt wide")
+        // The field is the only control, so it holds focus.
+        wait(field, "hasFocus == true")
+    }
+
     /// Collection opens on Favorites; its Bookmarks section tab switches
     /// to the bookmarks, which open the reader as before.
     func testCollectionSwitchesToBookmarks() {

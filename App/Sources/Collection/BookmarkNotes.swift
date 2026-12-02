@@ -23,6 +23,19 @@ struct BookmarkNoteTarget: Identifiable {
     var id: String { bookmark.id }
 }
 
+extension View {
+    /// Presents the note editor: a sheet on iPhone and iPad, full screen on
+    /// Apple TV, where a sheet is too narrow for the settings page's icon
+    /// and form columns (the field came out 0 pt wide and couldn't type).
+    func bookmarkNoteEditor(item: Binding<BookmarkNoteTarget?>) -> some View {
+        #if os(tvOS)
+        fullScreenCover(item: item) { BookmarkNoteEditor(bookmark: $0.bookmark) }
+        #else
+        sheet(item: item) { BookmarkNoteEditor(bookmark: $0.bookmark) }
+        #endif
+    }
+}
+
 /// Adds or edits a bookmark's note. What's typed applies as it's typed
 /// (after a short pause, and again when the sheet closes), so there is no
 /// Save button.

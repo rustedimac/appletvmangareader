@@ -179,7 +179,7 @@ struct ReaderMenu: View {
             }
             // An open list of choices belongs to the Settings tab.
             .onChange(of: tab) { _, _ in session.menuPicker = nil }
-            .sheet(item: $headerNote) { BookmarkNoteEditor(bookmark: $0.bookmark) }
+            .bookmarkNoteEditor(item: $headerNote)
             .onChange(of: focus) { _, key in
                 // Focus moving up onto the tabs only scrolls them into view;
                 // bring the title back too.
@@ -1086,7 +1086,7 @@ private struct BookmarkListPane: View {
             }
         }
         .padding(.top, ReaderMenu.MenuMetrics.paneTop)
-        .sheet(item: $noteTarget) { BookmarkNoteEditor(bookmark: $0.bookmark) }
+        .bookmarkNoteEditor(item: $noteTarget)
     }
 
     private func noteButton(_ bookmark: Bookmark) -> some View {
