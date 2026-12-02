@@ -193,6 +193,10 @@ private struct SeriesDetailContent: View {
                 actions.padding(.top, 10)
             }
         }
+        // The section spans the page's width, so Up from the Release menu
+        // (trailing end of the Chapters line, under no button) still lands
+        // in the header instead of going nowhere.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .tvFocusSection()
         #else
         // iPhone, compact iPad windows: a small cover beside the title, the
