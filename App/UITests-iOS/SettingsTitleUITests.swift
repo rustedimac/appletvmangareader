@@ -61,7 +61,10 @@ final class SettingsTitleUITests: XCTestCase {
         let window: CGRect = app.windows.firstMatch.frame
         let track: CGRect = control.frame
         let y = track.midY
-        let shot = XCUIScreen.main.screenshot().image
+        // The window's own picture: on iPad the app can be a floating window
+        // that doesn't start at the screen's corner (iPad mini landscape,
+        // iOS 27.2), and `pixel` counts from the window's corner.
+        let shot = app.windows.firstMatch.screenshot().image
 
         // The page itself, above the track beside the "Server Type" header
         // (the header text starts further in). The window's edge could be
@@ -134,7 +137,9 @@ final class SettingsTitleUITests: XCTestCase {
     /// and opens it.
     private func openFromSettings(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) {
         open("Settings")
-        for _ in 0..<6 { app.swipeDown() }
+        // Swipes go to the form: a swipe on the app didn't scroll Settings
+        // in landscape.
+        for _ in 0..<6 { formElement().swipeDown() }
         let row = app.descendants(matching: .any)[identifier]
         XCTAssertTrue(scrollTo(row), "No \(identifier) row:\n\(app.debugDescription)", file: file, line: line)
         row.tap()
@@ -143,7 +148,7 @@ final class SettingsTitleUITests: XCTestCase {
     private func scrollTo(_ element: XCUIElement) -> Bool {
         for _ in 0..<6 {
             if element.exists && element.isHittable { return true }
-            app.swipeUp()
+            formElement().swipeUp()
         }
         return element.exists && element.isHittable
     }
