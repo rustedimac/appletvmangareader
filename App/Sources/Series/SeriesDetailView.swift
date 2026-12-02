@@ -570,7 +570,6 @@ private struct SeriesDetailContent: View {
             continueButton
             favoriteButton
             sortButton
-            if let detail { releaseMenu(detail) }
             moreMenu
         }
         #else
@@ -739,8 +738,7 @@ private struct SeriesDetailContent: View {
                 }
             } label: {
                 #if os(tvOS)
-                // Its whole name: the row has room, and a cut-off "All
-                // Releas…" read as broken.
+                // Its whole name: a cut-off "All Releas…" read as broken.
                 Label(picked ?? "All Releases", systemImage: "person.2")
                     .lineLimit(1)
                     .fixedSize()
@@ -790,7 +788,13 @@ private struct SeriesDetailContent: View {
                 }
                 .padding(.bottom, Space.s)
                 #else
-                RowCardHeader("Chapters")
+                // Release at the header's trailing end, as on iPhone and
+                // iPad: in the button row it squeezed "Start Reading".
+                HStack(alignment: .center, spacing: Space.m) {
+                    RowCardHeader("Chapters")
+                    Spacer(minLength: 0)
+                    releaseMenu(all)
+                }
                 #endif
                 let showsGroups = all.showsChapterGroups
                 ForEach(chapters) { chapter in

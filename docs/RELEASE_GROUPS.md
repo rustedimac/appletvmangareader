@@ -22,8 +22,9 @@ chapter number (two teams' releases of a chapter share it).
   iPad, before the page count on Apple TV), only when the series has two or
   more team labels.
 - **Release menu**: only on a series with two or more real teams ("Uploaded
-  by" one-offs don't count). iPhone/iPad: at the trailing end of the
-  Chapters header. Apple TV: in the button row after the sort button.
+  by" one-offs don't count), at the trailing end of the Chapters header
+  (iPhone, iPad and Apple TV; in Apple TV's button row it squeezed "Start
+  Reading").
   Choices: All Releases (every chapter, duplicates included) or one team,
   each with its chapter count, most chapters first. Below them, Fill Gaps
   from Other Releases (per series, with Reset back to the default).
