@@ -449,7 +449,9 @@ there. Picking one applies it and closes the panel; Menu closes it without
 changing anything. The page behind stays where it is (dimmed), so focus
 goes straight back to the same row and nothing scrolls (John, 2026-11-28:
 the old pushed page and the in-place list lost his place). iPhone and iPad
-use the system pop-up menu in the row instead (`MenuValueRow`). A custom row
+use the system pop-up menu in the row instead (`MenuValueRow`), its value
+and chevron in the full-strength accent (`.tint`): `.secondary` on top of
+the tint drew them pale blue, like a disabled option (John, 2026-12-01). A custom row
 that opens another page with a value uses `SettingsValueRow` for the same
 spacing.
 
@@ -564,17 +566,24 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   extra inset (the series page's Favorite, Oldest First and "…"), the icon's
   label holds hidden, zero-width copies of the neighbours' labels, so the
   capsules match to the point (`LargeScreenLayoutUITests`).
-- **Small trailing controls in a row** ("…" on a chapter or a reading-list
-  entry) on iPhone and iPad: the glyph stays where it is, but the touch target
+- **Small trailing controls in a row** (a chapter's download control, a
+  reading-list entry's "…") on iPhone and iPad: the glyph stays where it is, but the touch target
   is the row's full height and `RowCardMetrics.trailingTarget` wide (64 pt
   compact, 88 pt regular), out to the card's edge, never just the glyph. An
   icon button with `.buttonStyle(.plain)` takes taps only on its pixels, so
   give its framed label `.contentShape(Rectangle())`.
+- **Chapter rows** (series page, iPhone and iPad): no "…"; every chapter
+  action is in the long-press menu (John, 2026-12-01: the row was cramped).
+  The title is `.subheadline`, at most two lines, the details `.caption`
+  under it, with `Space.m` (12 pt) above and below so the text never sits on
+  the separators. The download control holds the trailing end; a row with no
+  download control gives the title the full width.
 - **Sheet grabbers stay clear.** A half-height sheet with a drag indicator
   never puts a control in the navigation bar's principal slot (a segmented
   picker there sat on the grabber). Use a header of its own under the grabber
   (`LibraryOptionsSheet`: `SheetMetrics.headerTop`, 32 pt from the sheet's
-  top to the tabs, Done on the same line; 20 pt left the tabs touching the
+  top to the tabs, no Done (John, 2026-12-01: drag down, tap outside or
+  Escape closes it); 20 pt left the tabs touching the
   grabber). Rows scrolling under that header fade out, never a hard cut: on
   iOS 26 the header is a safe-area bar with no background of its own and the
   form has the system's soft top scroll edge (`scrollEdgeEffectStyle(.soft)`),
@@ -708,10 +717,12 @@ Menu simply goes back.
 - When a value can't be stored as it stands (no category ticked, an empty
   profile name), keep the last valid value and say so in the footer. Don't
   add a Save button to gate it.
-- No "Apply", "Done" or "Save Changes" buttons either.
+- No "Apply", "Done" or "Save Changes" buttons either, and no Done on a
+  slide-up sheet (John, 2026-12-01): it closes by dragging down, a tap
+  outside or Escape.
 - `tools/check_save_buttons.py` (CI) fails on a "Save"/"Apply"/"Done"/
-  "Save Changes" label or a `.save` accessibility id anywhere but the
-  server form.
+  "Save Changes" label or a `.save` accessibility id in App/Sources or
+  App/Sources-iOS anywhere but the server form.
 
 ### Text fields
 
