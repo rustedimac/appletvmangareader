@@ -311,7 +311,10 @@ jobs:
     # is "on" (forks stay on GitHub), with the tvOS job's guards: disk check,
     # dedicated "CI ..." simulators per runner, tools/mac_slot.py, cleanup.
     runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on' && github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'macos-15' }}
-    timeout-minutes: 60
+    # The limit includes the wait in the Mac's simulator queue: on PR #223
+    # (run 46814807689) the job waited 42 minutes for a slot, ran tests
+    # for 17 with none failing, and hit the old 60. Same limit as tvOS.
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
