@@ -265,11 +265,16 @@ struct ReaderMenu: View {
                     Button {
                         headerNote = BookmarkNoteTarget(bookmark: bookmark)
                     } label: {
-                        Label(bookmark.note.isEmpty ? "Add Note" : "Edit Note", systemImage: "square.and.pencil")
+                        // Icon only, so Remove Bookmark and Browse Pages
+                        // keep their full names beside it.
+                        Label(bookmark.note.isEmpty ? "Add Note" : "Edit Note",
+                              systemImage: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
+                            .labelStyle(.iconOnly)
                             .font(.callout)
-                            .lineLimit(1)
                             .padding(.vertical, RowMetrics.textInset)
                     }
+                    .fixedSize()
+                    .accessibilityLabel(bookmark.note.isEmpty ? "Add Note" : "Edit Note")
                     .focused($focus, equals: "bookmarkNote")
                     .accessibilityIdentifier("reader.menu.bookmarkNote")
                 }

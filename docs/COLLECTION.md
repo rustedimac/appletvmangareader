@@ -101,7 +101,7 @@ never saved, so guests leave no history or stats behind.
   part of the bookmark's iCloud record and backup entry.
 - Added or edited from the note button on each row (Collection > Bookmarks and
   the reader's Bookmarks tab), the long-press menu, and on Apple TV the
-  reader menu header's Add Note beside Remove Bookmark. The editor applies
+  reader menu header's note icon beside Remove Bookmark. The editor applies
   as you type (`BookmarkNoteEditor`); no Save button.
 - The search box above both lists filters with `Bookmark.matches`: every word
   must appear in the note, chapter name, series title or page label, ignoring
