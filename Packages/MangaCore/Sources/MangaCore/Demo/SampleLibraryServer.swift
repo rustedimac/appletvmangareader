@@ -207,7 +207,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                 let total = Self.chapterCount(for: n)
                 return filter.matches(status: Self.status(for: n), unread: total - read, total: total, genres: Self.genres(for: n))
             }
-        let byTitle = inCategory.sorted { Self.title(for: $0).localizedStandardCompare(Self.title(for: $1)) == .orderedAscending }
+        let byTitle = AlphabetIndex.sortedByTitle(inCategory) { Self.title(for: $0) }
         let ids: [Int]
         switch sort {
         case .titleAscending, .random: ids = byTitle
