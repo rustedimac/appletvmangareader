@@ -17,7 +17,7 @@ builds.
 | Disk cache read | `DiskImageCache.data(for:)` | Reading a cached page from Caches |
 | Image decode | `ImageDecoder.decode` | ImageIO downsample plus the display-format copy |
 | Border crop | `PageCropCache.crop` | Finding a page's white or black margins |
-| Picture clean-up | `PictureProcessor.process` | Page Tone, Noise Reduction, upscale and sharpen on the GPU |
+| Picture clean-up | `PictureProcessor.process` | Scan Clean-Up, Noise Reduction, upscale and sharpen on the GPU |
 
 To record: Xcode > Product > Profile, pick **Time Profiler** or **Animation
 Hitches**, add the **Points of Interest** instrument, then read or scroll a

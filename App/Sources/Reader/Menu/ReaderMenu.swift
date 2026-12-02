@@ -525,6 +525,10 @@ struct ReaderMenu: View {
             case .color:
                 return spec(key, item.title, PictureColorMode.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: picture.color) { set(\.picture.color, $0) }
+            case .tint:
+                return spec(key, item.title, PageTint.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: picture.tint,
+                            footnote: PictureFootnotes.tint) { set(\.picture.tint, $0) }
             case .tone:
                 return spec(key, item.title, PictureTone.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: picture.tone,
@@ -855,6 +859,12 @@ struct ReaderMenu: View {
             }
         case .color, .tone, .sharpen:
             pickerRow(.picture(item))
+        case .tint:
+            pickerRow(.picture(item))
+            #if os(iOS)
+            // The system pop-up menu has no room for the footnote.
+            PanelFootnote(PictureFootnotes.tint, leading: MenuMetrics.footnoteLeading)
+            #endif
         case .denoise:
             pickerRow(.picture(item))
             #if os(iOS)
