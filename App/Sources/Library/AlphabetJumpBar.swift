@@ -31,16 +31,30 @@ struct AlphabetJumpBar: View {
     /// Narrow enough that a focused letter (1.3x) stays clear of the grid
     /// and the screen edge in the 80 pt margin it sits in.
     static let tvLetterWidth: CGFloat = 36
+    /// Rows that fit beside the grid at 30 pt (# and A–Z).
+    static let tvMaxRows = 27
+
+    /// The script shown letter by letter when they don't all fit; the
+    /// others show only their first letter (A, ㄱ, あ) until it's pressed.
+    @State private var expanded: AlphabetIndex.Group?
+
+    /// All letters when they fit; otherwise `#`, the expanded script's
+    /// letters, and the first letter of each other script.
+    private var tvLetters: [String] {
+        guard letters.count > Self.tvMaxRows else { return letters }
+        let groups = AlphabetIndex.Group.allCases.filter { g in letters.contains(g.letters[0]) }
+        let open = expanded.flatMap { groups.contains($0) ? $0 : nil } ?? groups.first
+        return letters.filter { AlphabetIndex.group(of: $0) == nil }
+            + groups.flatMap { $0 == open ? $0.letters : [$0.letters[0]] }
+    }
     #endif
 
     var body: some View {
         #if os(tvOS)
         // Latin, Korean and Japanese together are taller than the screen:
-        // then the column scrolls, following focus.
-        ViewThatFits(in: .vertical) {
-            tvColumn
-            ScrollView(.vertical, showsIndicators: false) { tvColumn }
-        }
+        // one script shows every letter and the others fold to their
+        // first letter, which opens them when pressed.
+        tvColumn
         .tvPadding(.trailing, 10)
         .tvFocusSection()
         #else
@@ -52,8 +66,10 @@ struct AlphabetJumpBar: View {
         VStack(spacing: 0) {
             ForEach(Array(layout.rows.enumerated()), id: \.offset) { _, row in
                 if let letter = row {
+                    // Hangul jamo draw thinner than Latin and kana at the
+                    // same weight, so they're a step heavier.
                     Text(letter)
-                        .font(TextStyle.badge.weight(.semibold))
+                        .font(TextStyle.badge.weight(AlphabetIndex.group(of: letter) == .hangul ? .heavy : .semibold))
                         .foregroundStyle(.secondary)
                         .frame(width: AlphabetJumpMetrics.letterWidth, height: layout.rowHeight)
                         .accessibilityElement()
@@ -85,13 +101,17 @@ struct AlphabetJumpBar: View {
 
     #if os(tvOS)
     private var tvColumn: some View {
-        VStack(spacing: 2) {
-            ForEach(letters, id: \.self) { letter in
+        let shown = tvLetters
+        // Folded: up to 29 rows, so no gap between them (29 × 28 is the
+        // height of 27 rows 2 pt apart).
+        VStack(spacing: shown.count > Self.tvMaxRows ? 0 : 2) {
+            ForEach(shown, id: \.self) { letter in
                 Button {
+                    if let group = AlphabetIndex.group(of: letter), letters.count > Self.tvMaxRows { expanded = group }
                     onPick(letter)
                 } label: {
                     Text(letter)
-                        .font(.system(size: 23, weight: .semibold)) // design-ok: fixed 28 pt rows so 27 letters fit; 23 pt is the HIG minimum
+                        .font(.system(size: 23, weight: AlphabetIndex.group(of: letter) == .hangul ? .bold : .semibold)) // design-ok: fixed 28 pt rows so 27 letters fit; 23 pt is the HIG minimum
                         .frame(width: AlphabetJumpBar.tvLetterWidth, height: 28)
                 }
                 .buttonStyle(LetterButtonStyle())
@@ -118,7 +138,9 @@ struct AlphabetJumpBar: View {
 #if os(iOS)
 /// The rows of the iPhone/iPad index for a height: every letter at 11 to
 /// 16 pt, or, when 11 pt rows don't fit, letters spread evenly with a dot
-/// between each pair (nil rows), first and last letters always shown.
+/// between each pair (nil rows). The first and last letters and the first
+/// letter of each script (A, ㄱ, あ) always show, so the column says where
+/// Korean and Japanese begin.
 struct AlphabetJumpLayout: Equatable {
     static let maxRow: CGFloat = 16
     static let minRow: CGFloat = 11
@@ -137,10 +159,20 @@ struct AlphabetJumpLayout: Equatable {
         } else {
             // Letter, dot, letter, …: k letters take 2k - 1 rows.
             let shown = max(2, (fits + 1) / 2)
+            var picks = (0..<shown).map { Int((Double($0) * Double(n - 1) / Double(shown - 1)).rounded()) }
+            // Each script's first letter replaces the pick nearest it
+            // (never the first or last).
+            let starts = AlphabetIndex.Group.allCases.compactMap { letters.firstIndex(of: $0.letters[0]) }
+            for start in starts where !picks.contains(start) && picks.count > 2 {
+                let inner = (1..<(picks.count - 1)).filter { !starts.contains(picks[$0]) }
+                if let nearest = inner.min(by: { abs(picks[$0] - start) < abs(picks[$1] - start) }) {
+                    picks[nearest] = start
+                }
+            }
+            picks = Array(Set(picks)).sorted()
             var out: [String?] = []
-            for i in 0..<shown {
+            for (i, at) in picks.enumerated() {
                 if i > 0 { out.append(nil) }
-                let at = Int((Double(i) * Double(n - 1) / Double(shown - 1)).rounded())
                 out.append(letters[at])
             }
             rows = out
