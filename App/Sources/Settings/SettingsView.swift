@@ -150,50 +150,7 @@ struct SettingsView: View {
 
     @ViewBuilder
     private var ownerSections: some View {
-        Section {
-            // Every server this profile can use, turned off or not.
-            ForEach(model.settingsServers) { server in
-                NavigationLink {
-                    PINGate(reason: "Enter the parental PIN to change servers.") {
-                        if server.kind == .freeLibrary {
-                            FreeLibrarySettingsView(server: server)
-                        } else {
-                            ServerEditorView(editing: server)
-                        }
-                    }
-                } label: {
-                    ServerRow(server: server, issue: model.serverIssue(for: server), syncs: model.syncsProgress(to: server.id),
-                              credential: model.credential(for: server),
-                              pickedCount: model.selectedCategories(for: server)?.count,
-                              turnedOff: model.isServerTurnedOff(server))
-                }
-                .accessibilityIdentifier("settings.server.\(server.name)")
-            }
-            NavigationLink {
-                PINGate(reason: "Enter the parental PIN to add a server.") {
-                    ServerEditorView(editing: nil)
-                }
-            } label: {
-                Label("Add Server", systemImage: "plus")
-            }
-            .accessibilityIdentifier("settings.addServer")
-            if !model.state.hasFreeLibrary {
-                Button {
-                    model.restoreFreeLibrary()
-                } label: {
-                    RowActionLabel("Add the Free Library", systemImage: FreeLibrarySymbol.name)
-                }
-                .accessibilityIdentifier("settings.addFreeLibrary")
-            }
-        } header: {
-            SettingsHeader("Servers")
-        } footer: {
-            if model.settingsServers.isEmpty {
-                SettingsFooter("Add a Kavita or Suwayomi server to start reading.")
-            } else if model.showsProfiles {
-                SettingsFooter("Logins are saved separately for each profile.")
-            }
-        }
+        ServersSection()
 
         HistorySettingsSection()
 
@@ -250,6 +207,72 @@ struct SettingsView: View {
     /// On iPhone, iPad and Mac they show only with Shared Device on.
     private var showsInAppProfiles: Bool {
         !model.isGuest && model.showsProfiles && (!model.perAppleTVUser || model.state.profiles.count > 1)
+    }
+}
+
+/// Settings' "Servers" section: every server this profile can use (each
+/// opens its editor, where it can be removed), Add Server and the Free
+/// Library. Also the whole of the Library tab's Servers page
+/// (`ServersPage`), so both stay one list.
+struct ServersSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Section {
+            // Every server this profile can use, turned off or not.
+            ForEach(model.settingsServers) { server in
+                NavigationLink {
+                    PINGate(reason: "Enter the parental PIN to change servers.") {
+                        if server.kind == .freeLibrary {
+                            FreeLibrarySettingsView(server: server)
+                        } else {
+                            ServerEditorView(editing: server)
+                        }
+                    }
+                } label: {
+                    ServerRow(server: server, issue: model.serverIssue(for: server), syncs: model.syncsProgress(to: server.id),
+                              credential: model.credential(for: server),
+                              pickedCount: model.selectedCategories(for: server)?.count,
+                              turnedOff: model.isServerTurnedOff(server))
+                }
+                .accessibilityIdentifier("settings.server.\(server.name)")
+            }
+            NavigationLink {
+                PINGate(reason: "Enter the parental PIN to add a server.") {
+                    ServerEditorView(editing: nil)
+                }
+            } label: {
+                Label("Add Server", systemImage: "plus")
+            }
+            .accessibilityIdentifier("settings.addServer")
+            if !model.state.hasFreeLibrary {
+                Button {
+                    model.restoreFreeLibrary()
+                } label: {
+                    RowActionLabel("Add the Free Library", systemImage: FreeLibrarySymbol.name)
+                }
+                .accessibilityIdentifier("settings.addFreeLibrary")
+            }
+        } header: {
+            SettingsHeader("Servers")
+        } footer: {
+            if model.settingsServers.isEmpty {
+                SettingsFooter("Add a Kavita or Suwayomi server to start reading.")
+            } else if model.showsProfiles {
+                SettingsFooter("Logins are saved separately for each profile.")
+            }
+        }
+    }
+}
+
+/// The Library tab's add/remove servers page: the same list as Settings'
+/// Servers section, one tap from the server list (John, 2026-12-01).
+struct ServersPage: View {
+    var body: some View {
+        Form {
+            ServersSection()
+        }
+        .settingsPage("Servers", systemImage: "server.rack")
     }
 }
 

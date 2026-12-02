@@ -309,6 +309,15 @@ final class BrowseBarUITests: XCTestCase {
         checkTopRow(startsWith: "Willow", "grid, slide E to T")
     }
 
+    /// Closes Sort & View the way a person does now that it has no Done
+    /// (John, 2026-12-01): drags it down by its tabs.
+    private func closeOptionsSheet(_ tabs: XCUIElement) {
+        let start = tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let end = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
+        start.press(forDuration: 0.1, thenDragTo: end)
+        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Dragging Sort & View down didn't close it")
+    }
+
     /// Display → List in Sort & View.
     private func showList() {
         let options = app.buttons["library.options"]
@@ -320,7 +329,7 @@ final class BrowseBarUITests: XCTestCase {
         let layout = app.segmentedControls["libraryOptions.layout"]
         XCTAssertTrue(layout.waitForExistence(timeout: 5), "No Layout picker")
         layout.buttons["List"].tap()
-        app.buttons["libraryOptions.done"].tap()
+        closeOptionsSheet(tabs)
         XCTAssertTrue(app.descendants(matching: .any)["series.list"].waitForExistence(timeout: 5), "No list")
         sleep(1)
     }
