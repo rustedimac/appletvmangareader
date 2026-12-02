@@ -52,8 +52,22 @@ struct PagedReaderView: View {
     #if os(iOS)
     /// How far the spread follows a finger swiping to turn.
     @State private var swipeOffset: CGFloat = 0
-    /// The viewport when a pinch began.
-    @State private var pinchStart: PagedViewport?
+    /// The pinch under way (MangaCore `PinchZoom`): zooms around the
+    /// fingers and pans with them, like Photos.
+    @State private var pinchZoom: PinchZoom?
+    /// What the pinch draws, which can stretch past the zoom limits and
+    /// the page's edges (the rubber band); nil when no pinch is drawing.
+    @State private var pinchDrawn: ZoomTransform?
+    /// The pinch's last midpoint, scale and finger count.
+    @State private var pinchLast = PinchRecognizer.Value(scale: 1, location: .zero, touches: 0)
+    /// The one-finger drag overlapped a pinch: it can't turn or close
+    /// until it moves on its own after the pinch.
+    @State private var dragSawPinch = false
+    /// The next drag update starts the drag afresh from where the finger
+    /// is (after a pinch, the finger left down carries on without a jump).
+    @State private var dragRebase = false
+    /// Translation subtracted from the drag's own after a rebase.
+    @State private var dragOrigin: CGSize = .zero
     /// A one-finger drag is panning a zoomed (or bigger than the screen)
     /// spread rather than swiping to turn.
     @State private var touchPanning = false
@@ -88,7 +102,7 @@ struct PagedReaderView: View {
                 // by what they show, so the incoming spread keeps its view
                 // (and loaded images) when the turn lands.
                 ForEach(slots(width: geo.size.width)) { slot in
-                    slotView(slot.item, viewport: slot.viewport, size: geo.size)
+                    slotView(slot.item, viewport: slot.viewport, transform: slot.transform, size: geo.size)
                         .offset(x: slot.x)
                 }
                 #if os(iOS)
@@ -150,7 +164,7 @@ struct PagedReaderView: View {
         .onRemoteMove(perform: handleMove)
         #if os(iOS)
         .gesture(touchDrag, including: readerGestures)
-        .simultaneousGesture(pinch, including: readerGestures)
+        .gesture(pinch)
         #endif
         // tvOS: holding Select zooms in and a click zooms out (or retries
         // failed pages), both in `SelectHoldCatcher` in the background.
@@ -196,6 +210,8 @@ struct PagedReaderView: View {
     private struct Slot: Identifiable {
         var item: PageNeighbor
         var viewport: PagedViewport
+        /// What a pinch draws instead of `viewport` (current spread only).
+        var transform: ZoomTransform? = nil
         var x: CGFloat
         var id: PageNeighbor { item }
     }
@@ -208,7 +224,7 @@ struct PagedReaderView: View {
     private func slots(width: CGFloat) -> [Slot] {
         guard let current = currentItem else { return [] }
         #if os(iOS)
-        var result = [Slot(item: current, viewport: viewport, x: swipeOffset)]
+        var result = [Slot(item: current, viewport: viewport, transform: pinchDrawn, x: swipeOffset)]
         // Dragging left brings in what's on the right, like pressing right.
         if swipeOffset != 0, width > 0 {
             let toward: ScreenDirection = swipeOffset < 0 ? .right : .left
@@ -226,14 +242,15 @@ struct PagedReaderView: View {
     }
 
     @ViewBuilder
-    private func slotView(_ item: PageNeighbor, viewport: PagedViewport, size: CGSize) -> some View {
+    private func slotView(_ item: PageNeighbor, viewport: PagedViewport, transform: ZoomTransform?,
+                          size: CGSize) -> some View {
         switch item {
         case .transition(let edge):
             ChapterTransitionCard(session: session, edge: edge)
                 .frame(width: size.width, height: size.height)
         case .spread(let spread):
             SpreadView(session: session, layout: spreadLayout(spread, in: size), images: images(for: size),
-                       viewport: viewport, container: size, scale: displayScale,
+                       viewport: viewport, transform: transform, container: size, scale: displayScale,
                        ink: neighborInk(item))
         }
     }
@@ -243,7 +260,8 @@ struct PagedReaderView: View {
     /// iPhone, a finger). It follows a swipe like the spread under it.
     private func inkOverlay(_ annotations: ReaderAnnotations, spread: Spread, size: CGSize) -> some View {
         let layout = spreadLayout(spread, in: size)
-        let pages = layout.inkPages(viewport: viewport, container: size, scale: displayScale, session: session)
+        let pages = layout.inkPages(viewport: viewport, transform: pinchDrawn, container: size,
+                                    scale: displayScale, session: session)
         return SpreadInkOverlay(annotations: annotations, pages: pages,
                                 acceptsInput: !session.isMenuPresented && !settling,
                                 revision: annotations.revision, isAnnotating: annotations.isAnnotating)
@@ -490,40 +508,54 @@ struct PagedReaderView: View {
     private var touchDrag: some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
-                guard !session.isMenuPresented, pinchStart == nil, !settling else { return }
+                guard !session.isMenuPresented, pinchZoom == nil, !settling else { return }
                 // A Pencil stroke (or a finger drawing) isn't a swipe.
                 if annotations?.inkTouchIsRecent == true, dragStart == nil { return }
+                // The finger left down after a pinch starts over from
+                // where it is, so the page doesn't jump to catch up.
+                if dragRebase {
+                    dragRebase = false
+                    dragStart = nil
+                    dragOrigin = value.translation
+                }
+                let translation = dragTranslation(value)
                 if dragStart == nil {
                     dragStart = viewport
                     let kind = ReaderTouch.pagedDrag(
-                        dx: Double(value.translation.width), dy: Double(value.translation.height),
+                        dx: Double(translation.width), dy: Double(translation.height),
                         canPan: session.edge == nil && viewport.canDrag(canvas: currentCanvas, screen: screen),
-                        startX: Double(value.startLocation.x), width: Double(container.width),
+                        startX: Double(value.startLocation.x + dragOrigin.width), width: Double(container.width),
                         brightness: settings.brightnessSlide)
                     touchPanning = kind == .pan
                     slidingBrightness = kind == .brightness && !viewport.isZoomed
                 }
                 if slidingBrightness {
-                    ReaderScreenBrightness.shared.slide(dy: Double(value.translation.height),
+                    ReaderScreenBrightness.shared.slide(dy: Double(translation.height),
                                                         height: Double(container.height))
                     return
                 }
                 if touchPanning, let start = dragStart {
-                    viewport = start.dragged(dx: Double(value.translation.width),
-                                             dy: Double(value.translation.height),
+                    viewport = start.dragged(dx: Double(translation.width),
+                                             dy: Double(translation.height),
                                              canvas: currentCanvas, screen: screen)
                 } else if !viewport.isZoomed {
-                    let dx = Double(value.translation.width), dy = Double(value.translation.height)
+                    let dx = Double(translation.width), dy = Double(translation.height)
                     if closeDragAllowed, ReaderTouch.isCloseDrag(dx: dx, dy: dy) {
                         swipeOffset = 0
-                        closeOffset = value.translation.height
+                        closeOffset = translation.height
                     } else {
                         closeOffset = 0
-                        swipeOffset = abs(dx) > abs(dy) ? value.translation.width : 0
+                        swipeOffset = abs(dx) > abs(dy) ? translation.width : 0
                     }
                 }
             }
             .onEnded { value in
+                let translation = dragTranslation(value)
+                let sawPinch = dragSawPinch
+                let rebased = dragRebase
+                dragSawPinch = false
+                dragRebase = false
+                dragOrigin = .zero
                 // The stroke's drag never started a swipe.
                 guard dragStart != nil || annotations?.inkTouchIsRecent != true else { return }
                 let panned = touchPanning
@@ -534,22 +566,39 @@ struct PagedReaderView: View {
                     ReaderScreenBrightness.shared.slideEnded()
                     return
                 }
-                guard !settling else { return }
+                guard !settling, pinchZoom == nil else { return }
+                // A drag that was part of a pinch only turns or closes if
+                // the finger left down then moved on its own.
+                let ownMove = !rebased && hypot(translation.width, translation.height) >= 12
+                if sawPinch, !ownMove {
+                    withAnimation(Self.slide) { swipeOffset = 0; closeOffset = 0 }
+                    return
+                }
                 if !panned, !viewport.isZoomed, closeDragAllowed,
-                   ReaderTouch.swipeDownCloses(dx: Double(value.translation.width),
-                                               dy: Double(value.translation.height),
+                   ReaderTouch.swipeDownCloses(dx: Double(translation.width),
+                                               dy: Double(translation.height),
                                                velocity: Double(value.velocity.height),
                                                height: Double(container.height)) {
                     closeReader()
                     return
                 }
                 if closeOffset != 0 { withAnimation(Self.slide) { closeOffset = 0 } }
-                guard !panned, !viewport.isZoomed, let direction = swipeTurn(value) else {
+                guard !panned, !viewport.isZoomed,
+                      let direction = ReaderTouch.swipeTurn(dx: Double(translation.width),
+                                                            dy: Double(translation.height),
+                                                            velocity: Double(value.velocity.width),
+                                                            width: Double(container.width)) else {
                     withAnimation(Self.slide) { swipeOffset = 0 }
                     return
                 }
                 finishSwipe(direction)
             }
+    }
+
+    /// The drag's translation since it last started afresh (`dragRebase`).
+    private func dragTranslation(_ value: DragGesture.Value) -> CGSize {
+        CGSize(width: value.translation.width - dragOrigin.width,
+               height: value.translation.height - dragOrigin.height)
     }
 
     /// Swipe down closes the page reader, except while Look Up is open
@@ -605,27 +654,75 @@ struct PagedReaderView: View {
             .accessibilityHidden(true)
     }
 
-    private func swipeTurn(_ value: DragGesture.Value) -> ScreenDirection? {
-        ReaderTouch.swipeTurn(dx: Double(value.translation.width), dy: Double(value.translation.height),
-                              velocity: Double(value.velocity.width), width: Double(container.width))
+    /// Two fingers zoom into the spot between them and pan with them, up to
+    /// `ReaderTouch.maxZoom`, stretching a little past the limits and the
+    /// page's edges and settling back when they lift (MangaCore
+    /// `PinchZoom`, John, 2026-12-02: "as robust and flexible as they are
+    /// on photos app"). A pinch stops any swipe under way.
+    private var pinch: PinchRecognizer {
+        PinchRecognizer(isEnabled: annotations?.blocksReaderGestures != true,
+                        began: pinchBegan, changed: pinchChanged, ended: pinchEnded)
     }
 
-    /// Two fingers: zoom 1x to `ReaderTouch.maxZoom` around the screen's middle.
-    private var pinch: some Gesture {
-        MagnifyGesture()
-            .onChanged { value in
-                guard session.edge == nil, session.currentSpread != nil else { return }
-                let start = pinchStart ?? viewport
-                if pinchStart == nil { pinchStart = start }
-                let zoom = ReaderTouch.clampedZoom(start.zoom * Double(value.magnification))
-                viewport = start.zoomed(to: zoom, canvas: currentCanvas, screen: screen)
-            }
-            .onEnded { _ in
-                pinchStart = nil
-                // Let go just past fit: back to fit (MangaCore `ReaderTouch.settledPinchZoom`).
-                let settled = ReaderTouch.settledPinchZoom(viewport.zoom)
-                if settled != viewport.zoom { setZoom(settled) }
-            }
+    private func pinchBegan(_ value: PinchRecognizer.Value) {
+        guard session.edge == nil, session.currentSpread != nil, !session.isMenuPresented, !settling,
+              annotations?.inkTouchIsRecent != true, container != .zero else { return }
+        // The finger that started a drag is one of the pinch's: drop the
+        // swipe, the swipe down to close and the brightness slide.
+        if slidingBrightness {
+            slidingBrightness = false
+            ReaderScreenBrightness.shared.slideEnded()
+        }
+        dragSawPinch = true
+        dragStart = nil
+        touchPanning = false
+        if swipeOffset != 0 || closeOffset != 0 {
+            withAnimation(Self.slide) { swipeOffset = 0; closeOffset = 0 }
+        }
+        let start = pinchDrawn ?? viewport.transform(canvas: currentCanvas, screen: screen)
+        pinchZoom = PinchZoom(start: start, anchorX: Double(value.location.x), anchorY: Double(value.location.y),
+                              baseScale: Double(value.scale))
+        pinchLast = value
+    }
+
+    private func pinchChanged(_ value: PinchRecognizer.Value) {
+        guard var pinch = pinchZoom, value.touches >= 2 else { return }
+        if value.touches != pinchLast.touches {
+            // A finger joined or left: the midpoint and scale jump, the picture doesn't.
+            pinch = pinch.rebased(oldScale: Double(pinchLast.scale), oldX: Double(pinchLast.location.x),
+                                  oldY: Double(pinchLast.location.y), newScale: Double(value.scale),
+                                  newX: Double(value.location.x), newY: Double(value.location.y))
+            pinchZoom = pinch
+        }
+        pinchLast = value
+        let x = Double(value.location.x), y = Double(value.location.y)
+        let drawn = pinch.banded(pinch.raw(scale: Double(value.scale), x: x, y: y), x: x, y: y,
+                                 canvas: currentCanvas, screen: screen)
+        var instant = Transaction()
+        instant.disablesAnimations = true
+        withTransaction(instant) {
+            pinchDrawn = drawn
+            viewport = PagedViewport(drawn, canvas: currentCanvas, screen: screen)
+        }
+    }
+
+    private func pinchEnded(_ value: PinchRecognizer.Value) {
+        guard let pinch = pinchZoom else { return }
+        pinchZoom = nil
+        // A finger left down pans (or swipes) on from here, without a jump.
+        dragRebase = true
+        dragStart = nil
+        touchPanning = false
+        guard let drawn = pinchDrawn else { return }
+        // Settle from what was drawn, around the fingers' last midpoint:
+        // back to fit just past it, back to the most zoom past that, and
+        // inside the page's edges.
+        let settled = pinch.settled(drawn, x: Double(pinchLast.location.x), y: Double(pinchLast.location.y),
+                                    canvas: currentCanvas, screen: screen)
+        withAnimation(.spring(duration: 0.35, bounce: 0)) {
+            pinchDrawn = nil
+            viewport = settled
+        }
     }
 
     private func doubleTapZoom() {
@@ -741,6 +838,8 @@ private struct SpreadView: View {
     let layout: SpreadLayoutInfo
     let images: PageImages
     let viewport: PagedViewport
+    /// Drawn instead of `viewport` while a pinch stretches it (iOS).
+    var transform: ZoomTransform? = nil
     let container: CGSize
     let scale: CGFloat
     #if os(iOS)
@@ -757,7 +856,7 @@ private struct SpreadView: View {
         // where they're smaller than the screen.
         let content = canvas.content
         let origin = canvas.contentOrigin
-        let offset = viewport.offset(canvas: content, screen: screen, scale: Double(scale))
+        let drawn = (transform ?? viewport.transform(canvas: content, screen: screen)).rounded(scale: Double(scale))
         let halves = layout.half != nil
         ZStack(alignment: .topLeading) {
             ForEach(0..<min(layout.pages.count, canvas.frames.count), id: \.self) { i in
@@ -772,8 +871,8 @@ private struct SpreadView: View {
             }
         }
         .frame(width: content.width, height: content.height, alignment: .topLeading)
-        .scaleEffect(viewport.zoom, anchor: .topLeading)
-        .offset(x: -offset.x, y: -offset.y)
+        .scaleEffect(drawn.zoom, anchor: .topLeading)
+        .offset(x: -drawn.x, y: -drawn.y)
         .frame(width: container.width, height: container.height, alignment: .topLeading)
         .pictureAdjustments(session.settings.picture)
         #if os(iOS)
@@ -781,8 +880,8 @@ private struct SpreadView: View {
         .overlay {
             if let ink {
                 SpreadInkOverlay(annotations: ink,
-                                 pages: layout.inkPages(viewport: viewport, container: container,
-                                                        scale: scale, session: session),
+                                 pages: layout.inkPages(viewport: viewport, transform: transform,
+                                                        container: container, scale: scale, session: session),
                                  acceptsInput: false, revision: ink.revision, isAnnotating: false)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
@@ -802,13 +901,14 @@ extension SpreadLayoutInfo {
     /// `SpreadView`: page frames offset into the content, scaled about the
     /// top-left, then moved by the pan.
     @MainActor
-    func inkPages(viewport: PagedViewport, container: CGSize, scale: CGFloat,
+    func inkPages(viewport: PagedViewport, transform: ZoomTransform? = nil, container: CGSize, scale: CGFloat,
                   session: ReaderSession) -> [InkPage] {
         let screen = Extent(width: Double(container.width), height: Double(container.height))
         let content = canvas.content
         let origin = canvas.contentOrigin
-        let offset = viewport.offset(canvas: content, screen: screen, scale: Double(scale))
-        let zoom = viewport.zoom
+        let drawn = (transform ?? viewport.transform(canvas: content, screen: screen)).rounded(scale: Double(scale))
+        let offset = (x: drawn.x, y: drawn.y)
+        let zoom = drawn.zoom
         let count = min(pages.count, canvas.frames.count, crops.count)
         var result: [InkPage] = []
         for i in 0..<count {
