@@ -78,9 +78,17 @@ final class LookupUITests: XCTestCase {
         // A hold on text never turned the page or bookmarked it.
         closePanel()
         expectPage("1 / 6")
-        XCTAssertNotEqual(element("reader.chrome.bookmark").label, "Remove Bookmark", "A hold on text bookmarked the page")
+        XCTAssertFalse(isBookmarked, "A hold on text bookmarked the page")
         XCTAssertFalse(element("reader.bookmarked").exists, "A hold on text bookmarked the page")
         assertNoPageMenu()
+    }
+
+    /// The page is bookmarked: the top bar's button says so while the bars
+    /// show, or the ribbon shows while they're hidden. (Reading the label of
+    /// a button that isn't there fails the test, so check it's there first.)
+    private var isBookmarked: Bool {
+        let button = element("reader.chrome.bookmark")
+        return (button.exists && button.label == "Remove Bookmark") || element("reader.bookmarked").exists
     }
 
     /// The old hold menu (Bookmark This Page / Look Up / Share Page) is gone
@@ -113,7 +121,7 @@ final class LookupUITests: XCTestCase {
         XCTAssertFalse(element("lookup.panel").waitForExistence(timeout: 2), "A hold on English text opened Look Up")
         assertNoPageMenu()
         let marked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            self.element("reader.chrome.bookmark").label == "Remove Bookmark" || self.element("reader.bookmarked").exists
+            self.isBookmarked
         }, object: nil)
         XCTAssertEqual(XCTWaiter().wait(for: [marked], timeout: 5), .completed,
                        "A hold off Japanese text didn't bookmark like a hold anywhere:\n\(app.debugDescription)")
@@ -154,7 +162,7 @@ final class LookupUITests: XCTestCase {
         page.coordinate(withNormalizedOffset: CGVector(dx: 0.30, dy: 0.67)).press(forDuration: 1.5)
         // Bookmarked: the top bar's button says so, or the ribbon shows with the bars hidden.
         let marked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            self.element("reader.chrome.bookmark").label == "Remove Bookmark" || self.element("reader.bookmarked").exists
+            self.isBookmarked
         }, object: nil)
         XCTAssertEqual(XCTWaiter().wait(for: [marked], timeout: 5), .completed,
                        "The hold didn't bookmark:\n\(app.debugDescription)")
