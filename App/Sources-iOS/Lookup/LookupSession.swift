@@ -179,6 +179,9 @@ final class LookupSession {
     /// The parts of each page holds have read, newest last.
     @ObservationIgnored private var readAreas: [String: [ReadArea]] = [:]
     private static let maxSources = 6
+    /// A hold reads at most this many times, the area growing each time a
+    /// bubble runs past its edge.
+    private static let maxReads = 4
 
     /// A page came on screen: keep its picture for a hold, without reading it.
     func register(page: String, source: Source) {
@@ -210,14 +213,14 @@ final class LookupSession {
         let render: @Sendable (CGRect) -> CGImage? = { source.render($0) }
         let width = Double(size.width), height = Double(size.height)
         var area = Self.area(around: spot, width: width, height: height)
-        for attempt in 0..<2 {
+        for attempt in 0..<Self.maxReads {
             let rect = CGRect(x: area.x * width, y: area.y * height, width: area.width * width, height: area.height * height)
             guard let text = try? await recognizer.text(in: rect, pixelWidth: size.width, pixelHeight: size.height, render: render),
                   !Task.isCancelled else { return nil }
             let complete = text.bubbles.filter { !Self.touchesInnerEdge($0.box, of: area, aspect: width / height) }
             let found = text.bubbles.first { contains($0, spot) }
             // A bubble cut off by the read area's edge: read again around all of it.
-            if let found, attempt == 0, !complete.contains(found) {
+            if let found, attempt < Self.maxReads - 1, !complete.contains(found) {
                 area = Self.grown(area, toHold: found.box, aspect: width / height)
                 continue
             }
@@ -246,7 +249,7 @@ final class LookupSession {
 
     /// The read area grown to hold a bubble with room around it.
     static func grown(_ area: TextBox, toHold box: TextBox, aspect: Double) -> TextBox {
-        let mx = 0.2, my = 0.2 * aspect
+        let mx = 0.25, my = 0.25 * aspect
         let x0 = max(0, min(area.x, box.x - mx)), y0 = max(0, min(area.y, box.y - my))
         let x1 = min(1, max(area.maxX, box.maxX + mx)), y1 = min(1, max(area.maxY, box.maxY + my))
         return TextBox(x: x0, y: y0, width: x1 - x0, height: y1 - y0)

@@ -128,6 +128,10 @@ final class LookupUITests: XCTestCase {
     /// from one of its rows on screen instead.
     private func scrollOptionsUp() {
         let menu = element("reader.menu")
+        guard UIDevice.current.userInterfaceIdiom == .pad else {
+            menu.swipeUp()
+            return
+        }
         let rows = menu.buttons.allElementsBoundByIndex + menu.switches.allElementsBoundByIndex
         guard let anchor = rows.first(where: { !$0.frame.isEmpty && $0.isHittable }) else {
             menu.swipeUp()

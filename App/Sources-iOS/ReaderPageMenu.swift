@@ -33,6 +33,9 @@ private struct ReaderPageMenu: ViewModifier {
 
     /// A finger that moves further than this is scrolling or swiping, not holding.
     private static let holdSlop: CGFloat = 10
+    /// Longest wait for the text under a hold (the first read on a device
+    /// loads the text recognition models).
+    private static let readTimeout: Double = 6
 
     func body(content: Content) -> some View {
         content
@@ -109,6 +112,18 @@ private struct ReaderPageMenu: ViewModifier {
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             session.holdConsumesRelease = true
             session.lookup.select(hit)
+        }
+        // A read that doesn't finish counts as no text, so a hold off text
+        // still bookmarks.
+        let read = holdTask
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(Self.readTimeout))
+            guard reading, holdTask == read else { return }
+            holdTask?.cancel()
+            holdTask = nil
+            reading = false
+            if bookmarkWaits { bookmark() }
+            bookmarkWaits = false
         }
     }
 
