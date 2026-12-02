@@ -109,8 +109,16 @@ enum SavedFormats {
         // as Grid unless Large Grid). Built on the double-tap-zoom fixture,
         // so the newest covers everything.
         "appstate-v1-2026-12-01-poster-layout",
+        // Look Up opens on a hold at any time (John, 2026-12-01): reader
+        // settings save `holdLookUp` (on by default) and no longer read the
+        // old off-by-default `lookUp` switch. Built on the poster-layout
+        // fixture.
+        "appstate-v1-2026-12-01-hold-look-up",
         // Adds a bookmark's `note`. Built on the poster-layout fixture.
         "appstate-v1-2026-12-02-bookmark-notes",
+        // Hold Text to Look Up saved as `holdLookUp` on the newest data
+        // (bookmark notes included), so the newest covers everything.
+        "appstate-v1-2026-12-02-hold-look-up",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
