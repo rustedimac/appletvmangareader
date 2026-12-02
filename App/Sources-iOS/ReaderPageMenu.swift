@@ -1,10 +1,12 @@
 import SwiftUI
 import UIKit
+import os
 import MangaCore
 
 // Holding a page (docs/IOS.md §3, docs/LOOKUP.md): with Look Up on, a hold
-// on Japanese text it has read opens Look Up on that bubble. A hold anywhere
-// else does nothing, and its release doesn't count as a tap (John,
+// reads the part of the page under the finger (nothing is read ahead, like
+// text selection in Photos) and on Japanese text opens Look Up on that
+// bubble. A hold anywhere else does nothing, and its release doesn't count as a tap (John,
 // 2026-12-02: "lose hold to bookmark"; only text scan holds). Bookmark is
 // the top bar's button. Share Page is in the reader options' header
 // (`ReaderShareButton`).
@@ -22,11 +24,25 @@ private struct ReaderPageMenu: ViewModifier {
     let annotations: ReaderAnnotations?
     /// Where the finger came down, while it's down (global coordinates).
     @State private var touch: CGPoint?
-    /// Opens Look Up when a hold on text lasts `LookupSession.holdDuration`.
+    /// Reads the text under a hold, then opens Look Up when the hold lasts
+    /// `LookupSession.holdDuration`.
     @State private var holdTask: Task<Void, Never>?
+    /// The finger now down, while Look Up reads under it.
+    @State private var press: Press?
+
+    /// One hold's state, shared with its task (a class, so the task sees a
+    /// lift that happens while it reads).
+    private final class Press {
+        let start = ContinuousClock.now
+        var reading = true
+        var lifted = false
+        var elapsed: Double { start.duration(to: .now) / .seconds(1) }
+    }
 
     /// A finger that moves further than this is scrolling or swiping, not holding.
     private static let holdSlop: CGFloat = 10
+    /// The hold's steps, for debugging Look Up (`log stream --predicate 'category == "LookUp"'`).
+    static let log = Logger(subsystem: "com.rustedimac.MangaReader", category: "LookUp")
 
     func body(content: Content) -> some View {
         content
@@ -53,7 +69,16 @@ private struct ReaderPageMenu: ViewModifier {
                 }
                 .onEnded { _ in
                     touch = nil
-                    cancelPress()
+                    // A finger lifted after a hold (past the page hold's
+                    // 0.4 s) while the text under it is still being read:
+                    // the read goes on and Look Up opens when it's done
+                    // (a read can take longer than the hold).
+                    if let press, press.reading, press.elapsed >= ReaderTouch.holdDuration {
+                        press.lifted = true
+                        session.lookup.endPress()
+                    } else {
+                        cancelPress()
+                    }
                     guard session.holdConsumesRelease else { return }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { session.holdConsumesRelease = false }
                 }, including: gestureMask)
@@ -69,14 +94,37 @@ private struct ReaderPageMenu: ViewModifier {
             && annotations?.inkTouchIsRecent != true && annotations?.fingerDraws != true
     }
 
-    /// A finger on text Look Up has read: the bubble fills in, and if the
-    /// finger stays, Look Up opens on it. Look Up off: nothing happens here.
+    /// A finger came down with Look Up on: the part of the page under it is
+    /// read; on Japanese text the bubble fills in for the rest of the hold,
+    /// and if the finger stays, Look Up opens on it. Look Up off: nothing
+    /// happens here.
     private func pressBegan(at point: CGPoint) {
-        guard session.settings.lookUp, canHold, let hit = lookupHit(at: point) else { return }
-        session.lookup.beginPress(hit)
+        guard session.settings.lookUp, canHold else {
+            Self.log.debug("hold: Look Up off or no hold here (lookUp \(session.settings.lookUp), canHold \(canHold))")
+            return
+        }
+        guard let spot = lookupSpot(at: point) else {
+            Self.log.debug("hold: no page under \(Double(point.x)), \(Double(point.y))")
+            return
+        }
         holdTask?.cancel()
+        let current = Press()
+        press = current
         holdTask = Task { @MainActor in
-            try? await Task.sleep(for: .seconds(LookupSession.holdDuration))
+            // A move, or a lift before the hold passed, cancels this task (`cancelPress`).
+            let hit = await session.lookup.read(at: spot)
+            current.reading = false
+            Self.log.debug("hold: read at \(spot.x), \(spot.y) found \(hit == nil ? "nothing" : "a bubble", privacy: .public), cancelled \(Task.isCancelled), lifted \(current.lifted)")
+            guard let hit, !Task.isCancelled else { return }
+            if current.lifted {
+                // Held, then let go before the read finished: open now.
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                session.lookup.select(hit)
+                return
+            }
+            let remaining = max(0.25, LookupSession.holdDuration - current.elapsed)
+            session.lookup.beginPress(hit, duration: remaining)
+            try? await Task.sleep(for: .seconds(remaining))
             guard !Task.isCancelled, session.lookup.pressing == hit else { return }
             UIImpactFeedbackGenerator(style: .medium).impactOccurred()
             session.holdConsumesRelease = true
@@ -84,18 +132,20 @@ private struct ReaderPageMenu: ViewModifier {
         }
     }
 
+    /// The finger moved or lifted: the read stops and Look Up doesn't open.
     private func cancelPress() {
         holdTask?.cancel()
         holdTask = nil
+        press = nil
         session.lookup.endPress()
     }
 
-    /// The bubble under the finger: the vertical reader asks its strip
+    /// The page point under the finger: the vertical reader asks its strip
     /// (UIKit), the page reader the pages' overlays.
-    private func lookupHit(at point: CGPoint) -> LookupSession.Hit? {
+    private func lookupSpot(at point: CGPoint) -> LookupSession.Spot? {
         switch session.settings.mode {
-        case .webtoon: return session.webtoonInput?.lookupHit(atWindowPoint: point)
-        case .paged: return session.lookup.hit(atScreen: point)
+        case .webtoon: return session.webtoonInput?.lookupSpot(atWindowPoint: point)
+        case .paged: return session.lookup.spot(atScreen: point)
         }
     }
 }

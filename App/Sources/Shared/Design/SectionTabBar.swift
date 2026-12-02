@@ -44,8 +44,14 @@ struct SectionTabBar<Tab: Hashable & Identifiable>: View {
         .tvFocusSection()
         #if os(tvOS)
         // Moving into the bar lands on the open tab, not the nearest one,
-        // so a stray click doesn't switch sections.
-        .defaultFocus(focus, focusKey(selection), priority: .userInitiated)
+        // so a stray click doesn't switch sections. (`defaultFocus` isn't
+        // consulted when focus arrives from the tab bar above.)
+        .onChange(of: focus.wrappedValue) { old, new in
+            let keys = Set(tabs.map(focusKey))
+            let open = focusKey(selection)
+            guard let new, keys.contains(new), new != open, !(old.map(keys.contains) ?? false) else { return }
+            DispatchQueue.main.async { focus.wrappedValue = open }
+        }
         #endif
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(trackIdentifier)
