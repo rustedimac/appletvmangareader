@@ -61,9 +61,13 @@ final class BackScrollsToTopUITests: XCTestCase {
                                file: StaticString = #filePath, line: UInt = #line) {
         remote.press(.menu)
         settle()
-        // Centres: a focused chip or button is drawn a little bigger.
-        XCTAssertEqual(marker.frame.midY, top.midY, accuracy: 2,
-                       "Back didn't scroll to the top: \(marker.frame) vs \(top)", file: file, line: line)
+        // Centres: a focused chip or button is drawn a little bigger. The
+        // page can sit a few points lower than where it started, when focus
+        // there had already nudged it up; never higher.
+        XCTAssertGreaterThanOrEqual(marker.frame.midY, top.midY - 2,
+                                    "Back didn't scroll to the top: \(marker.frame) vs \(top)", file: file, line: line)
+        XCTAssertLessThanOrEqual(marker.frame.midY, top.midY + 12,
+                                 "the page moved down past its top: \(marker.frame) vs \(top)", file: file, line: line)
         XCTAssertFalse(focusedTab(app).exists, "Back went to the tab bar before scrolling up", file: file, line: line)
         XCTAssertTrue(focused(app).exists, "nothing has focus after Back", file: file, line: line)
         attachScreenshot(app, name: "after Back: at the top")
@@ -120,7 +124,9 @@ final class BackScrollsToTopUITests: XCTestCase {
             XCTAssertEqual(now.frame.midY, expected.midY, accuracy: 30,
                            "focus isn't on the top row: \(now.frame) vs \(expected)")
         }
-        XCTAssertEqual(now.frame.midX, firstPoster.midX, accuracy: 30, "not the first row's first poster")
+        // Down from the tab bar lands under the Home tab, not always on the
+        // first poster: only the row has to match.
+        XCTAssertEqual(now.frame.midY, firstPoster.midY, accuracy: 30, "not the first row")
 
         // At the top, Back goes on to the tab bar, as before.
         remote.press(.menu)
