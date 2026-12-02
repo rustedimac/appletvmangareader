@@ -36,16 +36,21 @@ final class SlowScrollUITests: XCTestCase {
         return best.map { ($0.0, $0.1) }
     }
 
-    /// Eight slow drags, up then down, each starting on a chapter row; every
+    /// Eight slow drags, down then up, each starting on a chapter row; every
     /// one moves the list by most of the finger's travel.
-    func testSlowDragsOverChapterRowsAlwaysScroll() {
+    func testSlowDragsOverChapterRowsAlwaysScroll() throws {
         let first = chapters.firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 10), "No chapter rows")
         // Bring the chapter rows up to the middle of the screen.
         for _ in 0..<3 where middleChapter() == nil { app.swipeUp(velocity: .fast) }
-        guard middleChapter() != nil else {
+        guard let probe = middleChapter() else {
             return XCTFail("No chapter row near the middle of the screen")
         }
+        // On a big iPad every chapter can fit on screen, and then nothing
+        // scrolls at all: a fast flick shows whether this page can.
+        app.swipeUp(velocity: .fast)
+        let flicked = abs(app.buttons[probe.id].frame.minY - probe.y)
+        try XCTSkipIf(flicked < 20, "All chapters fit on this screen; the page doesn't scroll")
 
         let window = app.windows.firstMatch
         let travel: CGFloat = 0.12 // of the window height
@@ -53,7 +58,8 @@ final class SlowScrollUITests: XCTestCase {
         for round in 0..<8 {
             guard let before = middleChapter() else { return XCTFail("Round \(round): no chapter row in the middle") }
             let row = app.buttons[before.id]
-            let up = round % 2 == 0
+            // Down first: the flick above left the list near its end.
+            let up = round % 2 == 1
             // Start on the row itself, a little left of centre (clear of the
             // download ring and the "…" target).
             let from = row.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.5))
