@@ -129,6 +129,7 @@ final class AppModel {
                                  identity: FixedDeviceUserIdentity(separatesAppDataPerUser: UITestingSeed.perAppleTVUser),
                                  sharedServers: InMemorySharedServerStore(UITestingSeed.sharedServers()),
                                  deviceSettings: device)
+            if ProcessInfo.processInfo.arguments.contains("-demoMixedScripts") { SampleLibraryServer.mixedScriptTitles = true }
             if ProcessInfo.processInfo.arguments.contains("-demoServers") { model.installDemoServers() }
             if ProcessInfo.processInfo.arguments.contains("-mockKomga") { model.installMockKomga() }
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }

@@ -461,6 +461,29 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertTrue(options.isHittable, "The tap that closed the sheet also opened a series")
     }
 
+    /// A category with English, Korean and Japanese titles gets one index
+    /// with all three (John 2026-12-02), and its letters jump.
+    func testIndexCoversKoreanAndJapanese() {
+        launch(["-demoMixedScripts"])
+        openServer("Demo Kavita")
+        for letter in ["#", "A", "Z", "ㄱ", "ㅎ", "あ", "わ"] {
+            XCTAssertTrue(app.descendants(matching: .any)["library.jump.\(letter)"].firstMatch.waitForExistence(timeout: 10),
+                          "No \(letter) in the index")
+        }
+        let index: CGRect = app.descendants(matching: .any)["library.jump"].firstMatch.frame
+        let z: CGRect = app.descendants(matching: .any)["library.jump.Z"].firstMatch.frame
+        let giyeok: CGRect = app.descendants(matching: .any)["library.jump.ㄱ"].firstMatch.frame
+        let a: CGRect = app.descendants(matching: .any)["library.jump.あ"].firstMatch.frame
+        XCTAssertLessThan(z.minY, giyeok.minY, "Korean comes after Latin")
+        XCTAssertLessThan(giyeok.minY, a.minY, "Japanese comes after Korean")
+        XCTAssertGreaterThanOrEqual(index.minY, 0)
+        app.descendants(matching: .any)["library.jump.ㄴ"].firstMatch.tap()
+        let korean = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '나무 그늘'")).firstMatch
+        XCTAssertTrue(korean.waitForExistence(timeout: 10), "ㄴ didn't reach the ㄴ titles")
+        sleep(1)
+        XCTAssertTrue(korean.isHittable, "ㄴ didn't scroll to the ㄴ titles")
+    }
+
     func testRandomReordersTheLibrary() {
         launch()
         openServer("Demo Kavita")
