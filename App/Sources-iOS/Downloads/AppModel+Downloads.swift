@@ -163,6 +163,91 @@ extension AppModel {
         await syncPendingProgress()
         await syncAllBookmarks()
         await keepNextUnreadForAll()
+        await checkFavoritesForNewChapters()
+    }
+}
+
+extension AppModel {
+    // MARK: Auto-Download New Chapters (docs/DOWNLOADS.md §6e)
+
+    var autoDownloadNewDefault: Bool { state.autoDownloadNewDefault(profile: activeProfile.id) }
+
+    func setAutoDownloadNewDefault(_ on: Bool) {
+        let profile = activeProfile.id
+        update { $0.setAutoDownloadNewDefault(on, profile: profile) }
+        // Turning it on records what each favorite has now, so only
+        // chapters added from here on download.
+        if on { Task { await checkFavoritesForNewChapters() } }
+        NewChaptersRefresh.schedule(model: self)
+    }
+
+    func autoDownloadNew(for ref: SeriesRef) -> AutoDownloadChoice {
+        state.autoDownloadNew(for: ref, profile: activeProfile.id)
+    }
+
+    /// Nil: Reset to Default. Takes effect at once for this series.
+    func setAutoDownloadNew(_ on: Bool?, for ref: SeriesRef, detail: SeriesDetail?) {
+        let profile = activeProfile.id
+        update { $0.setAutoDownloadNew(on, for: ref, profile: profile) }
+        if let detail { autoDownloadNew(in: detail) }
+        NewChaptersRefresh.schedule(model: self)
+    }
+
+    /// For a series just loaded from its server: queues chapters that
+    /// appeared since this device last looked (`AutoDownloadNew.plan`),
+    /// when it's a favorite with the setting on. A series that no longer
+    /// takes part forgets what it saw, so turning it on again starts from
+    /// that day's chapters, not the ones added while it was off.
+    func autoDownloadNew(in detail: SeriesDetail) {
+        guard let downloads, downloads.canDownload else { return }
+        let ref = detail.summary.ref
+        let profile = activeProfile.id
+        var ledger = downloads.store.autoDownloadLedger
+        guard AutoDownloadNew.applies(autoDownloadNew(for: ref), isFavorite: isFavorite(ref)),
+              showsDownload(of: detail.summary) else {
+            if ledger[profile, ref] != nil {
+                ledger[profile, ref] = nil
+                downloads.store.saveAutoDownloadLedger(ledger)
+            }
+            return
+        }
+        let plan = AutoDownloadNew.plan(detail, known: ledger[profile, ref]?.known, index: downloads.index,
+                                        profile: profile)
+        ledger[profile, ref] = .init(known: plan.known, checkedAt: Date())
+        downloads.store.saveAutoDownloadLedger(ledger)
+        if !plan.chapters.isEmpty { downloads.download(plan.chapters, of: detail) }
+    }
+
+    /// Unfavoriting forgets what the series' check saw.
+    func forgetAutoDownload(_ ref: SeriesRef) {
+        guard let downloads else { return }
+        var ledger = downloads.store.autoDownloadLedger
+        guard ledger[activeProfile.id, ref] != nil else { return }
+        ledger[activeProfile.id, ref] = nil
+        downloads.store.saveAutoDownloadLedger(ledger)
+    }
+
+    /// At foreground, back online and from background refresh: loads the
+    /// auto-downloading favorites not checked in the last half hour (which
+    /// queues their new chapters through `seriesDetail`), never-checked
+    /// and oldest first, at most 30, one after another so the servers
+    /// aren't flooded. Unreachable servers fall back to the saved copy,
+    /// which queues nothing.
+    func checkFavoritesForNewChapters() async {
+        guard let downloads, downloads.canDownload else { return }
+        let profile = activeProfile.id
+        let due = AutoDownloadNew.dueSeries(state.autoDownloadFavorites(profile: profile),
+                                            ledger: downloads.store.autoDownloadLedger, profile: profile)
+        for ref in due {
+            guard activeProfile.id == profile, !Task.isCancelled else { return }
+            _ = try? await seriesDetail(ref)
+        }
+    }
+
+    /// Whether any favorite of the active profile auto-downloads (for
+    /// scheduling background refresh).
+    var hasAutoDownloadFavorites: Bool {
+        guestSession == nil && !state.autoDownloadFavorites(profile: activeProfile.id).isEmpty
     }
 }
 

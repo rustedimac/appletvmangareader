@@ -190,7 +190,8 @@ final class SyncCoverageTests: XCTestCase {
         data.webtoonAutoScrollLevel = 4
         data.downloads = DownloadPreferences(removeAfterReading: .oneWeek,
                                              removeAfterReadingOverrides: [ref.storageKey: .afterFinishing],
-                                             keepNextUnread: 3, keepNextUnreadOverrides: [ref.storageKey: 5])
+                                             keepNextUnread: 3, keepNextUnreadOverrides: [ref.storageKey: 5],
+                                             autoDownloadNew: true, autoDownloadNewOverrides: [ref.storageKey: false])
         data.activity = ReadingActivity(deviceID: "device-a",
                                         days: ["2026-11-30": ["device-a": ReadingDay(seconds: 600, pages: 40, chapters: 2)]],
                                         hiddenFromHistory: [ref.storageKey: Date(timeIntervalSince1970: 1_700_000_100)],

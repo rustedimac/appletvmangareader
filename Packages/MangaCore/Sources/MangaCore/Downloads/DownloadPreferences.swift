@@ -1,7 +1,8 @@
 import Foundation
 
 /// A profile's download settings (docs/DOWNLOADS.md §2): Remove After
-/// Reading's default and per-series overrides, like reader settings'
+/// Reading, Keep Next Unread and Auto-Download New Chapters, each a
+/// default with per-series overrides, like reader settings'
 /// `defaultReaderSettings` / `readerOverrides`. Saved in `ProfileData`.
 public struct DownloadPreferences: Codable, Hashable, Sendable {
     /// Nil: `RemoveAfterReading.default` (Off).
@@ -14,18 +15,27 @@ public struct DownloadPreferences: Codable, Hashable, Sendable {
     /// Per-series counts, keyed by `SeriesRef.storageKey`; 0 is the
     /// series' own Off.
     public var keepNextUnreadOverrides: [String: Int]
+    /// Auto-Download New Chapters for favorites (`AutoDownloadNew`). Nil:
+    /// Off.
+    public var autoDownloadNew: Bool?
+    /// Per-series On/Off, keyed by `SeriesRef.storageKey`.
+    public var autoDownloadNewOverrides: [String: Bool]
 
     public init(removeAfterReading: RemoveAfterReading? = nil,
                 removeAfterReadingOverrides: [String: RemoveAfterReading] = [:],
-                keepNextUnread: Int? = nil, keepNextUnreadOverrides: [String: Int] = [:]) {
+                keepNextUnread: Int? = nil, keepNextUnreadOverrides: [String: Int] = [:],
+                autoDownloadNew: Bool? = nil, autoDownloadNewOverrides: [String: Bool] = [:]) {
         self.removeAfterReading = removeAfterReading
         self.removeAfterReadingOverrides = removeAfterReadingOverrides
         self.keepNextUnread = keepNextUnread
         self.keepNextUnreadOverrides = keepNextUnreadOverrides
+        self.autoDownloadNew = autoDownloadNew
+        self.autoDownloadNewOverrides = autoDownloadNewOverrides
     }
 
     enum CodingKeys: String, CodingKey {
         case removeAfterReading, removeAfterReadingOverrides, keepNextUnread, keepNextUnreadOverrides
+        case autoDownloadNew, autoDownloadNewOverrides
     }
 
     /// Tolerant (docs/UPGRADE_SAFETY.md): a value from a newer build reads
@@ -39,6 +49,8 @@ public struct DownloadPreferences: Codable, Hashable, Sendable {
         keepNextUnread = (c.tolerant(.keepNextUnread) as Int?).map(KeepNextUnread.nearest)
         keepNextUnreadOverrides = (c.tolerantDictionary(.keepNextUnreadOverrides) as [String: Int])
             .mapValues(KeepNextUnread.nearest)
+        autoDownloadNew = c.tolerant(.autoDownloadNew)
+        autoDownloadNewOverrides = c.tolerantDictionary(.autoDownloadNewOverrides)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -49,11 +61,15 @@ public struct DownloadPreferences: Codable, Hashable, Sendable {
         }
         try c.encodeIfPresent(keepNextUnread, forKey: .keepNextUnread)
         if !keepNextUnreadOverrides.isEmpty { try c.encode(keepNextUnreadOverrides, forKey: .keepNextUnreadOverrides) }
+        try c.encodeIfPresent(autoDownloadNew, forKey: .autoDownloadNew)
+        if !autoDownloadNewOverrides.isEmpty {
+            try c.encode(autoDownloadNewOverrides, forKey: .autoDownloadNewOverrides)
+        }
     }
 
     public var isEmpty: Bool {
         removeAfterReading == nil && removeAfterReadingOverrides.isEmpty && keepNextUnread == nil
-            && keepNextUnreadOverrides.isEmpty
+            && keepNextUnreadOverrides.isEmpty && autoDownloadNew == nil && autoDownloadNewOverrides.isEmpty
     }
 }
 
@@ -122,7 +138,7 @@ public extension AppState {
             .filter { $0.value > 0 }.keys.compactMap(SeriesRef.init(storageKey:)).sorted { $0.storageKey < $1.storageKey }
     }
 
-    private mutating func mutateDownloads(_ profile: UUID, _ change: (inout DownloadPreferences) -> Void) {
+    internal mutating func mutateDownloads(_ profile: UUID, _ change: (inout DownloadPreferences) -> Void) {
         var data = profileData[profile.uuidString] ?? ProfileData()
         var prefs = data.downloads ?? DownloadPreferences()
         change(&prefs)
