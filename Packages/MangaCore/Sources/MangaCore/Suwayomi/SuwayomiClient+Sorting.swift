@@ -69,7 +69,7 @@ extension SuwayomiClient {
             await gridCache.set(all, categoryID: id)
         }
         return AlphabetIndex.groups(in: all.lazy.filter { $0.manga.inLibrary != false && $0.matches(filter) }
-            .map { summary($0).title })
+            .map { self.summary($0).title })
     }
 
     func fetchGrid(categoryID id: Int) async throws -> [SuwayomiGridManga] {
