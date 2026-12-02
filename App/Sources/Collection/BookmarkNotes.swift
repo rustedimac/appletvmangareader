@@ -29,7 +29,12 @@ extension View {
     /// and form columns (the field came out 0 pt wide and couldn't type).
     func bookmarkNoteEditor(item: Binding<BookmarkNoteTarget?>) -> some View {
         #if os(tvOS)
-        fullScreenCover(item: item) { BookmarkNoteEditor(bookmark: $0.bookmark) }
+        fullScreenCover(item: item) { target in
+            // Opaque, so the list or the reader options don't show through.
+            BookmarkNoteEditor(bookmark: target.bookmark)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(.background)
+        }
         #else
         sheet(item: item) { BookmarkNoteEditor(bookmark: $0.bookmark) }
         #endif

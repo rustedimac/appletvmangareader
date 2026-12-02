@@ -125,6 +125,23 @@ final class BookmarksUITests: XCTestCase {
         XCTAssertTrue(element("reader.bookmarked").exists)
     }
 
+    /// A note from the reader menu header: Menu closes the editor (and
+    /// its keyboard) without closing the options behind it.
+    func testReaderMenuNoteKeepsTheOptionsOpen() {
+        launchReader()
+        openMenu()
+        let bookmark = element("reader.menu.bookmark")
+        choose(bookmark)
+        wait(bookmark, "value == 'on'")
+        choose(element("reader.menu.bookmarkNote"))
+        let field = element("bookmarkNote.field")
+        XCTAssertTrue(field.waitForExistence(timeout: 10), "No note editor")
+        XCTAssertGreaterThan(field.frame.width, 400, "Note field is \(field.frame.width) pt wide")
+        remote.press(.menu)
+        wait(field, "exists == false")
+        XCTAssertTrue(element("reader.menu").exists, "Menu closed the options too")
+    }
+
     func testBookmarkInAnotherChapterOpensThatChapter() {
         launchReader()
         remote.press(.up)  // bookmark chapter 1, page 1
