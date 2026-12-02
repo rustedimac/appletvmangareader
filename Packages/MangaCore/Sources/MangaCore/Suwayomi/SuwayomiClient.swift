@@ -463,9 +463,11 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
     }
 
     func summary(_ m: SuwayomiMangaDTO) -> SeriesSummary {
-        SeriesSummary(ref: SeriesRef(serverID: config.id, seriesID: String(m.id)), title: m.title,
-                      coverURL: resolve(m.thumbnailUrl), unreadCount: m.unreadCount,
-                      categoryIDs: Self.categoryIDs(m.categories))
+        var s = SeriesSummary(ref: SeriesRef(serverID: config.id, seriesID: String(m.id)), title: m.title,
+                              coverURL: resolve(m.thumbnailUrl), unreadCount: m.unreadCount,
+                              categoryIDs: Self.categoryIDs(m.categories))
+        s.authors = m.authors
+        return s
     }
 
     /// Category names (Default when the manga is in none) and the source.
@@ -531,14 +533,23 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
 }
 
 struct SuwayomiMangaDTO: Decodable {
-    static let fields = "id title thumbnailUrl unreadCount inLibrary categories { nodes { id } }"
+    static let fields = "id title thumbnailUrl unreadCount inLibrary author artist categories { nodes { id } }"
     struct CategoryRef: Decodable { var id: Int; var name: String? }
     var id: Int
     var title: String
     var thumbnailUrl: String?
     var unreadCount: Int?
     var inLibrary: Bool?
+    var author: String?
+    var artist: String?
     var categories: Nodes<CategoryRef>?
+
+    /// Author, then the artist when it's someone else.
+    var authors: [String] {
+        var seen = Set<String>()
+        return [author, artist].compactMap { $0?.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty && seen.insert($0.lowercased()).inserted }
+    }
 }
 
 struct SuwayomiChapterDTO: Decodable {

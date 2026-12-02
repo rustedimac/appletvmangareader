@@ -283,6 +283,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     static func count(_ volumes: [KavitaVolumeDTO], seriesRef: SeriesRef, seriesFormat: ContentFormat? = nil) -> SeriesCount {
         let list = chapters(from: volumes, seriesRef: seriesRef, seriesFormat: seriesFormat)
         var count = SeriesCount(chapters: list, seriesFormat: seriesFormat)
+        count.authors = writers(volumes)
         let entries = volumes.flatMap { volume in (volume.chapters ?? []).map { (volume.minNumber ?? 0, $0) } }
         let allVolumeFiles = entries.allSatisfy { entry in
             let (volumeNumber, chapter) = entry
@@ -291,6 +292,20 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         }
         if count.unit == .chapter, !entries.isEmpty, allVolumeFiles { count.unit = .volume }
         return count
+    }
+
+    /// Every writer named on the series' chapters, first seen first, one
+    /// entry per name (case ignored). Empty when no chapter names one.
+    static func writers(_ volumes: [KavitaVolumeDTO]) -> [String] {
+        var seen = Set<String>()
+        var out: [String] = []
+        for chapter in volumes.flatMap({ $0.chapters ?? [] }) {
+            for name in (chapter.writers ?? []).map({ $0.name.trimmingCharacters(in: .whitespacesAndNewlines) })
+            where !name.isEmpty && seen.insert(name.lowercased()).inserted {
+                out.append(name)
+            }
+        }
+        return out
     }
 
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {

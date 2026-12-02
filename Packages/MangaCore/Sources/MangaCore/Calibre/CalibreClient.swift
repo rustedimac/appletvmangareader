@@ -260,9 +260,12 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
 
     func summary(_ group: CalibreGroup) -> SeriesSummary {
         let formats = Set(group.books.map { Self.preferredFormat($0)?.kind.contentFormat })
-        return SeriesSummary(ref: ref(group.id.rawValue), title: group.title, coverURL: coverURL(group.books.first),
-                             libraryID: group.id.library, chapterCount: group.books.count, countUnit: .book,
-                             format: formats.count == 1 ? formats.first! : nil)
+        var s = SeriesSummary(ref: ref(group.id.rawValue), title: group.title, coverURL: coverURL(group.books.first),
+                              libraryID: group.id.library, chapterCount: group.books.count, countUnit: .book,
+                              format: formats.count == 1 ? formats.first! : nil)
+        var people = Set<String>()
+        s.authors = group.books.flatMap(\.authors).filter { people.insert($0).inserted }
+        return s
     }
 
     /// Poster-sized thumbnail, or the full cover.
@@ -336,7 +339,7 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
             AlphabetIndex.areInIncreasingOrder(a.sortTitle, b.sortTitle)
         }
         switch sort {
-        case .titleAscending, .recentlyRead, .random: return groups.sorted(by: byTitle)
+        case .titleAscending, .recentlyRead, .random, .authorAscending: return groups.sorted(by: byTitle)
         case .titleDescending: return groups.sorted { byTitle($1, $0) }
         case .recentlyAdded:
             return groups.sorted { ($0.added ?? .distantPast, $1.sortTitle) > ($1.added ?? .distantPast, $0.sortTitle) }

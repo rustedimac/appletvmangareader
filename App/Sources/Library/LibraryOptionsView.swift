@@ -102,8 +102,12 @@ struct LibraryOptionsView: View {
                     get: { model.browsePreferences.showsProgressPercent },
                     set: { on in model.updateBrowse { $0.showsProgressPercent = on } }))
                     .accessibilityIdentifier("libraryOptions.showsPercent")
+                Toggle("Show Author", isOn: Binding(
+                    get: { model.browsePreferences.showsAuthor },
+                    set: { on in model.updateBrowse { $0.showsAuthor = on } }))
+                    .accessibilityIdentifier("libraryOptions.showsAuthor")
             } footer: {
-                SettingsFooter("Puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Applies everywhere posters appear.")
+                SettingsFooter("Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title. Both apply to every library.")
             }
 
             Section {

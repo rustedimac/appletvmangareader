@@ -156,13 +156,31 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
 
     func summary(_ n: Int) -> SeriesSummary {
         let read = chapters(n).filter(\.isRead).count
-        return SeriesSummary(ref: SeriesRef(serverID: config.id, seriesID: String(n)),
-                             title: Self.title(for: n), coverURL: nil,
-                             unreadCount: Self.chapterCount(for: n) - read, libraryID: "all",
-                             categoryIDs: Self.categoryIDs(for: n),
-                             pageCount: Self.chapterCount(for: n) * 20,
-                             chapterCount: Self.chapterCount(for: n))
+        var s = SeriesSummary(ref: SeriesRef(serverID: config.id, seriesID: String(n)),
+                              title: Self.title(for: n), coverURL: nil,
+                              unreadCount: Self.chapterCount(for: n) - read, libraryID: "all",
+                              categoryIDs: Self.categoryIDs(for: n),
+                              pageCount: Self.chapterCount(for: n) * 20,
+                              chapterCount: Self.chapterCount(for: n))
+        s.authors = Self.authors(for: n)
+        return s
     }
+
+    /// The series' writers: "Demo Author" for every series, or with
+    /// `variedAuthors` made-up names, where every thirteenth series has
+    /// none (an empty author line, last in the Author sort).
+    public static func authors(for n: Int) -> [String] {
+        guard variedAuthors else { return [author] }
+        if n % 13 == 0 { return [] }
+        return [authorNames[(n * 5) % authorNames.count]]
+    }
+
+    /// Different made-up writers per series (`-demoAuthors`), for trying
+    /// and testing the Author sort. Off, every series is by `author`.
+    public static var variedAuthors = false
+
+    static let authorNames = ["Mira Tolland", "Oskar Venn", "Ada Quillon", "Juno Prask", "Teo Brannick",
+                              "Lys Okafor", "Remy Calder", "Ines Varga", "Pax Holloway"]
 
     func chapters(_ n: Int) -> [Chapter] {
         let ref = SeriesRef(serverID: config.id, seriesID: String(n))
@@ -227,6 +245,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         let ids: [Int]
         switch sort {
         case .titleAscending, .random: ids = byTitle
+        case .authorAscending: ids = AuthorOrder.sorted(byTitle.map(summary)).compactMap { Int($0.ref.seriesID) }
         case .titleDescending: ids = byTitle.reversed()
         case .recentlyAdded, .recentlyUpdated: ids = inCategory.sorted(by: >)
         case .recentlyRead:
@@ -258,7 +277,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         return Array(ids.map(summary).scoped(to: categoryScope).prefix(limit))
     }
 
-    /// Every demo series is by this author.
+    /// Every demo series is by this author (unless `variedAuthors`).
     static let author = "Demo Author"
 
     public func search(_ query: String) async throws -> [SeriesSummary] {
@@ -269,7 +288,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         // genre's (`SearchMatch`).
         let all = Array(1...seriesCount)
         let titles = all.filter { SearchMatch.titleRank(Self.title(for: $0), query: q) != nil }
-        let byAuthor = SearchMatch.nameMatches(Self.author, query: q) ? all : []
+        let byAuthor = all.filter { Self.authors(for: $0).contains { SearchMatch.nameMatches($0, query: q) } }
         let byGenre = all.filter { Self.genres(for: $0).contains { SearchMatch.genreMatches($0, query: q) } }
         return SearchMatch.merge(titles.map(summary), byAuthor.map(summary), byGenre.map(summary))
             .scoped(to: categoryScope)
@@ -283,7 +302,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                                 + "Each one has a few short chapters of drawn test pages, so the paged and vertical readers, "
                                 + "bookmarks, reading progress and the library's sort and filter options can all be tried "
                                 + "before a real server is set up.",
-                            authors: [Self.author], genres: Self.genres(for: n),
+                            authors: Self.authors(for: n), genres: Self.genres(for: n),
                             status: Self.status(for: n).title, chapters: chapters(n))
     }
 

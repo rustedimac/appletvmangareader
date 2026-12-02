@@ -127,6 +127,8 @@ struct KavitaChapterDTO: Decodable {
     var lastModifiedUtc: Date?
     var lastReadingProgressUtc: Date?
     var files: [KavitaMangaFileDTO]?
+    /// Kavita 0.8+ lists people on each chapter.
+    var writers: [KavitaPersonDTO]?
 }
 
 /// The file behind a chapter. Only the format is read; the path stays on

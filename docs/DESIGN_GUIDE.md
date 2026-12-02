@@ -332,8 +332,14 @@ Under each poster: only the title (`.caption`, two lines, always reserving
 both). Home rows add one `.caption2` line saying where the series lives,
 "Server · Library" (`showsPlace`; the server part follows Customize Home's
 Server Name setting, the library name comes from `LibraryNameStore` and
-fills in once loaded). Library grids have no second line, except the
-server's name in a grid that mixes servers (Favorites). No count, page count or progress line (John,
+fills in once loaded). Library and Collection grids (`SeriesGrid`) add the
+author instead, on the same `.caption2` secondary line in the spot the old
+caption line had (John, 2026-12-02: "in thinner typeface"; smaller and grey,
+regular weight, since Light/Thin weights are out, see Typography), one line,
+truncated, blank but kept when a series has none. Settings › Posters → Show
+Author (on by default) turns it off. Home doesn't show it (John's pick,
+2026-12-02: Home keeps "Server · Library"). The server's name in a grid that
+mixes servers (Favorites) goes on a line under the author. No count, page count or progress line (John,
 2026-11-30: the corner badge already has the unread count, the bar along
 the cover's bottom edge the progress, and the posters get the room). The
 saved `PosterCaption` is kept for old data but nothing reads it; List rows
@@ -362,7 +368,7 @@ Posters (`SeriesPoster`):
   to one truncated line).
 - Every poster in a row is the same height. The title always reserves two
   lines (`.lineLimit(2, reservesSpace: true)`), and each line the row's
-  settings call for (the server name) is drawn even while its value is
+  settings call for (the author, the server name) is drawn even while its value is
   missing (an empty line). So titles and server names line up across the row
   whatever the title's length, as in the TV app and Infuse.
   `PosterLayoutUITests.testCaptionLinesLineUpAcrossARow` checks it.
