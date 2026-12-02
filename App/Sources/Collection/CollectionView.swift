@@ -61,7 +61,7 @@ struct CollectionView: View {
             .screenMargins()
             .groupedPageBackground(section == .bookmarks || section == .history)
             #if os(iOS)
-            .browseBar("Collection") {
+            .browseBar("Collection", showsActions: model.downloads?.canDownload == true) {
                 // Offline downloads (docs/DOWNLOADS.md). Guests can't
                 // download, so they don't see it.
                 if model.downloads?.canDownload == true {

@@ -155,6 +155,40 @@ public enum TapZoneInvert: String, Codable, CaseIterable, Sendable, Identifiable
     public var flipsVertically: Bool { self == .vertical || self == .both }
 }
 
+/// Touch screens, paged reader: where a double tap zooms. A double-tap
+/// gesture holds every single tap under it back by the double-tap
+/// interval, so where it listens decides which taps act at once (John,
+/// 2026-11-30: it got in the way of flipping through pages quickly).
+/// Pinch zoom always works. Ignored on Apple TV.
+public enum DoubleTapZoom: String, Codable, CaseIterable, Sendable, Identifiable {
+    /// No double tap anywhere: every tap acts at once, pinch to zoom.
+    case off
+    /// Only where a tap shows the controls (the Menu zones, the centre in
+    /// most layouts); taps that turn the page act at once. The default.
+    case center
+    /// The whole page, as in Mihon; taps that turn wait out the
+    /// double-tap interval.
+    case everywhere
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .off: return "Off"
+        case .center: return "Center Only"
+        case .everywhere: return "Everywhere"
+        }
+    }
+
+    /// One line under the row saying what the choice does to taps.
+    public var detail: String {
+        switch self {
+        case .off: return "Every tap acts at once. Pinch to zoom."
+        case .center: return "Double tap where a tap shows the controls. Taps that turn the page act at once."
+        case .everywhere: return "Double tap anywhere. Taps that turn the page wait a moment for a second tap."
+        }
+    }
+}
+
 /// iPad: when the Apple Pencil draws on a page (docs/ANNOTATIONS.md).
 /// Ignored on iPhone (a finger draws there, only while annotating) and on
 /// Apple TV.
@@ -281,6 +315,9 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// `arriving`). On by default (John, 2026-11-30): turning a zoomed
     /// page carries on at the same zoom from the next page's first corner.
     public var keepZoom: Bool
+    /// Touch screens, paged reader: where a double tap zooms (to
+    /// `zoomScale`). Ignored on Apple TV.
+    public var doubleTapZoom: DoubleTapZoom
     /// Apple TV paged reader: which way a swipe on the touch surface moves
     /// a page that is bigger than the screen (zoomed, Fit Width, Fit
     /// Height). Off (the default, John 2026-11-30): the view goes the way
@@ -325,6 +362,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 orientationLock: OrientationLock = .auto,
                 showsDirectionCue: Bool = true,
                 keepZoom: Bool = true,
+                doubleTapZoom: DoubleTapZoom = .center,
                 naturalScrolling: Bool = false,
                 brightnessSlide: Bool = true,
                 lookUp: Bool = true,
@@ -348,6 +386,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.orientationLock = orientationLock
         self.showsDirectionCue = showsDirectionCue
         self.keepZoom = keepZoom
+        self.doubleTapZoom = doubleTapZoom
         self.naturalScrolling = naturalScrolling
         self.brightnessSlide = brightnessSlide
         self.lookUp = lookUp
@@ -359,7 +398,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case mode, direction, layout, firstPageAlone, shiftPairing, background
         case webtoonWidth, webtoonScrollStep, cropBorders, fit, zoomScale, splitWidePages, picture
         case tapZones, tapZoneInvert, orientationLock, showsDirectionCue
-        case keepZoom
+        case keepZoom, doubleTapZoom
         case naturalScrolling
         case brightnessSlide
         case lookUp = "holdLookUp"
@@ -394,6 +433,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         orientationLock = value(.orientationLock, d.orientationLock)
         showsDirectionCue = value(.showsDirectionCue, d.showsDirectionCue)
         keepZoom = value(.keepZoom, d.keepZoom)
+        doubleTapZoom = value(.doubleTapZoom, d.doubleTapZoom)
         naturalScrolling = value(.naturalScrolling, d.naturalScrolling)
         brightnessSlide = value(.brightnessSlide, d.brightnessSlide)
         lookUp = value(.lookUp, d.lookUp)

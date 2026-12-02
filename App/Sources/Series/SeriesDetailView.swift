@@ -46,7 +46,8 @@ private struct SeriesDetailContent: View {
     @State private var placement: SeriesPlacement?
     /// A tapped title or author waiting for Search in App / Search the Web.
     @State private var lookup: Lookup?
-    /// The genre page a tag opened. Title and author lookups run in the
+    /// The genre page a tag opened, or (Apple TV) a Search in App's
+    /// results. On iPhone and iPad title and author lookups run in the
     /// Search tab instead (`SearchHandoff`).
     @State private var query: SeriesQuery?
     @Environment(SearchHandoff.self) private var searchHandoff: SearchHandoff?
@@ -508,9 +509,12 @@ private struct SeriesDetailContent: View {
                 } else {
                     lookupButton("Search in App", systemImage: "magnifyingglass", field: .lookupApp,
                                  identifier: "series.lookup.app") {
+                        // Results open on top of this page, so Back comes
+                        // back here with focus where it was (John,
+                        // 2026-12-01: the Search tab's Back closed the app).
                         let text = lookup.text
-                        self.lookup = nil
-                        searchHandoff?.search(text)
+                        closeLookup()
+                        DispatchQueue.main.async { query = .search(text) }
                     }
                     lookupButton("Search the Web on Phone", systemImage: "qrcode", field: .lookupWeb,
                                  identifier: "series.lookup.web") {
@@ -1183,8 +1187,11 @@ private struct ChapterRow: View {
 }
 
 #if os(iOS)
-/// The title/author lookup choices, presented from the view this modifier
-/// is on so the popover's arrow points at it (iPhone on iOS 26, iPad).
+/// The title/author lookup choices, a popover whose arrow points at the
+/// view this modifier is on, on iPhone and iPad alike. Always a popover
+/// (John, 2026-12-01: a `confirmationDialog` sometimes came up as a
+/// centered alert instead, which covers the page; the bubble is less in
+/// the way). A tap outside closes it.
 private struct LookupChoices: ViewModifier {
     @Binding var lookup: SeriesDetailContent.Lookup?
     let source: SeriesDetailContent.Lookup.Source
@@ -1192,14 +1199,41 @@ private struct LookupChoices: ViewModifier {
     let searchWeb: (String) -> Void
 
     func body(content: Content) -> some View {
-        content.confirmationDialog(
-            Self.header(lookup?.text ?? ""),
+        content.popover(
             isPresented: Binding(get: { lookup?.source == source }, set: { if !$0 { lookup = nil } }),
-            titleVisibility: .visible, presenting: lookup
-        ) { item in
-            Button("Search in App") { searchInApp(item.text) }
-            Button("Search the Web") { searchWeb(item.text) }
+            arrowEdge: .top
+        ) {
+            if let item = lookup {
+                VStack(spacing: Space.s) {
+                    Text(Self.header(item.text))
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .padding(.bottom, Space.xs)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("series.lookup.title")
+                    choice("Search in App") { searchInApp(item.text) }
+                    choice("Search the Web") { searchWeb(item.text) }
+                }
+                .padding(Space.l)
+                .frame(width: 300)
+                .presentationCompactAdaptation(.popover)
+            }
         }
+    }
+
+    private func choice(_ title: String, action: @escaping () -> Void) -> some View {
+        Button {
+            lookup = nil
+            action()
+        } label: {
+            Text(title).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .tint(.primary)
     }
 
     /// A long title as the header makes the popover too tall to fit under

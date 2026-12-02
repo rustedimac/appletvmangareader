@@ -133,13 +133,13 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let tabs = app.segmentedControls["libraryOptions.tabs"]
         XCTAssertTrue(tabs.waitForExistence(timeout: 5), "Sort & View didn't open:\n\(app.debugDescription)")
         sleep(1)
-        let done: CGRect = app.buttons["libraryOptions.done"].frame
+        XCTAssertFalse(app.buttons["libraryOptions.done"].exists, "Sort & View has no Done (John, 2026-12-01)")
         // The segments show where the track is (iOS 18 reports odd frames
         // for the control itself).
         let first: CGRect = tabs.buttons.element(boundBy: 0).frame
         let last: CGRect = tabs.buttons.element(boundBy: tabs.buttons.count - 1).frame
         // The sheet's own frame: on iOS 26 the header is a safe-area bar
-        // with no background, so its frame is only the tabs and Done.
+        // with no background, so its frame is only the tabs.
         let sheet: CGRect = app.descendants(matching: .any)["libraryOptions.sheet"].firstMatch.frame
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = "Sort & View sheet"
@@ -158,13 +158,13 @@ final class LargeScreenLayoutUITests: XCTestCase {
         // scope card in between (it sat on an island, John 2026-11-30).
         let firstSort: CGRect = app.buttons["libraryOptions.sort.titleAscending"].frame
         XCTAssertLessThanOrEqual(firstSort.minY - first.maxY, 90, "Space between the tabs and Sort By: \(first) \(firstSort)")
-        XCTAssertLessThanOrEqual(last.maxX, done.minX, "The tabs run under Done: \(last) \(done)")
-        XCTAssertEqual(done.midY, first.midY, accuracy: 2, "Done isn't on the tabs' line: \(done) \(first)")
         // Centered in the sheet.
         let mid: CGFloat = (first.minX + last.maxX) / 2
         XCTAssertEqual(mid, sheet.midX, accuracy: 2, "The tabs aren't centered: \(first) … \(last) in \(sheet)")
-        app.buttons["libraryOptions.done"].tap()
-        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Done didn't close the sheet")
+        // No Done: dragging the sheet down by its tabs closes it.
+        tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.1, thenDragTo: app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Dragging down didn't close the sheet")
     }
     func testPagesStripFitsBetweenTheBarsInBothOrientations() {
         XCUIDevice.shared.orientation = .portrait

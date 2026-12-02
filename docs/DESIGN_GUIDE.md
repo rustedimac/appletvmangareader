@@ -449,7 +449,9 @@ there. Picking one applies it and closes the panel; Menu closes it without
 changing anything. The page behind stays where it is (dimmed), so focus
 goes straight back to the same row and nothing scrolls (John, 2026-11-28:
 the old pushed page and the in-place list lost his place). iPhone and iPad
-use the system pop-up menu in the row instead (`MenuValueRow`). A custom row
+use the system pop-up menu in the row instead (`MenuValueRow`), its value
+and chevron in the full-strength accent (`.tint`): `.secondary` on top of
+the tint drew them pale blue, like a disabled option (John, 2026-12-01). A custom row
 that opens another page with a value uses `SettingsValueRow` for the same
 spacing.
 
@@ -574,7 +576,8 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   never puts a control in the navigation bar's principal slot (a segmented
   picker there sat on the grabber). Use a header of its own under the grabber
   (`LibraryOptionsSheet`: `SheetMetrics.headerTop`, 32 pt from the sheet's
-  top to the tabs, Done on the same line; 20 pt left the tabs touching the
+  top to the tabs, no Done (John, 2026-12-01: drag down, tap outside or
+  Escape closes it); 20 pt left the tabs touching the
   grabber). Rows scrolling under that header fade out, never a hard cut: on
   iOS 26 the header is a safe-area bar with no background of its own and the
   form has the system's soft top scroll edge (`scrollEdgeEffectStyle(.soft)`),
@@ -637,9 +640,11 @@ reaches past the text so the column still lines up. Authors (with a person
 symbol) and genres/tags sit under the title block as one wrapping row of
 66 pt chips (`TagChips`, `FlowLayout`, `Space.l` apart), so the remote moves
 across them like any row. A title or author opens the choices panel with
-Search in App (the Search tab runs it, with the text in its field; the tab
-the series page is on keeps it) and Search the Web on Phone (a QR code,
-since Apple TV has no browser); a tag opens every series with it on that server. A description
+Search in App (the results, a shelf per server headed "Results for “…”",
+open on top of the series page, so Back returns to it with focus where it
+was; iPhone and iPad run it in the Search tab instead) and Search the Web
+on Phone (a QR code, since Apple TV has no browser); a tag opens every
+series with it on that server, and Back returns the same way. A description
 longer than two lines fades its second line and shows More; a click opens
 it in place and Less closes it. Text that fits stays plain, unfocusable
 text.
@@ -706,10 +711,12 @@ Menu simply goes back.
 - When a value can't be stored as it stands (no category ticked, an empty
   profile name), keep the last valid value and say so in the footer. Don't
   add a Save button to gate it.
-- No "Apply", "Done" or "Save Changes" buttons either.
+- No "Apply", "Done" or "Save Changes" buttons either, and no Done on a
+  slide-up sheet (John, 2026-12-01): it closes by dragging down, a tap
+  outside or Escape.
 - `tools/check_save_buttons.py` (CI) fails on a "Save"/"Apply"/"Done"/
-  "Save Changes" label or a `.save` accessibility id anywhere but the
-  server form.
+  "Save Changes" label or a `.save` accessibility id in App/Sources or
+  App/Sources-iOS anywhere but the server form.
 
 ### Text fields
 

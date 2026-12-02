@@ -194,14 +194,38 @@ public enum ReaderTouch {
         }
     }
 
-    /// Whether a double-tap zooms where this tap landed: only where a single
-    /// tap doesn't turn (Menu zones, anywhere while zoomed, everywhere with
-    /// Tap Zones disabled). Taps that turn then act at once instead of
-    /// waiting out the double-tap interval (John, 2026-11-29: taps felt late).
+    /// Whether a double-tap zooms where this tap landed, by the Double Tap
+    /// to Zoom setting. Center Only (the default): only where a single tap
+    /// doesn't turn (Menu zones, anywhere while zoomed, everywhere with Tap
+    /// Zones disabled), so taps that turn act at once instead of waiting
+    /// out the double-tap interval (John, 2026-11-29: taps felt late).
+    /// Everywhere: the whole page. Off: nowhere, so every tap acts at once.
     public static func doubleTapZooms(_ location: TapLocation, zones: TapZones, invert: TapZoneInvert = .none,
-                                      direction: ReadingDirection = .leftToRight, zoomed: Bool = false) -> Bool {
-        zoomed || TapZoneGrid(zones: zones, mode: .paged, direction: direction, invert: invert)
-            .action(at: location) == .menu
+                                      direction: ReadingDirection = .leftToRight, zoomed: Bool = false,
+                                      setting: DoubleTapZoom = .center) -> Bool {
+        switch setting {
+        case .off: return false
+        case .everywhere: return true
+        case .center:
+            return zoomed || TapZoneGrid(zones: zones, mode: .paged, direction: direction, invert: invert)
+                .action(at: location) == .menu
+        }
+    }
+
+    /// The same rule per cell of the tap-zone grid (rows top to bottom):
+    /// where the paged reader puts its double-tap gesture.
+    public static func doubleTapCells(for settings: ReaderSettings, zoomed: Bool = false) -> [[Bool]] {
+        let grid = TapZoneGrid(zones: settings.tapZones, mode: .paged, direction: settings.direction,
+                               invert: settings.tapZoneInvert)
+        return grid.cells.map { row in
+            row.map { action in
+                switch settings.doubleTapZoom {
+                case .off: return false
+                case .everywhere: return true
+                case .center: return zoomed || action == .menu
+                }
+            }
+        }
     }
 
     /// The page turn a finished horizontal swipe asks for, if any. `dx` is
@@ -333,6 +357,16 @@ public enum ReaderTouch {
     public static func clampedZoom(_ zoom: Double) -> Double {
         guard zoom.isFinite else { return 1 }
         return min(maxZoom, max(1, zoom))
+    }
+
+    /// A pinch that ends below this goes back to fit, so a page let go just
+    /// past fit isn't left a little zoomed (swipes would pan, not turn).
+    public static let pinchSnapZoom = 1.25
+
+    /// Where a pinch settles when the fingers lift.
+    public static func settledPinchZoom(_ zoom: Double) -> Double {
+        let clamped = clampedZoom(zoom)
+        return clamped < pinchSnapZoom ? 1 : clamped
     }
 
     /// Double-tap: zoom in to `zoomScale` (the reader's zoom setting) when

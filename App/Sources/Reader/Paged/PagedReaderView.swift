@@ -103,7 +103,7 @@ struct PagedReaderView: View {
                         .transition(.opacity)
                 }
                 #if os(iOS)
-                if session.edge == nil {
+                if session.edge == nil, settings.doubleTapZoom != .off {
                     doubleTapZones
                 }
                 // Above the double-tap zones, so the Pencil reaches the page
@@ -589,16 +589,16 @@ struct PagedReaderView: View {
         }
     }
 
-    /// Double-tap zooms only where a single tap doesn't turn (MangaCore
-    /// `ReaderTouch.doubleTapZooms`): the Menu cells of the tap-zone grid.
-    /// A double-tap gesture over a turning zone would hold every tap there
-    /// back by the double-tap interval.
+    /// Where a double tap zooms, by the Double Tap to Zoom setting
+    /// (MangaCore `ReaderTouch.doubleTapCells`). Center Only, the default:
+    /// the Menu cells of the tap-zone grid, where a single tap doesn't
+    /// turn. Everywhere: the whole page. Off: no gesture at all.
+    /// A double-tap gesture holds every tap under it back by the
+    /// double-tap interval, so cells without one turn the page at once.
     private var doubleTapZones: some View {
-        let zoomed = viewport.isZoomed
-        let grid = TapZoneGrid(zones: settings.tapZones, mode: .paged, direction: settings.direction,
-                               invert: settings.tapZoneInvert)
+        let grid = ReaderTouch.doubleTapCells(for: settings, zoomed: viewport.isZoomed)
         let cells = (0..<3).flatMap { row in (0..<3).map { col in (row, col) } }
-            .filter { zoomed || grid.cells[$0.0][$0.1] == .menu }
+            .filter { grid[$0.0][$0.1] }
         return Color.clear
             .contentShape(DoubleTapArea(cells: cells.map { ($0.0, $0.1) }))
             .onTapGesture(count: 2, perform: doubleTapZoom)
@@ -620,7 +620,12 @@ struct PagedReaderView: View {
                 let zoom = ReaderTouch.clampedZoom(start.zoom * Double(value.magnification))
                 viewport = start.zoomed(to: zoom, canvas: currentCanvas, screen: screen)
             }
-            .onEnded { _ in pinchStart = nil }
+            .onEnded { _ in
+                pinchStart = nil
+                // Let go just past fit: back to fit (MangaCore `ReaderTouch.settledPinchZoom`).
+                let settled = ReaderTouch.settledPinchZoom(viewport.zoom)
+                if settled != viewport.zoom { setZoom(settled) }
+            }
     }
 
     private func doubleTapZoom() {

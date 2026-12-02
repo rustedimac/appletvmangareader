@@ -170,6 +170,14 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(ReaderTouch.doubleTapTarget(currentZoom: 1, zoomScale: 3), 3)
     }
 
+    func testPinchLetGoJustPastFitSettlesAtFit() {
+        XCTAssertEqual(ReaderTouch.settledPinchZoom(1.2), 1)
+        XCTAssertEqual(ReaderTouch.settledPinchZoom(0.6), 1)
+        XCTAssertEqual(ReaderTouch.settledPinchZoom(1.25), 1.25)
+        XCTAssertEqual(ReaderTouch.settledPinchZoom(2.5), 2.5)
+        XCTAssertEqual(ReaderTouch.settledPinchZoom(9), 4)
+    }
+
     func testOnlyAutomaticFollowsTheWindow() {
         // Two Pages and Single Page are drawn as set, upright or sideways.
         XCTAssertEqual(ReaderTouch.effectiveLayout(.double, portrait: true), .double)
@@ -266,9 +274,14 @@ final class ReaderTouchTests: XCTestCase {
 
     func testMenuShowsTapZonesOnlyOnTouch() {
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.tapZones))
-        XCTAssertEqual(ReaderMenuOptions.items(for: .default, touch: true).suffix(5),
-                       [.tapZones, .tapZoneInvert, .brightnessSlide, .orientationLock, .lookUp])
-        // Slide for Brightness: paged reader on touch screens only.
+        XCTAssertEqual(ReaderMenuOptions.touchSections(for: .default).first { $0.section == .touch }?.items.prefix(2),
+                       [.tapZones, .tapZoneInvert])
+        XCTAssertTrue(ReaderMenuOptions.items(for: .default, touch: true).contains(.orientationLock))
+        XCTAssertTrue(ReaderMenuOptions.items(for: .default, touch: true).contains(.lookUp))
+        XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.lookUp))
+        // Slide for Brightness: paged reader on touch screens only, with the taps.
+        XCTAssertEqual(ReaderMenuOptions.touchSections(for: .default).first { $0.section == .touch }?.items.prefix(3),
+                       [.tapZones, .tapZoneInvert, .brightnessSlide])
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.brightnessSlide))
         XCTAssertFalse(ReaderMenuOptions.items(for: .webtoonDefault, touch: true).contains(.brightnessSlide))
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.orientationLock))
@@ -374,6 +387,136 @@ final class ReaderTouchTests: XCTestCase {
                 }
             }
         }
+    }
+
+    // MARK: Double Tap to Zoom (Off / Center Only / Everywhere)
+
+    func testDoubleTapZoomDefaultsToCenterAndDecodesTolerantly() throws {
+        XCTAssertEqual(ReaderSettings.default.doubleTapZoom, .center)
+        func decode(_ json: String) throws -> ReaderSettings {
+            try JSONDecoder().decode(ReaderSettings.self, from: Data(json.utf8))
+        }
+        // Saved before the setting: what the reader did then.
+        XCTAssertEqual(try decode(#"{"mode":"paged"}"#).doubleTapZoom, .center)
+        XCTAssertEqual(try decode(#"{"doubleTapZoom":"off"}"#).doubleTapZoom, .off)
+        XCTAssertEqual(try decode(#"{"doubleTapZoom":"everywhere"}"#).doubleTapZoom, .everywhere)
+        let unknown = try decode(#"{"doubleTapZoom":"corners","layout":"single"}"#)
+        XCTAssertEqual(unknown.doubleTapZoom, .center)
+        XCTAssertEqual(unknown.layout, .single)
+        let saved = ReaderSettings(doubleTapZoom: .off)
+        XCTAssertEqual(try JSONDecoder().decode(ReaderSettings.self, from: JSONEncoder().encode(saved)), saved)
+        XCTAssertEqual(DoubleTapZoom.allCases.map(\.title), ["Off", "Center Only", "Everywhere"])
+    }
+
+    func testDoubleTapOffNeverZoomsAndEverywhereAlwaysDoes() {
+        let points = (0..<3).flatMap { r in (0..<3).map { c in TapLocation(x: (Double(c) + 0.5) / 3, y: (Double(r) + 0.5) / 3) } }
+        for location in points {
+            for zones in TapZones.allCases {
+                for zoomed in [false, true] {
+                    XCTAssertFalse(ReaderTouch.doubleTapZooms(location, zones: zones, zoomed: zoomed, setting: .off))
+                    XCTAssertTrue(ReaderTouch.doubleTapZooms(location, zones: zones, zoomed: zoomed, setting: .everywhere))
+                }
+            }
+        }
+    }
+
+    /// The cells the reader puts its double-tap gesture on are the cells
+    /// the rule names, in every combination.
+    func testDoubleTapCellsMatchTheRule() {
+        for setting in DoubleTapZoom.allCases {
+            for zones in TapZones.allCases {
+                for invert in TapZoneInvert.allCases {
+                    for direction in ReadingDirection.allCases {
+                        for zoomed in [false, true] {
+                            let settings = ReaderSettings(direction: direction, tapZones: zones, tapZoneInvert: invert,
+                                                          doubleTapZoom: setting)
+                            let cells = ReaderTouch.doubleTapCells(for: settings, zoomed: zoomed)
+                            for r in 0..<3 {
+                                for c in 0..<3 {
+                                    let location = TapLocation(x: (Double(c) + 0.5) / 3, y: (Double(r) + 0.5) / 3)
+                                    let expected = ReaderTouch.doubleTapZooms(location, zones: zones, invert: invert,
+                                                                              direction: direction, zoomed: zoomed,
+                                                                              setting: setting)
+                                    XCTAssertEqual(cells[r][c], expected)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Center Only with the default zones: the side columns have no
+    /// double-tap gesture, so a side tap turns at once.
+    func testCenterOnlyLeavesTheTurningSidesFree() {
+        let cells = ReaderTouch.doubleTapCells(for: .default)
+        XCTAssertEqual(cells, Array(repeating: [false, true, false], count: 3))
+        let lShape = ReaderTouch.doubleTapCells(for: ReaderSettings(direction: .leftToRight, tapZones: .lShape))
+        XCTAssertEqual(lShape, [[false, false, false], [false, true, false], [false, false, false]])
+        XCTAssertEqual(ReaderTouch.doubleTapCells(for: ReaderSettings(doubleTapZoom: .off)).flatMap { $0 },
+                       Array(repeating: false, count: 9))
+    }
+
+    // MARK: Grouped rows on touch screens
+
+    func testTouchSectionsGroupRelatedRows() {
+        let paged = ReaderMenuOptions.touchSections(for: ReaderSettings(layout: .automatic))
+        XCTAssertEqual(paged.map(\.section), [.reading, .pages, .display, .touch])
+        XCTAssertEqual(paged.map(\.items), [
+            [.mode, .direction],
+            [.layout, .firstPageAlone, .splitWidePages],
+            [.fit, .cropBorders, .background, .directionCue, .orientationLock],
+            [.tapZones, .tapZoneInvert, .brightnessSlide, .lookUp, .doubleTapZoom, .zoom],
+        ])
+        let webtoon = ReaderMenuOptions.touchSections(for: .webtoonDefault)
+        XCTAssertEqual(webtoon.map(\.section), [.reading, .display, .touch, .verticalScroll])
+        XCTAssertEqual(webtoon.map(\.items), [
+            [.mode],
+            [.background, .directionCue, .orientationLock],
+            [.tapZones, .tapZoneInvert, .lookUp],
+            [.webtoonWidth, .autoScroll],
+        ])
+        // The same titles, in the same order, as Default Reader Settings.
+        XCTAssertEqual(ReaderMenuSection.allCases.map(\.title),
+                       ["Reading", "Pages", "Display", "Taps and Zoom", "Vertical Scroll"])
+    }
+
+    func testTouchRowsAppearOnceAndFlattenToItems() {
+        for mode in ReadingMode.allCases {
+            for layout in PageLayout.allCases {
+                for zones in [TapZones.default, .disabled] {
+                    for doubleTap in DoubleTapZoom.allCases {
+                        let s = ReaderSettings(mode: mode, layout: layout, tapZones: zones, doubleTapZoom: doubleTap)
+                        let items = ReaderMenuOptions.items(for: s, touch: true)
+                        XCTAssertEqual(items, ReaderMenuOptions.touchSections(for: s).flatMap(\.items))
+                        XCTAssertEqual(Set(items).count, items.count)
+                        XCTAssertFalse(items.contains(.keepZoom))
+                    }
+                }
+            }
+        }
+    }
+
+    /// Zoom Level is how far a double tap zooms: hidden with it off.
+    func testZoomLevelFollowsDoubleTapToZoom() {
+        let on = ReaderMenuOptions.items(for: .default, touch: true)
+        XCTAssertEqual(on.firstIndex(of: .doubleTapZoom).map { on[$0 + 1] }, .zoom)
+        let off = ReaderMenuOptions.items(for: ReaderSettings(doubleTapZoom: .off), touch: true)
+        XCTAssertTrue(off.contains(.doubleTapZoom))
+        XCTAssertFalse(off.contains(.zoom))
+        XCTAssertFalse(ReaderMenuOptions.items(for: .webtoonDefault, touch: true).contains(.doubleTapZoom))
+        XCTAssertEqual(ReaderMenuItem.zoom.touchTitle, "Zoom Level")
+        XCTAssertEqual(ReaderMenuItem.doubleTapZoom.touchTitle, "Double Tap to Zoom")
+    }
+
+    /// Apple TV's rows are as they were: no touch rows, same order.
+    func testAppleTVRowsUnchanged() {
+        XCTAssertEqual(ReaderMenuOptions.items(for: ReaderSettings(layout: .double)),
+                       [.mode, .layout, .direction, .firstPageAlone, .fit, .cropBorders, .zoom, .keepZoom,
+                        .naturalScrolling, .background, .directionCue])
+        XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.doubleTapZoom))
+        XCTAssertEqual(ReaderMenuItem.zoom.title, "Click to Zoom")
     }
 
     func testSwipeDownClosesOnlyWhenMostlyVerticalAndFarOrFast() {
