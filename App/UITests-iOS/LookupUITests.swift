@@ -82,7 +82,17 @@ final class LookupUITests: XCTestCase {
         }
         XCTAssertTrue(element("reader.menu").exists, "Options didn't open:\n\(app.debugDescription)")
         let row = element("reader.menu.lookUp")
-        for _ in 0..<8 where !(row.exists && row.isHittable) { element("reader.menu").swipeUp() }
+        let menu = element("reader.menu")
+        // On an iPhone the options open as a half-height sheet, where each
+        // swipe scrolls only a little: pull it to full height first. Then
+        // scroll until the row lies inside the menu (isHittable alone
+        // passes a row cut off at the sheet's bottom edge).
+        let grabber = app.descendants(matching: .any)["Sheet Grabber"]
+        if grabber.exists && grabber.isHittable { grabber.swipeUp() ; sleep(1) }
+        func rowShown() -> Bool {
+            row.exists && !row.frame.isEmpty && menu.frame.contains(row.frame) && row.isHittable
+        }
+        for _ in 0..<15 where !rowShown() { menu.swipeUp() }
         XCTAssertTrue(row.isHittable, "No Look Up row:\n\(app.debugDescription)")
         row.tap()
         closeOptions()
