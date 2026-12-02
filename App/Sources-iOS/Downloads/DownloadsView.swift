@@ -81,7 +81,7 @@ struct DownloadsView: View {
                     list(queue: queue, series: series)
                 }
             }
-            .browseBar("Downloads") {
+            .browseBar("Downloads", showsActions: !series.isEmpty) {
                 if !series.isEmpty {
                     Button(editMode.isEditing ? "Done" : "Edit") {
                         withAnimation {
