@@ -500,8 +500,10 @@ struct ReaderMenu: View {
                 return spec(item, ReaderBackground.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.background) { set(\.background, $0) }
             case .tapZones:
-                return spec(item, TapZones.allCases.map { ($0, $0.rawValue, $0.title) },
-                            selected: settings.tapZones) { zones in
+                // No "Default" (John, 2026-12-02); a saved one shows as the
+                // layout it stands for.
+                return spec(item, TapZones.choices.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.tapZones.resolved(for: settings.mode)) { zones in
                     // A direction the new layout can't mirror goes (John,
                     // 2026-12-02), so no greyed-out choice stays picked.
                     session.updateSettings(settings.with(\.tapZoneInvert, zones.limiting(settings.tapZoneInvert))
@@ -511,7 +513,7 @@ struct ReaderMenu: View {
             case .tapZoneInvert:
                 // Greyed out where it would change nothing: Vertical with
                 // Right and Left, Horizontal with Edge (John, 2026-12-02).
-                let zones = settings.tapZones
+                let zones = settings.tapZones.resolved(for: settings.mode)
                 return spec(item, TapZoneInvert.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: zones.limiting(settings.tapZoneInvert),
                             enabled: { zones.allows($0) }) { set(\.tapZoneInvert, $0); closeToShowTapZones() }

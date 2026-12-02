@@ -48,11 +48,17 @@ final class ReaderTouchTests: XCTestCase {
     /// something.
     func testNoDefaultLayoutAndInversionsThatMatter() {
         XCTAssertEqual(ReaderSettings().tapZones, .rightAndLeft)
-        XCTAssertFalse(TapZones.allCases.map(\.rawValue).contains("default"))
-        XCTAssertEqual(TapZones.allCases.map(\.title), ["Edge", "Kindle", "L-Shape", "Right and Left", "Disabled"])
+        XCTAssertEqual(ReaderSettings.webtoonDefault.tapZones, .lShape)
+        XCTAssertEqual(TapZones.choices.map(\.title), ["Edge", "Kindle", "L-Shape", "Right and Left", "Disabled"])
+        // A saved Default still does what it did, and shows as that layout.
+        XCTAssertEqual(TapZones.default.resolved(for: .paged), .rightAndLeft)
+        XCTAssertEqual(TapZones.default.resolved(for: .webtoon), .lShape)
+        XCTAssertEqual(TapZones.kindle.resolved(for: .webtoon), .kindle)
+        XCTAssertEqual(cells(.default, .paged), cells(.rightAndLeft, .paged))
+        XCTAssertEqual(cells(.default, .webtoon), cells(.lShape, .webtoon))
         // Each "matters" flag agrees with the grid: mirroring a layout
         // that's symmetric that way changes nothing.
-        for zones in TapZones.allCases {
+        for zones in TapZones.choices {
             let plain = cells(zones, .paged)
             XCTAssertEqual(zones.horizontalInvertMatters,
                            plain != cells(zones, .paged, .leftToRight, .horizontal), "\(zones) horizontal")
@@ -277,13 +283,10 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(old.tapZones, .rightAndLeft)
         XCTAssertEqual(old.tapZoneInvert, .none)
         XCTAssertEqual(try decode(#"{"tapZones":"diagonal"}"#).tapZones, .rightAndLeft)
-        // "Default" (removed 2026-12-02) loads as what it did: Right and
-        // Left in the paged reader, L-shape in the vertical one.
-        XCTAssertEqual(try decode(#"{"tapZones":"default","mode":"paged"}"#).tapZones, .rightAndLeft)
-        XCTAssertEqual(try decode(#"{"tapZones":"default","mode":"webtoon"}"#).tapZones, .lShape)
+        // A saved "default" (no longer offered, 2026-12-02) loads as is.
+        XCTAssertEqual(try decode(#"{"tapZones":"default"}"#).tapZones, .default)
         // Values from before the Mihon-style layouts.
-        XCTAssertEqual(try decode(#"{"tapZones":"edges"}"#).tapZones, .rightAndLeft)
-        XCTAssertEqual(try decode(#"{"tapZones":"edges","mode":"webtoon"}"#).tapZones, .lShape)
+        XCTAssertEqual(try decode(#"{"tapZones":"edges"}"#).tapZones, .default)
         XCTAssertEqual(try decode(#"{"tapZones":"leftHanded"}"#).tapZones, .edge)
         XCTAssertEqual(try decode(#"{"tapZones":"off"}"#).tapZones, .disabled)
         XCTAssertEqual(try decode(#"{"tapZones":"lShape","tapZoneInvert":"both"}"#).tapZoneInvert, .both)

@@ -175,13 +175,18 @@ struct ReaderDefaultsView: View {
             }
 
             Section {
-                SettingsPicker(ReaderMenuItem.tapZones.title, selection: settings.tapZones, options: TapZones.allCases,
-                               systemImage: "hand.tap") { $0.title }
+                // No "Default" (John, 2026-12-02); a saved one shows as the
+                // layout it stands for.
+                SettingsPicker(ReaderMenuItem.tapZones.title,
+                               selection: Binding(get: { settings.tapZones.wrappedValue.resolved(for: model.defaultReaderSettings.mode) },
+                                                  set: { settings.tapZones.wrappedValue = $0 }),
+                               options: TapZones.choices, systemImage: "hand.tap") { $0.title }
                     .accessibilityIdentifier("readerDefaults.tapZones")
                     // A direction the new layout can't mirror leaves
                     // Invert Tap Zones, so no greyed-out choice stays picked.
                     .onChange(of: model.defaultReaderSettings.tapZones) { _, zones in
-                        let limited = zones.limiting(model.defaultReaderSettings.tapZoneInvert)
+                        let limited = zones.resolved(for: model.defaultReaderSettings.mode)
+                            .limiting(model.defaultReaderSettings.tapZoneInvert)
                         if limited != model.defaultReaderSettings.tapZoneInvert { settings.tapZoneInvert.wrappedValue = limited }
                     }
                 // Nothing to mirror when every tap only shows the controls.
@@ -189,8 +194,10 @@ struct ReaderDefaultsView: View {
                     // Greyed out where it would change nothing: Vertical
                     // with Right and Left, Horizontal with Edge (John,
                     // 2026-12-02).
-                    let zones = model.defaultReaderSettings.tapZones
-                    SettingsPicker(ReaderMenuItem.tapZoneInvert.title, selection: settings.tapZoneInvert,
+                    let zones = model.defaultReaderSettings.tapZones.resolved(for: model.defaultReaderSettings.mode)
+                    SettingsPicker(ReaderMenuItem.tapZoneInvert.title,
+                                   selection: Binding(get: { zones.limiting(settings.tapZoneInvert.wrappedValue) },
+                                                      set: { settings.tapZoneInvert.wrappedValue = $0 }),
                                    options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right",
                                    isEnabled: { zones.allows($0) }) { $0.title }
                         .accessibilityIdentifier("readerDefaults.tapZoneInvert")
