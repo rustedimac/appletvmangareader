@@ -86,13 +86,23 @@ final class LibrarySortTests: XCTestCase {
                        "where a platform has no list yet, the list falls back to the standard grid")
     }
 
-    /// The old Small poster size ("compact") became the list layout (John
-    /// 2026-11-29); unknown values still fall back to the default.
-    func testOldSmallPosterSizeReadsAsList() throws {
+    /// Grid is every library's default (John 2026-12-01): a profile layout
+    /// saved before then under "gridDensity" reads as Grid unless it was
+    /// Large Grid; one saved since ("posterLayout") is kept, List included.
+    /// A library's own "compact" still reads as List; unknown values fall
+    /// back to the default.
+    func testOldProfileLayoutReadsAsGridUnlessLarge() throws {
         let decode = { (json: String) in try JSONDecoder().decode(BrowsePreferences.self, from: Data(json.utf8)).gridDensity }
-        XCTAssertEqual(try decode(#"{"gridDensity":"compact"}"#), .list)
-        XCTAssertEqual(try decode(#"{"gridDensity":"list"}"#), .list)
+        XCTAssertEqual(try decode(#"{}"#), .standard)
+        XCTAssertEqual(try decode(#"{"gridDensity":"compact"}"#), .standard)
+        XCTAssertEqual(try decode(#"{"gridDensity":"list"}"#), .standard)
+        XCTAssertEqual(try decode(#"{"gridDensity":"large"}"#), .large)
         XCTAssertEqual(try decode(#"{"gridDensity":"huge"}"#), .standard)
+        XCTAssertEqual(try decode(#"{"posterLayout":"list"}"#), .list)
+        XCTAssertEqual(try decode(#"{"gridDensity":"large","posterLayout":"list"}"#), .list)
+        var prefs = BrowsePreferences()
+        prefs.gridDensity = .list
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(prefs), as: UTF8.self), #"{"posterLayout":"list"}"#)
         XCTAssertEqual(String(decoding: try JSONEncoder().encode(GridDensity.list), as: UTF8.self), #""list""#)
         let options = try JSONDecoder().decode(LibraryOptions.self,
                                                from: Data(#"{"display":"compact","sort":"random"}"#.utf8))
@@ -286,9 +296,9 @@ final class BrowsePreferencesTests: XCTestCase {
     /// Settings > Theme was removed (2026-11-28). Preferences saved with a
     /// theme still decode, keep everything else, and drop the theme on save.
     func testStoredThemeFromOlderVersionIsIgnored() throws {
-        let old = Data(#"{"theme":"blackStock","gridDensity":"compact","showsProgressPercent":false}"#.utf8)
+        let old = Data(#"{"theme":"blackStock","gridDensity":"large","showsProgressPercent":false}"#.utf8)
         let prefs = try JSONDecoder().decode(BrowsePreferences.self, from: old)
-        XCTAssertEqual(prefs.gridDensity, .list)
+        XCTAssertEqual(prefs.gridDensity, .large)
         XCTAssertFalse(prefs.showsProgressPercent)
         let encoded = String(decoding: try JSONEncoder().encode(prefs), as: UTF8.self)
         XCTAssertFalse(encoded.contains("theme"), encoded)
