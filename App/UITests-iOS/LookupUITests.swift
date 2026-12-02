@@ -83,6 +83,20 @@ final class LookupUITests: XCTestCase {
         assertNoPageMenu()
     }
 
+    /// Scrolls the reader options up. iOS 27.2's iPad popover reports an
+    /// empty frame for its scroll view, so `swipeUp()` on it fails: drag
+    /// from one of its rows on screen instead.
+    private func scrollOptionsUp() {
+        let menu = element("reader.menu")
+        let rows = menu.buttons.allElementsBoundByIndex + menu.switches.allElementsBoundByIndex
+        guard let anchor = rows.first(where: { !$0.frame.isEmpty && $0.isHittable }) else {
+            menu.swipeUp()
+            return
+        }
+        let start = anchor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -250)))
+    }
+
     /// The page is bookmarked: the top bar's button says so while the bars
     /// show, or the ribbon shows while they're hidden. (Reading the label of
     /// a button that isn't there fails the test, so check it's there first.)
@@ -92,13 +106,12 @@ final class LookupUITests: XCTestCase {
     }
 
     /// The old hold menu (Bookmark This Page / Look Up / Share Page) is gone
-    /// (John, 2026-12-01): no hold, on text or off it, opens it.
+    /// (John, 2026-12-01): no hold, on text or off it, opens it. Checked by
+    /// its buttons' identifiers: the top bar's own bookmark button is also
+    /// labelled "Bookmark This Page".
     private func assertNoPageMenu(file: StaticString = #filePath, line: UInt = #line) {
         for id in ["reader.pageMenu.bookmark", "reader.pageMenu.lookUp", "reader.pageMenu.share"] {
             XCTAssertFalse(app.buttons[id].firstMatch.exists, "A hold opened the old page menu (\(id))", file: file, line: line)
-        }
-        for label in ["Bookmark This Page", "Share Page"] {
-            XCTAssertFalse(app.buttons[label].firstMatch.exists, "A hold opened the old page menu (\(label))", file: file, line: line)
         }
         XCTAssertFalse(app.otherElements["ActivityListView"].exists, "A hold opened the share sheet", file: file, line: line)
     }
@@ -143,7 +156,7 @@ final class LookupUITests: XCTestCase {
         }
         XCTAssertTrue(element("reader.menu").exists, "Options didn't open:\n\(app.debugDescription)")
         let row = element("reader.menu.lookUp")
-        for _ in 0..<8 where !(row.exists && row.isHittable) { element("reader.menu").swipeUp() }
+        for _ in 0..<8 where !(row.exists && row.isHittable) { scrollOptionsUp() }
         XCTAssertTrue(row.isHittable, "No Hold Text to Look Up row:\n\(app.debugDescription)")
         row.tap()
         closeOptions()
