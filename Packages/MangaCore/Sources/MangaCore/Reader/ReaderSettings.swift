@@ -352,6 +352,10 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     public var fit: PageFit
     /// Paged reader: magnification a click on the remote zooms to.
     public var zoomScale: Double
+    /// Apple TV paged reader: zoom to half a page at a time and step
+    /// through the halves with Down (`HalfPageZoom`) instead of zooming to
+    /// `zoomScale`. Off by default. Ignored on iPhone and iPad.
+    public var halfPageZoom: Bool
     /// Single-page paged layout: show a wide page (a scanned two-page
     /// spread) as two screens, one half at a time, in reading order.
     public var splitWidePages: Bool
@@ -408,6 +412,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 cropBorders: Bool = false,
                 fit: PageFit = .screen,
                 zoomScale: Double = 2.0,
+                halfPageZoom: Bool = false,
                 splitWidePages: Bool = false,
                 picture: PictureSettings = .default,
                 tapZones: TapZones = .standard,
@@ -432,6 +437,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.cropBorders = cropBorders
         self.fit = fit
         self.zoomScale = zoomScale
+        self.halfPageZoom = halfPageZoom
         self.splitWidePages = splitWidePages
         self.picture = picture
         self.tapZones = tapZones
@@ -457,6 +463,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case lookUp
         case lookUpLanguage
         case pencilDraws
+        case halfPageZoom
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -479,6 +486,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         cropBorders = value(.cropBorders, d.cropBorders)
         fit = value(.fit, d.fit)
         zoomScale = value(.zoomScale, d.zoomScale)
+        halfPageZoom = value(.halfPageZoom, d.halfPageZoom)
         splitWidePages = value(.splitWidePages, d.splitWidePages)
         picture = value(.picture, d.picture)
         tapZones = value(.tapZones, d.tapZones)

@@ -491,11 +491,15 @@ struct ReaderMenu: View {
                 return spec(item, PageFit.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.fit) { set(\.fit, $0) }
             case .zoom:
-                return spec(item, ReaderMenuOptions.zoomScales.map { z in
-                                (z, ReaderMenuOptions.zoomLabel(z).replacingOccurrences(of: "×", with: "x"),
-                                 ReaderMenuOptions.zoomLabel(z))
-                            },
-                            selected: settings.zoomScale) { set(\.zoomScale, $0) }
+                // Apple TV adds Half Page after the magnifications
+                // (`HalfPageZoom`, John 2026-12-02).
+                let choices = ReaderMenuOptions.zoomChoices(tv: Platform.isTV)
+                let selected = settings.zoomChoice(halfPageAvailable: Platform.isTV)
+                return spec(item.rawValue, Self.title(item), choices.map { ($0, $0.id, $0.title) },
+                            selected: selected,
+                            footnote: selected == .halfPage ? ReaderMenuOptions.halfPageFootnote : nil) { choice in
+                    session.updateSettings(settings.with(zoomChoice: choice).normalizedPairing)
+                }
             case .background:
                 return spec(item, ReaderBackground.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.background) { set(\.background, $0) }

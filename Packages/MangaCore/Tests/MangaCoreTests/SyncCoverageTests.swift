@@ -121,6 +121,24 @@ final class SyncCoverageTests: XCTestCase {
         XCTAssertEqual(target.profileData[p.uuidString]?.defaultReaderSettings.pencilDraws, .whileAnnotating)
     }
 
+    /// Half Page Zoom (Apple TV) is classified with `ReaderSettings` as
+    /// synced, like the other reader preferences: it is set per series with
+    /// a default, and iPhones and iPads that receive it ignore it.
+    func testHalfPageZoomSyncsWithReaderSettings() {
+        var source = SyncFixtures.populated()
+        let p = source.activeProfile!.id
+        let ref = SeriesRef(serverID: source.servers[0].id, seriesID: "1")
+        source.setReaderSettings(ReaderSettings(halfPageZoom: true), for: ref, profile: p)
+        source.setDefaultReaderSettings(ReaderSettings(halfPageZoom: true), profile: p)
+        let records = SyncMapper.payloads(from: source).map { key, item in
+            SyncRecord(key: key, kind: item.kind, payload: item.payload, modifiedAt: Date(), deviceID: "t")
+        }
+        var target = AppState()
+        SyncMapper.apply(SyncPatch(records: records), to: &target)
+        XCTAssertTrue(target.readerSettings(for: ref, profile: p).halfPageZoom)
+        XCTAssertEqual(target.profileData[p.uuidString]?.defaultReaderSettings.halfPageZoom, true)
+    }
+
     /// Saved data kept outside `AppState`, field by field. All of it stays
     /// on this Apple TV; each format also has an upgrade fixture in
     /// `Fixtures/SavedData` (see `SavedDataUpgradeTests`).
