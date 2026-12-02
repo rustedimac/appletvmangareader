@@ -742,18 +742,21 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     #if os(iOS)
     // MARK: Look Up (docs/LOOKUP.md)
 
-    /// The bubble under a point in window coordinates, when Look Up is on
-    /// and has read the page there (a hold on text, `ReaderPageMenu`).
-    func lookupHit(atWindowPoint point: CGPoint) -> LookupSession.Hit? {
+    /// The page point under a point in window coordinates, when Look Up is
+    /// on (a hold on text, `ReaderPageMenu`, reads the page around it).
+    func lookupSpot(atWindowPoint point: CGPoint) -> LookupSession.Spot? {
         guard !session.isTutorial, session.settings.lookUp else { return nil }
         for view in pageViews.values where !view.isHidden {
             guard let page = view.url?.absoluteString else { continue }
             let local = view.convert(point, from: nil)
-            guard view.bounds.contains(local),
-                  let hit = session.lookup.bubble(page: page, at: local, size: view.bounds.size) else { continue }
-            return LookupSession.Hit(page: page, bubble: hit.bubble,
-                                     x: Double(local.x / view.bounds.width), y: Double(local.y / view.bounds.height),
-                                     frame: view.convert(hit.rect, to: nil))
+            let size = view.bounds.size
+            guard view.bounds.contains(local), size.width > 0, size.height > 0 else { continue }
+            return LookupSession.Spot(page: page, x: Double(local.x / size.width), y: Double(local.y / size.height),
+                                      point: point) { [weak view] box in
+                let rect = CGRect(x: box.x * size.width, y: box.y * size.height,
+                                  width: box.width * size.width, height: box.height * size.height)
+                return view?.convert(rect, to: nil) ?? rect
+            }
         }
         return nil
     }

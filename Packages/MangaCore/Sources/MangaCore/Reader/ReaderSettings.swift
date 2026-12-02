@@ -384,9 +384,12 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// Touch screens, paged reader: sliding up or down on a page sets the
     /// screen's brightness. On by default. Ignored on Apple TV.
     public var brightnessSlide: Bool
-    /// iPhone and iPad: a tap on Japanese text opens Look Up (word lookup,
-    /// docs/LOOKUP.md) instead of turning the page. Off by default.
-    /// Ignored on Apple TV.
+    /// iPhone and iPad: a hold on Japanese text opens Look Up (word lookup,
+    /// docs/LOOKUP.md), at any time, with no mode to turn on (John,
+    /// 2026-12-01). On by default; off, a hold on text bookmarks like a
+    /// hold anywhere and nothing of Look Up runs. Ignored on Apple TV.
+    /// Saved as `holdLookUp`: the older `lookUp` key was the off-by-default
+    /// mode switch and is no longer read.
     public var lookUp: Bool
     /// Look Up: the language sentence translations, meanings and the
     /// panel's labels are shown in, as a BCP 47 identifier ("de",
@@ -418,7 +421,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 doubleTapZoom: DoubleTapZoom = .center,
                 naturalScrolling: Bool = false,
                 brightnessSlide: Bool = true,
-                lookUp: Bool = false,
+                lookUp: Bool = true,
                 lookUpLanguage: String = "",
                 pencilDraws: ApplePencilDraws = .always) {
         self.mode = mode
@@ -454,7 +457,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case keepZoom, doubleTapZoom
         case naturalScrolling
         case brightnessSlide
-        case lookUp
+        case lookUp = "holdLookUp"
         case lookUpLanguage
         case pencilDraws
     }
