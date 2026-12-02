@@ -16,7 +16,10 @@ final class OfflineHomeUITests: XCTestCase {
 
     private func launch(_ extra: [String]) {
         app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-demoServers", "-downloadsDemoPageDelay", "20"] + extra
+        // Failures count from launch (no settling time), so a server is
+        // shown as unreachable once its quiet recheck fails too (`ServerHealth`).
+        app.launchArguments = ["-uiTesting", "-demoServers", "-downloadsDemoPageDelay", "20",
+                               "-serverSettleSeconds", "0"] + extra
         app.launch()
     }
 
@@ -108,7 +111,10 @@ final class OfflineHomeUITests: XCTestCase {
         launch(["-downloadsDemoStates", "-downloadsDemoNoNetwork"])
         XCTAssertTrue(element("shelf.downloaded").waitForExistence(timeout: 15))
         expect(element("home.offline"), label: "You're offline")
-        XCTAssertFalse(element("shelf.recentlyUpdated").exists)
+        // The servers' rows stay until their recheck confirms they're gone.
+        let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
+                                             object: element("shelf.recentlyUpdated"))
+        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 15), .completed, "The servers' rows stayed")
     }
 
     /// The series' Keep Next Unread: picking 3 downloads the next three

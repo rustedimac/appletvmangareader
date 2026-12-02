@@ -104,6 +104,11 @@ enum SavedFormats {
         // zooms on iPhone/iPad: off, center, everywhere). Built on the
         // natural-scrolling fixture, so the newest covers everything.
         "appstate-v1-2026-11-30-double-tap-zoom",
+        // Saves the profile's library layout as `posterLayout` (Grid became
+        // every library's default, 2026-12-01; an older `gridDensity` reads
+        // as Grid unless Large Grid). Built on the double-tap-zoom fixture,
+        // so the newest covers everything.
+        "appstate-v1-2026-12-01-poster-layout",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

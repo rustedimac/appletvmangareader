@@ -8,9 +8,10 @@ import MangaCore
 /// has an eye that shows or hides the layer and a checkmark on the active
 /// layer, the one new ink goes to; a tap on a row makes it active. Swipe a
 /// row, or touch and hold it, to rename or delete it. Below: Add Layer (up
-/// to `AnnotationBook.layerLimit`) and Clear This Page for the active
-/// layer on the spread on screen. Deleting and clearing ask first: neither
-/// can be undone.
+/// to `AnnotationBook.layerLimit`), Export Annotated Pages (a PDF of every
+/// page with ink on a shown layer, through the share sheet) and Clear This
+/// Page for the active layer on the spread on screen. Deleting and clearing
+/// ask first: neither can be undone.
 ///
 /// Every change goes through `ReaderAnnotations`, which saves waiting ink
 /// first and reloads the overlays. Settings apply as they change, so there
@@ -24,6 +25,10 @@ struct ReaderLayersPage: View {
     /// The layer waiting for its delete confirmation.
     @State private var deleting: AnnotationLayer?
     @State private var confirmsClear = false
+    /// Export Annotated Pages: where it is, and the finished PDF to share.
+    @State private var export: ExportState = .idle
+    @State private var exported: ExportedFile?
+    @Environment(\.imagePipeline) private var pipeline
     /// One width for "eye" and "eye.slash", so the names line up; grows
     /// with the text size.
     @ScaledMetric(relativeTo: .body) private var eyeWidth: CGFloat = 28
@@ -70,6 +75,8 @@ struct ReaderLayersPage: View {
                     .accessibilityIdentifier("reader.layers.limit")
             }
 
+            exportSection
+
             if let active = annotations.session?.book.activeLayer {
                 Section {
                     Button(clearTitle, role: .destructive) { confirmsClear = true }
@@ -103,7 +110,100 @@ struct ReaderLayersPage: View {
         } message: {
             Text("\(annotations.layersSummary) on \(pageLabel) is erased. This can't be undone.")
         }
+        .sheet(item: $exported) { file in
+            ActivitySheet(items: [file.url])
+                .presentationDetents([.medium, .large]) // sheet-ok: the share sheet draws its own header; a tap outside still closes it
+        }
         .accessibilityIdentifier("reader.layers")
+    }
+
+    // MARK: Export
+
+    enum ExportState: Equatable {
+        case idle
+        /// Loading and drawing page `done + 1` of `total`.
+        case working(done: Int, total: Int)
+        case failed(page: Int)
+    }
+
+    struct ExportedFile: Identifiable {
+        let id = UUID()
+        let url: URL
+    }
+
+    /// Pages with ink on a shown layer, in book order.
+    private var exportPages: [Int] { annotations.pagesWithVisibleInk.sorted() }
+
+    private var exportSection: some View {
+        let pages = exportPages
+        let working: Bool = if case .working = export { true } else { false }
+        return Section {
+            Button {
+                Task { await exportPDF(pages) }
+            } label: {
+                HStack(spacing: Space.s) {
+                    Text("Export Annotated Pages")
+                    Spacer(minLength: 0)
+                    if working {
+                        ProgressView()
+                            .accessibilityHidden(true)
+                    }
+                }
+            }
+            .disabled(working || pages.isEmpty)
+            .accessibilityIdentifier("reader.layers.export")
+        } footer: {
+            Text(exportFooter(pages))
+                .foregroundStyle(.secondary)
+                .accessibilityIdentifier("reader.layers.export.footer")
+        }
+    }
+
+    private func exportFooter(_ pages: [Int]) -> String {
+        switch export {
+        case .working(let done, let total):
+            return "Loading page \(done + 1) of \(total)…"
+        case .failed(let page):
+            return "Couldn't load page \(page + 1), so nothing was exported. Try again."
+        case .idle:
+            if pages.isEmpty { return "Nothing to export yet: no shown layer has ink in this chapter." }
+            let count = pages.count == 1 ? "the page" : "the \(pages.count) pages"
+            return "A PDF of \(count) with ink, each with its shown layers on top."
+        }
+    }
+
+    /// Loads each page through the reader's pipeline at sharing size,
+    /// draws its shown layers on it and writes one PDF page per book page.
+    private func exportPDF(_ pages: [Int]) async {
+        guard !pages.isEmpty else { return }
+        let images = PageImages(pipeline: pipeline, server: session.server,
+                                targetSize: CGSize(width: 2048, height: 2048))
+        var rendered: [UIImage] = []
+        for (done, page) in pages.enumerated() {
+            export = .working(done: done, total: pages.count)
+            guard let url = session.page(page)?.url, let loaded = try? await images.load(url) else {
+                export = .failed(page: page)
+                return
+            }
+            rendered.append(AnnotatedPageRenderer.image(page: loaded.cgImage,
+                                                        drawings: annotations.visibleDrawings(page: page)))
+        }
+        let book = annotations.session?.book
+        let name = AnnotationExport.fileName(seriesTitle: book?.seriesTitle ?? session.series.title,
+                                             chapterTitle: book?.chapterTitle ?? session.chapter.title)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("AnnotationExport", isDirectory: true)
+        // Only the newest export is kept.
+        try? FileManager.default.removeItem(at: folder)
+        let file = folder.appendingPathComponent(name)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            try AnnotatedPageRenderer.writePDF(rendered, to: file)
+        } catch {
+            export = .failed(page: pages.last ?? 0)
+            return
+        }
+        export = .idle
+        exported = ExportedFile(url: file)
     }
 
     private var clearTitle: String { pages.count > 1 ? "Clear These Pages" : "Clear This Page" }

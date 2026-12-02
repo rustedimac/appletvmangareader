@@ -146,7 +146,7 @@ struct ReaderView: View {
                                   // Pages: a panel up to about the middle of the
                                   // screen, above the page bar (John, 2026-11-29).
                                   panel: session.isMenuPresented && session.overlay == .scrubber
-                                      ? AnyView(ReaderPagePanel(session: session)) : nil,
+                                      ? AnyView(ReaderPagePanel(session: session).environment(annotations)) : nil,
                                   // A tap outside the panel only closes it.
                                   onPanelDismiss: { session.isMenuPresented = false })
             }

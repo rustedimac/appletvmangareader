@@ -199,7 +199,21 @@ public struct CaughtUpEntry: Codable, Hashable, Identifiable, Sendable {
 /// reading styles, poster size, and the Home rows the app keeps itself.
 public struct BrowsePreferences: Codable, Hashable, Sendable {
     public var home: HomeLayout
-    public var gridDensity: GridDensity
+    /// The profile's library layout: List, Grid or Large Grid. Grid by
+    /// default. Saved as "posterLayout" since 2026-12-01, when Grid became
+    /// the default for every library (John): the older "gridDensity" key is
+    /// read only for Large Grid, so a List that came from the old Small
+    /// poster size ("compact") or an earlier default reads as Grid. A
+    /// library's own layout (`LibraryOptions.display`) is kept as chosen.
+    /// A Large Grid read from the old key is saved back under it until it
+    /// changes, so loading and saving never moves a value between keys
+    /// (`SavedDataUpgradeTests.testEveryFieldMayBeMissing`).
+    public var gridDensity: GridDensity {
+        didSet { layoutKey.isOld = false }
+    }
+    /// Whether `gridDensity` came from the old "gridDensity" key and is
+    /// unchanged. Not part of equality.
+    private var layoutKey = LayoutKey()
     /// What posters showed under the title. Kept so old data decodes; posters
     /// show only the title now (2026-11-30) and nothing reads it.
     public var posterCaption: PosterCaption
@@ -237,12 +251,18 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
 
     // No `theme` key: Settings > Theme was removed (2026-11-28). A stored
     // "theme" value from an older version is ignored, and dropped on save.
-    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterCaption, showsProgressPercent, libraries, dismissedContinueReading, caughtUp, libraryDefaults }
+    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterLayout, posterCaption, showsProgressPercent, libraries, dismissedContinueReading, caughtUp, libraryDefaults }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         home = (try? c.decodeIfPresent(HomeLayout.self, forKey: .home)) ?? .default
-        gridDensity = (try? c.decodeIfPresent(GridDensity.self, forKey: .gridDensity)) ?? .default
+        if let layout = try? c.decodeIfPresent(GridDensity.self, forKey: .posterLayout) {
+            gridDensity = layout
+        } else {
+            let old = try? c.decodeIfPresent(GridDensity.self, forKey: .gridDensity)
+            gridDensity = old == .large ? .large : .default
+            layoutKey.isOld = old == .large
+        }
         posterCaption = (try? c.decodeIfPresent(PosterCaption.self, forKey: .posterCaption)) ?? .default
         showsProgressPercent = (try? c.decodeIfPresent(Bool.self, forKey: .showsProgressPercent)) ?? false
         // One unreadable entry costs that entry, not the list.
@@ -255,7 +275,9 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         if !home.isDefault { try c.encode(home, forKey: .home) }
-        if gridDensity != .default { try c.encode(gridDensity, forKey: .gridDensity) }
+        if gridDensity != .default {
+            try c.encode(gridDensity, forKey: layoutKey.isOld ? .gridDensity : .posterLayout)
+        }
         if posterCaption != .default { try c.encode(posterCaption, forKey: .posterCaption) }
         if showsProgressPercent { try c.encode(showsProgressPercent, forKey: .showsProgressPercent) }
         if !libraries.isEmpty { try c.encode(libraries, forKey: .libraries) }
@@ -350,4 +372,12 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     }
 
     public var isDefault: Bool { self == BrowsePreferences() }
+}
+
+/// Which key `BrowsePreferences.gridDensity` is saved under. Always equal,
+/// so it never makes two preferences differ.
+private struct LayoutKey: Hashable, Sendable {
+    var isOld = false
+    static func == (_: LayoutKey, _: LayoutKey) -> Bool { true }
+    func hash(into hasher: inout Hasher) {}
 }

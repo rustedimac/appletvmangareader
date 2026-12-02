@@ -250,6 +250,73 @@ final class ReaderAnnotationsUITests: XCTestCase {
         expectStatus(containing: "pencil on")
     }
 
+    // MARK: Export and the Pages strip
+
+    /// A page with ink gets the pencil mark in the Pages strip; Export
+    /// Annotated Pages makes a PDF and opens the share sheet; hiding the
+    /// layer takes the mark away and turns Export off.
+    func testPagesStripMarksInkAndExportSharesAPDF() {
+        launch()
+        drawStroke()
+        openPages()
+        let first = element("reader.scrubber.page.0")
+        XCTAssertTrue(first.waitForExistence(timeout: 5), "No thumbnail for page 1:\n\(app.debugDescription)")
+        expectValue(first, "Annotated")
+        XCTAssertNotEqual(element("reader.scrubber.page.1").value as? String, "Annotated",
+                          "Page 2 has no ink")
+        closePages()
+
+        openLayers()
+        let export = app.buttons["reader.layers.export"]
+        XCTAssertTrue(export.isEnabled, "Export should be on with ink on a shown layer")
+        XCTAssertTrue(app.staticTexts["reader.layers.export.footer"].label.contains("A PDF of the page"),
+                      app.staticTexts["reader.layers.export.footer"].label)
+        export.tap()
+        let sheet = app.otherElements["ActivityListView"].firstMatch
+        let shown = sheet.waitForExistence(timeout: 10) || app.navigationBars["UIActivityContentView"].waitForExistence(timeout: 2)
+        XCTAssertTrue(shown || app.buttons["Copy"].exists, "Export didn't open the share sheet:\n\(app.debugDescription)")
+        let named = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "annotations")).firstMatch
+        XCTAssertTrue(named.exists, "The share sheet should name the PDF:\n\(app.debugDescription)")
+        dismissShareSheet()
+
+        // Hide the only layer: nothing left to export or mark.
+        let eye = element("reader.layers.visibility.0")
+        XCTAssertTrue(eye.waitForExistence(timeout: 5), "Back on the layers page:\n\(app.debugDescription)")
+        eye.tap()
+        expectValue(eye, "hidden")
+        XCTAssertFalse(export.isEnabled, "Export should be off with no shown ink")
+        XCTAssertTrue(app.staticTexts["reader.layers.export.footer"].label.hasPrefix("Nothing to export"))
+        closeOptions()
+        openPages()
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertNotEqual(first.value as? String, "Annotated", "A hidden layer's page shouldn't be marked")
+    }
+
+    private func openPages() {
+        let pages = element("reader.chrome.pages")
+        if !pages.exists { point(0.5, 0.5).tap() }
+        XCTAssertTrue(pages.waitForExistence(timeout: 5), "No Pages button on the bar")
+        pages.tap()
+        XCTAssertTrue(element("reader.scrubber").waitForExistence(timeout: 5), "Pages didn't open")
+        sleep(1)
+    }
+
+    private func closePages() {
+        element("reader.chrome.pages").tap()
+        XCTAssertTrue(element("reader.scrubber").waitForNonExistence(timeout: 5), "Pages didn't close")
+    }
+
+    /// Closes the share sheet with its close button, or by dragging it down.
+    private func dismissShareSheet() {
+        let close = app.buttons["Close"].firstMatch
+        if close.waitForExistence(timeout: 2) {
+            close.tap()
+        } else {
+            app.otherElements["ActivityListView"].firstMatch.swipeDown(velocity: .fast)
+        }
+        sleep(1)
+    }
+
     // MARK: Helpers for the options
 
     private func layerRow(_ index: Int) -> XCUIElement { app.buttons["reader.layers.layer.\(index)"] }
