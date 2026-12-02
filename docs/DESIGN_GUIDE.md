@@ -206,6 +206,11 @@ strips use `edgeToEdgeStrip()`: the strip scrolls from window edge to window
 edge, its first item starts at the content margin and the last ones run off
 the edge (that cut-off chip is the sign it scrolls), with no scroll
 indicator. Tabs inside a panel (the reader menu) stay `SectionTabBar`.
+On Apple TV the chips stay system buttons and the open one is tinted with
+the accent; a tinted button keeps a white label when focus turns its platter
+white, so the label draws black while focused (`CategoryButtonLabel`).
+Any tinted focusable needs the same: never white text on the white focus
+platter (`LibraryChipFocusUITests` measures it).
 
 `ScreenMarginsUITests` (App/UITests-iOS) checks that content starts at the
 title, in portrait and in landscape (where on an iPhone the title, the
