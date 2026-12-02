@@ -104,7 +104,11 @@ them ran three simulators at once. On the Mac:
   exits 3 without testing: build again, then queue again. On 2026-12-01
   threads overwrote `_derived/MangaReader` and `_derived/MangaReaderiOS`
   mid-run and some Mac results were for the wrong commit; results from
-  before this check aren't evidence. `--no-commit-check` is only for commands
+  before this check aren't evidence. A built app with an empty
+  `MRGitCommit` can't be checked: the queue prints a warning and lets the
+  job run. The "Stamp git commit" build phase declares the built
+  Info.plist as its input (since 2026-12-02), so Xcode stamps it after
+  processing the plist; before that a tvOS build left the stamp empty. `--no-commit-check` is only for commands
   that don't test this repository's apps.
 - **Free disk:** the queue starts no job (either lane) while the Mac has
   under 20 GB free (`MAC_SLOT_MIN_FREE_GB`).
