@@ -138,6 +138,9 @@ struct AlphabetJumpBar: View {
                         }
                 }
                 .buttonStyle(LetterButtonStyle())
+                // Room around an outlined row, so its outline and focus chip
+                // keep clear of the next letter (29 rows still fit).
+                .padding(.vertical, isFolded(letter, in: shown) ? 4 : 0)
                 .accessibilityLabel(AlphabetIndex.spokenName(letter))
                 .accessibilityHint(isFolded(letter, in: shown) ? "Shows the rest of these letters" : "")
                 .accessibilityIdentifier("library.jump.\(letter)")
