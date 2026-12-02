@@ -100,47 +100,75 @@ private struct CollectionPoster: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
+        #if os(tvOS)
+        // Apple TV: only the cover is the card (the card style scales its
+        // whole label); the title moves down out of the lifted cover's way.
         VStack(alignment: .leading, spacing: 14) {
-            NavigationLink {
-                if collection.kind.holdsChapters {
-                    ReadingListView(server: server, list: collection)
-                } else {
-                    CollectionSeriesView(server: server, collection: collection)
-                }
-            } label: {
-                ZStack {
-                    PosterImage(url: collection.coverURL, server: model.client(for: server), title: collection.title)
-                    if collection.coverURL == nil {
-                        Image(systemName: collection.kind.symbolName)
-                            .font(.largeTitle)
-                            .foregroundStyle(.white.opacity(0.5))
-                            .offset(y: -width * 0.4)
-                    }
-                }
-                .frame(width: width, height: width * 1.5)
-                .clipped()
-            }
-            .posterButtonStyle()
-            .focused($isFocused)
-            .accessibilityLabel(collection.title)
-            .accessibilityValue(collection.caption ?? "")
-            .accessibilityIdentifier("collection.\(collection.collectionID)")
-            VStack(alignment: .leading, spacing: 2) {
-                Text(collection.title)
-                    .font(width < PosterMetrics.width ? TextStyle.badge : TextStyle.caption)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                if let caption = collection.caption {
-                    Text(caption)
-                        .font(TextStyle.badge)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-            .frame(width: width, alignment: .leading)
-            .offset(y: isFocused ? PosterMetrics.focusedTitleDrop(forWidth: width) : 0)
-            .animation(.easeOut(duration: 0.2), value: isFocused)
+            link { cover }
+            caption
+                .offset(y: isFocused ? PosterMetrics.focusedTitleDrop(forWidth: width) : 0)
+                .animation(.easeOut(duration: 0.2), value: isFocused)
         }
+        #else
+        // iPhone and iPad: the whole cell opens the collection, title and
+        // the gap under the cover included (John, 2026-12-02).
+        link {
+            VStack(alignment: .leading, spacing: 14) {
+                cover
+                caption
+            }
+            .contentShape(Rectangle())
+        }
+        #endif
+    }
+
+    private func link<Content: View>(@ViewBuilder label: () -> Content) -> some View {
+        NavigationLink {
+            if collection.kind.holdsChapters {
+                ReadingListView(server: server, list: collection)
+            } else {
+                CollectionSeriesView(server: server, collection: collection)
+            }
+        } label: {
+            label()
+        }
+        .posterButtonStyle()
+        .focused($isFocused)
+        .accessibilityLabel(collection.title)
+        .accessibilityValue(collection.caption ?? "")
+        .accessibilityIdentifier("collection.\(collection.collectionID)")
+    }
+
+    private var cover: some View {
+        ZStack {
+            PosterImage(url: collection.coverURL, server: model.client(for: server), title: collection.title)
+            if collection.coverURL == nil {
+                Image(systemName: collection.kind.symbolName)
+                    .font(.largeTitle)
+                    .foregroundStyle(.white.opacity(0.5))
+                    .offset(y: -width * 0.4)
+            }
+        }
+        .frame(width: width, height: width * 1.5)
+        .clipped()
+    }
+
+    private var caption: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(collection.title)
+                .font(width < PosterMetrics.width ? TextStyle.badge : TextStyle.caption)
+                // Plain text color even inside the button (iPhone, iPad).
+                .foregroundStyle(.primary)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+            if let caption = collection.caption {
+                Text(caption)
+                    .font(TextStyle.badge)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+        }
+        .frame(width: width, alignment: .leading)
     }
 }
 
