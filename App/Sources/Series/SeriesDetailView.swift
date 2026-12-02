@@ -739,8 +739,11 @@ private struct SeriesDetailContent: View {
                 }
             } label: {
                 #if os(tvOS)
+                // Its whole name: the row has room, and a cut-off "All
+                // Releas…" read as broken.
                 Label(picked ?? "All Releases", systemImage: "person.2")
                     .lineLimit(1)
+                    .fixedSize()
                 #else
                 // A quiet control on the Chapters header line: the group
                 // name (truncated) and the up-down chevrons of a menu.

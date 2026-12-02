@@ -17,9 +17,24 @@ final class ReleaseGroupsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["series.title"].waitForExistence(timeout: 15), "No series page")
     }
 
-    private var chapterIDs: [String] {
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.1-'"))
-            .allElementsBoundByIndex.map(\.identifier)
+    /// Every chapter row's id. The list only builds rows near the screen,
+    /// so this scrolls down through it and back up to the Release menu.
+    private var chapterIDs: Set<String> {
+        let rows = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.1-'"))
+        var seen = Set(rows.allElementsBoundByIndex.map(\.identifier))
+        for _ in 0..<4 {
+            app.swipeUp()
+            let now = Set(rows.allElementsBoundByIndex.map(\.identifier))
+            if now.isSubset(of: seen) { break }
+            seen.formUnion(now)
+        }
+        scrollToChapters(fromBottom: true)
+        return seen
+    }
+
+    /// The Fill Gaps item: a Toggle in a Menu keeps its label, not its id.
+    private var fillGaps: XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Fill Gaps from Other Releases'")).firstMatch
     }
 
     private func snapshot(_ name: String) {
@@ -29,9 +44,11 @@ final class ReleaseGroupsUITests: XCTestCase {
         add(shot)
     }
 
-    private func scrollToChapters() {
+    private func scrollToChapters(fromBottom: Bool = false) {
         let release = app.buttons["series.release"]
-        for _ in 0..<4 where !release.isHittable { app.swipeUp() }
+        for _ in 0..<6 where !release.isHittable {
+            if fromBottom { app.swipeDown() } else { app.swipeUp() }
+        }
     }
 
     func testPickReleaseFillsGapsThenOnlyItsOwn() {
@@ -51,17 +68,15 @@ final class ReleaseGroupsUITests: XCTestCase {
         lantern.tap()
 
         XCTAssertTrue(release.waitForValue("Lantern Scans", timeout: 5))
-        XCTAssertEqual(Set(chapterIDs), ["chapter.1-1L", "chapter.1-2L", "chapter.1-3L", "chapter.1-4H",
+        XCTAssertEqual(chapterIDs, ["chapter.1-1L", "chapter.1-2L", "chapter.1-3L", "chapter.1-4H",
                                          "chapter.1-5L", "chapter.1-6L"], "Lantern's chapters, Harbor's 4 fills the gap")
         snapshot("release-lantern")
 
         release.tap()
-        let fill = app.buttons["series.release.fillGaps"]
-        XCTAssertTrue(fill.waitForExistence(timeout: 5))
-        fill.tap()
-        let deadline = Date().addingTimeInterval(5)
-        while chapterIDs.contains("chapter.1-4H") && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
-        XCTAssertEqual(Set(chapterIDs), ["chapter.1-1L", "chapter.1-2L", "chapter.1-3L", "chapter.1-5L", "chapter.1-6L"],
+        XCTAssertTrue(fillGaps.waitForExistence(timeout: 5), "No Fill Gaps item")
+        fillGaps.tap()
+        XCTAssertTrue(app.buttons["chapter.1-4H"].waitForNonExistence(timeout: 5), "Harbor's 4 leaves the list")
+        XCTAssertEqual(chapterIDs, ["chapter.1-1L", "chapter.1-2L", "chapter.1-3L", "chapter.1-5L", "chapter.1-6L"],
                        "Fill Gaps off: only Lantern's")
     }
 
