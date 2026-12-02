@@ -3,10 +3,11 @@ import UIKit
 import MangaCore
 
 // Holding a page (docs/IOS.md §3, docs/LOOKUP.md): with Look Up on, a hold
-// on Japanese text it has read opens Look Up on that bubble; a hold anywhere
-// else bookmarks the page (or removes its bookmark). Look Up off, nothing of
-// Look Up runs: every hold bookmarks. Share Page is in the reader options'
-// header (`ReaderShareButton`).
+// on Japanese text it has read opens Look Up on that bubble. A hold anywhere
+// else does nothing, and its release doesn't count as a tap (John,
+// 2026-12-02: "lose hold to bookmark"; only text scan holds). Bookmark is
+// the top bar's button. Share Page is in the reader options' header
+// (`ReaderShareButton`).
 
 extension View {
     /// Adds the page hold to an image reader.
@@ -17,7 +18,7 @@ extension View {
 
 private struct ReaderPageMenu: ViewModifier {
     let session: ReaderSession
-    /// A Pencil held on the page draws; it doesn't bookmark or look up.
+    /// A Pencil held on the page draws; it doesn't look up.
     let annotations: ReaderAnnotations?
     /// Where the finger came down, while it's down (global coordinates).
     @State private var touch: CGPoint?
@@ -34,14 +35,10 @@ private struct ReaderPageMenu: ViewModifier {
             // page's tap gesture to fail, which only happens on release.
             .simultaneousGesture(LongPressGesture(minimumDuration: ReaderTouch.holdDuration).onEnded { _ in
                 guard canHold else { return }
-                // The finger's release must not also count as a tap on the
-                // page (turn, bars).
+                // A hold does nothing by itself (Look Up opens on text a
+                // moment later, `pressBegan`), and its release must not
+                // count as a tap on the page (turn, bars).
                 session.holdConsumesRelease = true
-                // A hold on text belongs to Look Up, which opens a moment
-                // later: it never bookmarks.
-                guard session.lookup.pressing == nil else { return }
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                session.toggleBookmark()
             }, including: gestureMask)
             // Where the finger is, for a hold on text; when it lifts, the
             // release has been ignored and later taps work.
