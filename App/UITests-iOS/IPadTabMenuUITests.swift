@@ -101,13 +101,13 @@ final class IPadTabMenuUITests: XCTestCase {
     /// orientations.
     func testStackedLayout() {
         tabButton("settings").tap()
-        // The row's menu sits over a hidden copy of its value
-        // (`MenuValueRow`), so the identifier matches twice.
-        let row = app.descendants(matching: .any).matching(identifier: "settings.ipadMenu").firstMatch
+        // The row's pop-up button (labelled with the row's name), not the
+        // hidden value copy under it.
+        let row = app.buttons.matching(NSPredicate(format: "identifier == 'settings.ipadMenu' OR label == 'Menu'")).firstMatch
         for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp() }
         XCTAssertTrue(row.waitForExistence(timeout: 5), "No iPad Menu setting")
         row.tap()
-        let stacked = app.buttons["Stacked"].firstMatch
+        let stacked = choice("Stacked")
         XCTAssertTrue(stacked.waitForExistence(timeout: 5), "No Stacked choice")
         stacked.tap()
         sleep(1)
@@ -131,7 +131,15 @@ final class IPadTabMenuUITests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
         sleep(1)
         row.tap()
-        app.buttons["Horizontal"].firstMatch.tap()
+        choice("Horizontal").tap()
+    }
+
+    /// An entry of the open pop-up menu (a button or a menu item,
+    /// depending on the OS).
+    private func choice(_ label: String) -> XCUIElement {
+        let items = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label))
+        _ = items.firstMatch.waitForExistence(timeout: 5)
+        return items.allElementsBoundByIndex.first { $0.isHittable && $0.elementType != .staticText } ?? items.firstMatch
     }
 
     /// Scrolled to the end, Home's last posters sit clear of the menu.
