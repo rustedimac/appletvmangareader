@@ -27,6 +27,13 @@ struct AlphabetJumpBar: View {
     }
     #endif
 
+    /// Hangul jamo draw smaller than Latin capitals and kana at the same
+    /// point size (measured on the index, 2026-12-02), so they're drawn
+    /// a little larger to match.
+    static func glyphScale(_ letter: String) -> CGFloat {
+        AlphabetIndex.group(of: letter) == .hangul ? 1.2 : 1
+    }
+
     #if os(tvOS)
     /// Narrow enough that a focused letter (1.3x) stays clear of the grid
     /// and the screen edge in the 80 pt margin it sits in.
@@ -37,6 +44,12 @@ struct AlphabetJumpBar: View {
     /// The script shown letter by letter when they don't all fit; the
     /// others show only their first letter (A, ㄱ, あ) until it's pressed.
     @State private var expanded: AlphabetIndex.Group?
+
+    /// A script's first letter standing in for the rest of it.
+    private func isFolded(_ letter: String, in shown: [String]) -> Bool {
+        guard let group = AlphabetIndex.group(of: letter), group.letters.count > 1 else { return false }
+        return !shown.contains(group.letters[1])
+    }
 
     /// All letters when they fit; otherwise `#`, the expanded script's
     /// letters, and the first letter of each other script.
@@ -70,6 +83,7 @@ struct AlphabetJumpBar: View {
                     // same weight, so they're a step heavier.
                     Text(letter)
                         .font(TextStyle.badge.weight(AlphabetIndex.group(of: letter) == .hangul ? .heavy : .semibold))
+                        .scaleEffect(AlphabetJumpBar.glyphScale(letter))
                         .foregroundStyle(.secondary)
                         .frame(width: AlphabetJumpMetrics.letterWidth, height: layout.rowHeight)
                         .accessibilityElement()
@@ -112,10 +126,20 @@ struct AlphabetJumpBar: View {
                 } label: {
                     Text(letter)
                         .font(.system(size: 23, weight: AlphabetIndex.group(of: letter) == .hangul ? .bold : .semibold)) // design-ok: fixed 28 pt rows so 27 letters fit; 23 pt is the HIG minimum
+                        .scaleEffect(AlphabetJumpBar.glyphScale(letter))
                         .frame(width: AlphabetJumpBar.tvLetterWidth, height: 28)
+                        // A folded script: outlined, so it reads as more
+                        // than one letter.
+                        .overlay {
+                            if isFolded(letter, in: shown) {
+                                RoundedRectangle(cornerRadius: Radius.small)
+                                    .stroke(.secondary, lineWidth: 1.5)
+                            }
+                        }
                 }
                 .buttonStyle(LetterButtonStyle())
                 .accessibilityLabel(AlphabetIndex.spokenName(letter))
+                .accessibilityHint(isFolded(letter, in: shown) ? "Shows the rest of these letters" : "")
                 .accessibilityIdentifier("library.jump.\(letter)")
             }
         }
