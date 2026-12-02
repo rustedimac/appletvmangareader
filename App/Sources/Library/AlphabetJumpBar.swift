@@ -104,7 +104,7 @@ struct AlphabetJumpBar: View {
         let shown = tvLetters
         // Folded: up to 29 rows, so no gap between them (29 × 28 is the
         // height of 27 rows 2 pt apart).
-        VStack(spacing: shown.count > Self.tvMaxRows ? 0 : 2) {
+        return VStack(spacing: shown.count > Self.tvMaxRows ? 0 : 2) {
             ForEach(shown, id: \.self) { letter in
                 Button {
                     if let group = AlphabetIndex.group(of: letter), letters.count > Self.tvMaxRows { expanded = group }
