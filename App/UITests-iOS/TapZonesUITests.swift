@@ -20,6 +20,16 @@ final class TapZonesUITests: XCTestCase {
     }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+    /// Drags the options panel until `target` is on screen (iOS 27.2 can
+    /// refuse `swipeUp()` on the options: "visible frame is empty").
+    private func revealInOptions(_ target: XCUIElement, tries: Int = 10) {
+        let panel = element("reader.options.panel").firstMatch
+        for _ in 0..<tries where !(target.exists && target.isHittable) {
+            let from = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+            let to = panel.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.35))
+            from.press(forDuration: 0.05, thenDragTo: to)
+        }
+    }
     private var window: XCUIElement { app.windows.firstMatch }
     private func point(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
         window.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
@@ -129,7 +139,7 @@ final class TapZonesUITests: XCTestCase {
         element("reader.chrome.options").tap()
         XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
         let row = element("reader.menu.tapZones")
-        for _ in 0..<6 where !row.isHittable { element("reader.menu").swipeUp() }
+        revealInOptions(row)
         row.tap()
         let kindle = app.buttons["Kindle"].firstMatch
         XCTAssertTrue(kindle.waitForExistence(timeout: 3), "No pop-up menu:\n\(app.debugDescription)")
@@ -165,7 +175,7 @@ final class TapZonesUITests: XCTestCase {
         element("reader.chrome.options").tap()
         XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
         let row = element("reader.menu.tapZoneInvert")
-        for _ in 0..<6 where !row.isHittable { element("reader.menu").swipeUp() }
+        revealInOptions(row)
         XCTAssertTrue(row.exists, "No Invert Tap Zones row:\n\(app.debugDescription)")
         XCTAssertEqual(app.buttons["reader.menu.tapZoneInvert"].value as? String, "None")
         row.tap()
@@ -178,7 +188,7 @@ final class TapZonesUITests: XCTestCase {
         if !element("reader.chrome.options").exists { point(0.5, 0.5).tap() }
         element("reader.chrome.options").tap()
         XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open again")
-        for _ in 0..<6 where !row.isHittable { element("reader.menu").swipeUp() }
+        revealInOptions(row)
         XCTAssertEqual(app.buttons["reader.menu.tapZoneInvert"].value as? String, "Both")
     }
 

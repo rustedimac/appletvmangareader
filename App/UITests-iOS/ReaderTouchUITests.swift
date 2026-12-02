@@ -280,7 +280,7 @@ final class ReaderTouchUITests: XCTestCase {
         element("reader.chrome.options").tap()
         XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
         let contrast = element("reader.menu.picture.contrast.value")
-        for _ in 0..<6 where !contrast.exists || !contrast.isHittable { element("reader.menu").swipeUp() }
+        revealInOptions(contrast)
         XCTAssertTrue(contrast.exists, "No Contrast row:\n\(app.debugDescription)")
         XCTAssertFalse(element("reader.menu.picture.brightness.value").exists,
                        "iPhone and iPad have no Brightness row")
@@ -303,7 +303,7 @@ final class ReaderTouchUITests: XCTestCase {
         element("reader.chrome.options").tap()
         XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
         let row = element("reader.menu.brightnessSlide")
-        for _ in 0..<6 where !row.exists || !row.isHittable { element("reader.menu").swipeUp() }
+        revealInOptions(row)
         XCTAssertTrue(row.exists, "No Slide for Brightness row:\n\(app.debugDescription)")
         row.tap()
         sleep(1)
@@ -319,7 +319,7 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
         let tapZones = element("reader.menu.tapZones")
         // The sheet may need a scroll to reach the last row.
-        for _ in 0..<6 where !tapZones.isHittable { element("reader.menu").swipeUp() }
+        revealInOptions(tapZones)
         XCTAssertTrue(tapZones.exists, "No Tap Zones row:\n\(app.debugDescription)")
         tapZones.tap()
         // The system pop-up menu: items are buttons named by their titles.
@@ -394,7 +394,7 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5))
         let value = app.staticTexts["reader.menu.autoScroll.value"]
         let faster = app.buttons["reader.menu.autoScroll.faster"]
-        for _ in 0..<6 where !(faster.exists && faster.isHittable) { element("reader.menu").swipeUp() }
+        revealInOptions(faster)
         XCTAssertTrue(faster.exists, "No speed stepper:\n\(app.debugDescription)")
         XCTAssertFalse(app.buttons["reader.menu.autoScroll.start"].exists, "Start belongs to the reader controls on iOS")
         let before = value.label
@@ -421,7 +421,7 @@ final class ReaderTouchUITests: XCTestCase {
         if UIDevice.current.userInterfaceIdiom == .phone {
             XCTAssertGreaterThan(opened.minY, window.height * 0.4, "Options cover too much of the page: \(opened)")
             let invert = element("reader.menu.tapZoneInvert")
-            for _ in 0..<8 where !invert.isHittable { element("reader.menu").swipeUp() }
+            revealInOptions(invert)
             XCTAssertTrue(invert.isHittable, "Couldn't scroll to the last rows")
             XCTAssertEqual(panel.frame.minY, opened.minY, accuracy: 2, "Scrolling grew the sheet over the page")
             // The last row clears the sheet's bottom edge and home indicator.
@@ -476,7 +476,9 @@ final class ReaderTouchUITests: XCTestCase {
             // The title on the left, the whole stepper after it on the same
             // row (a narrow iPad popover leaves little room between them).
             let label: CGRect = element("reader.menu").staticTexts[title].firstMatch.frame
-            XCTAssertLessThan(label.minX, window.frame.midX, "\(title) isn't on the row's left: \(label)")
+            // The panel's middle: an iPad popover sits on one side of the screen.
+            let panelMid = element("reader.options.panel").firstMatch.frame.midX
+            XCTAssertLessThan(label.minX, panelMid, "\(title) isn't on the row's left: \(label)")
             XCTAssertGreaterThan(less.frame.minX, label.maxX, "\(id): the stepper isn't after the title: \(less.frame) \(label)")
             XCTAssertEqual(less.frame.midY, label.midY, accuracy: 6, "\(id): the stepper isn't on the title's row")
         }
@@ -711,7 +713,7 @@ final class ReaderTouchUITests: XCTestCase {
         element("reader.chrome.options").tap()
         let row = element("reader.menu.orientationLock")
         XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5))
-        for _ in 0..<6 where !(row.exists && row.isHittable) { element("reader.menu").swipeUp() }
+        revealInOptions(row)
         row.tap()
         // The reader turns right away, options still open.
         let landscape = app.buttons["Landscape"].firstMatch
