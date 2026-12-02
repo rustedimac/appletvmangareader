@@ -225,7 +225,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Hold left or right to flip through pages fast | Yes | n/a | n/a | Shipped | #134 |  |
 | Keep Zoom across page turns (on by default), next page opens at its first corner | Yes | No | No | Shipped | #135 #164 | iPhone/iPad follow-up |
 | Swipe on a zoomed page moves the view the way the finger goes; Natural Scrolling option reverses it | Yes | n/a | n/a | Shipped | #164 | Off by default (John, 2026-11-30) |
-| Half Page zoom: zoom to half a page, Down steps top then bottom of each page in reading order and turns to the next page zoomed | Yes | n/a | n/a | Shipped | #PR | Fourth Click to Zoom choice (John, 2026-12-02); touch version undecided |
+| Half Page zoom: zoom to half a page, Down steps top then bottom of each page in reading order and turns to the next page zoomed | Yes | n/a | n/a | Shipped | #226 | Fourth Click to Zoom choice (John, 2026-12-02); touch version undecided |
 | Go back to the page you were on after a jump | Yes | Yes | Yes | Shipped | #133 |  |
 | Time left in chapter at your own pace; clock on Apple TV | Yes | Yes | Yes | Shipped | #132 |  |
 | Tap zones: L-Shape, Kindle, Edge, Right and Left, Off, with Invert (choices that change nothing greyed out) and a zone overlay | n/a | Yes | Yes | Shipped | #118 #202 |  |
