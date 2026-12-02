@@ -44,11 +44,17 @@ final class TouchTextSizeUITests: XCTestCase {
 
     private func openSettings() {
         let inBar = app.tabBars.buttons["Settings"]
+        // iPhone: the tab bar. iPad landscape: a sidebar cell ("tab.settings").
+        let sidebar = app.cells["tab.settings"]
         let settings: XCUIElement
         if inBar.waitForExistence(timeout: 15) {
             settings = inBar
+        } else if sidebar.exists {
+            settings = sidebar
         } else {
-            settings = app.buttons.matching(NSPredicate(format: "label == 'Settings'")).firstMatch
+            settings = app.descendants(matching: .any)
+                .matching(NSPredicate(format: "identifier == 'tab.settings' OR (elementType == %d AND label == 'Settings')",
+                                      XCUIElement.ElementType.button.rawValue)).firstMatch
         }
         XCTAssertTrue(settings.waitForExistence(timeout: 10), "No Settings tab:\n\(app.debugDescription)")
         settings.tap()
