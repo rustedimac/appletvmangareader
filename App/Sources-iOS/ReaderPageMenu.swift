@@ -156,9 +156,15 @@ private struct ReaderPageMenu: ViewModifier {
 
 /// Share Page: the page on screen at a good sharing size, in the system
 /// share sheet. In the reader options' header (iPhone and iPad).
+///
+/// With annotations shown and ink on the page, the shared picture carries
+/// the visible layers drawn on top (`AnnotatedPageRenderer`); otherwise
+/// it is the plain page. In a two-page spread it is the current page only.
 struct ReaderShareButton: View {
     let session: ReaderSession
     @Environment(\.imagePipeline) private var pipeline
+    /// The open chapter's ink; nil in the book reader.
+    @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
     @State private var sharing: SharedPage?
     @State private var loading = false
 
@@ -185,7 +191,8 @@ struct ReaderShareButton: View {
     }
 
     private func share() async {
-        guard !loading, let url = session.page(session.currentPage)?.url else { return }
+        let index = session.currentPage
+        guard !loading, let url = session.page(index)?.url else { return }
         loading = true
         defer { loading = false }
         let images = PageImages(pipeline: pipeline, server: session.server,
@@ -194,7 +201,8 @@ struct ReaderShareButton: View {
             session.show(ReaderNotice(text: "Couldn't load the page", systemImage: "exclamationmark.triangle"))
             return
         }
-        sharing = SharedPage(image: UIImage(cgImage: loaded.cgImage))
+        let drawings = annotations?.visibleDrawings(page: index) ?? []
+        sharing = SharedPage(image: AnnotatedPageRenderer.image(page: loaded.cgImage, drawings: drawings))
     }
 }
 
@@ -204,7 +212,7 @@ private struct SharedPage: Identifiable {
 }
 
 /// The system share sheet.
-private struct ActivitySheet: UIViewControllerRepresentable {
+struct ActivitySheet: UIViewControllerRepresentable {
     let items: [Any]
 
     func makeUIViewController(context: Context) -> UIActivityViewController {
