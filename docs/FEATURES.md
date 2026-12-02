@@ -10,8 +10,8 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 104 |
-| Open PR | 3 |
+| Shipped | 106 |
+| Open PR | 1 |
 | In progress | 4 |
 | Built, off until paid membership | 3 |
 | Planned | 4 |
@@ -62,6 +62,7 @@ library.
 
 - Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server)
 - Search across all servers by title, author or genre, best title match first, grouped by server
+- Search by voice: one tap on the microphone in the Search bar and what you say fills the field (on device where the language allows) (iPhone, iPad)
 - Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters)
 
 **Page reader**
@@ -144,7 +145,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | OPDS 1.2 and 2.0 catalogs (Calibre-Web, Stump, Codex, Ubooquity), page streaming via OPDS-PSE and DiViNa | Yes | Yes | Yes | Shipped | #24 #94 | Host-only address probes the usual catalog paths |
 | Built-in Free Library: curated public-domain comics (Internet Archive) and Pepper&Carrot (CC BY 4.0) | Yes | Yes | Yes | Shipped | #28 | Zero setup; can be removed |
 | Any number of servers of any type, mixed | Yes | Yes | Yes | Shipped | #4 |  |
-| Add or remove servers from the Library tab (same list as Settings, behind the parental PIN) | n/a | Yes | Yes | Open PR | #208 |  |
+| Add or remove servers from the Library tab (same list as Settings, behind the parental PIN) | n/a | Yes | Yes | Shipped | #208 |  |
 | Pick which libraries or categories to import, per profile per server | Yes | Yes | Yes | Shipped | #12 |  |
 | Several addresses per server (LAN and remote) with automatic failover | Yes | Yes | Yes | Shipped | #34 | Remembers the last address that worked |
 | Set up a server from your phone by QR code (stays on the LAN) | Yes | n/a | n/a | Shipped | #34 | Not needed on iPhone/iPad, the phone is the keyboard |
@@ -199,7 +200,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | --- | --- | --- | --- | --- | --- | --- |
 | Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server) | Yes | Yes | Yes | Shipped | #27 | Never written to servers by design |
 | Search across all servers by title, author or genre, best title match first, grouped by server | Yes | Yes | Yes | Shipped | #5 |  |
-| Search by voice: one tap on the microphone in the Search bar and what you say fills the field (on device where the language allows) | n/a | Yes | Yes | Open PR | #208 | Apple TV uses the Siri Remote microphone |
+| Search by voice: one tap on the microphone in the Search bar and what you say fills the field (on device where the language allows) | n/a | Yes | Yes | Shipped | #208 | Apple TV uses the Siri Remote microphone |
 | Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | Shipped | #8 #15 |  |
 | Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile | Yes | Yes | Yes | In progress |  | Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data |
 | Reading history: every series read, newest first, with chapters read; remove from History without losing progress | Yes | Yes | Yes | In progress |  | Built from saved progress |
