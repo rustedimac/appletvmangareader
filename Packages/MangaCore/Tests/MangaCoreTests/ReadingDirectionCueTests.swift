@@ -34,6 +34,9 @@ final class ReadingDirectionCueTests: XCTestCase {
         let webtoon = ReaderMenuOptions.items(for: .webtoonDefault)
         XCTAssertEqual(webtoon.last, .directionCue)
         let touch = ReaderMenuOptions.items(for: .default, touch: true)
-        XCTAssertEqual(touch.suffix(5), [.directionCue, .tapZones, .tapZoneInvert, .orientationLock, .lookUp])
+        // Touch screens group their rows: the arrow is with Display.
+        let display = ReaderMenuOptions.touchSections(for: .default).first { $0.section == .display }
+        XCTAssertEqual(display?.items.contains(.directionCue), true)
+        XCTAssertEqual(touch.filter { $0 == .directionCue }.count, 1)
     }
 }

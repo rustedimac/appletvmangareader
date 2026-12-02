@@ -26,10 +26,9 @@ protocol WebtoonInputTarget: AnyObject {
     /// Scrolls one step (`webtoonScrollStep` of a screen), like a remote click.
     func scrollStep(forward: Bool)
     #if os(iOS)
-    /// A tap (fractions of the reader's frame, which the strip fills) landed
-    /// on Japanese text Look Up has read: selects it and returns true
-    /// (docs/LOOKUP.md).
-    func lookUp(at location: TapLocation) -> Bool
+    /// The Japanese text Look Up has read under a point in window
+    /// coordinates, for a hold on text (docs/LOOKUP.md).
+    func lookupHit(atWindowPoint point: CGPoint) -> LookupSession.Hit?
     #endif
 }
 
@@ -117,7 +116,8 @@ final class ReaderSession {
     /// paused while the page is zoomed in.
     private(set) var autoTurnCountdown: PageTurnCountdown?
     /// The page number and reading info are showing (a tap on the touch
-    /// surface). They hide on their own after `hudDuration`.
+    /// surface). They stay up through page turns, swipes and zoom until the
+    /// next tap or Menu (John, 2026-11-30); opening the options hides them.
     private(set) var isHUDVisible = false
     /// The arrow showing which way the book reads is on screen
     /// (`ReaderDirectionCue`). It shows once when the reader opens, if
@@ -133,13 +133,11 @@ final class ReaderSession {
     /// Whether the scrubber was opened from the menu's Pages button (Back
     /// returns to the menu) or straight from the page (Back closes it).
     @ObservationIgnored private var scrubberFromMenu = false
-    @ObservationIgnored private var hudTask: Task<Void, Never>?
     @ObservationIgnored private var autoTurnTask: Task<Void, Never>?
     /// When a game controller's ☰ last toggled the options. Some
     /// controllers also send ☰ as a Back press; that echo is ignored.
     @ObservationIgnored private var lastGamepadMenu: CFTimeInterval = 0
     @ObservationIgnored private var lastPlayToggle: CFTimeInterval = 0
-    @ObservationIgnored var hudDuration: Duration = .seconds(3)
     /// Set while this session is the controls tutorial on the sample
     /// (`ReaderTutorial`). A tutorial saves nothing: no progress, recent
     /// series, bookmarks or reader settings.
@@ -161,6 +159,12 @@ final class ReaderSession {
 
     @ObservationIgnored let model: AppModel
     #if os(iOS)
+    /// A hold just opened the page menu: the finger's release isn't a tap.
+    @ObservationIgnored var holdConsumesRelease = false
+    /// The tap-zone overlay is showing (iOS). The reader lays a catcher
+    /// over the page, under the bars, while it is: a tap on the page only
+    /// puts the zones away, and the bars' buttons still work.
+    var tapZonesShowing = false
     /// Japanese Look Up for this reader (docs/LOOKUP.md). iPhone and iPad only.
     @ObservationIgnored private(set) lazy var lookup = LookupSession(isGuest: model.isGuest)
     #endif
@@ -678,26 +682,17 @@ final class ReaderSession {
         if isHUDVisible { hideHUD() } else { showHUD() }
     }
 
-    /// Shows the page number and reading info for `hudDuration`.
+    /// Shows the page number and reading info until the next tap or Menu.
+    /// No timer: turning pages (click or swipe, zoomed or not) keeps them up.
     func showHUD() {
         guard !isMenuPresented else { return }
         isHUDVisible = true
         // The tap that shows the page number also shows the way back.
         refreshReturnOffer()
         note(.showPageNumber)
-        hudTask?.cancel()
-        guard !ReaderHUDPolicy.pinned else { return }
-        let duration = hudDuration
-        hudTask = Task { [weak self] in
-            try? await Task.sleep(for: duration)
-            guard !Task.isCancelled else { return }
-            self?.isHUDVisible = false
-        }
     }
 
     func hideHUD() {
-        hudTask?.cancel()
-        hudTask = nil
         if isHUDVisible { isHUDVisible = false }
     }
 
@@ -918,7 +913,6 @@ final class ReaderSession {
         loadTask?.cancel()
         preloader?.stop()
         stopAutoTurn()
-        hudTask?.cancel()
         holdFlipTask?.cancel()
         returnOfferTask?.cancel()
         directionCueTask?.cancel()

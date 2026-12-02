@@ -51,9 +51,9 @@ extension AppModel {
     }
 }
 
-/// Downloads (docs/DOWNLOADS.md §1), opened from the Favorites bar next to
-/// Bookmarks: how much room downloads take, the queue (pause, resume,
-/// cancel, retry) and the downloaded series, newest first. Swipe a series
+/// Downloads (docs/DOWNLOADS.md §1), opened from the Collection bar: how
+/// much room downloads take, the queue (pause, resume, cancel, retry) and
+/// the downloaded series, newest first. Swipe a series
 /// to delete it; Edit deletes several. iPhone and iPad only.
 struct DownloadsView: View {
     /// The sheet's large-title inset.
@@ -81,9 +81,9 @@ struct DownloadsView: View {
                     list(queue: queue, series: series)
                 }
             }
-            .browseBar("Downloads") {
+            .browseBar("Downloads", showsActions: !series.isEmpty) {
                 if !series.isEmpty {
-                    Button(editMode.isEditing ? "Done" : "Edit") {
+                    Button(editMode.isEditing ? "Done" : "Edit") { // save-button-ok: ends Edit (selection), not the sheet
                         withAnimation {
                             editMode = editMode.isEditing ? .inactive : .active
                             selection = []

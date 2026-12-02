@@ -43,6 +43,28 @@ final class AlphabetIndexTests: XCTestCase {
         XCTAssertEqual(AlphabetIndex.jump(to: "P", in: titles, descending: true, hasMore: false), .index(2))
         XCTAssertEqual(AlphabetIndex.jump(to: "B", in: titles, descending: true, hasMore: true), .needsMore)
     }
+
+    /// Kavita sorts Korean and Japanese titles after Z (John's Light Novel
+    /// library, 2026-11-30): they must not count as past any letter.
+    func testJumpWithNonLatinTitlesAfterZ() {
+        let titles = ["4부 프롤로그", "ePapyrus PDF Document", "Full page photo", "pdf", "Untitled",
+                      "고블린 슬레이어", "夜の港"]
+        XCTAssertEqual(AlphabetIndex.jump(to: "#", in: titles, hasMore: true), .index(0))
+        XCTAssertEqual(AlphabetIndex.jump(to: "F", in: titles, hasMore: true), .index(2))
+        XCTAssertEqual(AlphabetIndex.jump(to: "G", in: titles, hasMore: true), .index(3), "missing letter lands on the next")
+        XCTAssertEqual(AlphabetIndex.jump(to: "V", in: titles, hasMore: true), .index(5),
+                       "past the last Latin title: just after it, without loading every page")
+        XCTAssertEqual(AlphabetIndex.jump(to: "Z", in: titles, hasMore: false), .index(5))
+    }
+
+    func testJumpDescendingWithNonLatinTitlesFirst() {
+        let titles = ["夜の港", "고블린", "Zephyr", "Willow", "Meadow", "Ember", "3 Moons"]
+        XCTAssertEqual(AlphabetIndex.jump(to: "W", in: titles, descending: true, hasMore: false), .index(3),
+                       "the non-Latin titles at the top don't match every letter")
+        XCTAssertEqual(AlphabetIndex.jump(to: "B", in: titles, descending: true, hasMore: true), .index(6))
+        XCTAssertEqual(AlphabetIndex.jump(to: "#", in: titles, descending: true, hasMore: false), .index(0))
+        XCTAssertEqual(AlphabetIndex.jump(to: "B", in: Array(titles.prefix(5)), descending: true, hasMore: true), .needsMore)
+    }
 }
 
 final class LibrarySortTests: XCTestCase {
@@ -64,13 +86,29 @@ final class LibrarySortTests: XCTestCase {
                        "where a platform has no list yet, the list falls back to the standard grid")
     }
 
-    /// The old Small poster size ("compact") became the list layout (John
-    /// 2026-11-29); unknown values still fall back to the default.
-    func testOldSmallPosterSizeReadsAsList() throws {
+    /// Grid is every library's default (John 2026-12-01): a profile layout
+    /// saved before then under "gridDensity" reads as Grid unless it was
+    /// Large Grid; one saved since ("posterLayout") is kept, List included.
+    /// A library's own "compact" still reads as List; unknown values fall
+    /// back to the default.
+    func testOldProfileLayoutReadsAsGridUnlessLarge() throws {
         let decode = { (json: String) in try JSONDecoder().decode(BrowsePreferences.self, from: Data(json.utf8)).gridDensity }
-        XCTAssertEqual(try decode(#"{"gridDensity":"compact"}"#), .list)
-        XCTAssertEqual(try decode(#"{"gridDensity":"list"}"#), .list)
+        XCTAssertEqual(try decode(#"{}"#), .standard)
+        XCTAssertEqual(try decode(#"{"gridDensity":"compact"}"#), .standard)
+        XCTAssertEqual(try decode(#"{"gridDensity":"list"}"#), .standard)
+        XCTAssertEqual(try decode(#"{"gridDensity":"large"}"#), .large)
         XCTAssertEqual(try decode(#"{"gridDensity":"huge"}"#), .standard)
+        XCTAssertEqual(try decode(#"{"posterLayout":"list"}"#), .list)
+        XCTAssertEqual(try decode(#"{"gridDensity":"large","posterLayout":"list"}"#), .list)
+        var prefs = BrowsePreferences()
+        prefs.gridDensity = .list
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(prefs), as: UTF8.self), #"{"posterLayout":"list"}"#)
+        // An old Large Grid saves back under its own key until it changes.
+        var old = try JSONDecoder().decode(BrowsePreferences.self, from: Data(#"{"gridDensity":"large"}"#.utf8))
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(old), as: UTF8.self), #"{"gridDensity":"large"}"#)
+        XCTAssertEqual(old, BrowsePreferences(gridDensity: .large))
+        old.gridDensity = .list
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(old), as: UTF8.self), #"{"posterLayout":"list"}"#)
         XCTAssertEqual(String(decoding: try JSONEncoder().encode(GridDensity.list), as: UTF8.self), #""list""#)
         let options = try JSONDecoder().decode(LibraryOptions.self,
                                                from: Data(#"{"display":"compact","sort":"random"}"#.utf8))
@@ -264,9 +302,9 @@ final class BrowsePreferencesTests: XCTestCase {
     /// Settings > Theme was removed (2026-11-28). Preferences saved with a
     /// theme still decode, keep everything else, and drop the theme on save.
     func testStoredThemeFromOlderVersionIsIgnored() throws {
-        let old = Data(#"{"theme":"blackStock","gridDensity":"compact","showsProgressPercent":false}"#.utf8)
+        let old = Data(#"{"theme":"blackStock","gridDensity":"large","showsProgressPercent":false}"#.utf8)
         let prefs = try JSONDecoder().decode(BrowsePreferences.self, from: old)
-        XCTAssertEqual(prefs.gridDensity, .list)
+        XCTAssertEqual(prefs.gridDensity, .large)
         XCTAssertFalse(prefs.showsProgressPercent)
         let encoded = String(decoding: try JSONEncoder().encode(prefs), as: UTF8.self)
         XCTAssertFalse(encoded.contains("theme"), encoded)

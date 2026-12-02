@@ -66,15 +66,12 @@ struct BrowseSettingsView: View {
                 SettingsPicker("Poster Size", selection: binding(\.gridDensity),
                                options: GridDensity.allCases) { $0.title }
                     .accessibilityIdentifier("browse.density")
-                SettingsPicker("Under Each Poster", selection: binding(\.posterCaption),
-                               options: PosterCaption.allCases) { $0.title }
-                    .accessibilityIdentifier("browse.caption")
                 Toggle("Show Percentage Read", isOn: binding(\.showsProgressPercent))
                     .accessibilityIdentifier("browse.showsPercent")
             } header: {
                 SettingsHeader("Posters")
             } footer: {
-                SettingsFooter("Server Name shows which server a series is from where servers mix. Poster Size and Under Each Poster apply everywhere posters appear. Show Percentage Read puts \"40%\" next to every poster progress bar, and \"(40%)\" after the chapters read on series pages.")
+                SettingsFooter("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages.")
             }
 
             Section {
@@ -164,16 +161,12 @@ struct BrowseSettingsView: View {
                                footnote: Platform.isTV ? "List shows rows with a small cover, in Library and Favorites."
                                                      : "List fits more series on screen.") { $0.title }
                     .accessibilityIdentifier("browse.density")
-                SettingsPicker("Under Each Poster", selection: binding(\.posterCaption),
-                               options: PosterCaption.allCases, systemImage: "text.below.photo",
-                               footnote: PosterCaption.footnote) { $0.title }
-                    .accessibilityIdentifier("browse.caption")
                 let showsPercent = model.browsePreferences.showsProgressPercent
                 PanelValueRow(title: "Show Percentage Read", isOn: showsPercent) {
                     model.updateBrowse { $0.showsProgressPercent.toggle() }
                 }
                 .accessibilityIdentifier("browse.showsPercent")
-                PanelFootnote("Server Name shows which server a series is from where servers mix. Poster Size and Under Each Poster apply everywhere posters appear. Show Percentage Read puts \"40%\" next to every poster progress bar, and \"(40%)\" after the chapters read on series pages.")
+                PanelFootnote("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages.")
 
                 Text("Libraries")
                     .sectionLabelStyle()

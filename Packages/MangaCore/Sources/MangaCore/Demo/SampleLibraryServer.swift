@@ -38,6 +38,24 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         var progress: [String: (page: Int, completed: Bool)] = [:]
         var lastReadSeries: [String] = []
         var unreachable = false
+        var books = false
+        var pageBase: URL?
+    }
+
+    /// Background-download checks (`-downloadsDemoPageHost`): page URLs on
+    /// this host instead of the demo address, so a real HTTP server serves
+    /// them. Shared by every scoped copy.
+    public var pageBase: URL? {
+        get { store.lock.withLock { store.pageBase } }
+        set { store.lock.withLock { store.pageBase = newValue } }
+    }
+
+    /// Book-download UI tests (`-downloadsDemoBooks`): every chapter is an
+    /// EPUB, handed out as one file (`bookFile(for:)`). Shared by every
+    /// scoped copy.
+    public var servesBooks: Bool {
+        get { store.lock.withLock { store.books } }
+        set { store.lock.withLock { store.books = newValue } }
     }
 
     /// Offline-download UI tests (`-downloadsDemo`): while true, every
@@ -138,7 +156,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
             let p = store.lock.withLock { store.progress[id] }
             return Chapter(id: id, seriesRef: ref, title: "Chapter \(c)", number: Double(c), pageCount: 20,
                            lastPageRead: p?.page ?? 0, isRead: p?.completed ?? false,
-                           updatedAt: base.addingTimeInterval(Double(n * 1000 + c)))
+                           updatedAt: base.addingTimeInterval(Double(n * 1000 + c)), format: servesBooks ? .epub : nil)
         }
     }
 
@@ -224,11 +242,20 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         return Array(ids.map(summary).scoped(to: categoryScope).prefix(limit))
     }
 
+    /// Every demo series is by this author.
+    static let author = "Demo Author"
+
     public func search(_ query: String) async throws -> [SeriesSummary] {
         try await wait()
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return [] }
-        return (1...seriesCount).filter { Self.title(for: $0).lowercased().contains(q) }.map(summary)
+        // Like the real servers: titles, then the author's series, then a
+        // genre's (`SearchMatch`).
+        let all = Array(1...seriesCount)
+        let titles = all.filter { SearchMatch.titleRank(Self.title(for: $0), query: q) != nil }
+        let byAuthor = SearchMatch.nameMatches(Self.author, query: q) ? all : []
+        let byGenre = all.filter { Self.genres(for: $0).contains { SearchMatch.genreMatches($0, query: q) } }
+        return SearchMatch.merge(titles.map(summary), byAuthor.map(summary), byGenre.map(summary))
             .scoped(to: categoryScope)
     }
 
@@ -240,14 +267,14 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                                 + "Each one has a few short chapters of drawn test pages, so the paged and vertical readers, "
                                 + "bookmarks, reading progress and the library's sort and filter options can all be tried "
                                 + "before a real server is set up.",
-                            authors: ["Demo Author"], genres: Self.genres(for: n),
+                            authors: [Self.author], genres: Self.genres(for: n),
                             status: Self.status(for: n).title, chapters: chapters(n))
     }
 
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         try await wait()
         return (0..<chapter.pageCount).map { i in
-            PageDescriptor(index: i, url: config.baseURL.appendingPathComponent("page/\(chapter.id)/\(i).png"),
+            PageDescriptor(index: i, url: (pageBase ?? config.baseURL).appendingPathComponent("page/\(chapter.id)/\(i).png"),
                            size: PageSize(width: 1000, height: 1500))
         }
     }
@@ -315,4 +342,15 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
 extension SampleLibraryServer {
     /// "Every Third" is a subset of "All Series".
     public var categoriesShareSeries: Bool { true }
+}
+
+extension SampleLibraryServer: BookFileSource {
+    /// `https://demo.invalid/book/<chapter>.epub`: the app's demo transport
+    /// answers it with `SampleBookFile.epub`.
+    public func bookFile(for chapter: Chapter) async throws -> BookFileRequest {
+        try await wait()
+        guard servesBooks else { throw DownloadError.bookNotOffered }
+        let url = config.baseURL.appendingPathComponent("book/\(chapter.id).epub")
+        return BookFileRequest(request: URLRequest(url: url), kind: .epub)
+    }
 }

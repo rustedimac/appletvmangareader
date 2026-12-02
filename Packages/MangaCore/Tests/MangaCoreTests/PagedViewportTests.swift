@@ -223,6 +223,29 @@ final class PagedViewportTests: XCTestCase {
         XCTAssertEqual(v.dragged(dx: 0, dy: 0, canvas: canvas, screen: screen).zoom, 2)
     }
 
+    /// Apple TV default (Natural Scrolling off): the view goes the way the
+    /// finger goes, the reverse of `testDragFollowsTheFingerAndClamps`.
+    func testDragMovesTheViewWithTheFingerWhenNotNatural() {
+        let screen = Extent(width: 1000, height: 500)
+        let canvas = Extent(width: 1000, height: 500)
+        let v = PagedViewport(zoom: 2, x: 0.5, y: 0.5)   // travel 1000 x 500
+        // Finger right 250 pt: the view moves right, showing more of the right.
+        let right = v.dragged(dx: 250, dy: 0, natural: false, canvas: canvas, screen: screen)
+        XCTAssertEqual(right.x, 0.75, accuracy: 1e-9)
+        XCTAssertEqual(right.y, 0.5, accuracy: 1e-9)
+        // Finger down 100 pt: the view moves down the page.
+        let down = v.dragged(dx: 0, dy: 100, natural: false, canvas: canvas, screen: screen)
+        XCTAssertEqual(down.y, 0.7, accuracy: 1e-9)
+        // Exactly the mirror of the natural drag.
+        let natural = v.dragged(dx: 120, dy: -80, gain: 1.5, canvas: canvas, screen: screen)
+        let view = v.dragged(dx: 120, dy: -80, gain: 1.5, natural: false, canvas: canvas, screen: screen)
+        XCTAssertEqual(natural.x - v.x, -(view.x - v.x), accuracy: 1e-9)
+        XCTAssertEqual(natural.y - v.y, -(view.y - v.y), accuracy: 1e-9)
+        // Edges still clamp.
+        XCTAssertEqual(v.dragged(dx: 5000, dy: -5000, natural: false, canvas: canvas, screen: screen).x, 1)
+        XCTAssertEqual(v.dragged(dx: 5000, dy: -5000, natural: false, canvas: canvas, screen: screen).y, 0)
+    }
+
     func testDragOnlyMovesAxesWithRoom() {
         // Fit Width: taller than the screen, no sideways travel.
         let screen = Extent(width: 1000, height: 500)

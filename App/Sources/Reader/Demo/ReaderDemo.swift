@@ -15,6 +15,7 @@ import MangaCore
 /// - `-readerSplitWide YES` splits wide pages (single-page layout)
 /// - `-readerTapZones lShape|kindle|edge|rightAndLeft|disabled|default` and
 ///   `-readerTapZoneInvert none|horizontal|vertical|both` (touch screens)
+///   `-readerDoubleTap off|center|everywhere` (touch screens)
 /// - `-readerDemoLongChapter <n>`: chapter 1 has n pages
 /// - `-readerDirectionCueOff 1` turns the opening direction arrow off (the
 ///   arrow itself only shows under `-uiTesting` with `-readerDirectionCue`)
@@ -26,7 +27,8 @@ import MangaCore
 /// - `-readerBook` opens the book reader on `DemoBookServer` instead
 /// - `-readerDemoJapanese 1`: chapter 1's first two pages carry drawn
 ///   Japanese text, vertical and horizontal, for Look Up (docs/LOOKUP.md);
-///   `-readerLookUp 1` turns the Look Up setting on
+///   `-readerLookUp 1` turns the Look Up setting on; `-readerLookUpLanguage de`
+///   sets its target language
 /// - `-readerDemoPageFiles "<path>,<path>"`: chapter 1 shows these image
 ///   files instead (simulator screenshots of real, freely licensed pages)
 /// - `-readerDemoCover` presents the reader in a full-screen cover, as the
@@ -128,8 +130,16 @@ enum ReaderDemo {
                     settings.tapZoneInvert = i
                 }
                 if defaults.string(forKey: "readerDirectionCueOff") == "1" { settings.showsDirectionCue = false }
-                if defaults.string(forKey: "readerKeepZoom") == "1" { settings.keepZoom = true }
+                if let keep = defaults.string(forKey: "readerKeepZoom") { settings.keepZoom = keep == "1" }
+                if let natural = defaults.string(forKey: "readerNaturalScrolling") {
+                    settings.naturalScrolling = natural == "1"
+                }
+                if defaults.string(forKey: "readerBrightnessSlideOff") == "1" { settings.brightnessSlide = false }
+                if let d = defaults.string(forKey: "readerDoubleTap").flatMap(DoubleTapZoom.init(rawValue:)) {
+                    settings.doubleTapZoom = d
+                }
                 if let lookUp = defaults.string(forKey: "readerLookUp") { settings.lookUp = lookUp == "1" }
+                if let language = defaults.string(forKey: "readerLookUpLanguage") { settings.lookUpLanguage = language }
                 model.setReaderSettings(settings, for: DemoMangaServer.series.ref)
                 ready = true
             }

@@ -96,7 +96,67 @@ public final class TrackerSync: @unchecked Sendable {
         store.update(profile: profile) { $0.accounts[service.rawValue]?.needsSignIn = true }
     }
 
+    // MARK: Links
+
+    /// Links a series to a tracker entry the person picked.
+    public func link(_ media: TrackerMedia, to ref: SeriesRef, profile: UUID, isGuest: Bool, now: Date = Date()) {
+        guard !isGuest else { return }
+        store.update(profile: profile) { $0.setLink(TrackerLink(media: media, linkedAt: now), service: media.service, for: ref) }
+    }
+
+    public func unlink(_ service: TrackerService, from ref: SeriesRef, profile: UUID, isGuest: Bool) {
+        guard !isGuest else { return }
+        store.update(profile: profile) { $0.setLink(nil, service: service, for: ref) }
+    }
+
+    /// Links a series by the AniList or MyAnimeList pages its server names
+    /// (Kavita and Komga web links), for each signed-in tracker it isn't
+    /// linked to yet. The entry's title and totals are filled in from the
+    /// tracker when it answers. Returns the services newly linked.
+    @discardableResult
+    public func autoLink(_ ref: SeriesRef, webLinks: [URL], profile: UUID, isGuest: Bool,
+                         now: Date = Date()) async -> [TrackerService] {
+        guard !isGuest, !webLinks.isEmpty else { return [] }
+        let data = store.data(profile: profile)
+        let existing = data.links(for: ref)
+        let ids = TrackerWebLinks.mediaIDs(in: webLinks)
+            .filter { data.isActive($0.key) && existing[$0.key] == nil }
+        var linked: [TrackerService] = []
+        for (service, id) in ids.sorted(by: { $0.key.rawValue < $1.key.rawValue }) {
+            var link = TrackerLink(service: service, mediaID: id, title: "", fromServerMetadata: true, linkedAt: now)
+            if let client = await client(service, profile: profile, isGuest: isGuest, now: now),
+               let media = try? await client.media(id: id) {
+                link = TrackerLink(media: media, fromServerMetadata: true, linkedAt: now)
+            }
+            store.update(profile: profile) { $0.setLink(link, service: service, for: ref) }
+            linked.append(service)
+        }
+        return linked
+    }
+
     // MARK: Pushing
+
+    /// What was last confirmed sent, per profile, service and series, so
+    /// saving the last page again doesn't ask the tracker again.
+    private let sentLock = NSLock()
+    private var sent: [String: TrackerProgress.Target] = [:]
+
+    private func sentKey(_ profile: UUID, _ service: TrackerService, _ seriesKey: String) -> String {
+        "\(profile.uuidString)|\(service.rawValue)|\(seriesKey)"
+    }
+
+    private func alreadySent(_ target: TrackerProgress.Target, _ key: String) -> Bool {
+        guard let last = sentLock.withLock({ sent[key] }) else { return false }
+        return (target.chapters ?? 0) <= (last.chapters ?? 0) && (target.volumes ?? 0) <= (last.volumes ?? 0)
+    }
+
+    private func recordSent(_ target: TrackerProgress.Target, _ key: String) {
+        sentLock.withLock {
+            let last = sent[key]
+            sent[key] = TrackerProgress.Target(chapters: max(target.chapters ?? 0, last?.chapters ?? 0),
+                                               volumes: max(target.volumes ?? 0, last?.volumes ?? 0))
+        }
+    }
 
     /// After a chapter is finished: queues the series' progress for every
     /// active tracker it's linked to, then tries to send the queue.
@@ -108,7 +168,9 @@ public final class TrackerSync: @unchecked Sendable {
         guard data.updatesAutomatically else { return }
         let target = TrackerProgress.target(finished: chapters)
         guard !target.isEmpty else { return }
-        let links = data.links(for: ref).filter { data.isActive($0.key) }
+        let links = data.links(for: ref).filter {
+            data.isActive($0.key) && !alreadySent(target, sentKey(profile, $0.key, ref.storageKey))
+        }
         guard !links.isEmpty else { return }
         store.update(profile: profile) { d in
             for (service, link) in links {
@@ -150,6 +212,7 @@ public final class TrackerSync: @unchecked Sendable {
                 try await client.push(push.target, mediaID: push.mediaID,
                                       totalChapters: link?.totalChapters, totalVolumes: link?.totalVolumes)
                 store.update(profile: profile) { $0.clear(push) }
+                recordSent(push.target, sentKey(profile, push.service, push.seriesKey))
                 report.sent += 1
             } catch TrackerError.signInRequired {
                 markSignedOut(push.service, profile: profile)

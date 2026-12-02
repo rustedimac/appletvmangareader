@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import MangaCore
 
@@ -121,5 +122,64 @@ struct LookupSourcesView: View {
             }
         }
         .settingsPage("Dictionary Sources", systemImage: "books.vertical")
+    }
+}
+
+/// Settings > Default Reader Settings > Japanese Look Up > Voice: which
+/// installed Japanese voice Speak uses, and how fast (docs/LOOKUP.md,
+/// "Voices"). One setting for the whole app.
+struct LookupVoiceSettingsView: View {
+    @AppStorage(LookupVoices.voiceKey) private var voiceID = ""
+    @AppStorage(LookupVoices.rateKey) private var rate = 1.0
+    @State private var voices: [AVSpeechSynthesisVoice] = []
+    @State private var synthesizer = AVSpeechSynthesizer()
+
+    private static let sample = "今日はいい天気ですね。"
+
+    var body: some View {
+        Form {
+            Section {
+                SettingsPicker("Japanese Voice", selection: $voiceID, options: [""] + voices.map(\.identifier),
+                               systemImage: "speaker.wave.2") { id in
+                    if id.isEmpty {
+                        return "Best Installed" + (voices.first.map { " (\($0.name), \(LookupVoices.qualityLabel($0)))" } ?? "")
+                    }
+                    guard let voice = voices.first(where: { $0.identifier == id }) else { return id }
+                    return "\(voice.name) · \(LookupVoices.qualityLabel(voice))"
+                }
+                .accessibilityIdentifier("lookupVoice.voice")
+                SettingsPicker("Speaking Rate", selection: $rate, options: LookupVoices.rates,
+                               systemImage: "gauge.with.dots.needle.50percent") { LookupVoices.rateLabel($0) }
+                    .accessibilityIdentifier("lookupVoice.rate")
+                Button {
+                    synthesizer.stopSpeaking(at: .immediate)
+                    let utterance = AVSpeechUtterance(string: Self.sample)
+                    utterance.voice = LookupVoices.voice(for: LookupVoices.japanese)
+                    utterance.rate = LookupVoices.rate
+                    synthesizer.speak(utterance)
+                } label: {
+                    Label("Play Sample", systemImage: "play.circle")
+                }
+                .accessibilityIdentifier("lookupVoice.sample")
+            } header: {
+                SettingsHeader("Speak")
+            } footer: {
+                Text("Speak uses the voices installed on this \(Platform.deviceName). Enhanced and Premium voices sound much more natural than the default one. Siri's voices aren't available to apps.")
+            }
+
+            if voices.allSatisfy({ $0.quality == .default }) {
+                Section(settingsHeader: "Get a Better Voice") {
+                    Text("Open the Settings app, then Accessibility > Read & Speak (Spoken Content on older iOS) > Voices > Japanese, and download an Enhanced or Premium voice such as Kyoko or Otoya. Come back here and choose it, or leave Best Installed on to use it.")
+                        .settingsInfoText()
+                        .accessibilityIdentifier("lookupVoice.tip")
+                }
+            }
+        }
+        .settingsPage("Voice", systemImage: "speaker.wave.2")
+        .onAppear { voices = LookupVoices.voices(for: LookupVoices.japanese) }
+        // Back from the Settings app with a new voice downloaded.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            voices = LookupVoices.voices(for: LookupVoices.japanese)
+        }
     }
 }

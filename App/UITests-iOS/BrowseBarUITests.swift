@@ -17,6 +17,14 @@ final class BrowseBarUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = true
+        // A run that ended in landscape put the iPad sidebar beside every
+        // screen and moved the margins these tests check.
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() {
+        XCUIDevice.shared.orientation = .portrait
+        super.tearDown()
     }
 
     private func launch(_ extra: [String] = []) {
@@ -36,7 +44,7 @@ final class BrowseBarUITests: XCTestCase {
         if isTopTabBar {
             // iPad top tab bar: it names the screen, so no tab root draws a
             // title of its own, and the content starts right under the bar.
-            for name in ["Home", "Library", "Favorites", "Search", "Settings"] {
+            for name in ["Home", "Library", "Collection", "Search", "Settings"] {
                 if name != "Home" { open(name); sleep(1) }
                 // The tab's own label may be a text too; a title is bigger.
                 let titles = app.staticTexts.matching(NSPredicate(format: "label == %@", name)).allElementsBoundByIndex
@@ -57,7 +65,7 @@ final class BrowseBarUITests: XCTestCase {
         }
         var rows: [String: (title: CGRect, statusBottom: CGFloat)] = [:]
         rows["Home"] = home
-        for name in ["Library", "Favorites", "Search"] {
+        for name in ["Library", "Collection", "Search"] {
             open(name)
             sleep(1)
             // iPad: Search's field takes the bar row instead of a title.
@@ -131,6 +139,245 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertTrue(stripRow.isEmpty, "Other buttons share the chips' row: \(stripRow.map(\.identifier))")
     }
 
+    /// A short server name shows in full beside the icons, in both
+    /// orientations: the toolbar gave the leading title next to no width
+    /// ("Demo Kavita" as "D…" on iPhone and iPad mini, 2026-11-30).
+    func testShortServerNameShowsInFull() {
+        launch()
+        openServer("Demo Kavita")
+        let needed = Self.titleWidth("Demo Kavita")
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            sleep(2)
+            let ids = barActionIDs()
+            let title = barTitle("Demo Kavita")
+            let frame: CGRect = title.frame
+            XCTAssertGreaterThanOrEqual(frame.width, needed - Self.tolerance,
+                                        "\"Demo Kavita\" is cut short (\(orientation.rawValue)): \(frame), needs \(needed)")
+            checkBarRow(title: title, actions: ids)
+        }
+    }
+
+    /// A medium server name takes the free width beside the icons, keeping
+    /// clear of them, when the library opens, after a page was pushed over
+    /// it and popped (the toolbar resized the title then: it ran under the
+    /// icons, John 2026-11-30), and after rotating.
+    func testTitleKeepsItsRoomAfterGoingBack() {
+        let name = "kavita-en.home"
+        launch(["-demoKavitaName", name])
+        openServer(name)
+        checkTitleRoom(name, "on open")
+        // Series → tag → results, then back twice.
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(timeout: 10), "No posters")
+        poster.tap()
+        let tag = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'")).firstMatch
+        XCTAssertTrue(tag.waitForExistence(timeout: 10), "No tag chips:\n\(app.debugDescription)")
+        tag.tap()
+        sleep(2)
+        for _ in 0..<2 {
+            let back = app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch
+            XCTAssertTrue(back.waitForExistence(timeout: 5), "No back button:\n\(app.debugDescription)")
+            back.tap()
+            sleep(1)
+        }
+        XCTAssertTrue(app.buttons["category.all"].waitForExistence(timeout: 10), "Didn't get back to the library")
+        checkTitleRoom(name, "after going back")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        checkTitleRoom(name, "in landscape")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+        checkTitleRoom(name, "back in portrait")
+    }
+
+    /// John's server names ("Kavita-EN", "Suwayomi") show in full, and
+    /// the category chips sit wholly below the bar: on open, after
+    /// scrolling back to the top and after coming back from a series
+    /// (2026-12-01: "S…" and "K…", chips half under the bar).
+    func testServerNamesShowInFullWithTheChipsBelowTheBar() {
+        for name in ["Kavita-EN", "Suwayomi"] {
+            app?.terminate()
+            launch(["-demoKavitaName", name])
+            openServer(name)
+            checkTitleAndChips(name, "on open")
+            let window = app.windows.firstMatch
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.8))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.3)))
+            for _ in 0..<3 {
+                window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.3))
+                    .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.9)))
+            }
+            sleep(2)
+            checkTitleAndChips(name, "back at the top")
+            let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+            XCTAssertTrue(poster.waitForExistence(timeout: 10), "No posters")
+            poster.tap()
+            XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(timeout: 10), "No series page")
+            app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch.tap()
+            XCTAssertTrue(app.buttons["category.all"].waitForExistence(timeout: 10), "Didn't get back to the library")
+            sleep(1)
+            checkTitleAndChips(name, "back from a series")
+        }
+    }
+
+    /// The title isn't cut short (its frame holds its text) and the chips'
+    /// top is at or below the bar's bottom. Attaches a screenshot.
+    private func checkTitleAndChips(_ name: String, _ when: String) {
+        let title = barTitle(name)
+        let frame: CGRect = title.frame
+        XCTAssertGreaterThanOrEqual(frame.width, Self.titleWidth(name) - Self.tolerance,
+                                    "\(name) is cut short (\(when)): \(frame)")
+        checkTitleRoom(name, when)
+        let bar: CGRect = app.navigationBars.firstMatch.frame
+        let chip: CGRect = app.buttons["category.all"].frame
+        XCTAssertGreaterThanOrEqual(chip.minY, bar.maxY - Self.tolerance,
+                                    "The chips sit under the bar (\(when)): chip \(chip), bar \(bar)")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "\(name) \(when)"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// The title ends at least 8 pt before the first bar icon, and isn't
+    /// cut short when the free width holds it.
+    private func checkTitleRoom(_ name: String, _ when: String) {
+        let title = barTitle(name)
+        let frame: CGRect = title.frame
+        let icons = barActionIDs().map { app.buttons[$0].frame }.filter { $0.width > 0 }
+        guard let first = icons.min(by: { $0.minX < $1.minX }) else {
+            XCTFail("No bar icons (\(when)):\n\(app.debugDescription)")
+            return
+        }
+        XCTAssertLessThanOrEqual(frame.maxX + 8, first.minX + Self.tolerance,
+                                 "The title runs into the icons (\(when)): \(frame), first icon \(first)")
+        // The icons' glass group starts about 5 pt before the first icon.
+        let free = first.minX - 5 - 8 - frame.minX
+        let needed = Self.titleWidth(name)
+        if needed <= free - Self.titleSlack {
+            XCTAssertGreaterThanOrEqual(frame.width, needed - Self.tolerance,
+                                        "\(name) is cut short with room to spare (\(when)): \(frame), free \(free)")
+        }
+    }
+
+    /// How much of the free width the bar's estimate may leave unused.
+    private static let titleSlack: CGFloat = 12
+
+    /// Touch the A–Z index in the List layout: a tap beside a letter (in
+    /// the touch area, not on the letter), a letter with no titles, and a
+    /// slide along the index each land on the first matching row.
+    func testIndexJumpsInTheListLayoutByTouch() {
+        launch()
+        openServer("Demo Kavita")
+        showList()
+        let index = app.descendants(matching: .any)["library.jump"].firstMatch
+        XCTAssertTrue(index.waitForExistence(timeout: 5), "No A–Z index:\n\(app.debugDescription)")
+        let m: CGRect = app.descendants(matching: .any)["library.jump.M"].firstMatch.frame
+        // 20 pt left of the letter's centre: in the touch area, off the glyph.
+        let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        origin.withOffset(CGVector(dx: m.midX - 20, dy: m.midY)).tap()
+        checkTopRow(startsWith: "Meadow", "tap beside M")
+        // No N titles: the next letter's.
+        app.descendants(matching: .any)["library.jump.N"].firstMatch.tap()
+        checkTopRow(startsWith: "Orbit", "tap N")
+        // Slide from E to T (no T titles): Willow.
+        let e: CGRect = app.descendants(matching: .any)["library.jump.E"].firstMatch.frame
+        let t: CGRect = app.descendants(matching: .any)["library.jump.T"].firstMatch.frame
+        origin.withOffset(CGVector(dx: e.midX, dy: e.midY))
+            .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: t.midX, dy: t.midY)))
+        checkTopRow(startsWith: "Willow", "slide E to T")
+    }
+
+    /// The A–Z index in the default Grid layout: a tap beside a letter, a
+    /// tap on an empty letter and a slide all land (John, 2026-12-01: the
+    /// column registered no touch on his iPhone).
+    func testIndexJumpsInTheGridLayoutByTouch() {
+        launch()
+        openServer("Demo Kavita")
+        let index = app.descendants(matching: .any)["library.jump"].firstMatch
+        XCTAssertTrue(index.waitForExistence(timeout: 5), "No A–Z index:\n\(app.debugDescription)")
+        let m: CGRect = app.descendants(matching: .any)["library.jump.M"].firstMatch.frame
+        let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
+        origin.withOffset(CGVector(dx: m.midX - 20, dy: m.midY)).tap()
+        checkTopRow(startsWith: "Meadow", "grid, tap beside M")
+        app.descendants(matching: .any)["library.jump.N"].firstMatch.tap()
+        checkTopRow(startsWith: "Orbit", "grid, tap N")
+        let e: CGRect = app.descendants(matching: .any)["library.jump.E"].firstMatch.frame
+        let t: CGRect = app.descendants(matching: .any)["library.jump.T"].firstMatch.frame
+        origin.withOffset(CGVector(dx: e.midX, dy: e.midY))
+            .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: t.midX, dy: t.midY)))
+        checkTopRow(startsWith: "Willow", "grid, slide E to T")
+    }
+
+    /// Closes Sort & View like a person, now that it has no Done (John,
+    /// 2026-12-01): on iPhone drags the sheet down by its top edge, the
+    /// grabber strip (a drag on the tabs or rows doesn't move the sheet);
+    /// on iPad taps outside the sheet.
+    private func closeOptionsSheet(_ tabs: XCUIElement) {
+        let window = app.windows.firstMatch
+        let origin = window.coordinate(withNormalizedOffset: .zero)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            origin.withOffset(CGVector(dx: 12, dy: window.frame.midY)).tap()
+        } else {
+            let sheet: CGRect = app.descendants(matching: .any)["libraryOptions.sheet"].firstMatch.frame
+            origin.withOffset(CGVector(dx: sheet.midX, dy: sheet.minY + 6))
+                .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: sheet.midX, dy: window.frame.maxY - 10)))
+        }
+        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Sort & View didn't close")
+    }
+
+    /// Display → List in Sort & View.
+    private func showList() {
+        let options = app.buttons["library.options"]
+        XCTAssertTrue(options.waitForExistence(timeout: 10))
+        options.tap()
+        let tabs = app.segmentedControls["libraryOptions.tabs"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 5), "Sort & View didn't open")
+        tabs.buttons["Display"].tap()
+        let layout = app.segmentedControls["libraryOptions.layout"]
+        XCTAssertTrue(layout.waitForExistence(timeout: 5), "No Layout picker")
+        layout.buttons["List"].tap()
+        closeOptionsSheet(tabs)
+        XCTAssertTrue(app.descendants(matching: .any)["series.list"].waitForExistence(timeout: 5), "No list")
+        sleep(1)
+    }
+
+    /// The first row fully below the bar starts with `word`.
+    private func checkTopRow(startsWith word: String, _ when: String) {
+        sleep(2)
+        let bar: CGRect = app.navigationBars.firstMatch.frame
+        let window: CGRect = app.windows.firstMatch.frame
+        let posters: [XCUIElement] = app.buttons
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
+        var rows: [(label: String, frame: CGRect)] = []
+        for poster in posters {
+            let frame: CGRect = poster.frame
+            let below: Bool = frame.minY >= bar.maxY - 2
+            let onScreen: Bool = frame.maxY <= window.maxY && frame.height > 0
+            if below && onScreen { rows.append((label: poster.label, frame: frame)) }
+        }
+        rows.sort { (a: (label: String, frame: CGRect), b: (label: String, frame: CGRect)) -> Bool in
+            a.frame.minY < b.frame.minY
+        }
+        guard let top = rows.first else {
+            XCTFail("No rows on screen (\(when)):\n\(app.debugDescription)")
+            return
+        }
+        // A grid row holds several posters; the jump's target is one of them.
+        var row: [String] = []
+        for entry in rows where entry.frame.minY <= top.frame.minY + 2 { row.append(entry.label) }
+        let found: Bool = row.contains { (label: String) -> Bool in label.hasPrefix(word) }
+        XCTAssertTrue(found, "The top row is \(row), not \(word)… (\(when))")
+    }
+
+    /// The bar title's width in its font (bold title 3).
+    private static func titleWidth(_ title: String) -> CGFloat {
+        let base = UIFont.preferredFont(forTextStyle: .title3)
+        let font = UIFont(descriptor: base.fontDescriptor.withSymbolicTraits(.traitBold) ?? base.fontDescriptor,
+                          size: base.pointSize)
+        return ceil((title as NSString).size(withAttributes: [.font: font]).width)
+    }
+
     func testLongServerNamesTruncateAndKeepTheIcons() {
         let long = "My Very Long Kavita Server Name At Home"
         launch(["-demoKavitaName", long])
@@ -166,25 +413,52 @@ final class BrowseBarUITests: XCTestCase {
         layout.buttons["List"].tap()
         XCTAssertTrue(app.descendants(matching: .any)["series.list"].waitForExistence(timeout: 5),
                       "The library didn't switch to the list while the sheet is open")
-        XCTAssertEqual(app.descendants(matching: .any)["libraryOptions.scope.display"].value as? String, "own")
+        // The scope line sits under the tab's options, above Library Defaults.
+        let displayScope = app.descendants(matching: .any)["libraryOptions.scope.display"]
+        XCTAssertTrue(revealInSheet(displayScope), "No scope line under the Display options:\n\(app.debugDescription)")
+        XCTAssertTrue(waitForValue(displayScope, "own"), "Scope reads \(String(describing: displayScope.value)), not own")
         let reset = app.buttons["libraryOptions.reset.display"]
         XCTAssertTrue(reset.waitForExistence(timeout: 3), "No Reset to Default")
+        XCTAssertLessThan(reset.frame.maxY, app.buttons["libraryOptions.defaults"].frame.minY,
+                          "The scope line isn't above Library Defaults")
         reset.tap()
         XCTAssertTrue(waitForNonExistence(app.descendants(matching: .any)["series.list"], timeout: 5),
                       "Reset didn't bring the grid back")
 
         // Filter: options read as options, the scope line says whose they are.
         tabs.buttons["Filter"].tap()
-        let scope = app.descendants(matching: .any)["libraryOptions.scope.filter"]
-        XCTAssertTrue(scope.waitForExistence(timeout: 5))
-        XCTAssertEqual(scope.value as? String, "defaults")
         let ongoing = app.buttons["libraryFilter.status.ongoing"]
-        XCTAssertTrue(ongoing.waitForExistence(timeout: 5), "No status filter:\n\(app.debugDescription)")
+        // The sheet may still be scrolled down from the Display tab.
+        XCTAssertTrue(revealInSheet(ongoing, up: true), "No status filter:\n\(app.debugDescription)")
         ongoing.tap()
         XCTAssertEqual(ongoing.value as? String, "selected")
-        XCTAssertEqual(scope.value as? String, "own")
+        let scope = app.descendants(matching: .any)["libraryOptions.scope.filter"]
+        XCTAssertTrue(revealInSheet(scope), "No scope line under the filters:\n\(app.debugDescription)")
+        XCTAssertTrue(waitForValue(scope, "own"), "Scope reads \(String(describing: scope.value)), not own")
         app.buttons["libraryOptions.reset.filter"].tap()
-        XCTAssertEqual(scope.value as? String, "defaults")
+        // The header redraws a moment after the tap.
+        XCTAssertTrue(waitForValue(scope, "defaults"), "Scope reads \(String(describing: scope.value)) after Reset")
+    }
+
+    /// A tap on the grid above the half-height sheet closes the sheet and
+    /// does nothing else: no series opens (John, 2026-11-30).
+    func testSortAndViewClosesOnATapOutside() {
+        launch()
+        openServer("Demo Kavita")
+        let options = app.buttons["library.options"]
+        XCTAssertTrue(options.waitForExistence(timeout: 10))
+        options.tap()
+        let tabs = app.segmentedControls["libraryOptions.tabs"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 5), "Sort & View didn't open")
+        sleep(1)
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.exists && poster.frame.midY < tabs.frame.minY, "No poster above the sheet")
+        // Tap its centre by coordinate: the dimmed grid behind the sheet
+        // isn't hittable, so poster.tap() tries to scroll it first.
+        poster.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(waitForNonExistence(tabs, timeout: 5), "A tap on the grid didn't close the sheet")
+        XCTAssertTrue(options.waitForExistence(timeout: 3), "The tap that closed the sheet also opened a series")
+        XCTAssertTrue(options.isHittable, "The tap that closed the sheet also opened a series")
     }
 
     func testRandomReordersTheLibrary() {
@@ -345,6 +619,32 @@ final class BrowseBarUITests: XCTestCase {
             previous = frame.maxX
         }
         XCTAssertGreaterThanOrEqual(titleFrame.minX, window.minX, "Title off screen: \(titleFrame)")
+    }
+
+    /// Scrolls the half-height Sort & View sheet (down, or back `up`) until
+    /// `element` is on screen (the scope line is under the tab's options).
+    /// Scrolls the sheet's rows until `element` is on screen. The drag
+    /// stays inside the sheet (a few rows under its tabs): on iPad the
+    /// sheet doesn't reach the window's bottom, and a drag from there
+    /// scrolled the grid behind it instead.
+    private func revealInSheet(_ element: XCUIElement, up: Bool = false) -> Bool {
+        let tabs = app.segmentedControls["libraryOptions.tabs"]
+        for _ in 0..<6 {
+            if element.waitForExistence(timeout: 1) && element.isHittable { return true }
+            let low = tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 7))
+            let high = tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 2))
+            if up {
+                high.press(forDuration: 0.05, thenDragTo: low)
+            } else {
+                low.press(forDuration: 0.05, thenDragTo: high)
+            }
+        }
+        return element.exists && element.isHittable
+    }
+
+    private func waitForValue(_ element: XCUIElement, _ value: String, timeout: TimeInterval = 5) -> Bool {
+        let match = expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: element)
+        return XCTWaiter.wait(for: [match], timeout: timeout) == .completed
     }
 
     private func posterIDs() -> [String] {

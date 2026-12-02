@@ -122,7 +122,6 @@
         "dismissedContinueReading" : {
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12" : 785000800
         },
-        "gridDensity" : "large",
         "home" : {
           "hidden" : [
             "newlyAdded"
@@ -166,6 +165,7 @@
           "sort" : "titleDescending"
         },
         "posterCaption" : "progress",
+        "posterLayout" : "large",
         "seriesBookmarksSection" : {
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12" : "collapsed"
         },
@@ -173,15 +173,20 @@
       },
       "defaultReaderSettings" : {
         "background" : "black",
+        "brightnessSlide" : false,
         "cropBorders" : false,
         "direction" : "rightToLeft",
+        "doubleTapZoom" : "everywhere",
         "firstPageAlone" : true,
         "fit" : "screen",
         "keepZoom" : false,
         "layout" : "double",
         "lookUp" : false,
+        "lookUpLanguage" : "",
         "mode" : "paged",
+        "naturalScrolling" : false,
         "orientationLock" : "landscape",
+        "pencilDraws" : "always",
         "picture" : {
           "brightness" : 0,
           "color" : "normal",
@@ -307,15 +312,20 @@
       "readerOverrides" : {
         "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12" : {
           "background" : "gray",
+          "brightnessSlide" : true,
           "cropBorders" : true,
           "direction" : "leftToRight",
+          "doubleTapZoom" : "off",
           "firstPageAlone" : false,
           "fit" : "width",
           "keepZoom" : true,
           "layout" : "automatic",
           "lookUp" : true,
+          "lookUpLanguage" : "de",
           "mode" : "webtoon",
+          "naturalScrolling" : true,
           "orientationLock" : "auto",
+          "pencilDraws" : "whileAnnotating",
           "picture" : {
             "brightness" : -0.2,
             "color" : "grayscale",
@@ -400,15 +410,20 @@
       },
       "defaultReaderSettings" : {
         "background" : "white",
+        "brightnessSlide" : true,
         "cropBorders" : false,
         "direction" : "leftToRight",
+        "doubleTapZoom" : "center",
         "firstPageAlone" : true,
         "fit" : "screen",
         "keepZoom" : false,
         "layout" : "double",
         "lookUp" : false,
+        "lookUpLanguage" : "",
         "mode" : "paged",
+        "naturalScrolling" : false,
         "orientationLock" : "auto",
+        "pencilDraws" : "always",
         "picture" : {
           "brightness" : 0,
           "color" : "normal",

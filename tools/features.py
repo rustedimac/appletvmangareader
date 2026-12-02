@@ -183,6 +183,9 @@ def render_md(features, apps, matrix, intro):
 
 def check(features, apps, matrix, recent):
     errors = []
+    for name in ("features.csv", "apps.csv", "compare.csv", "recent-listings.csv"):
+        if b"\r" in (DIR / name).read_bytes():
+            errors.append(f"{name}: use LF line endings (Python: csv.writer(f, lineterminator='\\n'))")
     ids = set()
     for i, f in enumerate(features, start=2):
         where = f"features.csv line {i}"

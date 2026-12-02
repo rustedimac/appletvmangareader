@@ -32,7 +32,7 @@ final class GuestUITests: XCTestCase {
     func testGuestStartsEmptyAndEndingBringsBackTheOwnersFavorites() {
         let app = XCUIApplication.launched(tab: "settings", extra: ["-demoServers", "-demoFavorites"])
         // Guest is the last section, below the servers.
-        if focus(app.element("settings.startGuest"), .down, maxPresses: 18) { remote.press(.select) }
+        if focus(app.element("settings.startGuest"), .down, maxPresses: 24) { remote.press(.select) }
 
         // Settings now shows the guest, without servers or sync.
         XCTAssertTrue(app.element("settings.endGuest").waitForExistence(timeout: 10))
@@ -41,7 +41,7 @@ final class GuestUITests: XCTestCase {
         XCTAssertFalse(app.element("settings.icloud").exists)
         XCTAssertFalse(app.element("settings.switchProfile").exists)
 
-        selectTab(app, "Favorites")
+        selectTab(app, "Collection")
         XCTAssertTrue(app.staticTexts["No favorites yet"].waitForExistence(timeout: 10))
 
         selectTab(app, "Settings")
@@ -49,7 +49,7 @@ final class GuestUITests: XCTestCase {
         XCTAssertTrue(app.element("settings.startGuest").waitForExistence(timeout: 10))
         XCTAssertTrue(app.element("settings.addServer").exists)
 
-        selectTab(app, "Favorites")
+        selectTab(app, "Collection")
         XCTAssertTrue(app.buttons["favorites.sort.title"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["No favorites yet"].exists)
     }

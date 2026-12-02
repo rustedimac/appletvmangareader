@@ -116,7 +116,11 @@ public struct PageTextBubble: Codable, Hashable, Sendable, Identifiable {
 /// Everything recognised on one page.
 public struct PageText: Codable, Hashable, Sendable {
     /// Bumped when recognition or grouping changes, so cached pages are redone.
-    public static let currentVersion = 1
+    /// 2: vertical text read as rows is put back into columns
+    /// (`PageTextGrouping.columnsFromRows`).
+    /// 3: furigana is left out and only lines of a similar size join
+    /// (`PageTextGrouping.separatingRuby`).
+    public static let currentVersion = 3
 
     public var version: Int
     public var bubbles: [PageTextBubble]
@@ -140,10 +144,84 @@ public enum PageTextGrouping {
         text.contains(where: JapaneseText.isJapanese)
     }
 
+    /// The size of a line's characters across the line (a column's glyph
+    /// width, a row's glyph height), in square-pixel page units. Kana and
+    /// punctuation boxes are narrower than kanji, so this is a high
+    /// percentile of the character boxes (the full-width characters), never
+    /// more than the line's own box.
+    static func glyphSize(_ line: PageTextLine, aspect: Double) -> Double {
+        let whole = line.isVertical ? line.box.width * aspect : line.box.height
+        let sizes = line.characterBoxes.compactMap { $0 }
+            .map { line.isVertical ? $0.width * aspect : $0.height }
+            .filter { $0 > 0 }
+            .sorted()
+        guard !sizes.isEmpty else { return whole }
+        let across = min(whole, sizes[min(sizes.count - 1, Int(Double(sizes.count) * 0.85))])
+        // How far apart the characters sit along the line: kana sit a full
+        // em apart however narrow recognition draws them, so a short kana
+        // column (って) still measures as big as its kanji neighbour.
+        let length = line.isVertical ? line.box.height : line.box.width * aspect
+        let pitch = line.text.count >= 2 ? length / Double(line.text.count) : 0
+        return max(across, min(pitch, whole * 1.6))
+    }
+
+    /// Splits recognised lines into the text and its furigana (ruby): small
+    /// kana-only lines set right beside the kanji of a column (on its right)
+    /// or of a row (above it), with characters well under the text's size
+    /// and shorter than the text. Furigana repeats a reading, so read into
+    /// the sentence it garbles it. A short kana line that is part of the
+    /// text (いいけど beside a longer column) sits beside no kanji, or is
+    /// as big as the text, and stays.
+    public static func separatingRuby(_ lines: [PageTextLine], aspect: Double) -> (text: [PageTextLine], ruby: [PageTextLine]) {
+        func square(_ b: TextBox) -> TextBox { TextBox(x: b.x * aspect, y: b.y, width: b.width * aspect, height: b.height) }
+        let sizes = lines.map { glyphSize($0, aspect: aspect) }
+        var isRuby = Array(repeating: false, count: lines.count)
+        for (i, line) in lines.enumerated() {
+            guard !line.text.isEmpty, line.text.allSatisfy({ JapaneseText.isKana($0) || $0 == "ー" }) else { continue }
+            let r = square(line.box)
+            isRuby[i] = lines.indices.contains { j in
+                let base = lines[j]
+                guard j != i, base.isVertical == line.isVertical, sizes[i] < 0.62 * sizes[j] else { return false }
+                let b = square(base.box)
+                let rLength = line.isVertical ? r.height : r.width
+                let bLength = line.isVertical ? b.height : b.width
+                guard rLength < 0.9 * bLength else { return false }
+                // Furigana is set small along the line too: its characters
+                // follow each other at well under the text's pitch.
+                let rPitch = rLength / Double(max(1, line.text.count))
+                let bPitch = bLength / Double(max(1, base.text.count))
+                guard rPitch < 0.75 * bPitch else { return false }
+                if line.isVertical {
+                    guard r.midX > b.midX, r.x - b.maxX < 0.6 * sizes[j] else { return false }
+                } else {
+                    guard r.midY < b.midY, b.y - r.maxY < 0.6 * sizes[j] else { return false }
+                }
+                // Most of it alongside the base's kanji.
+                let chars = Array(base.text)
+                var alongKanji = 0.0
+                for (k, box) in base.characterBoxes.enumerated() {
+                    guard k < chars.count, JapaneseText.isKanji(chars[k]), let box else { continue }
+                    let c = square(box)
+                    alongKanji += line.isVertical ? max(0, min(r.maxY, c.maxY) - max(r.y, c.y))
+                                                  : max(0, min(r.maxX, c.maxX) - max(r.x, c.x))
+                }
+                return alongKanji > 0.5 * rLength
+            }
+        }
+        return (lines.indices.filter { !isRuby[$0] }.map { lines[$0] }, lines.indices.filter { isRuby[$0] }.map { lines[$0] })
+    }
+
     /// Groups lines into bubbles: vertical columns standing side by side, or
-    /// horizontal lines stacked. `aspect` is the page's width over its height.
+    /// horizontal lines stacked, with characters of about the same size (a
+    /// caption's big lettering and the small narration beside it stay
+    /// apart). Furigana is left out. `aspect` is the page's width over its height.
     public static func bubbles(from lines: [PageTextLine], aspect: Double) -> [PageTextBubble] {
-        let lines = lines.filter { isLookUpText($0.text) }
+        let read = columnsFromRows(lines.map(withoutSpaces).filter { isLookUpText($0.text) }, aspect: aspect)
+        let lines = separatingRuby(read, aspect: aspect).text
+        let sizes = lines.map { glyphSize($0, aspect: aspect) }
+        func similar(_ i: Int, _ j: Int) -> Bool {
+            min(sizes[i], sizes[j]) >= 0.6 * max(sizes[i], sizes[j])
+        }
         let n = lines.count
         var parent = Array(0..<n)
         func find(_ a: Int) -> Int {
@@ -155,6 +233,7 @@ public enum PageTextGrouping {
         func square(_ b: TextBox) -> TextBox { TextBox(x: b.x * aspect, y: b.y, width: b.width * aspect, height: b.height) }
         for i in 0..<n {
             for j in (i + 1)..<max(i + 1, n) {
+                guard similar(i, j) else { continue }
                 let a = square(lines[i].box), b = square(lines[j].box)
                 if lines[i].isVertical && lines[j].isVertical {
                     let gap = max(a.x, b.x) - min(a.maxX, b.maxX)
@@ -181,6 +260,101 @@ public enum PageTextGrouping {
             abs($0.box.y - $1.box.y) > 0.0001 ? $0.box.y < $1.box.y : $0.box.x > $1.box.x
         }
         return ordered.enumerated().map { PageTextBubble(id: $0.offset, lines: $0.element.lines, box: $0.element.box) }
+    }
+}
+
+extension PageTextGrouping {
+    /// Drops spaces (recognition puts them between characters that don't
+    /// touch, with an empty box) and turns empty boxes into nil.
+    static func withoutSpaces(_ line: PageTextLine) -> PageTextLine {
+        var text = ""
+        var boxes: [TextBox?] = []
+        for (i, character) in line.text.enumerated() where !character.isWhitespace {
+            text.append(character)
+            let box = i < line.characterBoxes.count ? line.characterBoxes[i] : nil
+            boxes.append(box.flatMap { $0.area > 0 ? $0 : nil })
+        }
+        var out = line
+        out.text = text
+        out.characterBoxes = boxes
+        return out
+    }
+
+    /// Vertical text that recognition read across its columns, as rows.
+    /// iOS 27 reads a tight two-column bubble ("明日の材料 / を集めてる") as
+    /// five rows of two characters ("を明", "集日", …), each row taking one
+    /// character from each column. A stack of at least three such rows, all
+    /// equally short (later rows may be shorter: the left column can end
+    /// first) and together taller than wide, is rebuilt from its
+    /// characters' boxes as one vertical line per column. Lines that aren't
+    /// part of such a stack pass through unchanged.
+    static func columnsFromRows(_ lines: [PageTextLine], aspect: Double) -> [PageTextLine] {
+        let maxRowLength = 3
+        let candidates = lines.indices.filter { i in
+            let line = lines[i]
+            return !line.isVertical && (1...maxRowLength).contains(line.text.count)
+                && line.characterBoxes.count == line.text.count && line.characterBoxes.allSatisfy { $0 != nil }
+        }
+        guard candidates.count >= 3 else { return lines }
+        // Stacks: rows top to bottom, each overlapping the one above it
+        // sideways and close under it.
+        let sorted = candidates.sorted { lines[$0].box.y < lines[$1].box.y }
+        var stacks: [[Int]] = []
+        for i in sorted {
+            let row = lines[i].box
+            if let s = stacks.firstIndex(where: { stack in
+                let above = lines[stack.last!].box
+                let overlap = min(above.maxX, row.maxX) - max(above.x, row.x)
+                let gap = row.y - above.maxY
+                return overlap > 0.5 * min(above.width, row.width) && gap < 0.5 * min(above.height, row.height)
+                    && gap > -0.5 * min(above.height, row.height)
+            }) {
+                stacks[s].append(i)
+            } else {
+                stacks.append([i])
+            }
+        }
+        var replaced = Set<Int>()
+        var columns: [PageTextLine] = []
+        for stack in stacks where stack.count >= 3 {
+            let rows = stack.map { lines[$0] }
+            // Every row as long as the first, or shorter further down.
+            let width = rows[0].text.count
+            guard width >= 1, rows.allSatisfy({ $0.text.count <= width }),
+                  zip(rows, rows.dropFirst()).allSatisfy({ $0.text.count >= $1.text.count }) else { continue }
+            let block = rows.dropFirst().reduce(rows[0].box) { $0.union($1.box) }
+            guard block.height > 1.5 * block.width * aspect else { continue }
+            // The characters, by column: a new column where the centres
+            // jump by more than half a character's width.
+            var characters: [(character: Character, box: TextBox, confidence: Double)] = []
+            for row in rows {
+                for (character, box) in zip(row.text, row.characterBoxes) {
+                    if let box { characters.append((character, box, row.confidence)) }
+                }
+            }
+            let charWidths = characters.map(\.box.width).sorted()
+            let typical = charWidths[charWidths.count / 2]
+            characters.sort { $0.box.midX < $1.box.midX }
+            var clusters: [[(character: Character, box: TextBox, confidence: Double)]] = []
+            for character in characters {
+                if let last = clusters.last?.last, character.box.midX - last.box.midX <= 0.5 * typical {
+                    clusters[clusters.count - 1].append(character)
+                } else {
+                    clusters.append([character])
+                }
+            }
+            guard clusters.count <= width else { continue }
+            for cluster in clusters {
+                let ordered = cluster.sorted { $0.box.midY < $1.box.midY }
+                let box = ordered.dropFirst().reduce(ordered[0].box) { $0.union($1.box) }
+                columns.append(PageTextLine(text: String(ordered.map(\.character)), box: box,
+                                            characterBoxes: ordered.map { Optional($0.box) }, isVertical: true,
+                                            confidence: ordered.map(\.confidence).min() ?? 1))
+            }
+            replaced.formUnion(stack)
+        }
+        guard !replaced.isEmpty else { return lines }
+        return lines.indices.filter { !replaced.contains($0) }.map { lines[$0] } + columns
     }
 }
 

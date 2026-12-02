@@ -4,8 +4,10 @@ import MangaCore
 /// Home rows in the profile's order (`HomeLayout`): Continue Reading,
 /// Favorites, Recently Updated, Newly Added and Caught Up by default.
 /// Server feeds are merged into one row each across servers (`HomeMerge`),
-/// or get one row per server if the profile picked that. Each server's
-/// rows show as soon as that server answers. Rows can be reordered or
+/// or get one row per server if the profile picked that. Home appears
+/// whole: every server is loaded (each gets a few seconds,
+/// `HomeLoader.serverTimeout`) before any row shows, and the splash
+/// (`LaunchSplash`) covers the first load. Rows can be reordered or
 /// hidden in "Customize Home", and long-pressing a Continue Reading poster
 /// removes it from that row.
 struct HomeView: View {
@@ -33,13 +35,13 @@ struct HomeView: View {
                 .padding(.bottom, 60)
             }
             .screenMargins()
-            .browseBar("Home") {
+            .browseBar("Home", actionCount: showsProfileButton ? 2 : 1) {
                 // iPhone/iPad: in the bar instead of at the end of Home.
                 NavigationLink(value: Route.customize) {
                     Label("Customize Home", systemImage: "slider.horizontal.3")
                 }
                 .accessibilityIdentifier("home.customize")
-                if model.showsProfiles && model.state.profiles.count > 1 && !model.isGuest {
+                if showsProfileButton {
                     Button {
                         model.isPickingProfile = true
                     } label: {
@@ -68,6 +70,11 @@ struct HomeView: View {
     }
 
     private var isMultiServer: Bool { model.servers.count > 1 }
+
+    /// The bar's Switch Profile avatar, beside Customize Home.
+    private var showsProfileButton: Bool {
+        model.showsProfiles && model.state.profiles.count > 1 && !model.isGuest
+    }
     /// Offline mode says what's going on itself (iPhone, iPad).
     private var showsOfflineHome: Bool {
         #if os(iOS)
@@ -98,12 +105,17 @@ struct HomeView: View {
         }
         #if os(iOS)
         // Offline: the downloaded series first, and what can't be reached.
+        // With no network it shows at once, without waiting for servers.
         OfflineHomeSection()
         #endif
-        // A server that can't load shows nothing here: the Library tab
-        // gets a "!" badge and its rows say what's wrong (`ServerIssue`).
-        ForEach(model.homeLayout.visibleRows) { kind in
-            rows(for: kind)
+        // A server that can't load (or doesn't answer in time) shows nothing
+        // here: the Library tab gets a "!" badge and its rows say what's
+        // wrong (`ServerIssue`). While the servers load, the local rows
+        // (Favorites, Caught Up) wait too, so Home appears whole.
+        if !isLoading {
+            ForEach(model.homeLayout.visibleRows) { kind in
+                rows(for: kind)
+            }
         }
         if isLoading {
             ProgressView().frame(maxWidth: .infinity).padding(80)
@@ -125,19 +137,21 @@ struct HomeView: View {
             // Blurred favorites stay in the Favorites tab, not on Home.
             let favorites = model.favorites.map(\.series).filter { !model.isBlurred($0) }
             if !favorites.isEmpty {
-                SeriesShelf(title: kind.title, series: favorites, identifier: "favorites", showsServer: isMultiServer)
+                SeriesShelf(title: kind.title, series: favorites, identifier: "favorites", showsServer: isMultiServer,
+                            showsPlace: true)
             }
         case .caughtUp:
             let caughtUp = model.caughtUpSeries
             if !caughtUp.isEmpty {
-                SeriesShelf(title: kind.title, series: caughtUp, identifier: "caughtUp", showsServer: isMultiServer)
+                SeriesShelf(title: kind.title, series: caughtUp, identifier: "caughtUp", showsServer: isMultiServer,
+                            showsPlace: true)
             }
         case .continueReading, .recentlyUpdated, .newlyAdded:
             if let feed = kind.feed, mergesServers {
                 let merged = HomeMerge.merge(currentSections.map { series(feed, in: $0) })
                 if !merged.isEmpty {
                     SeriesShelf(title: kind.title, series: merged, identifier: feed.rawValue,
-                                showsServer: isMultiServer,
+                                showsServer: isMultiServer, showsPlace: true,
                                 onRemove: feed == .continueReading ? removeFromContinueReading : nil)
                 }
             } else if let feed = kind.feed {
@@ -147,6 +161,7 @@ struct HomeView: View {
                         SeriesShelf(title: isMultiServer ? "\(kind.title) · \(section.server.name)" : kind.title,
                                     series: series,
                                     identifier: "\(section.server.name).\(feed.rawValue)",
+                                    showsPlace: true,
                                     onRemove: feed == .continueReading ? removeFromContinueReading : nil)
                     }
                 }

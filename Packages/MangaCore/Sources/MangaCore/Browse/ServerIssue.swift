@@ -21,13 +21,32 @@ public struct ServerIssue: Hashable, Sendable {
     public var kind: Kind
     /// The full sentence: what happened and what to do.
     public var message: String
+    /// The request was cancelled under it (the app went to the background,
+    /// or the system dropped the connection while waking up), so it says
+    /// nothing about the server. `ServerHealth` never counts it.
+    public var interrupted: Bool
 
-    public init(kind: Kind, message: String) {
+    public init(kind: Kind, message: String, interrupted: Bool = false) {
         self.kind = kind
         self.message = message
+        self.interrupted = interrupted
+    }
+
+    /// Errors that mean the request was cut off, not that the server
+    /// didn't answer.
+    public static func isInterruption(_ error: Error) -> Bool {
+        if error is CancellationError { return true }
+        if let urlError = error as? URLError {
+            return urlError.code == .cancelled || urlError.code == .networkConnectionLost
+        }
+        return false
     }
 
     public init(error: Error) {
+        if Self.isInterruption(error) {
+            self.init(kind: .connection, message: ConnectionErrorText.message(for: error), interrupted: true)
+            return
+        }
         switch error as? MangaError {
         case .contentFilterUnsupported?:
             self.init(kind: .hiddenByFilters, message: MangaError.contentFilterUnsupported.errorDescription ?? "")
@@ -40,6 +59,14 @@ public struct ServerIssue: Hashable, Sendable {
         default:
             self.init(kind: .connection, message: ConnectionErrorText.message(for: error))
         }
+    }
+
+    /// A server that didn't answer before Home stopped waiting for it
+    /// (`HomeLoader.serverTimeout`).
+    public static func timedOut(after timeout: Duration) -> ServerIssue {
+        let seconds = Int(timeout.components.seconds) + (timeout.components.attoseconds > 0 ? 1 : 0)
+        return ServerIssue(kind: .connection,
+                           message: "The server didn't answer within \(seconds) seconds. Check that it's running and reachable, then try again.")
     }
 
     /// The short label on a row: "Can't connect", "Sign-in needed",

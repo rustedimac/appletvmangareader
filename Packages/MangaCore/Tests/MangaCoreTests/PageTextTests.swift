@@ -30,6 +30,40 @@ final class PageTextTests: XCTestCase {
         XCTAssertEqual(bubbles[0].box.maxX, 0.61, accuracy: 0.0001)
     }
 
+    /// iOS 27.2's recognition of the demo's two-column bubble, as logged on
+    /// an iPhone 17 Pro simulator: five rows of two characters across both
+    /// columns, spaces with empty boxes. The columns come back, right first.
+    func testVerticalTextReadAsRowsBecomesColumns() {
+        func line(_ text: String, _ box: (Double, Double, Double, Double), _ chars: [(Double, Double, Double, Double)]) -> PageTextLine {
+            PageTextLine(text: text, box: TextBox(x: box.0, y: box.1, width: box.2, height: box.3),
+                         characterBoxes: chars.map { TextBox(x: $0.0, y: $0.1, width: $0.2, height: $0.3) }, isVertical: false)
+        }
+        let lines = [
+            line("を 明", (0.669, 0.115, 0.139, 0.043), [(0.669, 0.115, 0.078, 0.041), (0, 0, 0, 0), (0.746, 0.117, 0.063, 0.041)]),
+            line("集 日", (0.668, 0.168, 0.139, 0.042), [(0.668, 0.168, 0.081, 0.042), (0, 0, 0, 0), (0.750, 0.168, 0.056, 0.042)]),
+            line("めの", (0.671, 0.216, 0.135, 0.043), [(0.671, 0.216, 0.075, 0.043), (0.746, 0.216, 0.061, 0.043)]),
+            line("て材", (0.669, 0.269, 0.142, 0.045), [(0.669, 0.269, 0.076, 0.044), (0.743, 0.270, 0.069, 0.043)]),
+            line("る料", (0.671, 0.323, 0.139, 0.042), [(0.671, 0.323, 0.073, 0.042), (0.744, 0.323, 0.066, 0.042)]),
+            line("猫が魚を食べている", (0.129, 0.655, 0.677, 0.043),
+                 (0..<9).map { (0.129 + Double($0) * 0.075, 0.655, 0.075, 0.043) }),
+        ]
+        let bubbles = PageTextGrouping.bubbles(from: lines, aspect: 0.7)
+        XCTAssertEqual(bubbles.map(\.text), ["明日の材料を集めてる", "猫が魚を食べている"])
+        XCTAssertTrue(bubbles[0].lines.allSatisfy(\.isVertical))
+        // Every character keeps its box: a tap on 集 lands on 集.
+        let bubble = bubbles[0]
+        let index = bubble.characterIndex(atX: 0.70, y: 0.19)
+        XCTAssertEqual(index.map { Array(bubble.text)[$0] }, "集")
+    }
+
+    /// Three horizontal lines of different lengths stay lines.
+    func testShortHorizontalLinesOfDifferentLengthsStayRows() {
+        let lines = [row("えっ", x: 0.1, y: 0.20), row("ほんと", x: 0.1, y: 0.235), row("に", x: 0.1, y: 0.27)]
+        let bubbles = PageTextGrouping.bubbles(from: lines, aspect: 0.7)
+        XCTAssertEqual(bubbles.map(\.text), ["えっほんとに"])
+        XCTAssertFalse(bubbles[0].lines.contains(where: \.isVertical))
+    }
+
     func testHorizontalLinesReadTopToBottom() {
         let lines = [row("いいです", x: 0.1, y: 0.24), row("ごめんなさい", x: 0.1, y: 0.20)]
         let bubbles = PageTextGrouping.bubbles(from: lines, aspect: 0.7)
@@ -47,6 +81,77 @@ final class PageTextTests: XCTestCase {
         XCTAssertEqual(bubbles.map(\.id), [0, 1, 2, 3])
         XCTAssertEqual(bubbles.map(\.text), ["あらペッパー", "明日に", "田舎の方", "そう"])
         XCTAssertEqual(PageTextGrouping.bubbles(from: lines.reversed(), aspect: 0.7).map(\.text), bubbles.map(\.text))
+    }
+
+    /// Furigana beside a column (code-drawn: small kana on the column's
+    /// right) is left out, so the sentence reads only the text.
+    func testFuriganaBesideAColumnIsLeftOut() {
+        let lines = [
+            column("俺が小学生の時に", x: 0.60, y: 0.10, width: 0.04, charHeight: 0.04),
+            column("しょうがくせい", x: 0.645, y: 0.18, width: 0.018, charHeight: 0.018),  // reading of 小学生
+            column("おれ", x: 0.645, y: 0.10, width: 0.018, charHeight: 0.018),          // reading of 俺
+            column("いきなり", x: 0.55, y: 0.10, width: 0.04, charHeight: 0.04),
+            column("行方不明になって", x: 0.50, y: 0.10, width: 0.04, charHeight: 0.04),
+            column("ゆくえ", x: 0.543, y: 0.10, width: 0.018, charHeight: 0.018),        // between two columns
+        ]
+        let bubbles = PageTextGrouping.bubbles(from: lines, aspect: 0.7)
+        XCTAssertEqual(bubbles.map(\.text), ["俺が小学生の時にいきなり行方不明になって"])
+        let split = PageTextGrouping.separatingRuby(lines, aspect: 0.7)
+        XCTAssertEqual(Set(split.ruby.map(\.text)), ["しょうがくせい", "おれ", "ゆくえ"])
+    }
+
+    /// Furigana above a horizontal line is left out too; small kana that
+    /// stand on their own (a sound effect, a short line) are kept.
+    func testFuriganaAboveARowIsLeftOutButSmallTextAloneStays() {
+        let lines = [
+            row("学校に行く", x: 0.2, y: 0.30, charWidth: 0.05, height: 0.05),
+            row("がっこう", x: 0.2, y: 0.28, charWidth: 0.02, height: 0.02),
+            row("ドキドキ", x: 0.7, y: 0.80, charWidth: 0.02, height: 0.02),
+        ]
+        XCTAssertEqual(Set(PageTextGrouping.bubbles(from: lines, aspect: 0.7).map(\.text)), ["学校に行く", "ドキドキ"])
+    }
+
+    /// Recognition gives kana and punctuation narrower boxes than kanji: a
+    /// mostly-kana column still joins its kanji-heavy neighbour.
+    func testAKanaColumnJoinsItsKanjiNeighbour() {
+        func mixed(_ text: String, x: Double) -> PageTextLine {
+            var line = column(text, x: x, y: 0.10, width: 0.04, charHeight: 0.04)
+            let chars = Array(text)
+            line.characterBoxes = line.characterBoxes.enumerated().map { k, box in
+                guard var box else { return nil }
+                if !JapaneseText.isKanji(chars[k]) { box.x += 0.008; box.width = 0.024 }   // kana: narrower
+                return box
+            }
+            return line
+        }
+        let lines = [mixed("高さは", x: 0.60), mixed("ハードルの", x: 0.55)]
+        // Right column first.
+        XCTAssertEqual(PageTextGrouping.bubbles(from: lines, aspect: 0.7).map(\.text), ["高さはハードルの"])
+        // A two-kana column at the end of a bubble.
+        let short = [mixed("憧れてた", x: 0.60), mixed("って", x: 0.55)]
+        XCTAssertEqual(PageTextGrouping.bubbles(from: short, aspect: 0.7).map(\.text), ["憧れてたって"])
+    }
+
+    /// A short kana-only first column of a bubble is text, not furigana:
+    /// it's as big as its neighbour and beside no kanji.
+    func testAShortKanaColumnIsKept() {
+        var short = column("いいけど", x: 0.60, y: 0.10, width: 0.04, charHeight: 0.04)
+        short.characterBoxes = short.characterBoxes.map { $0.map { var b = $0; b.x += 0.008; b.width = 0.024; return b } }
+        let lines = [short, column("先生に言った", x: 0.55, y: 0.10, width: 0.04, charHeight: 0.04)]
+        XCTAssertEqual(PageTextGrouping.bubbles(from: lines, aspect: 0.7).map(\.text), ["いいけど先生に言った"])
+        XCTAssertTrue(PageTextGrouping.separatingRuby(lines, aspect: 0.7).ruby.isEmpty)
+    }
+
+    /// A caption column in big lettering and the small narration strip right
+    /// beside it are two texts, not one sentence.
+    func testColumnsOfDifferentSizesStayApart() {
+        let lines = [
+            column("売れない", x: 0.12, y: 0.40, width: 0.05, charHeight: 0.05),
+            column("画家だった", x: 0.065, y: 0.40, width: 0.05, charHeight: 0.05),
+            column("幼少期。父の背中。すべてここから、始まった。", x: 0.03, y: 0.02, width: 0.02, charHeight: 0.02),
+        ]
+        let bubbles = PageTextGrouping.bubbles(from: lines, aspect: 0.7)
+        XCTAssertEqual(Set(bubbles.map(\.text)), ["売れない画家だった", "幼少期。父の背中。すべてここから、始まった。"])
     }
 
     func testAVerticalAndAHorizontalLineNeverJoin() {

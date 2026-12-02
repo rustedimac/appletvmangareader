@@ -1,0 +1,58 @@
+import Foundation
+import MangaCore
+
+extension AppModel {
+    /// With `-demoServers -demoHistory`, reading on five "Demo Kavita"
+    /// series spread over Today, Yesterday, Last 7 Days and Earlier, and a
+    /// reading log for the last two weeks, for Collection > History and
+    /// Stats screenshots and UI tests. Times are relative to launch, so the
+    /// groups stay the same whatever day the test runs.
+    ///
+    /// | Series | Read           | Chapters read |
+    /// | ------ | -------------- | ------------- |
+    /// | 1      | 2 hours ago    | 3             |
+    /// | 2      | yesterday      | 1             |
+    /// | 3      | 3 days ago     | 0 (Started)   |
+    /// | 4      | 5 days ago     | 6             |
+    /// | 5      | 20 days ago    | 2             |
+    func installDemoHistory() {
+        guard let server = servers.first(where: { $0.name == "Demo Kavita" }) else { return }
+        let profile = activeProfile.id
+        let now = Date()
+        let calendar = Calendar.current
+        func summary(_ n: Int) -> SeriesSummary {
+            SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: String(n)),
+                          title: SampleLibraryServer.title(for: n), coverURL: nil, libraryID: "all")
+        }
+        let today = calendar.startOfDay(for: now)
+        func at(daysAgo: Int, hour: Int) -> Date {
+            let day = calendar.date(byAdding: .day, value: -daysAgo, to: today) ?? today
+            return calendar.date(byAdding: .hour, value: hour, to: day) ?? day
+        }
+        // Today's entry stays before now even just after midnight.
+        let readings: [(n: Int, when: Date, read: Int)] = [
+            (1, max(today, now.addingTimeInterval(-2 * 3600)), 3),
+            (2, at(daysAgo: 1, hour: 21), 1),
+            (3, at(daysAgo: 3, hour: 19), 0),
+            (4, at(daysAgo: 5, hour: 20), 6),
+            (5, at(daysAgo: 20, hour: 18), 2),
+        ]
+        update { s in
+            for r in readings {
+                for c in 0..<r.read {
+                    s.recordProgress(summary(r.n).ref, chapterID: "\(r.n)-\(c + 1)", page: 19, completed: true,
+                                     profile: profile, now: r.when, series: summary(r.n))
+                }
+                s.recordProgress(summary(r.n).ref, chapterID: "\(r.n)-\(r.read + 1)", page: 4, completed: false,
+                                 profile: profile, now: r.when, series: summary(r.n))
+            }
+            // Minutes per day for the chart and the tiles: most days of the
+            // last two weeks, today included (a streak of 3).
+            let minutes: [Int: Double] = [0: 18, 1: 42, 2: 25, 4: 12, 5: 55, 6: 8, 8: 30, 9: 20, 11: 64, 13: 15]
+            for (daysAgo, m) in minutes {
+                s.recordReading(ReadingDay(seconds: m * 60, pages: Int(m * 2.5), chapters: m > 30 ? 2 : 1),
+                                profile: profile, at: at(daysAgo: daysAgo, hour: 12))
+            }
+        }
+    }
+}

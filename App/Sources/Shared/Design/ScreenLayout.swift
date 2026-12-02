@@ -90,9 +90,6 @@ extension EnvironmentValues {
     /// True on a page with the grouped background, where row cards use the
     /// grouped card color.
     @Entry var isGroupedPage = false
-    /// iPhone and iPad: Bookmarks has its own tab (a wide window); otherwise
-    /// Favorites offers it from a toolbar button (`IOSMainTabs`).
-    @Entry var bookmarksInTabBar = true
     /// iPad with the top tab bar (or sidebar): the bar already names the
     /// screen, so tab roots draw no title of their own (`browseBar`).
     @Entry var tabBarNamesScreen = false
@@ -151,7 +148,9 @@ private struct MarginRule: ViewModifier {
     private func ruled(_ content: Content, margin: CGFloat) -> some View {
         switch kind {
         case .screen:
-            content.safeAreaPadding(.horizontal, margin)
+            content
+                .pageScrollIndicatorHidden()
+                .safeAreaPadding(.horizontal, margin)
         case .form:
             let trailing = Layout.readableTrailingInset(available: room.available, sizeClass: sizeClass,
                                                         sideSafeArea: room.sideSafeArea)
@@ -171,6 +170,7 @@ private struct MarginRule: ViewModifier {
             let trailing = Layout.readableTrailingInset(available: room.available, sizeClass: sizeClass,
                                                         sideSafeArea: room.sideSafeArea, column: column)
             content
+                .pageScrollIndicatorHidden()
                 .safeAreaPadding(.leading, margin)
                 .safeAreaPadding(.trailing, trailing)
         }
@@ -183,6 +183,7 @@ extension View {
     /// large title starts. Safe-area padding, so scroll views and shelves
     /// still scroll under the margin to the window edge. Something that
     /// belongs in the margin (the A–Z index) goes in an overlay on top.
+    /// Hides the vertical scroll indicator (`pageScrollIndicatorHidden`).
     @ViewBuilder func screenMargins() -> some View {
         #if os(tvOS)
         self
@@ -235,6 +236,20 @@ extension View {
         #else
         background(Color(uiColor: .systemGroupedBackground))
             .environment(\.isGroupedPage, true)
+        #endif
+    }
+
+    /// The grouped background only while `isOn` (a screen whose sections
+    /// differ, like Collection: Bookmarks' row cards on it, Favorites'
+    /// posters on the plain background).
+    /// The same view either way, so switching keeps scroll position and
+    /// focus.
+    @ViewBuilder func groupedPageBackground(_ isOn: Bool) -> some View {
+        #if os(tvOS)
+        self
+        #else
+        background(Color(uiColor: isOn ? .systemGroupedBackground : .systemBackground))
+            .environment(\.isGroupedPage, isOn)
         #endif
     }
 
@@ -333,11 +348,9 @@ enum RowCardMetrics {
     static let inset: CGFloat = Space.l
 
     /// iPhone and iPad: space between a row's text and the separators above
-    /// and below it, in every card row with a title over a detail line
-    /// (chapters, servers, series list, reading lists), so the text sits
-    /// centered between the lines with the same room in every list. Chapter
-    /// rows had none and their titles almost touched the line above (John,
-    /// 2026-11-30).
+    /// and below it, in card rows with a title over a detail line (servers,
+    /// series list, reading lists), so the text sits centered between the
+    /// lines. Chapter rows pad by `Space.m`.
     static let verticalInset: CGFloat = Space.s
 
     /// iPhone and iPad: width of the touch target for a small trailing
@@ -441,6 +454,21 @@ extension View {
 }
 
 #if os(iOS)
+private extension View {
+    /// The one scroll-indicator rule for pages laid out with safe-area
+    /// padding (`screenMargins()`, `readableScrollColumn()`): no vertical
+    /// indicator, like Netflix's Home. UIKit insets the indicator by the
+    /// horizontal safe area, so it ran down the page 16–40 pt inside the
+    /// window edge, over the poster rows and edge-to-edge shelves (John
+    /// 2026-11-30). Applied to the scroll view itself, inside any
+    /// screen-level `scrollIndicators`, so it wins over it. Forms
+    /// (`readableFormColumn()`) use content margins instead, so their
+    /// indicator stays at the window edge, clear of the cards, and is kept.
+    func pageScrollIndicatorHidden() -> some View {
+        scrollIndicators(.hidden, axes: .vertical)
+    }
+}
+
 /// See `edgeToEdgeStrip()`. Reads the margin where it's applied, inside the
 /// screen's `screenMargins()`.
 private struct EdgeToEdgeStrip: ViewModifier {

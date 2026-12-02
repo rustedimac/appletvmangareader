@@ -44,12 +44,15 @@ struct BookReaderView: View {
                         switch ReaderTouch.tap(location, zones: reader.tapZones, invert: reader.tapZoneInvert,
                                                mode: .paged, direction: .leftToRight) {
                         case .turn(let direction):
-                            chromeVisible = false
+                            // The bars stay as they are (docs/CONTROLS.md).
                             Task { await session.turn(forward: direction == .right) }
                         case .toggleChrome: chromeVisible.toggle()
                         case .scroll, .none: break
                         }
                     }
+                    // Swipe down closes the book, as it closes the page
+                    // reader (docs/CONTROLS.md, "Closing and going back").
+                    .swipeDownToClose(isEnabled: !session.isMenuPresented) { session.close(); dismiss() }
                     .ignoresSafeArea()
                     #endif
             } else if unsupported {
@@ -69,7 +72,7 @@ struct BookReaderView: View {
                                   optionsPresented: Binding(get: { session.isMenuPresented },
                                                             set: { session.isMenuPresented = $0 }),
                                   options: { BookReaderMenu(session: session).environment(model) },
-                                  bottom: { EmptyView() })
+                                  bottom: { _ in EmptyView() })
             }
             #endif
         }
@@ -107,11 +110,18 @@ struct BookReaderView: View {
         }
         .task {
             guard session == nil, !unsupported else { return }
-            guard let books = (server ?? model.client(for: series.ref))?.unfiltered as? BookProviding else {
+            var client = server ?? model.client(for: series.ref)
+            #if os(iOS)
+            // A downloaded book reads from the device (docs/DOWNLOADS.md §7).
+            if let base = client, model.downloads?.isDownloaded(start) == true {
+                client = model.downloads?.offlineBookServer(base) ?? base
+            }
+            #endif
+            guard let books = client?.unfiltered as? BookProviding else {
                 unsupported = true
                 return
             }
-            if let onPictureBook, books is any DownloadsBookFiles,
+            if let onPictureBook, books is any DownloadsBookFiles || books is OfflineBookServer,
                let manifest = try? await books.bookManifest(for: start), manifest.isImageOnly {
                 onPictureBook()
                 return

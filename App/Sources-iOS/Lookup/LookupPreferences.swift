@@ -1,0 +1,101 @@
+import AVFoundation
+import Foundation
+import MangaCore
+
+/// How long a finger stays on Japanese text before Look Up opens. One
+/// setting for the whole app (Settings > Default Reader Settings >
+/// Japanese Look Up > Hold to Look Up). Always longer than the page hold
+/// (`ReaderTouch.holdDuration`), whose release is swallowed so a hold never
+/// turns the page.
+enum LookupHold {
+    static let key = "lookup.holdDuration"
+    static let standard = 0.8
+    static let options: [Double] = [0.6, 0.8, 1.2, 1.6]
+
+    static var duration: Double {
+        let stored = UserDefaults.standard.double(forKey: key)
+        return options.contains(stored) ? stored : standard
+    }
+
+    /// "0.8 seconds".
+    static func label(_ seconds: Double) -> String {
+        let text = seconds == seconds.rounded() ? String(Int(seconds)) : String(format: "%.1f", seconds)
+        return "\(text) seconds"
+    }
+}
+
+/// The voices Look Up speaks with (docs/LOOKUP.md, "Voices").
+///
+/// Apps can use the voices `AVSpeechSynthesisVoice.speechVoices()` lists:
+/// the compact voice every iPhone has, and the Enhanced and Premium voices a
+/// person downloads in Settings > Accessibility > Read & Speak (Spoken
+/// Content on older iOS) > Voices. Siri's own voices are not offered to
+/// apps, and a Personal Voice needs its own permission, so neither is used.
+enum LookupVoices {
+    static let japanese = "ja-JP"
+    /// The chosen Japanese voice's identifier; empty or missing picks the best installed one.
+    static let voiceKey = "lookup.voice.ja"
+    static let rateKey = "lookup.speechRate"
+    /// Speaking speed as a multiple of `baseRate`.
+    static let rates: [Double] = [0.7, 0.85, 1.0, 1.15]
+    /// A little slower than the system's default rate: clearer for learners.
+    static let baseRate = AVSpeechUtteranceDefaultSpeechRate * 0.9
+
+    static var rateMultiplier: Double {
+        let stored = UserDefaults.standard.double(forKey: rateKey)
+        return rates.contains(stored) ? stored : 1.0
+    }
+
+    static var rate: Float {
+        min(AVSpeechUtteranceMaximumSpeechRate, max(AVSpeechUtteranceMinimumSpeechRate, baseRate * Float(rateMultiplier)))
+    }
+
+    static func rateLabel(_ rate: Double) -> String {
+        switch rate {
+        case ..<0.75: return "Slower"
+        case ..<0.9: return "Slow"
+        case ..<1.05: return "Normal"
+        default: return "Fast"
+        }
+    }
+
+    /// The installed voices for a language, best quality first.
+    static func voices(for language: String) -> [AVSpeechSynthesisVoice] {
+        let wanted = LookupLanguage.normalized(language)
+        return AVSpeechSynthesisVoice.speechVoices()
+            .filter { LookupLanguage.normalized($0.language) == wanted && !isSpecial($0) }
+            .sorted {
+                $0.quality.rawValue != $1.quality.rawValue ? $0.quality.rawValue > $1.quality.rawValue
+                    : $0.name.localizedCompare($1.name) == .orderedAscending
+            }
+    }
+
+    /// Novelty voices (Bells, Bubbles) and Personal Voice are left out.
+    private static func isSpecial(_ voice: AVSpeechSynthesisVoice) -> Bool {
+        voice.voiceTraits.contains(.isNoveltyVoice) || voice.voiceTraits.contains(.isPersonalVoice)
+    }
+
+    /// The voice to speak a language with: the chosen Japanese voice, or
+    /// the best installed one.
+    static func voice(for language: String) -> AVSpeechSynthesisVoice? {
+        if LookupLanguage.normalized(language) == "ja",
+           let id = UserDefaults.standard.string(forKey: voiceKey), !id.isEmpty,
+           let chosen = AVSpeechSynthesisVoice(identifier: id) {
+            return chosen
+        }
+        return voices(for: language).first ?? AVSpeechSynthesisVoice(language: language)
+    }
+
+    static func qualityLabel(_ voice: AVSpeechSynthesisVoice) -> String {
+        switch voice.quality {
+        case .premium: return "Premium"
+        case .enhanced: return "Enhanced"
+        default: return "Default"
+        }
+    }
+
+    /// Only the compact voice is installed: worth telling how to get a better one.
+    static func onlyDefaultQuality(for language: String) -> Bool {
+        !voices(for: language).contains { $0.quality != .default }
+    }
+}

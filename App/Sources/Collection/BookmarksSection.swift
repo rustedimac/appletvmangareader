@@ -1,50 +1,47 @@
 import SwiftUI
 import MangaCore
 
-/// Every bookmarked page of the active profile, grouped by series, the
-/// series with the newest bookmark first. Picking a bookmark opens the
-/// reader on that page; holding select offers Remove and Go to Series.
-struct BookmarksView: View {
+/// Collection > Bookmarks: every bookmarked page of the active profile,
+/// grouped by series, the series with the newest bookmark first. Picking a
+/// bookmark opens the reader on that page; holding select offers Remove and
+/// Go to Series. Lives inside `CollectionView`'s scroll view and navigation
+/// stack, whose path Go to Series pushes onto.
+struct BookmarksSection: View {
     @Environment(AppModel.self) private var model
-    @State private var path = NavigationPath()
+    @Binding var path: NavigationPath
     @State private var reader: ReaderRoute?
     @State private var opening: String?
     @State private var errorMessage: String?
 
     var body: some View {
-        NavigationStack(path: $path) {
-            ScrollView(.vertical) {
-                let groups = BookmarkGroup.make(model.visibleBookmarks)
-                if groups.isEmpty {
-                    BrowseMessage(title: "No bookmarks yet",
-                                  message: Platform.isTV
-                                      ? "While reading, open the menu and choose Bookmark This Page. In the page reader you can also press up on the remote."
-                                      : "While reading, tap the middle of the page and then the bookmark at the top.",
-                                  systemImage: "bookmark")
-                } else {
-                    LazyVStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
-                        if let errorMessage {
-                            Text(errorMessage)
-                                .foregroundStyle(.secondary)
-                                .accessibilityIdentifier("bookmarks.error")
-                        }
-                        ForEach(groups) { group in
-                            section(group)
-                        }
+        Group {
+            let groups = BookmarkGroup.make(model.visibleBookmarks)
+            if groups.isEmpty {
+                BrowseMessage(title: "No bookmarks yet",
+                              message: Platform.isTV
+                                  ? "While reading, open the menu and choose Bookmark This Page. In the page reader you can also press up on the remote."
+                                  : "While reading, tap the middle of the page and then the bookmark at the top.",
+                              systemImage: "bookmark")
+            } else {
+                LazyVStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
+                    if let errorMessage {
+                        Text(errorMessage)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("bookmarks.error")
                     }
-                    .tvPadding(.horizontal, 20)
-                    .padding(.vertical, platformValue(tv: 30, touch: Space.l))
+                    ForEach(groups) { group in
+                        section(group)
+                    }
                 }
+                // On the screen margin line with the section tabs and the
+                // Favorites posters; the first heading sits about where
+                // Favorites' sort row does.
+                .padding(.top, platformValue(tv: Space.l, touch: Space.l))
+                .padding(.bottom, platformValue(tv: 30, touch: Space.l))
             }
-            .screenMargins()
-            .groupedPageBackground()
-            .browseBar("Bookmarks")
-            .seriesNavigation()
         }
-        .resetsNavigationWhenLeft(path: $path)
         // Again after a server is added or a login changes.
         .task(id: model.contentKey) { await model.syncAllBookmarks() }
-        .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
         .fullScreenCover(item: $reader) { ReaderHost(route: $0) }
     }
 
@@ -60,7 +57,7 @@ struct BookmarksView: View {
             .padding(.horizontal, RowCardMetrics.inset)
             #endif
             .accessibilityIdentifier("bookmarks.series.\(group.series.ref.seriesID)")
-            RowCard(tvSpacing: 12, separatorLeading: 40 + 24) {
+            RowCard(tvSpacing: 12, separatorLeading: BookmarkRowMetrics.iconWidth + BookmarkRowMetrics.spacing) {
                 ForEach(group.bookmarks) { bookmark in
                     row(bookmark)
                 }
@@ -73,15 +70,20 @@ struct BookmarksView: View {
         Button {
             Task { await open(bookmark) }
         } label: {
-            HStack(spacing: 24) {
-                Image(systemName: "bookmark.fill").foregroundStyle(.red).frame(width: 40)
-                Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).lineLimit(1)
-                Spacer()
+            HStack(spacing: BookmarkRowMetrics.spacing) {
+                Image(systemName: "bookmark.fill").foregroundStyle(.red)
+                    // Leading, so the icon starts on the series heading's line.
+                    .frame(width: BookmarkRowMetrics.iconWidth, alignment: .leading)
+                Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                Spacer(minLength: BookmarkRowMetrics.spacing)
                 if opening == bookmark.id { ProgressView() }
-                Text(bookmark.pageLabel).font(.callout).foregroundStyle(.secondary)
-                Text(bookmark.createdAt, format: .dateTime.year().month().day())
+                Text(bookmark.pageLabel).font(.callout).foregroundStyle(.secondary).fixedSize()
+                Text(bookmark.createdAt, format: .dateTime.year().month(.abbreviated).day())
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                    .fixedSize()
             }
             .frame(maxWidth: .infinity)
         }
@@ -115,7 +117,7 @@ struct BookmarksView: View {
     }
 }
 
-/// One series' bookmarks for the Bookmarks tab.
+/// One series' bookmarks for Collection > Bookmarks.
 struct BookmarkGroup: Identifiable {
     let series: SeriesSummary
     let bookmarks: [Bookmark]
@@ -138,4 +140,10 @@ struct BookmarkGroup: Identifiable {
             return BookmarkGroup(series: first.series, bookmarks: sorted)
         }
     }
+}
+
+/// A bookmark row: the red bookmark, the chapter, then page and date.
+enum BookmarkRowMetrics {
+    static let iconWidth: CGFloat = platformValue(tv: 40, touch: 24)
+    static let spacing: CGFloat = platformValue(tv: Space.m, touch: Space.m)
 }

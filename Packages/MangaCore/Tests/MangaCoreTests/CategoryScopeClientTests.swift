@@ -154,8 +154,10 @@ final class SuwayomiCategoryScopeTests: XCTestCase {
         mock.onGraphQL("includesInsensitive", body: #"{"data":{"mangas":{"nodes":[{"id":1,"title":"Hit","categories":{"nodes":[]}}]}}}"#)
         let found = try await client(["0"]).search("hi")
         XCTAssertEqual(found.map(\.title), ["Hit"])
-        XCTAssertTrue(query("includesInsensitive").contains(
-            "filter: {and: [{title: {includesInsensitive: $q}}, {categoryId: {isNull: true}}]}"), query("includesInsensitive"))
+        XCTAssertTrue(query("{title: {includesInsensitive").contains(
+            "filter: {and: [{title: {includesInsensitive: $q}}, {categoryId: {isNull: true}}]}"), query("{title: {includesInsensitive"))
+        XCTAssertTrue(query("{author: {includesInsensitive").contains("{categoryId: {isNull: true}}]}"),
+                      "author matches stay in the selected categories too")
     }
 
     func testChapterFeedLimitsToMangaInSelectedCategories() async throws {

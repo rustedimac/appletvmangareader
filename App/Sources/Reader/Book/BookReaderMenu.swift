@@ -124,7 +124,7 @@ struct BookReaderMenu: View {
                     .focused($focus, equals: "size.smaller")
                     .accessibilityLabel("Smaller text")
                     .accessibilityIdentifier("book.menu.size.smaller")
-                    Text("\(Int(settings.fontSize)) pt")
+                    Text("\(Int((settings.fontSize * Double(BookPageGeometry.textScale)).rounded())) pt")
                         .font(.callout.monospacedDigit())
                         .frame(minWidth: ReaderMenu.MenuMetrics.stepperValue)
                         .accessibilityIdentifier("book.menu.size.value")
