@@ -103,6 +103,12 @@ final class LibrarySortTests: XCTestCase {
         var prefs = BrowsePreferences()
         prefs.gridDensity = .list
         XCTAssertEqual(String(decoding: try JSONEncoder().encode(prefs), as: UTF8.self), #"{"posterLayout":"list"}"#)
+        // An old Large Grid saves back under its own key until it changes.
+        var old = try JSONDecoder().decode(BrowsePreferences.self, from: Data(#"{"gridDensity":"large"}"#.utf8))
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(old), as: UTF8.self), #"{"gridDensity":"large"}"#)
+        XCTAssertEqual(old, BrowsePreferences(gridDensity: .large))
+        old.gridDensity = .list
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(old), as: UTF8.self), #"{"posterLayout":"list"}"#)
         XCTAssertEqual(String(decoding: try JSONEncoder().encode(GridDensity.list), as: UTF8.self), #""list""#)
         let options = try JSONDecoder().decode(LibraryOptions.self,
                                                from: Data(#"{"display":"compact","sort":"random"}"#.utf8))

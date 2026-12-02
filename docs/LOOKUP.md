@@ -21,7 +21,8 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
   Japanese Look Up. It is a per-series reader setting like the others
   (`ReaderSettings.lookUp`, off by default).
 - **Off means off.** With the setting off, no page is read, nothing is
-  outlined and a hold only bookmarks the page (John, 2026-11-30).
+  outlined and a hold does nothing (John, 2026-11-30; holds never bookmark
+  since 2026-12-02).
 - **The cue.** While Look Up is on, a small **Look Up** button sits at the
   top of the page (below the reader's bars while they show), and every
   bubble it has read has a faint dashed outline, so it's plain that it's on

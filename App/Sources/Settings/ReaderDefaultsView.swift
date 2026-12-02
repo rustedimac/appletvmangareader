@@ -175,13 +175,31 @@ struct ReaderDefaultsView: View {
             }
 
             Section {
-                SettingsPicker(ReaderMenuItem.tapZones.title, selection: settings.tapZones, options: TapZones.allCases,
-                               systemImage: "hand.tap") { $0.title }
+                // No "Default" (John, 2026-12-02); a saved one shows as the
+                // layout it stands for.
+                SettingsPicker(ReaderMenuItem.tapZones.title,
+                               selection: Binding(get: { settings.tapZones.wrappedValue.resolved(for: model.defaultReaderSettings.mode) },
+                                                  set: { settings.tapZones.wrappedValue = $0 }),
+                               options: TapZones.choices, systemImage: "hand.tap") { $0.title }
                     .accessibilityIdentifier("readerDefaults.tapZones")
+                    // A direction the new layout can't mirror leaves
+                    // Invert Tap Zones, so no greyed-out choice stays picked.
+                    .onChange(of: model.defaultReaderSettings.tapZones) { _, zones in
+                        let limited = zones.resolved(for: model.defaultReaderSettings.mode)
+                            .limiting(model.defaultReaderSettings.tapZoneInvert)
+                        if limited != model.defaultReaderSettings.tapZoneInvert { settings.tapZoneInvert.wrappedValue = limited }
+                    }
                 // Nothing to mirror when every tap only shows the controls.
                 if model.defaultReaderSettings.tapZones != .disabled {
-                    SettingsPicker(ReaderMenuItem.tapZoneInvert.title, selection: settings.tapZoneInvert,
-                                   options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right") { $0.title }
+                    // Greyed out where it would change nothing: Vertical
+                    // with Right and Left, Horizontal with Edge (John,
+                    // 2026-12-02).
+                    let zones = model.defaultReaderSettings.tapZones.resolved(for: model.defaultReaderSettings.mode)
+                    SettingsPicker(ReaderMenuItem.tapZoneInvert.title,
+                                   selection: Binding(get: { zones.limiting(settings.tapZoneInvert.wrappedValue) },
+                                                      set: { settings.tapZoneInvert.wrappedValue = $0 }),
+                                   options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right",
+                                   isEnabled: { zones.allows($0) }) { $0.title }
                         .accessibilityIdentifier("readerDefaults.tapZoneInvert")
                 }
                 Toggle(ReaderMenuItem.brightnessSlide.title, isOn: settings.brightnessSlide)
@@ -230,7 +248,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                SettingsFooter("With Look Up on, hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings. Taps still turn pages, and a hold anywhere else bookmarks the page. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once.")
+                SettingsFooter("With Look Up on, hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings. Taps still turn pages; a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once.")
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for
