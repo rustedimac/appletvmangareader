@@ -143,7 +143,8 @@ struct LookupVoiceSettingsView: View {
                 SettingsPicker("Japanese Voice", selection: $voiceID, options: [""] + voices.map(\.identifier),
                                systemImage: "speaker.wave.2") { id in
                     if id.isEmpty {
-                        return "Best Installed" + (voices.first.map { " (\($0.name), \(LookupVoices.qualityLabel($0)))" } ?? "")
+                        // Short, so the row's title isn't cut on iPhone.
+                        return voices.first.map { "Best: \($0.name)" } ?? "Best Installed"
                     }
                     guard let voice = voices.first(where: { $0.identifier == id }) else { return id }
                     return "\(voice.name) · \(LookupVoices.qualityLabel(voice))"
@@ -169,11 +170,7 @@ struct LookupVoiceSettingsView: View {
             }
 
             if voices.allSatisfy({ $0.quality == .default }) {
-                Section(settingsHeader: voices.isEmpty ? "Get a Japanese Voice" : "Get a Better Voice") {
-                    Text((voices.isEmpty ? "No Japanese voice is installed, so Speak can't read aloud yet. " : "")
-                         + "In the Settings app, go to Accessibility > Read & Speak (Spoken Content on older iOS) > Voices > Japanese, and download an Enhanced or Premium voice such as Kyoko or O-Ren. Come back here and choose it, or leave Best Installed on to use it.")
-                        .settingsInfoText()
-                        .accessibilityIdentifier("lookupVoice.tip")
+                Section {
                     if let url = LookupVoices.settingsURL {
                         Button {
                             openURL(url)
@@ -182,6 +179,12 @@ struct LookupVoiceSettingsView: View {
                         }
                         .accessibilityIdentifier("lookupVoice.openSettings")
                     }
+                } header: {
+                    SettingsHeader(voices.isEmpty ? "Get a Japanese Voice" : "Get a Better Voice")
+                } footer: {
+                    SettingsFooter((voices.isEmpty ? "No Japanese voice is installed, so Speak can't read aloud yet. " : "")
+                                   + "In the Settings app, go to Accessibility > Read & Speak (Spoken Content on older iOS) > Voices > Japanese, and download an Enhanced or Premium voice such as Kyoko or O-Ren. Come back here and choose it, or leave the Best choice on to use it.")
+                        .accessibilityIdentifier("lookupVoice.tip")
                 }
             }
         }
