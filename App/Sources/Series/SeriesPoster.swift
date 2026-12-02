@@ -126,16 +126,33 @@ struct SeriesPoster: View {
     /// pages and a progress bar under the title are gone (John,
     /// 2026-11-30): the corner badge has the unread count, the bar on the
     /// cover the progress, and posters get the room. Every poster in a row
-    /// is the same height, so titles, authors and server names line up.
+    /// is the same height, so titles line up; the author follows its title.
     @ViewBuilder
     private var captionBlock: some View {
+        if showsAuthorLine {
+            // The author sits right under the title, also a one-line one
+            // (John, 2026-12-02). A hidden copy that reserves two title
+            // lines keeps every poster in the row the same height.
+            ZStack(alignment: .topLeading) {
+                captionLines(reservesTitleLines: true)
+                    .hidden()
+                    .accessibilityHidden(true)
+                captionLines(reservesTitleLines: false)
+            }
+        } else {
+            captionLines(reservesTitleLines: true)
+        }
+    }
+
+    @ViewBuilder
+    private func captionLines(reservesTitleLines: Bool) -> some View {
         let id = series.ref.seriesID
         VStack(alignment: .leading, spacing: 2) {
             Text(series.title)
                 .font(width < PosterMetrics.width ? .caption2 : .caption)
                 // Plain text color even inside the button (iPhone, iPad).
                 .foregroundStyle(.primary)
-                .lineLimit(2, reservesSpace: true)
+                .lineLimit(2, reservesSpace: reservesTitleLines)
                 // Take the height two lines need; without it a shelf can
                 // squeeze a long title onto one truncated line.
                 .fixedSize(horizontal: false, vertical: true)
@@ -148,7 +165,7 @@ struct SeriesPoster: View {
             } else {
                 if showsAuthorLine {
                     // Always takes its line (blank without an author), so
-                    // titles and author lines line up across a row.
+                    // the row keeps its height.
                     secondaryLine(authorText ?? "", identifier: "poster.author.\(id)")
                 }
                 if showsServer && serverLabel == .underTitle {

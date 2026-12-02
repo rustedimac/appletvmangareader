@@ -89,7 +89,9 @@ final class AuthorSortUITests: XCTestCase {
     private func posters() -> [XCUIElement] {
         let window = app.windows.firstMatch.frame
         return app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).allElementsBoundByIndex
-            .filter { $0.exists && $0.frame.intersects(window) && $0.isHittable }
+            // On screen by frame; `isHittable` can fail to resolve for a
+            // poster half under the bar in landscape, so it isn't asked.
+            .filter { $0.exists && window.contains(CGPoint(x: $0.frame.midX, y: $0.frame.midY)) }
             .sorted { ($0.frame.minY.rounded(), $0.frame.minX) < ($1.frame.minY.rounded(), $1.frame.minX) }
     }
 
@@ -126,7 +128,11 @@ final class AuthorSortUITests: XCTestCase {
         tabs.buttons[tabName].tap()
     }
 
-    /// Like BrowseBarUITests: drag the sheet down on iPhone, tap outside on iPad.
+    /// Like BrowseBarUITests: drag the sheet down on iPhone, tap outside on
+    /// iPad. In iPhone landscape the sheet fills the window from its top
+    /// edge, where a drag at y 6 starts in the status bar strip and does
+    /// nothing: there Escape closes it (`EscapeDismisses`), else a drag
+    /// from the grabber a little lower.
     private func closeOptions() {
         let tabs = app.segmentedControls["libraryOptions.tabs"]
         let window = app.windows.firstMatch
@@ -135,8 +141,15 @@ final class AuthorSortUITests: XCTestCase {
             origin.withOffset(CGVector(dx: 12, dy: window.frame.midY)).tap()
         } else {
             let sheet: CGRect = app.descendants(matching: .any)["libraryOptions.sheet"].firstMatch.frame
-            origin.withOffset(CGVector(dx: sheet.midX, dy: sheet.minY + 6))
-                .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: sheet.midX, dy: window.frame.maxY - 10)))
+            let fillsWindow = sheet.minY < 20
+            if fillsWindow {
+                app.typeKey(XCUIKeyboardKey.escape, modifierFlags: [])
+            }
+            if !fillsWindow || !tabs.waitForNonExistence(timeout: 2) {
+                let grabber = fillsWindow ? max(sheet.minY, tabs.frame.minY - 24) : sheet.minY + 6
+                origin.withOffset(CGVector(dx: sheet.midX, dy: grabber))
+                    .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: sheet.midX, dy: window.frame.maxY - 10)))
+            }
         }
         XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Sort & View didn't close")
     }

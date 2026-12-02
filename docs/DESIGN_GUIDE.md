@@ -336,7 +336,10 @@ fills in once loaded). Library and Collection grids (`SeriesGrid`) add the
 author instead, on the same `.caption2` secondary line in the spot the old
 caption line had (John, 2026-12-02: "in thinner typeface"; smaller and grey,
 regular weight, since Light/Thin weights are out, see Typography), one line,
-truncated, blank but kept when a series has none. Settings › Posters → Show
+truncated, blank but kept when a series has none. The author sits right
+under the title, so a one-line title has its author on the next line, not
+after an empty one; a hidden copy of the caption with the two title lines
+reserved keeps the poster's height the same as its neighbours'. Settings › Posters → Show
 Author (on by default) turns it off. Home doesn't show it (John's pick,
 2026-12-02: Home keeps "Server · Library"). The server's name in a grid that
 mixes servers (Favorites) goes on a line under the author. No count, page count or progress line (John,
@@ -369,8 +372,9 @@ Posters (`SeriesPoster`):
 - Every poster in a row is the same height. The title always reserves two
   lines (`.lineLimit(2, reservesSpace: true)`), and each line the row's
   settings call for (the author, the server name) is drawn even while its value is
-  missing (an empty line). So titles and server names line up across the row
-  whatever the title's length, as in the TV app and Infuse.
+  missing (an empty line). So titles line up across the row whatever the
+  title's length (the author follows its own title, so it lines up only
+  between titles of the same length), as in the TV app and Infuse.
   `PosterLayoutUITests.testCaptionLinesLineUpAcrossARow` checks it.
 - The unread badge counts chapters on every server. Kavita listings report
   pages, so its posters fetch the unread chapter count with the chapter count
