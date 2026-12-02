@@ -109,6 +109,9 @@ enum SavedFormats {
         // as Grid unless Large Grid). Built on the double-tap-zoom fixture,
         // so the newest covers everything.
         "appstate-v1-2026-12-01-poster-layout",
+        // Adds `releases` to profile data (release group per series, Fill Gaps). Built on
+        // the poster-layout fixture, so the newest covers everything.
+        "appstate-v1-2026-12-02-releases",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

@@ -15,6 +15,8 @@ extension AppModel {
         let seedsProgress = ProcessInfo.processInfo.arguments.contains("-demoProgress")
         let signedOut = ProcessInfo.processInfo.arguments.contains("-demoSignedOut")
         let manyCategories = ProcessInfo.processInfo.arguments.contains("-demoManyCategories")
+        // `-demoReleases`: Demo Suwayomi's series 1 has two release groups.
+        let releases = ProcessInfo.processInfo.arguments.contains("-demoReleases")
         let latency = UITestingSeed.value(after: "-demoLatency").flatMap { Int($0) }.map { Duration.milliseconds($0) }
         makeClient = { config, _, scope, _ in
             // Scoped copies of one instance per server share its progress.
@@ -25,6 +27,7 @@ extension AppModel {
                 // `-demoManyCategories` gives Demo Kavita more categories
                 // than fit on one row.
                 if manyCategories && config.kind == .kavita { server.extraCategories = 8 }
+                if releases && config.kind == .suwayomi { server.mixesReleases = true }
                 return server
             }()
             demos[config.id] = base
