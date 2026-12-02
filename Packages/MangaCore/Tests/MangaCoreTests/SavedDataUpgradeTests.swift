@@ -109,6 +109,10 @@ enum SavedFormats {
         // as Grid unless Large Grid). Built on the double-tap-zoom fixture,
         // so the newest covers everything.
         "appstate-v1-2026-12-01-poster-layout",
+        // Adds `tint` to reader settings' picture (Page Tone: warm or
+        // sepia over every page). Built on the poster-layout fixture, so
+        // the newest covers everything.
+        "appstate-v1-2026-12-02-page-tint",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -272,6 +276,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(reader.picture.color, .grayscale)
         XCTAssertEqual(reader.picture.upscaling, .lanczos)
         XCTAssertEqual(reader.picture.tone, .restoreFaded)
+        XCTAssertEqual(reader.picture.tint, .sepia)
         XCTAssertEqual(reader.picture.denoise, .low)
         XCTAssertEqual(reader.pencilDraws, .whileAnnotating)
         XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.pencilDraws, .always)
