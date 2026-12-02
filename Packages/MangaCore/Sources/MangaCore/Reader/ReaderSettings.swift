@@ -488,7 +488,10 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     public static let `default` = ReaderSettings()
 
     /// Default for webtoon-style series (long strips).
-    public static let webtoonDefault = ReaderSettings(mode: .webtoon, direction: .leftToRight, layout: .single)
+    /// L-Shape taps, as "Default" gave the vertical reader before it went
+    /// (2026-12-02).
+    public static let webtoonDefault = ReaderSettings(mode: .webtoon, direction: .leftToRight, layout: .single,
+                                                      tapZones: .lShape)
 
     /// Zoom magnification kept within what the reader supports (1.25...4).
     public var clampedZoomScale: Double { min(4.0, max(1.25, zoomScale)) }

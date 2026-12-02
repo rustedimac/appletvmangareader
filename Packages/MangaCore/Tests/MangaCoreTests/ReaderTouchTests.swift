@@ -73,7 +73,6 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(TapZones.rightAndLeft.limiting(.vertical), TapZoneInvert.none)
         XCTAssertEqual(TapZones.edge.limiting(.both), .vertical)
         XCTAssertEqual(TapZones.lShape.limiting(.both), .both)
-        XCTAssertEqual(cells(.default, .webtoon), cells(.lShape, .webtoon))
     }
 
     func testRightToLeftMirrorsPagedZones() {
@@ -108,8 +107,8 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(ReaderTouch.tap(right, zones: .rightAndLeft, mode: .paged, direction: .leftToRight), .turn(.right))
         XCTAssertEqual(ReaderTouch.tap(left, zones: .rightAndLeft, mode: .paged, direction: .leftToRight), .turn(.left))
         // Right to left: the left side goes forward, which is a left turn.
-        XCTAssertEqual(ReaderTouch.tap(left, zones: .default, mode: .paged, direction: .rightToLeft), .turn(.left))
-        XCTAssertEqual(ReaderTouch.tap(right, zones: .default, mode: .paged, direction: .rightToLeft), .turn(.right))
+        XCTAssertEqual(ReaderTouch.tap(left, zones: .rightAndLeft, mode: .paged, direction: .rightToLeft), .turn(.left))
+        XCTAssertEqual(ReaderTouch.tap(right, zones: .rightAndLeft, mode: .paged, direction: .rightToLeft), .turn(.right))
         // L-shape: the bottom band goes forward in both directions.
         let bottom = TapLocation(x: 0.5, y: 0.9), top = TapLocation(x: 0.5, y: 0.1)
         XCTAssertEqual(ReaderTouch.tap(bottom, zones: .lShape, mode: .paged, direction: .leftToRight), .turn(.right))
