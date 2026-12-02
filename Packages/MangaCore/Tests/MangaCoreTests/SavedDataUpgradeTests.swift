@@ -109,8 +109,10 @@ enum SavedFormats {
         // as Grid unless Large Grid). Built on the double-tap-zoom fixture,
         // so the newest covers everything.
         "appstate-v1-2026-12-01-poster-layout",
+        // Adds a bookmark's `note`. Built on the poster-layout fixture.
+        "appstate-v1-2026-12-02-bookmark-notes",
         // Adds `tint` to reader settings' picture (Page Tone: warm or
-        // sepia over every page). Built on the poster-layout fixture, so
+        // sepia over every page). Built on the bookmark-notes fixture, so
         // the newest covers everything.
         "appstate-v1-2026-12-02-page-tint",
     ]
@@ -232,6 +234,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(data.bookmarks.map(\.page), [11])
         XCTAssertEqual(data.bookmarks.first?.volumeID, "vol-3")
         XCTAssertEqual(data.bookmarks.first?.needsUpload, true)
+        XCTAssertEqual(data.bookmarks.first?.note, "Reread the harbor chase\nbefore the next volume")
         XCTAssertEqual(data.bookSettings?.theme, .sepia)
         XCTAssertEqual(data.bookSettings?.columns, 1)
         XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .latestChapter, ascending: true))

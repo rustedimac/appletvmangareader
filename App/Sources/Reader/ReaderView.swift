@@ -135,14 +135,17 @@ struct ReaderView: View {
                                   optionsPresented: Binding(get: { session.isMenuPresented && session.overlay == .menu },
                                                             set: { session.isMenuPresented = $0 }),
                                   options: { ReaderMenu(session: session).environment(model).environment(annotations) },
-                                  bottom: {
+                                  bottom: { options in
                                       // The tool palette takes the bottom
-                                      // while annotating.
+                                      // while annotating (Options goes back
+                                      // to the top bar then, and while the
+                                      // page bar is clear).
                                       if !annotations.isAnnotating {
                                           ReaderPageReturnRow(session: session)
-                                          ReaderPageBar(session: session)
+                                          ReaderPageBar(session: session, options: ReaderPageBar.shows(session) ? options : nil)
                                       }
                                   },
+                                  optionsAtBottom: !annotations.isAnnotating && ReaderPageBar.shows(session),
                                   // Pages: a panel up to about the middle of the
                                   // screen, above the page bar (John, 2026-11-29).
                                   panel: session.isMenuPresented && session.overlay == .scrubber
@@ -659,16 +662,21 @@ struct ReaderBookmarkRibbon: View {
     static let size: CGFloat = 20
     @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var width: CGFloat = 0
+    @State private var safeTop: CGFloat = 0
 
     var body: some View {
         Image(systemName: "bookmark.fill")
             .font(.system(size: Self.size))
             .foregroundStyle(.red)
             .shadow(color: .black.opacity(0.3), radius: 2)
-            .padding(.top, Space.xs)
+            // iPad: the hidden status bar leaves no top safe area, so the
+            // ribbon keeps the side margin's distance from the top edge too
+            // instead of sitting in the corner.
+            .padding(.top, max(Space.xs, Layout.contentMargin(width: width, sizeClass: sizeClass) - safeTop))
             .padding(.trailing, Layout.contentMargin(width: width, sizeClass: sizeClass))
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top } action: { safeTop = $0 }
             .allowsHitTesting(false)
             .accessibilityElement()
             .accessibilityLabel("Bookmarked page")
