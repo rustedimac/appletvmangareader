@@ -18,6 +18,10 @@ public struct Bookmark: Codable, Hashable, Identifiable, Sendable {
     /// out this way, so if a profile turns on server sync later, the ones it
     /// made while local are uploaded instead of dropped.
     public var needsUpload: Bool
+    /// The reader's own note on this page (`TextLimit.bookmarkNote`), empty
+    /// when there is none. App-only: servers only store the page or chapter,
+    /// so syncing with a server keeps the local note.
+    public var note: String
 
     public var id: String { Bookmark.id(series: series.ref, chapterID: chapterID, page: page) }
 
@@ -26,7 +30,8 @@ public struct Bookmark: Codable, Hashable, Identifiable, Sendable {
     }
 
     public init(series: SeriesSummary, chapterID: String, volumeID: String? = nil, chapterTitle: String,
-                chapterNumber: Double? = nil, page: Int, createdAt: Date = Date(), needsUpload: Bool = true) {
+                chapterNumber: Double? = nil, page: Int, createdAt: Date = Date(), needsUpload: Bool = true,
+                note: String = "") {
         self.series = series
         self.chapterID = chapterID
         self.volumeID = volumeID
@@ -35,6 +40,7 @@ public struct Bookmark: Codable, Hashable, Identifiable, Sendable {
         self.page = max(0, page)
         self.createdAt = createdAt
         self.needsUpload = needsUpload
+        self.note = note
     }
 
     public init(series: SeriesSummary, chapter: Chapter, page: Int, createdAt: Date = Date()) {
@@ -46,7 +52,7 @@ public struct Bookmark: Codable, Hashable, Identifiable, Sendable {
     public var pageLabel: String { "Page \(page + 1)" }
 
     private enum CodingKeys: String, CodingKey {
-        case series, chapterID, volumeID, chapterTitle, chapterNumber, page, createdAt, needsUpload
+        case series, chapterID, volumeID, chapterTitle, chapterNumber, page, createdAt, needsUpload, note
     }
 
     public init(from decoder: Decoder) throws {
@@ -59,6 +65,7 @@ public struct Bookmark: Codable, Hashable, Identifiable, Sendable {
         page = try c.decode(Int.self, forKey: .page)
         createdAt = c.tolerant(.createdAt, default: .distantPast)
         needsUpload = c.tolerant(.needsUpload, default: false)
+        note = c.tolerant(.note, default: "")
     }
 
     // Skip empty fields to keep AppState small.
@@ -72,6 +79,19 @@ public struct Bookmark: Codable, Hashable, Identifiable, Sendable {
         try c.encode(page, forKey: .page)
         try c.encode(createdAt, forKey: .createdAt)
         if needsUpload { try c.encode(true, forKey: .needsUpload) }
+        if !note.isEmpty { try c.encode(note, forKey: .note) }
+    }
+
+    /// Whether the bookmark matches a search: every word of `query` is found
+    /// in its note, chapter name, series title or page label, ignoring case
+    /// and accents. An empty query matches everything.
+    public func matches(_ query: String) -> Bool {
+        let words = query.split(whereSeparator: \.isWhitespace)
+        guard !words.isEmpty else { return true }
+        let fields = [note, chapterTitle, series.title, pageLabel]
+        return words.allSatisfy { word in
+            fields.contains { $0.range(of: word, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+        }
     }
 }
 
@@ -248,6 +268,18 @@ public extension AppState {
             data.bookmarks.removeAll(where: scope)
             let ids = Set(data.bookmarks.map(\.id))
             data.bookmarks += merged.filter { !ids.contains($0.id) }
+        }
+    }
+
+    /// Sets a bookmark's note. Whitespace alone clears it; the text is kept
+    /// as typed otherwise (line breaks included), up to `TextLimit.bookmarkNote`.
+    mutating func setBookmarkNote(_ note: String, bookmarkID: String, profile: UUID) {
+        let trimmed = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let value = trimmed.isEmpty ? "" : String(note.prefix(TextLimit.bookmarkNote.max))
+        mutateData(profile) { data in
+            for i in data.bookmarks.indices where data.bookmarks[i].id == bookmarkID {
+                data.bookmarks[i].note = value
+            }
         }
     }
 
