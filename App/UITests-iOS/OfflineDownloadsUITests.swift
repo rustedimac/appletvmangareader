@@ -131,6 +131,7 @@ final class OfflineDownloadsUITests: XCTestCase {
         // Counted from the series page's "5 chapters downloaded" line: on
         // iOS 27 the accessibility tree lists only the chapter rows near the
         // screen, so the fifth row's control can be missing on a small iPhone.
+        let downloaded = NSPredicate(format: "value == 'downloaded'")
         let summary = element("series.downloads")
         let done = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             summary.exists && summary.label.contains("\(wanted) chapters downloaded")
