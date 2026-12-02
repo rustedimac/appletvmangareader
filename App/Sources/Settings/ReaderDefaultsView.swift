@@ -234,7 +234,7 @@ struct ReaderDefaultsView: View {
                     $0.isEmpty ? "Device Language (\(LookupLanguage.name(LookupLanguage.resolve($0))))" : LookupLanguage.name($0)
                 }
                 .accessibilityIdentifier("readerDefaults.lookUpLanguage")
-                SettingsPicker("Hold to Look Up", selection: $lookupHold, options: LookupHold.options,
+                SettingsPicker("Hold Time", selection: $lookupHold, options: LookupHold.options,
                                systemImage: "hand.tap") { LookupHold.label($0) }
                     .accessibilityIdentifier("readerDefaults.lookUpHold")
                 NavigationLink {
@@ -252,7 +252,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                SettingsFooter("With Look Up on, hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings. Taps still turn pages; a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once.")
+                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once.")
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for

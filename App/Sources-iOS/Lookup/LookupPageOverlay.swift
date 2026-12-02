@@ -1,12 +1,13 @@
 import SwiftUI
 import MangaCore
 
-/// Sits over one page in the readers while Look Up is on (docs/LOOKUP.md).
-/// It takes no touches: taps turn pages as always, and a hold on text opens
-/// Look Up (`ReaderPageMenu`, `LookupSession.hit(atScreen:)`). It draws a
-/// faint outline round each bubble Look Up has read (so it's plain where a
-/// hold works and that Look Up is on), the bubble filling in while a finger
-/// holds it, and the selected bubble and word.
+/// Sits over one page in the readers (docs/LOOKUP.md). It takes no touches:
+/// taps turn pages as always, and a hold on text opens Look Up
+/// (`ReaderPageMenu`, `LookupSession.spot(atScreen:)`). Nothing on the page
+/// is read ahead and nothing is drawn (John, 2026-12-01 and 2026-12-02:
+/// Look Up is there on demand, like text selection in Photos): a hold reads
+/// the text under the finger, the bubble fills in, and once Look Up opens,
+/// the selected bubble and word show.
 struct LookupPageOverlay: View {
     let lookup: LookupSession
     /// The page's identity (its image address).
@@ -26,47 +27,33 @@ struct LookupPageOverlay: View {
     private var key: String { "\(page)#\(half?.rawValue ?? "")" }
 
     var body: some View {
-        if let text = lookup.texts[page], !text.bubbles.isEmpty {
-            let placement = InkPlacement(frame: Extent(width: Double(size.width), height: Double(size.height)), crop: crop, half: half)
-            ZStack(alignment: .topLeading) {
-                outlines(text, placement)
-                pressHighlight(placement)
-                highlights(text, placement)
-                // VoiceOver: each bubble is an element that looks up its words.
-                ForEach(text.bubbles) { bubble in
-                    let rect = Self.rect(bubble.box, placement)
-                    Color.clear
-                        .frame(width: rect.width, height: rect.height)
-                        .accessibilityElement()
-                        .accessibilityLabel(bubble.text)
-                        .accessibilityHint("Looks up the words")
-                        .accessibilityAddTraits(.isButton)
-                        .accessibilityAction {
-                            lookup.select(page: page, bubble: bubble, x: 0, y: 0, frame: nil)
-                        }
-                        .accessibilityIdentifier("reader.lookup.bubble.\(bubble.id)")
-                        .offset(x: rect.minX, y: rect.minY)
-                }
+        let placement = InkPlacement(frame: Extent(width: Double(size.width), height: Double(size.height)), crop: crop, half: half)
+        ZStack(alignment: .topLeading) {
+            pressHighlight(placement)
+            highlights(placement)
+            // VoiceOver only (the page is read whole while it runs): each
+            // bubble is an element that looks up its words.
+            ForEach(lookup.texts[page]?.bubbles ?? []) { bubble in
+                let rect = Self.rect(bubble.box, placement)
+                Color.clear
+                    .frame(width: rect.width, height: rect.height)
+                    .accessibilityElement()
+                    .accessibilityLabel(bubble.text)
+                    .accessibilityHint("Looks up the words")
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction {
+                        lookup.select(page: page, bubble: bubble, x: 0, y: 0, frame: nil)
+                    }
+                    .accessibilityIdentifier("reader.lookup.bubble.\(bubble.id)")
+                    .offset(x: rect.minX, y: rect.minY)
             }
-            .frame(width: size.width, height: size.height, alignment: .topLeading)
-            .allowsHitTesting(false)
-            .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { frame in
-                if reportsPlacement { lookup.place(page: page, key: key, frame: frame, size: size, crop: crop, half: half) }
-            }
-            .onDisappear { lookup.unplace(key: key) }
         }
-    }
-
-    /// A faint dashed line round every bubble that was read: the cue that
-    /// Look Up is on and where a hold looks something up.
-    private func outlines(_ text: PageText, _ placement: InkPlacement) -> some View {
-        ForEach(text.bubbles) { bubble in
-            let rect = Self.rect(bubble.box, placement).insetBy(dx: -Space.xs, dy: -Space.xs)
-            RoundedRectangle(cornerRadius: Radius.small).strokeBorder(Color.accentColor.opacity(0.55), style: StrokeStyle(lineWidth: 1.5, dash: [5, 4])) // chrome-ok: marks text a hold looks up; takes no touches
-                .frame(width: rect.width, height: rect.height)
-                .offset(x: rect.minX, y: rect.minY)
-                .accessibilityHidden(true)
+        .frame(width: size.width, height: size.height, alignment: .topLeading)
+        .allowsHitTesting(false)
+        .onGeometryChange(for: CGRect.self, of: { $0.frame(in: .global) }) { frame in
+            if reportsPlacement { lookup.place(page: page, key: key, frame: frame, size: size, crop: crop, half: half) }
         }
+        .onDisappear { lookup.unplace(key: key) }
     }
 
     /// The held bubble fills in over the hold's length, so it's clear what
@@ -75,7 +62,7 @@ struct LookupPageOverlay: View {
     private func pressHighlight(_ placement: InkPlacement) -> some View {
         if let pressing = lookup.pressing, pressing.page == page {
             let rect = Self.rect(pressing.bubble.box, placement).insetBy(dx: -Space.xs, dy: -Space.xs)
-            LookupPressFill(duration: LookupSession.holdDuration, reduceMotion: reduceMotion)
+            LookupPressFill(duration: lookup.pressDuration, reduceMotion: reduceMotion)
                 .frame(width: rect.width, height: rect.height)
                 .offset(x: rect.minX, y: rect.minY)
                 .accessibilityHidden(true)
@@ -83,7 +70,7 @@ struct LookupPageOverlay: View {
     }
 
     @ViewBuilder
-    private func highlights(_ text: PageText, _ placement: InkPlacement) -> some View {
+    private func highlights(_ placement: InkPlacement) -> some View {
         if let selection = lookup.selection, selection.page == page {
             let bubble = Self.rect(selection.bubble.box, placement).insetBy(dx: -Space.xs, dy: -Space.xs)
             RoundedRectangle(cornerRadius: Radius.small)
