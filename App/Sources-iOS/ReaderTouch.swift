@@ -138,17 +138,17 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 if let isBookmarked {
                     barButton(isBookmarked ? "bookmark.fill" : "bookmark",
                               label: isBookmarked ? "Remove Bookmark" : "Bookmark This Page",
-                              id: "reader.chrome.bookmark", action: onBookmark)
+                              id: "reader.chrome.bookmark", grouped: true, action: onBookmark)
                 }
                 if let isAnnotating {
                     // A plain outline like the bookmark and options glyphs; filled
                     // when on, as the bookmark is.
                     barButton(isAnnotating ? "pencil.circle.fill" : "pencil",
                               label: isAnnotating ? "Stop Annotating" : "Annotate",
-                              id: "reader.chrome.annotate", action: onAnnotate)
+                              id: "reader.chrome.annotate", grouped: true, action: onAnnotate)
                         .accessibilityAddTraits(isAnnotating ? .isSelected : [])
                 }
-                barButton("slider.horizontal.3", label: "Reader Options", id: "reader.chrome.options") {
+                barButton("slider.horizontal.3", label: "Reader Options", id: "reader.chrome.options", grouped: true) {
                     optionsPresented.toggle()
                 }
                 .popover(isPresented: $optionsPresented, arrowEdge: .top) {
@@ -186,7 +186,11 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                         .presentationCompactAdaptation(horizontal: .sheet, vertical: .popover)
                 }
             }
-            .readerBarSurface(fallback: EdgeInsets(top: 0, leading: Space.s, bottom: Space.xs, trailing: Space.s))
+            // The trailing group's buttons are narrower than Close, so the
+            // capsule's end gets the difference: the options glyph sits as
+            // far from its end as Close's from the other.
+            .readerBarSurface(trailing: ReaderBarMetrics.groupedEndInset,
+                              fallback: EdgeInsets(top: 0, leading: Space.s, bottom: Space.xs, trailing: Space.s))
             .padding(.top, Glass.isAvailable ? Space.xs : 0)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("reader.chrome")
@@ -207,13 +211,16 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         .transition(.opacity)
     }
 
-    private func barButton(_ symbol: String, label: String, id: String,
+    /// `grouped`: one of the buttons side by side at the bar's end, as
+    /// narrow as `ReaderBarMetrics.groupedWidth` so the glyphs sit close
+    /// together (John, 2026-12-02); still a full 44 pt tall.
+    private func barButton(_ symbol: String, label: String, id: String, grouped: Bool = false,
                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.body.weight(.semibold))
                 .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
-                .frame(width: Size.minTarget, height: Size.minTarget)
+                .frame(width: grouped ? ReaderBarMetrics.groupedWidth : Size.minTarget, height: Size.minTarget)
                 .contentShape(Rectangle())
         }
         .accessibilityShowsLargeContentViewer()
@@ -233,11 +240,12 @@ extension View {
     /// concentric with the capsule's end. `trailing` is wider where the bar
     /// ends in text (the page counter) rather than a button.
     @ViewBuilder
-    func readerBarSurface(trailing: CGFloat = ReaderBarMetrics.inset,
+    func readerBarSurface(leading: CGFloat = ReaderBarMetrics.inset,
+                          trailing: CGFloat = ReaderBarMetrics.inset,
                           fallback: EdgeInsets) -> some View {
         if Glass.isAvailable {
             padding(.vertical, ReaderBarMetrics.inset)
-                .padding(.leading, ReaderBarMetrics.inset)
+                .padding(.leading, leading)
                 .padding(.trailing, trailing)
                 .frame(minHeight: ReaderBarMetrics.height)
                 .glassChrome(in: Capsule())
@@ -267,6 +275,14 @@ enum ReaderBarMetrics {
     static let inset: CGFloat = Space.xxs
     /// Both glass bars: one button row plus the inset above and below.
     static let height: CGFloat = Size.minTarget + 2 * inset
+    /// Buttons grouped side by side (bookmark, Annotate, options; Play and
+    /// Pages): narrower than a 44 pt target so their glyphs sit close
+    /// together (John, 2026-12-02: "all these buttons can sit closer").
+    static let groupedWidth: CGFloat = 36
+    /// A capsule end next to a grouped button: the inset plus half of what
+    /// the button gave up, so its glyph is as far from the end as a 44 pt
+    /// button's.
+    static let groupedEndInset: CGFloat = inset + (Size.minTarget - groupedWidth) / 2
     /// Bottom bar: from the last glyph or text to the capsule's end.
     static let textTrailing: CGFloat = Space.l
     /// The bottom bar's lower edge sits this far above the home indicator
@@ -331,13 +347,13 @@ struct ReaderPageBar: View {
         let count = max(1, session.pageCount)
         let page = dragging.map { Int($0.rounded()) } ?? min(session.currentPage, count - 1)
         HStack(spacing: Space.s) {
-            // Play and Pages touch: each 44 pt target has its own slack.
+            // Play and Pages touch, grouped narrow (`groupedWidth`).
             HStack(spacing: 0) {
                 Button {
                     session.togglePlay()
                 } label: {
                     Image(systemName: playing ? "pause.fill" : "play.fill")
-                        .frame(width: Size.minTarget, height: Size.minTarget)
+                        .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel(playing ? "Pause" : (session.settings.mode == .webtoon ? "Auto-Scroll" : "Page Timer"))
@@ -353,7 +369,7 @@ struct ReaderPageBar: View {
                     }
                 } label: {
                     Image(systemName: "square.grid.2x2")
-                        .frame(width: Size.minTarget, height: Size.minTarget)
+                        .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                         .contentShape(Rectangle())
                 }
                 .disabled(session.pageCount == 0)
@@ -388,7 +404,7 @@ struct ReaderPageBar: View {
             PageCounter(page: page + 1, count: count)
                 .padding(.leading, Space.xs)
         }
-        .readerBarSurface(trailing: ReaderBarMetrics.textTrailing,
+        .readerBarSurface(leading: ReaderBarMetrics.groupedEndInset, trailing: ReaderBarMetrics.textTrailing,
                           fallback: EdgeInsets(top: Space.s, leading: Space.l, bottom: Space.s, trailing: Space.l))
         // While the slider moves, the page it would open.
         .overlay(alignment: .top) {

@@ -230,7 +230,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                SettingsFooter("With Look Up on, hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings. Taps still turn pages, and a hold anywhere else bookmarks the page. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once.")
+                SettingsFooter("With Look Up on, hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings. Taps still turn pages; a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once.")
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for

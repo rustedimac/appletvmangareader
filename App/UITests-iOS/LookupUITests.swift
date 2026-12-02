@@ -103,21 +103,18 @@ final class LookupUITests: XCTestCase {
     }
 
     /// Look Up off (John, 2026-11-30): a hold on text does nothing of Look
-    /// Up's (no reading of the page, no panel, no cue); it bookmarks the page
-    /// like a hold anywhere.
-    func testLookUpOffHoldOnTextOnlyBookmarks() {
+    /// Up's (no reading of the page, no panel, no cue), and, like a hold
+    /// anywhere, doesn't bookmark the page either (John, 2026-12-02).
+    func testLookUpOffHoldOnTextDoesNothing() {
         launchReader(["-readerLookUp", "0"])
         let page = element("reader.page.0")
         XCTAssertTrue(page.waitForExistence(timeout: 15), "No first page:\n\(app.debugDescription)")
         sleep(3)
         // Where the demo page draws its horizontal bubble (`DemoJapanesePage`).
         page.coordinate(withNormalizedOffset: CGVector(dx: 0.30, dy: 0.67)).press(forDuration: 1.5)
-        // Bookmarked: the top bar's button says so, or the ribbon shows with the bars hidden.
-        let marked = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            self.element("reader.chrome.bookmark").label == "Remove Bookmark" || self.element("reader.bookmarked").exists
-        }, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [marked], timeout: 5), .completed,
-                       "The hold didn't bookmark:\n\(app.debugDescription)")
+        sleep(1)
+        XCTAssertFalse(element("reader.chrome.bookmark").label == "Remove Bookmark" || element("reader.bookmarked").exists,
+                       "The hold bookmarked the page:\n\(app.debugDescription)")
         XCTAssertFalse(element("lookup.panel").exists, "Look Up opened while off")
         XCTAssertFalse(bubble(containing: "魚").exists, "The page was read while Look Up was off")
         XCTAssertFalse(element("reader.lookupBadge").exists, "Look Up cue showed while off")

@@ -654,20 +654,24 @@ final class ReaderTouchUITests: XCTestCase {
                       "Automatic didn't pair pages in landscape:\n\(app.debugDescription)")
     }
 
-    /// A hold on the page bookmarks it at once, with no menu (John,
-    /// 2026-11-30: Look Up has its own hold on text, Share Page is in the
-    /// options' header). Holding again removes the bookmark.
-    func testLongPressBookmarksThePage() {
+    /// A hold on the page does nothing: no bookmark, no menu (John,
+    /// 2026-12-02: "lose hold to bookmark"; only Look Up's text hold holds).
+    /// The top bar's button bookmarks; with the bars hidden a small ribbon
+    /// marks the page.
+    func testHoldDoesNotBookmarkAndTheButtonDoes() {
         launch()
         let bookmark = element("reader.chrome.bookmark")
         XCTAssertTrue(bookmark.waitForExistence(timeout: 5))
         XCTAssertEqual(bookmark.label, "Bookmark This Page")
         point(0.5, 0.5).press(forDuration: 1.0)
-        let added = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Remove Bookmark'"), object: bookmark)
-        XCTAssertEqual(XCTWaiter().wait(for: [added], timeout: 5), .completed,
-                       "The hold didn't bookmark the page:\n\(app.debugDescription)")
+        sleep(1)
+        XCTAssertEqual(bookmark.label, "Bookmark This Page", "A hold bookmarked the page")
         XCTAssertFalse(app.buttons["reader.pageMenu.bookmark"].firstMatch.exists, "A hold opened a menu")
         XCTAssertFalse(app.buttons["reader.menu.share"].firstMatch.exists, "Share Page belongs in the options")
+        bookmark.tap()
+        let added = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Remove Bookmark'"), object: bookmark)
+        XCTAssertEqual(XCTWaiter().wait(for: [added], timeout: 5), .completed,
+                       "The bookmark button didn't bookmark the page:\n\(app.debugDescription)")
         // With the bars hidden, a small ribbon marks the page, inside the
         // safe area at the trailing margin (John, 2026-11-30: it was huge).
         point(0.5, 0.5).tap()
@@ -682,9 +686,10 @@ final class ReaderTouchUITests: XCTestCase {
         shot.name = "bookmark-ribbon"
         shot.lifetime = .keepAlways
         add(shot)
-        // A second hold takes the bookmark away.
+        // A hold with the bars hidden leaves the bookmark as it is.
         point(0.5, 0.5).press(forDuration: 1.0)
-        XCTAssertTrue(ribbon.waitForNonExistence(timeout: 5), "A second hold didn't remove the bookmark")
+        sleep(1)
+        XCTAssertTrue(ribbon.exists, "A hold removed the bookmark")
     }
 
     /// The release of a hold neither turns the page nor hides the bars.
@@ -693,10 +698,8 @@ final class ReaderTouchUITests: XCTestCase {
         let chrome = element("reader.chrome")
         XCTAssertTrue(chrome.waitForExistence(timeout: 5))
         point(0.1, 0.5).press(forDuration: 1.0)
-        let bookmark = element("reader.chrome.bookmark")
-        let added = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Remove Bookmark'"), object: bookmark)
-        XCTAssertEqual(XCTWaiter().wait(for: [added], timeout: 5), .completed, "The hold didn't bookmark the page")
         sleep(1)
+        XCTAssertEqual(element("reader.chrome.bookmark").label, "Bookmark This Page", "A hold bookmarked the page")
         XCTAssertTrue(chrome.exists, "The hold's release hid the bars")
         expectPage("1 / 6")
     }
@@ -747,7 +750,7 @@ final class ReaderTouchUITests: XCTestCase {
         let slider = element("reader.chrome.slider").frame
         let counter = element("reader.chrome.pageNumber").frame
         let screen = window.frame
-        XCTAssertGreaterThanOrEqual(pages.width, 44, "Pages target too small")
+        XCTAssertGreaterThanOrEqual(pages.width, 36, "Pages target too small")
         XCTAssertGreaterThanOrEqual(pages.height, 44, "Pages target too small")
         XCTAssertLessThanOrEqual(play.maxX, pages.minX + 0.5, "Play and Pages overlap")
         XCTAssertLessThanOrEqual(pages.maxX, slider.minX + 0.5, "Pages and the slider overlap")
