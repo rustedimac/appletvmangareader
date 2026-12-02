@@ -133,6 +133,7 @@ struct LookupVoiceSettingsView: View {
     @AppStorage(LookupVoices.rateKey) private var rate = 1.0
     @State private var voices: [AVSpeechSynthesisVoice] = []
     @State private var synthesizer = AVSpeechSynthesizer()
+    @Environment(\.openURL) private var openURL
 
     private static let sample = "今日はいい天気ですね。"
 
@@ -164,19 +165,32 @@ struct LookupVoiceSettingsView: View {
             } header: {
                 SettingsHeader("Speak")
             } footer: {
-                Text("Speak uses the voices installed on this \(Platform.deviceName). Enhanced and Premium voices sound much more natural than the default one. Siri's voices aren't available to apps.")
+                Text("Speak uses the voices installed on this \(Platform.deviceName). Enhanced and Premium voices sound much more natural than the default one. Siri's voices aren't available to apps, and the robotic Eloquence voices (Eddy, Flo and others) are left out.")
             }
 
             if voices.allSatisfy({ $0.quality == .default }) {
-                Section(settingsHeader: "Get a Better Voice") {
-                    Text("Open the Settings app, then Accessibility > Read & Speak (Spoken Content on older iOS) > Voices > Japanese, and download an Enhanced or Premium voice such as Kyoko or Otoya. Come back here and choose it, or leave Best Installed on to use it.")
+                Section(settingsHeader: voices.isEmpty ? "Get a Japanese Voice" : "Get a Better Voice") {
+                    Text((voices.isEmpty ? "No Japanese voice is installed, so Speak can't read aloud yet. " : "")
+                         + "In the Settings app, go to Accessibility > Read & Speak (Spoken Content on older iOS) > Voices > Japanese, and download an Enhanced or Premium voice such as Kyoko or O-Ren. Come back here and choose it, or leave Best Installed on to use it.")
                         .settingsInfoText()
                         .accessibilityIdentifier("lookupVoice.tip")
+                    if let url = LookupVoices.settingsURL {
+                        Button {
+                            openURL(url)
+                        } label: {
+                            Label("Open Settings", systemImage: "gear")
+                        }
+                        .accessibilityIdentifier("lookupVoice.openSettings")
+                    }
                 }
             }
         }
         .settingsPage("Voice", systemImage: "speaker.wave.2")
-        .onAppear { voices = LookupVoices.voices(for: LookupVoices.japanese) }
+        .onAppear {
+            voices = LookupVoices.voices(for: LookupVoices.japanese)
+            // A voice chosen before Eloquence voices were left out goes back to Best Installed.
+            if LookupVoices.isEloquence(identifier: voiceID) { voiceID = "" }
+        }
         // Back from the Settings app with a new voice downloaded.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             voices = LookupVoices.voices(for: LookupVoices.japanese)

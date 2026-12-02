@@ -93,8 +93,18 @@ Speak uses `AVSpeechSynthesizer`. Apple lets apps use the voices
 `AVSpeechSynthesisVoice.speechVoices()` lists: the compact default voice and
 the **Enhanced** and **Premium** voices a person downloads in the Settings
 app > Accessibility > Read & Speak (Spoken Content on older iOS) > Voices.
-**Siri's voices are not available to apps**, and a Personal Voice needs its
-own permission, so neither is offered. Look Up picks the best installed
+**Siri's voices are not available to apps**: `speechVoices()` doesn't list
+them, so the Japanese Siri voice can't be offered (checked again
+2026-12-02 after John asked for it). A Personal Voice needs its own
+permission and isn't offered either. The **Eloquence** voices (Eddy, Flo,
+Grandma, Reed, Rocko, Sandy, Shelley and the rest, identifiers
+`com.apple.eloquence.*`) are left out of the picker and the automatic
+pick: they are robotic screen-reader voices, and "Best Installed" chose
+Eddy on John's iPhone (2026-12-02). A voice chosen before that goes back
+to Best Installed. With no usable Japanese voice at all, the panel's
+Speak opens the Voice page, which says how to download one and has an
+**Open Settings** button (it opens this app's page in the Settings app;
+Read & Speak > Voices has no public link). Look Up picks the best installed
 Japanese voice (Premium, then Enhanced, then default) unless one is chosen
 in Settings > Default Reader Settings > Japanese Look Up > **Voice**, which
 also sets the speaking rate, plays a sample, and says how to download a

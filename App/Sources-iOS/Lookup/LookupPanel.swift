@@ -13,6 +13,9 @@ struct LookupPanel: View {
     @State private var availability: LookupTranslation.Availability = .unsupported
     /// The system's translation languages, for the language menu.
     @State private var systemTargets: [String] = []
+    /// No Japanese voice to speak with: Speak opens the Voice page, which
+    /// says how to download one (John, 2026-12-02).
+    @State private var showsVoiceSetup = false
 
     private var text: LookupText { lookup.text }
 
@@ -53,6 +56,11 @@ struct LookupPanel: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lookup.panel")
+        .sheet(isPresented: $showsVoiceSetup) {
+            // Closed by its grabber or a tap outside, like every sheet.
+            NavigationStack { LookupVoiceSettingsView() }
+                .slideUpSheet()
+        }
         .modifier(LookupTranslationTask(lookup: lookup, kind: .sentence))
         .modifier(LookupTranslationTask(lookup: lookup, kind: .meanings))
         .task(id: lookup.target) {
@@ -104,14 +112,16 @@ struct LookupPanel: View {
             // Speak, Translate Sentence and the language: one size of
             // button, wrapping onto a second line on a narrow screen.
             LookupFlowLayout(spacing: Space.m, lineSpacing: Space.s) {
-                if LookupSession.canSpeak {
-                    Button {
+                Button {
+                    if LookupSession.canSpeak {
                         lookup.speak(selection.bubble.text)
-                    } label: {
-                        Label(text(.speak), systemImage: "speaker.wave.2")
+                    } else {
+                        showsVoiceSetup = true
                     }
-                    .accessibilityIdentifier("lookup.speakSentence")
+                } label: {
+                    Label(text(.speak), systemImage: "speaker.wave.2")
                 }
+                .accessibilityIdentifier("lookup.speakSentence")
                 if canTranslate {
                     Button {
                         lookup.requestTranslation()
