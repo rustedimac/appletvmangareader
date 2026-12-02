@@ -104,6 +104,9 @@ extension EnvironmentValues {
     /// Set by `tabRootTitle()` on a tab's root page only (pushed pages
     /// don't inherit it): `SettingsPage` then draws no title.
     @Entry var hidesTabRootTitle = false
+    /// Set by `tabRootTitle()` on a tab's root page: `SettingsPage` gives
+    /// it the large title, and every other page a small one.
+    @Entry var isTabRoot = false
 }
 
 #if os(iOS)

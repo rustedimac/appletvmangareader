@@ -610,7 +610,9 @@ private struct TabRootTitle: ViewModifier {
     func body(content: Content) -> some View {
         // Read by `SettingsPage`, whose own title mode would win over one
         // set here.
-        content.environment(\.hidesTabRootTitle, tabBarNamesScreen)
+        content
+            .environment(\.hidesTabRootTitle, tabBarNamesScreen)
+            .environment(\.isTabRoot, true)
     }
 }
 #endif

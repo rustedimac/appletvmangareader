@@ -123,7 +123,9 @@ final class ScreenMarginsUITests: XCTestCase {
 
         readerDefaults.tap()
         XCTAssertTrue(app.navigationBars["Default Reader Settings"].waitForExistence(timeout: 5))
-        checkForm(title: "Default Reader Settings")
+        // Pushed from Settings: a small title in the bar (#211), so the
+        // card starts at the margin the rule gives this window.
+        checkForm(title: "Default Reader Settings", pushed: true)
         app.navigationBars.buttons.element(boundBy: 0).tap()
 
         let add = app.descendants(matching: .any)["settings.addServer"]
@@ -146,10 +148,9 @@ final class ScreenMarginsUITests: XCTestCase {
             XCTFail("No Name field:\n\(app.debugDescription)")
         }
         // The picker's own frame can be its whole row cell too (iOS 18), so
-        // the row inset is measured on its first segment, which sits on the
-        // track: the card edge is the side margin (16-20 pt), so a segment
-        // in an inset row starts past 28 pt; the old zero-inset row put it
-        // at the card edge.
+        // the edge is measured on its first segment, which sits on the
+        // track. The track has no card behind it (#211, like Apple TV): it
+        // starts at the side margin, on the cards' edge.
         // On an iPhone in portrait the type is a menu row: its value
         // button ends inside the card on the trailing side.
         let menu = app.buttons["serverEditor.kind"]
@@ -162,8 +163,8 @@ final class ScreenMarginsUITests: XCTestCase {
         let segments = app.segmentedControls["serverEditor.kind"].buttons
         XCTAssertGreaterThan(segments.count, 1, "No server type segments:\n\(app.debugDescription)")
         let firstSegment: CGRect = segments.element(boundBy: 0).frame
-        XCTAssertGreaterThanOrEqual(firstSegment.minX - window.minX, 28,
-                                    "Server type picker isn't inset in its card: \(firstSegment)")
+        XCTAssertEqual(firstSegment.minX - window.minX, expectedMargin(window), accuracy: Self.tolerance,
+                       "Server type picker isn't on the cards' edge: \(firstSegment)")
     }
 
     // MARK: A bar title that starts the row
@@ -280,11 +281,13 @@ final class ScreenMarginsUITests: XCTestCase {
     /// A form: its first card starts at the title edge, is at most
     /// `readableColumn` wide on wide windows, and no card reaches past the
     /// window.
-    private func checkForm(title: String, file: StaticString = #filePath, line: UInt = #line) {
+    /// `pushed`: a page pushed from Settings, whose title is small in the
+    /// bar; the card starts at the content margin.
+    private func checkForm(title: String, pushed: Bool = false, file: StaticString = #filePath, line: UInt = #line) {
         sleep(1)
         let snap = snapshot()
         let window: CGRect = snap.frame
-        guard let titleX = Self.titleEdge(title, in: snap) else {
+        guard let titleX = pushed ? expectedMargin(window) : Self.titleEdge(title, in: snap) else {
             XCTFail("No large title \(title):\n\(app.debugDescription)", file: file, line: line)
             return
         }
