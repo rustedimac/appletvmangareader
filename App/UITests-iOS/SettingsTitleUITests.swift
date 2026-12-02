@@ -23,15 +23,15 @@ final class SettingsTitleUITests: XCTestCase {
     func testPushedSettingsPagesKeepASmallTitle() {
         openFromSettings("settings.customizeHome")
         checkSmallTitle("Customize Home")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        goBack()
 
         openFromSettings("settings.addServer")
         checkSmallTitle("Add Server")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        goBack()
 
         openFromSettings("settings.readerDefaults")
         checkSmallTitle("Default Reader Settings")
-        app.navigationBars.buttons.element(boundBy: 0).tap()
+        goBack()
     }
 
     // MARK: Server Type picker
@@ -145,12 +145,30 @@ final class SettingsTitleUITests: XCTestCase {
         row.tap()
     }
 
+    /// Scrolls the form until `element` is on screen: down first, then
+    /// back up (a swipe back to the top doesn't always land there in
+    /// iPhone landscape, and the row can be above).
     private func scrollTo(_ element: XCUIElement) -> Bool {
         for _ in 0..<6 {
             if element.exists && element.isHittable { return true }
             formElement().swipeUp()
         }
+        for _ in 0..<12 {
+            if element.exists && element.isHittable { return true }
+            formElement().swipeDown()
+        }
         return element.exists && element.isHittable
+    }
+
+    /// The bar's Back button. In iPad landscape the first bar button can
+    /// be the sidebar's Edit, which put the sidebar into edit mode.
+    private func goBack() {
+        let back = app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch
+        if back.waitForExistence(timeout: 3) {
+            back.tap()
+        } else {
+            app.navigationBars.buttons.matching(NSPredicate(format: "label == 'Settings' OR label == 'Back'")).firstMatch.tap()
+        }
     }
 
     private typealias RGB = (r: Int, g: Int, b: Int)
