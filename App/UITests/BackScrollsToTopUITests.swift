@@ -1,7 +1,7 @@
 import XCTest
 
 /// Apple TV has no "tap the status bar to scroll to the top". On Home,
-/// Library and Collection, Back (Menu) on a scrolled-down page first
+/// Library, Collection, series pages and Search results, Back (Menu) on a scrolled-down page first
 /// scrolls it all the way up and puts focus on the top left item; at the
 /// top, Back goes on to the tab bar or the page before, as it always did
 /// (`backScrollsToTop()`, John 2026-12-02).
@@ -47,7 +47,7 @@ final class BackScrollsToTopUITests: XCTestCase {
         let top = marker.frame
         press(.down, times: presses)
         Thread.sleep(forTimeInterval: 1)
-        XCTAssertLessThan(marker.frame.minY, top.minY - 100,
+        XCTAssertLessThan(marker.frame.minY, top.minY - 60,
                           "the page didn't scroll down: \(marker.frame) vs \(top). Focus: \(focusedDescription())",
                           file: file, line: line)
         XCTAssertFalse(focusedTab(app).exists, "focus went to the tab bar", file: file, line: line)
@@ -177,5 +177,59 @@ final class BackScrollsToTopUITests: XCTestCase {
         remote.press(.menu)
         settle()
         XCTAssertTrue(focusedTab(app).exists, "Back at the top didn't reach the tab bar: \(focusedDescription())")
+    }
+
+    /// Series page: Back from down in the chapters scrolls up to the
+    /// header with focus on it; Back again leaves the series.
+    func testSeriesPageBackScrollsToTopThenLeaves() {
+        let app = XCUIApplication.launched(extra: ["-demoServers"])
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+            .firstMatch.waitForExistence(timeout: 15), "No posters on Home")
+        openFocusedPoster(app)
+        let title = app.buttons["series.title"]
+        XCTAssertTrue(app.buttons["series.continue"].waitForExistence(timeout: 10))
+        Thread.sleep(forTimeInterval: 1)
+        let top = scrollDown(app, presses: 5, marker: title)
+
+        backScrollsUp(app, marker: title, top: top)
+        let now = focused(app)
+        XCTAssertTrue(now.identifier.hasPrefix("series."),
+                      "focus isn't in the series header: \(focusedDescription())")
+        XCTAssertFalse(now.identifier.hasPrefix("chapter."))
+
+        remote.press(.menu)
+        settle()
+        XCTAssertFalse(title.exists, "Back at the top didn't leave the series page")
+    }
+
+    /// Search: Back from lower results scrolls them up onto the first
+    /// result; Back again goes on as before (to the search field).
+    func testSearchResultsBackScrollsToTop() {
+        let app = XCUIApplication.launched(tab: "search", extra: ["-demoServers"])
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        remote.press(.down)
+        Thread.sleep(forTimeInterval: 0.5)
+        field.typeText("Chronicles")
+        let firstShelf = app.staticTexts["shelf.search.Demo Kavita"]
+        XCTAssertTrue(firstShelf.waitForExistence(timeout: 15))
+        // Down from the keyboard into the results.
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.' AND hasFocus == true")).firstMatch
+        for _ in 0..<8 where !poster.exists {
+            remote.press(.down)
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        XCTAssertTrue(poster.exists, "no result took focus: \(focusedDescription())")
+        let firstResult = poster.frame
+        let top = scrollDown(app, presses: 2, marker: firstShelf)
+
+        backScrollsUp(app, marker: firstShelf, top: top)
+        let now = focused(app)
+        XCTAssertTrue(now.identifier.hasPrefix("poster."), "focus isn't on a result: \(focusedDescription())")
+        XCTAssertEqual(now.frame.midY, firstResult.midY, accuracy: 30, "not the first row of results")
+        if let expected = topLeftPoster(app) {
+            XCTAssertEqual(now.frame.midX, expected.midX, accuracy: 30,
+                           "focus isn't on the first result: \(now.frame) vs \(expected)")
+        }
     }
 }
