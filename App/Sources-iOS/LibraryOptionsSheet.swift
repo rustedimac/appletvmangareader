@@ -10,7 +10,6 @@ import MangaCore
 /// with Reset to Default when it has its own. tvOS keeps `LibraryOptionsView`.
 struct LibraryOptionsSheet: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
     let server: ServerConfig
     let category: MangaCategory
 
@@ -57,32 +56,21 @@ struct LibraryOptionsSheet: View {
         .accessibilityIdentifier("libraryOptions.sheet")
     }
 
-    /// The tabs, centered, with Done at the trailing margin; a hidden copy
-    /// of Done on the leading side keeps the tabs centered.
+    /// The tabs, centered. No Done button (John, 2026-12-01): drag the
+    /// sheet down, tap outside it, or press Escape to close it.
     private var header: some View {
-        HStack(spacing: Space.m) {
-            doneButton.hidden().accessibilityHidden(true)
-            Picker("\(category.name) options", selection: $tab) {
-                ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
-            }
-            .pickerStyle(.segmented)
-            .frame(maxWidth: LibraryOptionsSheetMetrics.tabsMaxWidth)
-            .frame(maxWidth: .infinity)
-            .accessibilityIdentifier("libraryOptions.tabs")
-            doneButton
-                .accessibilityIdentifier("libraryOptions.done")
+        Picker("\(category.name) options", selection: $tab) {
+            ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
         }
+        .pickerStyle(.segmented)
+        .frame(maxWidth: LibraryOptionsSheetMetrics.tabsMaxWidth)
+        .frame(maxWidth: .infinity)
+        .accessibilityIdentifier("libraryOptions.tabs")
         .padding(.horizontal, Space.l)
         .padding(.top, SheetMetrics.headerTop)
         .padding(.bottom, Space.s)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("libraryOptions.header")
-    }
-
-    private var doneButton: some View {
-        Button("Done") { dismiss() }
-            .fontWeight(.semibold)
-            .frame(minHeight: Size.minTarget)
     }
 
     private var options: LibraryOptions { model.libraryOptions(server, category) }

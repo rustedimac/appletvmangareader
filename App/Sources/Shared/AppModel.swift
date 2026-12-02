@@ -217,6 +217,15 @@ final class AppModel {
     /// When Home last reloaded, and the reload waiting for the reader's
     /// saves (see `AppModel+HomeRefresh`).
     @ObservationIgnored var homeRefresh = HomeRefreshState()
+    /// Which servers' connection failures count as real (`ServerHealth`,
+    /// `AppModel+ServerIssues`). Settles from launch.
+    var serverHealth: ServerHealth = {
+        var health = ServerHealth()
+        health.beginSettling(at: Date(), for: AppModel.serverSettleDuration)
+        return health
+    }()
+    /// The quiet rechecks waiting or running, by server.
+    @ObservationIgnored var serverRechecks: [UUID: Task<Void, Never>] = [:]
 
     /// Random library sort seeds by `LibraryKey.storageKey`, for this run
     /// only: the order stays put while browsing and changes on the next
@@ -303,7 +312,12 @@ final class AppModel {
         let credential = secrets.credential(profile: loginProfileID, server: server.id)
         // Every screen gets the content filter through the client: the
         // shared levels, or this profile's own on a server only for it.
-        let client = ContentFilteredServer.wrapping(makeClient(server, credential, scope, transport), filter: filter)
+        // Any answer from the server clears a "Can't connect" (`ServerHealth`).
+        let id = server.id
+        let reporting = AnswerReportingTransport(inner: transport) { [weak self] in
+            Task { @MainActor in self?.noteServerAnswered(id) }
+        }
+        let client = ContentFilteredServer.wrapping(makeClient(server, credential, scope, reporting), filter: filter)
         clientCache[key] = client
         return client
     }

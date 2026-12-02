@@ -15,6 +15,9 @@ struct SearchView: View {
     @State private var searchedQuery: String?
     @State private var isSearching = false
     @State private var searchedContentKey: String?
+    #if os(iOS)
+    @State private var voice = VoiceSearch()
+    #endif
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -34,9 +37,17 @@ struct SearchView: View {
             #endif
             .characterLimit(.search, text: $query)
             .screenMargins()
+            #if os(iOS)
+            .browseBar("Search") { microphone }
+            .voiceSearchAlert(voice)
+            #else
             .browseBar("Search")
+            #endif
             .seriesNavigation()
         }
+        #if os(iOS)
+        .onDisappear { voice.stop() }
+        #endif
         .resetsNavigationWhenLeft(path: $path)
         .onChange(of: handoff?.request, initial: true) { _, request in
             guard request != nil, let text = handoff?.take() else { return }
@@ -60,9 +71,10 @@ struct SearchView: View {
             BrowseMessage(title: "No servers yet", message: "Add a server in Settings to search it.",
                           systemImage: "server.rack")
         } else if CrossServerSearch.normalize(query) == nil {
-            BrowseMessage(title: "Search your servers",
+            BrowseMessage(title: isListening ? "Listening…" : "Search your servers",
                           message: Platform.isTV ? "Type a title, author or genre, or hold the microphone button on the Siri Remote and say it."
-                                                 : "Type a title, author or genre, or tap the microphone on the keyboard and say it.",
+                                  : isListening ? "Say a title, author or genre."
+                                  : "Type a title, author or genre, or tap the microphone at the top and say it.",
                           systemImage: "mic")
                 .accessibilityIdentifier("search.hint")
         } else if isSearching && results.isEmpty {
@@ -84,6 +96,31 @@ struct SearchView: View {
             }
         }
     }
+
+    private var isListening: Bool {
+        #if os(iOS)
+        voice.isListening
+        #else
+        false
+        #endif
+    }
+
+    #if os(iOS)
+    /// One tap to search by voice: the words fill the field as they're
+    /// heard (`VoiceSearch`).
+    private var microphone: some View {
+        Button {
+            voice.toggle { query = $0 }
+        } label: {
+            Label(voice.isListening ? "Stop Listening" : "Search by Voice",
+                  systemImage: voice.isListening ? "waveform" : "mic")
+                .symbolEffect(.variableColor.iterative, isActive: voice.isListening)
+        }
+        .help("Search by Voice")
+        .accessibilityIdentifier("search.voice")
+        .accessibilityValue(voice.isListening ? "listening" : "")
+    }
+    #endif
 
     /// The search field's placeholder.
     static let prompt = "Title, author or genre"

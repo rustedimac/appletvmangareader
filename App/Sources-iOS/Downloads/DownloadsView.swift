@@ -81,9 +81,9 @@ struct DownloadsView: View {
                     list(queue: queue, series: series)
                 }
             }
-            .browseBar("Downloads") {
+            .browseBar("Downloads", showsActions: !series.isEmpty) {
                 if !series.isEmpty {
-                    Button(editMode.isEditing ? "Done" : "Edit") {
+                    Button(editMode.isEditing ? "Done" : "Edit") { // save-button-ok: ends Edit (selection), not the sheet
                         withAnimation {
                             editMode = editMode.isEditing ? .inactive : .active
                             selection = []

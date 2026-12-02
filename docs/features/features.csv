@@ -6,12 +6,13 @@ srv.calibre,Servers and sources,"Calibre content server: series grouping, CBZ/EP
 srv.opds,Servers and sources,"OPDS 1.2 and 2.0 catalogs (Calibre-Web, Stump, Codex, Ubooquity), page streaming via OPDS-PSE and DiViNa",Y,Y,Y,shipped,#24 #94,Y,Host-only address probes the usual catalog paths
 srv.free,Servers and sources,Built-in Free Library: curated public-domain comics (Internet Archive) and Pepper&Carrot (CC BY 4.0),Y,Y,Y,shipped,#28,Y,Zero setup; can be removed
 srv.multi,Servers and sources,"Any number of servers of any type, mixed",Y,Y,Y,shipped,#4,Y,
+srv.manage,Servers and sources,"Add or remove servers from the Library tab (same list as Settings, behind the parental PIN)",-,Y,Y,shipped,#208,N,
 srv.libpick,Servers and sources,"Pick which libraries or categories to import, per profile per server",Y,Y,Y,shipped,#12,Y,
 srv.addresses,Servers and sources,Several addresses per server (LAN and remote) with automatic failover,Y,Y,Y,shipped,#34,Y,Remembers the last address that worked
 srv.qr,Servers and sources,Set up a server from your phone by QR code (stays on the LAN),Y,-,-,shipped,#34,Y,"Not needed on iPhone/iPad, the phone is the keyboard"
 srv.scope,Servers and sources,Servers for all users or one profile only; each profile can turn a server off,Y,Y,Y,shipped,#107,N,"iPhone, iPad and Mac: Available To shows with Shared Device on; off, a server can still be turned off"
 srv.collections,Servers and sources,"Kavita reading lists, collections and smart filters",Y,Y,Y,shipped,#71,Y,Read-only
-srv.status,Servers and sources,"Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home",Y,Y,Y,shipped,#115,N,
+srv.status,Servers and sources,"Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home; a server is only flagged after repeated failures and clears as soon as it answers",Y,Y,Y,shipped,#115 #214,N,"Quiet 30 s recheck before flagging; launch and foreground get 8 s to settle; Try Again rechecks with a spinner"
 srv.counts,Servers and sources,Series counts under server names and on category buttons,Y,Y,Y,shipped,#108,N,
 srv.webdav,Servers and sources,Plain folders over SMB or WebDAV (NAS shares),Y,Y,Y,shipped,#153 #161 #186 docs/FOLDERS.md,Y,Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters; covers read from inside CBZ files
 srv.codex,Servers and sources,Native Codex and Stump clients (progress sync),N,N,N,planned,docs/SERVERS.md,N,OPDS already reads them
@@ -27,7 +28,7 @@ lib.grid,Library and browsing,"Library: server, then libraries/categories, then 
 lib.filters,Library and browsing,"Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults",Y,Y,Y,shipped,#56,Y,
 lib.sort,Library and browsing,"Sort and View: sort options, poster size, per-library defaults with Reset",Y,Y,Y,shipped,#27 #116,Y,"Live preview drawer on Apple TV, sheet on iPhone"
 lib.az,Library and browsing,A to Z jump index for big libraries,Y,Y,Y,shipped,#27 #116,Y,"Korean/Japanese titles sorted before or after the Latin ones don't throw off the letters"
-lib.list,Library and browsing,List layout as well as poster grid,Y,Y,Y,shipped,#123 #141,N,
+lib.list,Library and browsing,List layout as well as poster grid,Y,Y,Y,shipped,#123 #141,N,"Every library starts in Grid; List per library or as the profile default"
 lib.shuffle,Library and browsing,Shuffle button for a random order,Y,Y,Y,shipped,#123 #141,N,
 lib.rtlgrid,Library and browsing,Reading direction default per library; right-to-left grids for manga,Y,Y,Y,shipped,#27,N,
 lib.badges,Library and browsing,"Poster badges: unread count, finished check, percent read, PDF/EPUB tags",Y,Y,Y,shipped,#41 #49 #55 #74,N,"Only the title under a poster (Home adds Server · Library); progress is the bar on the cover with an optional % badge in its corner, off by default"
@@ -40,6 +41,7 @@ ser.progress,Series page,Series progress: chapters read and percent read,Y,Y,Y,s
 ser.unreadbadge,Series page,Kavita unread-chapter badge on posters,Y,Y,Y,shipped,#74,N,
 fav.favorites,"Search, favorites and bookmarks","Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server)",Y,Y,Y,shipped,#27,Y,Never written to servers by design
 fav.search,"Search, favorites and bookmarks","Search across all servers by title, author or genre, best title match first, grouped by server",Y,Y,Y,shipped,#5,Y,
+fav.voice,"Search, favorites and bookmarks","Search by voice: one tap on the microphone in the Search bar and what you say fills the field (on device where the language allows)",-,Y,Y,shipped,#208,Y,Apple TV uses the Siri Remote microphone
 fav.bookmarks,"Search, favorites and bookmarks","Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters)",Y,Y,Y,shipped,#8 #15,Y,
 fav.collection,"Search, favorites and bookmarks","Collection tab: Favorites, Bookmarks, History and Stats in one place, per profile",Y,Y,Y,in-progress,,Y,"Replaces the separate Favorites and Bookmarks tabs; nothing moves in saved data"
 fav.history,"Search, favorites and bookmarks","Reading history: every series read, newest first, with chapters read; remove from History without losing progress",Y,Y,Y,in-progress,,Y,Built from saved progress
@@ -91,7 +93,7 @@ in.keys,Controls and input,"Bluetooth page turners, keyboards and controller key
 in.touch,Controls and input,"Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom",-,Y,Y,shipped,#85 #115,N,
 in.livemenu,Controls and input,"Reader options change live while reading, per series with global defaults and reset",Y,Y,Y,shipped,#8 #45 #59,Y,Every per-series setting has a global default
 in.optgroups,Controls and input,"iPhone/iPad reader options and Default Reader Settings grouped the same way: Reading, Pages, Display, Taps and Zoom, Picture",-,Y,Y,shipped,#160,N,New touch settings join their group instead of the end of the list
-in.close,Controls and input,"One way to close everything: edge swipe back, swipe down, tap outside, Esc, Menu steps out one layer",Y,Y,Y,shipped,#175,N,"Enlarged cover and book reader swipe down; link screens get a ✕; Esc on keyboards and Mac"
+in.close,Controls and input,"One way to close everything: edge swipe back, swipe down, tap outside, Esc, Menu steps out one layer",Y,Y,Y,shipped,#175,N,"Enlarged cover and book reader swipe down; link screens get a ✕; Esc on keyboards and Mac; slide-up sheets have no Done button"
 prof.tvusers,Profiles and household,Each Apple TV user is a profile automatically,Y,-,-,paid,#18,Y,Needs the paid membership (User Management entitlement)
 prof.inapp,Profiles and household,"In-app profiles (Who's reading?) with name, symbol and colour",Y,Y,Y,shipped,#4,Y,"iPhone, iPad and Mac: only with Shared Device on (off by default; profiles are kept while it's off)"
 prof.shared,Profiles and household,"Shared Device switch: one person's iPhone or iPad has no profiles until it's on",-,Y,Y,shipped,#173,N,"Settings → Advanced; a device setting, never synced or backed up; on after an upgrade that already has several profiles"
