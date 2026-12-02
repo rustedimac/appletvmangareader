@@ -182,8 +182,11 @@ final class ScreenMarginsUITests: XCTestCase {
             open("Library")
             let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category.'")).firstMatch
             XCTAssertTrue(chip.waitForExistence(timeout: 10), "No category chip:\n\(app.debugDescription)")
-            let title = app.staticTexts["browseBar.title"]
+            let title = app.staticTexts.matching(identifier: "browseBar.title").firstMatch
             XCTAssertTrue(title.waitForExistence(timeout: 5), "No server name in the bar")
+            let titles = app.staticTexts.matching(identifier: "browseBar.title").allElementsBoundByIndex
+                .filter { $0.frame.width > 1 && $0.isHittable }
+            XCTAssertEqual(titles.count, 1, "More than one title in the bar: \(titles.map(\.label))")
             sleep(1)
             let titleX: CGFloat = title.frame.minX
             let chipX: CGFloat = chip.frame.minX

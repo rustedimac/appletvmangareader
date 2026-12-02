@@ -41,12 +41,15 @@ struct IOSMainTabs: View {
         tabs
             .environment(\.horizontalSizeClass, .compact)
             .environment(\.usesIPadTabMenu, usesMenu)
-            .overlay(alignment: .bottomTrailing) {
+            .overlay {
                 if usesMenu {
+                    // A full-size layer that ignores the keyboard, so the
+                    // menu stays at the bottom (under the keyboard) instead
+                    // of riding up over Search's results; stacked, it went
+                    // off the top of a short window.
                     IPadTabMenu(items: menuItems, search: searchItem, layout: menuLayout, selection: $tab)
                         .padding([.trailing, .bottom], IPadTabMenuMetrics.edge)
-                        // Stays at the bottom while the keyboard is up
-                        // (Search), instead of riding over the results.
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                         .ignoresSafeArea(.keyboard)
                 }
             }
@@ -99,6 +102,8 @@ struct IOSMainTabs: View {
     private func screen<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         content()
             .environment(\.horizontalSizeClass, sizeClass)
+            .environment(\.ipadTabMenuClearance,
+                         usesMenu ? IPadTabMenuMetrics.clearance(menuLayout, count: menuItems.count) : 0)
             .toolbar(usesMenu ? .hidden : .automatic, for: .tabBar)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if usesMenu {

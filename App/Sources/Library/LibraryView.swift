@@ -16,18 +16,20 @@ struct LibraryView: View {
                                   message: "Add a Kavita or Suwayomi server in Settings to browse its library.",
                                   systemImage: "server.rack")
                         .screenMargins()
+                        .browseBar("Library")
                 } else if model.servers.count == 1, let server = model.servers.first {
-                    // Has its own margins (it's also pushed on its own).
+                    // Has its own margins and its own bar, titled with the
+                    // server's name (it's also pushed on its own).
                     ServerLibraryView(server: server)
                 } else {
                     // Margins from its readable column.
                     ServerListView(servers: model.servers)
+                        .browseBar("Library")
                 }
             }
             // The pushed value is a snapshot; show the server as it is now,
             // so an edit in Settings (address, login) applies right away.
             .navigationDestination(for: ServerConfig.self) { ServerLibraryView(server: model.state.server($0.id) ?? $0) }
-            .browseBar("Library")
             .seriesNavigation()
         }
         .resetsNavigationWhenLeft()
@@ -137,6 +139,7 @@ struct ServerLibraryView: View {
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
+    @Environment(\.ipadTabMenuClearance) private var menuClearance
     /// The Sort & View sheet (Filter, Sort, Display).
     @State private var showsOptions = false
     /// A page opened from the bar's "…" menu.
@@ -178,10 +181,17 @@ struct ServerLibraryView: View {
                         // Centered in the space below the category strip
                         // (all of it once the strip scrolls away), so the
                         // letters never sit on top of a chip.
+                        // With the iPad tab menu the layer reaches the
+                        // window's bottom and stops above every bottom
+                        // inset, the menu's included (the letters sat under
+                        // a stacked menu).
                         GeometryReader { space in
-                            AlphabetJumpBar(available: space.size.height) { jump = LetterJump(letter: $0) }
+                            let bottom: CGFloat = menuClearance > 0 ? space.safeAreaInsets.bottom : 0
+                            AlphabetJumpBar(available: space.size.height - bottom) { jump = LetterJump(letter: $0) }
+                                .padding(.bottom, bottom)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                         }
+                        .ignoresSafeArea(.container, edges: menuClearance > 0 ? .bottom : [])
                         .padding(.top, max(0, stripBottom))
                     }
                 }

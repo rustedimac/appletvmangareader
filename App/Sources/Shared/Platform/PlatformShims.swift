@@ -265,7 +265,9 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
             content
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar(removing: .title)
+                // A center item takes the system title's place itself;
+                // removing the title removed the center item with it.
+                .modifier(RemovesSystemTitle(active: center == nil))
                 .toolbar {
                     BarTitle(title: title, isLarge: !alwaysTitled, room: room, hasCenter: center != nil)
                     if let center {
@@ -274,6 +276,19 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                     ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions) }
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
+        }
+    }
+}
+
+/// `.toolbar(removing: .title)` when `active`.
+private struct RemovesSystemTitle: ViewModifier {
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content.toolbar(removing: .title)
+        } else {
+            content
         }
     }
 }

@@ -110,7 +110,7 @@ struct IPadTabMenu: View {
         .accessibilityLabel(item.title)
         .accessibilityValue(item.badged ? "Needs attention" : "")
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("tab.\(item.value)")
+        .accessibilityIdentifier("ipadMenu.tab.\(item.value)")
     }
 
     private var searchButton: some View {
@@ -129,7 +129,7 @@ struct IPadTabMenu: View {
         .shadow(color: .black.opacity(Glass.isAvailable ? 0 : 0.15), radius: 8, y: 2)
         .accessibilityLabel(search.title)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier("tab.\(search.value)")
+        .accessibilityIdentifier("ipadMenu.tab.\(search.value)")
     }
 
     private var badge: some View {

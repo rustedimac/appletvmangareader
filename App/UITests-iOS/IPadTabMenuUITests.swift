@@ -26,8 +26,7 @@ final class IPadTabMenuUITests: XCTestCase {
     private var menu: XCUIElement { app.descendants(matching: .any)["ipadMenu.tabs"] }
 
     private func tabButton(_ value: String) -> XCUIElement {
-        app.buttons.matching(identifier: "tab.\(value)").allElementsBoundByIndex.first { $0.isHittable }
-            ?? app.buttons["tab.\(value)"]
+        app.buttons["ipadMenu.tab.\(value)"]
     }
 
     /// In the bottom trailing corner, `IPadTabMenuMetrics.edge` (20 pt)
@@ -82,7 +81,17 @@ final class IPadTabMenuUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 10),
                       "Settings didn't open")
         tabButton("search").tap()
-        XCTAssertTrue(app.searchFields.firstMatch.waitForExistence(timeout: 5), "Search didn't open")
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 5), "Search didn't open")
+        // With the keyboard up the menu stays at the bottom, under it,
+        // instead of riding up over the results.
+        field.tap()
+        if app.keyboards.firstMatch.waitForExistence(timeout: 5) {
+            let window: CGRect = app.windows.firstMatch.frame
+            let search: CGRect = tabButton("search").frame
+            XCTAssertGreaterThan(search.maxY, window.maxY - 60, "The menu rode up with the keyboard: \(search)")
+            app.typeText("\n")
+        }
         tabButton("home").tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
             .waitForExistence(timeout: 10), "Home didn't open")
@@ -92,7 +101,9 @@ final class IPadTabMenuUITests: XCTestCase {
     /// orientations.
     func testStackedLayout() {
         tabButton("settings").tap()
-        let row = app.descendants(matching: .any)["settings.ipadMenu"]
+        // The row's menu sits over a hidden copy of its value
+        // (`MenuValueRow`), so the identifier matches twice.
+        let row = app.descendants(matching: .any).matching(identifier: "settings.ipadMenu").firstMatch
         for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp() }
         XCTAssertTrue(row.waitForExistence(timeout: 5), "No iPad Menu setting")
         row.tap()
@@ -105,6 +116,17 @@ final class IPadTabMenuUITests: XCTestCase {
             sleep(2)
             checkCorner(stacked: true)
         }
+        // A server's library: no A–Z letter under the stacked menu.
+        tabButton("library").tap()
+        let server = app.buttons["library.server.Demo Kavita"]
+        if server.waitForExistence(timeout: 10) { server.tap() }
+        XCTAssertTrue(app.buttons["library.jump.#"].waitForExistence(timeout: 10), "No A–Z index")
+        sleep(1)
+        let tabs: CGRect = menu.frame.union(tabButton("search").frame)
+        let letters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library.jump.'"))
+            .allElementsBoundByIndex.filter { $0.frame.height > 1 && $0.frame.intersects(tabs) }
+        XCTAssertTrue(letters.isEmpty, "Letters under the menu: \(letters.map(\.identifier))")
+        tabButton("settings").tap()
         // Back to Horizontal for the other tests (the setting is kept).
         XCUIDevice.shared.orientation = .portrait
         sleep(1)
