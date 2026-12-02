@@ -62,6 +62,22 @@ actor PageTextRecognizer {
         running[key] = nil
     }
 
+    /// The text in one part of a page (`rect`, pixels from the top-left),
+    /// for a hold on it: read now, never cached, in page fractions. Look Up
+    /// reads only where a finger holds (John, 2026-12-02: "tap and hold
+    /// should analyze the area tapped", like text selection in Photos).
+    nonisolated func text(in rect: CGRect, pixelWidth width: Int, pixelHeight height: Int,
+                          render: @Sendable (CGRect) -> CGImage?) async throws -> PageText {
+        let whole = CGRect(x: 0, y: 0, width: width, height: height)
+        let rect = rect.integral.intersection(whole)
+        guard width > 0, height > 0, !rect.isEmpty, let piece = render(rect) else { return PageText(bubbles: []) }
+        let pieceBox = TextBox(x: Double(rect.minX) / Double(width), y: Double(rect.minY) / Double(height),
+                               width: Double(rect.width) / Double(width), height: Double(rect.height) / Double(height))
+        let lines = try await Self.cleanLines(in: piece).map { PageTextTiling.onPage($0, tile: pieceBox) }
+        try Task.checkCancellation()
+        return PageText(bubbles: PageTextGrouping.bubbles(from: lines, aspect: Double(width) / Double(height)))
+    }
+
     // MARK: Recognition
 
     /// Scans a page. A long strip is cut into tiles first (`PageTextTiling`).

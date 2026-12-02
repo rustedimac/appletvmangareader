@@ -60,7 +60,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .brightnessSlide: return "Slide for Brightness"
         case .orientationLock: return "Orientation"
         case .doubleTapZoom: return "Double Tap to Zoom"
-        case .lookUp: return "Look Up"
+        case .lookUp: return "Hold Text to Look Up"
         case .pencilDraws: return "Apple Pencil Draws"
         }
     }
