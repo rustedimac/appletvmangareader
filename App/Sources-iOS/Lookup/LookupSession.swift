@@ -2,6 +2,7 @@ import AVFoundation
 import CoreGraphics
 import Foundation
 import Observation
+import os
 import MangaCore
 
 /// Look Up for one open reader (docs/LOOKUP.md): the text found on the
@@ -179,6 +180,7 @@ final class LookupSession {
     /// The parts of each page holds have read, newest last.
     @ObservationIgnored private var readAreas: [String: [ReadArea]] = [:]
     private static let maxSources = 6
+    private static let log = Logger(subsystem: "com.rustedimac.MangaReader", category: "LookUp")
     /// A hold reads at most this many times, the area growing each time a
     /// bubble runs past its edge.
     private static let maxReads = 4
@@ -208,15 +210,25 @@ final class LookupSession {
     func read(at spot: Spot) async -> Hit? {
         if let hit = hit(at: spot) { return hit }
         guard let source = sources.last(where: { $0.page == spot.page })?.source,
-              let size = source.pixelSize, size.width > 0, size.height > 0 else { return nil }
+              let size = source.pixelSize, size.width > 0, size.height > 0 else {
+            Self.log.debug("read: no picture for the held page (\(self.sources.count) kept)")
+            return nil
+        }
         let recognizer = model.recognizer(guest: isGuest)
         let render: @Sendable (CGRect) -> CGImage? = { source.render($0) }
         let width = Double(size.width), height = Double(size.height)
         var area = Self.area(around: spot, width: width, height: height)
         for attempt in 0..<Self.maxReads {
             let rect = CGRect(x: area.x * width, y: area.y * height, width: area.width * width, height: area.height * height)
-            guard let text = try? await recognizer.text(in: rect, pixelWidth: size.width, pixelHeight: size.height, render: render),
-                  !Task.isCancelled else { return nil }
+            let text: PageText
+            do {
+                text = try await recognizer.text(in: rect, pixelWidth: size.width, pixelHeight: size.height, render: render)
+            } catch {
+                Self.log.debug("read: recognition failed: \(String(describing: error), privacy: .public)")
+                return nil
+            }
+            Self.log.debug("read \(attempt + 1): \(text.bubbles.count) bubbles in \(Int(rect.width))x\(Int(rect.height)) px")
+            guard !Task.isCancelled else { return nil }
             let complete = text.bubbles.filter { !Self.touchesInnerEdge($0.box, of: area, aspect: width / height) }
             let found = text.bubbles.first { contains($0, spot) }
             // A bubble cut off by the read area's edge: read again around all of it.

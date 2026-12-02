@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import os
 import MangaCore
 
 // Holding a page (docs/IOS.md §3, docs/LOOKUP.md): with Look Up on, a hold
@@ -29,6 +30,8 @@ private struct ReaderPageMenu: ViewModifier {
 
     /// A finger that moves further than this is scrolling or swiping, not holding.
     private static let holdSlop: CGFloat = 10
+    /// The hold's steps, for debugging Look Up (`log stream --predicate 'category == "LookUp"'`).
+    static let log = Logger(subsystem: "com.rustedimac.MangaReader", category: "LookUp")
 
     func body(content: Content) -> some View {
         content
@@ -76,11 +79,21 @@ private struct ReaderPageMenu: ViewModifier {
     /// and if the finger stays, Look Up opens on it. Look Up off: nothing
     /// happens here.
     private func pressBegan(at point: CGPoint) {
-        guard session.settings.lookUp, canHold, let spot = lookupSpot(at: point) else { return }
+        guard session.settings.lookUp, canHold else {
+            Self.log.debug("hold: Look Up off or no hold here (lookUp \(session.settings.lookUp), canHold \(canHold))")
+            return
+        }
+        guard let spot = lookupSpot(at: point) else {
+            Self.log.debug("hold: no page under \(Double(point.x)), \(Double(point.y))")
+            return
+        }
         holdTask?.cancel()
         let start = ContinuousClock.now
         holdTask = Task { @MainActor in
-            guard let hit = await session.lookup.read(at: spot), !Task.isCancelled, touch != nil else { return }
+            // A lift or a move cancels this task (`cancelPress`).
+            let hit = await session.lookup.read(at: spot)
+            Self.log.debug("hold: read at \(spot.x), \(spot.y) found \(hit == nil ? "nothing" : "a bubble", privacy: .public), cancelled \(Task.isCancelled)")
+            guard let hit, !Task.isCancelled else { return }
             let remaining = max(0.25, LookupSession.holdDuration - start.duration(to: .now) / .seconds(1))
             session.lookup.beginPress(hit, duration: remaining)
             try? await Task.sleep(for: .seconds(remaining))
