@@ -430,6 +430,8 @@ struct ServerLibraryView: View {
                     }
                     .controlSelected(isSelected)
                     .chipStyle(selected: isSelected)
+                    // Back from down the grid lands here (top left).
+                    .backToTopFocus(category.id == categories.first?.id)
                     .accessibilityIdentifier("category.\(category.id)")
                     .accessibilityValue(isSelected ? "selected" : "")
                 }

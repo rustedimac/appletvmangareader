@@ -19,9 +19,45 @@ extension View {
         self
         #endif
     }
+
+    /// Marks the item Back puts focus on after scrolling to the top, for
+    /// a page whose top left item isn't the one tvOS would pick by itself
+    /// (Library: the first library chip, not the icons at the top right).
+    /// Only inside a page with `backScrollsToTop()`.
+    @ViewBuilder func backToTopFocus(_ isTarget: Bool = true) -> some View {
+        #if os(tvOS)
+        modifier(BackToTopFocus(isTarget: isTarget))
+        #else
+        self
+        #endif
+    }
 }
 
 #if os(tvOS)
+private struct BackToTopScopeKey: EnvironmentKey {
+    static let defaultValue: Namespace.ID? = nil
+}
+
+private extension EnvironmentValues {
+    var backToTopScope: Namespace.ID? {
+        get { self[BackToTopScopeKey.self] }
+        set { self[BackToTopScopeKey.self] = newValue }
+    }
+}
+
+private struct BackToTopFocus: ViewModifier {
+    let isTarget: Bool
+    @Environment(\.backToTopScope) private var scope
+
+    func body(content: Content) -> some View {
+        if let scope {
+            content.prefersDefaultFocus(isTarget, in: scope)
+        } else {
+            content
+        }
+    }
+}
+
 private struct BackScrollsToTop: ViewModifier {
     @Namespace private var scope
     @Environment(\.resetFocus) private var resetFocus
@@ -30,6 +66,7 @@ private struct BackScrollsToTop: ViewModifier {
     func body(content: Content) -> some View {
         content
             .background(ScrollViewFinder(tracker: tracker))
+            .environment(\.backToTopScope, scope)
             .focusScope(scope)
             // Nil at the top, so Back goes on to the tab bar or the page
             // before, as it always did.

@@ -61,7 +61,8 @@ final class BackScrollsToTopUITests: XCTestCase {
                                file: StaticString = #filePath, line: UInt = #line) {
         remote.press(.menu)
         settle()
-        XCTAssertEqual(marker.frame.minY, top.minY, accuracy: 2,
+        // Centres: a focused chip or button is drawn a little bigger.
+        XCTAssertEqual(marker.frame.midY, top.midY, accuracy: 2,
                        "Back didn't scroll to the top: \(marker.frame) vs \(top)", file: file, line: line)
         XCTAssertFalse(focusedTab(app).exists, "Back went to the tab bar before scrolling up", file: file, line: line)
         XCTAssertTrue(focused(app).exists, "nothing has focus after Back", file: file, line: line)
@@ -85,6 +86,18 @@ final class BackScrollsToTopUITests: XCTestCase {
         return app.staticTexts[first?.identifier ?? "shelf.recentlyUpdated"]
     }
 
+    /// From the tab bar, Down onto Home's first row; returns the focused
+    /// poster's frame.
+    private func focusFirstRow(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> CGRect {
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.' AND hasFocus == true")).firstMatch
+        for _ in 0..<3 where !poster.exists {
+            remote.press(.down)
+            Thread.sleep(forTimeInterval: 0.8)
+        }
+        XCTAssertTrue(poster.exists, "no poster in the first row took focus: \(focusedDescription())", file: file, line: line)
+        return poster.frame
+    }
+
     // MARK: Tests
 
     /// Home: Back from a lower row scrolls up onto the first row's first
@@ -94,10 +107,8 @@ final class BackScrollsToTopUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-demoServers"]
         app.launch()
         let firstShelf = topShelfTitle(app)
-        // The top of Home with focus on the first row (Down from the tab bar).
-        let start = focused(app)
-        XCTAssertTrue(start.waitForExistence(timeout: 10))
-        let firstPoster = focused(app).frame
+        // Home opens with focus on the tab bar; Down reaches the first row.
+        let firstPoster = focusFirstRow(app)
         let top = scrollDown(app, presses: 4, marker: firstShelf)
 
         backScrollsUp(app, marker: firstShelf, top: top)
@@ -149,10 +160,11 @@ final class BackScrollsToTopUITests: XCTestCase {
     /// Collection: Back from lower in a section scrolls up onto the section
     /// tabs; Back again goes to the tab bar.
     func testCollectionBackScrollsToTopThenTabBar() {
-        let app = XCUIApplication.launched(tab: "stats", extra: ["-demoServers", "-demoHistory"])
+        // History is taller than the screen; Stats fits it on Apple TV.
+        let app = XCUIApplication.launched(tab: "history", extra: ["-demoServers", "-demoHistory"])
         let tabs = app.element("collection.sections")
         XCTAssertTrue(tabs.waitForExistence(timeout: 15))
-        XCTAssertTrue(focus(app.buttons["collection.section.stats"], .down))
+        XCTAssertTrue(focus(app.buttons["collection.section.history"], .down))
         let top = scrollDown(app, presses: 6, marker: tabs)
 
         backScrollsUp(app, marker: tabs, top: top)
@@ -165,15 +177,14 @@ final class BackScrollsToTopUITests: XCTestCase {
         XCTAssertTrue(focusedTab(app).exists, "Back at the top didn't reach the tab bar: \(focusedDescription())")
     }
 
-    /// Back with the page already at the top still goes straight to the tab
-    /// bar: no extra press.
+    /// Back from the first row, with Home at the top, still goes straight to
+    /// the tab bar: no extra press.
     func testBackAtTheTopGoesStraightToTheTabBar() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers"]
         app.launch()
         _ = topShelfTitle(app)
-        Thread.sleep(forTimeInterval: 1)
-        XCTAssertFalse(focusedTab(app).exists, "Home should open with focus on the first row")
+        _ = focusFirstRow(app)
         remote.press(.menu)
         settle()
         XCTAssertTrue(focusedTab(app).exists, "Back at the top didn't reach the tab bar: \(focusedDescription())")
