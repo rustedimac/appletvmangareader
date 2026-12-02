@@ -150,7 +150,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Set up a server from your phone by QR code (stays on the LAN) | Yes | n/a | n/a | Shipped | #34 | Not needed on iPhone/iPad, the phone is the keyboard |
 | Servers for all users or one profile only; each profile can turn a server off | Yes | Yes | Yes | Shipped | #107 | iPhone, iPad and Mac: Available To shows with Shared Device on; off, a server can still be turned off |
 | Kavita reading lists, collections and smart filters | Yes | Yes | Yes | Shipped | #71 | Read-only |
-| Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home | Yes | Yes | Yes | Shipped | #115 |  |
+| Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home; a server is only flagged after repeated failures and clears as soon as it answers | Yes | Yes | Yes | Shipped | #115 #214 | Quiet 30 s recheck before flagging; launch and foreground get 8 s to settle; Try Again rechecks with a spinner |
 | Series counts under server names and on category buttons | Yes | Yes | Yes | Shipped | #108 |  |
 | Plain folders over SMB or WebDAV (NAS shares) | Yes | Yes | Yes | Shipped | #153 #161 #186 docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters; covers read from inside CBZ files |
 | Native Codex and Stump clients (progress sync) | No | No | No | Planned | docs/SERVERS.md | OPDS already reads them |

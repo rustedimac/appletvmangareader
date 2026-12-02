@@ -12,7 +12,7 @@ srv.addresses,Servers and sources,Several addresses per server (LAN and remote) 
 srv.qr,Servers and sources,Set up a server from your phone by QR code (stays on the LAN),Y,-,-,shipped,#34,Y,"Not needed on iPhone/iPad, the phone is the keyboard"
 srv.scope,Servers and sources,Servers for all users or one profile only; each profile can turn a server off,Y,Y,Y,shipped,#107,N,"iPhone, iPad and Mac: Available To shows with Shared Device on; off, a server can still be turned off"
 srv.collections,Servers and sources,"Kavita reading lists, collections and smart filters",Y,Y,Y,shipped,#71,Y,Read-only
-srv.status,Servers and sources,"Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home",Y,Y,Y,shipped,#115,N,
+srv.status,Servers and sources,"Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home; a server is only flagged after repeated failures and clears as soon as it answers",Y,Y,Y,shipped,#115 #214,N,"Quiet 30 s recheck before flagging; launch and foreground get 8 s to settle; Try Again rechecks with a spinner"
 srv.counts,Servers and sources,Series counts under server names and on category buttons,Y,Y,Y,shipped,#108,N,
 srv.webdav,Servers and sources,Plain folders over SMB or WebDAV (NAS shares),Y,Y,Y,shipped,#153 #161 #186 docs/FOLDERS.md,Y,Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters; covers read from inside CBZ files
 srv.codex,Servers and sources,Native Codex and Stump clients (progress sync),N,N,N,planned,docs/SERVERS.md,N,OPDS already reads them

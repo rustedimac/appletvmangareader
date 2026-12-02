@@ -64,6 +64,19 @@ public enum HomeLoader {
     /// seconds. even a remote server should load by then").
     public static let serverTimeout: Duration = .seconds(8)
 
+    /// How long a quiet recheck (or Try Again) waits for one server. Home
+    /// stops waiting at `serverTimeout` so it can show the others, but a
+    /// slow server isn't a down one: a large Suwayomi library can take
+    /// longer for its feeds (John 2026-12-01).
+    public static let recheckTimeout: Duration = .seconds(30)
+
+    /// Loads one server's section, waiting at most `timeout`.
+    public static func check(_ source: HomeSource, limit: Int = 20,
+                             timeout: Duration = recheckTimeout) async -> HomeServerSection {
+        await Deadline.race(timeout) { await load(source, limit: limit) }
+            ?? timedOut(source, after: timeout, limit: limit)
+    }
+
     /// Loads every server's feeds in parallel and hands over each server's
     /// section when it's ready, with its index in `sources`. A server that
     /// hasn't answered within `timeout` comes back as a section with a
