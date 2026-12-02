@@ -246,10 +246,10 @@ screen) or quickly. A swipe that leans vertical scrolls as before.
 
 **Holds.** A hold acts as soon as the finger has been still for
 `ReaderTouch.holdDuration` (0.4 s), with a light tap of haptic feedback,
-while the finger is still down: holding a page bookmarks it (or removes
-its bookmark) right then, with the "Bookmarked" notice, not when you let go.
-With Look Up on, a hold on Japanese text it has read is Look Up's instead
-(below): it never bookmarks. **Share Page** is the share button at the top
+while the finger is still down. The only hold on a page is Look Up's, on
+Japanese text it has read (below); a hold anywhere else does nothing
+(John, 2026-12-02: no hold to bookmark; bookmark with the top bar's
+button). **Share Page** is the share button at the top
 right of the reader options. Lifting the finger afterwards does nothing
 more: it doesn't turn the page or show the bars. Long-press menus
 elsewhere (posters, chapters, bookmarks) are the system's context menus,
@@ -259,7 +259,7 @@ which work the same way.
 below the top bar while the bars are up and below the status bar while
 they're hidden, never under either.
 
-**Reader options** (the sliders button in the top bar) never cover the page,
+**Reader options** (the sliders button at the right end of the page bar; in the top bar in the book reader and while annotating) never cover the page,
 so changes show as you make them: on an upright iPhone a half-height sheet
 whose rows scroll inside it (it doesn't grow), on a sideways iPhone and on
 iPad a popover beside the options button. Picking a **Tap Zones** layout or
@@ -324,13 +324,13 @@ Default Reader Settings > Japanese Look Up). While it's on, a **Look Up**
 button sits at the top of the page (below the bars while they show) and
 every bubble it has read has a faint dashed outline; the button's menu
 turns Look Up off for the series. Off, nothing of Look Up runs: no page is
-read and a hold only bookmarks (John, 2026-11-30). With it on:
+read and a hold does nothing (John, 2026-11-30 / 2026-12-02). With it on:
 
 | Touch | Does |
 | --- | --- |
 | Tap anywhere, text included | What the tap zones say: turn the page or show the bars. A tap never looks anything up |
 | Hold Japanese text (0.8 s, Settings > Hold to Look Up) | The bubble fills in while you hold, then the Look Up panel opens on it at the word under your finger (page and vertical reader, zoomed or not) |
-| Hold the page off text (0.4 s) | Bookmarks the page, as with Look Up off |
+| Hold the page off text | Nothing (and the release doesn't turn the page) |
 | Hold another bubble, or tap a word chip in the panel | Shows that word's card |
 | Tap the page while the panel is open | Closes the panel (and nothing else: no page turn) |
 | Drag the sheet down, or tap the panel's X | Closes the panel |

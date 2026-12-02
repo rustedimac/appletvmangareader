@@ -3,7 +3,7 @@ import XCTest
 /// iPad: the tabs are a floating menu in the bottom trailing corner
 /// (`IPadTabMenu`), horizontal or stacked (Settings > iPad > Menu), with no
 /// system tab bar and no sidebar, in both orientations; the end of a page
-/// scrolls clear of it. TESTING_GUIDE IOS-52.
+/// scrolls clear of it. TESTING_GUIDE IOS-54.
 final class IPadTabMenuUITests: XCTestCase {
     private var app: XCUIApplication!
     private static let tolerance: CGFloat = 1

@@ -3,10 +3,11 @@ import UIKit
 import MangaCore
 
 // Holding a page (docs/IOS.md §3, docs/LOOKUP.md): with Look Up on, a hold
-// on Japanese text it has read opens Look Up on that bubble; a hold anywhere
-// else bookmarks the page (or removes its bookmark). Look Up off, nothing of
-// Look Up runs: every hold bookmarks. Share Page is in the reader options'
-// header (`ReaderShareButton`).
+// on Japanese text it has read opens Look Up on that bubble. A hold anywhere
+// else does nothing, and its release doesn't count as a tap (John,
+// 2026-12-02: "lose hold to bookmark"; only text scan holds). Bookmark is
+// the top bar's button. Share Page is in the reader options' header
+// (`ReaderShareButton`).
 
 extension View {
     /// Adds the page hold to an image reader.
@@ -17,7 +18,7 @@ extension View {
 
 private struct ReaderPageMenu: ViewModifier {
     let session: ReaderSession
-    /// A Pencil held on the page draws; it doesn't bookmark or look up.
+    /// A Pencil held on the page draws; it doesn't look up.
     let annotations: ReaderAnnotations?
     /// Where the finger came down, while it's down (global coordinates).
     @State private var touch: CGPoint?
@@ -34,14 +35,10 @@ private struct ReaderPageMenu: ViewModifier {
             // page's tap gesture to fail, which only happens on release.
             .simultaneousGesture(LongPressGesture(minimumDuration: ReaderTouch.holdDuration).onEnded { _ in
                 guard canHold else { return }
-                // The finger's release must not also count as a tap on the
-                // page (turn, bars).
+                // A hold does nothing by itself (Look Up opens on text a
+                // moment later, `pressBegan`), and its release must not
+                // count as a tap on the page (turn, bars).
                 session.holdConsumesRelease = true
-                // A hold on text belongs to Look Up, which opens a moment
-                // later: it never bookmarks.
-                guard session.lookup.pressing == nil else { return }
-                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                session.toggleBookmark()
             }, including: gestureMask)
             // Where the finger is, for a hold on text; when it lifts, the
             // release has been ignored and later taps work.
@@ -105,9 +102,15 @@ private struct ReaderPageMenu: ViewModifier {
 
 /// Share Page: the page on screen at a good sharing size, in the system
 /// share sheet. In the reader options' header (iPhone and iPad).
+///
+/// With annotations shown and ink on the page, the shared picture carries
+/// the visible layers drawn on top (`AnnotatedPageRenderer`); otherwise
+/// it is the plain page. In a two-page spread it is the current page only.
 struct ReaderShareButton: View {
     let session: ReaderSession
     @Environment(\.imagePipeline) private var pipeline
+    /// The open chapter's ink; nil in the book reader.
+    @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
     @State private var sharing: SharedPage?
     @State private var loading = false
 
@@ -134,7 +137,8 @@ struct ReaderShareButton: View {
     }
 
     private func share() async {
-        guard !loading, let url = session.page(session.currentPage)?.url else { return }
+        let index = session.currentPage
+        guard !loading, let url = session.page(index)?.url else { return }
         loading = true
         defer { loading = false }
         let images = PageImages(pipeline: pipeline, server: session.server,
@@ -143,7 +147,8 @@ struct ReaderShareButton: View {
             session.show(ReaderNotice(text: "Couldn't load the page", systemImage: "exclamationmark.triangle"))
             return
         }
-        sharing = SharedPage(image: UIImage(cgImage: loaded.cgImage))
+        let drawings = annotations?.visibleDrawings(page: index) ?? []
+        sharing = SharedPage(image: AnnotatedPageRenderer.image(page: loaded.cgImage, drawings: drawings))
     }
 }
 
@@ -153,7 +158,7 @@ private struct SharedPage: Identifiable {
 }
 
 /// The system share sheet.
-private struct ActivitySheet: UIViewControllerRepresentable {
+struct ActivitySheet: UIViewControllerRepresentable {
     let items: [Any]
 
     func makeUIViewController(context: Context) -> UIActivityViewController {

@@ -5,7 +5,8 @@ import MangaCore
 /// How long a finger stays on Japanese text before Look Up opens. One
 /// setting for the whole app (Settings > Default Reader Settings >
 /// Japanese Look Up > Hold to Look Up). Always longer than the page hold
-/// (`ReaderTouch.holdDuration`), which bookmarks a page held off text.
+/// (`ReaderTouch.holdDuration`), whose release is swallowed so a hold never
+/// turns the page.
 enum LookupHold {
     static let key = "lookup.holdDuration"
     static let standard = 0.8

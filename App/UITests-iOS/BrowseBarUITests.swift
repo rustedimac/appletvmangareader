@@ -291,13 +291,21 @@ final class BrowseBarUITests: XCTestCase {
         checkTopRow(startsWith: "Willow", "grid, slide E to T")
     }
 
-    /// Closes Sort & View the way a person does now that it has no Done
-    /// (John, 2026-12-01): drags it down by its tabs.
+    /// Closes Sort & View like a person, now that it has no Done (John,
+    /// 2026-12-01): on iPhone drags the sheet down by its top edge, the
+    /// grabber strip (a drag on the tabs or rows doesn't move the sheet);
+    /// on iPad taps outside the sheet.
     private func closeOptionsSheet(_ tabs: XCUIElement) {
-        let start = tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let end = app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98))
-        start.press(forDuration: 0.1, thenDragTo: end)
-        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Dragging Sort & View down didn't close it")
+        let window = app.windows.firstMatch
+        let origin = window.coordinate(withNormalizedOffset: .zero)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            origin.withOffset(CGVector(dx: 12, dy: window.frame.midY)).tap()
+        } else {
+            let sheet: CGRect = app.descendants(matching: .any)["libraryOptions.sheet"].firstMatch.frame
+            origin.withOffset(CGVector(dx: sheet.midX, dy: sheet.minY + 6))
+                .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: sheet.midX, dy: window.frame.maxY - 10)))
+        }
+        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Sort & View didn't close")
     }
 
     /// Display → List in Sort & View.

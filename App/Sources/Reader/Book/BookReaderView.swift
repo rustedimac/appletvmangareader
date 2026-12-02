@@ -72,7 +72,7 @@ struct BookReaderView: View {
                                   optionsPresented: Binding(get: { session.isMenuPresented },
                                                             set: { session.isMenuPresented = $0 }),
                                   options: { BookReaderMenu(session: session).environment(model) },
-                                  bottom: { EmptyView() })
+                                  bottom: { _ in EmptyView() })
             }
             #endif
         }

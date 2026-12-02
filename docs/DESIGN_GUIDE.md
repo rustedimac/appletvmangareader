@@ -568,12 +568,18 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   extra inset (the series page's Favorite, Oldest First and "…"), the icon's
   label holds hidden, zero-width copies of the neighbours' labels, so the
   capsules match to the point (`LargeScreenLayoutUITests`).
-- **Small trailing controls in a row** ("…" on a chapter or a reading-list
-  entry) on iPhone and iPad: the glyph stays where it is, but the touch target
+- **Small trailing controls in a row** (a chapter's download control, a
+  reading-list entry's "…") on iPhone and iPad: the glyph stays where it is, but the touch target
   is the row's full height and `RowCardMetrics.trailingTarget` wide (64 pt
   compact, 88 pt regular), out to the card's edge, never just the glyph. An
   icon button with `.buttonStyle(.plain)` takes taps only on its pixels, so
   give its framed label `.contentShape(Rectangle())`.
+- **Chapter rows** (series page, iPhone and iPad): no "…"; every chapter
+  action is in the long-press menu (John, 2026-12-01: the row was cramped).
+  The title is `.subheadline`, at most two lines, the details `.caption`
+  under it, with `Space.m` (12 pt) above and below so the text never sits on
+  the separators. The download control holds the trailing end; a row with no
+  download control gives the title the full width.
 - **Sheet grabbers stay clear.** A half-height sheet with a drag indicator
   never puts a control in the navigation bar's principal slot (a segmented
   picker there sat on the grabber). Use a header of its own under the grabber
