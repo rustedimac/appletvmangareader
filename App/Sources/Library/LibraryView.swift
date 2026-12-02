@@ -71,6 +71,7 @@ private struct ServerListView: View {
             .padding(.vertical, Space.l)
             #endif
             .frame(maxWidth: .infinity)
+            .backScrollsToTop()
         }
         .readableScrollColumn()
         .groupedPageBackground()
@@ -391,6 +392,9 @@ struct ServerLibraryView: View {
                 }
             }
             .padding(.bottom, 60)
+            // Apple TV: Back scrolls up before it goes to the tab bar or
+            // back to the server list.
+            .backScrollsToTop()
         }
     }
 

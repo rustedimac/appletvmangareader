@@ -57,6 +57,8 @@ struct CollectionView: View {
                     content
                         .frame(maxWidth: .infinity)
                 }
+                // Apple TV: Back scrolls up before it goes to the tab bar.
+                .backScrollsToTop()
             }
             .screenMargins()
             .groupedPageBackground(section == .bookmarks || section == .history)
