@@ -10,7 +10,7 @@ instead of the Siri Remote. Status of each step is in section 9.
 | --- | --- | --- |
 | Targets | A second app target, `MangaReaderiOS` (iPhone + iPad, `TARGETED_DEVICE_FAMILY 1,2`), next to the tvOS `MangaReader`. Same scheme layout: scheme `MangaReaderiOS` with its own UI test target `MangaReaderiOSUITests`. | One Xcode project, one MangaCore, no fork. A Mac Catalyst / macOS build can follow later on the same seam. |
 | Bundle id | `com.rustedimac.MangaReader` for both apps. | Universal Purchase on the App Store later: one listing, one purchase, one iCloud container. |
-| Minimum OS | iOS / iPadOS 18.0. | `TabView` with `.sidebarAdaptable` (iPad sidebar / iPhone tab bar), `Tab` API, zoom navigation transition. Every iPhone that runs iOS 18 is supported. |
+| Minimum OS | iOS / iPadOS 18.0. | `TabView` with `.tabBarOnly` (bottom tab bar on iPhone; on iPad a floating menu instead, `IPadTabMenu`), `Tab` API, zoom navigation transition. Every iPhone that runs iOS 18 is supported. |
 | Shared code | Every file under `App/Sources` compiles for both platforms unless it is in the iOS target's `excludes` list. Platform-only code goes in `App/Sources-iOS/` (iOS only) or stays tvOS-only behind `#if os(tvOS)`. | Screens, models, readers' sessions and settings are the same features; only input and layout differ. |
 | Platform seams | `App/Sources/Shared/Platform/` holds the shims (`tvFocusSection()`, `posterButtonStyle()`, `Platform.isTV`, …). Shared views call the shim, never a tvOS-only API directly. Inline `#if os(tvOS)` inside a modifier chain is fine for one-offs. | Keeps tvOS behaviour byte-for-byte the same while iOS gets the touch version. |
 | Design tokens | `DesignTokens.swift` keeps its names; values switch per platform (`#if os(tvOS)` for the 1920 × 1080 canvas, otherwise iOS values in points, iPad wider than iPhone via size class where a token needs it). | Screens keep using `Space.l`, `Grid.posterWidth`, … and get sensible sizes on a phone. |
@@ -29,7 +29,7 @@ instead of the Siri Remote. Status of each step is in section 9.
 ## 2. Navigation
 
 - **iPhone**: bottom tab bar with Home, Library, Collection, Settings, Search (Search uses the iOS 18 search tab role, so it sits on its own). Each tab is a `NavigationStack` with large titles.
-- **iPad**: the same `TabView` with `.sidebarAdaptable`: a tab bar at the top that the person can turn into a sidebar listing servers and libraries. In Split View and Slide Over the window gets compact width and the app switches to the iPhone layout by size class, not by device.
+- **iPad**: the same `TabView` with its tab bar hidden in regular width; the tabs are a floating glass menu in the bottom right corner (`IPadTabMenu`), horizontal (default) or stacked, chosen in Settings > iPad > Menu. No sidebar, no top tab bar; servers open from the Library tab, and Collection's sections sit centered in its top bar. In Split View and Slide Over the window gets compact width and the app switches to the iPhone layout by size class, not by device.
 - The reader opens as a `fullScreenCover` from series detail on both (it already does on tvOS). On iPad the cover takes the whole window, never a sheet.
 - Swipe back works everywhere (no custom back buttons). Swipe down on the reader's chrome-hidden page does nothing (no accidental dismiss); the close button and the chrome's back arrow close it.
 - Hardware keyboards, Bluetooth page turners and foot pedals in the readers: arrows, Page Up / Page Down, Space, Enter and Esc, with key repeat (docs/CONTROLS.md, "Keyboards and page turners"; `ReaderKeyMapping`, caught by `ReaderKeyCatcher`). ⌘F opens Search, ⌘, Settings (`.keyboardShortcut`).
@@ -88,7 +88,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 - Choices on iOS (reader options and every `SettingsPicker`) are `MenuValueRow`s: name on the left, value and an up/down chevron on the right, opening the system pop-up menu with a checkmark, like iOS Settings. The TV's slide-in choices panel (`PanelChoiceList` on `.choicePanel`, `SettingsChoicesPanel`) is tvOS only.
 - Options: the same `ReaderMenu` / `BookReaderMenu` panels in a popover from the chrome's options button, a sheet (medium / large) on iPhone. No Done button: drag the sheet down or tap outside the sheet or popover to close.
 - Polish (after step 6): a hold on text for Look Up (`ReaderPageMenu`; no hold to bookmark since 2026-12-02); Share Page (system share sheet with the page image) is the reader options header's share button (`ReaderShareButton`, 2026-11-30); `ReaderSettings.orientationLock` (Follow Device / Portrait / Landscape, per series with its default in Default Reader Settings, snapshot `appstate-v1-2026-11-27-orientation`; iPhone only, since an iPad app that supports Split View can't lock its orientation; `OrientationGate` + the app delegate); the vertical reader's column fills a portrait window (`ReaderTouch.effectiveWebtoonWidth`, Column Width applies in landscape).
-- iPad sidebar: a Servers section under the tabs opens each server's library (sidebar only, `TabSection` hidden from the tab bar). The page slider shows a thumbnail of the page under the finger while it moves.
+- iPad: servers open from the Library tab, the same as iPhone (one server opens its library directly). The page slider shows a thumbnail of the page under the finger while it moves.
 - Not yet: pinch in the vertical and book readers (the vertical reader fills the width in portrait instead).
 
 ## 4. Layout
@@ -108,13 +108,13 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 - A–Z jump bar: a narrow iOS-style index.
 - Favorites and Bookmarks are sections of the Collection tab on every device (docs/COLLECTION.md), never tabs of their own.
 - `platformValue(tv:touch:)` for one-off spacings; the tvOS numbers are the old ones.
-- Servers are listed in the iPad sidebar (polish, see §3 "As built").
+- Servers are listed on the Library tab, the same as iPhone (polish, see §3 "As built").
 
 ### As built (margins and rows, 2026-11-28)
 
 - One side margin for every screen (DESIGN_GUIDE §2 "iPhone and iPad layout"): `Layout.contentMargin(width:sizeClass:)` lines content up with the large title and the form cards (16 pt below 414 pt compact width, 20 pt on wider windows and iPad), from the window width and size class, not the idiom. `screenMargins()` replaced `browseMargins()`; Library no longer added it twice for a single server, and the collection, reading list and profile picker screens, which had no margin, now have it.
-- Wide windows: forms (`readableFormColumn()`) and the Library server list (`readableScrollColumn()`) start under the large title and are at most 700 pt wide, the spare width on the trailing side (not centered, so the title and the form line up, also beside the iPad sidebar); the series page's text column stops at `Size.readableText`. Poster grids keep the full width.
-- iPad mini (744 × 1133 pt) is regular width: iPad poster sizes and the regular series layout; its forms are just over the readable column, so they keep the plain 20 pt margins; with the sidebar showing in landscape the width is measured inside the safe area.
+- Wide windows: forms (`readableFormColumn()`) and the Library server list (`readableScrollColumn()`) start under the large title and are at most 700 pt wide, the spare width on the trailing side (not centered, so the title and the form line up); the series page's text column stops at `Size.readableText`. Poster grids keep the full width.
+- iPad mini (744 × 1133 pt) is regular width: iPad poster sizes and the regular series layout; its forms are just over the readable column, so they keep the plain 20 pt margins.
 - Rows: Library servers, a reading list, chapters and Bookmarks are inset-grouped cards (`RowCard`, `cardRow`) with separators, primary row text and chevrons instead of accent-tinted rows floating on the page.
 - A server's library and category strip is capsule chips (`chipStyle`) instead of plain blue text; the A–Z index sits over the trailing margin.
 - "Who's reading?" uses hand-held tile sizes (96 pt avatars) instead of the TV's 220 pt.
@@ -176,7 +176,7 @@ The first test build uses the Personal Team route: the maintainer's Mac builds t
 
 1. **iOS foundation**: this doc, the iOS target and scheme, platform shims, per-platform tokens, iOS root navigation, everything compiling and launching on iPhone and iPad simulators; tvOS unchanged. CI builds iOS.
 2. **Touch reader**: tap zones, swipe, pinch and double-tap zoom, chrome with slider, options sheet/popover, orientation-aware spreads, keyboard shortcuts.
-3. **iPhone and iPad layouts**: adaptive grids, series page, Home rows, settings on iOS, sidebar, Split View.
+3. **iPhone and iPad layouts**: adaptive grids, series page, Home rows, settings on iOS, Split View.
 4. **iOS system pieces**: Files backup export/import, hide phone setup, profiles on iOS, light/dark.
 5. **iOS UI tests + TESTING_GUIDE section, simulator pass on iPhone and iPad.**
 6. **Device build**: IOS_DEVICE.md, a signed build installed on the maintainer's iPhone.

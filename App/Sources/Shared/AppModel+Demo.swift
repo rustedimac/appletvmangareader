@@ -42,7 +42,13 @@ extension AppModel {
         // `-demoKavitaName <name>` names the demo Kavita server (long-name
         // layout tests).
         let kavitaName = UITestingSeed.value(after: "-demoKavitaName") ?? "Demo Kavita"
-        for (kind, name) in [(ServerKind.kavita, kavitaName), (.suwayomi, "Demo Suwayomi")]
+        // `-demoOneServer` adds Demo Kavita only, so the Library tab opens
+        // its library directly (no server list).
+        let oneServer = ProcessInfo.processInfo.arguments.contains("-demoOneServer")
+        let demoServers: [(ServerKind, String)] = oneServer
+            ? [(.kavita, kavitaName)]
+            : [(.kavita, kavitaName), (.suwayomi, "Demo Suwayomi")]
+        for (kind, name) in demoServers
         where !servers.contains(where: { $0.name == name }) {
             try? saveServer(ServerConfig(kind: kind, name: name, baseURL: base), credential: nil)
         }
