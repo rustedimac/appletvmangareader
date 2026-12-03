@@ -39,7 +39,17 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         var lastReadSeries: [String] = []
         var unreachable = false
         var books = false
+        var releases = false
         var pageBase: URL?
+    }
+
+    /// Release-group UI tests (`-demoReleases`, docs/RELEASE_GROUPS.md):
+    /// series 1 has chapters from two teams, Lantern Scans (1-3, 5, 6) and
+    /// Harbor Team (1, 2, 4), so the Release menu shows and a picked team
+    /// has a gap to fill. Shared by every scoped copy.
+    public var mixesReleases: Bool {
+        get { store.lock.withLock { store.releases } }
+        set { store.lock.withLock { store.releases = newValue } }
     }
 
     /// Background-download checks (`-downloadsDemoPageHost`): page URLs on
@@ -167,6 +177,19 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     func chapters(_ n: Int) -> [Chapter] {
         let ref = SeriesRef(serverID: config.id, seriesID: String(n))
         let base = Date(timeIntervalSince1970: 1_700_000_000)
+        if n == 1 && mixesReleases {
+            let releases: [(Int, String, String)] = [
+                (1, "L", "Lantern Scans"), (1, "H", "Harbor Team"), (2, "L", "Lantern Scans"), (2, "H", "Harbor Team"),
+                (3, "L", "Lantern Scans"), (4, "H", "Harbor Team"), (5, "L", "Lantern Scans"), (6, "L", "Lantern Scans"),
+            ]
+            return releases.map { c, tag, group in
+                let id = "\(n)-\(c)\(tag)"
+                let p = store.lock.withLock { store.progress[id] }
+                return Chapter(id: id, seriesRef: ref, title: "Chapter \(c)", number: Double(c), pageCount: 20,
+                               lastPageRead: p?.page ?? 0, isRead: p?.completed ?? false,
+                               updatedAt: base.addingTimeInterval(Double(n * 1000 + c)), group: group, chapterNumber: Double(c))
+            }
+        }
         return (1...Self.chapterCount(for: n)).map { c in
             let id = "\(n)-\(c)"
             let p = store.lock.withLock { store.progress[id] }

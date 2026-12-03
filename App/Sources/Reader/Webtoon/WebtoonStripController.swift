@@ -297,8 +297,12 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                     return v
                 }()
                 let index = strip.index(of: before) ?? 0
-                let previous = index > 0 ? strip.segments[index - 1].chapter.title : nil
-                view.configure(finished: previous, next: strip.segment(before)?.chapter.title ?? "")
+                let previousChapter = index > 0 ? strip.segments[index - 1].chapter : nil
+                let nextChapter = strip.segment(before)?.chapter
+                view.configure(finished: previousChapter?.title, next: nextChapter?.title ?? "",
+                               releaseNote: previousChapter.flatMap {
+                                   ReleaseHandoff.note(from: $0, to: nextChapter, picked: session.releaseGroup)
+                               })
                 view.frame = CGRect(x: 0, y: points(item.y), width: viewport.width, height: points(item.height))
             case .end:
                 wantsEnd = true

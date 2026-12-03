@@ -119,6 +119,10 @@ enum SavedFormats {
         // Hold Text to Look Up saved as `holdLookUp` on the newest data
         // (bookmark notes included), so the newest covers everything.
         "appstate-v1-2026-12-02-hold-look-up",
+        // Adds `releases` to profile data (release group per series, Fill
+        // Gaps). Built on the hold-look-up fixture, so the newest covers
+        // everything.
+        "appstate-v1-2026-12-02-releases",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

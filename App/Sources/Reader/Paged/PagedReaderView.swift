@@ -1165,6 +1165,13 @@ struct ChapterTransitionCard: View {
                     .font(.title2)
                     .lineLimit(2)
                     .accessibilityIdentifier("reader.transition.target")
+                // Leaving (or coming back to) the picked release.
+                if edge == .end, let note = session.releaseNote {
+                    Label(note, systemImage: "person.2")
+                        .font(.callout)
+                        .foregroundStyle(.tint)
+                        .accessibilityIdentifier("reader.transition.release")
+                }
                 Text("Press \(edge == .end ? forwardKey : backKey) again to continue")
                     .font(.callout)
                     .foregroundStyle(.secondary)
