@@ -100,8 +100,24 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         }
     }
 
+    /// Made-up Korean and Japanese titles for `mixedScriptTitles`.
+    public static let koreanWords = ["가을 바다", "까치 정원", "나무 그늘", "달빛 소년", "바람의 노래", "새벽 기차", "하늘 우체국"]
+    public static let japaneseWords = ["あおい空", "かぜの音", "さくら通り", "ソラの手紙", "はなび", "ミライ日記", "夜の港"]
+
+    /// `-demoMixedScripts`: every third series gets a Korean title and
+    /// every third a Japanese one, for the multi-script quick index. Set
+    /// once at launch.
+    public static var mixedScriptTitles = false
+
     public static func title(for n: Int) -> String {
-        "\(words[(n - 1) % words.count]) Chronicles \(n)"
+        if mixedScriptTitles {
+            switch n % 3 {
+            case 1: return "\(koreanWords[(n / 3) % koreanWords.count]) \(n)"
+            case 2: return "\(japaneseWords[(n / 3) % japaneseWords.count]) \(n)"
+            default: break
+            }
+        }
+        return "\(words[(n - 1) % words.count]) Chronicles \(n)"
     }
 
     public static func chapterCount(for n: Int) -> Int { 3 + n % 12 }
@@ -207,7 +223,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                 let total = Self.chapterCount(for: n)
                 return filter.matches(status: Self.status(for: n), unread: total - read, total: total, genres: Self.genres(for: n))
             }
-        let byTitle = inCategory.sorted { Self.title(for: $0).localizedStandardCompare(Self.title(for: $1)) == .orderedAscending }
+        let byTitle = AlphabetIndex.sortedByTitle(inCategory) { Self.title(for: $0) }
         let ids: [Int]
         switch sort {
         case .titleAscending, .random: ids = byTitle
