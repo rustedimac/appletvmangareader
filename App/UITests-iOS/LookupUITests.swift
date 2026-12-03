@@ -349,7 +349,9 @@ final class LookupUITests: XCTestCase {
             app.buttons["lookup.card.jlptInfo"].tap()
             XCTAssertTrue(element("lookup.card.jlptNote").waitForExistence(timeout: 3), "No JLPT note")
             XCTAssertTrue(element("lookup.card.jlptNote").label.contains("2010"))
-            app.buttons["lookup.card.jlptInfo"].tap()
+            // A tap outside the note puts it away.
+            element("lookup.card.word").tap()
+            XCTAssertTrue(element("lookup.card.jlptNote").waitForNonExistence(timeout: 3), "The JLPT note stayed")
         }
         // A sound effect is not a dictionary word: no chip for it.
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == 'ゴゴゴ'")).firstMatch.exists)
