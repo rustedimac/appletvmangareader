@@ -337,7 +337,9 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
 
     static func sorted(_ list: [FolderSeries], by sort: LibrarySort) -> [FolderSeries] {
         func byTitle(_ a: FolderSeries, _ b: FolderSeries) -> Bool {
-            NaturalSort.areInIncreasingOrder(a.title, b.title, options: .ignoringBracketedTags)
+            AlphabetIndex.areInIncreasingOrder(a.title, b.title) {
+                NaturalSort.areInIncreasingOrder($0, $1, options: .ignoringBracketedTags)
+            }
         }
         switch sort {
         case .titleAscending, .recentlyRead, .random: return list.sorted(by: byTitle)
