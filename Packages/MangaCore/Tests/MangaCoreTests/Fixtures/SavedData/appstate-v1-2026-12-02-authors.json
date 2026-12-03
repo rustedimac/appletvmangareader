@@ -206,6 +206,10 @@
                 "doubleTapZoom": "everywhere"
             },
             "downloads": {
+                "autoDownloadNew": true,
+                "autoDownloadNewOverrides": {
+                    "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": false
+                },
                 "keepNextUnread": 3,
                 "keepNextUnreadOverrides": {
                     "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": 5
@@ -367,6 +371,15 @@
                     "title": "Tidewater Notes",
                     "unreadChapters": 3,
                     "unreadCount": 2
+                }
+            },
+            "releases": {
+                "fillsGaps": false,
+                "fillsGapsOverrides": {
+                    "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": true
+                },
+                "groups": {
+                    "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": "Fixture Scans"
                 }
             },
             "serverSettings": {

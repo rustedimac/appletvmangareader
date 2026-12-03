@@ -188,6 +188,24 @@ final class KavitaClientTests: XCTestCase {
         XCTAssertNil(chapters[1].lastReadAt, "0001-01-01 means never read")
     }
 
+    func testChaptersCarryTranslatorAndNumber() throws {
+        let ref = SeriesRef(serverID: config.id, seriesID: "5")
+        let json = """
+        [{"id":1,"minNumber":1,"name":"1","chapters":[
+          {"id":10,"range":"3","minNumber":3,"sortOrder":3,"pages":20,"pagesRead":0,"volumeId":1,"translators":[{"name":"Alpha Scans"}]},
+          {"id":11,"range":"4","minNumber":4,"sortOrder":4,"pages":20,"pagesRead":0,"volumeId":1,"teams":[{"name":"Beta Team"}]},
+          {"id":12,"range":"Special","minNumber":100000,"sortOrder":100000,"pages":10,"pagesRead":0,"volumeId":1,"isSpecial":true}
+        ]}]
+        """
+        let volumes = try HTTPClient.decode([KavitaVolumeDTO].self, from: Data(json.utf8))
+        let chapters = KavitaClient.chapters(from: volumes, seriesRef: ref)
+        func chapter(_ id: String) -> Chapter? { chapters.first { $0.id == id } }
+        XCTAssertEqual(chapter("10")?.group, "Alpha Scans")
+        XCTAssertEqual(chapter("10")?.chapterNumber, 3)
+        XCTAssertEqual(chapter("11")?.group, "Beta Team")
+        XCTAssertNil(chapter("12")?.chapterNumber, "specials have no chapter number")
+    }
+
     // MARK: Sign-in with username and password
 
     func testSignInReusesTheAppsKey() async throws {

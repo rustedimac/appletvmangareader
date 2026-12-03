@@ -277,7 +277,10 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
                 lastPageRead: min(lastPage, max(pages - 1, 0)),
                 isRead: completed,
                 updatedAt: book.lastModified,
-                format: format(book)
+                format: format(book),
+                // ComicInfo `Translator` (Mihon/Suwayomi: the scanlation team).
+                group: book.metadata?.authors?.first { $0.role?.lowercased() == "translator" }?.name,
+                chapterNumber: book.metadata?.numberSort
             )
         }
     }

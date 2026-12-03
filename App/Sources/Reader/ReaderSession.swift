@@ -63,6 +63,10 @@ final class ReaderSession {
 
     let series: SeriesSummary
     let chapters: [Chapter]
+    /// The release group the series reads (Release menu on the series
+    /// page), nil for All Releases. `chapters` is already only its
+    /// chapters (and the gaps filled from others); see `releaseNote`.
+    let releaseGroup: String?
     /// The client that serves this series. Use it for image requests.
     @ObservationIgnored let server: MangaServer
 
@@ -166,7 +170,25 @@ final class ReaderSession {
     /// puts the zones away, and the bars' buttons still work.
     var tapZonesShowing = false
     /// Japanese Look Up for this reader (docs/LOOKUP.md). iPhone and iPad only.
-    @ObservationIgnored private(set) lazy var lookup = LookupSession(isGuest: model.isGuest)
+    /// A language picked in its panel is saved here, as soon as the panel
+    /// exists (the reader view gets its session after it appears, so a hook
+    /// set from the view was never connected and the pick was lost).
+    @ObservationIgnored private(set) lazy var lookup: LookupSession = {
+        let lookup = LookupSession(isGuest: model.isGuest)
+        lookup.languageSetting = settings.lookUpLanguage
+        lookup.onChooseLanguage = { [weak self] language in self?.chooseLookUpLanguage(language) }
+        return lookup
+    }()
+
+    /// A target language picked in the Look Up panel sticks until the next
+    /// pick (John, 2026-12-03): it becomes the profile's default and this
+    /// series' setting, so every series opens with it.
+    func chooseLookUpLanguage(_ language: String) {
+        if !isTutorial {
+            model.setDefaultReaderSettings(model.defaultReaderSettings.with(\.lookUpLanguage, language))
+        }
+        updateSettings(settings.with(\.lookUpLanguage, language))
+    }
     #endif
     /// Loads the whole open chapter and, near its end, the next one
     /// (docs/PRELOADING.md). Nil when preloading is off, for the tutorial,
@@ -212,7 +234,15 @@ final class ReaderSession {
         self.model = model
         self.server = server
         self.series = series
-        self.chapters = chapters.isEmpty ? [start] : chapters
+        // Reading follows the release picked for the series: its chapters,
+        // with other groups' filling its gaps (docs/RELEASE_GROUPS.md).
+        let choice = tutorial == nil ? model.releaseChoice(for: series.ref) : .all
+        let picked = ReleaseGroups.chapters(chapters, for: choice)
+        // A chapter outside the release (a bookmark) reads the whole list.
+        let inRelease = picked.contains { $0.id == start.id }
+        let list = inRelease ? picked : chapters
+        self.releaseGroup = inRelease ? ReleaseGroups.resolved(choice, in: chapters).group : nil
+        self.chapters = list.isEmpty ? [start] : list
         self.chapter = start
         self.initialPage = startPage
         self.tutorial = tutorial.map { ReaderTutorial.Progress(mode: $0) }
@@ -287,6 +317,12 @@ final class ReaderSession {
     var previousChapterInList: Chapter? {
         guard let i = chapterIndex, i > 0 else { return nil }
         return chapters[i - 1]
+    }
+
+    /// "Next chapter is from <group>" where reading leaves the picked
+    /// release for another group's chapter, or comes back to it.
+    var releaseNote: String? {
+        ReleaseHandoff.note(from: chapter, to: nextChapterInList, picked: releaseGroup)
     }
 
     /// The chapter on the other side of an edge, if there is one.

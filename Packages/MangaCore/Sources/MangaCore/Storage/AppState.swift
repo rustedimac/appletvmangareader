@@ -145,6 +145,9 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// Reading time, pages and chapters per day, and what History leaves
     /// out (`ReadingActivity`). Nil until the profile first reads.
     public var activity: ReadingActivity? = nil
+    /// Release groups picked per series, and Fill Gaps (`ReleasePreferences`).
+    /// Nil until changed.
+    public var releases: ReleasePreferences? = nil
 
     public init(serverSettings: [String: ProfileServerSettings] = [:],
                 favorites: [Favorite] = [],
@@ -174,7 +177,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
-             contentFilter, requiresPINToOpen, downloads, activity
+             contentFilter, requiresPINToOpen, downloads, activity, releases
     }
 
     // State saved by older versions lacks the newer fields.
@@ -201,6 +204,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
         downloads = c.tolerant(.downloads)
         // A log this build can't read costs the stats, never the profile.
         activity = try? c.decodeIfPresent(ReadingActivity.self, forKey: .activity)
+        // A shape this build can't read puts every series on All Releases.
+        releases = c.tolerant(.releases)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -221,6 +226,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encodeIfPresent(requiresPINToOpen, forKey: .requiresPINToOpen)
         try c.encodeIfPresent(downloads, forKey: .downloads)
         try c.encodeIfPresent(activity, forKey: .activity)
+        try c.encodeIfPresent(releases, forKey: .releases)
     }
 }
 
@@ -402,6 +408,11 @@ public struct AppState: Codable, Hashable, Sendable {
             if var downloads = data.downloads {
                 downloads.removeAfterReadingOverrides = downloads.removeAfterReadingOverrides.filter { !$0.key.hasPrefix(prefix) }
                 data.downloads = downloads.isEmpty ? nil : downloads
+            }
+            if var releases = data.releases {
+                releases.groups = releases.groups.filter { !$0.key.hasPrefix(prefix) }
+                releases.fillsGapsOverrides = releases.fillsGapsOverrides.filter { !$0.key.hasPrefix(prefix) }
+                data.releases = releases.isEmpty ? nil : releases
             }
             // Time already read stays in the stats; only its History choices go.
             if var activity = data.activity {

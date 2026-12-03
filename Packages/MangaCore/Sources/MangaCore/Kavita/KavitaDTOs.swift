@@ -129,6 +129,21 @@ struct KavitaChapterDTO: Decodable {
     var files: [KavitaMangaFileDTO]?
     /// Kavita 0.8+ lists people on each chapter.
     var writers: [KavitaPersonDTO]?
+    /// ComicInfo `Translator` (Suwayomi/Mihon downloads put the
+    /// scanlation team there) and `Teams`: the chapter's release group.
+    var translators: [KavitaNamedDTO]?
+    var teams: [KavitaNamedDTO]?
+
+    /// The first translator, else the first team (`Chapter.group`).
+    var releaseGroup: String? {
+        let names = (translators ?? []) + (teams ?? [])
+        return names.lazy.compactMap { $0.name?.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty }
+    }
+}
+
+/// A person or team on a chapter; only the name is read.
+struct KavitaNamedDTO: Decodable {
+    var name: String?
 }
 
 /// The file behind a chapter. Only the format is read; the path stays on

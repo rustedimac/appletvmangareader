@@ -445,11 +445,21 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                     isRead: pages > 0 && read >= pages,
                     updatedAt: dto.lastModifiedUtc ?? dto.created,
                     format: dto.files?.lazy.compactMap { ContentFormat(kavitaFormat: $0.format) }.first ?? seriesFormat,
-                    lastReadAt: read > 0 ? realDate(dto.lastReadingProgressUtc) : nil
+                    lastReadAt: read > 0 ? realDate(dto.lastReadingProgressUtc) : nil,
+                    group: dto.releaseGroup,
+                    chapterNumber: releaseNumber(dto)
                 ))
             }
         }
         return result
+    }
+
+    /// The chapter's own number, for matching two groups' releases of it.
+    /// Nil for specials and for Kavita's "no chapter number" placeholders
+    /// (volume-only files, at -100000; specials at 100000).
+    static func releaseNumber(_ dto: KavitaChapterDTO) -> Double? {
+        guard dto.isSpecial != true, let n = dto.minNumber, n >= 0, n < 99_999 else { return nil }
+        return n
     }
 
     /// What a chapter is called on disk or in its metadata, for ordering
