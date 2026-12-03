@@ -103,7 +103,7 @@ and the library checklist, and can be changed later from the same editor.
 | | All Users | Only <profile> |
 | --- | --- | --- |
 | Who sees it | Every in-app profile, and every Apple TV user (it goes into the shared keychain directory, `SharedServerDirectory`) | Only that profile. It never joins the shared directory and its login is never offered to anyone else |
-| Badge | none | "Only <name>" next to the name in Settings, the Library server list and the iPad sidebar (`ServerScopeBadge`) |
+| Badge | none | "Only <name>" next to the name in Settings and the Library server list (`ServerScopeBadge`) |
 | Who can edit or remove it | Anyone who can open Settings → Servers (behind the parental PIN if one is set) | Only that profile (nobody else can see it) |
 | Guests | See it (if the host has it turned on) | Don't see it |
 | Removing the profile | Stays | Removed, with its logins |
