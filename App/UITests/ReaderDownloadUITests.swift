@@ -41,6 +41,9 @@ final class ReaderDownloadUITests: XCTestCase {
         let focused = NSPredicate(format: "hasFocus == true")
         let exp = XCTNSPredicateExpectation(predicate: focused, object: cancel)
         XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed, "Cancel isn't focused")
+        // The opening press must not have cancelled it.
+        sleep(2)
+        XCTAssertTrue(cancel.exists, "The press that opened the reader cancelled the download")
         remote.press(.select)
         XCTAssertTrue(open.waitForExistence(timeout: 5), "The reader didn't close")
     }

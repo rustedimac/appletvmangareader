@@ -792,7 +792,18 @@ struct ReaderDownloadCard: View {
     let onCancel: () -> Void
     #if os(tvOS)
     @FocusState private var cancelFocused: Bool
+    /// The Select press that opened the reader ends on the newly focused
+    /// Cancel; a press this soon after the card appears is that one.
+    @State private var shownAt = Date.distantPast
+    private static let openingPress: TimeInterval = 0.8
     #endif
+
+    private func cancel() {
+        #if os(tvOS)
+        guard Date().timeIntervalSince(shownAt) > Self.openingPress else { return }
+        #endif
+        onCancel()
+    }
 
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -825,11 +836,14 @@ struct ReaderDownloadCard: View {
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
             .frame(maxWidth: barWidth)
-            Button("Cancel", role: .cancel, action: onCancel)
+            Button("Cancel", role: .cancel, action: cancel)
                 .accessibilityIdentifier("reader.download.cancel")
                 #if os(tvOS)
                 .focused($cancelFocused)
-                .onAppear { cancelFocused = true }
+                .onAppear {
+                    shownAt = Date()
+                    cancelFocused = true
+                }
                 #endif
         }
         .padding(Space.xl)
