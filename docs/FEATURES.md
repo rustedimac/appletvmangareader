@@ -74,7 +74,7 @@ library.
 
 - Two-page spreads drawn edge to edge, no seam
 - Automatic spread pairing: wide pages alone, First Page Alone fixes offset pairs
-- Right-to-left and left-to-right, per series with a global default
+- Right-to-left and left-to-right, per series with a global default; PDF and EPUB open left to right
 - Fit width/height/screen, zoom and pan, crop borders
 - Split wide scanned double pages in single-page layout
 - Page scrubber with thumbnails; horizontal Pages strip on iPhone/iPad
@@ -223,7 +223,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Two-page spreads drawn edge to edge, no seam | Yes | Yes | Yes | Shipped | #6 | Two Pages default on Apple TV |
 | Automatic spread pairing: wide pages alone, First Page Alone fixes offset pairs | Yes | Yes | Yes | Shipped | #58 |  |
 | Page Layout: Single Page, Two Pages, Automatic (follows rotation) | Partly | Yes | Yes | Shipped | #130 | Automatic is touch only |
-| Right-to-left and left-to-right, per series with a global default | Yes | Yes | Yes | Shipped | #6 |  |
+| Right-to-left and left-to-right, per series with a global default; PDF and EPUB open left to right | Yes | Yes | Yes | Shipped | #6 |  |
 | Reading-direction arrow when a book opens | Yes | Yes | Yes | Shipped | #117 |  |
 | Fit width/height/screen, zoom and pan, crop borders | Yes | Yes | Yes | Shipped | #17 |  |
 | Split wide scanned double pages in single-page layout | Yes | Yes | Yes | Shipped | #35 |  |

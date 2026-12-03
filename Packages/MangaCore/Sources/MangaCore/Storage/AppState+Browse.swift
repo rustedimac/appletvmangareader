@@ -20,9 +20,17 @@ public extension AppState {
 
     /// The settings a series opens with when it has none of its own: the
     /// profile default, with its library's reading style applied.
+    ///
+    /// PDF, EPUB and text books read left to right unless their library has
+    /// a reading style (John, 2026-12-03): the profile default is set for
+    /// manga, which mostly reads right to left. A series' own settings
+    /// still win (`readerSettings(for:profile:)`).
     func defaultReaderSettings(for series: SeriesSummary, profile: UUID) -> ReaderSettings {
-        let base = (profileData[profile.uuidString]?.defaultReaderSettings ?? .default).normalizedPairing
-        guard let style = browse(profile: profile).readingStyle(for: series) else { return base }
+        var base = (profileData[profile.uuidString]?.defaultReaderSettings ?? .default).normalizedPairing
+        guard let style = browse(profile: profile).readingStyle(for: series) else {
+            if series.format?.readsLeftToRightByDefault == true { base.direction = .leftToRight }
+            return base
+        }
         return style.apply(to: base)
     }
 
