@@ -173,9 +173,10 @@ iPad; only a long one truncates with "…", and the icons never wrap or clip
 (iPhone SE). Icon-only buttons keep their names for VoiceOver
 and as a tooltip. Under the bar a server's library shows only its category
 chips, left-justified: they start at the content margin, on the title's and
-the grid's edge, even when they all fit, and scroll when they don't. Settings keeps the standard large title (it's a settings list, like
-the system Settings app). Pushed detail pages (a series) keep the standard
-back button and inline title.
+the grid's edge, even when they all fit, and scroll when they don't. Settings' root has the same bar title as every
+other tab, at the same height (no large-title row under the bar), and pages
+pushed from it have a small inline title. Pushed detail pages (a series)
+keep the standard back button and inline title.
 
 **Sort & View sheet.** On iPhone and iPad a library's Sort & View is a
 sheet from the bar (`LibraryOptionsSheet`): half height first, with the
