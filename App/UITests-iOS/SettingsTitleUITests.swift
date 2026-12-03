@@ -1,6 +1,6 @@
 import XCTest
 
-/// Pages pushed from Settings keep a small title that never jumps on scroll (John 2026-12-01, iPad Customize Home), and Add Server's Server Type picker has no card behind it. TESTING_GUIDE IOS-52.
+/// Pages pushed from Settings keep a small title that never jumps on scroll (John 2026-12-01, iPad Customize Home), the Settings tab's title is level with the other tabs', and Add Server's Server Type picker has no card behind it. TESTING_GUIDE IOS-52.
 final class SettingsTitleUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -32,6 +32,44 @@ final class SettingsTitleUITests: XCTestCase {
         openFromSettings("settings.readerDefaults")
         checkSmallTitle("Default Reader Settings")
         goBack()
+    }
+
+    // MARK: Settings' own title, level with the other tabs
+
+    /// The Settings tab's title sits where Home's, Library's and
+    /// Collection's do: same height, same leading line, same size. Its
+    /// system large title used to sit on a row under the bar, about 50 pt
+    /// lower (John 2026-12-02, iPhone). Where the iPad tab bar names the
+    /// screen, tab roots draw no title and there is nothing to compare.
+    func testSettingsTitleIsLevelWithTheOtherTabs() throws {
+        var others: [(String, CGRect)] = []
+        for name in ["Home", "Library", "Collection"] {
+            open(name)
+            if let frame = barTitleFrame(name) { others.append((name, frame)) }
+        }
+        guard !others.isEmpty else { throw XCTSkip("Tab roots draw no title here (the tab bar names them)") }
+        open("Settings")
+        guard let settings = barTitleFrame("Settings") else {
+            XCTFail("No Settings title in the bar (the other tabs have one):\n\(app.debugDescription)")
+            return
+        }
+        for (name, frame) in others {
+            XCTAssertEqual(settings.minY, frame.minY, accuracy: 1,
+                           "Settings title top \(settings.minY), \(name) \(frame.minY)")
+            XCTAssertEqual(settings.minX, frame.minX, accuracy: 1,
+                           "Settings title leading \(settings.minX), \(name) \(frame.minX)")
+            XCTAssertEqual(settings.height, frame.height, accuracy: 1,
+                           "Settings title height \(settings.height), \(name) \(frame.height)")
+        }
+    }
+
+    /// The frame of a tab root's drawn bar title, nil if it draws none.
+    private func barTitleFrame(_ title: String) -> CGRect? {
+        let text = app.navigationBars.staticTexts
+            .matching(NSPredicate(format: "label == %@ AND identifier == 'browseBar.title'", title)).firstMatch
+        guard text.waitForExistence(timeout: 5) else { return nil }
+        sleep(1)  // the title moves onto the content line after layout
+        return text.frame
     }
 
     // MARK: Server Type picker
