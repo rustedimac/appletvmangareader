@@ -342,6 +342,8 @@ private struct ReaderContent: View {
     var onCancel: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var isDownloading: Bool { session.loadState == .loading && session.download != nil }
+
     var body: some View {
         ZStack {
             Group {
@@ -352,9 +354,12 @@ private struct ReaderContent: View {
                     WebtoonReaderView(session: session)
                 }
             }
-            // Keep focus inside the menu while it's open; the reader takes
-            // focus back when it closes.
-            .disabled(session.isMenuPresented)
+            // Keep focus inside the menu while it's open, and on the
+            // download card's Cancel while a book downloads (Apple TV:
+            // Select must cancel); the reader takes focus back after.
+            .disabled(session.isMenuPresented || isDownloading)
+            // Nothing behind the card (a placeholder "1 / 1" page).
+            .opacity(isDownloading ? 0 : 1)
             ReaderLoadStateView(session: session, onCancel: onCancel)
             ReaderBookmarkOverlay(session: session)
             ReaderHUD(session: session)
@@ -785,11 +790,17 @@ struct ReaderDownloadCard: View {
     let download: DownloadStatus
     let isPDF: Bool
     let onCancel: () -> Void
-
     #if os(tvOS)
-    private static let barWidth: CGFloat = 640
+    @FocusState private var cancelFocused: Bool
+    #endif
+
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// iPad (regular width) gets a longer bar, so the card isn't lost on
+    /// a 13" screen.
+    private var barWidth: CGFloat { sizeClass == .regular ? 400 : 260 }
     #else
-    private static let barWidth: CGFloat = 260
+    private let barWidth: CGFloat = 640
     #endif
 
     var body: some View {
@@ -803,7 +814,7 @@ struct ReaderDownloadCard: View {
                     ProgressView()
                 }
             }
-            .frame(width: Self.barWidth)
+            .frame(width: barWidth)
             .accessibilityValue(download.label)
             VStack(spacing: Space.xxs) {
                 Text(download.label)
@@ -813,9 +824,13 @@ struct ReaderDownloadCard: View {
             .font(TextStyle.detail)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
-            .frame(maxWidth: Self.barWidth)
+            .frame(maxWidth: barWidth)
             Button("Cancel", role: .cancel, action: onCancel)
                 .accessibilityIdentifier("reader.download.cancel")
+                #if os(tvOS)
+                .focused($cancelFocused)
+                .onAppear { cancelFocused = true }
+                #endif
         }
         .padding(Space.xl)
         .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel))

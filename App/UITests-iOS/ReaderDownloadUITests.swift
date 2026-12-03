@@ -27,8 +27,9 @@ final class ReaderDownloadUITests: XCTestCase {
         XCTAssertEqual(card.frame.midX, window.midX, accuracy: 2)
         XCTAssertGreaterThan(card.frame.minX, window.minX)
         XCTAssertLessThan(card.frame.maxX, window.maxX)
-        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 20), "No page after the download")
-        XCTAssertFalse(card.exists)
+        // The reader is built (hidden) under the card, so wait for the card to go.
+        XCTAssertTrue(card.waitForNonExistence(timeout: 20), "The download card stayed")
+        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 5), "No page after the download")
     }
 
     func testCancelClosesTheReader() {
