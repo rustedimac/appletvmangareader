@@ -152,7 +152,8 @@ read it, since Kavita and Komga only serve pages as pictures.
   in place. Kavita (`api/Reader/pdf`) and Komga (`api/v1/books/{id}/file`)
   conform to `PDFFileSource`: the file is streamed to a temporary file
   (never into memory), read and deleted. The server's size answer is
-  checked first; files over `PDFOutlineLoader.maxDownloadBytes` are skipped.
+  checked first; files over `PDFOutlineLoader.maxDownloadBytes` (750 MB, above
+  the largest PDF in a real 2,925-PDF library) are skipped.
   A failed or skipped fetch isn't remembered, so it's tried again next time.
 - The image readers (`ReaderSession.pdfOutline`): the options' Chapters
   tab lists the PDF's own chapters first, under "In This Book", with the

@@ -44,7 +44,9 @@ public actor PDFOutlineLoader {
     public static let shared = PDFOutlineLoader()
 
     /// The largest PDF downloaded just for its outline.
-    public static let maxDownloadBytes: Int64 = 150 * 1024 * 1024
+    /// 750 MB: in a real 2,925-PDF library (2026-12-03) the largest was
+    /// 674 MB, the median 43 MB. The file is deleted right after reading.
+    public static let maxDownloadBytes: Int64 = 750 * 1024 * 1024
 
     let directory: URL
     /// Nil result: couldn't be fetched this time (offline, too big); not
