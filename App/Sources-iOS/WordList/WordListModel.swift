@@ -7,7 +7,7 @@ import MangaCore
 ///
 /// Real lists go to files (`FileWordListStore`); a guest's to memory that
 /// ends with their session; UI tests to memory unless they pass
-/// `-wordListPersist`.
+/// `-wordListPersist` (which keeps one list across launches).
 @MainActor
 @Observable
 final class WordListModel {
@@ -26,7 +26,8 @@ final class WordListModel {
     /// Loads the list of the model's active profile (again only when the
     /// profile or the guest session changed).
     func bind(_ model: AppModel) {
-        let next = Owner(profile: model.activeProfile.id, guestStarted: model.isGuest ? model.guestSession?.startedAt : nil)
+        let next = Owner(profile: Self.persistsAcrossTestLaunches ? Self.testProfile : model.activeProfile.id,
+                         guestStarted: model.isGuest ? model.guestSession?.startedAt : nil)
         guard next != owner else { return }
         owner = next
         store = Self.store(for: model)
@@ -60,5 +61,14 @@ final class WordListModel {
     }
 
     private static let testStore = MemoryWordListStore()
+
+    /// UI tests build a fresh profile (new id) each launch, so with
+    /// `-wordListPersist` the list is kept under one fixed id instead: a
+    /// list saved in one launch is there in the next.
+    private static var persistsAcrossTestLaunches: Bool {
+        let args = ProcessInfo.processInfo.arguments
+        return args.contains("-uiTesting") && args.contains("-wordListPersist")
+    }
+    private static let testProfile = UUID(uuidString: "00000000-0000-0000-0000-00000000A11E")!
     static let fileStore: FileWordListStore? = FileWordListStore.defaultRoot().map(FileWordListStore.init(root:))
 }
