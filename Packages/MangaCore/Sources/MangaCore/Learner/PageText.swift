@@ -63,10 +63,14 @@ public struct PageTextLine: Codable, Hashable, Sendable {
     /// Top-to-bottom writing.
     public var isVertical: Bool
     public var confidence: Double
+    /// The speech balloon the line sits in (`BalloonFinder`), the same id for
+    /// lines of one balloon in one read; nil when none was found.
+    public var balloon: Int?
 
-    public init(text: String, box: TextBox, characterBoxes: [TextBox?], isVertical: Bool, confidence: Double = 1) {
+    public init(text: String, box: TextBox, characterBoxes: [TextBox?], isVertical: Bool, confidence: Double = 1,
+                balloon: Int? = nil) {
         self.text = text; self.box = box; self.characterBoxes = characterBoxes
-        self.isVertical = isVertical; self.confidence = confidence
+        self.isVertical = isVertical; self.confidence = confidence; self.balloon = balloon
     }
 }
 
@@ -122,7 +126,8 @@ public struct PageText: Codable, Hashable, Sendable {
     /// (`PageTextGrouping.separatingRuby`).
     /// 4: a vertical bubble in two parts reads its upper part first
     /// (`PageTextGrouping.columnOrder`).
-    public static let currentVersion = 4
+    /// 5: lines in one drawn balloon form one bubble (`BalloonFinder`).
+    public static let currentVersion = 5
 
     public var version: Int
     public var bubbles: [PageTextBubble]
@@ -235,6 +240,12 @@ public enum PageTextGrouping {
         func square(_ b: TextBox) -> TextBox { TextBox(x: b.x * aspect, y: b.y, width: b.width * aspect, height: b.height) }
         for i in 0..<n {
             for j in (i + 1)..<max(i + 1, n) {
+                // Lines in one drawn balloon belong together, and lines in
+                // two different balloons never do, wherever they sit.
+                if let one = lines[i].balloon, let two = lines[j].balloon, lines[i].isVertical == lines[j].isVertical {
+                    if one == two { parent[find(i)] = find(j) }
+                    continue
+                }
                 guard similar(i, j) else { continue }
                 let a = square(lines[i].box), b = square(lines[j].box)
                 if lines[i].isVertical && lines[j].isVertical {
@@ -380,7 +391,8 @@ extension PageTextGrouping {
                 let box = ordered.dropFirst().reduce(ordered[0].box) { $0.union($1.box) }
                 columns.append(PageTextLine(text: String(ordered.map(\.character)), box: box,
                                             characterBoxes: ordered.map { Optional($0.box) }, isVertical: true,
-                                            confidence: ordered.map(\.confidence).min() ?? 1))
+                                            confidence: ordered.map(\.confidence).min() ?? 1,
+                                            balloon: Set(rows.map(\.balloon)).count == 1 ? rows[0].balloon : nil))
             }
             replaced.formUnion(stack)
         }
