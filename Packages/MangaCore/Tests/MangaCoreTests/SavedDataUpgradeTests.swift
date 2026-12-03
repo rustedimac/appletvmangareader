@@ -118,10 +118,13 @@ enum SavedFormats {
         // Hold Text to Look Up saved as `holdLookUp` on the newest data
         // (bookmark notes included).
         "appstate-v1-2026-12-02-hold-look-up",
+        // Adds `releases` to profile data (release group per series, Fill
+        // Gaps). Built on the hold-look-up fixture.
+        "appstate-v1-2026-12-02-releases",
         // Adds Auto-Download New Chapters (`autoDownloadNew`, and a
         // per-series On/Off) to a profile's `downloads`. Built on the
-        // 2026-12-02 hold-look-up fixture, so the newest covers everything.
-        "appstate-v1-2026-12-02-auto-download-new",
+        // releases fixture, so the newest covers everything.
+        "appstate-v1-2026-12-03-auto-download-new",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -328,7 +331,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertFalse(old.autoDownloadNewDefault(profile: me))
         XCTAssertEqual(old.autoDownloadNew(for: lantern, profile: me),
                        AutoDownloadChoice(value: false, isOverride: false, profileDefault: false))
-        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-02-auto-download-new"))
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-03-auto-download-new"))
         XCTAssertTrue(new.autoDownloadNewDefault(profile: me))
         XCTAssertEqual(new.autoDownloadNew(for: lantern, profile: me),
                        AutoDownloadChoice(value: false, isOverride: true, profileDefault: true))

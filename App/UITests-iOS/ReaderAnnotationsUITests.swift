@@ -275,8 +275,12 @@ final class ReaderAnnotationsUITests: XCTestCase {
         let sheet = app.otherElements["ActivityListView"].firstMatch
         let shown = sheet.waitForExistence(timeout: 10) || app.navigationBars["UIActivityContentView"].waitForExistence(timeout: 2)
         XCTAssertTrue(shown || app.buttons["Copy"].exists, "Export didn't open the share sheet:\n\(app.debugDescription)")
-        let named = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "annotations")).firstMatch
-        XCTAssertTrue(named.exists, "The share sheet should name the PDF:\n\(app.debugDescription)")
+        // iOS 27.2 shows the file name as an Other element
+        // (LP.CaptionBar.TopCaption), not a StaticText, and only once the
+        // sheet has finished sliding in.
+        let named = sheet.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "Chapter 1 annotations")).firstMatch
+        XCTAssertTrue(named.waitForExistence(timeout: 5), "The share sheet should name the PDF:\n\(app.debugDescription)")
         dismissShareSheet()
 
         // Hide the only layer: nothing left to export or mark.

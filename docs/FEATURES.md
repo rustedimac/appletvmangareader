@@ -11,7 +11,7 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 111 |
-| Open PR | 2 |
+| Open PR | 3 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
 | Planned | 3 |
@@ -55,7 +55,7 @@ library.
 
 - Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults
 - Sort and View: sort options, poster size, per-library defaults with Reset
-- A to Z jump index for big libraries
+- A to Z jump index for big libraries, with Korean (ㄱ–ㅎ) and Japanese (kana rows, kanji by reading) in one index
 - Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online (iPhone, iPad)
 
 **Search, favorites and bookmarks**
@@ -180,7 +180,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Library: server, then libraries/categories, then poster grid with infinite paging | Yes | Yes | Yes | Shipped | #5 | iPhone/iPad: posters grow to fill each row, gaps stay small and even |
 | Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults | Yes | Yes | Yes | Shipped | #56 |  |
 | Sort and View: sort options, poster size, per-library defaults with Reset | Yes | Yes | Yes | Shipped | #27 #116 | Live preview drawer on Apple TV, sheet on iPhone |
-| A to Z jump index for big libraries | Yes | Yes | Yes | Shipped | #27 #116 | Korean/Japanese titles sorted before or after the Latin ones don't throw off the letters |
+| A to Z jump index for big libraries, with Korean (ㄱ–ㅎ) and Japanese (kana rows, kanji by reading) in one index | Yes | Yes | Yes | Shipped | #27 #116 | Korean/Japanese titles sorted before or after the Latin ones don't throw off the letters |
 | List layout as well as poster grid | Yes | Yes | Yes | Shipped | #123 #141 | Every library starts in Grid; List per library or as the profile default |
 | Shuffle button for a random order | Yes | Yes | Yes | Shipped | #123 #141 |  |
 | Reading direction default per library; right-to-left grids for manga | Yes | Yes | Yes | Shipped | #27 |  |
@@ -197,6 +197,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Tap title, author or tag to search in the app or on the web; Search in App runs in the Search tab (iPhone, iPad) or opens over the series page so Back returns to it (Apple TV) | Yes | Yes | Yes | Shipped | #115 #116 |  |
 | Mark chapters read or unread, chapter options button | Yes | Yes | Yes | Shipped | #11 #45 |  |
 | Series progress: chapters read and percent read | Yes | Yes | Yes | Shipped | #74 #115 |  |
+| Release groups: each chapter names its scanlation team; series with several teams get a Release menu (All or one team, with chapter counts); reading follows the picked team, other teams fill its gaps, and the reader says when the next chapter is from another team | Yes | Yes | Yes | Open PR | #229 | Suwayomi scanlator, Kavita/Komga ComicInfo Translator, Suwayomi download names in folders; per-series choice, Fill Gaps default in Customize Home |
 | Kavita unread-chapter badge on posters | Yes | Yes | Yes | Shipped | #74 |  |
 
 ### Search, favorites and bookmarks

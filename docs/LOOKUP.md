@@ -48,7 +48,7 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
     can be pulled up to full height. The page stays live above it (hold
     another bubble or swipe the page; a tap on it closes the panel).
   - iPad upright: the same panel drawn along the bottom of the screen; on a
-    wide iPad the words keep to a 700 pt column at the screen margin.
+    wide iPad the words keep to a 700 pt column centred in the panel, the X on its trailing edge.
   - Any window on its side at least 700 pt wide (iPad, and iPhone turned
     sideways): a 380 pt side panel on the right, with a close button.
   - When the sheet or bottom panel would cover the held bubble, the page
@@ -56,7 +56,8 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
 - In the panel: tap a word chip to see its card; **Could also be** offers
   the other dictionary entries the printed form can be (分かって: 分かる or
   分かつ). **Speak** reads the sentence or the word with the chosen
-  Japanese voice (Voices, below). **Translate Sentence** shows when the
+  Japanese voice (Voices, below); while it plays, that button's speaker is
+  filled, and a second tap stops it (John, 2026-12-03). **Translate Sentence** shows when the
   system can translate Japanese into the target language on this device
   (not in the simulator): Apple's on-device translation, the high-fidelity
   model on iOS 26.4 devices with Apple Intelligence. The **language button**
@@ -71,10 +72,10 @@ Everything in the panel can be in another language than English (John,
 2026-11-30): **Translate Into** in Settings > Default Reader Settings >
 Japanese Look Up is the default (Device Language unless changed: the
 first preferred language that isn't Japanese, else English), and the
-language button beside Translate Sentence changes it for the open series
-or, with **Use … for All Series**, the default too. It is a reader setting
-(`ReaderSettings.lookUpLanguage`), so Reset to Default in the reader options
-puts a series back. What follows it:
+language button beside Translate Sentence changes it, and the pick sticks
+until the next one (John, 2026-12-03): it becomes the default and the open
+series' setting, so every series opens with it. It is a reader setting
+(`ReaderSettings.lookUpLanguage`). What follows it:
 
 | Part | In the target language? |
 | --- | --- |
@@ -93,8 +94,18 @@ Speak uses `AVSpeechSynthesizer`. Apple lets apps use the voices
 `AVSpeechSynthesisVoice.speechVoices()` lists: the compact default voice and
 the **Enhanced** and **Premium** voices a person downloads in the Settings
 app > Accessibility > Read & Speak (Spoken Content on older iOS) > Voices.
-**Siri's voices are not available to apps**, and a Personal Voice needs its
-own permission, so neither is offered. Look Up picks the best installed
+**Siri's voices are not available to apps**: `speechVoices()` doesn't list
+them, so the Japanese Siri voice can't be offered (checked again
+2026-12-02 after John asked for it). A Personal Voice needs its own
+permission and isn't offered either. The **Eloquence** voices (Eddy, Flo,
+Grandma, Reed, Rocko, Sandy, Shelley and the rest, identifiers
+`com.apple.eloquence.*`) are left out of the picker and the automatic
+pick: they are robotic screen-reader voices, and "Best Installed" chose
+Eddy on John's iPhone (2026-12-02). A voice chosen before that goes back
+to Best Installed. With no usable Japanese voice at all, the panel's
+Speak opens the Voice page, which says how to download one and has an
+**Open Settings** button (it opens this app's page in the Settings app;
+Read & Speak > Voices has no public link). Look Up picks the best installed
 Japanese voice (Premium, then Enhanced, then default) unless one is chosen
 in Settings > Default Reader Settings > Japanese Look Up > **Voice**, which
 also sets the speaking rate, plays a sample, and says how to download a

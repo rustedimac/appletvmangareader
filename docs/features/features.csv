@@ -27,7 +27,7 @@ home.splash,Home,"Launch splash; Home appears whole once every server has loaded
 lib.grid,Library and browsing,"Library: server, then libraries/categories, then poster grid with infinite paging",Y,Y,Y,shipped,#5,N,"iPhone/iPad: posters grow to fill each row, gaps stay small and even"
 lib.filters,Library and browsing,"Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults",Y,Y,Y,shipped,#56,Y,
 lib.sort,Library and browsing,"Sort and View: sort options, poster size, per-library defaults with Reset",Y,Y,Y,shipped,#27 #116,Y,"Live preview drawer on Apple TV, sheet on iPhone"
-lib.az,Library and browsing,A to Z jump index for big libraries,Y,Y,Y,shipped,#27 #116,Y,"Korean/Japanese titles sorted before or after the Latin ones don't throw off the letters"
+lib.az,Library and browsing,"A to Z jump index for big libraries, with Korean (ㄱ–ㅎ) and Japanese (kana rows, kanji by reading) in one index",Y,Y,Y,shipped,#27 #116,Y,"Korean/Japanese titles sorted before or after the Latin ones don't throw off the letters"
 lib.list,Library and browsing,List layout as well as poster grid,Y,Y,Y,shipped,#123 #141,N,"Every library starts in Grid; List per library or as the profile default"
 lib.shuffle,Library and browsing,Shuffle button for a random order,Y,Y,Y,shipped,#123 #141,N,
 lib.rtlgrid,Library and browsing,Reading direction default per library; right-to-left grids for manga,Y,Y,Y,shipped,#27,N,
@@ -39,6 +39,7 @@ ser.detail,Series page,"Series page: cover, synopsis (2 lines, expand), genres a
 ser.lookup,Series page,"Tap title, author or tag to search in the app or on the web; Search in App runs in the Search tab (iPhone, iPad) or opens over the series page so Back returns to it (Apple TV)",Y,Y,Y,shipped,#115 #116,N,
 ser.mark,Series page,"Mark chapters read or unread, chapter options button",Y,Y,Y,shipped,#11 #45,N,
 ser.progress,Series page,Series progress: chapters read and percent read,Y,Y,Y,shipped,#74 #115,N,
+ser.releases,Series page,"Release groups: each chapter names its scanlation team; series with several teams get a Release menu (All or one team, with chapter counts); reading follows the picked team, other teams fill its gaps, and the reader says when the next chapter is from another team",Y,Y,Y,open-pr,#229,Y,"Suwayomi scanlator, Kavita/Komga ComicInfo Translator, Suwayomi download names in folders; per-series choice, Fill Gaps default in Customize Home"
 ser.unreadbadge,Series page,Kavita unread-chapter badge on posters,Y,Y,Y,shipped,#74,N,
 fav.favorites,"Search, favorites and bookmarks","Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server)",Y,Y,Y,shipped,#27,Y,Never written to servers by design
 fav.search,"Search, favorites and bookmarks","Search across all servers by title, author or genre, best title match first, grouped by server",Y,Y,Y,shipped,#5,Y,
