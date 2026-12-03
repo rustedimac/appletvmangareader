@@ -179,7 +179,7 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
         let keys = Set(wanted.map(\.0))
         for (key, canvas) in canvases where !keys.contains(key) {
             if firstResponder === canvas.view { firstResponder = nil }
-            annotations.toolPicker.removeObserver(canvas.view)
+            annotations.unregisterInputCanvas(canvas.view)
             canvas.view.removeFromSuperview()
             canvases[key] = nil
         }
@@ -199,8 +199,8 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
             // Bottom layer first, the input canvas on top.
             view.bringSubviewToFront(canvas.view)
         }
-        pencil.isEnabled = current && annotations.session != nil && !isAnnotating
-        showToolPicker(isAnnotating && input ? inputCanvas : nil)
+        pencil.isEnabled = current && annotations.session != nil
+        activate(isAnnotating && input ? inputCanvas : nil)
         reportInk()
     }
 
@@ -232,8 +232,7 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
         view.accessibilityElementsHidden = true
         if key.input {
             view.delegate = self
-            view.tool = annotations.toolPicker.selectedTool
-            annotations.toolPicker.addObserver(view)
+            annotations.registerInputCanvas(view)
         }
         container?.addSubview(view)
         let canvas = Canvas(key: key, view: view)
@@ -270,24 +269,26 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
         loading = false
     }
 
-    private func showToolPicker(_ canvas: PKCanvasView?) {
-        let picker = annotations.toolPicker
+    /// While annotating, the input canvas is first responder, so Undo and
+    /// Redo (and ⌘Z on a keyboard) reach its strokes. The tools are the
+    /// app's own palette (`AnnotationPalette`), not the system's.
+    private func activate(_ canvas: PKCanvasView?) {
         if let canvas {
-            guard firstResponder !== canvas || !picker.isVisible else { return }
+            if annotations.activeCanvas !== canvas { annotations.activeCanvas = canvas }
+            guard firstResponder !== canvas else { return }
             firstResponder = canvas
-            picker.setVisible(true, forFirstResponder: canvas)
             canvas.becomeFirstResponder()
         } else if let previous = firstResponder {
-            picker.setVisible(false, forFirstResponder: previous)
             previous.resignFirstResponder()
+            if annotations.activeCanvas === previous { annotations.activeCanvas = nil }
             firstResponder = nil
         }
     }
 
     func tearDown() {
-        showToolPicker(nil)
+        activate(nil)
         for canvas in canvases.values {
-            annotations.toolPicker.removeObserver(canvas.view)
+            annotations.unregisterInputCanvas(canvas.view)
             canvas.view.delegate = nil
         }
         canvases = [:]
@@ -313,15 +314,25 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
     // MARK: UIPencilInteractionDelegate
 
     /// A double-tap or squeeze while not annotating turns Annotate on and
-    /// shows the tools. While annotating, the tool picker handles them.
+    /// shows the tools. While annotating it does what the person chose in
+    /// Settings > Apple Pencil (eraser, previous tool, show the palette).
     func pencilInteraction(_ interaction: UIPencilInteraction,
                            didReceiveTap tap: UIPencilInteraction.Tap) {
-        annotations.isAnnotating = true
+        guard annotations.isAnnotating else {
+            annotations.isAnnotating = true
+            return
+        }
+        annotations.pencilAction(UIPencilInteraction.preferredTapAction)
     }
 
     func pencilInteraction(_ interaction: UIPencilInteraction,
                            didReceiveSqueeze squeeze: UIPencilInteraction.Squeeze) {
-        if squeeze.phase == .ended { annotations.isAnnotating = true }
+        guard squeeze.phase == .ended else { return }
+        guard annotations.isAnnotating else {
+            annotations.isAnnotating = true
+            return
+        }
+        annotations.pencilAction(UIPencilInteraction.preferredSqueezeAction)
     }
 
     // MARK: UIGestureRecognizerDelegate
