@@ -73,9 +73,31 @@ actor PageTextRecognizer {
         guard width > 0, height > 0, !rect.isEmpty, let piece = render(rect) else { return PageText(bubbles: []) }
         let pieceBox = TextBox(x: Double(rect.minX) / Double(width), y: Double(rect.minY) / Double(height),
                                width: Double(rect.width) / Double(width), height: Double(rect.height) / Double(height))
-        let lines = try await Self.cleanLines(in: piece).map { PageTextTiling.onPage($0, tile: pieceBox) }
+        let lines = try await Self.cleanLines(in: Self.enlarged(piece)).map { PageTextTiling.onPage($0, tile: pieceBox) }
         try Task.checkCancellation()
         return PageText(bubbles: PageTextGrouping.bubbles(from: lines, aspect: Double(width) / Double(height)))
+    }
+
+    /// The largest side a held area is enlarged to.
+    static let enlargedMaxSide = 2048
+
+    /// The held area drawn at twice its size (smoothly), up to
+    /// `enlargedMaxSide`. Raw manga pages are often narrower than the
+    /// screen, so a column of text is ~28 px wide with its furigana pressed
+    /// against it; read at that size the recognizer dropped whole columns
+    /// and misread kanji (変えられる lost; 見た目 as 見た助). Over 122 bubbles
+    /// from 9 series this cut the character error rate from 4.9% to 4.2%
+    /// and fixed John's lost column (2026-12-03, docs/LOOKUP.md).
+    static func enlarged(_ image: CGImage) -> CGImage {
+        let scale = min(2, Double(enlargedMaxSide) / Double(max(image.width, image.height)))
+        guard scale > 1.05 else { return image }
+        let width = Int((Double(image.width) * scale).rounded()), height = Int((Double(image.height) * scale).rounded())
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return image }
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return context.makeImage() ?? image
     }
 
     // MARK: Recognition

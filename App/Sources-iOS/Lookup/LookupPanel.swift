@@ -114,7 +114,7 @@ struct LookupPanel: View {
             LookupFlowLayout(spacing: Space.m, lineSpacing: Space.s) {
                 Button {
                     if LookupSession.canSpeak {
-                        lookup.speak(selection.bubble.text, key: "sentence")
+                        lookup.speak(WordFinder.spokenText(selection.furigana), key: "sentence")
                     } else {
                         showsVoiceSetup = true
                     }
@@ -346,7 +346,7 @@ struct LookupCardView: View {
                 Spacer(minLength: 0)
                 if LookupSession.canSpeak {
                     Button {
-                        lookup.speak(card.word, key: "word")
+                        lookup.speak(card.reading ?? card.word, key: "word")
                     } label: {
                         Image(systemName: lookup.speakerSymbol("word"))
                             .frame(width: Size.minTarget, height: Size.minTarget)
