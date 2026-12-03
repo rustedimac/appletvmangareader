@@ -57,7 +57,9 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
   the other dictionary entries the printed form can be (分かって: 分かる or
   分かつ). **Speak** reads the sentence or the word with the chosen
   Japanese voice (Voices, below); while it plays, that button's speaker is
-  filled, and a second tap stops it (John, 2026-12-03). **Translate Sentence** shows when the
+  filled, and a second tap stops it (John, 2026-12-03). Speak reads the
+  readings shown over the kanji, not the bare kanji: a voice left to guess
+  read 三次元 as a name (みよしもと) (`WordFinder.spokenText`). **Translate Sentence** shows when the
   system can translate Japanese into the target language on this device
   (not in the simulator): Apple's on-device translation, the high-fidelity
   model on iOS 26.4 devices with Apple Intelligence. The **language button**
