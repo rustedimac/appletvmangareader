@@ -292,11 +292,6 @@ struct ReaderView: View {
         annotations.open(model: model, reader: session)
     }
 
-    private func closeReader() {
-        session?.close()
-        dismiss()
-    }
-
     /// By the Tap Zones setting (MangaCore `ReaderTouch.tap`): Menu zones
     /// show or hide the chrome, Previous and Next turn (paged) or scroll a
     /// step (vertical; finger scrolling works natively there).
@@ -335,6 +330,11 @@ struct ReaderView: View {
         }
     }
     #endif
+
+    private func closeReader() {
+        session?.close()
+        dismiss()
+    }
 }
 
 private struct ReaderContent: View {

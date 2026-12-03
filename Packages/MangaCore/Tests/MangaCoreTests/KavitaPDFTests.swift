@@ -47,8 +47,10 @@ final class KavitaPDFTests: XCTestCase {
         let pdf = try XCTUnwrap(mock.requests.last { $0.url?.path == "/api/Reader/pdf" })
         let query = URLComponents(url: pdf.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []
         XCTAssertEqual(query.first { $0.name == "chapterId" }?.value, "77")
-        // api/Reader/pdf isn't anonymous like the image endpoint.
-        XCTAssertEqual(pdf.value(forHTTPHeaderField: "Authorization"), "Bearer jwt-1")
+        // api/Reader/pdf isn't anonymous like the image endpoint: it goes
+        // through withAuth (key header; a JWT after a 401).
+        XCTAssertEqual(pdf.value(forHTTPHeaderField: "x-api-key"), "KEY")
+        XCTAssertEqual(query.first { $0.name == "apiKey" }?.value, "KEY")
     }
 
     #if canImport(CoreGraphics) && canImport(ImageIO)

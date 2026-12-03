@@ -37,7 +37,7 @@ the manga readers already use).
   in our test. The app still uses this for a chapter whose format it
   doesn't know.
 - `api/Reader/pdf?chapterId=&apiKey=` sends the original file (Kavita's web
-  reader feeds it to pdf.js; it needs the JWT, not only the key, and
+  reader feeds it to pdf.js; it needs an authenticated call (the key header works on 0.9.1.4) and
   supports byte ranges). `KavitaClient.pdfPages(for:)` downloads it once into
   `LocalArchiveCache` (`pdfPages(for:transport:)`, as for OPDS and Calibre),
   and `LocalPDFRenderer` draws each page with CoreGraphics (`CGPDFDocument`;
