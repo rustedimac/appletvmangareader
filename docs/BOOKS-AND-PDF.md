@@ -29,12 +29,13 @@ the manga readers already use).
   for anything but a short PDF: Kavita's `CacheService.Ensure` draws **every**
   page to a 1080x1920 PNG (`BookService.ExtractPdfImages`) before the first
   request answers, so a long volume takes minutes and the app's requests time
-  out. There is no lock either: the cache folder exists as soon as drawing
-  starts, so pages asked for meanwhile answer 400 "no-image-for-page". And
-  `Ensure` returns early whenever that folder exists, so a chapter whose
-  folder was made by `api/Reader/pdf` (it copies only the .pdf) never gets
-  its images until Kavita clears its cache. The app still uses this for a
-  chapter whose format it doesn't know.
+  out (measured on Kavita 0.9.1.4 on an M-series Mac: about 23 ms a page,
+  so 11 s for 470 pages before the first one shows; a NAS is several times
+  slower). Kavita's current source also has no lock around that drawing and
+  returns early when the chapter's cache folder exists, which can serve
+  "no-image-for-page" to requests that arrive mid-way; 0.9.1.4 made them wait
+  in our test. The app still uses this for a chapter whose format it
+  doesn't know.
 - `api/Reader/pdf?chapterId=&apiKey=` sends the original file (Kavita's web
   reader feeds it to pdf.js; it needs the JWT, not only the key, and
   supports byte ranges). `KavitaClient.pdfPages(for:)` downloads it once into
