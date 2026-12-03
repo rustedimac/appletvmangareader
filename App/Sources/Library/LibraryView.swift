@@ -651,7 +651,10 @@ private struct CategoryGridView: View {
                     pager.retry()
                     Task { await loadMore() }
                 }
-            } else if pager.isLoading || isJumping {
+            } else if pager.isLoading || (isJumping && pager.hasMore) {
+                // A jump within the loaded series is instant: no spinner,
+                // which grew the grid's end each time a finger slid over
+                // the index and made it spring back (John 2026-12-03).
                 ProgressView().frame(maxWidth: .infinity).padding(40)
             }
         }
