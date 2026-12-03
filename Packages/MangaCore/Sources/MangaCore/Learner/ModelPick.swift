@@ -130,7 +130,7 @@ public enum OnDeviceSensePicker {
     }
 
     /// The style the app uses (chosen from `ModelPickBenchmarkTests`).
-    public static let standard: Style = .reasonedMatched
+    public static let standard: Style = .reasoned
 
     /// The model's pick, or nil when it isn't available, refuses, or
     /// answers a number out of range.

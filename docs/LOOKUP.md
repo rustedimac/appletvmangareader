@@ -187,7 +187,11 @@ on the device:
    of a bubble, after the grammar and translation picks show; the model is
    prewarmed when the panel opens. Its answer leads the card and moves it to
    that entry. Nothing leaves the device; simulators can't run the model.
-   Speed: `ModelPickBenchmarkTests` on a Mac (see the PR for numbers).
+   The model first writes the sentence and the word's meaning in English,
+   then the number (`.reasoned`): on the benchmark's 10 made-up sentences it
+   got 8 right against 6 for the bare number, at about 0.6 s a pick warm
+   (M4 Pro Mac, macOS 26, 2026-12-03; first pick about 0.6 to 1.3 s). Letting
+   the stated meaning override the number (`.reasonedMatched`) got 7.
 
 **Same reading, can't tell** (`LookupCandidates.undecided`, John
 2026-12-03: "it can just show all 3"). When common entries read the same and
