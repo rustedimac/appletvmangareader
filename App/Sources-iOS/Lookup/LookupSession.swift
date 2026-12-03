@@ -80,6 +80,11 @@ final class LookupSession {
     var translation: Translation = .none
     /// Bumped to ask the panel's translation task to run.
     private(set) var translationRequest = 0
+    /// Bubbles translated into English in the background, by their text, so
+    /// the card can lead with the meaning the translation uses
+    /// (`TranslationMatch`, docs/LOOKUP.md "Meaning in context"). Only with
+    /// Japanese and English already on the device; never asks to download.
+    @ObservationIgnored private var contextTranslations: [String: String] = [:]
     /// The card's meanings machine-translated (languages JMdict has no meanings in).
     var meaningTranslation: Translation = .none
     private(set) var meaningTranslationRequest = 0
@@ -355,6 +360,24 @@ final class LookupSession {
         var next = Selection(page: page, bubble: bubble, tokens: tokens, furigana: WordFinder.furigana(tokens))
         next.tokenIndex = Self.tokenIndex(in: tokens, bubble: bubble, x: x, y: y) ?? tokens.firstIndex(where: \.isWord)
         apply(next)
+        translateForContext(text)
+    }
+
+    /// Translates the bubble into English in the background, once per text,
+    /// then lets the card pick again with it.
+    private func translateForContext(_ text: String) {
+        guard contextTranslations[text] == nil else { return }
+        Task {
+            guard let english = await LookupTranslation.translateInstalled(text) else { return }
+            if contextTranslations.count > 40 { contextTranslations.removeAll() }
+            contextTranslations[text] = english
+            guard var current = selection, current.bubble.text == text else { return }
+            if current.candidate == 0, let better = TranslationMatch.betterCandidate(current.candidates, translation: english) {
+                current.candidate = better
+                selection = current
+            }
+            refreshCard()
+        }
     }
 
     /// The word token under a point; a tap on punctuation picks the nearest word.
@@ -374,6 +397,10 @@ final class LookupSession {
         guard var current = selection, current.tokens.indices.contains(index), current.tokens[index].isWord else { return }
         current.tokenIndex = index
         current.candidate = 0
+        if let english = contextTranslations[current.bubble.text],
+           let better = TranslationMatch.betterCandidate(current.candidates, translation: english) {
+            current.candidate = better
+        }
         apply(current)
     }
 
@@ -396,7 +423,8 @@ final class LookupSession {
         let code = LookupLanguage.jmdictCode(for: target)
         card = LookupCard(match: match, dictionary: finder.dictionary,
                           meaningLanguage: code ?? "", glosses: code.flatMap { model.glosses(for: $0) },
-                          usage: selection?.token?.usage)
+                          usage: selection?.token?.usage,
+                          translation: selection.flatMap { contextTranslations[$0.bubble.text] })
     }
 
     /// The dictionary arrived while the panel was asking for it.

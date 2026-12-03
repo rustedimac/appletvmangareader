@@ -82,16 +82,22 @@ public enum SenseFit {
         return u
     }
 
+    /// Every sense that fits the usage (all of them when the usage is unknown).
+    public static func fits(_ senses: [LookupSense], usage: WordUsage?) -> [Int] {
+        guard let usage else { return Array(senses.indices) }
+        return senses.indices.filter { i in
+            let u = usages(of: senses[i])
+            return u.isEmpty || !u.isDisjoint(with: usage)
+        }
+    }
+
     /// The senses that fit how the word is used, in dictionary order, when
     /// the grammar sets them apart: some senses fit and the first one does
     /// not (otherwise the card's usual order already leads with a fitting
     /// one). Senses the tags can't place count as fitting.
     public static func fittingSenses(_ senses: [LookupSense], usage: WordUsage?) -> [Int]? {
-        guard let usage, senses.count > 1 else { return nil }
-        let fits = senses.indices.filter { i in
-            let u = usages(of: senses[i])
-            return u.isEmpty || !u.isDisjoint(with: usage)
-        }
+        guard usage != nil, senses.count > 1 else { return nil }
+        let fits = fits(senses, usage: usage)
         guard let first = fits.first, first != 0, fits.count < senses.count else { return nil }
         return fits
     }

@@ -161,6 +161,20 @@ on the device:
    entry has no sense of that kind and another candidate has, that one
    comes first (大分 before a verb is だいぶ, not the place name). Grammar
    can't tell 暑い from 熱い or 厚い (all い-adjectives); the next layers can.
+2. **Translation** (`TranslationMatch`, iOS 26 with Japanese and English
+   translation already on the device; never offers a download, not in the
+   simulator). When a hold opens a bubble, it is translated into English in
+   the background (`LookupTranslation.translateInstalled`, the better Apple
+   Intelligence model on iOS 26.4 when it is there), once per bubble text.
+   Each sense scores the best share of one of its glosses' words found in
+   the translation (lower case, gloss notes in brackets dropped, a plain
+   English stem, little words like "the" ignored); the top senses among
+   those the grammar allows lead when they match at least half a gloss and
+   not every sense ties. If the best entry has no sense in the translation
+   and another candidate has, that one shows (あつい with "hot" is never
+   厚い, "thick"); a candidate you pick by hand stays. Only English meanings
+   are matched (the card shows the grammar pick for meanings in another
+   language). The line under the pick says which layer chose it.
 
 ## The dictionary
 

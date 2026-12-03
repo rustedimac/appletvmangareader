@@ -394,7 +394,7 @@ struct LookupCardView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("lookup.card.inThisSentence")
                 senseList(pick.senses)
-                Text(text(.pickedByGrammar))
+                Text(text(pick.source == .translation ? .pickedByTranslation : .pickedByGrammar))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("lookup.card.pickReason")
