@@ -98,6 +98,14 @@ final class ReaderAnnotationsUITests: XCTestCase {
         start.press(forDuration: 0.3, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
     }
 
+    /// A screenshot kept in the result bundle, for checking margins by eye.
+    private func snap(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "palette-\(name)"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     private func waitForStill(_ element: XCUIElement) -> CGRect {
         var last = element.frame
         for _ in 0..<10 {
@@ -137,6 +145,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         let bounds = window.frame
         let start = waitForStill(palette)
         assertOnScreen(start)
+        snap("1-portrait-start")
         XCTAssertEqual(start.midX, bounds.midX, accuracy: 1.5, "Starts centered: \(start)")
         XCTAssertGreaterThan(start.midY, bounds.midY + bounds.height * 0.3, "Starts at the bottom: \(start)")
 
@@ -148,6 +157,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         dragPalette(by: grip, to: target)
         let dropped = waitForStill(palette)
         assertOnScreen(dropped)
+        snap("2-portrait-dropped")
         XCTAssertEqual(grip.frame.midY, target.y, accuracy: 3, "The palette should stay where it was dropped")
         XCTAssertLessThan(dropped.midY, start.midY - 100, "The palette went back down: \(dropped)")
 
@@ -161,6 +171,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         dragPalette(by: grip, to: CGPoint(x: bounds.minX + 2, y: bounds.minY + 2))
         let corner = waitForStill(palette)
         assertOnScreen(corner)
+        snap("3-portrait-top-left")
         XCTAssertEqual(corner.minY, element("reader.chrome").frame.maxY + 8, accuracy: 1.5,
                        "Should rest 8 pt below the top bar: \(corner)")
 
@@ -168,6 +179,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         dragPalette(by: grip, to: CGPoint(x: bounds.maxX - 2, y: bounds.maxY - 2))
         let bottom = waitForStill(palette)
         assertOnScreen(bottom)
+        snap("4-portrait-bottom-right")
         XCTAssertEqual(bottom.maxY, start.maxY, accuracy: 1.5, "Should rest on the bottom bar's line")
 
         // Landscape keeps its own place: the default, then a new one.
@@ -177,12 +189,14 @@ final class ReaderAnnotationsUITests: XCTestCase {
         sleep(1)
         let landscapeStart = waitForStill(palette)
         assertOnScreen(landscapeStart)
+        snap("5-landscape-start")
         XCTAssertEqual(landscapeStart.midX, window.frame.midX, accuracy: 1.5, "Landscape starts centered")
         let landscapeTarget = CGPoint(x: window.frame.minX + window.frame.width * 0.3,
                                       y: window.frame.minY + window.frame.height * 0.45)
         dragPalette(by: grip, to: landscapeTarget)
         let landscapePlace = waitForStill(palette)
         assertOnScreen(landscapePlace)
+        snap("6-landscape-dropped")
         XCTAssertEqual(grip.frame.midY, landscapeTarget.y, accuracy: 3, "Landscape drop didn't stay")
 
         XCUIDevice.shared.orientation = .portrait
@@ -217,12 +231,16 @@ final class ReaderAnnotationsUITests: XCTestCase {
         let moved = waitForStill(expand)
         XCTAssertEqual(moved.midY, target.y, accuracy: 3, "The collapsed button should stay where dropped")
         assertOnScreen(moved)
+        snap("7-collapsed")
         XCTAssertTrue(element("reader.annotations.tool.pen").waitForNonExistence(timeout: 1),
                       "A drag shouldn't open the palette")
         expand.tap()
         XCTAssertTrue(element("reader.annotations.tool.pen").waitForExistence(timeout: 3), "Tap should expand")
         let opened = waitForStill(palette)
         assertOnScreen(opened)
+        element("reader.annotations.ink").tap()
+        XCTAssertTrue(element("reader.annotations.width").waitForExistence(timeout: 3), "No color and width choices")
+        snap("8-ink-choices")
         XCTAssertEqual(opened.midY, moved.midY, accuracy: 1.5, "Expanding should keep the palette's line")
         XCTAssertTrue(element("reader.annotations.tool.marker").isSelected, "Marker should still be the tool")
     }
