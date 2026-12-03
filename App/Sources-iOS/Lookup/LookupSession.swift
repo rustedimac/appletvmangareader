@@ -443,6 +443,7 @@ final class LookupSession {
     @ObservationIgnored private var spoken: AVSpeechUtterance?
     @ObservationIgnored private lazy var speechEvents = LookupSpeechEvents { [weak self] utterance in
         guard let self, utterance === self.spoken else { return }
+        Self.log.debug("speak: \(self.speaking ?? "-", privacy: .public) ended")
         self.spoken = nil
         self.speaking = nil
     }
@@ -458,12 +459,16 @@ final class LookupSession {
         spoken = nil
         speaking = nil
         synthesizer.stopSpeaking(at: .immediate)
-        if again { return }
+        if again {
+            Self.log.debug("speak: \(key, privacy: .public) stopped by a second tap")
+            return
+        }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = LookupVoices.voice(for: language)
         utterance.rate = LookupVoices.rate
         spoken = utterance
         speaking = key
+        Self.log.debug("speak: \(key, privacy: .public) with \(utterance.voice?.identifier ?? "no voice", privacy: .public)")
         synthesizer.speak(utterance)
     }
 
@@ -486,6 +491,10 @@ private final class LookupSpeechEvents: NSObject, AVSpeechSynthesizerDelegate, @
 
     init(ended: @escaping @MainActor (AVSpeechUtterance) -> Void) {
         self.ended = ended
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+        Logger(subsystem: "com.rustedimac.MangaReader", category: "LookUp").debug("speak: voice started")
     }
 
     func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {

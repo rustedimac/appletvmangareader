@@ -92,15 +92,19 @@ struct SeriesQueryView: View {
     private var content: some View {
         if !loaded {
             ProgressView().frame(maxWidth: .infinity).padding(80)
+                .emptyStateFocus()
         } else if results.allSatisfy({ $0.series.isEmpty && $0.errorMessage == nil }) {
-            switch query {
-            case .genre:
-                BrowseMessage(title: "No series", message: "Nothing on this server has “\(query.title)”.",
-                              systemImage: "magnifyingglass")
-            case .search:
-                BrowseMessage(title: "No results", message: "Nothing matched “\(query.title)” on your servers.",
-                              systemImage: "magnifyingglass")
+            Group {
+                switch query {
+                case .genre:
+                    BrowseMessage(title: "No series", message: "Nothing on this server has “\(query.title)”.",
+                                  systemImage: "magnifyingglass")
+                case .search:
+                    BrowseMessage(title: "No results", message: "Nothing matched “\(query.title)” on your servers.",
+                                  systemImage: "magnifyingglass")
+                }
             }
+            .emptyStateFocus()
         } else if case .search = query {
             ForEach(results) { group in
                 if let error = group.errorMessage {

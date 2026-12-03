@@ -559,15 +559,20 @@ final class AppModel {
         // The page reader already counted it in `recordLocalProgress`; the
         // book reader saves only here.
         let finishes = completed && !state.hasRead(ref, chapterID: chapter.id, profile: profile)
+        // A chapter finished before stays read when it's re-read and left
+        // early: the save (local, queued and pushed) says finished, with
+        // the page kept for where it was left.
+        let saved = state.keepsFinished(ref, chapterID: chapter.id, completed: completed,
+                                        serverSaysRead: chapter.isRead, profile: profile)
         #if os(iOS)
         if completed { downloads?.chapterFinished(chapter) }
         #endif
         update {
-            $0.recordProgress(ref, chapterID: chapter.id, page: page, completed: completed, profile: profile,
+            $0.recordProgress(ref, chapterID: chapter.id, page: page, completed: saved, profile: profile,
                               now: now, series: series)
             if finishes { $0.recordReading(ReadingDay(chapters: 1), profile: profile, at: now) }
             if syncs {
-                $0.queuePending(PendingProgress(chapterID: chapter.id, page: page, completed: completed, at: now),
+                $0.queuePending(PendingProgress(chapterID: chapter.id, page: page, completed: saved, at: now),
                                 for: ref, profile: profile)
             }
         }
@@ -578,7 +583,7 @@ final class AppModel {
             await previous?.value
             guard let client else { return }
             do {
-                try await client.saveProgress(chapter: chapter, libraryID: series.libraryID, page: page, completed: completed)
+                try await client.saveProgress(chapter: chapter, libraryID: series.libraryID, page: page, completed: saved)
                 self?.update { $0.clearPending(ref, chapterIDs: [chapter.id], through: now, profile: profile) }
                 self?.pushSucceeded()
             } catch {

@@ -109,6 +109,11 @@ signed-in user. Only `UI_LOGIN` maps a login to a user.
   otherwise the server's state wins and the queued change is dropped.
   Marking chapters or a series unread drops their queued changes, so an
   old push can't mark them read again.
+- A finished chapter stays read. Re-reading a chapter that was already
+  read (here, on another device or in the server's web reader) and
+  leaving on the first page or halfway saves it as finished, locally and
+  on the server, with the page kept locally for where it was left
+  (`AppState.keepsFinished`). Only Mark as Unread turns it back.
 - Resume point: the in-progress chapter read most recently, else the first
   unread chapter after the last one read (Kavita's continue-point rule),
   else the first chapter.
