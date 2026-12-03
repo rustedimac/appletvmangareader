@@ -3,8 +3,8 @@ import SwiftUI
 import MangaCore
 
 /// Look Up in the vertical reader (docs/LOOKUP.md). The strip is UIKit and
-/// keeps each page as column-width tiles (`WebtoonPageImage`), so the scan
-/// draws one scan tile at a time from them instead of one huge bitmap.
+/// keeps each page as column-width tiles (`WebtoonPageImage`), so a read
+/// draws just the part it needs from them instead of one huge bitmap.
 enum WebtoonLookup {
     /// The decoded page's size in pixels: the tiles stacked.
     static func pixelSize(of image: WebtoonPageImage) -> (width: Int, height: Int)? {
@@ -36,24 +36,26 @@ enum WebtoonLookup {
     }
 }
 
-/// Hosted over one vertical-reader page (`WebtoonPageView`): scans the page
-/// while Look Up is on and draws its bubbles' outlines, the held bubble and
-/// the selected word. It takes no touches; a hold finds the bubble through
-/// `WebtoonStripController.lookupHit(atWindowPoint:)`.
+/// Hosted over one vertical-reader page (`WebtoonPageView`): unless Hold
+/// Text to Look Up is off, keeps the page's picture for a hold (nothing is
+/// read until a finger holds the page) and draws the held bubble and the
+/// selected word. It takes no touches; a hold finds the page through
+/// `WebtoonStripController.lookupSpot(atWindowPoint:)`.
 struct WebtoonLookupLayer: View {
     let session: ReaderSession?
     let page: String
     let image: WebtoonPageImage?
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     var body: some View {
         GeometryReader { geo in
             if let session, isActive(session) {
-                // The overlay draws nothing until the text is in, so the scan
-                // hangs on a view that is always there.
                 Color.clear
                     .overlay(alignment: .topLeading) { LookupPageOverlay(lookup: session.lookup, page: page, size: geo.size, reportsPlacement: false) }
-                    .task(id: ScanKey(page: page, loaded: image != nil)) {
-                        if let image { await session.lookup.recognize(page: page, strip: image) }
+                    .task(id: ScanKey(page: page, loaded: image != nil, voiceOver: voiceOver)) {
+                        guard let image else { return }
+                        session.lookup.register(page: page, source: .strip(image))
+                        if voiceOver { await session.lookup.recognizeForVoiceOver(page: page) }
                     }
             }
         }
@@ -67,5 +69,6 @@ struct WebtoonLookupLayer: View {
     private struct ScanKey: Hashable {
         var page: String
         var loaded: Bool
+        var voiceOver: Bool
     }
 }

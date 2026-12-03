@@ -129,6 +129,7 @@ final class AppModel {
                                  identity: FixedDeviceUserIdentity(separatesAppDataPerUser: UITestingSeed.perAppleTVUser),
                                  sharedServers: InMemorySharedServerStore(UITestingSeed.sharedServers()),
                                  deviceSettings: device)
+            if ProcessInfo.processInfo.arguments.contains("-demoMixedScripts") { SampleLibraryServer.mixedScriptTitles = true }
             if ProcessInfo.processInfo.arguments.contains("-demoServers") { model.installDemoServers() }
             if ProcessInfo.processInfo.arguments.contains("-mockKomga") { model.installMockKomga() }
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }
@@ -484,7 +485,14 @@ final class AppModel {
 
     func toggleFavorite(_ series: SeriesSummary) {
         let profile = activeProfile.id
-        update { $0.setFavorite(series, !$0.isFavorite(series.ref, profile: profile), profile: profile) }
+        let favorite = !state.isFavorite(series.ref, profile: profile)
+        update { $0.setFavorite(series, favorite, profile: profile) }
+        #if os(iOS)
+        // A new favorite records its chapters now (when it auto-downloads),
+        // so the next ones download; an old one forgets them.
+        if favorite { Task { await checkFavoritesForNewChapters() } } else { forgetAutoDownload(series.ref) }
+        NewChaptersRefresh.schedule(model: self)
+        #endif
     }
 
     // MARK: Progress
@@ -763,7 +771,11 @@ final class AppModel {
         let detail = try await resolvedSeriesDetail(ref)
         #if os(iOS)
         // From the server (not the saved copy): Keep Next Unread tops up.
-        if downloads?.isShowingSavedCopy(ref) == false { keepNextUnread(in: detail) }
+        if downloads?.isShowingSavedCopy(ref) == false {
+            keepNextUnread(in: detail)
+            // And favorites download chapters added since the last check.
+            autoDownloadNew(in: detail)
+        }
         #endif
         return detail
     }

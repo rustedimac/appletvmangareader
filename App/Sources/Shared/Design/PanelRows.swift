@@ -71,6 +71,9 @@ struct PanelChoice: Identifiable, Hashable {
     /// Stable key, used in the accessibility identifier and the focus key.
     let id: String
     let title: String
+    /// False: shown dimmed and can't be picked (a choice that would change
+    /// nothing with the other settings).
+    var isEnabled = true
 }
 
 /// The choices of one `PanelValueRow`: the setting's name, then one
@@ -130,6 +133,7 @@ struct PanelChoiceList: View {
                     .padding(.vertical, RowMetrics.textInset)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .disabled(!choice.isEnabled)
                 .focused(focus, equals: "\(focusPrefix).\(choice.id)")
                 .accessibilityLabel(choice.title)
                 .accessibilityAddTraits(isSelected ? .isSelected : [])

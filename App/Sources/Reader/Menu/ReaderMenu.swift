@@ -33,6 +33,8 @@ struct ReaderMenu: View {
     /// Pages pushed over the options (iPhone/iPad): the layers page.
     @State private var pages: [ReaderMenuPage] = []
     #endif
+    /// Apple TV: the page on screen being given a note from the header.
+    @State private var headerNote: BookmarkNoteTarget?
 
     enum Tab: String, CaseIterable, Identifiable {
         case settings
@@ -177,6 +179,8 @@ struct ReaderMenu: View {
             }
             // An open list of choices belongs to the Settings tab.
             .onChange(of: tab) { _, _ in session.menuPicker = nil }
+            .bookmarkNoteEditor(item: $headerNote)
+            .onChange(of: headerNote?.id) { _, id in session.isEditingNote = id != nil }
             .onChange(of: focus) { _, key in
                 // Focus moving up onto the tabs only scrolls them into view;
                 // bring the title back too.
@@ -256,6 +260,24 @@ struct ReaderMenu: View {
             HStack(spacing: Space.l) {
                 #if os(tvOS)
                 bookmarkButton
+                if let bookmark = session.visibleBookmarks.first {
+                    // Right after bookmarking: give the page a note.
+                    Button {
+                        headerNote = BookmarkNoteTarget(bookmark: bookmark)
+                    } label: {
+                        // Icon only, so Remove Bookmark and Browse Pages
+                        // keep their full names beside it.
+                        Label(bookmark.note.isEmpty ? "Add Note" : "Edit Note",
+                              systemImage: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
+                            .labelStyle(.iconOnly)
+                            .font(.callout)
+                            .padding(.vertical, RowMetrics.textInset)
+                    }
+                    .fixedSize()
+                    .accessibilityLabel(bookmark.note.isEmpty ? "Add Note" : "Edit Note")
+                    .focused($focus, equals: "bookmarkNote")
+                    .accessibilityIdentifier("reader.menu.bookmarkNote")
+                }
                 #endif
                 // iPhone/iPad: the top bar's bookmark button already does
                 // this; one more in the options was noise (John, 2026-11-29).
@@ -325,7 +347,8 @@ struct ReaderMenu: View {
             // Zoom, Vertical Scroll), each closed by a divider like Picture below, so the
             // list reads as groups however long it grows.
             ForEach(ReaderMenuOptions.touchSections(for: settings)) { group in
-                sectionTitle(group.section.title, identifier: "reader.menu.section.\(group.id)")
+                sectionTitle(group.section.title, identifier: "reader.menu.section.\(group.id)",
+                             changed: ReaderMenuOptions.differs(group.items, settings: settings, defaults: seriesDefaults))
                 ForEach(group.items.filter { $0 != .orientationLock || Platform.canLockOrientation }) { item in
                     row(item)
                 }
@@ -438,7 +461,7 @@ struct ReaderMenu: View {
         .focused($focus, equals: spec.key)
         .accessibilityIdentifier("reader.menu.\(spec.key)")
         #else
-        let choices: [MenuChoice<String>] = spec.choices.map { MenuChoice(id: $0.id, title: $0.title) }
+        let choices: [MenuChoice<String>] = spec.choices.map { MenuChoice(id: $0.id, title: $0.title, isEnabled: $0.isEnabled) }
         MenuValueRow(title: spec.title, choices: choices, selected: spec.selected,
                      pick: { spec.pick($0) }, identifier: "reader.menu.\(spec.key)")
         #endif
@@ -499,11 +522,23 @@ struct ReaderMenu: View {
                 return spec(item, ReaderBackground.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.background) { set(\.background, $0) }
             case .tapZones:
-                return spec(item, TapZones.allCases.map { ($0, $0.rawValue, $0.title) },
-                            selected: settings.tapZones) { set(\.tapZones, $0); closeToShowTapZones() }
+                // No "Default" (John, 2026-12-02); a saved one shows as the
+                // layout it stands for.
+                return spec(item, TapZones.choices.map { ($0, $0.rawValue, $0.title) },
+                            selected: settings.tapZones.resolved(for: settings.mode)) { zones in
+                    // A direction the new layout can't mirror goes (John,
+                    // 2026-12-02), so no greyed-out choice stays picked.
+                    session.updateSettings(settings.with(\.tapZoneInvert, zones.limiting(settings.tapZoneInvert))
+                                               .with(\.tapZones, zones).normalizedPairing)
+                    closeToShowTapZones()
+                }
             case .tapZoneInvert:
+                // Greyed out where it would change nothing: Vertical with
+                // Right and Left, Horizontal with Edge (John, 2026-12-02).
+                let zones = settings.tapZones.resolved(for: settings.mode)
                 return spec(item, TapZoneInvert.allCases.map { ($0, $0.rawValue, $0.title) },
-                            selected: settings.tapZoneInvert) { set(\.tapZoneInvert, $0); closeToShowTapZones() }
+                            selected: zones.limiting(settings.tapZoneInvert),
+                            enabled: { zones.allows($0) }) { set(\.tapZoneInvert, $0); closeToShowTapZones() }
             case .orientationLock:
                 return spec(item, OrientationLock.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: settings.orientationLock) { set(\.orientationLock, $0) }
@@ -549,8 +584,9 @@ struct ReaderMenu: View {
     }
 
     private func spec<V: Hashable>(_ item: ReaderMenuItem, _ options: [(V, String, String)], selected: V,
+                                   enabled: (V) -> Bool = { _ in true },
                                    select: @escaping (V) -> Void) -> PickerSpec {
-        spec(item.rawValue, Self.title(item), options, selected: selected, select: select)
+        spec(item.rawValue, Self.title(item), options, selected: selected, enabled: enabled, select: select)
     }
 
     /// The row's name on this device: on touch screens the zoom row is how
@@ -560,17 +596,39 @@ struct ReaderMenu: View {
     }
 
     /// A group's title in the options (and Picture's), on the rows' margin.
-    private func sectionTitle(_ title: String, identifier: String) -> some View {
-        Text(title)
-            .font(.headline)
-            .accessibilityAddTraits(.isHeader)
-            .accessibilityIdentifier(identifier)
+    /// A group's title. `changed`: the series has its own value for one of
+    /// the group's rows, so "This Series" sits at the trailing end of the
+    /// title's line, on the rows' trailing line (Reset to Default at the
+    /// bottom clears it). Never in the tutorial, which saves nothing.
+    private func sectionTitle(_ title: String, identifier: String, changed: Bool = false) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+            Text(title)
+                .font(.headline)
+                .lineLimit(1)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier(identifier)
+            Spacer(minLength: 0)
+            if changed, !session.isTutorial {
+                Text("This Series")
+                    .font(TextStyle.detail)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .accessibilityLabel("Changed for this series")
+                    .accessibilityIdentifier("\(identifier).changed")
+            }
+        }
+    }
+
+    /// The defaults this series' settings are compared with ("This Series").
+    private var seriesDefaults: ReaderSettings {
+        model.libraryDefaultReaderSettings(for: session.series)
     }
 
     private func spec<V: Hashable>(_ key: String, _ title: String, _ options: [(V, String, String)], selected: V,
-                                   footnote: String? = nil, select: @escaping (V) -> Void) -> PickerSpec {
+                                   footnote: String? = nil, enabled: (V) -> Bool = { _ in true },
+                                   select: @escaping (V) -> Void) -> PickerSpec {
         PickerSpec(key: key, title: title,
-                   choices: options.map { PanelChoice(id: $0.1, title: $0.2) },
+                   choices: options.map { PanelChoice(id: $0.1, title: $0.2, isEnabled: enabled($0.0)) },
                    selected: options.first { $0.0 == selected }?.1 ?? "",
                    footnote: footnote,
                    pick: { k in if let value = options.first(where: { $0.1 == k })?.0 { select(value) } })
@@ -779,10 +837,9 @@ struct ReaderMenu: View {
     private func annotationsPane(_ annotations: ReaderAnnotations) -> some View {
         let _ = annotations.revision
         return VStack(alignment: .leading, spacing: Space.s) {
-            Text("Annotations")
-                .font(.headline)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier("reader.menu.annotations")
+            sectionTitle("Annotations", identifier: "reader.menu.annotations",
+                         changed: ReaderMenuOptions.differs(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad),
+                                                            settings: settings, defaults: seriesDefaults))
             PanelValueRow(title: "Show Annotations", isOn: annotations.showsAnnotations) {
                 annotations.setShowsAnnotations(!annotations.showsAnnotations)
             }
@@ -807,7 +864,8 @@ struct ReaderMenu: View {
     /// layout settings in the same pane.
     private var picturePane: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            sectionTitle("Picture", identifier: "reader.menu.picture")
+            sectionTitle("Picture", identifier: "reader.menu.picture",
+                         changed: picture.onThisDevice != seriesDefaults.picture.onThisDevice)
             // iPhone and iPad: no Brightness row; a slide up or down on
             // the page sets the screen's brightness (ReaderBrightness.swift).
             ForEach(ReaderMenuOptions.pictureItems(for: settings, brightness: Platform.isTV)) { item in
@@ -996,16 +1054,29 @@ private struct ChapterListPane: View {
 }
 
 /// This series' bookmarks. Picking one turns to its page (opening its
-/// chapter if needed) and closes the menu. Lives inside the menu's
-/// ScrollView, below the header and tabs.
+/// chapter if needed) and closes the menu; the note button beside it adds or
+/// edits its note, and the search box filters by note, chapter and page.
+/// Lives inside the menu's ScrollView, below the header and tabs.
 private struct BookmarkListPane: View {
     let session: ReaderSession
     var focus: FocusState<String?>.Binding
+    @State private var query = ""
+    @State private var noteTarget: BookmarkNoteTarget?
 
     var body: some View {
-        let bookmarks = session.seriesBookmarks
+        let all = session.seriesBookmarks
+        let bookmarks = all.filter { $0.matches(query) }
         LazyVStack(alignment: .leading, spacing: 16) {
-            if bookmarks.isEmpty {
+            if !all.isEmpty {
+                BookmarkSearchField(query: $query, identifier: "reader.menu.bookmarks.search")
+                if bookmarks.isEmpty {
+                    Text("No bookmarks match \u{201C}\(query)\u{201D}.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("reader.menu.bookmarks.noMatch")
+                }
+            }
+            if all.isEmpty {
                 Text(Platform.isTV ? "No bookmarks in this series yet. Choose Bookmark This Page, or in the page reader press up on the remote."
                                    : "No bookmarks in this series yet. Choose Bookmark This Page, or tap the bookmark at the top of the reader.")
                     .font(.callout)
@@ -1014,10 +1085,31 @@ private struct BookmarkListPane: View {
                     .accessibilityIdentifier("reader.menu.bookmarks.empty")
             }
             ForEach(bookmarks) { bookmark in
-                row(bookmark)
+                HStack(spacing: platformValue(tv: Space.s, touch: Space.xs)) {
+                    row(bookmark)
+                    noteButton(bookmark)
+                }
             }
         }
         .padding(.top, ReaderMenu.MenuMetrics.paneTop)
+        .bookmarkNoteEditor(item: $noteTarget)
+        .onChange(of: noteTarget?.id) { _, id in session.isEditingNote = id != nil }
+    }
+
+    private func noteButton(_ bookmark: Bookmark) -> some View {
+        Button {
+            noteTarget = BookmarkNoteTarget(bookmark: bookmark)
+        } label: {
+            Image(systemName: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
+                .font(.callout)
+                .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
+        }
+        #if os(iOS)
+        .buttonStyle(.borderless)
+        #endif
+        .focused(focus, equals: "bookmarkNote.\(bookmark.id)")
+        .accessibilityLabel(bookmark.note.isEmpty ? "Add Note" : "Edit Note")
+        .accessibilityIdentifier("reader.menu.bookmarkNote.\(bookmark.chapterID).\(bookmark.page)")
     }
 
     private func row(_ bookmark: Bookmark) -> some View {
@@ -1027,7 +1119,10 @@ private struct BookmarkListPane: View {
         } label: {
             HStack(spacing: 20) {
                 Image(systemName: "bookmark.fill").foregroundStyle(.red)
-                Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).lineLimit(1)
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    Text(bookmark.chapterTitle.isEmpty ? "Chapter" : bookmark.chapterTitle).lineLimit(1)
+                    BookmarkNoteLine(note: bookmark.note)
+                }
                 Spacer(minLength: 20)
                 Text(bookmark.pageLabel).foregroundStyle(.secondary)
             }
@@ -1038,6 +1133,9 @@ private struct BookmarkListPane: View {
         .focused(focus, equals: "bookmark.\(bookmark.id)")
         .accessibilityIdentifier("reader.menu.bookmark.\(bookmark.chapterID).\(bookmark.page)")
         .contextMenu {
+            Button(bookmark.note.isEmpty ? "Add Note" : "Edit Note") {
+                noteTarget = BookmarkNoteTarget(bookmark: bookmark)
+            }
             Button("Remove Bookmark", role: .destructive) { session.model.removeBookmark(bookmark) }
         }
     }

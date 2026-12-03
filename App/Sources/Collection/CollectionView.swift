@@ -47,13 +47,15 @@ struct CollectionView: View {
         NavigationStack(path: $path) {
             ScrollView(.vertical) {
                 VStack(alignment: .leading, spacing: 0) {
-                    sectionPicker
-                        // The whole width is one focus area, so Down from the
-                        // tab bar and Up from the sort chips (which reach far
-                        // past the pills) land on the pills.
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .tvFocusSection()
-                        .padding(.top, platformValue(tv: 20, touch: Space.s))
+                    if !sectionsInBar {
+                        sectionPicker
+                            // The whole width is one focus area, so Down from the
+                            // tab bar and Up from the sort chips (which reach far
+                            // past the pills) land on the pills.
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .tvFocusSection()
+                            .padding(.top, platformValue(tv: 20, touch: Space.s))
+                    }
                     content
                         .frame(maxWidth: .infinity)
                 }
@@ -61,7 +63,8 @@ struct CollectionView: View {
             .screenMargins()
             .groupedPageBackground(section == .bookmarks || section == .history)
             #if os(iOS)
-            .browseBar("Collection", showsActions: model.downloads?.canDownload == true) {
+            .browseBar("Collection", center: sectionsInBar ? barSections : nil,
+                       showsActions: model.downloads?.canDownload == true) {
                 // Offline downloads (docs/DOWNLOADS.md). Guests can't
                 // download, so they don't see it.
                 if model.downloads?.canDownload == true {
@@ -90,6 +93,34 @@ struct CollectionView: View {
         }
         .onChange(of: section) { _, new in model.setCollectionSection(new) }
     }
+
+    #if os(iOS)
+    @Environment(\.usesIPadTabMenu) private var usesIPadTabMenu
+    #endif
+
+    /// iPad with the floating tab menu: the sections are centered in the
+    /// top bar, where the top tab bar used to be, instead of a second row
+    /// under it (John, 2026-12-01).
+    private var sectionsInBar: Bool {
+        #if os(iOS)
+        usesIPadTabMenu
+        #else
+        false
+        #endif
+    }
+
+    #if os(iOS)
+    private var barSections: some View {
+        Picker("Section", selection: $section) {
+            ForEach(CollectionSection.allCases) { s in
+                Text(s.title).tag(s).accessibilityIdentifier("collection.section.\(s.rawValue)")
+            }
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .accessibilityIdentifier("collection.sections")
+    }
+    #endif
 
     private var tabs: some View {
         SectionTabBar(tabs: CollectionSection.allCases, selection: $section, title: \.title,
