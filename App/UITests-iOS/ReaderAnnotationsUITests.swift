@@ -121,7 +121,9 @@ final class ReaderAnnotationsUITests: XCTestCase {
     /// screen's bottom, inside the bars' 16/20 pt side margins.
     private func assertOnScreen(_ frame: CGRect, file: StaticString = #filePath, line: UInt = #line) {
         let bounds = window.frame
-        let topBar = element("reader.chrome").frame
+        // The element is the bar's row; its glass capsule reaches 2 pt
+        // further (ReaderBarMetrics.inset).
+        let topBar = element("reader.chrome").frame.insetBy(dx: 0, dy: -2)
         XCTAssertGreaterThanOrEqual(frame.minX, bounds.minX + 15.5, "Past the left margin: \(frame)", file: file, line: line)
         XCTAssertLessThanOrEqual(frame.maxX, bounds.maxX - 15.5, "Past the right margin: \(frame)", file: file, line: line)
         XCTAssertGreaterThanOrEqual(frame.minY, topBar.maxY + 7.5, "Over the top bar \(topBar): \(frame)",
@@ -172,8 +174,11 @@ final class ReaderAnnotationsUITests: XCTestCase {
         let corner = waitForStill(palette)
         assertOnScreen(corner)
         snap("3-portrait-top-left")
-        XCTAssertEqual(corner.minY, element("reader.chrome").frame.maxY + 8, accuracy: 1.5,
-                       "Should rest 8 pt below the top bar: \(corner)")
+        XCTAssertEqual(corner.minY, element("reader.chrome").frame.maxY + 2 + 8, accuracy: 1.5,
+                       "Should rest 8 pt below the top bar's capsule: \(corner)")
+        // The bars' margin: 16 pt on iPhone, 20 pt on iPad.
+        let margin = corner.minX - window.frame.minX
+        XCTAssertTrue(abs(margin - 16) < 1.5 || abs(margin - 20) < 1.5, "Should rest on the side margin: \(corner)")
 
         // Past the bottom-right corner: it stops at the bottom bar's line.
         dragPalette(by: grip, to: CGPoint(x: bounds.maxX - 2, y: bounds.maxY - 2))

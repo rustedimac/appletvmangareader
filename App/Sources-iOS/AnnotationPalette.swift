@@ -187,9 +187,9 @@ enum AnnotationPaletteMetrics {
     /// Before the handle: its center sits as far from the capsule's end as
     /// the last button's glyph from the other end.
     static let gripLeading: CGFloat = ReaderBarMetrics.groupedEndInset + (ReaderBarMetrics.groupedWidth - gripWidth) / 2
-    /// Gap below the top bar (the same gap the top bar keeps from the
-    /// status bar on glass).
-    static let topGap: CGFloat = Space.xs
+    /// Gap below the top bar's capsule: 8 pt, the gap between the bars'
+    /// own controls and the page bar's rows.
+    static let topGap: CGFloat = Space.s
 }
 
 /// Places its one subview at `fraction` of the room inside `insets`,
