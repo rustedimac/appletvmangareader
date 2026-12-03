@@ -77,3 +77,31 @@ final class SenseFitTests: XCTestCase {
         XCTAssertNil(SenseFit.fittingSenses(untagged, usage: .adverb))
     }
 }
+
+final class LookupCandidatesTests: XCTestCase {
+    private let finder = LookupTestDictionary.finder
+
+    private func names(_ candidates: [WordMatch], _ group: [Int]) -> Set<String> { Set(group.map { candidates[$0].entry.headword }) }
+
+    func testSameSoundingWordsAreAllShown() {
+        // 「あっつい」 alone: 暑い, 熱い and 厚い are equally likely.
+        let c = finder.lookup("あつい")
+        XCTAssertEqual(names(c, LookupCandidates.undecided(c, usage: nil, translation: nil)), ["暑い", "熱い", "厚い"])
+    }
+
+    func testTheTranslationNarrowsTheGroup() {
+        let c = finder.lookup("あつい")
+        // "hot": weather or touch, not thick.
+        XCTAssertEqual(names(c, LookupCandidates.undecided(c, usage: nil, translation: "It's so hot today.")), ["暑い", "熱い"])
+        // "thick": only one is left, so nothing to list.
+        XCTAssertEqual(LookupCandidates.undecided(c, usage: nil, translation: "This book is thick."), [])
+        // A translation that matches none keeps all three.
+        XCTAssertEqual(LookupCandidates.undecided(c, usage: nil, translation: "Let's go home.").count, 3)
+    }
+
+    func testAWordThatStandsAloneListsNothing() {
+        XCTAssertEqual(LookupCandidates.undecided(finder.lookup("食べる"), usage: nil, translation: nil), [])
+        // 分かる (common) and 分かつ read differently: never listed together.
+        XCTAssertEqual(LookupCandidates.undecided(finder.lookup("分かって"), usage: nil, translation: nil), [])
+    }
+}

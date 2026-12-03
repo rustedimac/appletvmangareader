@@ -427,6 +427,30 @@ final class LookupSession {
                           translation: selection.flatMap { contextTranslations[$0.bubble.text] })
     }
 
+    /// One of the entries the sentence can't choose between, for the card's
+    /// "any of these" list: how it is written and its first meaning.
+    struct SameReading: Equatable {
+        var candidate: Int
+        var word: String
+        var meaning: String
+    }
+
+    /// Entries equally likely for the selected word (`LookupCandidates`),
+    /// listed together on the card (John, 2026-12-03: "it can just show all
+    /// 3"). Empty when one stands alone.
+    var sameReading: [SameReading] {
+        guard let selection, let finder = model.finder else { return [] }
+        let candidates = selection.candidates
+        let english = contextTranslations[selection.bubble.text]
+        let glosses = LookupLanguage.jmdictCode(for: target).flatMap { model.glosses(for: $0) }
+        return LookupCandidates.undecided(candidates, usage: selection.token?.usage, translation: english).map { i in
+            let m = candidates[i]
+            let card = LookupCard(match: m, dictionary: finder.dictionary, meaningLanguage: LookupLanguage.jmdictCode(for: target) ?? "",
+                                  glosses: glosses)
+            return SameReading(candidate: i, word: card.word, meaning: card.senses.first?.glosses.prefix(3).joined(separator: "; ") ?? "")
+        }
+    }
+
     /// The dictionary arrived while the panel was asking for it.
     func dictionaryBecameReady() {
         if needsDictionary, model.isReady { needsDictionary = false }

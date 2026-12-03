@@ -176,6 +176,15 @@ on the device:
    are matched (the card shows the grammar pick for meanings in another
    language). The line under the pick says which layer chose it.
 
+**Same reading, can't tell** (`LookupCandidates.undecided`, John
+2026-12-03: "it can just show all 3"). When common entries read the same and
+score within 1 of the best (あつい: 暑い, 熱い, 厚い; はし; かう), fit the
+grammar, and the translation doesn't single one out, the card starts with
+"Same reading, could be any of these": up to four rows, each the word and its
+first meaning, the shown one ticked; a tap shows that entry's card. A
+translation that matches some of them keeps only those ("hot": 暑い and 熱い).
+"Could also be" lists the remaining candidates.
+
 ## The dictionary
 
 The app downloads one SQLite file (about 20 MB, 65 MB installed) the first
