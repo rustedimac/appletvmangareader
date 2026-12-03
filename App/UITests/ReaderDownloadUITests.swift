@@ -33,9 +33,11 @@ final class ReaderDownloadUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoCover", "-readerDemoDownload", "60"]
         app.launch()
+        // -readerDemoCover opens the reader by itself at launch ("Open
+        // Reader" stays underneath), so no press here: one would land on
+        // the focused Cancel.
         let open = app.buttons["Open Reader"]
         XCTAssertTrue(open.waitForExistence(timeout: 20))
-        remote.press(.select)
         let cancel = element("reader.download.cancel")
         XCTAssertTrue(cancel.waitForExistence(timeout: 10), "No Cancel:\n\(app.debugDescription)")
         let focused = NSPredicate(format: "hasFocus == true")
