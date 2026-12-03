@@ -1,0 +1,62 @@
+# Word List (단어장): words and phrases saved from Look Up
+
+iPhone and iPad (Look Up isn't on Apple TV). Asked for by John on 2026-12-03;
+the full plan, with what comes later, is in the project files at
+`plan/word-list.md`.
+
+## Using it
+
+- In the Look Up panel (docs/LOOKUP.md), **Save Word** under the word card's
+  details saves the word; **Save Phrase** beside Speak and Translate Sentence
+  saves the whole bubble. A phrase saved after Translate Sentence keeps the
+  translation.
+- The button shows the Word List's book (`character.book.closed`), filled once
+  saved, and its label says what a tap does:
+  - **Save Word / Save Phrase**: not in the list yet.
+  - **Saved**: saved from this page. A tap takes it out again.
+  - **Add This Page**: saved from other pages. A tap adds this one.
+  It is not a + beside the speaker, which another reader app uses.
+- **Collection > Word List** lists everything, newest first:
+  - **All / Words / Phrases** chips under the search box.
+  - Search matches the word, its reading (hiragana and katakana find each
+    other), meanings, a phrase's text and translation, series and chapter.
+    Spaces and punctuation don't matter.
+  - A row shows the word and reading, the first meaning (a phrase's
+    translation), then "Series · Chapter · p. 8 · seen 4 times".
+  - Tapping a row opens the page it was last saved from, the way a bookmark
+    opens. The ⋯ menu (and holding the row) offers Open Page, Speak, Copy,
+    Go to Series and Remove from Word List.
+
+## What an entry keeps
+
+`WordListEntry` (MangaCore/Learner/WordList.swift):
+
+- `kind` (word or phrase), `language` ("ja"), `text`, `reading`, `entryID`
+  (the JMdict entry), the meanings as shown when saved and their language,
+  part of speech, JLPT level, common flag, a phrase's `translation`.
+- `appearances`: the pages it was saved from, newest first. Each holds what a
+  bookmark holds (series, chapter, volume, chapter title and number, page)
+  plus the bubble's text (a word's example sentence) and its box on the page.
+- One entry per word: saving a word again from another page adds the page
+  instead of a second row. The same page counts once. Only the newest 20
+  pages are kept (`maxAppearances`); `timesSeen` counts them all, so a word
+  like の stays small however often it's saved.
+- A word's id is its JMdict entry plus the form and reading saved (生 read
+  なま and せい are two words). A phrase's id is its text with spaces and
+  punctuation folded, so the same line saved twice is one entry.
+
+## Where it lives
+
+One JSON file per profile, `Application Support/WordList/<profile>.json`
+(`FileWordListStore`), not the app's saved state: that is one blob rewritten
+on every change, and a list can hold thousands of entries. About 200 bytes
+per page seen, so 2,000 words seen three times each is about 4 MB. A file
+that can't be read is kept beside it (`.unreadable`) before anything is
+saved over it. Deleting a profile deletes its list.
+
+A guest's list lives in memory and ends with the guest session. UI tests use
+memory unless they pass `-wordListPersist`.
+
+Not yet in the JSON backup or iCloud: that comes with the next slice (a
+`wordList` record kind), and iCloud waits for the paid membership like
+everything else.

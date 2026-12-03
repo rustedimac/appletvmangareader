@@ -93,6 +93,11 @@ final class LookupSession {
         }
     }
 
+    /// Which series, chapter and page a page identity is, for the Word List
+    /// (set by the reader, `ReaderSession.lookup`). Nil for a page it can't
+    /// place: the word is still saved, without a page to open.
+    @ObservationIgnored var wordSource: ((String) -> LookupPageSource?)?
+
     /// Saves a language picked in the panel (set by the reader, `ReaderSession.lookup`).
     @ObservationIgnored var onChooseLanguage: ((String) -> Void)?
 

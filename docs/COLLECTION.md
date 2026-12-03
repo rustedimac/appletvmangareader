@@ -1,7 +1,7 @@
 # Collection: the reader's own things in one place
 
 The Collection tab holds everything that belongs to the reader rather than to
-a server: **Favorites**, **Bookmarks**, **History** and **Stats**, as sections
+a server: **Favorites**, **Bookmarks**, **Word List** (iPhone and iPad), **History** and **Stats**, as sections
 across the top of one screen (`SectionTabBar`, the reader menu's tabs). It
 replaces the separate Favorites and Bookmarks tabs on Apple TV, and the
 Favorites tab (with its Bookmarks button) on iPhone and iPad.
@@ -38,6 +38,7 @@ Wi-Fi backup and restore carry the same records.
 | --- | --- | --- |
 | Favorites | `ProfileData.favorites` | none |
 | Bookmarks | `ProfileData.bookmarks` | none |
+| Word List (iPhone, iPad) | `WordList` files, one per profile (docs/WORD_LIST.md) | `Application Support/WordList/<profile>.json` |
 | History | `ProfileData.progress` (each series' position and `updatedAt`) | `activity.hiddenFromHistory`, `activity.historyClearedAt` |
 | Stats | progress (chapters read, series started and finished), favorites, bookmarks | `activity.days` (the reading log) |
 

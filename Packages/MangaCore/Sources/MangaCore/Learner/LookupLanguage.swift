@@ -94,6 +94,7 @@ public struct LookupText: Sendable, Equatable {
         case language, deviceLanguage, forThisSeries, useForAll
         case meaningsEnglishOnly, meaningsMissingForWord, meaningsNotDownloaded, downloadMeanings, downloading
         case translateMeanings, close, copySentence, kanjiInEnglish
+        case saveWord, savePhrase, saved, addThisPage
     }
 
     /// The panel languages, in the table's column order.
@@ -198,6 +199,10 @@ public struct LookupText: Sendable, Equatable {
     translateMeanings | Translate Meanings | Bedeutungen übersetzen | Traduire les définitions | Traducir significados | Betekenissen vertalen | Översätt betydelser | Перевести значения | Jelentések fordítása | Prevedi pomene | Traduci significati | Traduzir significados | 뜻 번역 | 翻译释义 | 翻譯釋義
     close | Close Look Up | Nachschlagen schließen | Fermer la recherche | Cerrar consulta | Opzoeken sluiten | Stäng uppslag | Закрыть словарь | Szótár bezárása | Zapri iskanje | Chiudi ricerca | Fechar consulta | 찾아보기 닫기 | 关闭查词 | 關閉查詞
     copySentence | Copy Sentence | Satz kopieren | Copier la phrase | Copiar frase | Zin kopiëren | Kopiera mening | Скопировать фразу | Mondat másolása | Kopiraj stavek | Copia frase | Copiar frase | 문장 복사 | 拷贝句子 | 拷貝句子
+    saveWord | Save Word | Wort speichern | Enregistrer le mot | Guardar palabra | Woord bewaren | Spara ord | Сохранить слово | Szó mentése | Shrani besedo | Salva parola | Salvar palavra | 단어 저장 | 保存单词 | 儲存單字
+    savePhrase | Save Phrase | Satz speichern | Enregistrer la phrase | Guardar frase | Zin bewaren | Spara fras | Сохранить фразу | Kifejezés mentése | Shrani frazo | Salva frase | Salvar frase | 표현 저장 | 保存短句 | 儲存短句
+    saved | Saved | Gespeichert | Enregistré | Guardado | Bewaard | Sparat | Сохранено | Mentve | Shranjeno | Salvato | Salvo | 저장됨 | 已保存 | 已儲存
+    addThisPage | Add This Page | Diese Seite hinzufügen | Ajouter cette page | Añadir esta página | Deze pagina toevoegen | Lägg till den här sidan | Добавить эту страницу | Oldal hozzáadása | Dodaj to stran | Aggiungi questa pagina | Adicionar esta página | 이 페이지 추가 | 添加此页 | 加入此頁
     kanjiInEnglish | Kanji meanings are in English. | Kanji-Bedeutungen sind auf Englisch. | Les sens des kanji sont en anglais. | Los significados de los kanji están en inglés. | Kanjibetekenissen staan in het Engels. | Kanjibetydelser visas på engelska. | Значения кандзи даны на английском. | A kandzsik jelentése angolul olvasható. | Pomeni kandžijev so v angleščini. | I significati dei kanji sono in inglese. | Os significados dos kanji estão em inglês. | 한자 뜻은 영어로 표시됩니다. | 汉字释义为英文。 | 漢字釋義為英文。
     noun | noun | Substantiv | nom | sustantivo | zelfstandig naamwoord | substantiv | существительное | főnév | samostalnik | sostantivo | substantivo | 명사 | 名词 | 名詞
     pronoun | pronoun | Pronomen | pronom | pronombre | voornaamwoord | pronomen | местоимение | névmás | zaimek | pronome | pronome | 대명사 | 代词 | 代名詞

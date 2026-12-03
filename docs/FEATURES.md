@@ -11,7 +11,7 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 112 |
-| Open PR | 3 |
+| Open PR | 4 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
 | Planned | 3 |
@@ -273,6 +273,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Natural (number-aware) sort for pages, chapters and files | Yes | Yes | Yes | Shipped | #23 |  |
 | Apple Pencil ink over CBZ and PDF pages in up to 3 layers you can show, hide, rename and delete, shared with the page or exported as a PDF; on iPad the Pencil draws the moment it touches (or only while annotating), Annotate on iPhone | n/a | Yes | Yes | In progress | #138 #146 #190 | Ink, layers page, Apple Pencil Draws, Share Page with ink, PDF export of annotated pages and the Pages strip mark in the page reader |
 | Japanese Look Up: hold a bubble any time (nothing to turn on, nothing read ahead: the hold reads just the text under your finger) for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language | n/a | Yes | Yes | Shipped | #143 #174 | JMdict/KANJIDIC2 dictionary downloaded on first use; meanings in 8 more JMdict languages as optional downloads, others machine-translated on device; panel labels in 14 languages; best installed Japanese voice with picker and rate; vertical text needs iOS 26; saved words and Anki later |
+| Word List (단어장): save any looked-up word or bubble phrase from Look Up; Collection > Word List with All / Words / Phrases, search in either kana, meanings and series, and each entry reopens the page it came from | n/a | Yes | Yes | Open PR |  | John 2026-12-03; plan in project files plan/word-list.md, design in docs/WORD_LIST.md. One entry per word with the pages it was seen on (newest 20 kept). Slice 1; backup, tags, playlists and export come later |
 
 ### Controls and input
 

@@ -131,6 +131,7 @@ struct LookupPanel: View {
                     }
                     .accessibilityIdentifier("lookup.translate")
                 }
+                saveButton(lookup.phraseEntry, kind: .phrase, id: "lookup.savePhrase")
                 LookupLanguageMenu(lookup: lookup, systemTargets: systemTargets)
             }
             .buttonStyle(.bordered)
@@ -144,6 +145,12 @@ struct LookupPanel: View {
             }
             translation
         }
+    }
+
+    /// Save Phrase / Save Word (docs/WORD_LIST.md): the Word List's book,
+    /// filled once saved; a second tap takes it out again.
+    private func saveButton(_ entry: WordListEntry?, kind: WordListEntry.Kind, id: String) -> some View {
+        LookupSaveButton(lookup: lookup, entry: entry, kind: kind, id: id)
     }
 
     private var translation: some View {
@@ -369,6 +376,11 @@ struct LookupCardView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("lookup.card.tags")
             }
+            // Under the word's details, apart from the speaker.
+            LookupSaveButton(lookup: lookup, entry: lookup.wordEntry, kind: .word, id: "lookup.card.saveWord")
+                .buttonStyle(.bordered)
+                .controlSize(.small)
+                .padding(.top, Space.xs)
         }
     }
 
@@ -562,5 +574,29 @@ struct LookupDictionaryStatus: View {
             return "Download Dictionary (\(LookupDictionaryFiles.sizeLabel(bytes: size)))"
         }
         return "Download Dictionary"
+    }
+}
+
+/// Saves the selected word or phrase to the Word List, or adds this page to
+/// one already saved. Its label says which (`WordSaveState`).
+struct LookupSaveButton: View {
+    let lookup: LookupSession
+    let entry: WordListEntry?
+    let kind: WordListEntry.Kind
+    let id: String
+    @State private var words = WordListModel.shared
+
+    var body: some View {
+        let state = lookup.saveState(entry, in: words)
+        Button {
+            lookup.toggleSave(entry, in: words)
+        } label: {
+            Label(state.title(lookup.text, kind: kind), systemImage: state.symbol)
+                .contentTransition(.symbolEffect(.replace))
+        }
+        .disabled(entry == nil)
+        .accessibilityAddTraits(state == .saved ? .isSelected : [])
+        .accessibilityIdentifier(id)
+        .sensoryFeedback(.selection, trigger: state)
     }
 }
