@@ -118,6 +118,43 @@ final class SeriesLookupUITests: XCTestCase {
         assertBackReturnsToSeries(focusing: app.buttons["series.tag.Demo"])
     }
 
+    /// A tag's results: the first series has focus, not the tab bar, so
+    /// Back goes back a page instead of leaving the app. A series opened
+    /// from the results stays open (it bounced back to the results, and
+    /// Back then showed every series tried), however often it's done
+    /// (John, 2026-12-03).
+    func testTagResultsFocusTheFirstSeriesAndOpenedSeriesStays() {
+        let tag = app.buttons["series.tag.Demo"]
+        select(tag, .up)
+        XCTAssertTrue(results.waitForExistence(timeout: 10), "Tag didn't open results")
+        let focusedPoster = results.buttons
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'poster.' AND hasFocus == true")).firstMatch
+        XCTAssertTrue(focusedPoster.waitForExistence(timeout: 10),
+                      "No result took focus. Focus: \(focusedDescription())")
+        XCTAssertEqual(focusedPoster.identifier, resultPosters.firstMatch.identifier, "Focus isn't on the first result")
+        XCTAssertFalse(app.tabBars.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch.exists,
+                       "The tab bar has focus")
+
+        for round in 1...3 {
+            let opened = focusedPoster.identifier
+            remote.press(.select)
+            waitFor(results, "exists == false", timeout: 10)
+            XCTAssertTrue(app.buttons["series.continue"].waitForExistence(timeout: 10),
+                          "round \(round): the series didn't open")
+            // It went straight back to the results before.
+            Thread.sleep(forTimeInterval: 2)
+            XCTAssertFalse(results.exists, "round \(round): the series went back to the results")
+            XCTAssertTrue(app.buttons["series.continue"].exists, "round \(round): the series page closed")
+            // Back: the results, with focus on the series that was opened.
+            remote.press(.menu)
+            XCTAssertTrue(results.waitForExistence(timeout: 5), "round \(round): Back didn't return to the results")
+            waitFor(results.buttons[opened], "hasFocus == true")
+        }
+        // Back: the series page the tag was on, not a pile of the series
+        // opened above; then Home.
+        assertBackReturnsToSeries(focusing: tag)
+    }
+
     func testDescriptionShowsTwoLinesAndMoreOpensTheRest() {
         let synopsis = app.buttons["series.synopsis"]
         XCTAssertTrue(synopsis.waitForExistence(timeout: 10), "Long description isn't a More button")

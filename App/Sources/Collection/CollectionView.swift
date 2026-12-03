@@ -82,7 +82,7 @@ struct CollectionView: View {
             #else
             .browseBar("Collection")
             #endif
-            .seriesNavigation()
+            .seriesNavigation(path: $path)
         }
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
         .resetsNavigationWhenLeft(path: $path)
