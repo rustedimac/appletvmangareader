@@ -448,7 +448,9 @@ struct ReaderPageBar: View {
 
     /// The bar is clear while the chapter loads and on its end cards; the
     /// reader puts Options back in the top bar then.
-    static func shows(_ session: ReaderSession) -> Bool { session.loadState == .loaded && session.edge == nil }
+    static func shows(_ session: ReaderSession) -> Bool {
+        session.loadState == .loaded && session.download == nil && session.edge == nil
+    }
 
     private var playing: Bool { session.isAutoScrolling || session.isAutoTurning }
 }
