@@ -37,6 +37,18 @@ extension View {
         frame(maxWidth: .infinity).tvFocusSection()
     }
 
+    /// An empty or loading screen still needs something focused, or tvOS
+    /// hands the Menu press to the tab bar, or out of the app, instead of
+    /// going back. The message takes focus without looking like a button.
+    /// Apple TV only: iPhone and iPad have no Menu button to lose.
+    @ViewBuilder func emptyStateFocus() -> some View {
+        #if os(tvOS)
+        focusable().centeredFocusRow() // focus-ok: empty screen needs a focus target for Menu to go back; no highlight
+        #else
+        frame(maxWidth: .infinity)
+        #endif
+    }
+
     /// A section label on a custom (non-Form) page.
     func sectionLabelStyle() -> some View {
         font(.headline).foregroundStyle(.secondary)
