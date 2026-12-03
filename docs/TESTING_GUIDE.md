@@ -178,6 +178,9 @@ server behaviour is worth a look.
 | PGR-11 | A/D | Chapter preload and cache | Opening a chapter loads all its pages and thumbnails; at 70% the next chapter loads (all of it, or its first 4 pages on a limited connection, none in Low Data Mode) and opens with no wait; pages stay until 3 other chapters are opened; a guest's pages are gone when the session ends (D: scrubber thumbnails and page turns instant on a real Apple TV, iPhone, iPad and iPad mini) | `ReaderPreloadUITests`, `ChapterPreloadTests`, `ChapterPageCacheTests`, manual |
 | PGR-22 | A/D | Page decode speed and memory | Pages and posters decode off the main thread straight into the GPU's format (a grayscale scan never gets converted on the main thread when it first shows: D, Simulator > Debug > Color Copied Images shows no tinted page); the memory cache keeps the most recently used pages and drops the oldest first; Instruments shows Image download, Image decode, Disk cache read, Border crop and Picture clean-up intervals (docs/MEASURING.md) | `ImageSpeedTests`, `ImagePipelineTests`, manual |
 | PDF-01 | A | PDFs | Open in the paged reader with page count and progress | `KavitaBookTests`, `PagedReaderUITests` |
+| PDF-02 | A | Kavita PDF download | A Kavita PDF chapter downloads the file once while a "Downloading PDF" card shows a progress bar and "N of 120 MB"; the first page then shows, and the next open of the same PDF is instant | `ReaderDownloadUITests`, `KavitaPDFTests` |
+| PDF-03 | A | Cancel the PDF download | Cancel on the "Downloading PDF" card closes the reader on iPhone, iPad and Apple TV, and the reader returns at once | `ReaderDownloadUITests` |
+| PDF-04 | A | Shared PDF download and grace | Several readers of the same PDF share one download and its progress; a cancelled reader's download stops after a short grace unless a retry picks it up | `KavitaPDFTests`, `DownloadProgressTests` |
 
 ### 3.6 Vertical (webtoon) reader
 
