@@ -227,3 +227,13 @@ OPDS_LIVE_URL=<catalog> OPDS_LIVE_USER=… OPDS_LIVE_PASSWORD=… swift test --f
 
 `KAVITA_LIVE_API_KEY` is the register response's `apiKey`. The Kavita OPDS
 URL uses the `authKeys` entry named `opds`.
+
+## Folder test library (covers and CB7)
+
+`folders/make_library.py <folder>` writes a small code-drawn library: PDFs
+(one about 6 MB, to check covers read only part of a file), EPUBs with each
+kind of cover (EPUB 3 `cover-image`, EPUB 2 `<meta name="cover">`, an SVG
+first page) and LZMA2 CB7s (one password-protected; needs `7zz` or `7z`).
+`folders/webdav_serve.py <folder> 8095` serves it over WebDAV (read-only,
+ranged reads), so every simulator, Apple TV included, can add it as a
+Folder server at `http://localhost:8095/`.
