@@ -176,6 +176,19 @@ on the device:
    are matched (the card shows the grammar pick for meanings in another
    language). The line under the pick says which layer chose it.
 
+3. **Apple Intelligence** (`ModelPick`, `OnDeviceSensePicker`; iOS 26 on a
+   device with Apple Intelligence turned on; Settings > Default Reader
+   Settings > Japanese Look Up > Meaning by Apple Intelligence, one setting
+   for the whole app, on by default, hidden on other devices). The model gets
+   the bubble, the word, and every sense of the same-reading entries that
+   fits the grammar, numbered (at most 16, three glosses each), and answers
+   a number through guided generation (`@Generable`, greedy sampling,
+   permissive guardrails so comic text isn't refused). Asked once per word
+   of a bubble, after the grammar and translation picks show; the model is
+   prewarmed when the panel opens. Its answer leads the card and moves it to
+   that entry. Nothing leaves the device; simulators can't run the model.
+   Speed: `ModelPickBenchmarkTests` on a Mac (see the PR for numbers).
+
 **Same reading, can't tell** (`LookupCandidates.undecided`, John
 2026-12-03: "it can just show all 3"). When common entries read the same and
 score within 1 of the best (あつい: 暑い, 熱い, 厚い; はし; かう), fit the

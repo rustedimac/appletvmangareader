@@ -398,7 +398,7 @@ struct LookupCardView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("lookup.card.inThisSentence")
                 senseList(pick.senses)
-                Text(text(pick.source == .translation ? .pickedByTranslation : .pickedByGrammar))
+                Text(text(Self.reason(pick.source)))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("lookup.card.pickReason")
@@ -421,6 +421,15 @@ struct LookupCardView: View {
     }
 
     @State private var showsOtherMeanings = false
+
+    /// The line under the pick: which layer chose it.
+    static func reason(_ source: LookupCard.SensePick.Source) -> LookupText.Key {
+        switch source {
+        case .grammar: return .pickedByGrammar
+        case .translation: return .pickedByTranslation
+        case .model: return .pickedByModel
+        }
+    }
 
     /// Senses by index, with their dictionary numbers; the part-of-speech
     /// line shows when it differs from the sense above it in this list.

@@ -97,7 +97,7 @@ library.
 - Whole-chapter preload, next chapter at 70%, last 3 chapters kept
 - Progress never lost: saved every page, exact resume, survives upgrades
 - Japanese Look Up: hold a bubble any time (nothing to turn on, nothing read ahead: the hold reads just the text under your finger) for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language (iPhone, iPad)
-- Look Up leads with the meaning that fits the sentence ("In this sentence (likely)"), other meanings folded one tap away: from how the word is used (noun, adverb, with する, な-adjective) and from the bubble's on-device translation (iPhone, iPad)
+- Look Up leads with the meaning that fits the sentence ("In this sentence (likely)"), other meanings folded one tap away: from how the word is used (noun, adverb, with する, な-adjective) from the bubble's on-device translation, and from Apple Intelligence on devices that have it; same-reading words it can't tell apart are listed together (iPhone, iPad)
 
 **Controls and input**
 
@@ -275,7 +275,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Apple Pencil ink over CBZ and PDF pages in up to 3 layers you can show, hide, rename and delete, shared with the page or exported as a PDF; on iPad the Pencil draws the moment it touches (or only while annotating), Annotate on iPhone | n/a | Yes | Yes | In progress | #138 #146 #190 | Ink, layers page, Apple Pencil Draws, Share Page with ink, PDF export of annotated pages and the Pages strip mark in the page reader |
 | Japanese Look Up: hold a bubble any time (nothing to turn on, nothing read ahead: the hold reads just the text under your finger) for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language | n/a | Yes | Yes | Shipped | #143 #174 | JMdict/KANJIDIC2 dictionary downloaded on first use; meanings in 8 more JMdict languages as optional downloads, others machine-translated on device; panel labels in 14 languages; best installed Japanese voice with picker and rate; vertical text needs iOS 26; saved words and Anki later |
 | Look Up reads slang and words stretched for emphasis (すげー, あっっつい, すご〜い, おいしぃ) as the plain word, and the card says so ("あっっつい = あつい, stretched for emphasis") | n/a | Yes | Yes | Shipped | #143 | Only tried when the printed form is not a word; an extra っ only on adjectives, adverbs and exclamations |
-| Look Up leads with the meaning that fits the sentence ("In this sentence (likely)"), other meanings folded one tap away: from how the word is used (noun, adverb, with する, な-adjective) and from the bubble's on-device translation | n/a | Yes | Yes | Shipped | #143 | Grammar on every device; translation match on iOS 26 when Japanese and English are downloaded (never asks); nothing leaves the device |
+| Look Up leads with the meaning that fits the sentence ("In this sentence (likely)"), other meanings folded one tap away: from how the word is used (noun, adverb, with する, な-adjective) from the bubble's on-device translation, and from Apple Intelligence on devices that have it; same-reading words it can't tell apart are listed together | n/a | Yes | Yes | Shipped | #143 | Grammar on every device; translation match on iOS 26 when Japanese and English are downloaded (never asks); Apple Intelligence optional (Settings, on by default); nothing leaves the device |
 
 ### Controls and input
 

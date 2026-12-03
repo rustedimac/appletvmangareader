@@ -45,6 +45,8 @@ public struct LookupCard: Sendable, Equatable {
             case grammar
             /// Its meanings show up in the bubble's English translation: TranslationMatch.
             case translation
+            /// Apple's on-device language model read the sentence: ModelPick.
+            case model
         }
         /// Indices into `senses`, best first.
         public var senses: [Int]
@@ -91,8 +93,9 @@ public extension LookupCard {
     ///   - glosses: that language's meanings, when downloaded.
     ///   - usage: how the word is used in its sentence (LookupToken.usage).
     ///   - translation: the bubble translated into English on the device, when there is one.
+    ///   - modelSense: the sense Apple's on-device model picked for this entry (ModelPick).
     init(match: WordMatch, dictionary: LookupDictionary, meaningLanguage: String = "eng", glosses: LookupGlossDictionary? = nil,
-         usage: WordUsage? = nil, translation: String? = nil) {
+         usage: WordUsage? = nil, translation: String? = nil, modelSense: Int? = nil) {
         let entry = match.entry
         let word: String
         if entry.kanji.contains(where: { $0.text == match.lemma }) { word = match.lemma }
@@ -118,7 +121,8 @@ public extension LookupCard {
         )
         var shownSenses = entry.senses
         defer {
-            pick = Self.pick(shownSenses, english: meaningSource != .target, usage: usage, translation: translation)
+            pick = Self.pick(shownSenses, english: meaningSource != .target, usage: usage, translation: translation,
+                             modelSense: modelSense)
         }
         switch meaningLanguage {
         case "eng":
@@ -140,10 +144,15 @@ public extension LookupCard {
         }
     }
 
-    /// The layers in order: the translation picks among the senses the
-    /// grammar allows (English meanings only: the translation is English),
-    /// else the grammar alone.
-    static func pick(_ senses: [LookupSense], english: Bool, usage: WordUsage?, translation: String?) -> SensePick? {
+    /// The layers, strongest first: Apple's on-device model; the
+    /// translation, among the senses the grammar allows (English meanings
+    /// only: the translation is English); else the grammar alone.
+    static func pick(_ senses: [LookupSense], english: Bool, usage: WordUsage?, translation: String?,
+                     modelSense: Int? = nil) -> SensePick? {
+        // The model's pick is by English sense number: only valid on English meanings.
+        if english, let modelSense, senses.count > 1, senses.indices.contains(modelSense) {
+            return SensePick(senses: [modelSense], source: .model)
+        }
         if english, let translation, senses.count > 1,
            let matched = TranslationMatch.pick(senses, translation: translation, among: SenseFit.fits(senses, usage: usage)) {
             return SensePick(senses: matched, source: .translation)
