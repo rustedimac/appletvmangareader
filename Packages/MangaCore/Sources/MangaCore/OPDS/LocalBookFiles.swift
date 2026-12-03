@@ -23,8 +23,8 @@ import ImageIO
 extension LocalArchiveCache {
     /// The unpacked EPUB for the file at `request`.
     public func epub(for request: URLRequest, transport: HTTPTransport) async throws -> EPUBPackage {
-        let folder = try await folder(for: request, kind: "epub", transport: transport) { data, staging in
-            try Self.unzipAll(data, into: staging)
+        let folder = try await folder(for: request, kind: "epub", transport: transport) { file, staging in
+            try Self.unzipAll(Data(contentsOf: file, options: .alwaysMapped), into: staging)
         }
         if let known = packages[folder.path] { return known }
         let package = try EPUBPackage(folder: folder)
@@ -35,11 +35,14 @@ extension LocalArchiveCache {
 
     /// Pages of the PDF at `request`, with sizes, drawn on first read.
     public func pdfPages(for request: URLRequest, transport: HTTPTransport) async throws -> [PageDescriptor] {
-        let folder = try await folder(for: request, kind: "pdf", transport: transport) { data, staging in
-            guard data.starts(with: Array("%PDF".utf8)) || data.prefix(1024).range(of: Data("%PDF".utf8)) != nil else {
+        let folder = try await folder(for: request, kind: "pdf", transport: transport) { file, staging in
+            let handle = try FileHandle(forReadingFrom: file)
+            let head = try handle.read(upToCount: 1024) ?? Data()
+            try? handle.close()
+            guard head.range(of: Data("%PDF".utf8)) != nil else {
                 throw MangaError.decoding("The file isn't a PDF.")
             }
-            try data.write(to: staging.appendingPathComponent(LocalPDFRenderer.fileName))
+            try FileManager.default.moveItem(at: file, to: staging.appendingPathComponent(LocalPDFRenderer.fileName))
         }
         let sizes = try LocalPDFRenderer.pageSizes(in: folder)
         guard !sizes.isEmpty else { throw MangaError.decoding("The PDF has no pages.") }
@@ -50,17 +53,18 @@ extension LocalArchiveCache {
 
     /// The text of the plain-text book at `request`.
     public func text(for request: URLRequest, transport: HTTPTransport) async throws -> String {
-        let folder = try await folder(for: request, kind: "txt", transport: transport) { data, staging in
-            try data.write(to: staging.appendingPathComponent("book.txt"))
+        let folder = try await folder(for: request, kind: "txt", transport: transport) { file, staging in
+            try FileManager.default.moveItem(at: file, to: staging.appendingPathComponent("book.txt"))
         }
         let data = FileManager.default.contents(atPath: folder.appendingPathComponent("book.txt").path) ?? Data()
         return String(data: data, encoding: .utf8) ?? String(decoding: data, as: UTF8.self)
     }
 
     /// Downloads `request` once into its own folder, built by `prepare` in
-    /// a staging folder and moved into place when complete.
+    /// a staging folder and moved into place when complete. `prepare` gets
+    /// the downloaded file (on disk, never all in memory) and may move it.
     func folder(for request: URLRequest, kind: String, transport: HTTPTransport,
-                prepare: @escaping @Sendable (Data, URL) throws -> Void) async throws -> URL {
+                prepare: @escaping @Sendable (URL, URL) throws -> Void) async throws -> URL {
         guard let url = request.url else { throw MangaError.invalidURL("") }
         let key = Self.key(for: url) + "-" + kind
         let folder = directory.appendingPathComponent(key, isDirectory: true)
@@ -71,25 +75,18 @@ extension LocalArchiveCache {
         }
         if let running = inFlightFolders[key] { return try await wait(for: running, key: key) }
         let progress = startProgress(key)
+        let directory = directory
         let task = Task { () throws -> URL in
-            let (data, response) = try await DownloadProgress.$current.withValue(progress) {
-                try await transport.send(request)
+            let file = try await DownloadProgress.$current.withValue(progress) {
+                try await Self.download(request, transport: transport, into: directory)
             }
-            switch response.statusCode {
-            case 200..<300: break
-            case 401, 403: throw MangaError.unauthorized
-            case 404: throw MangaError.notFound
-            default: throw MangaError.http(status: response.statusCode, body: "")
-            }
-            guard data.count <= Self.maxArchiveBytes else {
-                throw MangaError.decoding("This book is too big to open here.")
-            }
+            defer { try? FileManager.default.removeItem(at: file) }
             let fm = FileManager.default
             let staging = folder.deletingLastPathComponent()
                 .appendingPathComponent(folder.lastPathComponent + ".partial-\(UUID().uuidString)", isDirectory: true)
             try fm.createDirectory(at: staging, withIntermediateDirectories: true)
             do {
-                try prepare(data, staging)
+                try prepare(file, staging)
                 try Data().write(to: staging.appendingPathComponent(".complete"))
                 try? fm.removeItem(at: folder)
                 try fm.moveItem(at: staging, to: folder)

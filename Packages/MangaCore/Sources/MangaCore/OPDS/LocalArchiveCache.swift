@@ -18,7 +18,9 @@ public actor LocalArchiveCache {
 
     let directory: URL
     let byteLimit: Int
-    /// Archives bigger than this aren't downloaded (they'd sit in memory).
+    /// Books that have to be read into memory (files on a Folder source,
+    /// a page inside an archive) stop at this size. Downloads from a web
+    /// server go to disk (`download(_:transport:)`) and have no cap.
     public static let maxArchiveBytes = 600 * 1024 * 1024
 
     private var inFlight: [String: Task<[URL], Error>] = [:]
@@ -59,26 +61,42 @@ public actor LocalArchiveCache {
         }
         if let running = inFlight[key] { return try await wait(for: running, key: key) }
         let progress = startProgress(key)
+        let directory = directory
         let task = Task { () throws -> [URL] in
-            let (data, response) = try await DownloadProgress.$current.withValue(progress) {
-                try await transport.send(request)
+            let file = try await DownloadProgress.$current.withValue(progress) {
+                try await Self.download(request, transport: transport, into: directory)
             }
-            switch response.statusCode {
-            case 200..<300: break
-            case 401, 403: throw MangaError.unauthorized
-            case 404: throw MangaError.notFound
-            default: throw MangaError.http(status: response.statusCode, body: "")
-            }
-            guard data.count <= Self.maxArchiveBytes else {
-                throw MangaError.decoding("This book is too big to open on Apple TV.")
-            }
-            return try Self.unpack(data, into: folder)
+            defer { try? FileManager.default.removeItem(at: file) }
+            // Mapped, not read: the archive stays on disk while it's unpacked.
+            return try Self.unpack(Data(contentsOf: file, options: .alwaysMapped), into: folder)
         }
         inFlight[key] = task
         track(task, key: key)
         let pages = try await wait(for: task, key: key)
         trim(keeping: folder)
         return pages
+    }
+
+    /// Downloads `request` to a new file in `directory` (streamed to disk,
+    /// so a book of any size fits) and returns it, or throws for a status
+    /// that isn't success. The caller moves or deletes the file.
+    static func download(_ request: URLRequest, transport: HTTPTransport, into directory: URL) async throws -> URL {
+        let fm = FileManager.default
+        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        let file = directory.appendingPathComponent(".download-\(UUID().uuidString)")
+        let response: HTTPURLResponse
+        do {
+            response = try await transport.download(request, to: file)
+        } catch {
+            try? fm.removeItem(at: file)
+            throw error
+        }
+        switch response.statusCode {
+        case 200..<300: return file
+        case 401, 403: try? fm.removeItem(at: file); throw MangaError.unauthorized
+        case 404: try? fm.removeItem(at: file); throw MangaError.notFound
+        default: try? fm.removeItem(at: file); throw MangaError.http(status: response.statusCode, body: "")
+        }
     }
 
     /// Writes every image in the archive to `folder` as 0000.ext, 0001.ext…
@@ -207,7 +225,8 @@ public actor LocalArchiveCache {
             }
             return total
         }
-        var entries = books.map { book -> (URL, Date, Int) in
+        // Downloads still running (".download-…") aren't books yet.
+        var entries = books.filter { !$0.lastPathComponent.hasPrefix(".download-") }.map { book -> (URL, Date, Int) in
             let date = (try? book.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
             return (book, date, size(book))
         }.sorted { $0.1 < $1.1 }

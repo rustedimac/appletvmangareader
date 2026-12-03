@@ -163,7 +163,13 @@ Servers that only hand out the whole file (OPDS catalogs such as
 Calibre-Web, Calibre's content server, and Komga for text EPUBs) conform
 to `DownloadsBookFiles`. `DownloadedBook` downloads the file once into its
 own folder in `LocalArchiveCache` (Caches, trimmed oldest first) and reads
-it on the device:
+it on the device. The download is streamed to disk
+(`HTTPTransport.download`, a `URLSession` download task), never held in
+memory, so there's no size cap: a 706 MB PDF opens like a 7 MB one, just
+after a longer download. Archives are memory-mapped while they unpack.
+Wrapping transports (`FailoverTransport`, `PasswordAuthTransport`,
+`AnswerReportingTransport`, `FolderTransport`) forward `download`; one that
+doesn't falls back to `send` (in memory).
 
 | File | How it reads |
 | --- | --- |

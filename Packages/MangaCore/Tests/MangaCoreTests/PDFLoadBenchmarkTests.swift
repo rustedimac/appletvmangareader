@@ -246,5 +246,13 @@ final class CountingTransport: HTTPTransport, @unchecked Sendable {
         if !(request.url?.isFileURL ?? false) { lock.withLock { _bytes += Int64(data.count) } }
         return (data, response)
     }
+
+    /// Streamed to disk like the app does, counting the file's size.
+    func download(_ request: URLRequest, to file: URL) async throws -> HTTPURLResponse {
+        let response = try await inner.download(request, to: file)
+        let size = (try? FileManager.default.attributesOfItem(atPath: file.path)[.size] as? Int64) ?? nil
+        lock.withLock { _bytes += size ?? 0 }
+        return response
+    }
 }
 #endif
