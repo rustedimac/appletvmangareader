@@ -90,6 +90,16 @@ final class BalloonFinderTests: XCTestCase {
         XCTAssertEqual(bubbles.map(\.text), ["静粛にしてください"])
     }
 
+    /// Small kana left over in a balloon (furigana the ruby check missed)
+    /// doesn't join its text.
+    func testSmallTextInTheSameBalloonStaysOut() {
+        let small = PageTextLine(text: "もどれ", box: TextBox(x: 0.64, y: 0.02, width: 0.012, height: 0.036),
+                                 characterBoxes: (0..<3).map { TextBox(x: 0.64, y: 0.02 + Double($0) * 0.012, width: 0.012, height: 0.012) },
+                                 isVertical: true, balloon: 4)
+        let lines = [column("どう？", x: 0.60, y: 0.02, balloon: 4), small]
+        XCTAssertEqual(PageTextGrouping.bubbles(from: lines, aspect: 0.7).map(\.text).sorted(), ["どう？", "もどれ"].sorted())
+    }
+
     /// Side-by-side columns in two different balloons stay apart.
     func testTwoBalloonsNeverJoin() {
         let lines = [column("こんにちは", x: 0.54, y: 0.1, balloon: 1), column("さようなら", x: 0.50, y: 0.1, balloon: 2)]

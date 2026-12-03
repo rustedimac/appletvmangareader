@@ -241,9 +241,11 @@ public enum PageTextGrouping {
         for i in 0..<n {
             for j in (i + 1)..<max(i + 1, n) {
                 // Lines in one drawn balloon belong together, and lines in
-                // two different balloons never do, wherever they sit.
+                // two different balloons never do, wherever they sit. The
+                // size check still holds: furigana that `separatingRuby`
+                // missed is in the balloon too, but much smaller.
                 if let one = lines[i].balloon, let two = lines[j].balloon, lines[i].isVertical == lines[j].isVertical {
-                    if one == two { parent[find(i)] = find(j) }
+                    if one == two, similar(i, j) { parent[find(i)] = find(j) }
                     continue
                 }
                 guard similar(i, j) else { continue }
