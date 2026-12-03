@@ -59,8 +59,10 @@ final class WelcomeLayoutUITests: XCTestCase {
             XCTAssertGreaterThanOrEqual(window.maxX - f.maxX, 16, "\(id) runs to the trailing edge: \(f)")
         }
         // On iOS 18 the picker's own frame is the whole cell too; its
-        // segment buttons show where the track is. With the old zero-inset
-        // rows the track started at the cell edge.
+        // segment buttons show where the track is. The track has no card
+        // behind it (#211, John: like Apple TV), so it spans the cards'
+        // width, its edges on the cards' edges: at the form margin like the
+        // fields' cells, never at the screen edge.
         // On an iPhone in portrait the type is a menu row instead.
         let menu = app.buttons["serverEditor.kind"]
         if menu.exists {
@@ -72,7 +74,14 @@ final class WelcomeLayoutUITests: XCTestCase {
         XCTAssertGreaterThan(segments.count, 1, "No server type segments:\n\(app.debugDescription)")
         let first: CGRect = segments.element(boundBy: 0).frame
         let last: CGRect = segments.element(boundBy: segments.count - 1).frame
-        XCTAssertGreaterThanOrEqual(first.minX - window.minX, 28, "Server type picker at the screen edge: \(first)")
-        XCTAssertGreaterThanOrEqual(window.maxX - last.maxX, 28, "Server type picker at the screen edge: \(last)")
+        XCTAssertGreaterThanOrEqual(first.minX - window.minX, 16, "Server type picker at the screen edge: \(first)")
+        XCTAssertGreaterThanOrEqual(window.maxX - last.maxX, 16, "Server type picker at the screen edge: \(last)")
+        let name: CGRect = app.textFields["serverEditor.name"].frame
+        if name.minX - window.minX < 24 {
+            // The field reports its whole cell (the card): the track starts
+            // on the card's edge.
+            XCTAssertEqual(first.minX, name.minX, accuracy: 1,
+                           "Server type picker isn't on the cards' edge: \(first) vs card \(name)")
+        }
     }
 }
