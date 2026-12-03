@@ -16,7 +16,9 @@ struct SMBConnectionLost: Error {}
 /// A small SMB 2 client (MS-SMB2): dialects 2.0.2 and 2.1, NTLMv2 sign-in,
 /// signing when the server requires it, and only what reading a share
 /// needs (list a folder, read a file or part of one). One connection, one
-/// share, one request at a time.
+/// share, one request on the wire at a time; operations take turns request
+/// by request, so a cover or a folder listing doesn't wait for a whole
+/// book to download.
 ///
 /// SMB 3 (AES signing and encryption) isn't spoken yet; servers set to
 /// require it get a clear error, and WebDAV is the way round it.
@@ -41,6 +43,9 @@ actor SMB2Client {
 
     private var busy = false
     private var waiters: [CheckedContinuation<Void, Never>] = []
+    private var connecting: Task<Void, Error>?
+    /// When the server last answered.
+    private(set) var lastReply = Date()
 
     enum Command {
         static let negotiate: UInt16 = 0
@@ -50,6 +55,7 @@ actor SMB2Client {
         static let create: UInt16 = 5
         static let close: UInt16 = 6
         static let read: UInt16 = 8
+        static let echo: UInt16 = 0x0D
         static let queryDirectory: UInt16 = 0x0E
     }
 
@@ -99,70 +105,106 @@ actor SMB2Client {
     }
 
     func connect() async throws {
-        try await serialized { try await self.connectIfNeeded() }
+        try await connectIfNeeded()
     }
 
     /// The folder `path` (share-relative, "\"-separated, "" = the share).
     func list(_ path: String) async throws -> [Item] {
-        try await serialized {
-            try await self.connectIfNeeded()
-            let handle = try await self.create(path, directory: true)
-            var items: [Item] = []
-            do {
-                var restart = true
-                while let batch = try await self.queryDirectory(handle.id, restart: restart) {
-                    items += batch
-                    restart = false
-                }
-            } catch {
-                try? await self.close(handle.id)
-                throw error
+        try await connectIfNeeded()
+        let handle = try await create(path, directory: true)
+        var items: [Item] = []
+        do {
+            var restart = true
+            while let batch = try await queryDirectory(handle.id, restart: restart) {
+                items += batch
+                restart = false
             }
-            try? await self.close(handle.id)
-            return items.filter { $0.name != "." && $0.name != ".." }
+        } catch {
+            try? await close(handle.id)
+            throw error
         }
+        try? await close(handle.id)
+        return items.filter { $0.name != "." && $0.name != ".." }
     }
 
     func size(of path: String) async throws -> Int {
-        try await serialized {
-            try await self.connectIfNeeded()
-            let handle = try await self.create(path, directory: false)
-            try? await self.close(handle.id)
-            return handle.size
-        }
+        try await connectIfNeeded()
+        let handle = try await create(path, directory: false)
+        try? await close(handle.id)
+        return handle.size
     }
 
     /// The bytes of `path` in `range` (all of it when nil), clamped to the file.
     func read(_ path: String, range: Range<Int>?, limit: Int = .max) async throws -> Data {
-        try await serialized {
-            try await self.connectIfNeeded()
-            let handle = try await self.create(path, directory: false)
-            do {
-                let lower = max(0, range?.lowerBound ?? 0)
-                let upper = min(handle.size, range?.upperBound ?? handle.size)
-                var out = Data()
-                guard upper > lower else {
-                    try? await self.close(handle.id)
-                    return out
-                }
-                guard upper - lower <= limit else {
-                    throw FolderError("This file is too big to open.")
-                }
-                out.reserveCapacity(upper - lower)
-                var offset = lower
-                while offset < upper {
-                    let piece = try await self.read(handle.id, offset: offset, length: min(self.readSize(), upper - offset))
-                    if piece.isEmpty { break }
-                    out.append(piece)
-                    offset += piece.count
-                }
-                try? await self.close(handle.id)
-                return out
-            } catch {
-                try? await self.close(handle.id)
-                throw error
+        var out = Data()
+        try await read(path, range: range, limit: limit) { piece in out.append(piece) }
+        return out
+    }
+
+    /// Reads `path` in `range` (all of it when nil) piece by piece, up to
+    /// 1 MB at a time, handing each to `consume`. Other operations on this
+    /// client go in between the pieces.
+    func read(_ path: String, range: Range<Int>?, limit: Int = .max, consume: (Data) throws -> Void) async throws {
+        try await connectIfNeeded()
+        let handle = try await create(path, directory: false)
+        do {
+            let lower = max(0, range?.lowerBound ?? 0)
+            let upper = min(handle.size, range?.upperBound ?? handle.size)
+            guard upper > lower else {
+                try? await close(handle.id)
+                return
             }
+            guard upper - lower <= limit else {
+                throw FolderError("This file is too big to open.")
+            }
+            var offset = lower
+            while offset < upper {
+                try Task.checkCancellation()
+                let piece = try await read(handle.id, offset: offset, length: min(readSize(), upper - offset))
+                if piece.isEmpty { break }
+                try consume(piece)
+                offset += piece.count
+            }
+            try? await close(handle.id)
+        } catch {
+            try? await close(handle.id)
+            throw error
         }
+    }
+
+    /// Whether the server still answers, within `timeout` seconds: an SMB
+    /// ECHO. A connection that has sat idle (the device slept, Wi-Fi
+    /// changed) can look open and never answer; this finds out quickly
+    /// instead of waiting out the read timeout, and closes it if so.
+    func isAlive(timeout: TimeInterval) async -> Bool {
+        guard connected else { return false }
+        let alive = await withTaskGroup(of: Bool.self) { group in
+            group.addTask { (try? await self.echo()) != nil }
+            group.addTask {
+                try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
+                return false
+            }
+            let first = await group.next() ?? false
+            if !first { await self.abandon() }
+            group.cancelAll()
+            return first
+        }
+        return alive
+    }
+
+    /// Closes the connection: every waiting request fails with
+    /// `SMBConnectionLost`.
+    func abandon() {
+        connected = false
+        stream.close()
+    }
+
+    private func echo() async throws {
+        var w = SMBWriter()
+        w.u16(4)
+        w.u16(0)
+        let r = try await request(Command.echo, w.data)
+        guard r.status == Status.success else { throw SMBConnectionLost() }
     }
 
     // MARK: Serializing
@@ -181,13 +223,23 @@ actor SMB2Client {
 
     // MARK: Setup
 
+    /// Negotiates, signs in and opens the share, once: operations that
+    /// arrive meanwhile wait for the same attempt.
     private func connectIfNeeded() async throws {
-        guard !connected else { return }
-        try await negotiate()
-        try await signIn()
-        try await treeConnect()
-        connected = true
+        if connected { return }
+        if let connecting { return try await connecting.value }
+        let attempt = Task {
+            try await self.negotiate()
+            try await self.signIn()
+            try await self.treeConnect()
+            self.markConnected()
+        }
+        connecting = attempt
+        defer { connecting = nil }
+        try await attempt.value
     }
+
+    private func markConnected() { connected = true }
 
     private func negotiate() async throws {
         var w = SMBWriter()
@@ -420,6 +472,11 @@ actor SMB2Client {
     }
 
     private func request(_ command: UInt16, _ body: Data, charge: UInt16 = 1) async throws -> Response {
+        try await serialized { try await self.exchange(command, body, charge: charge) }
+    }
+
+    /// One request and its answer on the wire (inside `serialized`).
+    private func exchange(_ command: UInt16, _ body: Data, charge: UInt16) async throws -> Response {
         let id = messageID
         messageID += UInt64(max(1, charge))
         credits -= Int(max(1, charge))
@@ -456,6 +513,7 @@ actor SMB2Client {
                     throw FolderError("The server sent something that isn't SMB 2.")
                 }
                 credits += Int(reply.le16(14))
+                lastReply = Date()
                 let status = reply.le32(8)
                 guard reply.le64(24) == id else { continue } // e.g. an oplock break
                 if status == Status.pending, reply.le32(16) & 0x2 != 0 { continue }
