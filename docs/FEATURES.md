@@ -11,7 +11,7 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 112 |
-| Open PR | 3 |
+| Open PR | 4 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
 | Planned | 3 |
