@@ -32,6 +32,11 @@ struct IOSMainTabs: View {
     @Environment(AppModel.self) private var model
     @AppStorage(IPadMenuLayout.storageKey) private var menuLayout: IPadMenuLayout = .horizontal
 
+    init(tab: Binding<String>) {
+        _ = IPadMenuLayout.resetForUITesting
+        _tab = tab
+    }
+
     /// iPad in a regular-width window: the floating menu instead of a tab bar.
     private var usesMenu: Bool {
         UIDevice.current.userInterfaceIdiom == .pad && sizeClass == .regular

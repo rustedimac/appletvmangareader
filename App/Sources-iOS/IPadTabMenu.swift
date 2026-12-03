@@ -20,6 +20,13 @@ enum IPadMenuLayout: String, CaseIterable, Identifiable {
 
     /// The device-local setting (a layout trial, not synced).
     static let storageKey = "mangareader.ipadMenuLayout"
+
+    /// UI tests start on Horizontal: the setting is kept on the simulator,
+    /// so a test that picked Stacked would leak into the next launch. Runs
+    /// once, before the first read.
+    static let resetForUITesting: Void = {
+        if UITestingSeed.isUITesting { UserDefaults.standard.removeObject(forKey: storageKey) }
+    }()
 }
 
 /// One entry of the iPad tab menu.

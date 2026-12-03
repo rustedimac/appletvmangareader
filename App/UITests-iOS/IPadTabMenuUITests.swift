@@ -126,12 +126,8 @@ final class IPadTabMenuUITests: XCTestCase {
         let letters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library.jump.'"))
             .allElementsBoundByIndex.filter { $0.frame.height > 1 && $0.frame.intersects(tabs) }
         XCTAssertTrue(letters.isEmpty, "Letters under the menu: \(letters.map(\.identifier))")
-        tabButton("settings").tap()
-        // Back to Horizontal for the other tests (the setting is kept).
-        XCUIDevice.shared.orientation = .portrait
-        sleep(1)
-        row.tap()
-        choice("Horizontal").tap()
+        // No switch back: every launch with -uiTesting starts on
+        // Horizontal (IPadMenuLayout.resetForUITesting).
     }
 
     /// An entry of the open pop-up menu (a button or a menu item,
