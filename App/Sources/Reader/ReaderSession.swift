@@ -166,7 +166,25 @@ final class ReaderSession {
     /// puts the zones away, and the bars' buttons still work.
     var tapZonesShowing = false
     /// Japanese Look Up for this reader (docs/LOOKUP.md). iPhone and iPad only.
-    @ObservationIgnored private(set) lazy var lookup = LookupSession(isGuest: model.isGuest)
+    /// A language picked in its panel is saved here, as soon as the panel
+    /// exists (the reader view gets its session after it appears, so a hook
+    /// set from the view was never connected and the pick was lost).
+    @ObservationIgnored private(set) lazy var lookup: LookupSession = {
+        let lookup = LookupSession(isGuest: model.isGuest)
+        lookup.languageSetting = settings.lookUpLanguage
+        lookup.onChooseLanguage = { [weak self] language in self?.chooseLookUpLanguage(language) }
+        return lookup
+    }()
+
+    /// A target language picked in the Look Up panel sticks until the next
+    /// pick (John, 2026-12-03): it becomes the profile's default and this
+    /// series' setting, so every series opens with it.
+    func chooseLookUpLanguage(_ language: String) {
+        if !isTutorial {
+            model.setDefaultReaderSettings(model.defaultReaderSettings.with(\.lookUpLanguage, language))
+        }
+        updateSettings(settings.with(\.lookUpLanguage, language))
+    }
     #endif
     /// Loads the whole open chapter and, near its end, the next one
     /// (docs/PRELOADING.md). Nil when preloading is off, for the tutorial,

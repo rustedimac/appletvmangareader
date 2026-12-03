@@ -133,6 +133,7 @@ struct LookupVoiceSettingsView: View {
     @AppStorage(LookupVoices.rateKey) private var rate = 1.0
     @State private var voices: [AVSpeechSynthesisVoice] = []
     @State private var synthesizer = AVSpeechSynthesizer()
+    @Environment(\.openURL) private var openURL
 
     private static let sample = "今日はいい天気ですね。"
 
@@ -142,7 +143,8 @@ struct LookupVoiceSettingsView: View {
                 SettingsPicker("Japanese Voice", selection: $voiceID, options: [""] + voices.map(\.identifier),
                                systemImage: "speaker.wave.2") { id in
                     if id.isEmpty {
-                        return "Best Installed" + (voices.first.map { " (\($0.name), \(LookupVoices.qualityLabel($0)))" } ?? "")
+                        // Short, so the row's title isn't cut on iPhone.
+                        return voices.first.map { "Best: \($0.name)" } ?? "Best Installed"
                     }
                     guard let voice = voices.first(where: { $0.identifier == id }) else { return id }
                     return "\(voice.name) · \(LookupVoices.qualityLabel(voice))"
@@ -164,19 +166,34 @@ struct LookupVoiceSettingsView: View {
             } header: {
                 SettingsHeader("Speak")
             } footer: {
-                Text("Speak uses the voices installed on this \(Platform.deviceName). Enhanced and Premium voices sound much more natural than the default one. Siri's voices aren't available to apps.")
+                Text("Speak uses the voices installed on this \(Platform.deviceName). Enhanced and Premium voices sound much more natural than the default one. Siri's voices aren't available to apps, and the robotic Eloquence voices (Eddy, Flo and others) are left out.")
             }
 
             if voices.allSatisfy({ $0.quality == .default }) {
-                Section(settingsHeader: "Get a Better Voice") {
-                    Text("Open the Settings app, then Accessibility > Read & Speak (Spoken Content on older iOS) > Voices > Japanese, and download an Enhanced or Premium voice such as Kyoko or Otoya. Come back here and choose it, or leave Best Installed on to use it.")
-                        .settingsInfoText()
+                Section {
+                    if let url = LookupVoices.settingsURL {
+                        Button {
+                            openURL(url)
+                        } label: {
+                            Label("Open Settings", systemImage: "gear")
+                        }
+                        .accessibilityIdentifier("lookupVoice.openSettings")
+                    }
+                } header: {
+                    SettingsHeader(voices.isEmpty ? "Get a Japanese Voice" : "Get a Better Voice")
+                } footer: {
+                    SettingsFooter((voices.isEmpty ? "No Japanese voice is installed, so Speak can't read aloud yet. " : "")
+                                   + "In the Settings app, go to Accessibility > Read & Speak (Spoken Content on older iOS) > Voices > Japanese, and download an Enhanced or Premium voice such as Kyoko or O-Ren. Come back here and choose it, or leave the Best choice on to use it.")
                         .accessibilityIdentifier("lookupVoice.tip")
                 }
             }
         }
         .settingsPage("Voice", systemImage: "speaker.wave.2")
-        .onAppear { voices = LookupVoices.voices(for: LookupVoices.japanese) }
+        .onAppear {
+            voices = LookupVoices.voices(for: LookupVoices.japanese)
+            // A voice chosen before Eloquence voices were left out goes back to Best Installed.
+            if LookupVoices.isEloquence(identifier: voiceID) { voiceID = "" }
+        }
         // Back from the Settings app with a new voice downloaded.
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
             voices = LookupVoices.voices(for: LookupVoices.japanese)

@@ -104,7 +104,6 @@ private struct ReaderLookupPresentation: ViewModifier {
         .onChange(of: session?.settings.lookUpLanguage, initial: true) { _, language in
             lookup?.languageSetting = language ?? LookupLanguage.device
         }
-        .onAppear { connectLanguage() }
         .onChange(of: session?.chapter.id) { _, _ in lookup?.dismiss() }
     }
 
@@ -126,19 +125,6 @@ private struct ReaderLookupPresentation: ViewModifier {
                     .shadow(color: .black.opacity(0.18), radius: 12, y: -2)
                     .ignoresSafeArea(edges: .bottom)
             }
-    }
-
-    /// A language picked in the panel is saved like any reader setting: for
-    /// this series, and for "for All Series" as the profile default too.
-    private func connectLanguage() {
-        guard let session else { return }
-        session.lookup.onChooseLanguage = { [weak session] language, forAllSeries in
-            guard let session else { return }
-            session.updateSettings(session.settings.with(\.lookUpLanguage, language))
-            if forAllSeries {
-                session.model.setDefaultReaderSettings(session.model.defaultReaderSettings.with(\.lookUpLanguage, language))
-            }
-        }
     }
 
     /// The reader moved on: the panel for a page no longer on screen closes.
