@@ -298,6 +298,8 @@ jobs:
         run: |
           N=""; case "$RUNNER_NAME" in *-[0-9]) N=" ${RUNNER_NAME##*-}";; esac
           xcrun simctl shutdown "CI Apple TV$N" 2>/dev/null || true
+          # Every 3 days, wipe the installs that pile up (docs/CI.md).
+          python3 tools/mac_slot.py erase-sims "CI Apple TV$N" || true
           rm -rf build
 
   # iPhone/iPad app (docs/IOS.md): build for the simulator on every run,
@@ -468,6 +470,8 @@ jobs:
         run: |
           N=""; case "$RUNNER_NAME" in *-[0-9]) N=" ${RUNNER_NAME##*-}";; esac
           for s in "CI iPhone" "CI iPad Pro 13" "CI iPad mini"; do xcrun simctl shutdown "$s$N" 2>/dev/null || true; done
+          # Every 3 days, wipe the installs that pile up (docs/CI.md).
+          python3 tools/mac_slot.py erase-sims "CI iPhone$N" "CI iPad Pro 13$N" "CI iPad mini$N" || true
           rm -rf build
 
   # A full run on main (merge, nightly or manual) that fails opens an issue,
