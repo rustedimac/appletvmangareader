@@ -198,6 +198,7 @@ server behaviour is worth a look.
 | --- | --- | --- | --- | --- |
 | BOK-01 | A | Turning pages | Forward and back; crosses sections and chapters | `BookReaderUITests`, `BookCursorTests`, `HTMLBookParserTests` |
 | BOK-02 | A | Settings and contents | Settings apply live; Contents jumps to an entry; place in the book is kept | `BookReaderUITests`, `BookSettingsTests` |
+| BOK-03 | A | Chapter navigation | Previous / Next Chapter open the start of the Contents entry before / after the current one (a part and its first chapter count once; an anchored entry opens on its page); disabled at the first / last; a book with one section and no contents shows no arrows. iPhone and iPad: the bottom bar's ⏮ / ⏭ and the chapter name (opens Contents on the current row), checked on iPad 13", iPad mini and iPhone in both orientations; Apple TV: a click of Down (not a swipe) opens Contents focused on the current chapter; controller L1 / R1 | `BookChapterNavTests`, `BookReaderUITests`, iOS `BookChapterBarUITests` |
 
 ### 3.8 Reader options, controls, picture
 

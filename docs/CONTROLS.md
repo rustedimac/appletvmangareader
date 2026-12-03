@@ -126,7 +126,13 @@ end of the chapter. With Reduce Motion the ring moves in small steps.
 | --- | --- |
 | Hold Play/Pause | Reader options |
 | Swipe or click left / right | Turn the page |
+| Click down | Contents, with the chapter you're in focused: Up / Down to the chapter before or after, click to open it. A swipe never opens it |
 | Menu (Back) | Close the options, then close the book |
+
+On a game controller L1 / R1 go to the previous / next chapter of the
+book (its Contents entries). On iPhone and iPad the bottom bar has
+Previous and Next Chapter either side of the chapter's name; tap the name
+for Contents.
 
 ## Game controller (Xbox, PlayStation, MFi, 8BitDo)
 

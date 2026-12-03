@@ -121,6 +121,14 @@ Suwayomi goes through the image readers; format labels don't apply.
     Kindle, not per book.
   - Contents: the drawer's Contents tab lists the table of contents and
     jumps there.
+  - Chapters inside a book (`BookChapterNav`): the Contents rows are the
+    book's chapters (its sections when it has no table of contents).
+    Previous and Next Chapter go to the start of the one before or after
+    the chapter you're in; entries that start at the same place (a part
+    and its first chapter) count once. iPhone and iPad: a bottom bar with
+    ⏮ and ⏭ either side of the chapter's name, which opens Contents.
+    Apple TV: a click of Down opens Contents with the current chapter
+    focused. Game controllers: L1 / R1.
   - Progress: the section index goes to Kavita as `pageNum`, so other
     Kavita clients pick up the right chapter; the position inside the
     section is kept locally (as a fraction of the section), so reopening a
