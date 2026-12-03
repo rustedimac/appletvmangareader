@@ -810,7 +810,7 @@ struct ReaderDownloadCard: View {
                     .monospacedDigit()
                 Text("Only the first time. It opens right away after this.")
             }
-            .font(.subheadline)
+            .font(.caption)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(.center)
             .frame(maxWidth: Self.barWidth)
