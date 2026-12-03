@@ -154,10 +154,12 @@ read it, since Kavita and Komga only serve pages as pictures.
   (never into memory), read and deleted. The server's size answer is
   checked first; files over `PDFOutlineLoader.maxDownloadBytes` are skipped.
   A failed or skipped fetch isn't remembered, so it's tried again next time.
-- The image readers (`ReaderSession.pdfOutline`): the options get a
-  Contents tab (only for a PDF with two or more chapters); on iPhone and
-  iPad the Pages panel's header shows the chapter you're in (tap for
-  Contents) with Previous and Next Chapter beside it; controllers' L1 / R1
+- The image readers (`ReaderSession.pdfOutline`): the options' Chapters
+  tab lists the PDF's own chapters first, under "In This Book", with the
+  one you're in focused (only for a PDF with two or more chapters), then
+  the series' chapters under "All Chapters" (a fourth tab didn't fit an
+  iPhone sheet); on iPhone and iPad the Pages panel's header shows the
+  chapter you're in (tap for that list) with Previous and Next Chapter beside it; controllers' L1 / R1
   move between the PDF's chapters, then on to the next or previous book.
 - Not yet: downloaded PDFs on iPhone and iPad keep only page pictures, so
   offline they show the outline only if it was read before.

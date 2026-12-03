@@ -38,8 +38,6 @@ struct ReaderMenu: View {
 
     enum Tab: String, CaseIterable, Identifiable {
         case settings
-        /// A PDF's own chapter list (its outline), only when it has one.
-        case contents
         case chapters
         case bookmarks
 
@@ -47,15 +45,12 @@ struct ReaderMenu: View {
         var title: String {
             switch self {
             case .settings: return "Settings"
-            case .contents: return "Contents"
             case .chapters: return "Chapters"
             case .bookmarks: return "Bookmarks"
             }
         }
     }
 
-    /// Contents shows only for a PDF with an outline.
-    private var tabs: [Tab] { Tab.allCases.filter { $0 != .contents || session.hasOutline } }
 
     private var settings: ReaderSettings { session.settings }
 
@@ -88,8 +83,8 @@ struct ReaderMenu: View {
             .tvFocusSection()
             .defaultFocus($focus, initialFocus)
             .onAppear {
-                if session.menuTab == Tab.contents.rawValue, session.hasOutline {
-                    tab = .contents
+                if session.menuTab == Tab.chapters.rawValue {
+                    tab = .chapters
                 } else {
                     setFocus(initialFocus)
                 }
@@ -172,17 +167,24 @@ struct ReaderMenu: View {
                         // directly above them inside the scroll view.
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .tvFocusSection()
-                    SectionTabBar(tabs: tabs, selection: $tab, title: \.title,
+                    SectionTabBar(tabs: Tab.allCases, selection: $tab, title: \.title,
                                   identifier: { "reader.menu.tab.\($0.rawValue)" },
                                   focus: $focus, focusKey: { "tab.\($0.rawValue)" },
                                   trackIdentifier: "reader.menu.tabs")
                     switch tab {
                     case .settings:
                         settingsPane
-                    case .contents:
-                        OutlineListPane(session: session, focus: $focus, proxy: proxy)
                     case .chapters:
-                        ChapterListPane(session: session, focus: $focus, proxy: proxy)
+                        if session.hasOutline {
+                            // A PDF with chapters of its own: those first
+                            // (where you are, focused), then the series'
+                            // books. Four tabs didn't fit an iPhone sheet.
+                            OutlineListPane(session: session, focus: $focus, proxy: proxy)
+                            ChapterListPane(session: session, focus: $focus, proxy: proxy,
+                                            title: "All Chapters", focusesCurrent: false)
+                        } else {
+                            ChapterListPane(session: session, focus: $focus, proxy: proxy)
+                        }
                     case .bookmarks:
                         BookmarkListPane(session: session, focus: $focus)
                     }
@@ -1025,15 +1027,21 @@ private struct ChapterListPane: View {
     let session: ReaderSession
     var focus: FocusState<String?>.Binding
     let proxy: ScrollViewProxy
+    /// A heading over the list (when the PDF's own chapters come first).
+    var title: String? = nil
+    /// Scroll to and focus the open chapter when the pane appears.
+    var focusesCurrent = true
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 16) {
+            if let title { PaneHeading(title: title) }
             ForEach(session.chapters) { chapter in
                 row(chapter).id(chapter.id)
             }
         }
         .padding(.top, ReaderMenu.MenuMetrics.paneTop)
         .onAppear {
+            guard focusesCurrent else { return }
             let current = session.chapter.id
             proxy.scrollTo(current, anchor: .center)
             DispatchQueue.main.async { focus.wrappedValue = "chapter.\(current)" }
@@ -1067,6 +1075,18 @@ private struct ChapterListPane: View {
     }
 }
 
+/// A small heading inside the Chapters tab.
+private struct PaneHeading: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(.callout.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
 /// A PDF's outline (its own chapters). Picking one opens its first page
 /// and closes the options; the chapter you're in is marked and focused.
 private struct OutlineListPane: View {
@@ -1078,6 +1098,7 @@ private struct OutlineListPane: View {
         let stops = session.outlineStops
         let current = session.currentOutlineStop?.index ?? stops.first?.index
         LazyVStack(alignment: .leading, spacing: 16) {
+            PaneHeading(title: "In This Book")
             ForEach(stops, id: \.index) { stop in
                 Button {
                     session.jump(toPage: stop.page)

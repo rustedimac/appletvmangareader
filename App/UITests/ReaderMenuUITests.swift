@@ -233,17 +233,17 @@ final class ReaderMenuUITests: XCTestCase {
     /// A PDF chapter with an outline gets a Contents tab; picking a row
     /// jumps to its page. The outline loads in the background, so if the
     /// menu was opened before it arrived, reopen it once.
-    func testPDFContentsTabJumpsToChapter() {
+    func testPDFChaptersTabListsItsOwnChapters() {
         launch(["-readerDemoPDF", "1"])
         openMenu()
-        if !menuItem("tab.contents").waitForExistence(timeout: 10) {
+        choose("tab.chapters")
+        if !menuItem("outline.0").waitForExistence(timeout: 10) {
             closeMenu()
             openMenu()
+            choose("tab.chapters")
         }
-        XCTAssertTrue(menuItem("tab.contents").waitForExistence(timeout: 10), "No Contents tab for a PDF with an outline")
-        choose("tab.contents")
-        // The outline's row for the open page is marked.
-        XCTAssertTrue(menuItem("outline.0").waitForExistence(timeout: 5))
+        // The PDF's own chapters come first; the one you're in is marked.
+        XCTAssertTrue(menuItem("outline.0").waitForExistence(timeout: 10), "No PDF chapters in the Chapters tab")
         XCTAssertTrue(menuItem("outline.0").isSelected)
         // Row 3 is "Landfall", page index 4: page 5, paired with 6 in Two Pages.
         choose("outline.3")
@@ -251,11 +251,12 @@ final class ReaderMenuUITests: XCTestCase {
         expectIndicator("5–6 / 6")
     }
 
-    func testNoContentsTabWithoutOutline() {
+    func testNoPDFChaptersWithoutOutline() {
         launch()
         openMenu()
+        choose("tab.chapters")
         Thread.sleep(forTimeInterval: 2)
-        XCTAssertFalse(menuItem("tab.contents").exists, "A demo without an outline shows a Contents tab")
+        XCTAssertFalse(menuItem("outline.0").exists, "A demo without an outline lists PDF chapters")
     }
 
     /// The Settings tab has two leading lines only (docs/DESIGN_GUIDE.md,

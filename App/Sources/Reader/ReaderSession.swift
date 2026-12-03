@@ -101,7 +101,7 @@ final class ReaderSession {
         }
     }
     /// A tab the options should open on (the Pages panel's chapter name
-    /// opens Contents). Nil: the menu's own choice. Cleared on close.
+    /// opens Chapters). Nil: the menu's own choice. Cleared on close.
     var menuTab: String?
     /// The open PDF's outline (`PDFOutlineLoader`), empty while it loads,
     /// for PDFs without one and for everything that isn't a PDF.
@@ -489,7 +489,7 @@ final class ReaderSession {
     // MARK: PDF chapters (outline)
 
     /// Reads the PDF's outline in the background (it may download the file
-    /// once, `PDFOutlineLoader`); the Contents tab and the chapter buttons
+    /// once, `PDFOutlineLoader`); the Chapters tab's "In This Book" list and the chapter buttons
     /// appear when it arrives.
     private func loadOutline(chapter: Chapter, pages: [PageDescriptor]) {
         guard chapter.format == .pdf, !isTutorial else { return }
@@ -519,10 +519,11 @@ final class ReaderSession {
         jump(toPage: stop.page)
     }
 
-    /// Opens the options on the Contents tab.
+    /// Opens the options on the Chapters tab, where a PDF's own chapters
+    /// come first.
     func openContents() {
         overlay = .menu
-        menuTab = "contents"
+        menuTab = "chapters"
         isMenuPresented = true
     }
 
