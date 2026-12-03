@@ -30,6 +30,27 @@ final class PageTextTests: XCTestCase {
         XCTAssertEqual(bubbles[0].box.maxX, 0.61, accuracy: 0.0001)
     }
 
+    /// A bubble in two parts (John's page, 2026-12-03): two columns in the
+    /// upper right, three below and to the left, the first of them starting
+    /// a little right of the column above it. The upper part reads first.
+    func testATwoPartVerticalBubbleReadsItsUpperPartFirst() {
+        let lines = [column("君らの言う", x: 0.84, y: 0.10), column("見た目なんて", x: 0.80, y: 0.10),
+                     column("せいぜい", x: 0.81, y: 0.30), column("三次元の断面に", x: 0.77, y: 0.30),
+                     column("過ぎず", x: 0.73, y: 0.30)]
+        let bubbles = PageTextGrouping.bubbles(from: lines.shuffled(), aspect: 0.7)
+        XCTAssertEqual(bubbles.count, 1)
+        XCTAssertEqual(bubbles[0].text, "君らの言う見た目なんてせいぜい三次元の断面に過ぎず")
+    }
+
+    /// Columns that start at different heights (an indented second column)
+    /// still read right to left.
+    func testStaggeredColumnsStillReadRightToLeft() {
+        let lines = [column("ちがう", x: 0.50, y: 0.16), column("それは", x: 0.54, y: 0.10), column("ほんとに", x: 0.58, y: 0.13)]
+        let bubbles = PageTextGrouping.bubbles(from: lines, aspect: 0.7)
+        XCTAssertEqual(bubbles.count, 1)
+        XCTAssertEqual(bubbles[0].text, "ほんとにそれはちがう")
+    }
+
     /// iOS 27.2's recognition of the demo's two-column bubble, as logged on
     /// an iPhone 17 Pro simulator: five rows of two characters across both
     /// columns, spaces with empty boxes. The columns come back, right first.
