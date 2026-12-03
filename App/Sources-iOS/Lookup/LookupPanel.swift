@@ -114,13 +114,14 @@ struct LookupPanel: View {
             LookupFlowLayout(spacing: Space.m, lineSpacing: Space.s) {
                 Button {
                     if LookupSession.canSpeak {
-                        lookup.speak(selection.bubble.text)
+                        lookup.speak(selection.bubble.text, key: "sentence")
                     } else {
                         showsVoiceSetup = true
                     }
                 } label: {
-                    Label(text(.speak), systemImage: "speaker.wave.2")
+                    Label(text(.speak), systemImage: lookup.speakerSymbol("sentence"))
                 }
+                .accessibilityAddTraits(lookup.speaking == "sentence" ? .isSelected : [])
                 .accessibilityIdentifier("lookup.speakSentence")
                 if canTranslate {
                     Button {
@@ -345,13 +346,14 @@ struct LookupCardView: View {
                 Spacer(minLength: 0)
                 if LookupSession.canSpeak {
                     Button {
-                        lookup.speak(card.word)
+                        lookup.speak(card.word, key: "word")
                     } label: {
-                        Image(systemName: "speaker.wave.2")
+                        Image(systemName: lookup.speakerSymbol("word"))
                             .frame(width: Size.minTarget, height: Size.minTarget)
                             .contentShape(Rectangle())
                     }
                     .accessibilityLabel(text(.speak))
+                    .accessibilityAddTraits(lookup.speaking == "word" ? .isSelected : [])
                     .accessibilityIdentifier("lookup.card.speak")
                     // The 44 pt target reaches into the card's padding; the glyph lines up with the text.
                     .padding(.vertical, -Space.m)
