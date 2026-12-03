@@ -184,7 +184,5 @@ its bookmark.
 ## Not yet
 
 - Opening a file from another app's share sheet straight into the app.
-- CB7 with LZMA compression (needs an lzma library in `CArchive`).
 - SMB 3 (signing with AES-CMAC, encryption), and finding servers and
   shares on the network instead of typing the address.
-- PDF and EPUB covers.
