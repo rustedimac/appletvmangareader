@@ -432,12 +432,3 @@ struct ReadingListView: View {
         loaded = true
     }
 }
-
-private extension View {
-    /// An empty screen still needs something focused, or tvOS hands the
-    /// Menu press to the tab bar instead of going back. The message takes
-    /// focus without looking like a button.
-    func emptyStateFocus() -> some View {
-        focusable().centeredFocusRow() // focus-ok: empty screen needs a focus target for Menu to go back; no highlight
-    }
-}

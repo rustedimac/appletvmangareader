@@ -120,7 +120,9 @@ public struct PageText: Codable, Hashable, Sendable {
     /// (`PageTextGrouping.columnsFromRows`).
     /// 3: furigana is left out and only lines of a similar size join
     /// (`PageTextGrouping.separatingRuby`).
-    public static let currentVersion = 3
+    /// 4: a vertical bubble in two parts reads its upper part first
+    /// (`PageTextGrouping.columnOrder`).
+    public static let currentVersion = 4
 
     public var version: Int
     public var bubbles: [PageTextBubble]
@@ -250,9 +252,8 @@ public enum PageTextGrouping {
         for i in 0..<n { groups[find(i), default: []].append(i) }
         let unordered = groups.values.map { group -> (lines: [PageTextLine], box: TextBox) in
             let vertical = group.filter { lines[$0].isVertical }.count * 2 >= group.count
-            let sorted = group.sorted {
-                vertical ? lines[$0].box.midX > lines[$1].box.midX : lines[$0].box.midY < lines[$1].box.midY
-            }.map { lines[$0] }
+            let sorted = vertical ? columnOrder(group.map { lines[$0] })
+                : group.sorted { lines[$0].box.midY < lines[$1].box.midY }.map { lines[$0] }
             return (sorted, sorted.dropFirst().reduce(sorted[0].box) { $0.union($1.box) })
         }
         // Top to bottom, then right to left: stable ids, close to manga reading order.
@@ -264,6 +265,36 @@ public enum PageTextGrouping {
 }
 
 extension PageTextGrouping {
+    /// A vertical bubble's columns in reading order: right to left, but a
+    /// bubble in two parts (columns in an upper part, then more columns
+    /// below them) reads the upper part first. Columns that share some
+    /// height form a band; bands go top to bottom, each right to left.
+    /// Sorting by x alone read 君らの言う / せいぜい / 見た目なんて… when
+    /// せいぜい started the lower part a little right of 見た目なんて (John,
+    /// 2026-12-03).
+    static func columnOrder(_ columns: [PageTextLine]) -> [PageTextLine] {
+        let n = columns.count
+        var band = Array(0..<n)
+        func find(_ a: Int) -> Int {
+            var a = a
+            while band[a] != a { band[a] = band[band[a]]; a = band[a] }
+            return a
+        }
+        for i in 0..<n {
+            for j in (i + 1)..<max(i + 1, n) {
+                let a = columns[i].box, b = columns[j].box
+                // Share at least a fifth of the shorter column's height.
+                if min(a.maxY, b.maxY) - max(a.y, b.y) > 0.2 * min(a.height, b.height) { band[find(i)] = find(j) }
+            }
+        }
+        var bands: [Int: [PageTextLine]] = [:]
+        for i in 0..<n { bands[find(i), default: []].append(columns[i]) }
+        return bands.values
+            .map { $0.sorted { $0.box.midX > $1.box.midX } }
+            .sorted { ($0.map(\.box.y).min() ?? 0) < ($1.map(\.box.y).min() ?? 0) }
+            .flatMap { $0 }
+    }
+
     /// Drops spaces (recognition puts them between characters that don't
     /// touch, with an empty box) and turns empty boxes into nil.
     static func withoutSpaces(_ line: PageTextLine) -> PageTextLine {

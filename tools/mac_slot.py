@@ -331,6 +331,12 @@ def commit_problem(dds, cwd, products="*", needs_app=False):
     if needs_app and dds and not apps:
         return "no built app under %s (deleted, or never built)" % ", ".join(
             os.path.join(d, "Build", "Products", products) for d in dds)
+    if apps and not seen and head:
+        # The build's "Stamp git commit" phase left MRGitCommit empty, so
+        # there is nothing to compare: say so instead of passing silently.
+        print("mac_slot: warning: no MRGitCommit in the built app under %s; "
+              "can't check it is commit %s" % (", ".join(dds), head),
+              file=sys.stderr, flush=True)
     if not seen or not head:
         return None  # nothing stamped, or not a git checkout: nothing to compare
     n = min(len(head), 7)
