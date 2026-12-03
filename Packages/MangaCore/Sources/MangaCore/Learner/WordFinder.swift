@@ -334,6 +334,14 @@ public struct WordFinder: Sendable {
             return [RubySpan(text: token.surface)]
         }
     }
+
+    /// What Speak reads aloud: the sentence with each kanji part replaced by
+    /// the reading shown over it. A voice given bare kanji guesses on its
+    /// own, and read 三次元 (さんじげん) as a name, みよしもと (John,
+    /// 2026-12-03); with the readings it says what the panel shows.
+    public static func spokenText(_ spans: [RubySpan]) -> String {
+        spans.map { $0.ruby ?? $0.text }.joined()
+    }
 }
 
 /// The system's Japanese tokenizers.

@@ -283,11 +283,15 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(speak.waitForExistence(timeout: 3), "No Speak button")
         XCTAssertFalse(speak.isSelected)
         speak.tap()
-        if element("lookupVoice.tip").waitForExistence(timeout: 1) {
-            throw XCTSkip("No Japanese voice on this simulator: Speak opened the Voice page")
+        // Checked at once: the demo sentence takes only ~2.5 s to say, and a
+        // wait for the Voice page first let it finish before the check (iPad).
+        let deadline = Date().addingTimeInterval(3)
+        while !speak.isSelected, Date() < deadline {
+            if element("lookupVoice.tip").exists {
+                throw XCTSkip("No Japanese voice on this simulator: Speak opened the Voice page")
+            }
         }
-        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: speak)],
-                                        timeout: 3), .completed, "Speak isn't shown as playing")
+        XCTAssertTrue(speak.isSelected, "Speak isn't shown as playing")
         speak.tap()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == false"), object: speak)],
                                         timeout: 3), .completed, "Speak still shown as playing after a second tap")
