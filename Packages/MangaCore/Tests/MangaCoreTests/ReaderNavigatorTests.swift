@@ -95,6 +95,89 @@ final class ReaderNavigatorTests: XCTestCase {
         XCTAssertEqual(n.currentSpread, .double(2, 3))
     }
 
+    /// John 2026-12-03: flipping First Page Alone off and on again walked
+    /// back a page each time until the cover. Every flip pair must land on
+    /// the very same spread, in both reading directions, from every spread
+    /// of the chapter, odd and even page counts, with a wide page or not.
+    func testTogglingFirstPageAloneRepeatedlyKeepsTheSameSpread() {
+        let shapes: [[PageSize?]] = [
+            Array(repeating: tall, count: 9),
+            Array(repeating: tall, count: 10),
+            [tall, tall, tall, tall, wide, tall, tall, tall, tall],
+            Array(repeating: nil, count: 9), // Suwayomi: sizes not known yet
+        ]
+        for sizes in shapes {
+            for direction in [ReadingDirection.rightToLeft, .leftToRight] {
+                for alone in [true, false] {
+                    let settings = ReaderSettings(direction: direction, layout: .double, firstPageAlone: alone)
+                    let spreads = settings.layout(for: sizes).spreads
+                    for (index, start) in spreads.enumerated() {
+                        var n = ReaderNavigator(sizes: sizes, settings: settings, startPage: start.first)
+                        XCTAssertEqual(n.spreadIndex, index)
+                        for flip in 1...6 {
+                            n.updateSettings(n.settings.withFirstPageAlone(!n.settings.showsFirstPageAlone))
+                            let label = "\(sizes.count) pages \(direction) alone \(alone) from \(start) flip \(flip)"
+                            // Whatever the other pairing shows, it shares a page with the start.
+                            XCTAssertFalse(Set(n.visiblePages).isDisjoint(with: start.pages), label)
+                            if flip.isMultiple(of: 2) {
+                                XCTAssertEqual(n.currentSpread, start, label)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// The old shift flag counts as the same toggle.
+    func testTogglingShiftRepeatedlyKeepsTheSameSpread() {
+        var n = nav(8, start: 3, settings: ReaderSettings(layout: .double)) // 0, 1-2, 3-4, 5-6, 7
+        for _ in 0..<5 {
+            var s = n.settings
+            s.shiftPairing.toggle()
+            n.updateSettings(s)
+            n.updateSettings(n.settings.normalizedPairing) // a save round-trip folds it
+            s = n.settings
+            s.shiftPairing.toggle()
+            n.updateSettings(s)
+            XCTAssertEqual(n.currentSpread, .double(3, 4))
+        }
+    }
+
+    /// Rotating between one and two pages (Automatic) comes back to the
+    /// page that was on screen, not the first page of its pair.
+    func testSwitchingOneAndTwoPagesBackKeepsThePage() {
+        var n = nav(8, start: 4, settings: ReaderSettings(layout: .single))
+        XCTAssertEqual(n.currentSpread, .single(4))
+        for _ in 0..<4 {
+            var s = n.settings
+            s.layout = .double
+            n.updateSettings(s)
+            XCTAssertEqual(n.currentSpread, .double(3, 4))
+            s.layout = .single
+            n.updateSettings(s)
+            XCTAssertEqual(n.currentSpread, .single(4))
+        }
+    }
+
+    /// After a page turn the new spread is what toggles come back to.
+    func testTurningAPageResetsTheToggleAnchor() {
+        var n = nav(10, start: 3, settings: ReaderSettings(layout: .double)) // 0, 1-2, 3-4, 5-6, 7-8, 9
+        n.updateSettings(n.settings.withFirstPageAlone(false)) // 0-1, 2-3, 4-5 ...
+        XCTAssertEqual(n.currentSpread, .double(2, 3))
+        _ = n.forward()
+        XCTAssertEqual(n.currentSpread, .double(4, 5))
+        n.updateSettings(n.settings.withFirstPageAlone(true))
+        XCTAssertEqual(n.currentSpread, .double(3, 4))
+        n.updateSettings(n.settings.withFirstPageAlone(false))
+        XCTAssertEqual(n.currentSpread, .double(4, 5))
+        n.go(toPage: 8)
+        XCTAssertEqual(n.currentSpread, .double(8, 9))
+        n.updateSettings(n.settings.withFirstPageAlone(true))
+        n.updateSettings(n.settings.withFirstPageAlone(false))
+        XCTAssertEqual(n.currentSpread, .double(8, 9))
+    }
+
     func testSingleLayoutSetting() {
         var n = nav(4, start: 2)
         var s = n.settings
