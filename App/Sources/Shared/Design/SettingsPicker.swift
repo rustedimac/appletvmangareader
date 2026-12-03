@@ -26,6 +26,7 @@ struct SettingsPicker<Value: Hashable>: View {
     private let systemImage: String
     private let label: (Value) -> String
     private let footnote: String?
+    private let isEnabled: (Value) -> Bool
 
     @Environment(\.settingsNavigator) private var navigator
     @Environment(\.settingsRowsOutsideForm) private var outsideForm
@@ -34,8 +35,12 @@ struct SettingsPicker<Value: Hashable>: View {
     /// - Parameters:
     ///   - systemImage: the symbol above the title on the choices panel.
     ///   - footnote: shown under the choices.
+    ///   - isEnabled: false for a choice shown greyed out (it would change
+    ///     nothing with the other settings).
     init(_ title: String, selection: Binding<Value>, options: [Value], systemImage: String = "list.bullet",
-         footnote: String? = nil, label: @escaping (Value) -> String) {
+         footnote: String? = nil, isEnabled: @escaping (Value) -> Bool = { _ in true },
+         label: @escaping (Value) -> String) {
+        self.isEnabled = isEnabled
         self.title = title
         self._selection = selection
         self.options = options
@@ -47,7 +52,7 @@ struct SettingsPicker<Value: Hashable>: View {
     var body: some View {
         #if os(iOS)
         // iPhone/iPad: the system pop-up menu in the row, like iOS Settings.
-        let choices: [MenuChoice<Int>] = options.indices.map { MenuChoice(id: $0, title: label(options[$0])) }
+        let choices: [MenuChoice<Int>] = options.indices.map { MenuChoice(id: $0, title: label(options[$0]), isEnabled: isEnabled(options[$0])) }
         let current: Int = options.firstIndex(of: selection) ?? 0
         MenuValueRow(title: title, choices: choices, selected: current,
                      pick: { selection = options[$0] }, formRow: !outsideForm)
@@ -65,9 +70,10 @@ struct SettingsPicker<Value: Hashable>: View {
             let labels = options.map(label)
             let binding = $selection
             let options = options
+            let enabled = options.map(isEnabled)
             navigator.showChoices(SettingsChoices(
                 title: title, systemImage: systemImage, footnote: footnote,
-                choices: labels.map { PanelChoice(id: $0, title: $0) },
+                choices: labels.indices.map { PanelChoice(id: labels[$0], title: labels[$0], isEnabled: enabled[$0]) },
                 selected: label(selection),
                 pick: { picked in
                     if let index = labels.firstIndex(of: picked) { binding.wrappedValue = options[index] }

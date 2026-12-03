@@ -60,7 +60,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .brightnessSlide: return "Slide for Brightness"
         case .orientationLock: return "Orientation"
         case .doubleTapZoom: return "Double Tap to Zoom"
-        case .lookUp: return "Look Up"
+        case .lookUp: return "Hold Text to Look Up"
         case .pencilDraws: return "Apple Pencil Draws"
         }
     }
@@ -69,6 +69,37 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     /// is how far a double tap zooms.
     public var touchTitle: String {
         self == .zoom ? "Zoom Level" : title
+    }
+}
+
+public extension ReaderMenuItem {
+    /// Whether `settings` (a series') differ from `defaults` in this row's
+    /// value: the series has its own setting there. Auto-Scroll's speed
+    /// isn't saved per series, so it never differs.
+    func differs(_ settings: ReaderSettings, from defaults: ReaderSettings) -> Bool {
+        switch self {
+        case .mode: return settings.mode != defaults.mode
+        case .layout: return settings.layout != defaults.layout
+        case .direction: return settings.direction != defaults.direction
+        case .firstPageAlone: return settings.showsFirstPageAlone != defaults.showsFirstPageAlone
+        case .fit: return settings.fit != defaults.fit
+        case .cropBorders: return settings.cropBorders != defaults.cropBorders
+        case .zoom: return settings.zoomScale != defaults.zoomScale
+        case .keepZoom: return settings.keepZoom != defaults.keepZoom
+        case .naturalScrolling: return settings.naturalScrolling != defaults.naturalScrolling
+        case .splitWidePages: return settings.splitWidePages != defaults.splitWidePages
+        case .background: return settings.background != defaults.background
+        case .webtoonWidth: return settings.webtoonWidth != defaults.webtoonWidth
+        case .autoScroll: return false
+        case .directionCue: return settings.showsDirectionCue != defaults.showsDirectionCue
+        case .tapZones: return settings.tapZones != defaults.tapZones
+        case .tapZoneInvert: return settings.tapZoneInvert != defaults.tapZoneInvert
+        case .brightnessSlide: return settings.brightnessSlide != defaults.brightnessSlide
+        case .orientationLock: return settings.orientationLock != defaults.orientationLock
+        case .doubleTapZoom: return settings.doubleTapZoom != defaults.doubleTapZoom
+        case .lookUp: return settings.lookUp != defaults.lookUp
+        case .pencilDraws: return settings.pencilDraws != defaults.pencilDraws
+        }
     }
 }
 
@@ -151,6 +182,12 @@ public enum ReaderMenuOptions {
         }
         items.append(.directionCue)
         return items
+    }
+
+    /// Whether the series has its own value for any of `items` (a group's
+    /// rows), so the group's title can say "This Series".
+    public static func differs(_ items: [ReaderMenuItem], settings: ReaderSettings, defaults: ReaderSettings) -> Bool {
+        items.contains { $0.differs(settings, from: defaults) }
     }
 
     /// One titled group of rows on a touch screen.

@@ -132,6 +132,9 @@ struct ServerLibraryView: View {
     /// `model.contentKey(for:)` the categories were loaded for.
     @State private var loadedKey: String?
     @State private var jump: LetterJump?
+    /// The scripts the selected category's titles are in, for the index's
+    /// letters (`AlphabetIndex.letters(for:)`); nil until its grid knows.
+    @State private var indexGroups: Set<AlphabetIndex.Group>?
     /// iPhone/iPad: the bottom of the category strip in the page, so the
     /// A–Z index starts below it instead of over its trailing chips.
     @State private var stripBottom: CGFloat = 0
@@ -165,7 +168,7 @@ struct ServerLibraryView: View {
             scrollContent(proxy)
                 .overlay(alignment: .trailing) {
                     if showsJumpBar {
-                        AlphabetJumpBar { jump = LetterJump(letter: $0) }
+                        AlphabetJumpBar(letters: AlphabetIndex.letters(for: indexGroups ?? [])) { jump = LetterJump(letter: $0) }
                             // Centred in a margin-wide box that starts at
                             // the grid's edge: padding by the box's whole
                             // width leaves a 0 pt view, so the box lies
@@ -189,7 +192,8 @@ struct ServerLibraryView: View {
                         // (all of it once the strip scrolls away), so the
                         // letters never sit on top of a chip.
                         GeometryReader { space in
-                            AlphabetJumpBar(available: space.size.height) { jump = LetterJump(letter: $0) }
+                            AlphabetJumpBar(letters: AlphabetIndex.letters(for: indexGroups ?? []),
+                                            available: space.size.height) { jump = LetterJump(letter: $0) }
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                         }
                         .padding(.top, max(0, stripBottom))
@@ -383,7 +387,7 @@ struct ServerLibraryView: View {
                         let seed = sort == .random ? model.shuffleSeed(server, selected) : 0
                         CategoryGridView(server: server, category: selected, options: options, filter: filter,
                                          display: model.libraryDisplay(server, selected), seed: seed,
-                                         jump: jump, proxy: proxy)
+                                         jump: jump, indexGroups: $indexGroups, proxy: proxy)
                             // A new login, selection, sort, filter or shuffle
                             // reloads the grid from page 1.
                             .id("\(selected.id)|\(sort.rawValue)|\(seed)|\(filter.key)|\(loadedKey ?? "")")
@@ -396,7 +400,7 @@ struct ServerLibraryView: View {
 
     /// The A–Z bar only makes sense when the grid is sorted by title.
     private var showsJumpBar: Bool {
-        guard loaded, errorMessage == nil, let selected else { return false }
+        guard loaded, errorMessage == nil, let selected, indexGroups != nil else { return false }
         return (model.resolvedLibraryOptions(server, selected).sort ?? .default).isTitleOrder
     }
 
@@ -590,6 +594,9 @@ private struct CategoryGridView: View {
     /// The Random order's seed (`AppModel.shuffleSeed`); unused otherwise.
     let seed: UInt64
     let jump: LetterJump?
+    /// The index's scripts: what the server says the whole category has,
+    /// else both ends of the list, plus every page loaded so far.
+    @Binding var indexGroups: Set<AlphabetIndex.Group>?
     let proxy: ScrollViewProxy
 
     @State private var pager = LibraryPager<SeriesSummary>()
@@ -635,7 +642,16 @@ private struct CategoryGridView: View {
                 ProgressView().frame(maxWidth: .infinity).padding(40)
             }
         }
-        .task { await loadMore() }
+        .task {
+            indexGroups = nil
+            await loadMore()
+            await findIndexGroups()
+        }
+        .onChange(of: pager.items.count) { _, _ in
+            guard indexGroups != nil else { return }
+            let loaded = AlphabetIndex.groups(in: pager.items.lazy.map(\.title))
+            if !loaded.isSubset(of: indexGroups ?? []) { indexGroups = (indexGroups ?? []).union(loaded) }
+        }
         .onChange(of: jump) { _, request in
             guard let request else { return }
             #if os(iOS)
@@ -670,6 +686,31 @@ private struct CategoryGridView: View {
         } catch {
             pager.fail(ticket, error)
         }
+    }
+
+    /// Which scripts the index shows. Servers that hold the whole category
+    /// (Suwayomi) answer exactly; others show what the first page and
+    /// the first page in the opposite title order hold (Korean and
+    /// Japanese sort after Latin, so a category with both ends shows
+    /// them), and grow as more pages load.
+    private func findIndexGroups() async {
+        var groups = AlphabetIndex.groups(in: pager.items.map(\.title))
+        guard sort.isTitleOrder else {
+            indexGroups = groups
+            return
+        }
+        let client = model.client(for: server)
+        if let known = try? await client.titleIndexGroups(in: category, filter: filter) {
+            groups.formUnion(known)
+        } else if pager.hasMore {
+            let opposite: LibrarySort = sort == .titleAscending ? .titleDescending : .titleAscending
+            if let page = try? await client.series(in: category, page: 1, pageSize: pager.pageSize,
+                                                   sort: opposite, filter: filter) {
+                groups.formUnion(AlphabetIndex.groups(in: page.items.map(\.title)))
+            }
+        }
+        guard !Task.isCancelled else { return }
+        indexGroups = groups.union(AlphabetIndex.groups(in: pager.items.map(\.title)))
     }
 
     /// Loads pages until the letter is reached, then scrolls there and

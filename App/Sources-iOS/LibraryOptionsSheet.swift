@@ -66,6 +66,9 @@ struct LibraryOptionsSheet: View {
         .frame(maxWidth: LibraryOptionsSheetMetrics.tabsMaxWidth)
         .frame(maxWidth: .infinity)
         .accessibilityIdentifier("libraryOptions.tabs")
+        // The row keeps the 44 pt height it had with Done beside the tabs,
+        // so the tabs stay as far under the grabber as before.
+        .frame(minHeight: Size.minTarget)
         .padding(.horizontal, Space.l)
         .padding(.top, SheetMetrics.headerTop)
         .padding(.bottom, Space.s)
