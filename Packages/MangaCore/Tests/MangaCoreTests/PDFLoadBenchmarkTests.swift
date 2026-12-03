@@ -85,17 +85,17 @@ final class PDFLoadBenchmarkTests: XCTestCase {
             old.format = nil
             let counter = CountingTransport()
             let oldClient = KavitaClient(config: config, apiKey: key, transport: counter)
-            rows.append(try await measure(book: name, path: "Kavita page images (old)", counter: counter,
+            await record(name, "Kavita page images (old)") { try await self.measure(book: name, path: "Kavita page images (old)", counter: counter,
                                           list: { try await oldClient.pages(for: old) },
                                           fetch: { try await counter.send(oldClient.imageRequest($0.url)) },
-                                          ready: nil))
+                                          ready: nil) }
             // Whole download, then drawn on the device.
             try await clearKavitaCache(lister)
             let wholeCounter = CountingTransport()
             let wholeClient = KavitaClient(config: config, apiKey: key, transport: wholeCounter)
             let wholeCache = LocalArchiveCache(directory: cacheRoot.appendingPathComponent(UUID().uuidString))
             var size: Int64 = 0
-            rows.append(try await measure(book: name, path: "Whole download", counter: wholeCounter,
+            await record(name, "Whole download") { try await self.measure(book: name, path: "Whole download", counter: wholeCounter,
                                           list: {
                                               let pages = try await wholeClient.withAuth { client in
                                                   try await wholeCache.pdfPages(for: try wholeClient.pdfDownloadRequest(chapter, client: client),
@@ -105,7 +105,7 @@ final class PDFLoadBenchmarkTests: XCTestCase {
                                               return pages
                                           },
                                           fetch: { try await URLSessionTransport().send(URLRequest(url: $0.url)) },
-                                          ready: nil))
+                                          ready: nil) }
             rows[rows.count - 1].ready = rows[rows.count - 1].list
             // Read while downloading (#248).
             try await clearKavitaCache(lister)
@@ -113,7 +113,7 @@ final class PDFLoadBenchmarkTests: XCTestCase {
             let rangedClient = KavitaClient(config: config, apiKey: key, transport: rangedCounter)
             rangedClient.archives = LocalArchiveCache(directory: cacheRoot.appendingPathComponent(UUID().uuidString))
             var folder: URL?
-            rows.append(try await measure(book: name, path: "Read while downloading", counter: rangedCounter,
+            await record(name, "Read while downloading") { try await self.measure(book: name, path: "Read while downloading", counter: rangedCounter,
                                           list: {
                                               let pages = try await rangedClient.pages(for: chapter)
                                               folder = pages.first?.url.deletingLastPathComponent()
@@ -123,11 +123,14 @@ final class PDFLoadBenchmarkTests: XCTestCase {
                                           ready: {
                                               guard let folder else { return }
                                               let whole = folder.appendingPathComponent(LocalPDFRenderer.fileName)
+                                              let deadline = Date().addingTimeInterval(600)
                                               while !FileManager.default.fileExists(atPath: whole.path) {
+                                                  if Date() > deadline { throw MangaError.decoding("book.pdf never appeared (10 min)") }
                                                   try await Task.sleep(for: .milliseconds(50))
                                               }
-                                          }))
-            for i in rows.indices.suffix(3) { rows[i].megabytes = Double(size) / 1_000_000 }
+                                          }) }
+            let fileBytes = size > 0 ? size : rangedCounter.bytes  // the whole download can refuse a big file
+            for i in rows.indices.suffix(3) { rows[i].megabytes = Double(fileBytes) / 1_000_000 }
         }
         try await clearKavitaCache(lister)
     }
@@ -144,10 +147,10 @@ final class PDFLoadBenchmarkTests: XCTestCase {
         let counter = CountingTransport()
         let client = KomgaClient(config: config, apiKey: nil, username: user, password: password, transport: counter)
         for chapter in try await pdfChapters(client).prefix(limit) {
-            rows.append(try await measure(book: chapter.title, path: "Komga page images", counter: counter,
+            await record(chapter.title, "Komga page images") { try await self.measure(book: chapter.title, path: "Komga page images", counter: counter,
                                           list: { try await client.pages(for: chapter) },
                                           fetch: { try await counter.send(client.imageRequest($0.url)) },
-                                          ready: nil))
+                                          ready: nil) }
         }
     }
 
@@ -171,6 +174,17 @@ final class PDFLoadBenchmarkTests: XCTestCase {
         }
         var seen = Set<String>()
         return found.filter { seen.insert($0.id).inserted }.sorted { $0.pageCount < $1.pageCount }
+    }
+
+    /// Adds `body`'s row, or a row naming the error, so one PDF a path
+    /// refuses doesn't stop the rest of the benchmark.
+    func record(_ book: String, _ path: String, _ body: () async throws -> Row) async {
+        do {
+            rows.append(try await body())
+        } catch {
+            rows.append(Row(book: book, pages: 0, path: "\(path): failed (\(error))", list: 0, first: 0, turn: 0,
+                            jump: 0, firstBytes: 0))
+        }
     }
 
     func measure(book: String, path: String, counter: CountingTransport,
