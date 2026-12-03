@@ -91,7 +91,15 @@ final class IPadTabMenuUITests: XCTestCase {
             let search: CGRect = tabButton("search").frame
             XCTAssertGreaterThan(search.maxY, window.maxY - 60, "The menu rode up with the keyboard: \(search)")
             app.typeText("\n")
+            // The menu sits under the keyboard, so Home can only be tapped
+            // once the keyboard has gone.
+            let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.keyboards.firstMatch)
+            if XCTWaiter.wait(for: [gone], timeout: 5) != .completed {
+                app.keyboards.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'hide'")).firstMatch.tap()
+            }
         }
+        let hittable = expectation(for: NSPredicate(format: "hittable == true"), evaluatedWith: tabButton("home"))
+        XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 5), .completed, "Home isn't tappable")
         tabButton("home").tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
             .waitForExistence(timeout: 10), "Home didn't open")
