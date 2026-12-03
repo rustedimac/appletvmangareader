@@ -4,7 +4,7 @@ Look Up is for reading manga in Japanese to learn the language. With it on,
 holding a finger on a speech bubble shows that bubble's sentence with furigana, its
 words, and a dictionary card for the word under the finger: the dictionary
 form, how the printed form is built from it, the hiragana reading with its
-pitch pattern, the meanings, an unofficial JLPT level and the kanji. The
+pitch pattern, the meanings, a JLPT level (its ⓘ says where levels come from) and the kanji. The
 page is never repainted or translated in place, and no text leaves the
 device: recognition, word splitting and lookups all run on the iPhone or
 iPad. The only network use is downloading the dictionary.
@@ -138,7 +138,7 @@ the horizontal bubble so they run on every supported iOS.
 | Hold → character | `ReaderPageMenu`, `LookupSession.spot(atScreen:)`, `LookupSession.read(at:)`, `PageTextBubble.characterIndex` | The overlay takes no touches and draws nothing until a hold finds text. Each page overlay reports where it sits on screen (it moves with page turns and zoom), and each loaded page hands its picture to the session (`register(page:source:)`, the newest 6 kept). A finger that comes down starts a read of the area under it; if a bubble lies within 6 pt of the finger, it fills in over what is left of `LookupHold.duration` (at least 0.25 s) and the panel opens unless the finger moves 10 pt. Moving the finger, or lifting it before 0.4 s, stops the read; a finger lifted after that while the text is still being read lets the read finish, and Look Up opens then if it found text (reads take about half a second each in the simulator). A hold off text does nothing, and its release (after 0.4 s) doesn't count as a tap. A read area grows by half the page's width on each side the held bubble runs into, up to 3 times. The vertical reader is UIKit: the hold asks `WebtoonStripController.lookupSpot(atWindowPoint:)`, and `WebtoonLookupLayer` (hosted in each strip page) hands over the page's tiles and draws the highlight. |
 | Split into words | `WordFinder` | Longest dictionary match at each position, with a few rules so particles don't swallow the next word, counters and context readings follow the tokenizer's hint, and kana-only words get no furigana. |
 | Conjugations | `Deinflector` | Rule tables written from grammar references for this app (no GPL/AGPL code copied): godan, ichidan, する / 来る, polite forms, て-form auxiliaries, colloquial contractions (てる, とく, ちゃう), い-adjectives. The card says how the form is built: "集めてる = 集める + て-form + progressive (てる)". |
-| Card | `LookupCard`, `LookupPanel` | Readable part-of-speech names (never tag codes), Tokyo pitch pattern drawn over the reading, JLPT level marked unofficial, up to four meanings per kanji. |
+| Card | `LookupCard`, `LookupPanel` | Readable part-of-speech names (never tag codes), Tokyo pitch pattern drawn over the reading, JLPT level as a plain "JLPT N3" with an ⓘ that explains the source once (no official lists since 2010; Jonathan Waller's lists; John, 2026-12-03), up to four meanings per kanji. |
 
 ## The dictionary
 

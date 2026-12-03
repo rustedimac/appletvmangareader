@@ -342,6 +342,15 @@ final class LookupUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '猫'"), object: word)],
                                         timeout: 3), .completed, "Card shows \(word.label)")
         assertHiragana(element("lookup.card.reading").label)
+        // The JLPT level is plain ("JLPT N5"); its ⓘ says where levels come from.
+        let tags = element("lookup.card.tags")
+        if tags.exists, tags.label.contains("JLPT") {
+            XCTAssertFalse(tags.label.contains("unofficial"), "Tags: \(tags.label)")
+            app.buttons["lookup.card.jlptInfo"].tap()
+            XCTAssertTrue(element("lookup.card.jlptNote").waitForExistence(timeout: 3), "No JLPT note")
+            XCTAssertTrue(element("lookup.card.jlptNote").label.contains("2010"))
+            app.buttons["lookup.card.jlptInfo"].tap()
+        }
         // A sound effect is not a dictionary word: no chip for it.
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == 'ゴゴゴ'")).firstMatch.exists)
         closePanel()
