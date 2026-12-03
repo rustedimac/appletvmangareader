@@ -181,6 +181,7 @@ server behaviour is worth a look.
 | PDF-02 | A | Kavita PDF download | A Kavita PDF chapter downloads the file once while a "Downloading PDF" card shows a progress bar and "N of 120 MB"; the first page then shows, and the next open of the same PDF is instant | `ReaderDownloadUITests`, `KavitaPDFTests` |
 | PDF-03 | A | Cancel the PDF download | Cancel on the "Downloading PDF" card closes the reader on iPhone, iPad and Apple TV, and the reader returns at once | `ReaderDownloadUITests` |
 | PDF-04 | A | Shared PDF download and grace | Several readers of the same PDF share one download and its progress; a cancelled reader's download stops after a short grace unless a retry picks it up | `KavitaPDFTests`, `DownloadProgressTests` |
+| PDF-05 | A | Kavita PDF opens while it downloads | With range support, a PDF's page list and first page come from the pieces they need (the end of the file, the page's objects); other pages draw from their pieces; the rest downloads behind and becomes the kept `book.pdf`; a server without ranges falls back to the whole download | `RangedFileTests`, `KavitaPDFTests` |
 
 ### 3.6 Vertical (webtoon) reader
 

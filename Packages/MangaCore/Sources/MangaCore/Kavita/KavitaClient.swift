@@ -315,17 +315,19 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     /// `ExtractPdfImages`), so a long PDF's first page takes minutes, the
     /// requests time out, and pages asked for while it works fail (its
     /// cache folder exists before the pages do). `api/Reader/pdf` sends the
-    /// original file at network speed; `LocalArchiveCache` keeps it and
-    /// `LocalPDFRenderer` draws each page as it's read, sharper than
-    /// Kavita's 1080x1920 renders. The reader shows the download's
-    /// progress (`DownloadProgress`). See docs/BOOKS-AND-PDF.md.
+    /// original file and answers range requests, so the first page shows
+    /// after the few hundred KB it needs while the rest downloads behind it
+    /// (`streamingPDFPages`, `RangedPDF`); `LocalPDFRenderer` draws each
+    /// page as it's read, sharper than Kavita's 1080x1920 renders. Without
+    /// ranges it's one download with a progress bar (`DownloadProgress`).
+    /// See docs/BOOKS-AND-PDF.md.
     func pdfPages(for chapter: Chapter) async throws -> [PageDescriptor] {
         try await withAuth { client in
             var request = try client.request("GET", "api/Reader/pdf", query: ["chapterId": chapter.id, "apiKey": apiKey])
             request.setValue("application/pdf", forHTTPHeaderField: "Accept")
             // Kavita copies the file into its cache before sending it.
             request.timeoutInterval = 120
-            return try await archives.pdfPages(for: request, transport: transport)
+            return try await archives.streamingPDFPages(for: request, transport: transport)
         }
     }
 

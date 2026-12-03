@@ -139,8 +139,9 @@ public enum LocalPDFRenderer {
         let name = url.lastPathComponent
         guard name.hasPrefix("p"), name.hasSuffix(".jpg"), name.count == 9,
               let index = Int(name.dropFirst().dropLast(4)) else { return nil }
-        let pdf = url.deletingLastPathComponent().appendingPathComponent(fileName)
-        return FileManager.default.fileExists(atPath: pdf.path) ? index : nil
+        let folder = url.deletingLastPathComponent()
+        let pdf = folder.appendingPathComponent(fileName)
+        return FileManager.default.fileExists(atPath: pdf.path) || RangedPDF.file(for: folder) != nil ? index : nil
     }
 
     /// For `URLSessionTransport`: the JPEG for a not-yet-drawn page URL,
@@ -160,8 +161,21 @@ public enum LocalPDFRenderer {
     private static let lock = NSLock()
 
     #if canImport(CoreGraphics) && canImport(ImageIO)
+    /// The folder's `book.pdf`, or the PDF still downloading into it
+    /// (`RangedPDF`; reading it may wait on the network).
     static func document(in folder: URL) -> CGPDFDocument? {
-        CGPDFDocument(folder.appendingPathComponent(fileName) as CFURL)
+        let whole = folder.appendingPathComponent(fileName)
+        if FileManager.default.fileExists(atPath: whole.path) { return CGPDFDocument(whole as CFURL) }
+        return RangedPDF.file(for: folder).flatMap(RangedPDF.document)
+    }
+
+    /// The PDF behind a page URL from `pdfPages` or `streamingPDFPages`
+    /// (for its outline, say). It may still be downloading, so reading it
+    /// can wait on the network: call it off the main thread and outside
+    /// Swift concurrency's threads (a `DispatchQueue`).
+    public static func pdfDocument(forPageAt url: URL) -> CGPDFDocument? {
+        guard url.isFileURL, pageIndex(url) != nil else { return nil }
+        return document(in: url.deletingLastPathComponent())
     }
 
     static func pageSizes(in folder: URL) throws -> [PageSize] {

@@ -27,6 +27,9 @@ public actor LocalArchiveCache {
     /// Parsed EPUBs by folder path, so turning sections doesn't re-read
     /// the package each time.
     var packages: [String: EPUBPackage] = [:]
+    /// Page lists of PDFs being read while they download (`RangedPDF`).
+    var streamingPages: [String: [PageDescriptor]] = [:]
+    var openingStreams: [String: Task<[PageDescriptor], Error>] = [:]
     /// Progress of each running download, shared by everyone waiting for it.
     var progressFanOuts: [String: DownloadProgress] = [:]
     /// How many tasks wait for each running download (`wait(for:key:)`).

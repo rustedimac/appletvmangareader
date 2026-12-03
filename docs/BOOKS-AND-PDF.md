@@ -46,7 +46,22 @@ the manga readers already use).
   from the file. The reader shows the download as a bar with "34 of 120 MB"
   and Cancel (`DownloadProgress`, `ReaderDownloadCard`); closing the reader
   stops the download unless something else (the preloader) still wants it.
-  The next open reads the kept file. Measurements and other options
+  The next open reads the kept file.
+  **Read while it downloads.** Kavita answers range requests, so
+  `KavitaClient` calls `LocalArchiveCache.streamingPDFPages`: `RangedFile`
+  fetches only the pieces CoreGraphics asks for (a `CGDataProvider` with
+  direct-access callbacks, `RangedPDF`), in 128 KB blocks with 1 MB read
+  ahead, into `book.partial.pdf`. The page list needs the file's index (the
+  end of the file) and the page tree; the first page needs its own objects.
+  On a 207 MB, 470-page PDF that was 0.08 MB for the page count and 0.17 MB
+  for page 1. Only the first page's size is read up front (all sizes would
+  touch the whole file); the readers fill the rest in as pages draw. The
+  rest of the file downloads behind in 4 MB requests and is renamed
+  `book.pdf` when complete. CoreGraphics blocks while a piece arrives, so
+  pages are drawn on a dispatch queue (`URLSessionTransport`), never on the
+  main thread or Swift concurrency's threads. A server that ignores ranges
+  (200) or a PDF CoreGraphics can't open in pieces falls back to the whole
+  download with the progress card. Measurements and other options
   (byte-range first page, server-side cache warm-up) are in the project's
   `plan/pdf-loading.md`.
 

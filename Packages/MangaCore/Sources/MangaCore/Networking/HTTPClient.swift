@@ -57,7 +57,7 @@ public struct URLSessionTransport: HTTPTransport {
         // Pages unpacked from a downloaded archive (`LocalArchiveCache`),
         // or PDF pages drawn the first time they're read.
         if let url = request.url, url.isFileURL {
-            guard let data = FileManager.default.contents(atPath: url.path) ?? LocalPDFRenderer.renderedPage(at: url) else {
+            guard let data = try await Self.fileContents(url) else {
                 return (Data(), HTTPURLResponse(url: url, statusCode: 404, httpVersion: nil, headerFields: nil)!)
             }
             return (data, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
@@ -69,6 +69,19 @@ public struct URLSessionTransport: HTTPTransport {
             throw MangaError.http(status: -1, body: "Not an HTTP response")
         }
         return (data, http)
+    }
+
+    /// A file's bytes, or the PDF page it names drawn now. Drawing happens
+    /// on a dispatch queue: a PDF still downloading (`RangedPDF`) makes
+    /// CoreGraphics wait on the network, which must not hold up Swift
+    /// concurrency's few threads.
+    private static func fileContents(_ url: URL) async throws -> Data? {
+        if let data = FileManager.default.contents(atPath: url.path) { return data }
+        return await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                continuation.resume(returning: LocalPDFRenderer.renderedPage(at: url))
+            }
+        }
     }
 
     /// With a `DownloadProgress` set for this task, reports bytes as they
