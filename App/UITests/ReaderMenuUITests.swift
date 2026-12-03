@@ -230,6 +230,34 @@ final class ReaderMenuUITests: XCTestCase {
         expectIndicator("4 / 6")
     }
 
+    /// A PDF chapter with an outline gets a Contents tab; picking a row
+    /// jumps to its page. The outline loads in the background, so if the
+    /// menu was opened before it arrived, reopen it once.
+    func testPDFContentsTabJumpsToChapter() {
+        launch(["-readerDemoPDF", "1"])
+        openMenu()
+        if !menuItem("tab.contents").waitForExistence(timeout: 10) {
+            closeMenu()
+            openMenu()
+        }
+        XCTAssertTrue(menuItem("tab.contents").waitForExistence(timeout: 10), "No Contents tab for a PDF with an outline")
+        choose("tab.contents")
+        // The outline's row for the open page is marked.
+        XCTAssertTrue(menuItem("outline.0").waitForExistence(timeout: 5))
+        XCTAssertTrue(menuItem("outline.0").isSelected)
+        // Row 3 is "Landfall", page index 4: page 5, paired with 6 in Two Pages.
+        choose("outline.3")
+        wait(element("reader.menu"), "exists == false")
+        expectIndicator("5–6 / 6")
+    }
+
+    func testNoContentsTabWithoutOutline() {
+        launch()
+        openMenu()
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertFalse(menuItem("tab.contents").exists, "A demo without an outline shows a Contents tab")
+    }
+
     /// The Settings tab has two leading lines only (docs/DESIGN_GUIDE.md,
     /// "Two leading lines"): row platters, buttons and headings on the
     /// drawer's edge, and every caption and the Controls legend on the

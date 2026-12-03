@@ -38,6 +38,8 @@ struct ReaderMenu: View {
 
     enum Tab: String, CaseIterable, Identifiable {
         case settings
+        /// A PDF's own chapter list (its outline), only when it has one.
+        case contents
         case chapters
         case bookmarks
 
@@ -45,11 +47,15 @@ struct ReaderMenu: View {
         var title: String {
             switch self {
             case .settings: return "Settings"
+            case .contents: return "Contents"
             case .chapters: return "Chapters"
             case .bookmarks: return "Bookmarks"
             }
         }
     }
+
+    /// Contents shows only for a PDF with an outline.
+    private var tabs: [Tab] { Tab.allCases.filter { $0 != .contents || session.hasOutline } }
 
     private var settings: ReaderSettings { session.settings }
 
@@ -81,7 +87,13 @@ struct ReaderMenu: View {
         layout
             .tvFocusSection()
             .defaultFocus($focus, initialFocus)
-            .onAppear { setFocus(initialFocus) }
+            .onAppear {
+                if session.menuTab == Tab.contents.rawValue, session.hasOutline {
+                    tab = .contents
+                } else {
+                    setFocus(initialFocus)
+                }
+            }
             // Menu closes an open list of choices first, then the drawer
             // (`ReaderSession.back()`). `ReaderRemoteCatcher` takes Menu while
             // the drawer is open, so this works whatever has focus, even none;
@@ -160,13 +172,15 @@ struct ReaderMenu: View {
                         // directly above them inside the scroll view.
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .tvFocusSection()
-                    SectionTabBar(tabs: Tab.allCases, selection: $tab, title: \.title,
+                    SectionTabBar(tabs: tabs, selection: $tab, title: \.title,
                                   identifier: { "reader.menu.tab.\($0.rawValue)" },
                                   focus: $focus, focusKey: { "tab.\($0.rawValue)" },
                                   trackIdentifier: "reader.menu.tabs")
                     switch tab {
                     case .settings:
                         settingsPane
+                    case .contents:
+                        OutlineListPane(session: session, focus: $focus, proxy: proxy)
                     case .chapters:
                         ChapterListPane(session: session, focus: $focus, proxy: proxy)
                     case .bookmarks:
@@ -1050,6 +1064,49 @@ private struct ChapterListPane: View {
         .focused(focus, equals: "chapter.\(chapter.id)")
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
         .accessibilityIdentifier("reader.menu.chapter.\(chapter.id)")
+    }
+}
+
+/// A PDF's outline (its own chapters). Picking one opens its first page
+/// and closes the options; the chapter you're in is marked and focused.
+private struct OutlineListPane: View {
+    let session: ReaderSession
+    var focus: FocusState<String?>.Binding
+    let proxy: ScrollViewProxy
+
+    var body: some View {
+        let stops = session.outlineStops
+        let current = session.currentOutlineStop?.index ?? stops.first?.index
+        LazyVStack(alignment: .leading, spacing: 16) {
+            ForEach(stops, id: \.index) { stop in
+                Button {
+                    session.jump(toPage: stop.page)
+                } label: {
+                    HStack(spacing: 20) {
+                        Text(stop.title).lineLimit(1)
+                        Spacer(minLength: 20)
+                        if stop.index == current {
+                            Text("Reading").foregroundStyle(.secondary)
+                        } else {
+                            Text("\(stop.page + 1)").monospacedDigit().foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.leading, CGFloat(min(stop.level, 4)) * platformValue(tv: 36, touch: 16))
+                    .font(.callout)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .id("outline.\(stop.index)")
+                .focused(focus, equals: "outline.\(stop.index)")
+                .accessibilityAddTraits(stop.index == current ? .isSelected : [])
+                .accessibilityIdentifier("reader.menu.outline.\(stop.index)")
+            }
+        }
+        .padding(.top, ReaderMenu.MenuMetrics.paneTop)
+        .onAppear {
+            guard let current else { return }
+            proxy.scrollTo("outline.\(current)", anchor: .center)
+            DispatchQueue.main.async { focus.wrappedValue = "outline.\(current)" }
+        }
     }
 }
 

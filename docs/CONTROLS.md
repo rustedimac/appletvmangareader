@@ -134,6 +134,12 @@ book (its Contents entries). On iPhone and iPad the bottom bar has
 Previous and Next Chapter either side of the chapter's name; tap the name
 for Contents.
 
+**PDFs with chapters.** When a PDF has an outline (its own chapter list),
+the reader options get a Contents tab, and on iPhone and iPad the Pages
+panel shows the chapter you're in (tap it for Contents) with Previous and
+Next Chapter. L1 / R1 on a controller move between the PDF's chapters, and
+past the first or last one open the previous or next book.
+
 ## Game controller (Xbox, PlayStation, MFi, 8BitDo)
 
 The d-pad only navigates, like the remote's arrows; other actions have their

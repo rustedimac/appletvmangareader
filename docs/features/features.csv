@@ -78,8 +78,9 @@ web.auto,Vertical (webtoon) reader,Auto-scroll with named speed steps,Y,Y,Y,ship
 web.next,Vertical (webtoon) reader,Next chapter joins the strip seamlessly,Y,Y,Y,shipped,#10,N,
 web.zoom,Vertical (webtoon) reader,Pinch zoom on the strip,-,Y,Y,shipped,#85,N,
 book.epub,Book reader,"EPUB and text books: font, size, line spacing, Dark/Sepia/Light, one or two columns, contents",Y,Y,Y,shipped,#22 #93,Y,"Settings per profile, like a Kindle"
-book.chapters,Book reader,"EPUB chapter navigation: previous / next chapter and jump from Contents, on top of page turning",Y,Y,Y,open-pr,#245,Y,"iPhone/iPad bottom bar; Apple TV Down opens Contents; controller L1/R1. PDF outlines next"
+book.chapters,Book reader,"EPUB chapter navigation: previous / next chapter and jump from Contents, on top of page turning",Y,Y,Y,open-pr,#245,Y,"iPhone/iPad bottom bar; Apple TV Down opens Contents; controller L1/R1"
 book.pdf,Book reader,PDF read as pages in the page and vertical readers,Y,Y,Y,shipped,#22 #95,Y,
+book.pdfoutline,Book reader,"PDF chapters from the PDF's own outline: Contents, previous / next chapter",Y,Y,Y,open-pr,#245,Y,"Kavita/Komga fetch the file once in the background to read it; kept per book"
 book.imageepub,Book reader,Picture-only EPUBs open in the image readers,Y,Y,Y,shipped,#93,N,
 book.footnotes,Book reader,"Footnote pop-ups, paragraph-exact Kavita resume",N,N,N,planned,docs/BOOKS-AND-PDF.md,N,
 pic.controls,Picture and page tools,"Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series",Y,Y,Y,shipped,#35,Y,

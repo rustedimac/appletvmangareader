@@ -25,6 +25,16 @@ final class BookChapterBarUITests: XCTestCase {
         XCTAssertTrue(element("book.page").waitForExistence(timeout: 15), "The book didn't load")
     }
 
+    /// The PDF demo chapter (`-readerDemoPDF 1`) in the image reader, as
+    /// ReaderTouchUITests launches it.
+    private func launchPDF() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoPDF", "1"]
+        app.launch()
+        XCTAssertTrue(element("reader.chrome.pageNumber").waitForExistence(timeout: 15),
+                      "Reader did not appear:\n\(app.debugDescription)")
+    }
+
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
     private var page: XCUIElement { element("book.page") }
 
@@ -57,6 +67,27 @@ final class BookChapterBarUITests: XCTestCase {
         wait(row, "isSelected == true", timeout: 5)
         element("book.toc.3").tap()
         wait(page, "value BEGINSWITH '3.'")
+    }
+
+    /// The Pages panel's header on a PDF with an outline: Previous Chapter
+    /// is off on the first chapter, Next Chapter moves on, and the Contents
+    /// button opens the options on Contents with the open page's row marked.
+    func testPDFPagesPanelChapterButtons() {
+        launchPDF()
+        sleep(2)
+        element("reader.chrome.pages").tap()
+        let next = element("reader.scrubber.nextChapter")
+        XCTAssertTrue(next.waitForExistence(timeout: 10), "No Next Chapter button in the Pages panel:\n\(app.debugDescription)")
+        XCTAssertFalse(element("reader.scrubber.previousChapter").isEnabled, "Previous Chapter is enabled on the first chapter")
+        next.tap()
+        wait(element("reader.chrome.pageNumber"), "label == '3 / 6'")
+        // Jumping closes the panel, as picking a thumbnail does.
+        element("reader.chrome.pages").tap()
+        XCTAssertTrue(element("reader.scrubber.contents").waitForExistence(timeout: 5))
+        element("reader.scrubber.contents").tap()
+        let row = element("reader.menu.outline.1")
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "Contents didn't open")
+        wait(row, "isSelected == true", timeout: 5)
     }
 
     func testBarFitsInEveryOrientation() {

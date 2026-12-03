@@ -30,9 +30,10 @@ the manga readers already use).
   open in the paged and vertical readers like any archive, with double-page
   spreads, preloading and the image cache.
 - `api/Reader/pdf?chapterId=&apiKey=` streams the original file (Kavita's
-  web reader feeds it to pdf.js). Not used: tvOS has no PDFKit, and drawing
-  pages on device costs memory and battery without looking better than the
-  server-rendered pages at TV resolution.
+  web reader feeds it to pdf.js). Not used for pages: tvOS has no PDFKit,
+  and drawing pages on device costs memory and battery without looking
+  better than the server-rendered pages at TV resolution. It is used once
+  per book for the PDF's outline (below).
 
 **EPUB.** Kavita does not render EPUBs to images. Its book reader API
 (`BookController`) serves the book one spine item ("page") at a time:
@@ -133,6 +134,33 @@ Suwayomi goes through the image readers; format labels don't apply.
     Kavita clients pick up the right chapter; the position inside the
     section is kept locally (as a fraction of the section), so reopening a
     book lands on the same screen page even after the font size changes.
+
+## PDF chapters (the outline)
+
+A PDF's own chapter list is its outline (the Bookmarks sidebar in a PDF
+viewer). Ebooks and papers usually have one; scanned comics usually don't.
+John chose (2026-12-03) to fetch the whole PDF once in the background to
+read it, since Kavita and Komga only serve pages as pictures.
+
+- `PDFOutlineEntry.outline(ofPDFAt:)` (MangaCore) reads it with
+  CoreGraphics (`CGPDFDocument`, so Apple TV too): `First`/`Next` items,
+  explicit destinations, GoTo actions and named destinations (`Dests`
+  dictionary or the `Names` tree), mapped to zero-based pages.
+- `PDFOutlineLoader` finds it once per server and chapter and keeps it (or
+  the fact there is none) in Caches/PDFOutlines. PDFs the app already holds
+  whole (OPDS, Calibre, folders: `book.pdf` beside the page files) are read
+  in place. Kavita (`api/Reader/pdf`) and Komga (`api/v1/books/{id}/file`)
+  conform to `PDFFileSource`: the file is streamed to a temporary file
+  (never into memory), read and deleted. The server's size answer is
+  checked first; files over `PDFOutlineLoader.maxDownloadBytes` are skipped.
+  A failed or skipped fetch isn't remembered, so it's tried again next time.
+- The image readers (`ReaderSession.pdfOutline`): the options get a
+  Contents tab (only for a PDF with two or more chapters); on iPhone and
+  iPad the Pages panel's header shows the chapter you're in (tap for
+  Contents) with Previous and Next Chapter beside it; controllers' L1 / R1
+  move between the PDF's chapters, then on to the next or previous book.
+- Not yet: downloaded PDFs on iPhone and iPad keep only page pictures, so
+  offline they show the outline only if it was read before.
 
 ## Downloaded books (OPDS, Calibre, Komga EPUBs)
 

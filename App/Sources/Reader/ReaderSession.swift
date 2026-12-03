@@ -95,10 +95,17 @@ final class ReaderSession {
                 overlay = .menu
                 scrubberFromMenu = false
                 menuPicker = nil
+                menuTab = nil
                 note(.closeOptions)
             }
         }
     }
+    /// A tab the options should open on (the Pages panel's chapter name
+    /// opens Contents). Nil: the menu's own choice. Cleared on close.
+    var menuTab: String?
+    /// The open PDF's outline (`PDFOutlineLoader`), empty while it loads,
+    /// for PDFs without one and for everything that isn't a PDF.
+    private(set) var pdfOutline: [PDFOutlineEntry] = []
     /// The reader menu row whose choices are open in the drawer, if any.
     /// Menu (Back) closes it before it closes the drawer.
     var menuPicker: ReaderMenuPicker?
@@ -361,6 +368,7 @@ final class ReaderSession {
         navigator = ReaderNavigator(pageCount: 0, settings: layoutSettings)
         lastSaved = nil
         lastLocal = nil
+        pdfOutline = []
         let prefetched = preloader?.pageList(for: chapter.id)
         let task = Task { [server] in
             do {
@@ -402,6 +410,7 @@ final class ReaderSession {
         clearPageReturn()
         loadState = .loaded
         preloader?.open(chapter, pages: ordered, at: navigator.currentPage)
+        loadOutline(chapter: chapter, pages: ordered)
         notePaceAfterMove()
         if ReaderHUDPolicy.pinned { showHUD() }
         showDirectionCueOnOpen()
@@ -477,6 +486,46 @@ final class ReaderSession {
 
     /// Opens the next or previous chapter at its first page (a game
     /// controller's triggers). Does nothing past either end of the list.
+    // MARK: PDF chapters (outline)
+
+    /// Reads the PDF's outline in the background (it may download the file
+    /// once, `PDFOutlineLoader`); the Contents tab and the chapter buttons
+    /// appear when it arrives.
+    private func loadOutline(chapter: Chapter, pages: [PageDescriptor]) {
+        guard chapter.format == .pdf, !isTutorial else { return }
+        let server = self.server
+        Task { [weak self] in
+            let outline = await PDFOutlineLoader.shared.outline(for: chapter, pages: pages, server: server)
+            guard let self, self.chapter.id == chapter.id else { return }
+            self.pdfOutline = outline
+        }
+    }
+
+    var outlineStops: [PDFOutlineNav.Stop] { PDFOutlineNav.stops(pdfOutline, pageCount: pageCount) }
+    /// The PDF has two or more chapters to move between.
+    var hasOutline: Bool { PDFOutlineNav.hasChapters(outlineStops) }
+    var currentOutlineStop: PDFOutlineNav.Stop? { PDFOutlineNav.current(in: outlineStops, page: currentPage) }
+
+    func outlineStop(forward: Bool) -> PDFOutlineNav.Stop? {
+        let stops = outlineStops
+        guard PDFOutlineNav.hasChapters(stops) else { return nil }
+        return forward ? PDFOutlineNav.next(in: stops, page: currentPage)
+                       : PDFOutlineNav.previous(in: stops, page: currentPage)
+    }
+
+    /// Opens the start of the next or previous chapter of this PDF.
+    func goToOutline(forward: Bool) {
+        guard let stop = outlineStop(forward: forward) else { return }
+        jump(toPage: stop.page)
+    }
+
+    /// Opens the options on the Contents tab.
+    func openContents() {
+        overlay = .menu
+        menuTab = "contents"
+        isMenuPresented = true
+    }
+
     func jumpChapter(forward: Bool) {
         hideDirectionCue()
         guard let target = forward ? nextChapterInList : previousChapterInList else { return }
@@ -867,7 +916,14 @@ final class ReaderSession {
             lastGamepadMenu = CACurrentMediaTime()
             isMenuPresented.toggle()
         case .jumpChapter(let forward):
-            jumpChapter(forward: forward)
+            // In a PDF with chapters of its own, L1/R1 move between those,
+            // as in the book reader; at either end they open the next or
+            // previous book.
+            if hasOutline, outlineStop(forward: forward) != nil {
+                goToOutline(forward: forward)
+            } else {
+                jumpChapter(forward: forward)
+            }
         case .turnPage(let direction):
             if settings.mode == .webtoon {
                 webtoonInput?.jumpPage(forward: direction == .right)
