@@ -182,6 +182,7 @@ server behaviour is worth a look.
 | PDF-03 | A | Cancel the PDF download | Cancel on the "Downloading PDF" card closes the reader on iPhone, iPad and Apple TV, and the reader returns at once | `ReaderDownloadUITests` |
 | PDF-04 | A | Shared PDF download and grace | Several readers of the same PDF share one download and its progress; a cancelled reader's download stops after a short grace unless a retry picks it up | `KavitaPDFTests`, `DownloadProgressTests` |
 | PDF-05 | A | Kavita PDF opens while it downloads | With range support, a PDF's page list and first page come from the pieces they need (the end of the file, the page's objects); other pages draw from their pieces; the rest downloads behind and becomes the kept `book.pdf`; a server without ranges falls back to the whole download | `RangedFileTests`, `KavitaPDFTests` |
+| PDF-06 | M | PDF loading benchmark | `tools/test-servers/pdf_bench.py <folder of PDFs>` on the Mac times Kavita page images (old), whole download, read while downloading and Komga page images per PDF (page list, first page, turn, jump, whole file, MB before page 1) and writes a table; read-while-downloading is never slower to the first page than the whole download | `PDFLoadBenchmarkTests` |
 
 ### 3.6 Vertical (webtoon) reader
 

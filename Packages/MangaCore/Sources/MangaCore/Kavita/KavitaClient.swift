@@ -323,12 +323,17 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     /// See docs/BOOKS-AND-PDF.md.
     func pdfPages(for chapter: Chapter) async throws -> [PageDescriptor] {
         try await withAuth { client in
-            var request = try client.request("GET", "api/Reader/pdf", query: ["chapterId": chapter.id, "apiKey": apiKey])
-            request.setValue("application/pdf", forHTTPHeaderField: "Accept")
-            // Kavita copies the file into its cache before sending it.
-            request.timeoutInterval = 120
-            return try await archives.streamingPDFPages(for: request, transport: transport)
+            try await archives.streamingPDFPages(for: try pdfDownloadRequest(chapter, client: client), transport: transport)
         }
+    }
+
+    /// `api/Reader/pdf` for `chapter`: the original file, byte ranges allowed.
+    func pdfDownloadRequest(_ chapter: Chapter, client: HTTPClient) throws -> URLRequest {
+        var request = try client.request("GET", "api/Reader/pdf", query: ["chapterId": chapter.id, "apiKey": apiKey])
+        request.setValue("application/pdf", forHTTPHeaderField: "Accept")
+        // Kavita copies the file into its cache before sending it.
+        request.timeoutInterval = 120
+        return request
     }
 
     /// Kavita works out the volume, series and library from the chapter, so
