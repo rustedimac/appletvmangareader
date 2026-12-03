@@ -69,9 +69,12 @@ extension LocalArchiveCache {
             touch(folder)
             return folder
         }
-        if let running = inFlightFolders[key] { return try await running.value }
+        if let running = inFlightFolders[key] { return try await wait(for: running, key: key) }
+        let progress = startProgress(key)
         let task = Task { () throws -> URL in
-            let (data, response) = try await transport.send(request)
+            let (data, response) = try await DownloadProgress.$current.withValue(progress) {
+                try await transport.send(request)
+            }
             switch response.statusCode {
             case 200..<300: break
             case 401, 403: throw MangaError.unauthorized
@@ -97,8 +100,8 @@ extension LocalArchiveCache {
             return folder
         }
         inFlightFolders[key] = task
-        defer { inFlightFolders[key] = nil }
-        let result = try await task.value
+        track(task, key: key)
+        let result = try await wait(for: task, key: key)
         trim(keeping: result)
         return result
     }

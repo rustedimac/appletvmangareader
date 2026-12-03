@@ -21,18 +21,33 @@ format, not the library type.
 **Archives and images** use `api/Reader/image?chapterId=&page=&apiKey=` (what
 the manga readers already use).
 
-**PDF.** Two ways in:
+**PDF.** Two ways in. The app uses the second one.
 
-- `api/Reader/image?...&extractPdf=true` renders each PDF page to an image on
-  the server, and `api/Reader/file-dimensions?chapterId=&extractPdf=true`
-  gives every page's size up front. Mihon's Kavita extension reads PDFs this
-  way. The app already passes `extractPdf=true` everywhere, so PDF chapters
-  open in the paged and vertical readers like any archive, with double-page
-  spreads, preloading and the image cache.
-- `api/Reader/pdf?chapterId=&apiKey=` streams the original file (Kavita's
-  web reader feeds it to pdf.js). Not used: tvOS has no PDFKit, and drawing
-  pages on device costs memory and battery without looking better than the
-  server-rendered pages at TV resolution.
+- `api/Reader/image?...&extractPdf=true` renders PDF pages to images on the
+  server, and `api/Reader/file-dimensions?chapterId=&extractPdf=true` gives
+  every page's size. Mihon's Kavita extension reads PDFs this way. It is slow
+  for anything but a short PDF: Kavita's `CacheService.Ensure` draws **every**
+  page to a 1080x1920 PNG (`BookService.ExtractPdfImages`) before the first
+  request answers, so a long volume takes minutes and the app's requests time
+  out. There is no lock either: the cache folder exists as soon as drawing
+  starts, so pages asked for meanwhile answer 400 "no-image-for-page". And
+  `Ensure` returns early whenever that folder exists, so a chapter whose
+  folder was made by `api/Reader/pdf` (it copies only the .pdf) never gets
+  its images until Kavita clears its cache. The app still uses this for a
+  chapter whose format it doesn't know.
+- `api/Reader/pdf?chapterId=&apiKey=` sends the original file (Kavita's web
+  reader feeds it to pdf.js; it needs the JWT, not only the key, and
+  supports byte ranges). `KavitaClient.pdfPages(for:)` downloads it once into
+  `LocalArchiveCache` (`pdfPages(for:transport:)`, as for OPDS and Calibre),
+  and `LocalPDFRenderer` draws each page with CoreGraphics (`CGPDFDocument`;
+  tvOS has no PDFKit, but CoreGraphics reads PDFs) the first time it's read,
+  at 2400 px on the long side, sharper than Kavita's renders. Page sizes come
+  from the file. The reader shows the download as a bar with "34 of 120 MB"
+  and Cancel (`DownloadProgress`, `ReaderDownloadCard`); closing the reader
+  stops the download unless something else (the preloader) still wants it.
+  The next open reads the kept file. Measurements and other options
+  (byte-range first page, server-side cache warm-up) are in the project's
+  `plan/pdf-loading.md`.
 
 **EPUB.** Kavita does not render EPUBs to images. Its book reader API
 (`BookController`) serves the book one spine item ("page") at a time:

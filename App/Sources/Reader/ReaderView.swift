@@ -67,7 +67,7 @@ struct ReaderView: View {
         ZStack {
             (session?.settings.background.color ?? .black).ignoresSafeArea()
             if let session {
-                ReaderContent(session: session)
+                ReaderContent(session: session, onCancel: closeReader)
                     #if os(iOS)
                     .readerTapRegions(isEnabled: !annotations.blocksReaderGestures) { location in
                         handleTap(location, session: session)
@@ -339,6 +339,7 @@ struct ReaderView: View {
 
 private struct ReaderContent: View {
     let session: ReaderSession
+    var onCancel: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
@@ -354,7 +355,7 @@ private struct ReaderContent: View {
             // Keep focus inside the menu while it's open; the reader takes
             // focus back when it closes.
             .disabled(session.isMenuPresented)
-            ReaderLoadStateView(session: session)
+            ReaderLoadStateView(session: session, onCancel: onCancel)
             ReaderBookmarkOverlay(session: session)
             ReaderHUD(session: session)
             ReaderPageTimerBadge(session: session)
@@ -746,15 +747,22 @@ extension ReaderHintTracker {
     }()
 }
 
-/// Spinner while a chapter loads, and an error with Retry if it fails.
+/// Spinner while a chapter loads (a progress bar while a whole book file
+/// downloads), and an error with Retry if it fails.
 struct ReaderLoadStateView: View {
     let session: ReaderSession
+    /// Closes the reader, which also stops the download.
+    var onCancel: () -> Void = {}
 
     var body: some View {
         switch session.loadState {
         case .loading:
-            ProgressView()
-                .accessibilityIdentifier("reader.loading")
+            if let download = session.download {
+                ReaderDownloadCard(download: download, isPDF: session.chapter.format == .pdf, onCancel: onCancel)
+            } else {
+                ProgressView()
+                    .accessibilityIdentifier("reader.loading")
+            }
         case .failed(let message):
             VStack(spacing: 24) {
                 Text("Couldn't load \(session.chapter.title)").font(.title3)
@@ -767,6 +775,52 @@ struct ReaderLoadStateView: View {
         case .loaded:
             EmptyView()
         }
+    }
+}
+
+/// "Downloading PDF", a bar, "34 of 120 MB" and Cancel: the first time a
+/// book that comes as one file is opened (Kavita PDFs, OPDS books). It's
+/// kept on the device after that, so the next open is immediate.
+struct ReaderDownloadCard: View {
+    let download: DownloadStatus
+    let isPDF: Bool
+    let onCancel: () -> Void
+
+    #if os(tvOS)
+    private static let barWidth: CGFloat = 640
+    #else
+    private static let barWidth: CGFloat = 260
+    #endif
+
+    var body: some View {
+        VStack(spacing: Space.m) {
+            Text(isPDF ? "Downloading PDF" : "Downloading Book")
+                .font(.headline)
+            Group {
+                if let fraction = download.fraction {
+                    ProgressView(value: fraction)
+                } else {
+                    ProgressView()
+                }
+            }
+            .frame(width: Self.barWidth)
+            .accessibilityValue(download.label)
+            VStack(spacing: Space.xxs) {
+                Text(download.label)
+                    .monospacedDigit()
+                Text("Only the first time. It opens right away after this.")
+            }
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: Self.barWidth)
+            Button("Cancel", role: .cancel, action: onCancel)
+                .accessibilityIdentifier("reader.download.cancel")
+        }
+        .padding(Space.xl)
+        .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("reader.download")
     }
 }
 

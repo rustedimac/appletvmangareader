@@ -64,11 +64,27 @@ public struct URLSessionTransport: HTTPTransport {
         }
         // Files inside a Folder server (covers, pages on a share).
         if request.url?.scheme == FolderURL.scheme { return await FolderRoutes.shared.respond(to: request) }
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw MangaError.http(status: -1, body: "Not an HTTP response")
         }
         return (data, http)
+    }
+
+    /// With a `DownloadProgress` set for this task, reports bytes as they
+    /// arrive (a whole-file book download can take a while).
+    private func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        #if canImport(FoundationNetworking)
+        return try await session.data(for: request)
+        #else
+        guard let progress = DownloadProgress.current else { return try await session.data(for: request) }
+        let watcher = TaskProgressWatcher(progress)
+        defer { watcher.stop() }
+        let (data, response) = try await session.data(for: request, delegate: watcher)
+        watcher.stop()
+        progress.report(received: Int64(data.count), expected: Int64(data.count))
+        return (data, response)
+        #endif
     }
 }
 
