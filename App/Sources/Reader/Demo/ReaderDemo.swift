@@ -249,7 +249,7 @@ extension DemoMangaServer: PDFFileSource {
         let outline: [String: Any] = [kCGPDFOutlineChildren as String: [
             node("Opening", 1), node("The Storm", 3, [node("At Sea", 4)]), node("Landfall", 5),
         ]]
-        ctx.setOutline(outline as CFDictionary)
+        CGPDFContextSetOutline(ctx, outline as CFDictionary)
         ctx.closePDF()
         return URLRequest(url: url)
     }

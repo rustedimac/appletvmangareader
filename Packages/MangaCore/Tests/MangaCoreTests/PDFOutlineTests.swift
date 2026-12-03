@@ -67,7 +67,7 @@ final class PDFOutlineTests: XCTestCase {
                  ]],
             ],
         ]
-        ctx.setOutline(outline as CFDictionary)
+        CGPDFContextSetOutline(ctx, outline as CFDictionary)
         ctx.closePDF()
         return url
     }

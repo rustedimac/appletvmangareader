@@ -94,7 +94,7 @@ private struct OutlineReader {
     let catalog: CGPDFDictionaryRef
     /// Page dictionary → zero-based index. CoreGraphics hands out the same
     /// dictionary for the same page object, so pointers identify pages.
-    private var pageIndex: [OpaquePointer: Int] = [:]
+    private var pageIndex: [CGPDFDictionaryRef: Int] = [:]
     private var count = 0
     /// Outlines in the wild loop or nest absurdly; stop somewhere sane.
     static let maxEntries = 5000
@@ -115,7 +115,7 @@ private struct OutlineReader {
         var result: [PDFOutlineEntry] = []
         var item: CGPDFDictionaryRef?
         guard CGPDFDictionaryGetDictionary(parent, "First", &item) else { return [] }
-        var seen = Set<OpaquePointer>()
+        var seen = Set<CGPDFDictionaryRef>()
         while let current = item, count < Self.maxEntries, seen.insert(current).inserted {
             count += 1
             let children = items(firstOf: current, depth: depth + 1)
