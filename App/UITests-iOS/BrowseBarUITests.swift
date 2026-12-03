@@ -462,13 +462,19 @@ final class BrowseBarUITests: XCTestCase {
     }
 
     /// A category with English, Korean and Japanese titles gets one index
-    /// with all three (John 2026-12-02), and its letters jump.
+    /// with all three (John 2026-12-02), listing only the letters its
+    /// titles start with (2026-12-03), and its letters jump.
     func testIndexCoversKoreanAndJapanese() {
         launch(["-demoMixedScripts"])
         openServer("Demo Kavita")
-        for letter in ["#", "A", "Z", "ㄱ", "ㅎ", "あ", "わ"] {
+        for letter in ["E", "Z", "ㄱ", "ㄴ", "ㅎ", "あ", "さ"] {
             XCTAssertTrue(app.descendants(matching: .any)["library.jump.\(letter)"].firstMatch.waitForExistence(timeout: 10),
                           "No \(letter) in the index")
+        }
+        // No titles start with these: not in the index.
+        for letter in ["#", "A", "ㄹ", "わ"] {
+            XCTAssertFalse(app.descendants(matching: .any)["library.jump.\(letter)"].firstMatch.exists,
+                           "\(letter) has no titles but is in the index")
         }
         let index: CGRect = app.descendants(matching: .any)["library.jump"].firstMatch.frame
         let z: CGRect = app.descendants(matching: .any)["library.jump.Z"].firstMatch.frame

@@ -1,8 +1,9 @@
 import SwiftUI
 import MangaCore
 
-/// A column of letters beside a title-sorted grid: `#`, then A–Z, ㄱ–ㅎ
-/// and あ–わ for the scripts the category has (`AlphabetIndex`). tvOS:
+/// A column of letters beside a title-sorted grid, in the order `#`, A–Z,
+/// ㄱ–ㅎ, あ–わ: only the letters the category's titles start with where the
+/// server can tell, else every letter of its scripts (`AlphabetIndex`). tvOS:
 /// press right from the grid to reach it, move up and down, and click a
 /// letter to jump there. iPhone and iPad: like the system section index,
 /// touch it and slide up and down; the grid jumps to each letter as the
@@ -47,18 +48,21 @@ struct AlphabetJumpBar: View {
 
     /// A script's first letter standing in for the rest of it.
     private func isFolded(_ letter: String, in shown: [String]) -> Bool {
-        guard let group = AlphabetIndex.group(of: letter), group.letters.count > 1 else { return false }
-        return !shown.contains(group.letters[1])
+        guard let group = AlphabetIndex.group(of: letter) else { return false }
+        let own = letters.filter { AlphabetIndex.group(of: $0) == group }
+        return own.count > 1 && !shown.contains(own[1])
     }
 
     /// All letters when they fit; otherwise `#`, the expanded script's
     /// letters, and the first letter of each other script.
     private var tvLetters: [String] {
         guard letters.count > Self.tvMaxRows else { return letters }
-        let groups = AlphabetIndex.Group.allCases.filter { g in letters.contains(g.letters[0]) }
-        let open = expanded.flatMap { groups.contains($0) ? $0 : nil } ?? groups.first
+        // Only the letters the category has (`letters`), by script.
+        let groups = AlphabetIndex.Group.allCases.map { g in letters.filter { AlphabetIndex.group(of: $0) == g } }
+            .filter { !$0.isEmpty }
+        let open = groups.firstIndex { AlphabetIndex.group(of: $0[0]) == expanded } ?? 0
         return letters.filter { AlphabetIndex.group(of: $0) == nil }
-            + groups.flatMap { $0 == open ? $0.letters : [$0.letters[0]] }
+            + groups.enumerated().flatMap { $0.offset == open ? $0.element : [$0.element[0]] }
     }
     #endif
 
@@ -163,7 +167,8 @@ struct AlphabetJumpBar: View {
 }
 
 #if os(iOS)
-/// The rows of the iPhone/iPad index for a height: every letter at 11 to
+/// The rows of the iPhone/iPad index for a height (`letters` are the ones
+/// the category has): every letter at 11 to
 /// 16 pt, or, when 11 pt rows don't fit, letters spread evenly with a dot
 /// between each pair (nil rows). The first and last letters and the first
 /// letter of each script (A, ㄱ, あ) always show, so the column says where
@@ -189,7 +194,7 @@ struct AlphabetJumpLayout: Equatable {
             var picks = (0..<shown).map { Int((Double($0) * Double(n - 1) / Double(shown - 1)).rounded()) }
             // Each script's first letter replaces the pick nearest it
             // (never the first or last).
-            let starts = AlphabetIndex.Group.allCases.compactMap { letters.firstIndex(of: $0.letters[0]) }
+            let starts = AlphabetIndex.Group.allCases.compactMap { g in letters.firstIndex { AlphabetIndex.group(of: $0) == g } }
             for start in starts where !picks.contains(start) && picks.count > 2 {
                 let inner = (1..<(picks.count - 1)).filter { !starts.contains(picks[$0]) }
                 if let nearest = inner.min(by: { abs(picks[$0] - start) < abs(picks[$1] - start) }) {

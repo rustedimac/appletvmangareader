@@ -109,6 +109,14 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     /// once at launch.
     public static var mixedScriptTitles = false
 
+    /// With `mixedScriptTitles`, the demo answers like Suwayomi: the exact
+    /// letters its titles start with. Otherwise nil, like Kavita.
+    public func titleIndexLetters(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<String>? {
+        guard Self.mixedScriptTitles else { return nil }
+        let ids = Array(1...seriesCount).filter { category.id != "short" || $0 % 3 == 0 }
+        return AlphabetIndex.lettersPresent(in: ids.map(Self.title(for:)))
+    }
+
     public static func title(for n: Int) -> String {
         if mixedScriptTitles {
             switch n % 3 {
