@@ -110,12 +110,14 @@ private struct ReaderLookupPresentation: ViewModifier {
 
     /// The iPad's bottom panel: as tall as the iPhone sheet's resting
     /// height, the page above it still live. On a wide window the words
-    /// keep to a readable column at the screen margin (`Layout`).
+    /// keep to a readable column centred in the panel, with the close
+    /// button on the column's trailing edge, lined up with the cards
+    /// (`Layout.centeredColumnInset`; John, 2026-12-02).
     private func bottomPanel(_ lookup: LookupSession) -> some View {
         let margin = Layout.contentMargin(width: size.width, sizeClass: sizeClass)
-        let trailing = Layout.readableTrailingInset(available: size.width, sizeClass: sizeClass)
+        let side = Layout.centeredColumnInset(available: size.width, sizeClass: sizeClass) ?? margin
         return LookupPanel(lookup: lookup, onClose: { lookup.dismiss() }, margin: margin)
-            .padding(.trailing, trailing - margin)
+            .padding(.horizontal, side - margin)
             .frame(maxWidth: .infinity)
             .frame(height: (size.height * LookupPanelMetrics.sheetFraction).rounded())
             .background {

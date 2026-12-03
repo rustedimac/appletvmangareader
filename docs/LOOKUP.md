@@ -48,7 +48,7 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
     can be pulled up to full height. The page stays live above it (hold
     another bubble or swipe the page; a tap on it closes the panel).
   - iPad upright: the same panel drawn along the bottom of the screen; on a
-    wide iPad the words keep to a 700 pt column at the screen margin.
+    wide iPad the words keep to a 700 pt column centred in the panel, the X on its trailing edge.
   - Any window on its side at least 700 pt wide (iPad, and iPhone turned
     sideways): a 380 pt side panel on the right, with a close button.
   - When the sheet or bottom panel would cover the held bubble, the page

@@ -68,8 +68,10 @@ struct LookupPanel: View {
 
     /// The panel's side margin: the screen margin of a compact window.
     static let defaultMargin: CGFloat = 16
-    /// The close glyph's width at body size, about.
-    private static let closeGlyph: CGFloat = 16
+    /// The close glyph's width at body size (13.5 pt measured on iPhone
+    /// and iPad screenshots, 2026-12-02), so its trailing edge meets the
+    /// cards' trailing edge.
+    private static let closeGlyph: CGFloat = 13.5
     @Environment(\.dynamicTypeSize) private var typeSize
 
     /// The close button's top inset: its middle on the middle of the
