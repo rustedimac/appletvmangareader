@@ -11,8 +11,8 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 112 |
-| Open PR | 3 |
-| In progress | 2 |
+| Open PR | 4 |
+| In progress | 1 |
 | Built, off until paid membership | 3 |
 | Planned | 3 |
 | Not planned | 4 |
@@ -257,7 +257,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | EPUB and text books: font, size, line spacing, Dark/Sepia/Light, one or two columns, contents | Yes | Yes | Yes | Shipped | #22 #93 | Settings per profile, like a Kindle |
-| EPUB chapter navigation: previous / next chapter and jump from Contents, on top of page turning | Yes | Yes | Yes | In progress |  | iPhone/iPad bottom bar; Apple TV Down opens Contents; controller L1/R1. PDF outlines next |
+| EPUB chapter navigation: previous / next chapter and jump from Contents, on top of page turning | Yes | Yes | Yes | Open PR | #245 | iPhone/iPad bottom bar; Apple TV Down opens Contents; controller L1/R1. PDF outlines next |
 | PDF read as pages in the page and vertical readers | Yes | Yes | Yes | Shipped | #22 #95 |  |
 | Picture-only EPUBs open in the image readers | Yes | Yes | Yes | Shipped | #93 |  |
 | Footnote pop-ups, paragraph-exact Kavita resume | No | No | No | Planned | docs/BOOKS-AND-PDF.md |  |
