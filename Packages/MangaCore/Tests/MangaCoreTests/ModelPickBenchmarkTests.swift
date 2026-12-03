@@ -36,27 +36,41 @@ final class ModelPickBenchmarkTests: XCTestCase {
             throw XCTSkip("Apple Intelligence isn't available on this Mac")
         }
         let finder = LookupTestDictionary.finder
-        var right = 0, times: [Double] = []
-        for (n, c) in Self.cases.enumerated() {
-            let matches = finder.lookup(c.lookup)
-            var group = LookupCandidates.undecided(matches, usage: nil, translation: nil)
-            if group.isEmpty { group = [0] }
-            let options = ModelPick.options(matches, candidates: group, usage: nil)
-            guard let result = await OnDeviceSensePicker.pick(sentence: c.sentence, surface: c.surface, options: options) else {
-                print("MODELPICK \(n + 1) \(c.sentence): no answer")
-                continue
+        for style in OnDeviceSensePicker.Style.allCases {
+            var right = 0, times: [Double] = []
+            for (n, c) in Self.cases.enumerated() {
+                // As the app does: the word as the splitter finds it in the sentence, with its usage.
+                let token = finder.segment(c.sentence).first { $0.surface == c.surface && $0.match != nil }
+                let matches = token.map { [$0.match!] + $0.alternatives } ?? finder.lookup(c.lookup)
+                let usage = token?.usage
+                var group = LookupCandidates.undecided(matches, usage: usage, translation: nil)
+                if group.isEmpty { group = [0] }
+                let options = ModelPick.options(matches, candidates: group, usage: usage)
+                if options.count < 2 {
+                    // The grammar alone settled it: no model needed.
+                    let o = options.first
+                    let ok = o.map { matches[$0.candidate].entry.headword == c.word && $0.glosses.first == c.gloss } ?? false
+                    if ok { right += 1 }
+                    print("MODELPICK \(style) \(n + 1) grammar \(ok ? "OK " : "BAD") \(c.sentence) -> \(o.map { $0.glosses.first ?? "" } ?? "-")")
+                    continue
+                }
+                guard let result = await OnDeviceSensePicker.pick(sentence: c.sentence, surface: c.surface, options: options,
+                                                                  style: style) else {
+                    print("MODELPICK \(style) \(n + 1) \(c.sentence): no answer")
+                    continue
+                }
+                let word = matches[result.option.candidate].entry.headword
+                let gloss = result.option.glosses.first ?? ""
+                let ok = word == c.word && gloss == c.gloss
+                if ok { right += 1 }
+                times.append(result.seconds)
+                print(String(format: "MODELPICK %@ %2d %.2f s %@ %@ -> %@ %@ (%d options) [%@ | %@]", "\(style)", n + 1, result.seconds,
+                             ok ? "OK " : "BAD", c.sentence, word, gloss, options.count, result.translation ?? "-", result.meaning ?? "-"))
             }
-            let word = matches[result.option.candidate].entry.headword
-            let gloss = result.option.glosses.first ?? ""
-            let ok = word == c.word && gloss == c.gloss
-            if ok { right += 1 }
-            times.append(result.seconds)
-            print(String(format: "MODELPICK %2d %.2f s %@ %@ -> %@ %@ (%d options)", n + 1, result.seconds, ok ? "OK " : "BAD",
-                         c.sentence, word, gloss, options.count))
+            let warm = times.dropFirst()
+            print(String(format: "MODELPICK %@ %d of %d right; first %.2f s; warm mean %.2f s, max %.2f s", "\(style)", right,
+                         Self.cases.count, times.first ?? 0, warm.isEmpty ? 0 : warm.reduce(0, +) / Double(warm.count), warm.max() ?? 0))
         }
-        let warm = times.dropFirst()
-        print(String(format: "MODELPICK %d of %d right; first %.2f s; warm mean %.2f s, max %.2f s", right, Self.cases.count,
-                     times.first ?? 0, warm.isEmpty ? 0 : warm.reduce(0, +) / Double(warm.count), warm.max() ?? 0))
         #else
         throw XCTSkip("The on-device model runs on macOS only in tests")
         #endif

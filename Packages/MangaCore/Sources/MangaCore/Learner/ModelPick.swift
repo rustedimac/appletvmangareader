@@ -53,6 +53,14 @@ public enum ModelPick {
         return lines.joined(separator: "\n")
     }
 
+    /// The option whose glosses best match what the model said the word
+    /// means here (`TranslationMatch`), when one stands out.
+    public static func option(meaning: String, in options: [Option]) -> Option? {
+        let senses = options.map { LookupSense(partsOfSpeech: [], glosses: $0.glosses) }
+        guard let best = TranslationMatch.pick(senses, translation: meaning), best.count == 1 else { return nil }
+        return options[best[0]]
+    }
+
     /// The option an answer names, or nil for a number out of range.
     public static func option(answer: Int, in options: [Option]) -> Option? {
         options.indices.contains(answer - 1) ? options[answer - 1] : nil
@@ -63,6 +71,19 @@ public enum ModelPick {
 @available(iOS 26, macOS 26, *)
 @Generable
 struct ModelPickAnswer {
+    @Guide(description: "The number of the meaning that fits the word in this sentence", .range(1...16))
+    var number: Int
+}
+
+/// The same answer, after the model first says the sentence and the word in
+/// English: writing them out before the number makes it read the sentence.
+@available(iOS 26, macOS 26, *)
+@Generable
+struct ModelPickReasonedAnswer {
+    @Guide(description: "The whole sentence in natural English")
+    var translation: String
+    @Guide(description: "What the word means in this sentence, in two to five English words")
+    var meaning: String
     @Guide(description: "The number of the meaning that fits the word in this sentence", .range(1...16))
     var number: Int
 }
@@ -93,19 +114,46 @@ public enum OnDeviceSensePicker {
         public var option: ModelPick.Option
         /// From the request to the answer.
         public var seconds: Double
+        /// What the model wrote before its number (`.reasoned`), for the benchmark.
+        public var translation: String?
+        public var meaning: String?
     }
+
+    public enum Style: Sendable, CaseIterable {
+        /// Just the number.
+        case direct
+        /// The sentence and the word's meaning in English first, then the number.
+        case reasoned
+        /// As `.reasoned`, but the option whose glosses match the stated
+        /// meaning wins over the number when one stands out.
+        case reasonedMatched
+    }
+
+    /// The style the app uses (chosen from `ModelPickBenchmarkTests`).
+    public static let standard: Style = .reasonedMatched
 
     /// The model's pick, or nil when it isn't available, refuses, or
     /// answers a number out of range.
-    public static func pick(sentence: String, surface: String, options: [ModelPick.Option]) async -> Result? {
+    public static func pick(sentence: String, surface: String, options: [ModelPick.Option],
+                            style: Style = standard) async -> Result? {
         guard isAvailable, options.count > 1 else { return nil }
         let start = Date()
         let session = LanguageModelSession(model: model, instructions: ModelPick.instructions)
         let prompt = ModelPick.prompt(sentence: sentence, surface: surface, options: options)
-        guard let answer = try? await session.respond(to: prompt, generating: ModelPickAnswer.self,
-                                                      options: GenerationOptions(sampling: .greedy)).content,
-              let option = ModelPick.option(answer: answer.number, in: options) else { return nil }
-        return Result(option: option, seconds: Date().timeIntervalSince(start))
+        let sampling = GenerationOptions(sampling: .greedy)
+        switch style {
+        case .direct:
+            guard let answer = try? await session.respond(to: prompt, generating: ModelPickAnswer.self, options: sampling).content,
+                  let option = ModelPick.option(answer: answer.number, in: options) else { return nil }
+            return Result(option: option, seconds: Date().timeIntervalSince(start))
+        case .reasoned, .reasonedMatched:
+            guard let answer = try? await session.respond(to: prompt, generating: ModelPickReasonedAnswer.self,
+                                                          options: sampling).content else { return nil }
+            let byMeaning = style == .reasonedMatched ? ModelPick.option(meaning: answer.meaning, in: options) : nil
+            guard let option = byMeaning ?? ModelPick.option(answer: answer.number, in: options) else { return nil }
+            return Result(option: option, seconds: Date().timeIntervalSince(start),
+                          translation: answer.translation, meaning: answer.meaning)
+        }
     }
 }
 #endif
