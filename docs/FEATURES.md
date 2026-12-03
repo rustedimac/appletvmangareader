@@ -11,7 +11,7 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 111 |
-| Open PR | 1 |
+| Open PR | 2 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
 | Planned | 3 |
@@ -196,6 +196,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Tap title, author or tag to search in the app or on the web; Search in App runs in the Search tab (iPhone, iPad) or opens over the series page so Back returns to it (Apple TV) | Yes | Yes | Yes | Shipped | #115 #116 |  |
 | Mark chapters read or unread, chapter options button | Yes | Yes | Yes | Shipped | #11 #45 |  |
 | Series progress: chapters read and percent read | Yes | Yes | Yes | Shipped | #74 #115 |  |
+| Release groups: each chapter names its scanlation team; series with several teams get a Release menu (All or one team, with chapter counts); reading follows the picked team, other teams fill its gaps, and the reader says when the next chapter is from another team | Yes | Yes | Yes | Open PR | #229 | Suwayomi scanlator, Kavita/Komga ComicInfo Translator, Suwayomi download names in folders; per-series choice, Fill Gaps default in Customize Home |
 | Kavita unread-chapter badge on posters | Yes | Yes | Yes | Shipped | #74 |  |
 
 ### Search, favorites and bookmarks

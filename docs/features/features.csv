@@ -38,6 +38,7 @@ ser.detail,Series page,"Series page: cover, synopsis (2 lines, expand), genres a
 ser.lookup,Series page,"Tap title, author or tag to search in the app or on the web; Search in App runs in the Search tab (iPhone, iPad) or opens over the series page so Back returns to it (Apple TV)",Y,Y,Y,shipped,#115 #116,N,
 ser.mark,Series page,"Mark chapters read or unread, chapter options button",Y,Y,Y,shipped,#11 #45,N,
 ser.progress,Series page,Series progress: chapters read and percent read,Y,Y,Y,shipped,#74 #115,N,
+ser.releases,Series page,"Release groups: each chapter names its scanlation team; series with several teams get a Release menu (All or one team, with chapter counts); reading follows the picked team, other teams fill its gaps, and the reader says when the next chapter is from another team",Y,Y,Y,open-pr,#229,Y,"Suwayomi scanlator, Kavita/Komga ComicInfo Translator, Suwayomi download names in folders; per-series choice, Fill Gaps default in Customize Home"
 ser.unreadbadge,Series page,Kavita unread-chapter badge on posters,Y,Y,Y,shipped,#74,N,
 fav.favorites,"Search, favorites and bookmarks","Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server)",Y,Y,Y,shipped,#27,Y,Never written to servers by design
 fav.search,"Search, favorites and bookmarks","Search across all servers by title, author or genre, best title match first, grouped by server",Y,Y,Y,shipped,#5,Y,

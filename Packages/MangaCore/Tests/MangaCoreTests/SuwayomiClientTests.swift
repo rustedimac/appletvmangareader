@@ -117,6 +117,26 @@ final class SuwayomiClientTests: XCTestCase {
         XCTAssertEqual(d.continueChapter?.id, "12")
     }
 
+    func testChaptersCarryScanlatorAndNumber() async throws {
+        // Two releases of chapter 1 from different groups, plus a bonus with no number.
+        mock.onGraphQL("manga(id", body: """
+        {"data":{"manga":{"id":4,"title":"Fixture Series","description":"Demo.","author":"Fixture Author","artist":"Fixture Artist","genre":["Fantasy"],"status":"ONGOING","thumbnailUrl":"/api/v1/manga/4/thumbnail","unreadCount":1,
+         "chapters":{"nodes":[
+           {"id":21,"name":"Chapter 1","chapterNumber":1,"sourceOrder":1,"scanlator":"Alpha Scans","isRead":false,"lastPageRead":0,"pageCount":18,"uploadDate":"1690000000000"},
+           {"id":22,"name":"Chapter 1","chapterNumber":1,"sourceOrder":2,"scanlator":"Beta Team","isRead":false,"lastPageRead":0,"pageCount":18,"uploadDate":"1690000000000"},
+           {"id":23,"name":"Bonus","chapterNumber":-1,"sourceOrder":3,"scanlator":null,"isRead":false,"lastPageRead":0,"pageCount":-1,"uploadDate":"1690000000000"}
+         ]}}}}
+        """)
+        let d = try await client.seriesDetail("4")
+        func chapter(_ id: String) -> Chapter? { d.chapters.first { $0.id == id } }
+        XCTAssertEqual(chapter("21")?.group, "Alpha Scans")
+        XCTAssertEqual(chapter("21")?.chapterNumber, 1)
+        XCTAssertEqual(chapter("22")?.group, "Beta Team")
+        XCTAssertEqual(chapter("22")?.chapterNumber, 1)
+        XCTAssertNil(chapter("23")?.group)
+        XCTAssertNil(chapter("23")?.chapterNumber, "-1 means no number")
+    }
+
     func testChapterOrderReversedWhenSourceIsNewestFirst() {
         let ref = SeriesRef(serverID: config.id, seriesID: "1")
         let nodes = [
