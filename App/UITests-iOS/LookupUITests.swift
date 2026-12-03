@@ -45,6 +45,8 @@ final class LookupUITests: XCTestCase {
         case vertical
         /// HELLO, which isn't Japanese.
         case english
+        /// 結構おいしい, its 構.
+        case quite
     }
 
     /// A point on the first page over `text`. The page's own aspect turns
@@ -59,6 +61,7 @@ final class LookupUITests: XCTestCase {
         case .horizontal: point = CGVector(dx: 0.30, dy: 0.62 + (cell / 2 + padding) * aspect)
         case .vertical: point = CGVector(dx: 0.62 + padding + cell, dy: 0.08 + 0.8 * (5 * cell + 2 * padding) * aspect)
         case .english: point = CGVector(dx: 0.08 + padding + 2.5 * cell, dy: 0.40 + (cell / 2 + padding) * aspect)
+        case .quite: point = CGVector(dx: 0.04 + padding + 1.5 * cell, dy: 0.15 + (cell / 2 + padding) * aspect)
         }
         return page.coordinate(withNormalizedOffset: point)
     }
@@ -325,6 +328,38 @@ final class LookupUITests: XCTestCase {
         // A tap on text never turned the page.
         closePanel()
         expectPage("1 / 6")
+    }
+
+    /// Meaning in context, grammar layer: 結構 straight before an adjective
+    /// is the adverb, so "rather, quite" leads under "In this sentence
+    /// (likely)" and the other meanings are folded, one tap away.
+    func testMeaningThatFitsTheSentenceLeads() {
+        launchReader(["-readerLookUp", "1"])
+        waitForPage()
+        open(spot(.quite))
+        XCTAssertTrue(element("lookup.sentence").label.contains("結構"), "Sentence: \(element("lookup.sentence").label)")
+        let word = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '結構'")).firstMatch
+        XCTAssertTrue(word.waitForExistence(timeout: 3), "No 結構 word:\n\(element("lookup.words").debugDescription)")
+        word.tap()
+        XCTAssertTrue(element("lookup.card.inThisSentence").waitForExistence(timeout: 3), "No In this sentence:\n\(element("lookup.card").debugDescription)")
+        let senses = element("lookup.card.senses")
+        XCTAssertTrue(senses.label.contains("rather"), "Picked: \(senses.label)")
+        XCTAssertFalse(senses.label.contains("splendid"), "The other meanings start folded: \(senses.label)")
+        attachScreenshot("in-this-sentence")
+        let others = element("lookup.card.otherMeanings")
+        XCTAssertTrue(others.exists)
+        others.buttons.firstMatch.exists ? others.buttons.firstMatch.tap() : others.tap()
+        let unfolded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS 'splendid'"),
+                                                 object: app.descendants(matching: .any).matching(identifier: "lookup.card.senses").element(boundBy: 1))
+        XCTAssertEqual(XCTWaiter().wait(for: [unfolded], timeout: 3), .completed, "Other meanings didn't unfold")
+        attachScreenshot("other-meanings")
+    }
+
+    private func attachScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
     }
 
     /// The other bubble of the page: a word moves the highlight, the second

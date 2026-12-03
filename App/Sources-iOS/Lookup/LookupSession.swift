@@ -395,7 +395,8 @@ final class LookupSession {
         guard let match = selection?.match, let finder = model.finder else { card = nil; return }
         let code = LookupLanguage.jmdictCode(for: target)
         card = LookupCard(match: match, dictionary: finder.dictionary,
-                          meaningLanguage: code ?? "", glosses: code.flatMap { model.glosses(for: $0) })
+                          meaningLanguage: code ?? "", glosses: code.flatMap { model.glosses(for: $0) },
+                          usage: selection?.token?.usage)
     }
 
     /// The dictionary arrived while the panel was asking for it.

@@ -94,6 +94,7 @@ public struct LookupText: Sendable, Equatable {
         case language, deviceLanguage, forThisSeries, useForAll
         case meaningsEnglishOnly, meaningsMissingForWord, meaningsNotDownloaded, downloadMeanings, downloading
         case translateMeanings, close, copySentence, kanjiInEnglish
+        case inThisSentence, otherMeanings, pickedByGrammar
     }
 
     /// The panel languages, in the table's column order.
@@ -199,6 +200,9 @@ public struct LookupText: Sendable, Equatable {
     close | Close Look Up | Nachschlagen schließen | Fermer la recherche | Cerrar consulta | Opzoeken sluiten | Stäng uppslag | Закрыть словарь | Szótár bezárása | Zapri iskanje | Chiudi ricerca | Fechar consulta | 찾아보기 닫기 | 关闭查词 | 關閉查詞
     copySentence | Copy Sentence | Satz kopieren | Copier la phrase | Copiar frase | Zin kopiëren | Kopiera mening | Скопировать фразу | Mondat másolása | Kopiraj stavek | Copia frase | Copiar frase | 문장 복사 | 拷贝句子 | 拷貝句子
     kanjiInEnglish | Kanji meanings are in English. | Kanji-Bedeutungen sind auf Englisch. | Les sens des kanji sont en anglais. | Los significados de los kanji están en inglés. | Kanjibetekenissen staan in het Engels. | Kanjibetydelser visas på engelska. | Значения кандзи даны на английском. | A kandzsik jelentése angolul olvasható. | Pomeni kandžijev so v angleščini. | I significati dei kanji sono in inglese. | Os significados dos kanji estão em inglês. | 한자 뜻은 영어로 표시됩니다. | 汉字释义为英文。 | 漢字釋義為英文。
+    inThisSentence | In this sentence (likely) | In diesem Satz (wahrscheinlich) | Dans cette phrase (probablement) | En esta frase (probablemente) | In deze zin (waarschijnlijk) | I den här meningen (troligen) | В этом предложении (вероятно) | Ebben a mondatban (valószínűleg) | V tem stavku (verjetno) | In questa frase (probabilmente) | Nesta frase (provavelmente) | 이 문장에서 (추정) | 在这句话中（可能） | 在這句話中（可能）
+    otherMeanings | Other meanings (%@) | Weitere Bedeutungen (%@) | Autres sens (%@) | Otros significados (%@) | Andere betekenissen (%@) | Andra betydelser (%@) | Другие значения (%@) | További jelentések (%@) | Drugi pomeni (%@) | Altri significati (%@) | Outros significados (%@) | 다른 뜻 (%@) | 其他含义（%@） | 其他含義（%@）
+    pickedByGrammar | From how the word is used here | Nach der Verwendung des Wortes hier | D’après l’emploi du mot ici | Según cómo se usa la palabra aquí | Op grond van hoe het woord hier wordt gebruikt | Utifrån hur ordet används här | По тому, как слово употреблено здесь | A szó itteni használata alapján | Glede na to, kako je beseda rabljena tukaj | In base a come è usata la parola qui | Pela forma como a palavra é usada aqui | 여기서 쓰인 방식으로 판단 | 根据该词在此处的用法 | 根據該詞在此處的用法
     noun | noun | Substantiv | nom | sustantivo | zelfstandig naamwoord | substantiv | существительное | főnév | samostalnik | sostantivo | substantivo | 명사 | 名词 | 名詞
     pronoun | pronoun | Pronomen | pronom | pronombre | voornaamwoord | pronomen | местоимение | névmás | zaimek | pronome | pronome | 대명사 | 代词 | 代名詞
     adverbial noun | adverbial noun | adverbiales Substantiv | nom adverbial | sustantivo adverbial | bijwoordelijk zelfstandig naamwoord | adverbiellt substantiv | наречное существительное | határozói főnév | prislovni samostalnik | sostantivo avverbiale | substantivo adverbial | 부사적 명사 | 副词性名词 | 副詞性名詞

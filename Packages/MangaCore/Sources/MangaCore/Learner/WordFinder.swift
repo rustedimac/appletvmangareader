@@ -28,6 +28,8 @@ public struct LookupToken: Sendable, Equatable, Identifiable {
     public var alternatives: [WordMatch]
     /// Reading of the printed (inflected) form, in hiragana.
     public var surfaceReading: String?
+    /// How the word is used in the sentence (SenseFit), when the grammar tells.
+    public var usage: WordUsage? = nil
 
     public var id: Int { range.lowerBound }
     /// A word the reader can look up (not punctuation or an unknown run).
@@ -278,6 +280,26 @@ public struct WordFinder: Sendable {
             }
             out.append(makeToken(chars, i, l, chosen, hints))
             i += l
+        }
+        return Self.applyUsage(out)
+    }
+
+    /// Notes how each word is used (SenseFit.usage) and, when the best entry
+    /// has no sense of that kind but another candidate has, puts that one
+    /// first: 大分 before a verb is だいぶ (an adverb), not the place name.
+    static func applyUsage(_ tokens: [LookupToken]) -> [LookupToken] {
+        var out = tokens
+        for i in out.indices {
+            guard let usage = SenseFit.usage(of: out, at: i), let top = out[i].match else { continue }
+            out[i].usage = usage
+            guard !SenseFit.entryFits(top.entry, usage: usage),
+                  let n = out[i].alternatives.firstIndex(where: { SenseFit.entryFits($0.entry, usage: usage) }) else { continue }
+            let better = out[i].alternatives.remove(at: n)
+            out[i].alternatives.insert(top, at: 0)
+            out[i].match = better
+            if let reading = surfaceReading(surface: out[i].surface, lemma: better.lemma, lemmaReading: better.reading) {
+                out[i].surfaceReading = reading
+            }
         }
         return out
     }

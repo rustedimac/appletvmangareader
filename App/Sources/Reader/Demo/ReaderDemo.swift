@@ -295,6 +295,9 @@ enum DemoJapanesePage {
         [Bubble(columns: ["明日の材料", "を集めてる"], vertical: true, x: 0.62, y: 0.08),
          Bubble(columns: ["猫が魚を食べている"], vertical: false, x: 0.08, y: 0.62),
          Bubble(columns: ["ゴゴゴ"], vertical: false, x: 0.12, y: 0.86),
+         // 結構 before an adjective is the adverb "quite": the card puts
+         // that meaning under "In this sentence" (LookupUITests).
+         Bubble(columns: ["結構おいしい"], vertical: false, x: 0.04, y: 0.15),
          // Not Japanese: Look Up never reads it, a tap is a tap and a hold
          // bookmarks (LookupUITests).
          Bubble(columns: ["HELLO"], vertical: false, x: 0.08, y: 0.40)],

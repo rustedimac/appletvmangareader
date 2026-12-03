@@ -140,6 +140,28 @@ the horizontal bubble so they run on every supported iOS.
 | Conjugations | `Deinflector` | Rule tables written from grammar references for this app (no GPL/AGPL code copied): godan, ichidan, する / 来る, polite forms, て-form auxiliaries, colloquial contractions (てる, とく, ちゃう), い-adjectives. The card says how the form is built: "集めてる = 集める + て-form + progressive (てる)". Slang and emphasis: an ee-slur (すげー → すごい), a drawn-out ending (あついー), and, only when the printed form is no word at all, a stretch inside the word (`stretchedSpellings`): extra っ (あっっつい, only adjectives, adverbs and exclamations), mid-word ー / 〜, a small vowel repeating the one before (すごぉい), a final kana written small (おいしぃ), a kana said three times (すごいいい). The card says "あっっつい = あつい, stretched for emphasis". |
 | Card | `LookupCard`, `LookupPanel` | Readable part-of-speech names (never tag codes), Tokyo pitch pattern drawn over the reading, JLPT level marked unofficial, up to four meanings per kanji. |
 
+## Meaning in context
+
+JMdict lists a word's meanings in a fixed order, and the first is often not
+the one the sentence uses. The card puts the meanings that likely fit first,
+under **In this sentence (likely)**, with the rest folded under **Other
+meanings (n)**: one tap opens them, nothing is hidden, and every meaning keeps
+its dictionary number. "Likely" because each layer can be wrong. Layers, all
+on the device:
+
+1. **Grammar** (`SenseFit`, every device). How the word is built and the word
+   after it say how it is used: conjugated as a verb or い-adjective, with
+   する, the adverbial く, before な (な-adjective), before の (noun or
+   の-adjective), before を / が / は / も / へ (noun), before the copula
+   (noun or な-adjective), or straight before a verb or adjective with no
+   particle (adverb: 結構おいしい, 大分疲れた). The fitting senses lead only
+   when the first sense doesn't fit (otherwise the usual order already
+   leads with one); senses whose tags say nothing (expressions, meanings in
+   another language without tags) always count as fitting. When the best
+   entry has no sense of that kind and another candidate has, that one
+   comes first (大分 before a verb is だいぶ, not the place name). Grammar
+   can't tell 暑い from 熱い or 厚い (all い-adjectives); the next layers can.
+
 ## The dictionary
 
 The app downloads one SQLite file (about 20 MB, 65 MB installed) the first

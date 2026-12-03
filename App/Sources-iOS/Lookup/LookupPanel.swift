@@ -380,12 +380,54 @@ struct LookupCardView: View {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
+    /// The meanings. With a pick (`LookupCard.pick`), the ones that likely
+    /// fit the sentence come first under "In this sentence (likely)", and
+    /// the rest are folded under "Other meanings", never hidden. Senses keep
+    /// their dictionary numbers either way.
+    @ViewBuilder
     private var senses: some View {
+        if let pick = card.pick {
+            let others = card.senses.indices.filter { !pick.senses.contains($0) }
+            VStack(alignment: .leading, spacing: Space.s) {
+                Text(text(.inThisSentence))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("lookup.card.inThisSentence")
+                senseList(pick.senses)
+                Text(text(.pickedByGrammar))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("lookup.card.pickReason")
+                if !others.isEmpty {
+                    DisclosureGroup(isExpanded: $showsOtherMeanings) {
+                        senseList(others)
+                            .padding(.top, Space.s)
+                    } label: {
+                        Text(text(.otherMeanings, String(others.count)))
+                            .font(.subheadline)
+                    }
+                    .accessibilityIdentifier("lookup.card.otherMeanings")
+                }
+            }
+            // A new word starts folded again.
+            .onChange(of: card) { showsOtherMeanings = false }
+        } else {
+            senseList(Array(card.senses.indices))
+        }
+    }
+
+    @State private var showsOtherMeanings = false
+
+    /// Senses by index, with their dictionary numbers; the part-of-speech
+    /// line shows when it differs from the sense above it in this list.
+    private func senseList(_ indices: [Int]) -> some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            ForEach(Array(card.senses.enumerated()), id: \.offset) { index, sense in
+            ForEach(Array(indices.enumerated()), id: \.element) { position, index in
+                let sense = card.senses[index]
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     let labels = sense.partsOfSpeech + sense.notes
-                    if !labels.isEmpty, index == 0 || labels != card.senses[index - 1].partsOfSpeech + card.senses[index - 1].notes {
+                    let above = position > 0 ? card.senses[indices[position - 1]] : nil
+                    if !labels.isEmpty, labels != above.map({ $0.partsOfSpeech + $0.notes }) {
                         Text(labels.map { text.term($0) }.joined(separator: ", "))
                             .font(.caption)
                             .foregroundStyle(.secondary)
