@@ -238,11 +238,11 @@ final class ReaderAnnotationsUITests: XCTestCase {
         XCTAssertTrue(element("reader.annotations.tool.pen").waitForExistence(timeout: 3), "Tap should expand")
         let opened = waitForStill(palette)
         assertOnScreen(opened)
+        XCTAssertEqual(opened.midY, moved.midY, accuracy: 1.5, "Expanding should keep the palette's line")
+        XCTAssertTrue(element("reader.annotations.tool.marker").isSelected, "Marker should still be the tool")
         element("reader.annotations.ink").tap()
         XCTAssertTrue(element("reader.annotations.width").waitForExistence(timeout: 3), "No color and width choices")
         snap("8-ink-choices")
-        XCTAssertEqual(opened.midY, moved.midY, accuracy: 1.5, "Expanding should keep the palette's line")
-        XCTAssertTrue(element("reader.annotations.tool.marker").isSelected, "Marker should still be the tool")
     }
 
     /// Once Annotate is off, fingers read again: taps and swipes turn.
