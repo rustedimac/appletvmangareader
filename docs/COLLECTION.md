@@ -14,9 +14,10 @@ Settings > History and Stats > Clear History & Stats.
 
 - One tab named Collection: Apple TV Home, Library, Collection, Search,
   Settings; iPhone and iPad Home, Library, Collection, Settings, Search.
-- Section tabs (`SectionTabBar`) at the top of the content (an iPhone too
-  narrow for all four pills, about 395 pt, gets the system segmented control
-  instead, so no section hides off the edge), their track on
+- Section tabs (`SectionTabBar`) at the top of the content (on an iPhone too
+  narrow for all five pills, about 470 pt, they scroll sideways from edge
+  to edge with the open one kept in view; the segmented control that used
+  to stand in cut "Bookmarks" short at five), their track on
   the screen margin line that the posters and row cards below start on.
   Favorites keeps its sort bar under them; Bookmarks its grouped row cards
   (iPhone/iPad: grouped background while Bookmarks is open).

@@ -25,7 +25,7 @@ the full plan, with what comes later, is in the project files at
     translation), then "Series · Chapter · p. 8 · seen 4 times".
   - Tapping a row opens the page it was last saved from, the way a bookmark
     opens. The ⋯ menu (and holding the row) offers Open Page, Speak, Copy,
-    Go to Series and Remove from Word List.
+    Go to Series and Remove.
 
 ## What an entry keeps
 

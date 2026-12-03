@@ -143,7 +143,7 @@ struct WordListSection: View {
         Button(role: .destructive) {
             words.remove(entry.id)
         } label: {
-            Label("Remove from Word List", systemImage: "trash")
+            Label("Remove", systemImage: "trash")
         }
     }
 

@@ -141,9 +141,10 @@ struct CollectionView: View {
                       focusKey: { "section.\($0.rawValue)" }, trackIdentifier: "collection.sections")
     }
 
-    /// The section tabs, or on an iPhone too narrow for all four pills
-    /// (they need about 395 pt), the system segmented control, which
-    /// always fits and never hides a section off the edge.
+    /// The section tabs. On an iPhone too narrow for all five pills (they
+    /// need about 470 pt) they scroll sideways from window edge to window
+    /// edge, with the open one kept in view. The system segmented control
+    /// was the fallback for four, but at five it cut "Bookmarks" short.
     @ViewBuilder
     private var sectionPicker: some View {
         #if os(tvOS)
@@ -151,13 +152,14 @@ struct CollectionView: View {
         #else
         ViewThatFits(in: .horizontal) {
             tabs
-            Picker("Section", selection: $section) {
-                ForEach(CollectionSection.available) { s in
-                    Text(s.title).tag(s).accessibilityIdentifier("collection.section.\(s.rawValue)")
-                }
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) { tabs }
+                    .edgeToEdgeStrip()
+                    .onAppear { proxy.scrollTo(section.id, anchor: .center) }
+                    .onChange(of: section) { _, new in
+                        withAnimation { proxy.scrollTo(new.id, anchor: .center) }
+                    }
             }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("collection.sections")
         }
         #endif
     }
