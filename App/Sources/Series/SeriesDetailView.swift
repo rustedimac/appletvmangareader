@@ -864,6 +864,7 @@ private struct SeriesDetailContent: View {
             Section {
                 removeAfterReadingMenu
                 keepNextUnreadMenu(detail)
+                autoDownloadNewMenu(detail)
             }
             Section {
                 Button(role: .destructive) {
@@ -939,6 +940,40 @@ private struct SeriesDetailContent: View {
                 Label("Reset Keep Next Unread", systemImage: "arrow.uturn.backward")
             }
             .accessibilityIdentifier("series.download.keepNextUnread.reset")
+        }
+    }
+
+    /// "Auto-Download New Chapters / Default (Off)": whether this favorite
+    /// downloads chapters added from now on, with Reset to Default once it
+    /// has its own. Only favorites take part; for others it's dimmed and
+    /// says so.
+    @ViewBuilder
+    private func autoDownloadNewMenu(_ detail: SeriesDetail) -> some View {
+        let choice = model.autoDownloadNew(for: series.ref)
+        let ref = series.ref
+        let favorite = model.isFavorite(ref)
+        let subtitle = favorite ? choice.subtitle : "Favorites Only"
+        Picker(selection: Binding(get: { choice.isOverride ? Optional(choice.value) : nil },
+                                  set: { model.setAutoDownloadNew($0, for: ref, detail: detail) })) {
+            Text("Default (\(AutoDownloadNew.title(choice.profileDefault)))").tag(Bool?.none)
+            Text(AutoDownloadNew.title(true)).tag(Optional(true))
+            Text(AutoDownloadNew.title(false)).tag(Optional(false))
+        } label: {
+            Image(systemName: "sparkles")
+            Text("Auto-Download New Chapters")
+            Text(subtitle)
+        }
+        .pickerStyle(.menu)
+        .disabled(!favorite)
+        .accessibilityLabel("Auto-Download New Chapters: \(subtitle)")
+        .accessibilityIdentifier("series.download.autoNew")
+        if favorite, choice.isOverride {
+            Button {
+                model.setAutoDownloadNew(nil, for: ref, detail: detail)
+            } label: {
+                Label("Reset Auto-Download New Chapters", systemImage: "arrow.uturn.backward")
+            }
+            .accessibilityIdentifier("series.download.autoNew.reset")
         }
     }
 
