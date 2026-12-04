@@ -30,9 +30,12 @@ final class LookupDragTests: XCTestCase {
 
     func testTheCardTakesTheWholeRunElseFollowsTheFinger() throws {
         let text = "ご機嫌様です"
-        let tokens = finder.segment(text, hints: TokenizerHints(boundaries: [3, 4], readings: []))
-        let ki = try XCTUnwrap(tokens.firstIndex { $0.surface == "ご機嫌" }, "\(tokens.map(\.surface))")
-        let desu = try XCTUnwrap(tokens.firstIndex { $0.surface == "です" }, "\(tokens.map(\.surface))")
+        // The words as a splitter that cut the compound would give them
+        // (the segmenter itself keeps ご機嫌様 whole).
+        let tokens = [try XCTUnwrap(finder.word(spanning: 0..<3, in: text)),
+                      LookupToken(range: 3..<4, surface: "様", match: nil, alternatives: [], surfaceReading: nil),
+                      try XCTUnwrap(finder.word(spanning: 4..<6, in: text))]
+        let ki = 0, desu = 2
         // Held on ご機嫌 and back on it: the token itself.
         XCTAssertEqual(LookupDrag.target(range: tokens[ki].range, finger: 1, text: text, tokens: tokens, finder: finder), .token(ki))
         // Dragged on to 様: the dictionary has ご機嫌様 whole.
