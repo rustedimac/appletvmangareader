@@ -155,10 +155,19 @@ struct CoverViewer: View {
         guard coverSize != .zero, areaSize != .zero else { return }
         if pull != 0 { withAnimation(.spring(duration: 0.25)) { pull = 0 } }
         dragStart = nil
-        pinchZoom = PinchZoom(start: transform(zoom: zoom, offset: offset),
+        // Scale from the fingers' first spread, so a quick pinch isn't cut short.
+        let pinch = PinchZoom(start: transform(zoom: zoom, offset: offset),
                               anchorX: Double(value.location.x), anchorY: Double(value.location.y),
-                              baseScale: Double(value.scale), maxZoom: Double(Self.maxZoom))
+                              maxZoom: Double(Self.maxZoom))
+        pinchZoom = pinch
         pinchLast = value
+        pinchDraw(pinch, scale: value.scale, location: value.location)
+    }
+
+    private func pinchDraw(_ pinch: PinchZoom, scale: CGFloat, location: CGPoint) {
+        let x = Double(location.x), y = Double(location.y)
+        apply(pinch.banded(pinch.raw(scale: Double(scale), x: x, y: y), x: x, y: y,
+                           canvas: canvas, screen: area))
     }
 
     private func pinchChanged(_ value: PinchRecognizer.Value) {
@@ -170,15 +179,15 @@ struct CoverViewer: View {
             pinchZoom = pinch
         }
         pinchLast = value
-        let x = Double(value.location.x), y = Double(value.location.y)
-        apply(pinch.banded(pinch.raw(scale: Double(value.scale), x: x, y: y), x: x, y: y,
-                           canvas: canvas, screen: area))
+        pinchDraw(pinch, scale: value.scale, location: value.location)
     }
 
     private func pinchEnded(_ value: PinchRecognizer.Value) {
         guard let pinch = pinchZoom else { return }
         pinchZoom = nil
         dragStart = nil
+        // A quick pinch can end with no update since it began.
+        if value.scale != pinchLast.scale { pinchDraw(pinch, scale: value.scale, location: pinchLast.location) }
         // Back to fit just past it, back to the most zoom past that (around
         // the fingers' last midpoint), and inside the cover's edges.
         let settled = pinch.settled(transform(zoom: zoom, offset: offset),

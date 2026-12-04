@@ -680,9 +680,12 @@ struct PagedReaderView: View {
             withAnimation(Self.slide) { swipeOffset = 0; closeOffset = 0 }
         }
         let start = pinchDrawn ?? viewport.transform(canvas: currentCanvas, screen: screen)
-        pinchZoom = PinchZoom(start: start, anchorX: Double(value.location.x), anchorY: Double(value.location.y),
-                              baseScale: Double(value.scale))
+        // Scale counts from the fingers' first spread (UIKit's own), so the
+        // movement before the pinch was recognized isn't lost: a quick pinch
+        // goes as far as the fingers did.
+        pinchZoom = PinchZoom(start: start, anchorX: Double(value.location.x), anchorY: Double(value.location.y))
         pinchLast = value
+        pinchDraw(pinchZoom!, scale: value.scale, location: value.location)
     }
 
     private func pinchChanged(_ value: PinchRecognizer.Value) {
@@ -695,8 +698,13 @@ struct PagedReaderView: View {
             pinchZoom = pinch
         }
         pinchLast = value
-        let x = Double(value.location.x), y = Double(value.location.y)
-        let drawn = pinch.banded(pinch.raw(scale: Double(value.scale), x: x, y: y), x: x, y: y,
+        pinchDraw(pinch, scale: value.scale, location: value.location)
+    }
+
+    /// Draws the pinch at this scale and midpoint (with its rubber band).
+    private func pinchDraw(_ pinch: PinchZoom, scale: CGFloat, location: CGPoint) {
+        let x = Double(location.x), y = Double(location.y)
+        let drawn = pinch.banded(pinch.raw(scale: Double(scale), x: x, y: y), x: x, y: y,
                                  canvas: currentCanvas, screen: screen)
         var instant = Transaction()
         instant.disablesAnimations = true
@@ -713,6 +721,11 @@ struct PagedReaderView: View {
         dragRebase = true
         dragStart = nil
         touchPanning = false
+        // A quick pinch can end with no update since it began: draw its
+        // final scale (the fingers' last midpoint; they've lifted now).
+        if value.scale != pinchLast.scale {
+            pinchDraw(pinch, scale: value.scale, location: pinchLast.location)
+        }
         guard let drawn = pinchDrawn else { return }
         // Settle from what was drawn, around the fingers' last midpoint:
         // back to fit just past it, back to the most zoom past that, and
