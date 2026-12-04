@@ -1276,7 +1276,11 @@ private struct SeriesColumn: ViewModifier {
     @Environment(\.isLargeCanvas) private var isLargeCanvas
 
     func body(content: Content) -> some View {
-        content.frame(maxWidth: isLargeCanvas ? Size.formColumn : .infinity, alignment: .leading)
+        // Capped, then full width again, leading: the page's column keeps
+        // the window's width (a narrower column was centered, cover and all).
+        content
+            .frame(maxWidth: isLargeCanvas ? Size.formColumn : .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 #endif

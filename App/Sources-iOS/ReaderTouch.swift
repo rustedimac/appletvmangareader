@@ -357,6 +357,9 @@ struct ReaderBarSideInset: ViewModifier {
                 ? (largeCanvas ? ReaderBarMetrics.largeCanvasMaxWidth : ReaderBarMetrics.regularMaxWidth)
                 : .infinity)
             .padding(.horizontal, Layout.contentMargin(width: width, sizeClass: sizeClass))
+            // Centered in the reader's whole width, which is what's measured
+            // (the capped bar itself was 740 pt, never a large canvas).
+            .frame(maxWidth: .infinity)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }
