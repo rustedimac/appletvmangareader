@@ -96,7 +96,9 @@ struct PagedReaderView: View {
                 // shrinking a little and fading, like the Photos viewer.
                 .modifier(CloseDragEffect(offset: closeOffset, height: geo.size.height))
                 #endif
-                if session.loadState == .loaded, session.pageCount > 0,
+                // Not while annotating: the tool palette can sit anywhere
+                // along the bottom, and the page bar steps aside then too.
+                if session.loadState == .loaded, session.pageCount > 0, !isAnnotating,
                    ReaderHUDPolicy.showsPageNumber(session) || viewport.isZoomed {
                     PageIndicator(session: session, viewport: viewport,
                                   showsPage: ReaderHUDPolicy.showsPageNumber(session))
@@ -236,6 +238,14 @@ struct PagedReaderView: View {
                        viewport: viewport, container: size, scale: displayScale,
                        ink: neighborInk(item))
         }
+    }
+
+    private var isAnnotating: Bool {
+        #if os(iOS)
+        annotations?.isAnnotating == true
+        #else
+        false
+        #endif
     }
 
     #if os(iOS)
