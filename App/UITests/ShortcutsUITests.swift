@@ -19,7 +19,7 @@ final class ShortcutsUITests: XCTestCase {
         XCTAssertTrue(stats.waitForExistence(timeout: 15), "open:stats didn't open Collection")
         // The section's selected state can land a moment after the row
         // appears (the request is picked up once Collection shows).
-        let selected = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: stats)
+        let selected = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == true"), object: stats)
         XCTAssertEqual(XCTWaiter().wait(for: [selected], timeout: 10), .completed, "the Stats section isn't marked open")
     }
 
