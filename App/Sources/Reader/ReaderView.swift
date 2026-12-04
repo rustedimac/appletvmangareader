@@ -268,6 +268,13 @@ struct ReaderView: View {
             s.openTiming.mark("client", at: clientAt)
             s.openTiming.mark("session")
             session = s
+            if tutorial == nil {
+                // Siri and Shortcuts reader commands (docs/SHORTCUTS.md).
+                ShortcutRouter.shared.reader = s
+                #if os(iOS)
+                ShortcutRouter.shared.annotations = annotations
+                #endif
+            }
             if tutorial == nil, TutorialRecord.shouldOffer {
                 TutorialRecord.markOffered()
                 offeringTutorial = true
@@ -285,6 +292,12 @@ struct ReaderView: View {
             annotations.close()
             #endif
             guard let session else { return }
+            if ShortcutRouter.shared.reader === session {
+                ShortcutRouter.shared.reader = nil
+                #if os(iOS)
+                ShortcutRouter.shared.annotations = nil
+                #endif
+            }
             session.close()
             GameControllerHub.shared.remove(owner: session)
         }
