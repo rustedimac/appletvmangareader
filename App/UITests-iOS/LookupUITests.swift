@@ -192,11 +192,9 @@ final class LookupUITests: XCTestCase {
         let row = element("reader.menu.lookUp")
         let menu = element("reader.menu")
         // On an iPhone the options open as a half-height sheet, where each
-        // swipe scrolls only a little: pull it to full height first. Then
-        // scroll until the row lies inside the menu (isHittable alone
-        // passes a row cut off at the sheet's bottom edge).
-        let grabber = app.descendants(matching: .any)["Sheet Grabber"]
-        if grabber.exists && grabber.isHittable { grabber.swipeUp(); sleep(1) }
+        // swipe scrolls only a little: scroll until the row lies inside the
+        // menu (isHittable alone passes a row cut off at the sheet's bottom
+        // edge). Swiping the sheet's grabber closed the options on iOS 27.
         func rowShown() -> Bool {
             row.exists && !row.frame.isEmpty && menu.frame.contains(row.frame) && row.isHittable
         }
