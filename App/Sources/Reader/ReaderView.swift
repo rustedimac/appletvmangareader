@@ -142,7 +142,11 @@ struct ReaderView: View {
                                       // page bar is clear).
                                       if !annotations.isAnnotating {
                                           ReaderPageReturnRow(session: session)
-                                          ReaderPageBar(session: session, options: ReaderPageBar.shows(session) ? options : nil)
+                                          // Not built at all while hidden: Liquid Glass
+                                          // ignores opacity, so a faded bar still drew.
+                                          if ReaderPageBar.shows(session) {
+                                              ReaderPageBar(session: session, options: options)
+                                          }
                                       }
                                   },
                                   optionsAtBottom: !annotations.isAnnotating && ReaderPageBar.shows(session),

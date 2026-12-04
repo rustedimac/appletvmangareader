@@ -24,9 +24,9 @@ final class ReaderDownloadUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Downloading PDF"].exists)
         // No page bar ("1 / 1", Play, Pages) for a book that isn't here yet.
         let counter = element("reader.chrome.pageNumber")
-        XCTAssertFalse(counter.exists && counter.isHittable, "The page bar shows during the download")
+        XCTAssertFalse(counter.exists, "The page bar shows during the download")
         let pagesButton = element("reader.chrome.pages")
-        XCTAssertFalse(pagesButton.exists && pagesButton.isHittable, "Pages can be opened during the download")
+        XCTAssertFalse(pagesButton.exists, "The page bar shows during the download")
         // Centred and inside the screen.
         let window = app.windows.firstMatch.frame
         XCTAssertEqual(card.frame.midX, window.midX, accuracy: 2)
