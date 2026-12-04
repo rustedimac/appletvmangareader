@@ -13,7 +13,7 @@ runs in the UI lint job).
 | UI lint (Linux, seconds) | yes | yes |
 | MangaCore unit tests (`swift test`, about 1 min) | yes | yes |
 | tvOS UI tests | **smoke set** (about 20 min with build), when the PR can affect the tvOS app | **full suite** (about 55 min at 125 tests) |
-| iOS build and UI tests | yes, when the PR can affect the iPhone/iPad app | yes |
+| iOS build and UI tests | iPhone **smoke set** (about 12 min of tests) plus the iPad layout passes, when the PR can affect the iPhone/iPad app | **full iPhone suite** (about 70 min at 160 tests) plus the iPad layout passes |
 
 ### Which macOS jobs a PR runs
 
@@ -33,7 +33,7 @@ The first job, *Choose jobs*, runs `tools/ci_changes.py` on Linux and skips the 
 - A skipped job shows as "Skipped" on the PR. That counts as passing: GitHub treats a skipped required check as passed. The main branch has no required checks today (no branch protection or rulesets); if some are added, require the job names above, not *Choose jobs*.
 - When adding a folder or a file a target builds from, add it to the lists in `tools/ci_changes.py`; `python3 tools/ci_changes.py --self-test` checks the rules (it also runs in CI). Until then the script runs every job for it.
 
-- **Smoke set**: the classes in `tools/ui_smoke_tests.txt`, plus every UI test file the PR adds or changes (so a PR's new tests always run on it). A PR that changes `App/UITests/UITestHelpers.swift` or `project.yml` runs the full suite. `tools/select_ui_tests.py` makes the choice and the job log prints the classes it picked.
+- **Smoke set**: the classes in `tools/ui_smoke_tests.txt`, plus every UI test file the PR adds or changes (so a PR's new tests always run on it). A PR that changes `App/UITests/UITestHelpers.swift` or `project.yml` runs the full suite. `tools/select_ui_tests.py` makes the choice and the job log prints the classes it picked. The iOS job does the same with `tools/ios_ui_smoke_tests.txt` and the files under `App/UITests-iOS/` (`select_ui_tests.py --ios`; `project.yml` runs the full suite), since 2026-12-04 (John: "Smoke set on PRs"); the full iPhone suite took over an hour per PR and kept the Mac queue 25+ runs deep.
 - **Full suite on a PR**: start the workflow by hand on the PR's branch (Actions, CI, Run workflow). Do this for changes that reach screens the smoke set doesn't cover, such as settings layout, Home rows, or server editors.
 - **Red main**: when a full run fails, the *Report main status* job opens an issue titled "CI is red on main", or comments on the open one. The next green full run closes it. Fixing a red main comes before merging anything else. Every merge that can affect the tvOS app runs the full suite (unless a newer merge replaces it while it waits, below), so the first red run points at the merge, or the few merges, that broke it.
 - The UI job builds once (`build-for-testing`), then runs tests (`test-without-building`) on a tvOS simulator, with a 180 minute timeout (the full suite passed 90 minutes, then 120, on 2026-11-26). Results stream into the job log as they finish, and the xcresult is uploaded when a run fails or times out.

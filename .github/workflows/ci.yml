@@ -319,6 +319,22 @@ jobs:
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
+        with:
+          # HEAD^1..HEAD is the PR's change (see the tvOS job).
+          fetch-depth: 2
+      # PRs run the iPhone smoke classes (tools/ios_ui_smoke_tests.txt) plus
+      # the iOS UI test files they change; merges, nightly and manual runs
+      # run every iPhone test (John, 2026-12-04: "Smoke set on PRs"). The
+      # iPad layout passes are the same on both.
+      - name: Choose UI tests
+        id: tests
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            only=$(python3 tools/select_ui_tests.py --ios HEAD^1)
+            echo "only=$only" >> "$GITHUB_OUTPUT"
+          else
+            echo "Full iPhone UI suite (${{ github.event_name }})"
+          fi
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
         run: sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
@@ -437,7 +453,7 @@ jobs:
             if [ $status -ne 0 ]; then tail -80 "$log"; fi
             return $status
           }
-          run_tests "$UDID" build/iOSResults.xcresult build/ios-test.log
+          run_tests "$UDID" build/iOSResults.xcresult build/ios-test.log $ONLY
           for pair in $IPADS; do
             tag=${pair%%=*}; IPAD=${pair#*=}
             echo "Large-screen checks on $tag"
@@ -448,7 +464,8 @@ jobs:
               -only-testing:MangaReaderiOSUITests/SharedDeviceUITests
           done
           SH
-          export UDID IPADS DD
+          ONLY="${{ steps.tests.outputs.only }}"
+          export UDID IPADS DD ONLY
           if [ -n "$MAC" ]; then
             # One slot in the shared simulator queue (tools/mac_slot.py) for
             # all three passes. Queuing each pass on its own paid the queue
