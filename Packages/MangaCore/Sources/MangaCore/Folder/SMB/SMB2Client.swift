@@ -273,8 +273,13 @@ actor SMB2Client {
             // No login: anonymous first, then the usual guest account.
             do {
                 try await sessionSetup(user: "", password: "")
-            } catch let error as FolderError {
-                guard (try? await sessionSetup(user: "Guest", password: "")) != nil else { throw error }
+            } catch is FolderError {
+                // Windows, with its Guest account off, turns both away, and
+                // may answer the anonymous try with a bare "invalid
+                // parameter": either way, what's missing is a login.
+                guard (try? await sessionSetup(user: "Guest", password: "")) != nil else {
+                    throw FolderError(Self.needsLogin)
+                }
             }
         } else {
             try await sessionSetup(user: username, password: password)
@@ -530,6 +535,8 @@ actor SMB2Client {
             throw SMBConnectionLost()
         }
     }
+
+    static let needsLogin = "This share needs a username and password: add them to this server."
 
     static func error(_ status: UInt32, doing what: String) -> FolderError {
         switch status {
