@@ -259,7 +259,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | EPUB and text books: font, size, line spacing, Dark/Sepia/Light, one or two columns, contents | Yes | Yes | Yes | Shipped | #22 #93 | Settings per profile, like a Kindle |
-| PDF read as pages in the page and vertical readers | Yes | Yes | Yes | Shipped | #22 #95 |  |
+| PDF read as pages in the page and vertical readers | Yes | Yes | Yes | Shipped | #22 #95 #248 | Kavita PDFs open after the first page's few hundred KB while the rest downloads behind (whole download with a progress bar and Cancel when a server has no ranges), then open at once; pages drawn sharp on the device |
 | Picture-only EPUBs open in the image readers | Yes | Yes | Yes | Shipped | #93 |  |
 | Footnote pop-ups, paragraph-exact Kavita resume | No | No | No | Planned | docs/BOOKS-AND-PDF.md |  |
 
