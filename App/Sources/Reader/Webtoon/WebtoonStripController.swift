@@ -48,6 +48,9 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     #if os(iOS)
     /// Closes the reader: a swipe right (iPhone/iPad, `ReaderTouch.swipeRightCloses`).
     var onClose: () -> Void = {}
+    /// Moves the whole reader, bars included, with a swipe right
+    /// (ReaderCloseDrag.swift). Nil: the strip moves on its own.
+    var closeDrag: ReaderCloseDrag?
     /// What the current one-finger drag turned out to be.
     private enum PanKind { case undecided, scroll, close }
     private var panKind: PanKind = .undecided
@@ -677,8 +680,12 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             }
             guard panKind == .close else { return false }
             let dx = max(0, t.x)
-            sv.transform = CGAffineTransform(translationX: dx, y: 0)
-            sv.alpha = 1 - min(0.5, dx / max(1, container.bounds.width))
+            if let closeDrag {
+                closeDrag.pull(CGSize(width: dx, height: 0))
+            } else {
+                sv.transform = CGAffineTransform(translationX: dx, y: 0)
+                sv.alpha = 1 - min(0.5, dx / max(1, container.bounds.width))
+            }
             return true
         case .ended, .cancelled, .failed:
             guard panKind == .close else { panKind = .undecided; return false }
@@ -687,7 +694,9 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                ReaderTouch.swipeRightCloses(dx: Double(t.x), dy: Double(t.y),
                                             velocity: Double(pan.velocity(in: container).x),
                                             width: Double(container.bounds.width)) {
-                onClose()
+                if let closeDrag { closeDrag.finish(close: onClose) } else { onClose() }
+            } else if let closeDrag {
+                closeDrag.cancel()
             } else {
                 UIView.animate(withDuration: 0.25, delay: 0, options: [.curveEaseOut]) {
                     sv.transform = .identity

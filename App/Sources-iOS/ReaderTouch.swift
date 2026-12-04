@@ -74,6 +74,12 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     // Internal, not private: a private property would make the memberwise init private.
     @State var showsFullTitle = false
+    /// `panel` as last shown, kept on screen while it slides away
+    /// (John, 2026-12-04: Pages slid up but vanished at once on closing).
+    @State var heldPanel: AnyView? = nil
+    /// The held panel is sliding down and fading out.
+    @State var panelLeaving = false
+    @State var panelHeight: CGFloat = 0
 
     var body: some View {
         ZStack {
@@ -167,20 +173,54 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("reader.chrome")
             Spacer(minLength: 0)
-            if let panel {
-                panel
+            if let heldPanel {
+                // Slides up in as it's inserted. Going away it slides back
+                // down and fades the same way while it's still in place,
+                // then leaves with no second animation: a removal transition
+                // alone left nothing to see.
+                heldPanel
                     .padding(.bottom, Space.s)
+                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { panelHeight = $0 }
+                    .offset(y: panelLeaving && !reduceMotion ? panelHeight : 0)
+                    .opacity(panelLeaving ? 0 : 1)
+                    .allowsHitTesting(!panelLeaving)
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
             bottom(AnyView(optionsButton))
         }
-        .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0), value: panel != nil)
+        .onChange(of: panel != nil, initial: true) { _, open in panelChanged(open: open) }
         .modifier(ReaderBottomBarPlacement())
         .glassGroup()
         .environment(\.colorScheme, .dark)
         // On glass the system picks the label's vibrancy over the page.
         .foregroundStyle(Glass.isAvailable ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
         .transition(.opacity)
+    }
+
+    private var panelAnimation: Animation {
+        reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0)
+    }
+
+    private func panelChanged(open: Bool) {
+        if open {
+            withAnimation(panelAnimation) {
+                panelLeaving = false
+                heldPanel = panel
+            }
+        } else if heldPanel != nil {
+            withAnimation(panelAnimation, completionCriteria: .logicallyComplete) {
+                panelLeaving = true
+            } completion: {
+                // Opened again meanwhile: it stays.
+                guard panelLeaving else { return }
+                var instant = Transaction()
+                instant.disablesAnimations = true
+                withTransaction(instant) {
+                    heldPanel = nil
+                    panelLeaving = false
+                }
+            }
+        }
     }
 
     private var endsInButton: Bool { !optionsAtBottom || isBookmarked != nil || isAnnotating != nil }

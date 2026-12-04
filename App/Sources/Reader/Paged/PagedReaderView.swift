@@ -62,9 +62,9 @@ struct PagedReaderView: View {
     @State private var slidingBrightness = false
     /// A swiped page is sliding the rest of the way in.
     @State private var settling = false
-    /// How far a mostly vertical downward drag has pulled the page (swipe
-    /// down to close the reader).
-    @State private var closeOffset: CGFloat = 0
+    /// Swipe down to close: moves the whole reader, bars included
+    /// (ReaderCloseDrag.swift).
+    @Environment(\.readerCloseDrag) private var closeDrag
     @Environment(\.readerClose) private var closeReader
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The book's ink (docs/ANNOTATIONS.md); nil outside the reader.
@@ -91,11 +91,6 @@ struct PagedReaderView: View {
                     slotView(slot.item, viewport: slot.viewport, size: geo.size)
                         .offset(x: slot.x)
                 }
-                #if os(iOS)
-                // Swipe down to close: the page follows the finger down,
-                // shrinking a little and fading, like the Photos viewer.
-                .modifier(CloseDragEffect(offset: closeOffset, height: geo.size.height))
-                #endif
                 if session.loadState == .loaded, session.pageCount > 0,
                    ReaderHUDPolicy.showsPageNumber(session) || viewport.isZoomed {
                     PageIndicator(session: session, viewport: viewport,
@@ -516,9 +511,9 @@ struct PagedReaderView: View {
                     let dx = Double(value.translation.width), dy = Double(value.translation.height)
                     if closeDragAllowed, ReaderTouch.isCloseDrag(dx: dx, dy: dy) {
                         swipeOffset = 0
-                        closeOffset = value.translation.height
+                        closeDrag?.pull(CGSize(width: 0, height: value.translation.height))
                     } else {
-                        closeOffset = 0
+                        closeDrag?.pull(.zero)
                         swipeOffset = abs(dx) > abs(dy) ? value.translation.width : 0
                     }
                 }
@@ -540,10 +535,10 @@ struct PagedReaderView: View {
                                                dy: Double(value.translation.height),
                                                velocity: Double(value.velocity.height),
                                                height: Double(container.height)) {
-                    closeReader()
+                    if let closeDrag { closeDrag.finish(close: closeReader) } else { closeReader() }
                     return
                 }
-                if closeOffset != 0 { withAnimation(Self.slide) { closeOffset = 0 } }
+                closeDrag?.cancel()
                 guard !panned, !viewport.isZoomed, let direction = swipeTurn(value) else {
                     withAnimation(Self.slide) { swipeOffset = 0 }
                     return
@@ -1207,26 +1202,6 @@ private struct DoubleTapArea: Shape {
             area.addRect(CGRect(x: rect.minX + CGFloat(cell.col) * w, y: rect.minY + CGFloat(cell.row) * h, width: w, height: h))
         }
         return area
-    }
-}
-#endif
-
-#if os(iOS)
-/// Swipe down to close: the page follows the finger down, shrinking a
-/// little and fading. A modifier of its own so the reader's body stays
-/// quick to type-check.
-private struct CloseDragEffect: ViewModifier {
-    let offset: CGFloat
-    let height: CGFloat
-
-    func body(content: Content) -> some View {
-        let fraction: CGFloat = offset / max(1, height)
-        let scale: CGFloat = 1 - min(0.15, fraction * 0.4)
-        let opacity: Double = 1 - min(0.5, Double(fraction))
-        return content
-            .offset(y: offset)
-            .scaleEffect(scale)
-            .opacity(opacity)
     }
 }
 #endif
