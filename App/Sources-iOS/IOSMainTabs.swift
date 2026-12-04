@@ -6,8 +6,8 @@ import SwiftUI
 ///   system bottom tab bar. Search uses the search role so it sits apart.
 /// - iPad in a regular-width window, every size and orientation: no system
 ///   tab bar at all, a floating menu in the bottom trailing corner instead
-///   (`IPadTabMenu`, John 2026-12-01, after the iPhone Photos app),
-///   horizontal or stacked (Settings > Advanced > iPad Menu). Never a
+///   (`IPadTabMenu`, John 2026-12-01, after the iPhone Photos app), in
+///   one row (a stacked column was tried and dropped, 2026-12-03). Never a
 ///   sidebar or the top tab bar: the sidebar added nothing the tabs don't
 ///   have and broke the screens' title and margin lines, and the top tab
 ///   bar shared its row with the screens' own bars (Collection's sections
@@ -30,12 +30,6 @@ struct IOSMainTabs: View {
     @Binding var tab: String
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(AppModel.self) private var model
-    @AppStorage(IPadMenuLayout.storageKey) private var menuLayout: IPadMenuLayout = .horizontal
-
-    init(tab: Binding<String>) {
-        _ = IPadMenuLayout.resetForUITesting
-        _tab = tab
-    }
 
     /// iPad in a regular-width window: the floating menu instead of a tab bar.
     private var usesMenu: Bool {
@@ -50,9 +44,8 @@ struct IOSMainTabs: View {
                 if usesMenu {
                     // A full-size layer that ignores the keyboard, so the
                     // menu stays at the bottom (under the keyboard) instead
-                    // of riding up over Search's results; stacked, it went
-                    // off the top of a short window.
-                    IPadTabMenu(items: menuItems, search: searchItem, layout: menuLayout, selection: $tab)
+                    // of riding up over Search's results.
+                    IPadTabMenu(items: menuItems, search: searchItem, selection: $tab)
                         .padding([.trailing, .bottom], IPadTabMenuMetrics.edge)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
                         .ignoresSafeArea(.keyboard)
@@ -108,12 +101,12 @@ struct IOSMainTabs: View {
         content()
             .environment(\.horizontalSizeClass, sizeClass)
             .environment(\.ipadTabMenuClearance,
-                         usesMenu ? IPadTabMenuMetrics.clearance(menuLayout, count: menuItems.count) : 0)
+                         usesMenu ? IPadTabMenuMetrics.clearance : 0)
             .toolbar(usesMenu ? .hidden : .automatic, for: .tabBar)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 if usesMenu {
                     Color.clear
-                        .frame(height: IPadTabMenuMetrics.clearance(menuLayout, count: menuItems.count))
+                        .frame(height: IPadTabMenuMetrics.clearance)
                         .allowsHitTesting(false)
                         .accessibilityHidden(true)
                 }

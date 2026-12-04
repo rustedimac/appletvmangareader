@@ -206,8 +206,7 @@ struct ServerLibraryView: View {
                         // letters never sit on top of a chip.
                         // With the iPad tab menu the layer reaches the
                         // window's bottom and stops above every bottom
-                        // inset, the menu's included (the letters sat under
-                        // a stacked menu).
+                        // inset, the menu's included.
                         GeometryReader { space in
                             let bottom: CGFloat = menuClearance > 0 ? space.safeAreaInsets.bottom : 0
                             AlphabetJumpBar(letters: AlphabetIndex.letters(for: indexGroups ?? []),

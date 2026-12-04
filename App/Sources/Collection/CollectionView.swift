@@ -111,7 +111,8 @@ struct CollectionView: View {
 
     #if os(iOS)
     private var barSections: some View {
-        Picker("Section", selection: $section) {
+        _ = Self.segmentsFitTheirNames
+        return Picker("Section", selection: $section) {
             ForEach(CollectionSection.allCases) { s in
                 Text(s.title).tag(s).accessibilityIdentifier("collection.section.\(s.rawValue)")
             }
@@ -120,6 +121,15 @@ struct CollectionView: View {
         .fixedSize()
         .accessibilityIdentifier("collection.sections")
     }
+
+    /// Segments as wide as their names, so the gaps between the names are
+    /// even (equal-width segments left "Stats" far from "History", John
+    /// 2026-12-03). Only the bar's segmented control: Collection's is the
+    /// only one in a bar. Set before the control is first made.
+    private static let segmentsFitTheirNames: Void = {
+        UISegmentedControl.appearance(whenContainedInInstancesOf: [UINavigationBar.self])
+            .apportionsSegmentWidthsByContent = true
+    }()
     #endif
 
     private var tabs: some View {
