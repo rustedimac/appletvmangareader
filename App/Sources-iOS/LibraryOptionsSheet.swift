@@ -99,6 +99,10 @@ struct LibraryOptionsSheet: View {
         }
         if support.contains(.status) {
             Section {
+                OptionRow(title: "Any Status", isOn: filter.statuses.isEmpty, style: .checkbox,
+                          identifier: "libraryFilter.status.any") {
+                    changeFilter { $0.statuses.removeAll() }
+                }
                 ForEach(PublicationStatus.allCases) { status in
                     OptionRow(title: status.title, isOn: filter.statuses.contains(status), style: .checkbox,
                               identifier: "libraryFilter.status.\(status.rawValue)") {
@@ -110,7 +114,7 @@ struct LibraryOptionsSheet: View {
             } header: {
                 SettingsHeader("Status")
             } footer: {
-                Text(filter.statuses.isEmpty ? "Showing every status. Tick one or more to show only those."
+                Text(filter.statuses.isEmpty ? "Tick one or more to show only those."
                                              : "Series without a status are hidden.")
             }
         }

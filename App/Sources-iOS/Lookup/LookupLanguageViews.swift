@@ -3,8 +3,8 @@ import MangaCore
 
 /// The language button beside Translate Sentence (John, 2026-11-30): the
 /// target language's name, the same height as Speak and Translate Sentence.
-/// Picking a language changes it for this series; "Use … for All Series"
-/// makes it the default too (docs/LOOKUP.md, "Target language").
+/// A pick sticks until the next one: it becomes the default for every
+/// series (John, 2026-12-03; docs/LOOKUP.md, "Target language").
 struct LookupLanguageMenu: View {
     let lookup: LookupSession
     /// The system's translation languages (`LookupTranslation.supportedTargets`).
@@ -14,8 +14,8 @@ struct LookupLanguageMenu: View {
         let text = lookup.text
         let current = lookup.target
         Menu {
-            Picker(text(.forThisSeries), selection: Binding(get: { lookup.languageSetting },
-                                                           set: { lookup.chooseLanguage($0, forAllSeries: false) })) {
+            Picker(text(.language), selection: Binding(get: { lookup.languageSetting },
+                                                       set: { lookup.chooseLanguage($0) })) {
                 Text(text(.deviceLanguage) + " · " + LookupLanguage.autonym(LookupLanguage.resolve(LookupLanguage.device)))
                     .tag(LookupLanguage.device)
                 ForEach(LookupLanguage.targets(available: systemTargets), id: \.self) { language in
@@ -23,12 +23,6 @@ struct LookupLanguageMenu: View {
                 }
             }
             .pickerStyle(.inline)
-            Button {
-                lookup.chooseLanguage(lookup.languageSetting, forAllSeries: true)
-            } label: {
-                Label(text(.useForAll, LookupLanguage.autonym(current)), systemImage: "books.vertical")
-            }
-            .accessibilityIdentifier("lookup.language.useForAll")
         } label: {
             Label(LookupLanguage.shortLabel(current), systemImage: "globe")
         }
@@ -75,9 +69,9 @@ struct LookupTranslationResult: View {
                         .accessibilityIdentifier("\(id).label")
                     if LookupVoices.voice(for: lookup.target) != nil {
                         Button {
-                            lookup.speak(translated, language: lookup.target)
+                            lookup.speak(translated, language: lookup.target, key: id)
                         } label: {
-                            Image(systemName: "speaker.wave.2")
+                            Image(systemName: lookup.speakerSymbol(id))
                                 .font(.caption)
                                 .frame(width: Size.minTarget, height: Size.minTarget)
                                 .contentShape(Rectangle())

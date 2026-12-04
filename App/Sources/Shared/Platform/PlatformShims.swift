@@ -216,7 +216,20 @@ extension View {
         self
         #else
         modifier(BrowseBar(title: title, alwaysTitled: titled, actionCount: actionCount,
-                           showsActions: showsActions, actions: actions()))
+                           showsActions: showsActions, actions: actions(), center: Optional<EmptyView>.none))
+        #endif
+    }
+
+    /// A browse bar with `center` in the middle of its row (Collection's
+    /// sections on iPad, where the floating tab menu leaves the top free).
+    @ViewBuilder func browseBar<Center: View, Actions: View>(_ title: String, center: Center?,
+                                                             showsActions: Bool = true,
+                                                             @ViewBuilder actions: () -> Actions) -> some View {
+        #if os(tvOS)
+        self
+        #else
+        modifier(BrowseBar(title: title, alwaysTitled: false, actionCount: 0, showsActions: showsActions,
+                           actions: actions(), center: center))
         #endif
     }
 
@@ -237,7 +250,7 @@ extension View {
 }
 
 #if os(iOS)
-private struct BrowseBar<Actions: View>: ViewModifier {
+private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
     @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
     @Environment(\.horizontalSizeClass) private var sizeClass
     let title: String
@@ -245,8 +258,9 @@ private struct BrowseBar<Actions: View>: ViewModifier {
     let actionCount: Int
     let showsActions: Bool
     let actions: Actions
-    /// The screen's width, which the bar spans (beside the iPad sidebar,
-    /// the detail column's).
+    /// In the middle of the bar's row, or nil.
+    let center: Center?
+    /// The screen's width, which the bar spans.
     @State private var barWidth: CGFloat = 0
 
     func body(content: Content) -> some View {
@@ -279,14 +293,32 @@ private struct BrowseBar<Actions: View>: ViewModifier {
             content
                 .navigationTitle(title)
                 .navigationBarTitleDisplayMode(.inline)
-                .toolbar(removing: .title)
+                // A center item takes the system title's place itself;
+                // removing the title removed the center item with it.
+                .modifier(RemovesSystemTitle(active: center == nil))
                 .toolbar {
-                    BarTitle(title: title, isLarge: !alwaysTitled, room: room)
+                    BarTitle(title: title, isLarge: !alwaysTitled, room: room, hasCenter: center != nil)
+                    if let center {
+                        ToolbarItem(placement: .principal) { center }
+                    }
                     if showsActions {
                         ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions, isSingle: actionCount <= 1) }
                     }
                 }
                 .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
+        }
+    }
+}
+
+/// `.toolbar(removing: .title)` when `active`.
+private struct RemovesSystemTitle: ViewModifier {
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content.toolbar(removing: .title)
+        } else {
+            content
         }
     }
 }
@@ -403,6 +435,9 @@ private struct BarTitle: ToolbarContent {
     /// (`BrowseBarMetrics.titleRoom`), zero while unknown; a tab root's
     /// title is one short word and is never capped (`.infinity`).
     let room: CGFloat
+    /// The bar has its own principal item, which hides the system title
+    /// on iOS 18 already.
+    var hasCenter = false
 
     var body: some ToolbarContent {
         #if compiler(>=6.2)
@@ -411,11 +446,15 @@ private struct BarTitle: ToolbarContent {
                 .sharedBackgroundVisibility(.hidden)
         } else {
             ToolbarItem(placement: .topBarLeading) { label }
-            ToolbarItem(placement: .principal) { HiddenSystemTitle() }
+            if !hasCenter {
+                ToolbarItem(placement: .principal) { HiddenSystemTitle() }
+            }
         }
         #else
         ToolbarItem(placement: .topBarLeading) { label }
-        ToolbarItem(placement: .principal) { HiddenSystemTitle() }
+        if !hasCenter {
+            ToolbarItem(placement: .principal) { HiddenSystemTitle() }
+        }
         #endif
     }
 
@@ -429,8 +468,9 @@ private struct BarTitle: ToolbarContent {
 /// item next to no width ("Demo Kavita" showed as "D…" even with no icons
 /// beside it, iOS 26 and 27).
 ///
-/// A tab root's title (`isLarge`) moves from where the bar put it onto
-/// the content line (`Layout.contentLine(in:)`), so it starts exactly where
+/// A title that starts the bar's row (a tab root's large title, or a
+/// server's library as the Library tab's root) moves from where the bar
+/// put it onto the content line (`Layout.contentLine(in:)`), so it starts exactly where
 /// the posters, chips or cards below start, in every orientation. The move
 /// is an offset, so the item keeps its width and the bar never re-lays it
 /// out because of it (leading padding changed the width by a fraction of
@@ -455,21 +495,29 @@ private struct BarTitleLabel: View {
             .accessibilityIdentifier("browseBar.title")
             .frame(width: min(Self.textWidth(title, style: isLarge ? .largeTitle : .title3), cap),
                    alignment: .leading)
-        if isLarge {
-            // The probe is the background of the offset text, so it stays
-            // at the slot itself: what it measures never depends on the
-            // shift (measuring the moved text fed the shift back into
-            // itself until it ran off the screen).
-            text
-                .offset(x: shift)
-                .background(BarSlotProbe { needed in
-                    // Half a point of dead band: a re-measure that lands on
-                    // the same line changes nothing.
-                    if abs(needed - shift) >= 0.5 { shift = needed }
-                })
-        } else {
-            text
-        }
+        // The probe is the background of the offset text, so it stays at
+        // the slot itself: what it measures never depends on the shift
+        // (measuring the moved text fed the shift back into itself until it
+        // ran off the screen).
+        text
+            .offset(x: shift)
+            .background(BarSlotProbe { needed in
+                let target = Self.shift(needed: needed, isLarge: isLarge)
+                // Half a point of dead band: a re-measure that lands on the
+                // same line changes nothing.
+                if abs(target - shift) >= 0.5 { shift = target }
+            })
+    }
+
+    /// How far a title moves onto the content line, given how far the line
+    /// is from where the bar put it (`needed`). A tab root's large title
+    /// always sits on the line. Any other title (a server's library) moves
+    /// only when it is the row's first item: as the Library tab's root
+    /// (one server) the bar put it 10 pt from the edge, left of the posters
+    /// below (John, 2026-12-01). After a back button it is already past the
+    /// line and stays beside the button.
+    static func shift(needed: CGFloat, isLarge: Bool) -> CGFloat {
+        isLarge ? needed : max(0, needed)
     }
 
     /// The title's width in the bold font of `style`, rounded up.
@@ -576,7 +624,9 @@ private struct TabRootTitle: ViewModifier {
     func body(content: Content) -> some View {
         // Read by `SettingsPage`, whose own title mode would win over one
         // set here.
-        content.environment(\.hidesTabRootTitle, tabBarNamesScreen)
+        content
+            .environment(\.hidesTabRootTitle, tabBarNamesScreen)
+            .environment(\.isTabRoot, true)
     }
 }
 #endif

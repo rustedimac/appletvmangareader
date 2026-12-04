@@ -142,6 +142,7 @@ should follow that merge.
 | D7 | Project plan (`plan/work-breakdown.md`) | No status per workstream, and nothing on Komga/OPDS, Free Library, books, iCloud or Apple TV users, which were all added later. | Open (project file, not in the repo). |
 | D8 | `tools/check_design_tokens.py` | Scanned only `App/Sources`, so the iOS sources (#82, #85–#87) weren't checked. | **Fixed** 2026-11-28: it scans `App/Sources-iOS` too (text-style rule skipped there). |
 | D9 | docs/READER_CONTROLS.md | Still opened with "proposal, nothing implemented yet" after #67 implemented section 10. | **Fixed** 2026-11-28: marked as the design record, pointing to docs/CONTROLS.md. |
+| D10 | docs/ICLOUD.md "What syncs" | Bookmark notes (#200) sync with their bookmark, but the table didn't mention them (docs/COLLECTION.md did). | **Fixed** 2026-12-03. |
 
 ## Run log
 
@@ -153,6 +154,8 @@ should follow that merge.
 - 2026-11-29 (nightly): 17 PRs merged (#89–#104, #108). All `tools/check_*.py` clean. #104 closed Y1–Y4 and Y6; Y5 (in-chapter book position) stays a gap, as docs/ICLOUD.md says. #89 removed app themes and the docs follow. Fixed W2 (a library's Sort & View said "Reset to Defaults"). The HIG checklist and privacy manifests arrive with #109, which hasn't merged; findings for it were passed to that PR: the paged and webtoon page-failure cards draw a white "Try Again" pill that isn't a separate button (Select on the page retries), and `UserDefaults` (app and Top Shelf, app group) needs a required-reason entry.
 - 2026-11-30 (nightly): about 30 PRs merged (#107, #110–#138: iOS layouts, content levels, button PIN, annotations, reader page tools). All `tools/check_*.py` clean, including the new button-chrome lint. The vertical reader's Try Again pill is now a capsule like the paged one (HIG B5). Apple guideline findings now go in docs/HIG_AUDIT.md.
 - 2026-12-01 (nightly): 14 PRs merged (#139–#173). All `tools/check_*.py` clean, including the 19-field setting-scope check (Page Tone and Noise Reduction have global defaults). No new consistency findings; the privacy fix is HIG A15.
+- 2026-12-02 (nightly): about 35 PRs merged (#131–#215). All `tools/check_*.py` clean, including the new sheet and Apple TV text-size lints; 24 reader settings all have global defaults. Sync coverage: `downloads` settings are a declared gap until the downloads sync PR; Y5 (in-chapter book position) is still open. No new consistency findings; the privacy fix is HIG A16.
+- 2026-12-03 (nightly): 6 PRs merged (#200, #203, #211, #222, #230, #231). All `tools/check_*.py` clean. Bookmark notes (#200) travel inside the synced `bookmark` record, and an edited note is stamped as a new change; docs/ICLOUD.md's table now says so (D10, fixed). No other findings.
 
 ## Not checked
 

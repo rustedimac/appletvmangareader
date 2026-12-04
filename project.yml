@@ -26,6 +26,11 @@ targets:
     postBuildScripts:
       - name: Stamp git commit
         basedOnDependencyAnalysis: false
+        # Declared so Xcode runs this after ProcessInfoPlistFile writes the
+        # plist; without it the build ordered them freely and the copy
+        # step overwrote the stamp with "" (seen 2026-12-02, tvOS).
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
         script: |
           # Settings shows "Version 0.1.0 (1) · abc1234" (John, 2026-11-29).
           # "+" marks a build with uncommitted changes. Runs before signing.
@@ -109,6 +114,11 @@ targets:
     postBuildScripts:
       - name: Stamp git commit
         basedOnDependencyAnalysis: false
+        # Declared so Xcode runs this after ProcessInfoPlistFile writes the
+        # plist; without it the build ordered them freely and the copy
+        # step overwrote the stamp with "" (seen 2026-12-02, tvOS).
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
         script: |
           # Settings shows "Version 0.1.0 (1) · abc1234" (John, 2026-11-29).
           # "+" marks a build with uncommitted changes. Runs before signing.
@@ -143,6 +153,13 @@ targets:
         UIApplicationSupportsIndirectInputEvents: true
         # Split View and Slide Over on iPad.
         UIRequiresFullScreen: false
+        # Background app refresh checks favorites for new chapters
+        # (Auto-Download New Chapters, docs/DOWNLOADS.md §6e). An Info.plist
+        # key only: no entitlement, fine for a free Personal Team.
+        UIBackgroundModes:
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - $(PRODUCT_BUNDLE_IDENTIFIER).newChapters
         # iPhone: no upside-down portrait (HIG; Face ID iPhones never rotate
         # there, and the system turns it off on them anyway). iPad keeps all four.
         UISupportedInterfaceOrientations:

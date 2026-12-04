@@ -49,14 +49,18 @@ private struct FavoritesGrid: View {
     }
 }
 
-/// Sort options above the Favorites grid. Picking the current option again
-/// flips the direction, and so does the direction button. The choice is
+/// Sort options above the Favorites grid. Apple TV: a row of options;
+/// picking the current one again flips the direction. iPhone and iPad: one
+/// "Sort: Title" menu, like a library's Sort & View, because the row of
+/// seven options ran off the side of an iPhone with nothing to show there
+/// were more. The direction button flips the order on both. The choice is
 /// saved for the profile.
 struct FavoritesSortBar: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
         let sort = model.favoritesSort
+        #if os(tvOS)
         ScrollView(.horizontal) {
             HStack(spacing: 16) {
                 Text("Sort")
@@ -68,14 +72,7 @@ struct FavoritesSortBar: View {
                     }
                     .accessibilityIdentifier("favorites.sort.\(key.rawValue)")
                 }
-                Button {
-                    changeSort { $0.reversed() }
-                } label: {
-                    Label(sort.directionLabel, systemImage: sort.ascending ? "arrow.up" : "arrow.down")
-                        .font(.callout)
-                }
-                .accessibilityIdentifier("favorites.sort.direction")
-                .accessibilityValue(sort.ascending ? "ascending" : "descending")
+                directionButton(sort)
             }
             // 44 pt options (27.5 pt before) in the same strip height: the
             // padding gives up what the options gained.
@@ -83,6 +80,40 @@ struct FavoritesSortBar: View {
         }
         .scrollClipDisabled()
         .tvFocusSection()
+        #else
+        HStack(spacing: Space.m) {
+            Menu {
+                Picker("Sort", selection: Binding(get: { sort.key },
+                                                  set: { key in changeSort { $0.key == key ? $0 : $0.selecting(key) } })) {
+                    ForEach(FavoritesSortKey.allCases) { key in
+                        Text(key.title).tag(key)
+                    }
+                }
+            } label: {
+                Label("Sort: \(sort.key.title)", systemImage: "chevron.up.chevron.down")
+                    .font(.callout)
+                    .lineLimit(1)
+            }
+            .accessibilityIdentifier("favorites.sort.menu")
+            .accessibilityValue(sort.key.rawValue)
+            directionButton(sort)
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: 44)
+        .padding(.vertical, Space.s)
+        #endif
+    }
+
+    private func directionButton(_ sort: FavoritesSort) -> some View {
+        Button {
+            changeSort { $0.reversed() }
+        } label: {
+            Label(sort.directionLabel, systemImage: sort.ascending ? "arrow.up" : "arrow.down")
+                .font(.callout)
+                .lineLimit(1)
+        }
+        .accessibilityIdentifier("favorites.sort.direction")
+        .accessibilityValue(sort.ascending ? "ascending" : "descending")
     }
 
     /// Writes the new sort after the press's own update pass. Written during

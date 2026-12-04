@@ -76,15 +76,6 @@ private struct ReaderLookupPresentation: ViewModifier {
                     .transition(.move(edge: .bottom))
             }
         }
-        .overlay(alignment: .top) {
-            if let session, session.settings.lookUp, !session.isTutorial {
-                LookupModeBadge(session: session)
-                    // Under the top bar while the bars show (44 pt row and
-                    // its margins), else just inside the safe area.
-                    .padding(.top, chromeVisible ? Size.minTarget + Space.l : Space.xs)
-                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: chromeVisible)
-            }
-        }
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { size = $0 }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: presented)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: shift)
@@ -113,18 +104,19 @@ private struct ReaderLookupPresentation: ViewModifier {
         .onChange(of: session?.settings.lookUpLanguage, initial: true) { _, language in
             lookup?.languageSetting = language ?? LookupLanguage.device
         }
-        .onAppear { connectLanguage() }
         .onChange(of: session?.chapter.id) { _, _ in lookup?.dismiss() }
     }
 
     /// The iPad's bottom panel: as tall as the iPhone sheet's resting
     /// height, the page above it still live. On a wide window the words
-    /// keep to a readable column at the screen margin (`Layout`).
+    /// keep to a readable column centred in the panel, with the close
+    /// button on the column's trailing edge, lined up with the cards
+    /// (`Layout.centeredColumnInset`; John, 2026-12-02).
     private func bottomPanel(_ lookup: LookupSession) -> some View {
         let margin = Layout.contentMargin(width: size.width, sizeClass: sizeClass)
-        let trailing = Layout.readableTrailingInset(available: size.width, sizeClass: sizeClass)
+        let side = Layout.centeredColumnInset(available: size.width, sizeClass: sizeClass) ?? margin
         return LookupPanel(lookup: lookup, onClose: { lookup.dismiss() }, margin: margin)
-            .padding(.trailing, trailing - margin)
+            .padding(.horizontal, side - margin)
             .frame(maxWidth: .infinity)
             .frame(height: (size.height * LookupPanelMetrics.sheetFraction).rounded())
             .background {
@@ -135,58 +127,10 @@ private struct ReaderLookupPresentation: ViewModifier {
             }
     }
 
-    /// A language picked in the panel is saved like any reader setting: for
-    /// this series, and for "for All Series" as the profile default too.
-    private func connectLanguage() {
-        guard let session else { return }
-        session.lookup.onChooseLanguage = { [weak session] language, forAllSeries in
-            guard let session else { return }
-            session.updateSettings(session.settings.with(\.lookUpLanguage, language))
-            if forAllSeries {
-                session.model.setDefaultReaderSettings(session.model.defaultReaderSettings.with(\.lookUpLanguage, language))
-            }
-        }
-    }
-
     /// The reader moved on: the panel for a page no longer on screen closes.
     private func pagesChanged() {
         guard let session, let lookup else { return }
         let visible = session.visiblePages.compactMap { session.page($0)?.url.absoluteString }
         if session.settings.mode == .paged, let page = lookup.selection?.page, !visible.contains(page) { lookup.dismiss() }
-    }
-}
-
-/// The cue that Look Up is on (John, 2026-11-30): a small tinted button at
-/// the top of the page. A tap asks to turn it off for this series and says
-/// how Look Up works. The bubbles it has read carry a dashed outline
-/// (`LookupPageOverlay`).
-private struct LookupModeBadge: View {
-    let session: ReaderSession
-    @State private var showsOptions = false
-
-    var body: some View {
-        // A button and a confirmation dialog (a popover on iPad), like the
-        // page menu was: a SwiftUI Menu over the reader didn't open on a tap.
-        Button {
-            showsOptions = true
-        } label: {
-            Label("Look Up", systemImage: "character.book.closed")
-                .font(.caption.weight(.semibold))
-        }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .controlSize(.small)
-        .environment(\.colorScheme, .dark)
-        .accessibilityHint("Look Up is on. Shows how to turn it off.")
-        .accessibilityIdentifier("reader.lookupBadge")
-        .confirmationDialog("Look Up Is On", isPresented: $showsOptions, titleVisibility: .visible) {
-            Button("Turn Off Look Up", role: .destructive) {
-                session.lookup.dismiss()
-                session.updateSettings(session.settings.with(\.lookUp, false))
-            }
-            .accessibilityIdentifier("reader.lookupBadge.turnOff")
-        } message: {
-            Text("Hold on Japanese text to look it up.")
-        }
     }
 }

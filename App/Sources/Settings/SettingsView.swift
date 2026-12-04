@@ -100,6 +100,14 @@ struct SettingsView: View {
                     }
                     .accessibilityIdentifier("settings.libraryDefaults")
 
+                    #if os(iOS)
+                    // Offline downloads (iPhone and iPad), on their own page;
+                    // guests can't download.
+                    if !model.isGuest {
+                        DownloadSettingsRow()
+                    }
+                    #endif
+
                     // The remote's help page; touch controls are on screen.
                     #if os(tvOS)
                     NavigationLink {
@@ -111,19 +119,15 @@ struct SettingsView: View {
                     #endif
                 }
 
-                #if os(iOS)
-                // Offline downloads (iPhone and iPad); guests can't download.
-                if !model.isGuest {
-                    DownloadSettingsSection()
-                }
-                #endif
-
                 // A guest can't change servers, logins, sync or backups.
                 if !model.isGuest {
                     ownerSections
                 }
 
                 #if os(iOS)
+                if UIDevice.current.userInterfaceIdiom == .pad {
+                    IPadMenuSection()
+                }
                 if !model.isGuest {
                     advancedSection
                 }
@@ -357,3 +361,24 @@ private struct HistorySettingsSection: View {
         }
     }
 }
+
+#if os(iOS)
+/// Settings > iPad > Menu: how the floating tab menu in the bottom
+/// trailing corner is laid out (John tries both, 2026-12-01). This iPad
+/// only; guests may change it too, it's about the device.
+private struct IPadMenuSection: View {
+    @AppStorage(IPadMenuLayout.storageKey) private var layout: IPadMenuLayout = .horizontal
+
+    var body: some View {
+        Section {
+            SettingsPicker("Menu", selection: $layout, options: IPadMenuLayout.allCases,
+                           systemImage: "dock.rectangle") { $0.title }
+                .accessibilityIdentifier("settings.ipadMenu")
+        } header: {
+            SettingsHeader("iPad")
+        } footer: {
+            SettingsFooter("Where the tabs sit in the bottom right corner: Horizontal in a row, Stacked in a column.")
+        }
+    }
+}
+#endif

@@ -77,15 +77,20 @@ final class DownloadsScreenUITests: XCTestCase {
         // iOS 27 (its touch area reaches past it). As tall as the bar's
         // other buttons, whatever the system makes them.
         XCTAssertGreaterThanOrEqual(downloads.frame.height, 36 - 1, "Smaller than a bar button")
+        let sections = element("collection.sections")
+        XCTAssertTrue(sections.waitForExistence(timeout: 5))
+        // iPad: the section segments sit in the bar too; they aren't icons.
+        let sectionsFrame: CGRect = sections.frame
         let siblings = app.navigationBars.firstMatch.buttons.allElementsBoundByIndex
             .filter { $0.identifier != "collection.downloads" && $0.frame.height > 30 }
+            .filter { !sectionsFrame.intersects($0.frame) }
         for sibling in siblings {
             XCTAssertEqual(downloads.frame.height, sibling.frame.height, accuracy: 1,
                            "Downloads is \(downloads.frame.height) pt, \(sibling.identifier) is \(sibling.frame.height) pt")
         }
-        let sections = element("collection.sections")
-        XCTAssertTrue(sections.waitForExistence(timeout: 5))
-        XCTAssertLessThan(downloads.frame.maxY, sections.frame.minY, "Not in the bar above the section tabs")
+        if UIDevice.current.userInterfaceIdiom != .pad {
+            XCTAssertLessThan(downloads.frame.maxY, sectionsFrame.minY, "Not in the bar above the section tabs")
+        }
     }
 
     /// Storage bar, the queue in order with each state, and the series,
@@ -153,17 +158,20 @@ final class DownloadsScreenUITests: XCTestCase {
         XCTAssertFalse(app.buttons["downloads.edit"].exists)
     }
 
-    /// Settings > Downloads: the group sits right after the profile's
-    /// reading settings; Remove After Reading's default shows on a series'
+    /// Settings > Downloads: a row with the reading settings opens the
+    /// Downloads page; Remove After Reading's default shows on a series'
     /// Download menu; Delete All Downloads empties the screen.
     func testSettingsDownloadsGroup() {
         tab("Settings")
+        let row = app.buttons["settings.downloads"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "No Downloads row in Settings")
+        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].exists,
+                      "Downloads isn't with the reading settings")
+        XCTAssertFalse(app.switches["settings.downloads.cellular"].exists,
+                       "Download settings are still inline on the Settings root")
+        row.tap()
         let cellular = app.switches["settings.downloads.cellular"]
-        let servers = app.descendants(matching: .any)["settings.addServer"]
-        for _ in 0..<4 where !cellular.exists { app.swipeUp() }
-        XCTAssertTrue(cellular.waitForExistence(timeout: 5), "No Downloads group in Settings")
-        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].exists
-                      || cellular.frame.minY < servers.frame.minY, "Downloads isn't with the reading settings")
+        XCTAssertTrue(cellular.waitForExistence(timeout: 5), "No Downloads page")
         XCTAssertEqual(cellular.value as? String, "0")
 
         let remove = app.buttons["settings.downloads.removeAfterReading"]

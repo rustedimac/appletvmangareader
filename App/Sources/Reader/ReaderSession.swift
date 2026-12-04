@@ -26,9 +26,9 @@ protocol WebtoonInputTarget: AnyObject {
     /// Scrolls one step (`webtoonScrollStep` of a screen), like a remote click.
     func scrollStep(forward: Bool)
     #if os(iOS)
-    /// The Japanese text Look Up has read under a point in window
-    /// coordinates, for a hold on text (docs/LOOKUP.md).
-    func lookupHit(atWindowPoint point: CGPoint) -> LookupSession.Hit?
+    /// The page point under a point in window coordinates, for a hold on
+    /// text, which reads the page there (docs/LOOKUP.md).
+    func lookupSpot(atWindowPoint point: CGPoint) -> LookupSession.Spot?
     #endif
 }
 
@@ -63,6 +63,10 @@ final class ReaderSession {
 
     let series: SeriesSummary
     let chapters: [Chapter]
+    /// The release group the series reads (Release menu on the series
+    /// page), nil for All Releases. `chapters` is already only its
+    /// chapters (and the gaps filled from others); see `releaseNote`.
+    let releaseGroup: String?
     /// The client that serves this series. Use it for image requests.
     @ObservationIgnored let server: MangaServer
 
@@ -76,6 +80,9 @@ final class ReaderSession {
     private(set) var settings: ReaderSettings
     private(set) var navigator: ReaderNavigator
     private(set) var loadState: LoadState = .loading
+    /// While `loadState` is `.loading`: how far a whole-file download has
+    /// got (a Kavita PDF the first time it's opened), for the progress bar.
+    private(set) var download: DownloadStatus?
     /// The in-reader menu (workstream G) is showing, or the page scrubber
     /// (`overlay` says which). Either one takes focus from the page.
     var isMenuPresented = false {
@@ -152,6 +159,8 @@ final class ReaderSession {
     private(set) var pageFailures: [Int: String] = [:]
     /// Bumped per page by `retryVisibleFailedPages`; page views reload on a change.
     private(set) var pageRetryTokens: [Int: Int] = [:]
+    /// The "Page turn" timing marker (docs/MEASURING.md).
+    @ObservationIgnored let turnTiming = PageTurnTiming()
     /// A short message shown over the page, such as "Bookmarked".
     var notice: ReaderNotice?
     /// Asks the webtoon strip to scroll to a page (opening a bookmark).
@@ -166,7 +175,25 @@ final class ReaderSession {
     /// puts the zones away, and the bars' buttons still work.
     var tapZonesShowing = false
     /// Japanese Look Up for this reader (docs/LOOKUP.md). iPhone and iPad only.
-    @ObservationIgnored private(set) lazy var lookup = LookupSession(isGuest: model.isGuest)
+    /// A language picked in its panel is saved here, as soon as the panel
+    /// exists (the reader view gets its session after it appears, so a hook
+    /// set from the view was never connected and the pick was lost).
+    @ObservationIgnored private(set) lazy var lookup: LookupSession = {
+        let lookup = LookupSession(isGuest: model.isGuest)
+        lookup.languageSetting = settings.lookUpLanguage
+        lookup.onChooseLanguage = { [weak self] language in self?.chooseLookUpLanguage(language) }
+        return lookup
+    }()
+
+    /// A target language picked in the Look Up panel sticks until the next
+    /// pick (John, 2026-12-03): it becomes the profile's default and this
+    /// series' setting, so every series opens with it.
+    func chooseLookUpLanguage(_ language: String) {
+        if !isTutorial {
+            model.setDefaultReaderSettings(model.defaultReaderSettings.with(\.lookUpLanguage, language))
+        }
+        updateSettings(settings.with(\.lookUpLanguage, language))
+    }
     #endif
     /// Loads the whole open chapter and, near its end, the next one
     /// (docs/PRELOADING.md). Nil when preloading is off, for the tutorial,
@@ -212,7 +239,15 @@ final class ReaderSession {
         self.model = model
         self.server = server
         self.series = series
-        self.chapters = chapters.isEmpty ? [start] : chapters
+        // Reading follows the release picked for the series: its chapters,
+        // with other groups' filling its gaps (docs/RELEASE_GROUPS.md).
+        let choice = tutorial == nil ? model.releaseChoice(for: series.ref) : .all
+        let picked = ReleaseGroups.chapters(chapters, for: choice)
+        // A chapter outside the release (a bookmark) reads the whole list.
+        let inRelease = picked.contains { $0.id == start.id }
+        let list = inRelease ? picked : chapters
+        self.releaseGroup = inRelease ? ReleaseGroups.resolved(choice, in: chapters).group : nil
+        self.chapters = list.isEmpty ? [start] : list
         self.chapter = start
         self.initialPage = startPage
         self.tutorial = tutorial.map { ReaderTutorial.Progress(mode: $0) }
@@ -253,6 +288,7 @@ final class ReaderSession {
 
     func reportPageLoaded(_ page: Int) {
         if pageFailures[page] != nil { pageFailures[page] = nil }
+        turnTiming.shown(page)
     }
 
     /// Failed pages on screen right now.
@@ -289,6 +325,12 @@ final class ReaderSession {
         return chapters[i - 1]
     }
 
+    /// "Next chapter is from <group>" where reading leaves the picked
+    /// release for another group's chapter, or comes back to it.
+    var releaseNote: String? {
+        ReleaseHandoff.note(from: chapter, to: nextChapterInList, picked: releaseGroup)
+    }
+
     /// The chapter on the other side of an edge, if there is one.
     func chapter(across edge: ChapterEdge) -> Chapter? {
         edge == .end ? nextChapterInList : previousChapterInList
@@ -318,6 +360,7 @@ final class ReaderSession {
         isAutoScrolling = false
         stopAutoTurn()
         loadState = .loading
+        download = nil
         pages = []
         sizes = [:]
         crops = [:]
@@ -336,13 +379,23 @@ final class ReaderSession {
                 // A slow or briefly unreachable server gets a few tries
                 // before the chapter shows its error card (which has Retry).
                 let policy = ReaderDemo.isEnabled ? ReaderDemo.retryPolicy : RetryPolicy.pageLists
-                let loaded = try await policy.run { _ in try await server.pages(for: chapter) }
+                let progress = DownloadProgress { [weak self] received, expected in
+                    Task { @MainActor in self?.noteDownload(received: received, expected: expected, chapter: chapter) }
+                }
+                // A PDF is downloaded whole for as long as that takes (the
+                // request's own idle timeout still catches a stall); a limit
+                // on the whole attempt would cut a big one off.
+                let isPDF = chapter.format == .pdf
+                let loaded = try await DownloadProgress.$current.withValue(progress) {
+                    try await policy.run(timingEachAttempt: !isPDF) { _ in try await server.pages(for: chapter) }
+                }
                 try Task.checkCancellation()
                 self.apply(pages: loaded, chapter: chapter, startPage: startPage)
             } catch is CancellationError {
             } catch {
-                guard self.chapter.id == chapter.id else { return }
-                self.loadState = .failed(error.localizedDescription)
+                guard self.chapter.id == chapter.id, !Task.isCancelled else { return }
+                self.download = nil
+                self.loadState = .failed(ConnectionErrorText.message(for: error))
             }
         }
         loadTask = task
@@ -353,8 +406,17 @@ final class ReaderSession {
         await load(chapter: chapter, startPage: initialPage)
     }
 
+    private func noteDownload(received: Int64, expected: Int64?, chapter: Chapter) {
+        guard self.chapter.id == chapter.id, loadState == .loading else { return }
+        let status = DownloadStatus(received: received, expected: expected)
+        // Page lists are a few KB; only a book file gets the bar.
+        guard status.isWorthShowing else { return }
+        download = status
+    }
+
     private func apply(pages loaded: [PageDescriptor], chapter: Chapter, startPage: Int?) {
         guard self.chapter.id == chapter.id else { return }
+        download = nil
         let ordered = loaded.sorted { $0.index < $1.index }
         pages = ordered
         var known: [Int: PageSize] = [:]
@@ -467,6 +529,7 @@ final class ReaderSession {
     private func handle(_ result: PageTurnResult) {
         switch result {
         case .moved, .showTransition:
+            if case .moved = result, edge == nil { turnTiming.begin(pages: visiblePages) } else { turnTiming.end() }
             notePageTurnForReturn()
             note(.turnPage)
             progressChanged()
@@ -701,8 +764,13 @@ final class ReaderSession {
     /// through to the full-screen cover and close the reader. Also true
     /// just after a controller's ☰, whose Back echo `back()` ignores.
     var menuTakesBack: Bool {
-        isMenuPresented || CACurrentMediaTime() - lastGamepadMenu < 0.35
+        !isEditingNote && (isMenuPresented || CACurrentMediaTime() - lastGamepadMenu < 0.35)
     }
+
+    /// A bookmark note editor is open over the options (Apple TV: full
+    /// screen). Menu then belongs to the editor and its keyboard, so it
+    /// closes those one at a time and never the options behind them.
+    var isEditingNote = false
 
     /// Menu (Back): closes the top layer. Returns false when nothing was
     /// open, so the caller closes the reader. Order (docs/READER_CONTROLS.md

@@ -17,6 +17,9 @@ struct MangaReaderApp: App {
         let cloudSync = CloudSyncController(model: model)
         model.onStateChange = { [weak cloudSync] in cloudSync?.stateDidChange() }
         SyncAppDelegate.controller = cloudSync
+        #if os(iOS)
+        NewChaptersRefresh.model = model
+        #endif
         _model = State(initialValue: model)
         _cloudSync = State(initialValue: cloudSync)
     }
@@ -35,6 +38,12 @@ struct MangaReaderApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { cloudSync.syncNow() }
+            // Saves run in the background; finish them before the app can
+            // be suspended or quit.
+            if phase != .active { model.stateStore.flush() }
+            #if os(iOS)
+            if phase == .background { NewChaptersRefresh.schedule(model: model) }
+            #endif
         }
     }
 }

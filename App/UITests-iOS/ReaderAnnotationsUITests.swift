@@ -275,8 +275,12 @@ final class ReaderAnnotationsUITests: XCTestCase {
         let sheet = app.otherElements["ActivityListView"].firstMatch
         let shown = sheet.waitForExistence(timeout: 10) || app.navigationBars["UIActivityContentView"].waitForExistence(timeout: 2)
         XCTAssertTrue(shown || app.buttons["Copy"].exists, "Export didn't open the share sheet:\n\(app.debugDescription)")
-        let named = app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "annotations")).firstMatch
-        XCTAssertTrue(named.exists, "The share sheet should name the PDF:\n\(app.debugDescription)")
+        // iOS 27.2 shows the file name as an Other element
+        // (LP.CaptionBar.TopCaption), not a StaticText, and only once the
+        // sheet has finished sliding in.
+        let named = sheet.descendants(matching: .any)
+            .matching(NSPredicate(format: "label CONTAINS %@", "Chapter 1 annotations")).firstMatch
+        XCTAssertTrue(named.waitForExistence(timeout: 5), "The share sheet should name the PDF:\n\(app.debugDescription)")
         dismissShareSheet()
 
         // Hide the only layer: nothing left to export or mark.
@@ -308,7 +312,10 @@ final class ReaderAnnotationsUITests: XCTestCase {
 
     /// Closes the share sheet with its close button, or by dragging it down.
     private func dismissShareSheet() {
-        let close = app.buttons["Close"].firstMatch
+        // The sheet's own button first: the reader's Close (under the
+        // sheet) has the same label and comes first on iOS 18.
+        let header = app.buttons["header.closeButton"].firstMatch
+        let close = header.waitForExistence(timeout: 2) ? header : app.buttons["Close"].firstMatch
         if close.waitForExistence(timeout: 2) {
             close.tap()
         } else {

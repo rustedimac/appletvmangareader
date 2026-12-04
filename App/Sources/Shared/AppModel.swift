@@ -129,6 +129,7 @@ final class AppModel {
                                  identity: FixedDeviceUserIdentity(separatesAppDataPerUser: UITestingSeed.perAppleTVUser),
                                  sharedServers: InMemorySharedServerStore(UITestingSeed.sharedServers()),
                                  deviceSettings: device)
+            if ProcessInfo.processInfo.arguments.contains("-demoMixedScripts") { SampleLibraryServer.mixedScriptTitles = true }
             if ProcessInfo.processInfo.arguments.contains("-demoServers") { model.installDemoServers() }
             if ProcessInfo.processInfo.arguments.contains("-mockKomga") { model.installMockKomga() }
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }
@@ -182,7 +183,8 @@ final class AppModel {
         // A guest's state lives in memory only: never saved, synced to
         // iCloud, shared with other Apple TV users or put on the Top Shelf.
         guard guestSession == nil else { return }
-        stateStore.save(state)
+        // Off the main thread: a page turn saves the whole state.
+        stateStore.saveInBackground(state)
         for observer in stateObservers { observer(old, state) }
         onStateChange?()
     }
@@ -484,7 +486,14 @@ final class AppModel {
 
     func toggleFavorite(_ series: SeriesSummary) {
         let profile = activeProfile.id
-        update { $0.setFavorite(series, !$0.isFavorite(series.ref, profile: profile), profile: profile) }
+        let favorite = !state.isFavorite(series.ref, profile: profile)
+        update { $0.setFavorite(series, favorite, profile: profile) }
+        #if os(iOS)
+        // A new favorite records its chapters now (when it auto-downloads),
+        // so the next ones download; an old one forgets them.
+        if favorite { Task { await checkFavoritesForNewChapters() } } else { forgetAutoDownload(series.ref) }
+        NewChaptersRefresh.schedule(model: self)
+        #endif
     }
 
     // MARK: Progress
@@ -551,15 +560,20 @@ final class AppModel {
         // The page reader already counted it in `recordLocalProgress`; the
         // book reader saves only here.
         let finishes = completed && !state.hasRead(ref, chapterID: chapter.id, profile: profile)
+        // A chapter finished before stays read when it's re-read and left
+        // early: the save (local, queued and pushed) says finished, with
+        // the page kept for where it was left.
+        let saved = state.keepsFinished(ref, chapterID: chapter.id, completed: completed,
+                                        serverSaysRead: chapter.isRead, profile: profile)
         #if os(iOS)
         if completed { downloads?.chapterFinished(chapter) }
         #endif
         update {
-            $0.recordProgress(ref, chapterID: chapter.id, page: page, completed: completed, profile: profile,
+            $0.recordProgress(ref, chapterID: chapter.id, page: page, completed: saved, profile: profile,
                               now: now, series: series)
             if finishes { $0.recordReading(ReadingDay(chapters: 1), profile: profile, at: now) }
             if syncs {
-                $0.queuePending(PendingProgress(chapterID: chapter.id, page: page, completed: completed, at: now),
+                $0.queuePending(PendingProgress(chapterID: chapter.id, page: page, completed: saved, at: now),
                                 for: ref, profile: profile)
             }
         }
@@ -570,7 +584,7 @@ final class AppModel {
             await previous?.value
             guard let client else { return }
             do {
-                try await client.saveProgress(chapter: chapter, libraryID: series.libraryID, page: page, completed: completed)
+                try await client.saveProgress(chapter: chapter, libraryID: series.libraryID, page: page, completed: saved)
                 self?.update { $0.clearPending(ref, chapterIDs: [chapter.id], through: now, profile: profile) }
                 self?.pushSucceeded()
             } catch {
@@ -763,7 +777,11 @@ final class AppModel {
         let detail = try await resolvedSeriesDetail(ref)
         #if os(iOS)
         // From the server (not the saved copy): Keep Next Unread tops up.
-        if downloads?.isShowingSavedCopy(ref) == false { keepNextUnread(in: detail) }
+        if downloads?.isShowingSavedCopy(ref) == false {
+            keepNextUnread(in: detail)
+            // And favorites download chapters added since the last check.
+            autoDownloadNew(in: detail)
+        }
         #endif
         return detail
     }

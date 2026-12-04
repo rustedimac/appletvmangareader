@@ -18,7 +18,7 @@ Settings > History and Stats > Clear History & Stats.
   narrow for all four pills, about 395 pt, gets the system segmented control
   instead, so no section hides off the edge), their track on
   the screen margin line that the posters and row cards below start on.
-  Favorites keeps its sort bar under them; Bookmarks its grouped row cards
+  Favorites keeps its sort bar under them (a row of options on Apple TV, one "Sort: …" menu on iPhone and iPad); Bookmarks its grouped row cards
   (iPhone/iPad: grouped background while Bookmarks is open).
 - The open section is remembered per profile on this device (UserDefaults
   `mangareader.collection.section.<profile>`; not for a guest, not in UI
@@ -26,9 +26,13 @@ Settings > History and Stats > Clear History & Stats.
 
 ## Where the data lives
 
-Nothing moves. Favorites (`ProfileData.favorites`) and bookmarks
-(`ProfileData.bookmarks`) stay where they are and keep their rules: favorites
-are app-only, bookmarks sync to Kavita (pages) and Suwayomi (chapters).
+The Collection tab didn't move or reformat anything: favorites
+(`ProfileData.favorites`) and bookmarks (`ProfileData.bookmarks`) stay where
+they were. Favorites never go to a Kavita or Suwayomi server; bookmarks also
+sync to Kavita (pages) and Suwayomi (chapters). With iCloud on, favorites,
+bookmarks (notes included), the reading log and History's hides and clear
+date all sync between the profile's devices (docs/ICLOUD.md); until then,
+Wi-Fi backup and restore carry the same records.
 
 | Section | Built from | New saved data |
 | --- | --- | --- |
@@ -87,3 +91,18 @@ never saved, so guests leave no history or stats behind.
   the section tabs (`BookmarksUITests.testCollectionHistoryAndStatsOpen`).
 - Caught Up counts series with read chapters whose summary says nothing is
   unread, as of the server's last count.
+
+## Bookmark notes and search
+
+- `Bookmark.note` (MangaCore/Storage/Bookmarks.swift): the reader's own note,
+  empty when there is none, at most `TextLimit.bookmarkNote` (500)
+  characters. App-only: Kavita and Suwayomi only store the page or chapter,
+  and `BookmarkSync.merge` keeps the local copy (note included). The note is
+  part of the bookmark's iCloud record and backup entry.
+- Added or edited from the note button on each row (Collection > Bookmarks and
+  the reader's Bookmarks tab), the long-press menu, and on Apple TV the
+  reader menu header's note icon beside Remove Bookmark. The editor applies
+  as you type (`BookmarkNoteEditor`); no Save button.
+- The search box above both lists filters with `Bookmark.matches`: every word
+  must appear in the note, chapter name, series title or page label, ignoring
+  case and accents.

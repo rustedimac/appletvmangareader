@@ -24,6 +24,13 @@ by hand) goes through this, so at most 4 run at once (see SLOTS), first come fir
       The only way to delete simulators: deletes each one unless a queued or
       running job needs it, it's booted, or it's protected (the maintainer's
       own, GameScanner's, the CI/UI-test ones). Exit 1 if any was kept.
+  python3 tools/mac_slot.py erase-sims [--days N] <name>...
+      For the CI runners' own simulators ("CI ..." names only): erases each
+      named simulator (xcrun simctl erase) when its last erase was N days
+      ago or more (default 3, or MAC_SLOT_ERASE_DAYS), it's shut down, and
+      no queued or running job names it. Installed apps and their data pile
+      up 5-8 GB per simulator otherwise. The CI jobs call this in their
+      clean-up step; the date of each erase is kept in _ci/erased/<UDID>.
 
 Rules: every compile (`build-for-testing`, `swift build`, `swift test`) goes
 through `build`, and every `xcodebuild test` / `test-without-building` through
@@ -222,6 +229,56 @@ def delete_sims(udids):
     return refused
 
 
+ERASED = os.path.join(DIR, "erased")
+
+
+def erase_sims(argv):
+    """Erase CI simulators that are due, idle and shut down (see the docstring)."""
+    days = float(os.environ.get("MAC_SLOT_ERASE_DAYS", "3"))
+    names = []
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--days" and i + 1 < len(argv):
+            days = float(argv[i + 1])
+            i += 2
+            continue
+        names.append(argv[i])
+        i += 1
+    os.makedirs(ERASED, exist_ok=True)
+    info = sim_info()
+    now = time.time()
+    for name in names:
+        if not name.startswith("CI "):
+            print(f"skipped {name}: erase-sims only erases the CI runners' \"CI ...\" simulators")
+            continue
+        for U, (n, state) in info.items():
+            if n != name:
+                continue
+            mark = os.path.join(ERASED, U)
+            last = os.path.getmtime(mark) if os.path.exists(mark) else 0
+            if now - last < days * 86400:
+                continue
+            # Hold the queue lock so no job can claim the simulator mid-erase.
+            with Queue() as q:
+                jobs = [j for j in q.q["jobs"]
+                        if U in j.get("sims", []) or U in j["cmd"].upper()
+                        or f"name={name}" in j["cmd"] or f'"{name}"' in j["cmd"] or f"'{name}'" in j["cmd"]]
+                if jobs:
+                    print(f"kept {name}: job #{jobs[0]['ticket']} needs it")
+                    continue
+                if sim_info().get(U, (None, ""))[1] != "Shutdown":
+                    print(f"kept {name}: not shut down")
+                    continue
+                r = subprocess.run(["xcrun", "simctl", "erase", U], capture_output=True, text=True, timeout=300)
+            if r.returncode == 0:
+                with open(mark, "w") as f:
+                    f.write(time.strftime("%Y-%m-%dT%H:%M:%S\n"))
+                print(f"erased {name} ({U})")
+            else:
+                print(f"failed to erase {name} ({U}): {r.stderr.strip()}")
+    return 0
+
+
 def in_use(path):
     if UDID.match(path):
         jobs = sim_jobs(path, sim_info().get(path.upper(), (None, ""))[0])
@@ -331,6 +388,12 @@ def commit_problem(dds, cwd, products="*", needs_app=False):
     if needs_app and dds and not apps:
         return "no built app under %s (deleted, or never built)" % ", ".join(
             os.path.join(d, "Build", "Products", products) for d in dds)
+    if apps and not seen and head:
+        # The build's "Stamp git commit" phase left MRGitCommit empty, so
+        # there is nothing to compare: say so instead of passing silently.
+        print("mac_slot: warning: no MRGitCommit in the built app under %s; "
+              "can't check it is commit %s" % (", ".join(dds), head),
+              file=sys.stderr, flush=True)
     if not seen or not head:
         return None  # nothing stamped, or not a git checkout: nothing to compare
     n = min(len(head), 7)
@@ -460,6 +523,8 @@ def main():
         return in_use(sys.argv[2])
     if len(sys.argv) >= 3 and sys.argv[1] == "delete-sim":
         return delete_sims(sys.argv[2:])
+    if len(sys.argv) >= 3 and sys.argv[1] == "erase-sims":
+        return erase_sims(sys.argv[2:])
     if len(sys.argv) < 2 or sys.argv[1] not in ("run", "build", "status"):
         print(__doc__)
         return 2

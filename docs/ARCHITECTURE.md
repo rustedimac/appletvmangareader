@@ -625,7 +625,7 @@ hold the accessors.
   Home appears whole (John 2026-12-01): `HomeLoader.each` loads every
   server in parallel, each with `HomeLoader.serverTimeout` (8 s; a server
   that misses it comes back with a connection `ServerIssue`, which puts the
-  "!" on the Library tab, the iPad sidebar and its Library row), and
+  "!" on the Library tab and its Library row), and
   `AppModel.reloadHome` puts them all in at once (`HomeSnapshot.apply`).
   Queued progress and content-filter lists get at most 2 s first
   (`Deadline.waitAtMost`). While a key has no rows yet, Home shows only a
@@ -701,8 +701,10 @@ See [BOOKS-AND-PDF.md](BOOKS-AND-PDF.md) for what each backend serves.
 - `ContentFormat` (`images`, `pdf`, `epub`, `text`) is on `SeriesSummary`
   and `Chapter` (nil means images). Kavita maps its `MangaFormat`. Posters
   and chapter rows show a `FormatBadge` for PDF/EPUB/TXT only.
-- PDFs read in the image readers: Kavita renders their pages
-  (`extractPdf=true`).
+- PDFs read in the image readers. Kavita PDFs are downloaded once
+  (`api/Reader/pdf`) and drawn on the device like OPDS ones
+  (`KavitaClient.pdfPages(for:)`, `LocalPDFRenderer`), with a progress bar
+  (`DownloadProgress`); see BOOKS-AND-PDF.md for why not `extractPdf=true`.
 - `ReaderView` hands chapters whose format `isText` to
   `Reader/Book/BookReaderView`. The backend must conform to `BookProviding`
   (`bookManifest(for:)`, `bookSection(_:of:)`); `KavitaClient` does, through
