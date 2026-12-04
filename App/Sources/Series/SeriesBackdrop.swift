@@ -7,9 +7,10 @@ import MangaCore
 /// scrolls away with the page. Nothing with Reduce Transparency on, or
 /// for a series with no cover.
 ///
-/// The tint keeps the title and the lines under it readable on a bright
-/// or busy cover: at least 80 % of the page color in Dark and 84 % in
-/// Light sits over the art (the values from the accent sample sheet).
+/// The art is drawn faint (20 % in Dark, 16 % in Light), which is the page
+/// color at 80 % or 84 % over it, so the title and the lines under it stay
+/// readable on a bright or busy cover (values tested on 24 covers), and it
+/// blends into whatever ground the platform draws.
 struct SeriesBackdrop: ViewModifier {
     let url: URL?
     let server: MangaServer?
@@ -78,14 +79,6 @@ private struct SeriesBackdropArt: View {
     let server: MangaServer?
     @Environment(\.colorScheme) private var scheme
 
-    private var tint: Color {
-        #if os(tvOS)
-        scheme == .dark ? Color.black : Color.white
-        #else
-        Color(uiColor: .systemBackground)
-        #endif
-    }
-
     var body: some View {
         GeometryReader { geo in
             let small = CGSize(width: geo.size.width / SeriesBackdropMetrics.downscale,
@@ -98,7 +91,10 @@ private struct SeriesBackdropArt: View {
                 .scaleEffect(SeriesBackdropMetrics.downscale * SeriesBackdropMetrics.zoom)
                 .frame(width: geo.size.width, height: geo.size.height)
                 .clipped()
-                .overlay(tint.opacity(scheme == .dark ? SeriesBackdropMetrics.tintDark : SeriesBackdropMetrics.tintLight))
+                // The art at 20 % (Dark) or 16 % (Light) over the page is
+                // the page color at 80 % or 84 % over the art, whatever the
+                // page color is (Apple TV draws its own ground).
+                .opacity(1 - (scheme == .dark ? SeriesBackdropMetrics.tintDark : SeriesBackdropMetrics.tintLight))
                 .mask {
                     LinearGradient(stops: [.init(color: .black, location: 0),
                                            .init(color: .black, location: SeriesBackdropMetrics.fadeStart),

@@ -64,19 +64,27 @@ struct ExpandableText: View {
     /// takes the tap.
     private var touchBody: some View {
         VStack(alignment: .trailing, spacing: Space.xs) {
-            Text(text)
+            Text(expanded ? text : Self.oneParagraph(text))
                 .lineLimit(expanded ? nil : collapsedLines)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .mask { fade }
                 .background { measurements }
+                // Before the overlay, so "more" keeps its own identifier.
+                .accessibilityIdentifier(identifier)
                 .overlay(alignment: .bottomTrailing) {
                     if truncates, !expanded { moreWord("more") }
                 }
-                .accessibilityIdentifier(identifier)
             if truncates, expanded { moreWord("less") }
         }
         .contentShape(Rectangle())
         .onTapGesture { if truncates { toggle() } }
+    }
+
+    /// Collapsed, paragraph breaks become spaces, so the last line runs to
+    /// the end with "more" and never stops short at a paragraph's end with
+    /// the system's "…" far from "more".
+    static func oneParagraph(_ text: String) -> String {
+        text.replacingOccurrences(of: #"\s*\n\s*"#, with: " ", options: .regularExpression)
     }
 
     private func moreWord(_ word: String) -> some View {
@@ -132,8 +140,13 @@ struct ExpandableText: View {
             Text(text)
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { fullHeight = $0 }
+            #if os(tvOS)
             Text(text)
                 .lineLimit(collapsedLines)
+            #else
+            Text(Self.oneParagraph(text))
+                .lineLimit(collapsedLines)
+            #endif
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { collapsedHeight = $0 }
         }

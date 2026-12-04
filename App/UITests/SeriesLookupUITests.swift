@@ -136,7 +136,10 @@ final class SeriesLookupUITests: XCTestCase {
         XCTAssertEqual(tags.count, 3, "Three tags show before +N")
         XCTAssertTrue(app.buttons["series.author.Demo Author"].exists, "The author chip always shows")
         XCTAssertEqual(more.frame.midY, tags.element(boundBy: 0).frame.midY, accuracy: 1, "+N isn't on the tags' line")
-        select(more, .up)
+        // +N is at the end of the chip line: up to the line, then right.
+        focus(app.buttons["series.synopsis"], .up)
+        remote.press(.up)
+        select(more, .right)
         let less = app.buttons["series.tags.less"]
         XCTAssertTrue(less.waitForExistence(timeout: 5), "+N didn't show the rest")
         XCTAssertGreaterThan(tags.count, 3)

@@ -69,7 +69,7 @@ struct TagChips: View {
 struct TagMoreStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.callout.weight(.semibold))
+            .font(.footnote.weight(.semibold)) // design-ok: touch-only branch, not the tvOS table
             .lineLimit(1)
             .fixedSize()
             .foregroundStyle(.tint)
@@ -80,15 +80,15 @@ struct TagMoreStyle: ButtonStyle {
     }
 }
 
-/// Smaller than `ChipButtonStyle` (a filter strip): eight tags would take
-/// three tall rows otherwise. The touch area still reaches 36 pt with the
-/// row gap.
+/// Smaller than `ChipButtonStyle` (a filter strip), footnote text, so
+/// three fit beside the cover on a phone (John, 2026-12-04). The touch
+/// area reaches past the capsule.
 struct TagChipStyle: ButtonStyle {
-    static let height: CGFloat = 30
+    static let height: CGFloat = 28
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.callout)
+            .font(.footnote) // design-ok: touch-only branch, not the tvOS table
             .lineLimit(1)
             .foregroundStyle(Color.primary)
             .padding(.horizontal, Space.s + Space.xxs)

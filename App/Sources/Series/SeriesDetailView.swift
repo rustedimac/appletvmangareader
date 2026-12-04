@@ -108,7 +108,9 @@ private struct SeriesDetailContent: View {
 
     var body: some View {
         ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
+            // Touch: the same 16 pt between the header's parts and the
+            // Chapters line, whose 44 pt row adds a little above its label.
+            VStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.l)) {
                 header
                 if let detail {
                     SeriesBookmarksSection(series: series.ref, chapters: detail.chapters) { open($0, page: $1) }
@@ -173,6 +175,14 @@ private struct SeriesDetailContent: View {
         } message: {
             Text(markError?.message ?? "")
         }
+    }
+
+    private var synopsisMaxWidth: CGFloat {
+        #if os(iOS)
+        sizeClass == .compact ? .infinity : Size.readableText
+        #else
+        Size.readableText
+        #endif
     }
 
     /// The grey lines under the title. Over the backdrop they are pulled
@@ -397,7 +407,9 @@ private struct SeriesDetailContent: View {
         if let synopsis = detail?.synopsis.map(SeriesDetailView.plainText), !synopsis.isEmpty {
             ExpandableText(text: synopsis, collapsedLines: SeriesPageMetrics.synopsisLines, identifier: "series.synopsis")
                 .font(.callout)
-                .frame(maxWidth: Size.readableText, alignment: .leading)
+                // On a phone it ends where the button row ends; wider
+                // windows keep lines readable.
+                .frame(maxWidth: synopsisMaxWidth, alignment: .leading)
         }
     }
 
