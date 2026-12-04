@@ -139,6 +139,73 @@ final class FolderLibraryTests: XCTestCase {
         XCTAssertEqual(detail.chapters.map(\.number), [1, 2, 3])
     }
 
+    /// A library whose first series holds only pictures is still a library, not one series.
+    func testLibraryWhoseFirstSeriesIsPicturesStaysALibrary() async throws {
+        try write("Manga/Aaa/001.jpg", text: "p")
+        try write("Manga/Aaa/002.jpg", text: "p")
+        try write("Manga/Bbb/Bbb 01.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
+        try write("Manga/Ccc/Ch 1/001.jpg", text: "p")
+        let c = client()
+        let categories = try await c.categories()
+        XCTAssertEqual(categories.map(\.name), ["Manga"])
+        let series = try await titles(c, "Manga")
+        XCTAssertEqual(series, ["Aaa", "Bbb", "Ccc"])
+        let ccc = try await c.seriesDetail("d:Manga/Ccc")
+        XCTAssertEqual(ccc.chapters.map(\.title), ["Ch 1"])
+    }
+
+    /// Volume folders inside a top-level series folder become chapters of one series, not separate series.
+    func testTopLevelSeriesSplitIntoVolumeFoldersIsOneSeries() async throws {
+        try write("Delta/Vol 01/Ch 001.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
+        try write("Delta/Vol 01/Ch 002.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
+        try write("Delta/Vol 02/Ch 003.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
+        try write("Epsilon/Ch 1.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
+        let c = client()
+        let categories = try await c.categories()
+        XCTAssertEqual(categories.map(\.name), ["My NAS"])
+        let series = try await titles(c, "/")
+        XCTAssertEqual(series, ["Delta", "Epsilon"])
+        let delta = try await c.seriesDetail("d:Delta")
+        XCTAssertEqual(delta.chapters.map(\.title), ["Vol 01 · Ch 001", "Vol 01 · Ch 002", "Vol 02 · Ch 003"])
+    }
+
+    /// Volume chapters come first, then loose chapters, then specials, all in one numbered order.
+    func testVolumesThenLooseChaptersThenSpecials() async throws {
+        try write("Lib/Zeta/Vol 1/Chapter 1/001.jpg", text: "p")
+        try write("Lib/Zeta/Vol 1/Chapter 2/001.jpg", text: "p")
+        try write("Lib/Zeta/Vol 2/Ch 3.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
+        try write("Lib/Zeta/Ch 4.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
+        try write("Lib/Zeta/Chapter 5/001.jpg", text: "p")
+        try write("Lib/Zeta/Specials/SP/001.jpg", text: "p")
+        let zeta = try await client().seriesDetail("d:Lib/Zeta")
+        XCTAssertEqual(zeta.chapters.map(\.title), ["Vol 1 · Chapter 1", "Vol 1 · Chapter 2", "Vol 2 · Ch 3", "Ch 4", "Chapter 5", "Specials · SP"])
+        XCTAssertEqual(zeta.chapters.map(\.number), [1, 2, 3, 4, 5, 6])
+        XCTAssertEqual(zeta.chapters.map(\.id).first, "d:Lib/Zeta/Vol 1/Chapter 1")
+    }
+
+    /// Downloader notes and manifests are not chapters, and extra pages sort after the chapter's own pages.
+    func testDownloaderNotesAreNotChaptersAndExtraPagesComeLast() async throws {
+        try write("Downloads/Haru/01화/001.jpg", text: "1")
+        try write("Downloads/Haru/01화/002.jpg", text: "2")
+        try write("Downloads/Haru/01화/source.txt", text: "url")
+        try write("Downloads/Haru/01화/mdownloader-manifest.json", text: "{}")
+        try write("Downloads/Haru/01화/Extra/e1.jpg", text: "e")
+        try write("Downloads/Haru/02화/001.jpg", text: "1")
+        try write("Downloads/Haru/02화/external_links.txt", text: "x")
+        try write("Downloads/Haru/notes.txt", text: "n")
+        try write("Single/General/001.jpg", text: "1")
+        try write("Single/General/source.txt", text: "u")
+        let c = client()
+        let haru = try await c.seriesDetail("d:Downloads/Haru")
+        XCTAssertEqual(haru.chapters.map(\.title), ["01화", "02화"])
+        let categories = try await c.categories()
+        XCTAssertEqual(categories.map(\.name), ["Downloads", "Other"])
+        let loose = try await titles(c, "/")
+        XCTAssertEqual(loose, ["Single"])
+        let pages = try await c.pages(for: XCTUnwrap(haru.chapters.first))
+        XCTAssertEqual(pages.map { $0.url.lastPathComponent }, ["001.jpg", "002.jpg", "e1.jpg"])
+    }
+
     func testCategoryScopeLimitsLibrariesAndSearch() async throws {
         try makeTree()
         let c = client(scope: ["Manga"])

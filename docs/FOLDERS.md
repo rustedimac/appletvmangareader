@@ -27,28 +27,45 @@ parental PIN, guest sessions and content filters.
 `FolderLayout`:
 
 - Each top-level folder is either a **library** (`MangaCategory.id` = its
-  path) or a series of its own, judged from its listing and its first
-  subfolder's (`FolderLibraryClient.isSeriesFolder`):
-  - no subfolders: a series when it holds books or pictures;
-  - a first subfolder holding books: a library (`Manga/Alpha/Vol 1.cbz`);
-  - a first subfolder of pictures: a series of chapter folders;
-  - otherwise: a series when it holds books or pictures itself.
+  path) or a series of its own, judged from its own listing
+  (`FolderLibraryClient.isSeriesFolder`):
+  - pictures lying in it: a series (they're its pages);
+  - no subfolders (extras folders aside): a series when it holds books;
+  - otherwise a series when at least half of its subfolders are named like
+    volumes or chapters (`FolderLayout.looksLikeChapterOrVolume`: "Vol 1",
+    "v01", "Chapter 3", "Ch.12", "c001", "Season 2", "#5", "第3話", "01화",
+    "6권 04화", "제5화", a bare number or range, or mdownloader's one-shot
+    label "General"), else a library of series.
 
-  With more than 20 top-level folders they're all taken as series without
-  looking inside (the usual `Manga/<series>` share, where probing would cost
-  a request per series). A top-level series split into volume folders of
-  archives reads as a library; point the server one folder higher or lower
-  if that happens.
+  Names decide, not what the first subfolder holds: `Manga/Aaa/001.jpg` is
+  a series of pictures in a library, `Beta/Chapter 1/001.jpg` a chapter of
+  a series, and only the names tell them apart. Name chapter and volume
+  folders with their numbers. With more than 20 top-level folders they're
+  all taken as series without looking inside (the usual `Manga/<series>`
+  share, where probing would cost a request per series).
 - Top-level series and loose books form one more library (id `/`), named
   after the server, or **Other** when there are real libraries too.
-- A folder in a library is a **series**. Its chapters, in natural order
-  ("Vol 2" before "Vol 10", extensions ignored):
-  - CBZ, ZIP, CBR, RAR, CB7 and 7Z archives, PDFs, EPUBs and TXT files;
-  - archives one folder down (`Vol 1/Ch 1.cbz` becomes "Vol 1 · Ch 1");
-  - each subfolder of pictures;
-  - pictures right in the series folder (other than its cover) as one
-    chapter.
+- A folder in a library is a **series**. Its chapters, in this order, each
+  group in natural name order ("Vol 2" before "Vol 10", extensions ignored):
+  1. what sits in subfolders (volumes): archives and other books one folder
+     down (`Vol 1/Ch 1.cbz` becomes "Vol 1 · Ch 1"), and picture folders two
+     down (`Vol 1/Chapter 1/001.jpg` becomes "Vol 1 · Chapter 1");
+  2. loose chapters: CBZ, ZIP, CBR, RAR, CB7 and 7Z archives, PDFs and EPUBs
+     in the series folder, each subfolder of pictures, and pictures right in
+     the series folder (other than its cover) as one chapter. New chapters
+     not yet gathered into a volume folder come after the volumes, as Kavita
+     orders them;
+  3. specials and extras: anything in a `Specials`, `Extras`, `Omake`,
+     `Bonus`, `SP`, `번외`, `외전` or `番外` folder.
+- TXT files are chapters only in a folder with nothing else to read. Next to
+  archives or pictures they're notes that came with them (`credits.txt`,
+  mdownloader's `source.txt` and `external_links.txt`), not chapters.
+- A picture chapter's `Extra` folder holds more of its pages, read after
+  the main ones (mdownloader's layout, which its CBZs keep too).
 - A book file lying directly in a library is a series of one.
+- For mdownloader's future CBZ library (`<library>/<profile>/<series>/<chapter>.cbz`),
+  add the server at the CBZ library folder itself, so each profile tree is
+  a library.
 - Hidden files and NAS leftovers (`@eaDir`, `#recycle`, `$RECYCLE.BIN`,
   `__MACOSX`, `Thumbs.db`…) are skipped.
 
