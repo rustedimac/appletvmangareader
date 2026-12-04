@@ -285,7 +285,7 @@ whose rows scroll inside it (it doesn't grow), on a sideways iPhone and on
 iPad a popover beside the options button. Picking a **Tap Zones** layout or
 **Invert Tap Zones** closes the options so the new zones show over the whole
 page for a moment; every other setting keeps them open. The zones also show
-when a book first opens; a tap anywhere puts them away at once and does
+the first time a book opens after each launch of the app (John, 2026-12-04); a tap anywhere puts them away at once and does
 nothing else (or they go by themselves after a couple of seconds).
 
 **Every slide-up sheet closes with a tap outside it**: Pages, the reader
