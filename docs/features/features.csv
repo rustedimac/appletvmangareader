@@ -13,7 +13,7 @@ srv.qr,Servers and sources,Set up a server from your phone by QR code (stays on 
 srv.scope,Servers and sources,Servers for all users or one profile only; each profile can turn a server off,Y,Y,Y,shipped,#107,N,"iPhone, iPad and Mac: Available To shows with Shared Device on; off, a server can still be turned off"
 srv.collections,Servers and sources,"Kavita reading lists, collections and smart filters",Y,Y,Y,shipped,#71,Y,Read-only
 srv.status,Servers and sources,"Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home; a server is only flagged after repeated failures and clears as soon as it answers",Y,Y,Y,shipped,#115 #214,N,"Quiet 30 s recheck before flagging; launch and foreground get 8 s to settle; Try Again rechecks with a spinner"
-srv.counts,Servers and sources,Series counts under server names and on category buttons,Y,Y,Y,shipped,#108,N,
+srv.counts,Servers and sources,Series counts under server names and on category buttons,Y,Y,Y,shipped,#108,N,"OPDS servers show sections only, no series total (sections mix folders and books)"
 srv.webdav,Servers and sources,Plain folders over SMB or WebDAV (NAS shares),Y,Y,Y,shipped,#153 #161 #186 docs/FOLDERS.md,Y,Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters; covers read from inside CBZ files
 srv.codex,Servers and sources,Native Codex and Stump clients (progress sync),N,N,N,planned,docs/SERVERS.md,N,OPDS already reads them
 srv.cbr,Servers and sources,CBR/RAR and CB7 archives,Y,Y,Y,shipped,#186 docs/FOLDERS.md,Y,RAR 4/5 via bundled libarchive; LZMA CB7 and passwords not yet
