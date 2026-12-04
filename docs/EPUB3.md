@@ -41,13 +41,16 @@ started. **Out** = not supported on purpose.
 | Embedded fonts: which files, which are obfuscated | Read | `EPUBDetails.fonts`, `.encrypted` |
 | Accessibility metadata (`schema:*`, `conformsTo`) | Read | `EPUBDetails.accessibility` |
 | Scripted, MathML and SVG page flags | Read | `EPUBDetails.SpineItem` |
+| Furigana (ruby) | Shown, first form | `TextRun.ruby`. Drawn small and raised after its word; above the word (beside it in vertical text) with Show / Small / Hide is next |
+| Tables | Shown, first form | `BookBlock.table`. Rows with cells set apart; a real grid is next |
+| Links: inside the page, across the book, to the web; footnote references and note text | Read | `TextRun.link`, `BookSection.notes`. Tapping and pop-ups are next (`HTMLBookParser.popUpNotes`) |
+| Where every `id` sits (block, offset, length) | Read | `BookSection.anchors`: link targets, print pages, narration clips |
+| Audio and video with posters and caption tracks | Read | `BookBlock.media`. A label marks the spot; players are next |
+| Language per passage (`xml:lang`), right-to-left sections (`dir`) | Read | `TextRun.language`, `BookSection.language`, `.isRightToLeft` |
+| MathML | Read | The formula's spoken text (`alttext`) or its symbols as text; drawn formulas are planned |
 | The book's stylesheets, embedded fonts applied | Planned | |
-| Links, footnote pop-ups | Planned | |
-| Furigana (ruby) | Planned | |
 | Vertical writing | Planned | |
-| Language per passage (`xml:lang`), right-to-left text (`dir`) | Planned | |
-| Tables, inline SVG, MathML | Planned | |
-| Audio and video with captions | Planned | |
+| Inline SVG drawings (and narration over SVG text) | Planned | |
 | Narration driving Read Aloud | Planned | |
 | Fixed-layout pages drawn (WebKit on iPhone and iPad, pictures on Apple TV) | Planned | |
 | JavaScript | Out | Never run: security, and Apple TV can't |
@@ -66,6 +69,10 @@ started. **Out** = not supported on purpose.
   file, so none of the "Read" rows reach a Kavita book yet. Fixed layout,
   narration and direction on Kavita need the whole file downloaded (as
   PDFs already are), or Kavita's own book-info to carry them.
+- Narration clips point at element ids; `BookSection.anchors[id]` gives
+  the block and the UTF-16 range in its `plainText` (furigana readings are
+  not counted). 170 of the 176 clips in the W3C books resolve; the other 6
+  sit in inline SVG.
 - A narration clip with no audio is the book asking for text-to-speech for
   that piece. `Clip.isSkippable` marks page numbers, notes and sidebars.
 - Obfuscated fonts (`EPUBDetails.fontObfuscation`) are not DRM; anything

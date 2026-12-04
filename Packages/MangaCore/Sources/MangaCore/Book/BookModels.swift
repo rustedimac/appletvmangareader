@@ -60,10 +60,158 @@ public struct TextRun: Hashable, Sendable {
 
     public var text: String
     public var style: Style
+    /// Furigana: the reading printed small beside `text` (`<ruby>` / `<rt>`).
+    public var ruby: String?
+    /// Where tapping this text goes, when it is a link.
+    public var link: BookLink?
+    /// The language this text is marked as (`lang` / `xml:lang`), when the
+    /// book says: picks the Read Aloud voice and Look Up dictionary.
+    public var language: String?
 
-    public init(_ text: String, style: Style = []) {
+    public init(_ text: String, style: Style = [], ruby: String? = nil, link: BookLink? = nil, language: String? = nil) {
         self.text = text
         self.style = style
+        self.ruby = ruby
+        self.link = link
+        self.language = language
+    }
+}
+
+/// A link in a book's text.
+public struct BookLink: Hashable, Sendable {
+    public enum Target: Hashable, Sendable {
+        /// A place in this book. `section` nil means the section the link
+        /// is in; `anchor` nil means the section's start.
+        case place(section: Int?, anchor: String?)
+        /// A web page (or mail) address outside the book.
+        case web(URL)
+    }
+
+    public var target: Target
+    /// A footnote or endnote reference (`epub:type="noteref"`): opens as a
+    /// pop-up instead of jumping.
+    public var isNote: Bool
+
+    public init(_ target: Target, isNote: Bool = false) {
+        self.target = target
+        self.isNote = isNote
+    }
+}
+
+/// A table, kept as rows and cells so it can be laid out as a grid.
+public struct BookTable: Hashable, Sendable {
+    public struct Cell: Hashable, Sendable {
+        public var runs: [TextRun]
+        public var isHeader: Bool
+        public var columnSpan: Int
+        public var rowSpan: Int
+
+        public init(runs: [TextRun], isHeader: Bool = false, columnSpan: Int = 1, rowSpan: Int = 1) {
+            self.runs = runs
+            self.isHeader = isHeader
+            self.columnSpan = columnSpan
+            self.rowSpan = rowSpan
+        }
+
+        public var plainText: String { runs.map(\.text).joined() }
+    }
+
+    public var caption: [TextRun]
+    public var rows: [[Cell]]
+
+    public init(caption: [TextRun] = [], rows: [[Cell]]) {
+        self.caption = caption
+        self.rows = rows
+    }
+
+    /// The widest row, counting spans.
+    public var columnCount: Int {
+        rows.map { $0.reduce(0) { $0 + max(1, $1.columnSpan) } }.max() ?? 0
+    }
+
+    /// Caption, then one line per row with tabs between cells.
+    public var plainText: String {
+        var lines = rows.map { $0.map(\.plainText).joined(separator: "\t") }
+        let title = caption.map(\.text).joined()
+        if !title.isEmpty { lines.insert(title, at: 0) }
+        return lines.joined(separator: "\n")
+    }
+}
+
+/// Sound or video placed in the text (`<audio>`, `<video>`).
+public struct BookMedia: Hashable, Sendable {
+    public enum Kind: String, Hashable, Sendable {
+        case audio
+        case video
+    }
+
+    public struct Source: Hashable, Sendable {
+        public var url: URL
+        /// The MIME type the book gives, e.g. `audio/mpeg`.
+        public var type: String?
+
+        public init(url: URL, type: String? = nil) {
+            self.url = url
+            self.type = type
+        }
+    }
+
+    /// Captions, subtitles or descriptions (`<track>`, WebVTT).
+    public struct Track: Hashable, Sendable {
+        public var url: URL
+        /// `subtitles`, `captions`, `descriptions`, `chapters` or `metadata`.
+        public var kind: String
+        public var language: String?
+        public var label: String?
+        public var isDefault: Bool
+
+        public init(url: URL, kind: String = "subtitles", language: String? = nil, label: String? = nil, isDefault: Bool = false) {
+            self.url = url
+            self.kind = kind
+            self.language = language
+            self.label = label
+            self.isDefault = isDefault
+        }
+    }
+
+    public var kind: Kind
+    /// Files to try, in the book's order of preference.
+    public var sources: [Source]
+    /// The still picture shown before a video plays.
+    public var poster: URL?
+    public var tracks: [Track]
+    /// What it is, for the play button's label and VoiceOver (`title` or
+    /// `aria-label`), when the book says.
+    public var title: String?
+
+    public init(kind: Kind, sources: [Source], poster: URL? = nil, tracks: [Track] = [], title: String? = nil) {
+        self.kind = kind
+        self.sources = sources
+        self.poster = poster
+        self.tracks = tracks
+        self.title = title
+    }
+}
+
+/// Where an element with an `id` sits in a parsed section: the target of a
+/// link, a contents entry, a print page number or a narration clip.
+public struct BookAnchor: Hashable, Sendable {
+    /// The block the element starts in.
+    public var block: Int
+    /// UTF-16 offset into that block's `plainText` where the element starts.
+    public var offset: Int
+    /// UTF-16 length of the element's text when it starts and ends inside
+    /// one block (a word or sentence `<span>`). Nil when it is the whole
+    /// block or runs across blocks.
+    public var length: Int?
+    /// The last block the element reaches.
+    public var lastBlock: Int
+
+    public init(block: Int, offset: Int = 0, length: Int? = nil, lastBlock: Int? = nil) {
+        self.block = block
+        self.offset = offset
+        self.length = length
+        self.lastBlock = lastBlock ?? block
     }
 }
 
@@ -87,6 +235,10 @@ public enum BookBlock: Hashable, Sendable {
     case image(url: URL, alt: String?)
     /// Horizontal rule / scene break.
     case rule
+    /// A table with two or more columns.
+    case table(BookTable)
+    /// Audio or video to play.
+    case media(BookMedia)
 
     /// The text, without styling (tests, search, accessibility).
     public var plainText: String {
@@ -96,6 +248,8 @@ public enum BookBlock: Hashable, Sendable {
         case .preformatted(let s): return s
         case .image(_, let alt): return alt ?? ""
         case .rule: return ""
+        case .table(let table): return table.plainText
+        case .media(let media): return media.title ?? ""
         }
     }
 
@@ -111,6 +265,17 @@ public enum BookBlock: Hashable, Sendable {
 public struct BookSection: Hashable, Sendable {
     public var index: Int
     public var blocks: [BookBlock]
+    /// Every element `id` in the section and where it sits.
+    public var anchors: [String: BookAnchor] = [:]
+    /// Footnotes and endnotes by `id` (`epub:type="footnote"` and the
+    /// like), for showing a note where its reference is tapped. With
+    /// `HTMLBookParser.popUpNotes`, notes written as `<aside>` are left
+    /// out of `blocks`.
+    public var notes: [String: [BookBlock]] = [:]
+    /// The section's language (`lang` on its `html` or `body`), if given.
+    public var language: String?
+    /// The section's text runs right to left (`dir="rtl"`: Arabic, Hebrew).
+    public var isRightToLeft = false
 
     public init(index: Int, blocks: [BookBlock]) {
         self.index = index
@@ -123,7 +288,7 @@ public struct BookSection: Hashable, Sendable {
 
     /// Index of the first block carrying `anchor` (or containing it), if any.
     public func blockIndex(forAnchor anchor: String) -> Int? {
-        blocks.firstIndex { $0.anchor == anchor }
+        anchors[anchor]?.block ?? blocks.firstIndex { $0.anchor == anchor }
     }
 }
 

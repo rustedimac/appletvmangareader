@@ -261,6 +261,16 @@ enum BookLayoutEngine {
                 if s.contains(.strikethrough) { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
                 let text = s.contains(.smallCaps) ? run.text.uppercased() : run.text
                 result.append(NSAttributedString(string: text, attributes: attributes))
+                if let reading = run.ruby, !reading.isEmpty {
+                    // Furigana: small and raised right after its word,
+                    // until it is drawn above the word (docs/EPUB3.md).
+                    attributes[.font] = baseFont(settings, size: fontSize * 0.5)
+                    attributes[.foregroundColor] = color.withAlphaComponent(0.75)
+                    attributes[.baselineOffset] = fontSize * 0.42
+                    attributes[.underlineStyle] = nil
+                    attributes[.strikethroughStyle] = nil
+                    result.append(NSAttributedString(string: reading, attributes: attributes))
+                }
             }
             return result
         }
@@ -325,6 +335,38 @@ enum BookLayoutEngine {
                 } else {
                     piece = NSAttributedString(string: "")
                 }
+            case .table(let table):
+                // A line per row, cells set apart by a dot, until tables
+                // are laid out as a grid (docs/EPUB3.md).
+                let rowStyle = paragraphStyle(alignment: .natural, spacingAfter: size * 0.3)
+                let text = NSMutableAttributedString()
+                if !table.caption.isEmpty {
+                    text.append(runs(table.caption, fontSize: size * 0.9, italic: true,
+                                     paragraph: paragraphStyle(alignment: .center, spacingAfter: size * 0.3)))
+                }
+                for row in table.rows where row.contains(where: { !$0.runs.isEmpty }) {
+                    if text.length > 0 {
+                        text.append(NSAttributedString(string: "\n", attributes: text.attributes(at: text.length - 1, effectiveRange: nil)))
+                    }
+                    for (column, cell) in row.enumerated() {
+                        if column > 0 {
+                            text.append(runs([TextRun("  ·  ")], fontSize: size, paragraph: rowStyle, color: settings.theme.secondaryColor))
+                        }
+                        let line = cell.runs.map { run -> TextRun in
+                            var run = run
+                            run.text = run.text.replacingOccurrences(of: "\n", with: " ")
+                            return run
+                        }
+                        text.append(runs(line, fontSize: size, bold: cell.isHeader, paragraph: rowStyle))
+                    }
+                }
+                piece = text
+            case .media(let media):
+                // A label where the player will sit (docs/EPUB3.md).
+                let kind = media.kind == .audio ? "Audio" : "Video"
+                let label = media.title.map { "\(kind): \($0)" } ?? kind
+                piece = runs([TextRun(label, style: .italic)], fontSize: size * 0.85,
+                             paragraph: paragraphStyle(alignment: .center), color: settings.theme.secondaryColor)
             }
             guard piece.length > 0 else {
                 offsets.append(out.length)

@@ -99,11 +99,36 @@ public struct EPUBPackage: Hashable, Sendable {
             return BookSection(index: index, blocks: [.image(url: item.url, alt: nil)])
         }
         guard let data = FileManager.default.contents(atPath: item.url.path) else { throw EPUBError.missing("section \(index + 1)") }
+        let sections = self.sections
+        let folder = self.folder
         let parser = HTMLBookParser(resolveURL: { src in
             guard let url = Self.resolve(src, relativeTo: item.url) else { return nil }
             return url.isFileURL || url.scheme == "http" || url.scheme == "https" ? url : nil
+        }, resolveLink: { href in
+            // A link to another page of the book.
+            guard let url = Self.resolve(href, relativeTo: item.url), Self.isInside(url, folder),
+                  let target = sections.firstIndex(where: { Self.key($0.url) == Self.key(url) }) else { return nil }
+            return .place(section: target == index ? nil : target, anchor: Self.fragment(href))
         })
-        return parser.parse(Self.body(of: String(decoding: data, as: UTF8.self)), section: index)
+        let document = String(decoding: data, as: UTF8.self)
+        var section = parser.parse(Self.body(of: document), section: index)
+        // `lang` and `dir` on the page's <html> apply when <body> has none.
+        if let html = Self.htmlAttributes(of: document) {
+            if section.language == nil, let lang = html["xml:lang"] ?? html["lang"], !lang.isEmpty { section.language = lang }
+            if html["dir"]?.lowercased() == "rtl" { section.isRightToLeft = true }
+        }
+        return section
+    }
+
+    /// The attributes of the document's `<html>` element.
+    static func htmlAttributes(of document: String) -> [String: String]? {
+        for token in HTMLTokenizer(document) {
+            if case .start(let name, let attributes, _) = token {
+                if name == "html" { return attributes }
+                if name == "head" || name == "body" { return nil }
+            }
+        }
+        return nil
     }
 
     /// The `<body>` of an XHTML document, so the head's title and styles
