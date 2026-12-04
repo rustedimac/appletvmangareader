@@ -123,6 +123,7 @@ enum ReaderDemo {
                 }
                 if defaults.string(forKey: "readerCrop") == "1" { settings.cropBorders = true }
                 if let z = Double(defaults.string(forKey: "readerZoom") ?? "") { settings.zoomScale = z }
+                if defaults.string(forKey: "readerHalfPage") == "1" { settings.halfPageZoom = true }
                 if defaults.bool(forKey: "readerSplitWide") {
                     settings.splitWidePages = true
                 }
