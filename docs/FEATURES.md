@@ -11,7 +11,7 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 112 |
-| Open PR | 3 |
+| Open PR | 5 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
 | Planned | 3 |
@@ -257,6 +257,8 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | EPUB and text books: font, size, line spacing, Dark/Sepia/Light, one or two columns, contents | Yes | Yes | Yes | Shipped | #22 #93 | Settings per profile, like a Kindle |
+| Fonts per language: Mincho/Gothic for Japanese, Myeongjo/Gothic for Korean, Song/Hei/Kai for Chinese, six Latin faces; language from the book or its text, set by hand per series | Yes | Yes | Yes | Open PR | TBD | Apple TV offers only the fonts it has (no Mincho or Korean serif); iPhone/iPad download Apple's extra system fonts on request |
+| Text color per theme (Black, Brown, Navy, Cream, Amber …), only colors that read at 7:1 on that page | Yes | Yes | Yes | Open PR | TBD | Theme = the theme's own color |
 | PDF read as pages in the page and vertical readers | Yes | Yes | Yes | Shipped | #22 #95 |  |
 | Picture-only EPUBs open in the image readers | Yes | Yes | Yes | Shipped | #93 |  |
 | Footnote pop-ups, paragraph-exact Kavita resume | No | No | No | Planned | docs/BOOKS-AND-PDF.md |  |

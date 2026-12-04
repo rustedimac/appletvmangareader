@@ -70,6 +70,10 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     var panel: AnyView? = nil
     /// Closes `panel`: a tap anywhere outside it (SlideUpSheet.swift).
     var onPanelDismiss: () -> Void = {}
+    /// Reader Options on a solid dark ground instead of see-through glass:
+    /// the book reader's Light and Sepia pages showed through the glass and
+    /// washed out its white titles and blue values (John, 2026-12-04).
+    var opaqueOptions: Bool = false
     // Internal, not private (see below).
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     // Internal, not private: a private property would make the memberwise init private.
@@ -210,7 +214,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // iOS 26: the system's Liquid Glass sheet/popover,
                 // which follows Clear/Tinted and Reduce Transparency.
                 // Older: solid, so the page doesn't show through.
-                .readerOptionsBackground()
+                .readerOptionsBackground(opaque: opaqueOptions)
                 // The reader is dark-backed whatever the system
                 // setting; a popover doesn't inherit the chrome's
                 // scheme, so set it on the presentation.
@@ -277,8 +281,12 @@ extension View {
 
     /// The options popover / sheet: the system's glass on iOS 26, else solid.
     @ViewBuilder
-    func readerOptionsBackground() -> some View {
-        if Glass.isAvailable {
+    func readerOptionsBackground(opaque: Bool = false) -> some View {
+        if opaque {
+            // The dark sheet/popover ground (resolved dark: the panel has
+            // `.preferredColorScheme(.dark)`).
+            presentationBackground(Color(uiColor: .secondarySystemBackground))
+        } else if Glass.isAvailable {
             self
         } else {
             presentationBackground(Color(uiColor: .systemGroupedBackground))
