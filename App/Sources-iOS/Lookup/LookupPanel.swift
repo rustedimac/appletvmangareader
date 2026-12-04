@@ -304,6 +304,8 @@ struct LookupCardView: View {
     let candidates: [WordMatch]
     let candidate: Int
     var canTranslateMeanings = true
+    /// The ⓘ beside the JLPT level is showing where the levels come from.
+    @State private var showsLevelNote = false
 
     private var text: LookupText { lookup.text }
 
@@ -364,15 +366,44 @@ struct LookupCardView: View {
                 PitchAccentView(pitch: pitch)
             }
             if let tags = tagLine {
-                Text(tags)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("lookup.card.tags")
+                HStack(spacing: Space.xs) {
+                    Text(tags)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("lookup.card.tags")
+                    if card.jlpt != nil {
+                        // Where the levels come from, said once here and in
+                        // Dictionary Sources instead of on every tag (John, 2026-12-03).
+                        Button {
+                            showsLevelNote.toggle()
+                        } label: {
+                            Image(systemName: "info.circle")
+                                .font(.caption)
+                                .frame(width: Size.minTarget, height: Size.minTarget)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.borderless)
+                        // The 44 pt target reaches past the caption's line; the row keeps its height.
+                        .padding(.vertical, -Space.m)
+                        .padding(.leading, -Space.s)
+                        .accessibilityLabel(text(.jlptNote))
+                        .accessibilityIdentifier("lookup.card.jlptInfo")
+                        .popover(isPresented: $showsLevelNote) {
+                            Text(text(.jlptNote))
+                                .font(.callout)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: 280)
+                                .padding()
+                                .presentationCompactAdaptation(.popover)
+                                .accessibilityIdentifier("lookup.card.jlptNote")
+                        }
+                    }
+                }
             }
         }
     }
 
-    /// "Common word · JLPT N4 (unofficial)": plain text, not badges.
+    /// "Common word · JLPT N4": plain text, not badges.
     private var tagLine: String? {
         var parts: [String] = []
         if card.isCommon { parts.append(text(.commonWord)) }
