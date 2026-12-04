@@ -90,6 +90,7 @@ private struct SeriesDetailContent: View {
         var title: String
         var message: String
     }
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @FocusState private var focus: Field?
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -172,6 +173,15 @@ private struct SeriesDetailContent: View {
         } message: {
             Text(markError?.message ?? "")
         }
+    }
+
+    /// The grey lines under the title. Over the backdrop they are pulled
+    /// 30 % toward the title color (secondary is the label at 60 %), which
+    /// keeps them at text contrast on every cover tried (accent sample
+    /// sheet, 24 covers).
+    private var metaStyle: Color {
+        SeriesBackdrop.shows(url: summary.coverURL, reduceTransparency: reduceTransparency)
+            ? Color.primary.opacity(SeriesBackdropMetrics.metaOpacity) : Color.secondary
     }
 
     private var summary: SeriesSummary {
@@ -311,7 +321,7 @@ private struct SeriesDetailContent: View {
             // point-sized anchor where the finger landed (the start of
             // the line when VoiceOver opens the link).
             Text(line)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(metaStyle)
                 .environment(\.openURL, OpenURLAction(handler: handleLookup))
                 .simultaneousGesture(SpatialTapGesture().onEnded { metaTap = $0.location })
                 .overlay(alignment: .topLeading) {
@@ -337,7 +347,7 @@ private struct SeriesDetailContent: View {
             let line = MetaLine.join(metaDetails(detail))
             if !line.isEmpty {
                 Text(line)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(metaStyle)
                     .accessibilityIdentifier("series.meta")
             }
         }
@@ -349,7 +359,7 @@ private struct SeriesDetailContent: View {
             // Wraps (only after a dot) into the room beside the cover
             // instead of cutting off (John, 2026-11-29).
             Label(MetaLine.wrapping(location), systemImage: server.kind.symbolName)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(metaStyle)
                 .lineLimit(3)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(location)

@@ -8,7 +8,7 @@ import MangaCore
 /// for a series with no cover.
 ///
 /// The tint keeps the title and the lines under it readable on a bright
-/// or busy cover: at least 76 % of the page color in Dark and 84 % in
+/// or busy cover: at least 80 % of the page color in Dark and 84 % in
 /// Light sits over the art (the values from the accent sample sheet).
 struct SeriesBackdrop: ViewModifier {
     let url: URL?
@@ -18,9 +18,7 @@ struct SeriesBackdrop: ViewModifier {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
-        if url == nil || reduceTransparency {
-            content
-        } else {
+        if Self.shows(url: url, reduceTransparency: reduceTransparency) {
             content
                 .modifier(ScrollDistance(distance: $scrolled))
                 .background(alignment: .top) {
@@ -30,7 +28,13 @@ struct SeriesBackdrop: ViewModifier {
                         .ignoresSafeArea()
                         .accessibilityHidden(true)
                 }
+        } else {
+            content
         }
+    }
+
+    static func shows(url: URL?, reduceTransparency: Bool) -> Bool {
+        url != nil && !reduceTransparency
     }
 }
 
@@ -57,8 +61,11 @@ enum SeriesBackdropMetrics {
     static let fadeStart: CGFloat = platformValue(tv: 0.5, touch: 0.55)
     static let fadeEnd: CGFloat = platformValue(tv: 0.8, touch: 1)
     /// How much of the page color covers the art.
-    static let tintDark = 0.76
+    static let tintDark = 0.80
     static let tintLight = 0.84
+    /// The meta lines over the backdrop: the label at 72 %, which is the
+    /// secondary grey (60 %) pulled 30 % toward the label.
+    static let metaOpacity = 0.72
     /// The cover is drawn small, blurred, then enlarged: a soft, zoomed-in
     /// wash for a fraction of the cost of blurring it full size.
     static let downscale: CGFloat = 6

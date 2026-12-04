@@ -599,8 +599,9 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
 - **Series page backdrop** (`SeriesBackdrop`; John, 2026-12-04): the cover,
   zoomed in and blurred past recognition, sits behind the top of the page
   (560 pt from the top of the screen on iPhone and iPad, the whole screen on
-  Apple TV) under a tint of the page color (76 % in Dark, 84 % in Light, so
-  text keeps its contrast on a bright cover) and fades out before the
+  Apple TV) under a tint of the page color (80 % in Dark, 84 % in Light; the grey
+  lines under the title go 30 % toward the title color, so text keeps its
+  contrast on a bright cover) and fades out before the
   chapter list. It scrolls away with the page. Reduce Transparency, or no
   cover, shows the plain page.
 - **Tags on the series page**: one line, as many as fit and three at most,
