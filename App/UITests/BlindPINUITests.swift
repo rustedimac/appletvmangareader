@@ -154,8 +154,10 @@ final class BlindPINUITests: XCTestCase {
         XCTAssertEqual(dots(app), "4", "presses didn't all reach the entry screen")
         XCTAssertEqual(app.element("pin.blind.input").value as? String, "focused",
                        "a press moved focus: \(focusedDescription())")
-        XCTAssertTrue(app.element("pin.blind.hint").exists, "a press left the entry screen")
-        XCTAssertTrue(app.tabBars.buttons["Settings"].isSelected, "a press switched tabs")
+        // The tab bar's selection isn't readable on tvOS (isSelected stays
+        // false); a press that switched tabs would have taken this screen
+        // and its focus away.
+        XCTAssertTrue(app.element("pin.blind.hint").exists, "a press left the entry screen or switched tabs")
 
         remote.press(.playPause)
         XCTAssertTrue(waitUntil(app.element("pin.dots"), "value == '0'"))
@@ -177,11 +179,13 @@ final class BlindPINUITests: XCTestCase {
             waitForBlindEntry(app)
             press([.left, .down])
             XCTAssertEqual(dots(app), "2", "round \(round): presses didn't reach the entry screen")
-            XCTAssertTrue(app.tabBars.buttons["Settings"].isSelected, "round \(round): left the Settings tab")
+            XCTAssertEqual(app.element("pin.blind.input").value as? String, "focused",
+                           "round \(round): a press moved focus: \(focusedDescription())")
             remote.press(.menu)
             XCTAssertTrue(row.waitForExistence(timeout: 10), "round \(round): Menu didn't leave the entry screen")
             Thread.sleep(forTimeInterval: 1)
-            XCTAssertTrue(app.tabBars.buttons["Settings"].isSelected, "round \(round): dropped back to another tab")
+            // Only the Settings tab has this row.
+            XCTAssertTrue(row.exists, "round \(round): dropped back to another tab")
         }
     }
 }
