@@ -9,7 +9,7 @@ body {
 }
 h1, h2, h3, p, ul, ol, dl, dd, figure, table { margin: 0; padding: 0; }
 ul, ol { list-style: none; }
-a { color: var(--accent-text); text-underline-offset: 0.18em; }
+a { color: var(--link); text-underline-offset: 0.18em; }
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 2px; }
 button { font: inherit; color: inherit; }
@@ -33,14 +33,14 @@ h3 { font-size: 1.0625rem; line-height: 1.35; font-weight: 650; }
 .lede { font-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.3125rem); line-height: 1.5; color: var(--fg-muted); max-width: 38em; text-wrap: pretty; }
 .muted { color: var(--fg-muted); }
 .small { font-size: 0.875rem; line-height: 1.5; }
-.grad { background: linear-gradient(100deg, var(--grad-a), var(--grad-b)); -webkit-background-clip: text; background-clip: text; color: transparent; font-style: normal; }
+.grad { background: linear-gradient(100deg, var(--grad-a), var(--grad-mid) 55%, var(--grad-b)); -webkit-background-clip: text; background-clip: text; color: transparent; font-style: normal; }
 @media (forced-colors: active) { .grad { color: CanvasText; background: none; } }
 
 /* Header */
 .top { display: flex; align-items: center; gap: 24px; padding-block: 18px; }
 .brand { display: inline-flex; align-items: center; gap: 10px; color: var(--fg); text-decoration: none; font-family: var(--font-display); font-weight: var(--display-weight); font-size: 1.1875rem; letter-spacing: var(--display-tracking); }
 .logo-mark { width: 30px; height: 30px; border-radius: 7px; background: var(--brand-midnight); border: var(--rule) solid var(--line-strong); display: grid; place-items: center; }
-.logo-mark::before { content: ""; width: 14px; height: 16px; border-radius: 1px 4px 4px 1px; background: linear-gradient(135deg, var(--brand-violet), var(--brand-orange)); }
+.logo-mark::before { content: ""; width: 14px; height: 16px; border-radius: 1px 4px 4px 1px; background: linear-gradient(135deg, var(--brand-violet), var(--brand-rose) 52%, var(--brand-orange)); }
 .nav { display: flex; gap: 26px; margin-left: auto; font-size: 0.9375rem; }
 .nav a { color: var(--fg-muted); text-decoration: none; padding-block: 6px; }
 .nav a:hover { color: var(--fg); }
@@ -198,7 +198,7 @@ h3 { font-size: 1.0625rem; line-height: 1.35; font-weight: 650; }
 .matrix th[scope="row"], .matrix thead th:first-child { text-align: left; padding-left: 0; font-weight: 400; }
 .matrix td { width: 15%; }
 @media (max-width: 560px) { .matrix { min-width: 0; } .matrix th, .matrix td { padding: 12px 4px; } .matrix thead th { font-size: 0.6875rem; letter-spacing: 0.04em; } .matrix td { width: 17%; } }
-.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--accent-text); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--link); }
 .dash { display: inline-block; width: 10px; height: 2px; background: var(--line-strong); vertical-align: middle; }
 
 /* Look Up */

@@ -29,6 +29,10 @@ visual is a token in `css/tokens.css`:
    colors of the drawn devices and pages. Dark is the default; the two light
    blocks (system setting and the page's own toggle) must stay identical.
 
+The values follow the app's color tokens (project files
+`design/colors/tokens.json`, brandSurfaces set), so the site and the app
+change together: violet marks what you can tap, orange is the accent.
+
 `site.css` names roles only, never a brand color or a literal color. To
 re-skin: edit the brand values, then check each role still passes contrast
 (body text 4.5:1, large text and control borders 3:1) in dark and light.

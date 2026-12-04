@@ -5,6 +5,8 @@
    1. Brand: the raw palette and type from the brand sheet.
    2. Roles: what the site's CSS actually uses (ground, text, accent ...).
       site.css never names a brand color or a literal color, only roles.
+   Values match the app's color tokens (project files design/colors/tokens.json,
+   brandSurfaces set): violet means something you can tap, orange is an accent.
    Dark is the default; light values follow in two blocks (system setting,
    and the page's own toggle). Keep the two light blocks identical. */
 
@@ -14,6 +16,7 @@
   --brand-violet: #9566C9;   /* Soft Violet: primary gradient accent */
   --brand-orange: #FEA765;   /* Warm Orange: secondary gradient accent */
   --brand-ivory: #FFF1E1;    /* Warm Ivory: primary lettering */
+  --brand-rose: #E4769B;     /* middle stop of the brand gradient (violet, rose, orange) */
 
   --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "Noto Serif", Georgia, serif;
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -37,13 +40,15 @@
   --line-strong: #6B5A80;    /* control borders (3:1 on --bg) */
   --fg: var(--brand-ivory);
   --fg-muted: #C4B5CC;
-  --accent-text: var(--brand-orange); /* links, eyebrows: text-safe on --bg */
+  --accent-text: var(--brand-orange); /* eyebrows and small accents: text-safe on --bg */
+  --link: #D1B5F6;           /* links and yes-marks: violet means tappable */
   --accent-mark: var(--brand-violet); /* dots, bars: graphics only */
-  --grad-a: #B48BE4;         /* gradient start (large text and graphics) */
-  --grad-b: var(--brand-orange);
+  --grad-a: #BB97E8;         /* gradient for large text: violet, rose, orange */
+  --grad-mid: #F596B4;
+  --grad-b: #FEB077;
   --btn-bg: var(--brand-ivory);
   --btn-fg: var(--brand-midnight);
-  --focus: var(--brand-orange);
+  --focus: #D1B5F6;
   --glow-a: rgb(149 102 201 / 0.42);  /* light the screen throws on the wall */
   --glow-b: rgb(254 167 101 / 0.20);
 
@@ -75,13 +80,15 @@
     --line-strong: #8F7F96;
     --fg: var(--brand-midnight);
     --fg-muted: #5A4A66;
-    --accent-text: #6A3FA6;
+    --accent-text: #693603;
+    --link: #6F459C;
     --accent-mark: var(--brand-violet);
-    --grad-a: #6A3FA6;
-    --grad-b: #B5521B;
+    --grad-a: #6F459C;
+    --grad-mid: #A8456F;
+    --grad-b: #AA6328;
     --btn-bg: var(--brand-midnight);
     --btn-fg: var(--brand-ivory);
-    --focus: #6A3FA6;
+    --focus: #8B5DBD;
     --glow-a: rgb(149 102 201 / 0.30);
     --glow-b: rgb(254 167 101 / 0.34);
   }
@@ -95,13 +102,15 @@
   --line-strong: #8F7F96;
   --fg: var(--brand-midnight);
   --fg-muted: #5A4A66;
-  --accent-text: #6A3FA6;
+  --accent-text: #693603;
+  --link: #6F459C;
   --accent-mark: var(--brand-violet);
-  --grad-a: #6A3FA6;
-  --grad-b: #B5521B;
+  --grad-a: #6F459C;
+  --grad-mid: #A8456F;
+  --grad-b: #AA6328;
   --btn-bg: var(--brand-midnight);
   --btn-fg: var(--brand-ivory);
-  --focus: #6A3FA6;
+  --focus: #8B5DBD;
   --glow-a: rgb(149 102 201 / 0.30);
   --glow-b: rgb(254 167 101 / 0.34);
 }
