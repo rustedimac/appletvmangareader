@@ -93,13 +93,12 @@ final class LookupSession {
         }
     }
 
-    /// Saves a language picked in the panel: for this series, or as the
-    /// default for every series too (set by the reader, `ReaderLookupPresentation`).
-    @ObservationIgnored var onChooseLanguage: ((String, _ forAllSeries: Bool) -> Void)?
+    /// Saves a language picked in the panel (set by the reader, `ReaderSession.lookup`).
+    @ObservationIgnored var onChooseLanguage: ((String) -> Void)?
 
-    func chooseLanguage(_ language: String, forAllSeries: Bool) {
+    func chooseLanguage(_ language: String) {
         languageSetting = language
-        onChooseLanguage?(language, forAllSeries)
+        onChooseLanguage?(language)
     }
 
     /// The language results are shown in (`LookupLanguage.resolve`).
@@ -438,20 +437,76 @@ final class LookupSession {
 
     /// Reads text aloud: Japanese with the chosen Japanese voice, a
     /// translation with the best voice for its language (`LookupVoices`).
-    func speak(_ text: String, language: String = LookupVoices.japanese) {
+    /// What is being read aloud now (the `key` passed to `speak`), so its
+    /// button shows a filled speaker until the voice stops (John, 2026-12-03).
+    private(set) var speaking: String?
+    @ObservationIgnored private var spoken: AVSpeechUtterance?
+    @ObservationIgnored private lazy var speechEvents = LookupSpeechEvents { [weak self] utterance in
+        guard let self, utterance === self.spoken else { return }
+        Self.log.debug("speak: \(self.speaking ?? "-", privacy: .public) ended")
+        self.spoken = nil
+        self.speaking = nil
+    }
+
+    /// Reads `text` aloud. `key` names the button that asked (defaults to the
+    /// text); asking again while that button's text is playing stops it.
+    func speak(_ text: String, language: String = LookupVoices.japanese, key: String? = nil) {
+        let key = key ?? text
         let synthesizer = speech ?? AVSpeechSynthesizer()
         speech = synthesizer
+        synthesizer.delegate = speechEvents
+        let again = speaking == key
+        spoken = nil
+        speaking = nil
         synthesizer.stopSpeaking(at: .immediate)
+        if again {
+            Self.log.debug("speak: \(key, privacy: .public) stopped by a second tap")
+            return
+        }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = LookupVoices.voice(for: language)
         utterance.rate = LookupVoices.rate
+        spoken = utterance
+        speaking = key
+        Self.log.debug("speak: \(key, privacy: .public) with \(utterance.voice?.identifier ?? "no voice", privacy: .public)")
         synthesizer.speak(utterance)
     }
 
     func stopSpeaking() {
+        spoken = nil
+        speaking = nil
         speech?.stopSpeaking(at: .immediate)
     }
 
+    /// The speaker glyph for a button: filled while its text is read aloud.
+    func speakerSymbol(_ key: String) -> String { speaking == key ? "speaker.wave.2.fill" : "speaker.wave.2" }
+
     /// A Japanese voice is installed (it is on every device by default; a person can remove it).
     static var canSpeak: Bool { LookupVoices.voice(for: LookupVoices.japanese) != nil }
+}
+
+/// Tells the session when an utterance ends, finished or stopped.
+private final class LookupSpeechEvents: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
+    private let ended: @MainActor (AVSpeechUtterance) -> Void
+
+    init(ended: @escaping @MainActor (AVSpeechUtterance) -> Void) {
+        self.ended = ended
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+        Logger(subsystem: "com.rustedimac.MangaReader", category: "LookUp").debug("speak: voice started")
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        end(utterance)
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        end(utterance)
+    }
+
+    private func end(_ utterance: AVSpeechUtterance) {
+        nonisolated(unsafe) let utterance = utterance
+        Task { @MainActor in self.ended(utterance) }
+    }
 }

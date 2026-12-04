@@ -4,7 +4,7 @@ Look Up is for reading manga in Japanese to learn the language. With it on,
 holding a finger on a speech bubble shows that bubble's sentence with furigana, its
 words, and a dictionary card for the word under the finger: the dictionary
 form, how the printed form is built from it, the hiragana reading with its
-pitch pattern, the meanings, an unofficial JLPT level and the kanji. The
+pitch pattern, the meanings, a JLPT level (its ⓘ says where levels come from) and the kanji. The
 page is never repainted or translated in place, and no text leaves the
 device: recognition, word splitting and lookups all run on the iPhone or
 iPad. The only network use is downloading the dictionary.
@@ -48,7 +48,7 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
     can be pulled up to full height. The page stays live above it (hold
     another bubble or swipe the page; a tap on it closes the panel).
   - iPad upright: the same panel drawn along the bottom of the screen; on a
-    wide iPad the words keep to a 700 pt column at the screen margin.
+    wide iPad the words keep to a 700 pt column centred in the panel, the X on its trailing edge.
   - Any window on its side at least 700 pt wide (iPad, and iPhone turned
     sideways): a 380 pt side panel on the right, with a close button.
   - When the sheet or bottom panel would cover the held bubble, the page
@@ -56,7 +56,10 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
 - In the panel: tap a word chip to see its card; **Could also be** offers
   the other dictionary entries the printed form can be (分かって: 分かる or
   分かつ). **Speak** reads the sentence or the word with the chosen
-  Japanese voice (Voices, below). **Translate Sentence** shows when the
+  Japanese voice (Voices, below); while it plays, that button's speaker is
+  filled, and a second tap stops it (John, 2026-12-03). Speak reads the
+  readings shown over the kanji, not the bare kanji: a voice left to guess
+  read 三次元 as a name (みよしもと) (`WordFinder.spokenText`). **Translate Sentence** shows when the
   system can translate Japanese into the target language on this device
   (not in the simulator): Apple's on-device translation, the high-fidelity
   model on iOS 26.4 devices with Apple Intelligence. The **language button**
@@ -71,10 +74,10 @@ Everything in the panel can be in another language than English (John,
 2026-11-30): **Translate Into** in Settings > Default Reader Settings >
 Japanese Look Up is the default (Device Language unless changed: the
 first preferred language that isn't Japanese, else English), and the
-language button beside Translate Sentence changes it for the open series
-or, with **Use … for All Series**, the default too. It is a reader setting
-(`ReaderSettings.lookUpLanguage`), so Reset to Default in the reader options
-puts a series back. What follows it:
+language button beside Translate Sentence changes it, and the pick sticks
+until the next one (John, 2026-12-03): it becomes the default and the open
+series' setting, so every series opens with it. It is a reader setting
+(`ReaderSettings.lookUpLanguage`). What follows it:
 
 | Part | In the target language? |
 | --- | --- |
@@ -93,8 +96,18 @@ Speak uses `AVSpeechSynthesizer`. Apple lets apps use the voices
 `AVSpeechSynthesisVoice.speechVoices()` lists: the compact default voice and
 the **Enhanced** and **Premium** voices a person downloads in the Settings
 app > Accessibility > Read & Speak (Spoken Content on older iOS) > Voices.
-**Siri's voices are not available to apps**, and a Personal Voice needs its
-own permission, so neither is offered. Look Up picks the best installed
+**Siri's voices are not available to apps**: `speechVoices()` doesn't list
+them, so the Japanese Siri voice can't be offered (checked again
+2026-12-02 after John asked for it). A Personal Voice needs its own
+permission and isn't offered either. The **Eloquence** voices (Eddy, Flo,
+Grandma, Reed, Rocko, Sandy, Shelley and the rest, identifiers
+`com.apple.eloquence.*`) are left out of the picker and the automatic
+pick: they are robotic screen-reader voices, and "Best Installed" chose
+Eddy on John's iPhone (2026-12-02). A voice chosen before that goes back
+to Best Installed. With no usable Japanese voice at all, the panel's
+Speak opens the Voice page, which says how to download one and has an
+**Open Settings** button (it opens this app's page in the Settings app;
+Read & Speak > Voices has no public link). Look Up picks the best installed
 Japanese voice (Premium, then Enhanced, then default) unless one is chosen
 in Settings > Default Reader Settings > Japanese Look Up > **Voice**, which
 also sets the speaking rate, plays a sample, and says how to download a
@@ -118,14 +131,14 @@ the horizontal bubble so they run on every supported iOS.
 
 | Step | Where | Notes |
 | --- | --- | --- |
-| Read the page | `PageTextRecognizer` (iOS) | Vision's `RecognizeTextRequest` (iOS 18), accurate level, Japanese. On iOS 26 it reads vertical columns, which the older `VNRecognizeTextRequest` can't (see Which iOS). Nothing is read ahead: a hold reads the area under the finger (`PageTextRecognizer.text(in:…)`, `LookupSession.read(at:)`), never cached on disk. Only with VoiceOver running is a page read whole (and cached) as it comes on screen. |
+| Read the page | `PageTextRecognizer` (iOS) | Vision's `RecognizeTextRequest` (iOS 18), accurate level, Japanese. On iOS 26 it reads vertical columns, which the older `VNRecognizeTextRequest` can't (see Which iOS). Nothing is read ahead: a hold reads the area under the finger (`PageTextRecognizer.text(in:…)`, `LookupSession.read(at:)`), drawn at twice its size first (raw pages are often narrower than the screen and their columns ~28 px wide: over 122 bubbles from 9 series the character error rate fell from 4.9% to 4.2% and lost columns from 5 to 4, 2026-12-03), never cached on disk. Lines are grouped into bubbles by the drawn balloon around them (`BalloonFinder`: the light region inside the outline, found by filling outward from each line), so a bubble whose columns start at different heights reads whole and neighbouring balloons stay apart; text outside a closed outline falls back to the lines' positions. Only with VoiceOver running is a page read whole (and cached) as it comes on screen. |
 | Long strips | `PageTextTiling` (MangaCore) | A page taller than 1.5 screens is read in tiles 1.5 screens tall with 20 % overlap; a line two tiles both read is kept once. The vertical reader keeps pages as column-width tiles (`WebtoonPageImage`); `WebtoonLookup.render` draws one scan tile at a time from them, never one huge bitmap. |
 | Group into bubbles | `PageTextGrouping` | Vertical columns read right to left, horizontal lines top to bottom; lines without Japanese are dropped. Only lines whose characters are about the same size join (a caption's big lettering and the small narration beside it stay two texts). Furigana (small kana-only lines on a column's right or above a row, `separatingRuby`) is left out; when a page has any, `PageTextRecognizer` paints it white and reads the page again, because furigana pressed against a column also garbles the column's own reading. iOS 27 can read a tight vertical bubble across its columns, as a stack of short rows ("を明", "集日", …); a stack of 3 or more equally short rows that is taller than wide is rebuilt into columns from its characters' boxes (`columnsFromRows`). |
 | Cache | `PageTextCache` | In memory and in Caches/LookUpPageText under a hashed page key, trimmed by size; `PageText.currentVersion` redoes older entries. A guest keeps nothing on disk. |
 | Hold → character | `ReaderPageMenu`, `LookupSession.spot(atScreen:)`, `LookupSession.read(at:)`, `PageTextBubble.characterIndex` | The overlay takes no touches and draws nothing until a hold finds text. Each page overlay reports where it sits on screen (it moves with page turns and zoom), and each loaded page hands its picture to the session (`register(page:source:)`, the newest 6 kept). A finger that comes down starts a read of the area under it; if a bubble lies within 6 pt of the finger, it fills in over what is left of `LookupHold.duration` (at least 0.25 s) and the panel opens unless the finger moves 10 pt. Moving the finger, or lifting it before 0.4 s, stops the read; a finger lifted after that while the text is still being read lets the read finish, and Look Up opens then if it found text (reads take about half a second each in the simulator). A hold off text does nothing, and its release (after 0.4 s) doesn't count as a tap. A read area grows by half the page's width on each side the held bubble runs into, up to 3 times. The vertical reader is UIKit: the hold asks `WebtoonStripController.lookupSpot(atWindowPoint:)`, and `WebtoonLookupLayer` (hosted in each strip page) hands over the page's tiles and draws the highlight. |
 | Split into words | `WordFinder` | Longest dictionary match at each position, with a few rules so particles don't swallow the next word, counters and context readings follow the tokenizer's hint, and kana-only words get no furigana. |
 | Conjugations | `Deinflector` | Rule tables written from grammar references for this app (no GPL/AGPL code copied): godan, ichidan, する / 来る, polite forms, て-form auxiliaries, colloquial contractions (てる, とく, ちゃう), い-adjectives. The card says how the form is built: "集めてる = 集める + て-form + progressive (てる)". |
-| Card | `LookupCard`, `LookupPanel` | Readable part-of-speech names (never tag codes), Tokyo pitch pattern drawn over the reading, JLPT level marked unofficial, up to four meanings per kanji. |
+| Card | `LookupCard`, `LookupPanel` | Readable part-of-speech names (never tag codes), Tokyo pitch pattern drawn over the reading, JLPT level as a plain "JLPT N3" with an ⓘ that explains the source once (no official lists since 2010; Jonathan Waller's lists; John, 2026-12-03), up to four meanings per kanji. |
 
 ## The dictionary
 

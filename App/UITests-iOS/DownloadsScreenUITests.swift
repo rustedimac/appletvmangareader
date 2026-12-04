@@ -77,15 +77,20 @@ final class DownloadsScreenUITests: XCTestCase {
         // iOS 27 (its touch area reaches past it). As tall as the bar's
         // other buttons, whatever the system makes them.
         XCTAssertGreaterThanOrEqual(downloads.frame.height, 36 - 1, "Smaller than a bar button")
+        let sections = element("collection.sections")
+        XCTAssertTrue(sections.waitForExistence(timeout: 5))
+        // iPad: the section segments sit in the bar too; they aren't icons.
+        let sectionsFrame: CGRect = sections.frame
         let siblings = app.navigationBars.firstMatch.buttons.allElementsBoundByIndex
             .filter { $0.identifier != "collection.downloads" && $0.frame.height > 30 }
+            .filter { !sectionsFrame.intersects($0.frame) }
         for sibling in siblings {
             XCTAssertEqual(downloads.frame.height, sibling.frame.height, accuracy: 1,
                            "Downloads is \(downloads.frame.height) pt, \(sibling.identifier) is \(sibling.frame.height) pt")
         }
-        let sections = element("collection.sections")
-        XCTAssertTrue(sections.waitForExistence(timeout: 5))
-        XCTAssertLessThan(downloads.frame.maxY, sections.frame.minY, "Not in the bar above the section tabs")
+        if UIDevice.current.userInterfaceIdiom != .pad {
+            XCTAssertLessThan(downloads.frame.maxY, sectionsFrame.minY, "Not in the bar above the section tabs")
+        }
     }
 
     /// Storage bar, the queue in order with each state, and the series,

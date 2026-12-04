@@ -34,6 +34,7 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Hold left / right | Flip through pages: after half a second about 3 pages a second, then 5, then 10. The page number shows while flipping. Stops on the chapter's first or last page |
 | Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). A swipe never bookmarks |
 | Click down | Page thumbnails (pans down first when zoomed). A swipe never opens them |
+| Click down / up, zoomed with Half Page | Next / previous half page, in reading order. Down on the last half turns the page and opens the next one on its first half; Up on the first half goes back to the previous page's last half |
 | Swipe while zoomed (or Fit Width / Fit Height) | The view moves the way your finger goes (swipe right to see more of the right side); it stops at the page's own edges, never showing the black bars beside it. With Natural Scrolling on, the page follows your finger instead |
 | Hold Select | Zoom in, as soon as the hold time (0.5 s) passes, while still held. Letting go keeps the zoom |
 | Click | Zoom out, right away (retries a page that didn't load) |
@@ -92,6 +93,25 @@ your finger goes, like moving focus: swipe right to see more of the right
 side, swipe down to read further down. On, the page follows your finger, like
 dragging a photo on a phone. Apple TV only: on iPhone and iPad your finger is
 on the page, so it always follows the finger.
+
+**Half Page zoom.** The last choice of Click to Zoom (after 1.5×, 2× and 3×;
+also in Default Reader Settings, and per series like every reader option).
+Holding Select zooms to the first half of the page instead of a fixed
+magnification: each page shows as its top half, then its bottom half, as big
+as fits the screen. Click down for the next half and up for the one before.
+A two-page spread is four steps (right to left: top right, bottom right, top
+left, bottom left; left to right: the mirror); a single page is two (top,
+bottom); a wide scanned spread shown as one page reads as two columns. Down on
+the last half turns the page and opens the next one on its first half, still
+zoomed, so reading on needs only Down; Up on the first half goes back to the
+previous page's last half. Up and Down presses don't bookmark or open the
+thumbnails while zoomed this way (zoom out first). Left and right, swipes and
+Natural Scrolling work as on any zoomed page; after a swipe, Down carries on
+from the half nearest the middle of the screen. With Keep Zoom, a left or
+right page turn opens on the first half (or, reading back, the last). The
+zoom badge shows a small map of the spread's halves with the current one
+filled, and "2 of 4". Apple TV only; iPhone and iPad keep 1.5×, 2× and 3×.
+Demo flag `-readerHalfPage 1`.
 
 **Direction arrow.** When a book opens, a see-through arrow shows in the
 middle of the screen for about a second and a half, pointing the way the book

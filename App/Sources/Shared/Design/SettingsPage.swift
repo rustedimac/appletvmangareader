@@ -15,9 +15,8 @@ import SwiftUI
 /// ```
 struct SettingsPage<Hero: View, Content: View>: View {
     #if os(iOS)
-    /// The tab's root under the iPad top tab bar, which already names it
-    /// (`tabRootTitle()`): no title of its own.
-    @Environment(\.hidesTabRootTitle) private var hidesTabRootTitle
+    /// This page is a tab's root (`tabRootTitle()`), not a pushed page.
+    @Environment(\.isTabRoot) private var isTabRoot
     #endif
     private let title: String
     private let hero: Hero
@@ -34,14 +33,17 @@ struct SettingsPage<Hero: View, Content: View>: View {
         #if os(tvOS)
         tvBody
         #else
-        // iOS: a plain inset-grouped form under a large navigation title
-        // that collapses into the bar (docs/IOS.md §1). No hero column.
+        // iOS: a plain inset-grouped form; the Settings root under the
+        // browse bar's title like every tab, pushed pages under a small
+        // title (docs/IOS.md §1). No hero column.
         content
+            // Pages pushed from this one are never tab roots.
+            .environment(\.isTabRoot, false)
             .formStyle(.grouped)
             .formRowTrailingLine()
             .readableFormColumn()
             .navigationTitle(title)
-            .modifier(SettingsTitleMode(hidesTitle: hidesTabRootTitle))
+            .modifier(SettingsTitleMode(title: title, isTabRoot: isTabRoot))
             .accessibilityIdentifier("settingsPage.form")
             .settingsNavigation(navigator)
         #endif
@@ -242,13 +244,26 @@ extension View {
     /// segmented rows 61 pt beside 52 pt rows; the row's vertical inset is
     /// trimmed so the row is as tall as every other form row
     /// (`FormRowMetrics.segmentedTrim`).
+    ///
+    /// `ownSection`: the picker is its section's only row (Add Server's
+    /// Server Type). iOS then drops the platter too, like tvOS: a white
+    /// card behind the track was a layer under a layer (John, 2026-12-01,
+    /// iPad). The track spans the card width, so its edges line up with
+    /// the cards below. A picker sharing a card with other rows keeps the
+    /// platter, or the card would lose a row.
     @ViewBuilder
-    func settingsSegmentedRow() -> some View {
+    func settingsSegmentedRow(ownSection: Bool = false) -> some View {
         #if os(tvOS)
         listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
         #else
-        padding(.vertical, -FormRowMetrics.segmentedTrim)
+        if ownSection {
+            listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+                .listRowSeparator(.hidden)
+        } else {
+            padding(.vertical, -FormRowMetrics.segmentedTrim)
+        }
         #endif
     }
 
@@ -281,18 +296,25 @@ enum SettingsFieldFont {
 }
 
 #if os(iOS)
-/// A settings page's large title, or none on a tab root the iPad top tab
-/// bar already names.
+/// A settings page's title. The Settings tab's root has the browse bar
+/// of every other tab (`browseBar`): its large title on the bar's row, on
+/// the content line, or none where the iPad tab bar names the screen. A
+/// system `.large` title sat on a second row under the bar, about 50 pt
+/// lower than Home, Library and Collection (John 2026-12-02, iPhone).
+///
+/// Pushed pages never use a large title. Pushed from a root whose bar was
+/// inline (the iPad top tab bar), `.large` opened small, grew on the first
+/// scroll down and sprang back and forth on the way up (Customize Home and
+/// Add Server, John 2026-12-01). A small title never moves.
 private struct SettingsTitleMode: ViewModifier {
-    let hidesTitle: Bool
+    let title: String
+    let isTabRoot: Bool
 
     func body(content: Content) -> some View {
-        if hidesTitle {
-            content
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar(removing: .title)
+        if isTabRoot {
+            content.browseBar(title)
         } else {
-            content.navigationBarTitleDisplayMode(.large)
+            content.navigationBarTitleDisplayMode(.inline)
         }
     }
 }

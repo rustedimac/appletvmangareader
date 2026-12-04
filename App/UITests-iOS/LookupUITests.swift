@@ -252,6 +252,51 @@ final class LookupUITests: XCTestCase {
         }
     }
 
+    /// A language picked in the panel stays picked (John, 2026-12-03: it went
+    /// back to English every time). The reader saves it as the default too.
+    func testAPickedLanguageStaysPicked() {
+        launchReader(["-readerLookUp", "1"])
+        waitForPage()
+        open(spot(.horizontal))
+        let language = element("lookup.language")
+        XCTAssertTrue(language.waitForExistence(timeout: 3), "No language button:\n\(app.debugDescription)")
+        language.tap()
+        let german = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Deutsch'")).firstMatch
+        XCTAssertTrue(german.waitForExistence(timeout: 3), "No Deutsch in the menu:\n\(app.debugDescription)")
+        german.tap()
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Deutsch'"), object: language)],
+                                        timeout: 3), .completed, "Language: \(String(describing: language.value))")
+        closePanel()
+        XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
+        open(spot(.horizontal))
+        XCTAssertTrue(language.waitForExistence(timeout: 3))
+        XCTAssertEqual(language.value as? String, "Deutsch", "The pick didn't stay")
+    }
+
+    /// While Speak reads aloud its speaker is filled (selected); a second
+    /// tap stops it (John, 2026-12-03).
+    func testSpeakShowsWhileItPlays() throws {
+        launchReader(["-readerLookUp", "1"])
+        waitForPage()
+        open(spot(.horizontal))
+        let speak = app.buttons["lookup.speakSentence"]
+        XCTAssertTrue(speak.waitForExistence(timeout: 3), "No Speak button")
+        XCTAssertFalse(speak.isSelected)
+        speak.tap()
+        // Checked at once: the demo sentence takes only ~2.5 s to say, and a
+        // wait for the Voice page first let it finish before the check (iPad).
+        let deadline = Date().addingTimeInterval(3)
+        while !speak.isSelected, Date() < deadline {
+            if element("lookupVoice.tip").exists {
+                throw XCTSkip("No Japanese voice on this simulator: Speak opened the Voice page")
+            }
+        }
+        XCTAssertTrue(speak.isSelected, "Speak isn't shown as playing")
+        speak.tap()
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == false"), object: speak)],
+                                        timeout: 3), .completed, "Speak still shown as playing after a second tap")
+    }
+
     /// Vertical Japanese and a conjugated verb: the card shows the
     /// dictionary form, how the printed form is built and a hiragana reading.
     /// The system's text recognition reads vertical lines from iOS 26; on
@@ -297,6 +342,24 @@ final class LookupUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '猫'"), object: word)],
                                         timeout: 3), .completed, "Card shows \(word.label)")
         assertHiragana(element("lookup.card.reading").label)
+        // The JLPT level is plain ("JLPT N5"); its ⓘ says where levels come from.
+        let tags = element("lookup.card.tags")
+        if tags.exists, tags.label.contains("JLPT") {
+            XCTAssertFalse(tags.label.contains("unofficial"), "Tags: \(tags.label)")
+            app.buttons["lookup.card.jlptInfo"].tap()
+            XCTAssertTrue(element("lookup.card.jlptNote").waitForExistence(timeout: 3), "No JLPT note")
+            XCTAssertTrue(element("lookup.card.jlptNote").label.contains("2010"))
+            // A tap outside the note puts it away. The note opens over the
+            // headword, so tap the system's outside-the-popover region (or,
+            // where there is none, a spot well away from the card).
+            let outside = app.otherElements["PopoverDismissRegion"]
+            if outside.exists {
+                outside.tap()
+            } else {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+            }
+            XCTAssertTrue(element("lookup.card.jlptNote").waitForNonExistence(timeout: 3), "The JLPT note stayed")
+        }
         // A sound effect is not a dictionary word: no chip for it.
         XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == 'ゴゴゴ'")).firstMatch.exists)
         closePanel()

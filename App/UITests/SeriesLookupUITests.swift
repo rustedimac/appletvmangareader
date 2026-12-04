@@ -115,6 +115,9 @@ final class SeriesLookupUITests: XCTestCase {
         XCTAssertTrue(results.waitForExistence(timeout: 10), "Tag didn't open results")
         XCTAssertTrue(app.element("seriesQuery.title").label.hasPrefix("Demo · "))
         XCTAssertTrue(resultPosters.firstMatch.waitForExistence(timeout: 10), "No series for the tag")
+        // Focus lands on the first series once they load: with nothing
+        // focused, Menu left the app instead of going back.
+        waitFor(resultPosters.firstMatch, "hasFocus == true")
         assertBackReturnsToSeries(focusing: app.buttons["series.tag.Demo"])
     }
 

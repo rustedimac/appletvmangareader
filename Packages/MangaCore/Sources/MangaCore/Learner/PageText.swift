@@ -63,10 +63,14 @@ public struct PageTextLine: Codable, Hashable, Sendable {
     /// Top-to-bottom writing.
     public var isVertical: Bool
     public var confidence: Double
+    /// The speech balloon the line sits in (`BalloonFinder`), the same id for
+    /// lines of one balloon in one read; nil when none was found.
+    public var balloon: Int?
 
-    public init(text: String, box: TextBox, characterBoxes: [TextBox?], isVertical: Bool, confidence: Double = 1) {
+    public init(text: String, box: TextBox, characterBoxes: [TextBox?], isVertical: Bool, confidence: Double = 1,
+                balloon: Int? = nil) {
         self.text = text; self.box = box; self.characterBoxes = characterBoxes
-        self.isVertical = isVertical; self.confidence = confidence
+        self.isVertical = isVertical; self.confidence = confidence; self.balloon = balloon
     }
 }
 
@@ -120,7 +124,10 @@ public struct PageText: Codable, Hashable, Sendable {
     /// (`PageTextGrouping.columnsFromRows`).
     /// 3: furigana is left out and only lines of a similar size join
     /// (`PageTextGrouping.separatingRuby`).
-    public static let currentVersion = 3
+    /// 4: a vertical bubble in two parts reads its upper part first
+    /// (`PageTextGrouping.columnOrder`).
+    /// 5: lines in one drawn balloon form one bubble (`BalloonFinder`).
+    public static let currentVersion = 5
 
     public var version: Int
     public var bubbles: [PageTextBubble]
@@ -233,6 +240,14 @@ public enum PageTextGrouping {
         func square(_ b: TextBox) -> TextBox { TextBox(x: b.x * aspect, y: b.y, width: b.width * aspect, height: b.height) }
         for i in 0..<n {
             for j in (i + 1)..<max(i + 1, n) {
+                // Lines in one drawn balloon belong together, and lines in
+                // two different balloons never do, wherever they sit. The
+                // size check still holds: furigana that `separatingRuby`
+                // missed is in the balloon too, but much smaller.
+                if let one = lines[i].balloon, let two = lines[j].balloon, lines[i].isVertical == lines[j].isVertical {
+                    if one == two, similar(i, j) { parent[find(i)] = find(j) }
+                    continue
+                }
                 guard similar(i, j) else { continue }
                 let a = square(lines[i].box), b = square(lines[j].box)
                 if lines[i].isVertical && lines[j].isVertical {
@@ -250,9 +265,8 @@ public enum PageTextGrouping {
         for i in 0..<n { groups[find(i), default: []].append(i) }
         let unordered = groups.values.map { group -> (lines: [PageTextLine], box: TextBox) in
             let vertical = group.filter { lines[$0].isVertical }.count * 2 >= group.count
-            let sorted = group.sorted {
-                vertical ? lines[$0].box.midX > lines[$1].box.midX : lines[$0].box.midY < lines[$1].box.midY
-            }.map { lines[$0] }
+            let sorted = vertical ? columnOrder(group.map { lines[$0] })
+                : group.sorted { lines[$0].box.midY < lines[$1].box.midY }.map { lines[$0] }
             return (sorted, sorted.dropFirst().reduce(sorted[0].box) { $0.union($1.box) })
         }
         // Top to bottom, then right to left: stable ids, close to manga reading order.
@@ -264,6 +278,36 @@ public enum PageTextGrouping {
 }
 
 extension PageTextGrouping {
+    /// A vertical bubble's columns in reading order: right to left, but a
+    /// bubble in two parts (columns in an upper part, then more columns
+    /// below them) reads the upper part first. Columns that share some
+    /// height form a band; bands go top to bottom, each right to left.
+    /// Sorting by x alone read 君らの言う / せいぜい / 見た目なんて… when
+    /// せいぜい started the lower part a little right of 見た目なんて (John,
+    /// 2026-12-03).
+    static func columnOrder(_ columns: [PageTextLine]) -> [PageTextLine] {
+        let n = columns.count
+        var band = Array(0..<n)
+        func find(_ a: Int) -> Int {
+            var a = a
+            while band[a] != a { band[a] = band[band[a]]; a = band[a] }
+            return a
+        }
+        for i in 0..<n {
+            for j in (i + 1)..<max(i + 1, n) {
+                let a = columns[i].box, b = columns[j].box
+                // Share at least a fifth of the shorter column's height.
+                if min(a.maxY, b.maxY) - max(a.y, b.y) > 0.2 * min(a.height, b.height) { band[find(i)] = find(j) }
+            }
+        }
+        var bands: [Int: [PageTextLine]] = [:]
+        for i in 0..<n { bands[find(i), default: []].append(columns[i]) }
+        return bands.values
+            .map { $0.sorted { $0.box.midX > $1.box.midX } }
+            .sorted { ($0.map(\.box.y).min() ?? 0) < ($1.map(\.box.y).min() ?? 0) }
+            .flatMap { $0 }
+    }
+
     /// Drops spaces (recognition puts them between characters that don't
     /// touch, with an empty box) and turns empty boxes into nil.
     static func withoutSpaces(_ line: PageTextLine) -> PageTextLine {
@@ -349,7 +393,8 @@ extension PageTextGrouping {
                 let box = ordered.dropFirst().reduce(ordered[0].box) { $0.union($1.box) }
                 columns.append(PageTextLine(text: String(ordered.map(\.character)), box: box,
                                             characterBoxes: ordered.map { Optional($0.box) }, isVertical: true,
-                                            confidence: ordered.map(\.confidence).min() ?? 1))
+                                            confidence: ordered.map(\.confidence).min() ?? 1,
+                                            balloon: Set(rows.map(\.balloon)).count == 1 ? rows[0].balloon : nil))
             }
             replaced.formUnion(stack)
         }
