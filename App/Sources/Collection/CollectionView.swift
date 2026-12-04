@@ -90,8 +90,19 @@ struct CollectionView: View {
             guard !restored else { return }
             restored = true
             section = UITestingSeed.initialCollectionSection ?? model.collectionSection
+            showRequestedSection()
         }
         .onChange(of: section) { _, new in model.setCollectionSection(new) }
+        // "Open Stats in Manga Reader" and the like (docs/SHORTCUTS.md).
+        .onChange(of: ShortcutRouter.shared.collectionRequest) { _, _ in showRequestedSection() }
+    }
+
+    /// A section a Siri or Shortcuts command asked for, at its top screen.
+    private func showRequestedSection() {
+        guard let requested = ShortcutRouter.shared.collectionRequest else { return }
+        ShortcutRouter.shared.collectionRequest = nil
+        section = requested
+        path = NavigationPath()
     }
 
     #if os(iOS)

@@ -20,6 +20,8 @@ struct MangaReaderApp: App {
         #if os(iOS)
         NewChaptersRefresh.model = model
         #endif
+        // Siri and Shortcuts commands run in this process (docs/SHORTCUTS.md).
+        ShortcutRouter.shared.model = model
         _model = State(initialValue: model)
         _cloudSync = State(initialValue: cloudSync)
     }

@@ -1,0 +1,43 @@
+import XCTest
+
+/// Siri and Shortcuts commands (docs/SHORTCUTS.md), launched with -uiTestingShortcut, which hands the command to ShortcutRouter like the intents do.
+final class ShortcutsUITests: XCTestCase {
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private func launch(shortcut: String, extra: [String] = []) -> XCUIApplication {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-uiTestingShortcut", shortcut] + extra
+        app.launch()
+        return app
+    }
+
+    func testOpenStatsShowsCollectionStats() {
+        let app = launch(shortcut: "open:stats")
+        let stats = app.element("collection.section.stats")
+        XCTAssertTrue(stats.waitForExistence(timeout: 15), "open:stats didn't open Collection")
+        XCTAssertTrue(stats.isSelected, "the Stats section isn't marked open")
+    }
+
+    /// Library's content (the server rows) stands in for the tab's selected state.
+    func testOpenLibrarySelectsLibraryTab() {
+        let app = launch(shortcut: "open:library")
+        XCTAssertTrue(app.buttons["library.server.Demo Kavita"].waitForExistence(timeout: 15),
+                      "open:library didn't show the Library")
+    }
+
+    /// `continue` opens the reader on the newest History series, as a Top Shelf read link does.
+    func testContinueOpensReader() {
+        let app = launch(shortcut: "continue", extra: ["-demoHistory"])
+        XCTAssertTrue(app.element("reader.paged").waitForExistence(timeout: 15), "continue didn't open the reader")
+        XCUIRemote.shared.press(.menu)
+        XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 10))
+    }
+
+    /// A shortcut waits behind the profile picker like any other route into the app.
+    func testShortcutWaitsForWhosReading() {
+        let app = launch(shortcut: "open:stats", extra: ["-uiTestingSeed", "profiles"])
+        XCTAssertTrue(app.staticTexts["Who's reading?"].waitForExistence(timeout: 15), "the picker didn't show first")
+    }
+}
