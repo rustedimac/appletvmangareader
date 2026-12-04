@@ -239,6 +239,7 @@ server behaviour is worth a look.
 | SYN-08 | S | Live trackers | Sign in to AniList and MyAnimeList on iPhone, iPad and Apple TV (phone QR); link a series from More → Tracking; finish a chapter: the tracker shows that chapter and Reading; re-reading an earlier chapter doesn't lower it; sign out from Settings | manual |
 | DAT-01 | A | Upgrade safety | Every saved-data fixture loads; missing or unknown fields lose nothing; the newest fixture covers every field | `SavedDataUpgradeTests`, `AppStateUpgradeTests`, `AppStateTests` |
 | DAT-02 | S | Install over the old build | Installing the new build over the maintainer's app keeps servers, logins, profiles, progress, favorites, bookmarks | manual |
+| DAT-03 | A | Lists storage (Collection > Lists, no screens yet) | A profile's lists keep their names (unique per profile), order, series and sort; a series can be in several lists without being a favorite; Random keeps its order until reshuffled; Hidden series are left out and Blurred ones only show on the list page; lists survive saving, sync in any order, backup and restore (nothing deleted), and removing a server takes only its series | `ReadingListTests`, `SavedDataUpgradeTests`, `SyncCoverageTests` |
 
 ### 3.10 Top Shelf and system
 

@@ -47,6 +47,11 @@ public struct SyncKind: RawRepresentable, Hashable, Codable, Sendable, CustomStr
     public static let historyHidden = SyncKind("historyHidden")
     /// When History & Stats were last cleared.
     public static let historyCleared = SyncKind("historyCleared")
+    /// One of the profile's own lists of series (Collection > Lists),
+    /// with the titles and covers of what is in it.
+    public static let readingList = SyncKind("readingList")
+    /// The sort of lists that don't set their own.
+    public static let readingListSort = SyncKind("readingListSort")
 }
 
 /// One synced piece of state, e.g. one favorite or one series' progress.
