@@ -77,7 +77,9 @@ jobs:
           cat "$GITHUB_OUTPUT"
       # Same-repository PRs while the Mac runner is on: the Mac first, then
       # GitHub's runners when it's busy (John, 2026-12-04: "3~4 on mine and
-      # 2~3 on github simultaneously"). Merges stay on the Mac.
+      # 2~3 on github simultaneously"), then whichever line is shorter.
+      # Merges keep tvOS and MangaCore on the Mac; their iOS job runs on
+      # GitHub's xcode-27 image.
       - id: route
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.MAC_RUNNER == 'on'
         env:
@@ -348,7 +350,7 @@ jobs:
     # PRs from this repository run on the maintainer's Mac while MAC_RUNNER
     # is "on" (forks stay on GitHub), with the tvOS job's guards: disk check,
     # dedicated "CI ..." simulators per runner, tools/mac_slot.py, cleanup.
-    runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.ios_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || (needs.changes.outputs.ios_where == 'hosted' && 'xcode-27' || 'macos-15') }}
+    runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.ios_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || ((needs.changes.outputs.ios_where == 'hosted' || github.event_name == 'push') && 'xcode-27' || 'macos-15') }}
     # The limit includes the wait in the Mac's simulator queue: on PR #223
     # (run 46814807689) the job waited 42 minutes for a slot, ran tests
     # for 17 with none failing, and hit the old 60. Same limit as tvOS.
