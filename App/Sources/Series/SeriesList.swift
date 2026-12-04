@@ -210,7 +210,7 @@ struct SeriesListRow: View {
                 Spacer(minLength: Space.s)
                 trailing(badges.corner)
             }
-            .padding(.vertical, Space.s)
+            .padding(.vertical, RowCardMetrics.verticalInset)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
