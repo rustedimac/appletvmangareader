@@ -964,6 +964,10 @@ struct ReaderMenu: View {
 struct OptionButton: View {
     let title: String
     let isSelected: Bool
+    /// iPhone and iPad: a full 44 pt tall target (a strip of options, like
+    /// Collection's sort); the text stays where it was, the strip gives up
+    /// the difference in padding.
+    var fullHeightTarget = false
     let action: () -> Void
 
     var body: some View {
@@ -977,8 +981,8 @@ struct OptionButton: View {
             .font(.callout)
             .padding(.vertical, RowMetrics.textInset)
             #if os(iOS)
-            // 44 pt tall to the touch, the look unchanged (it was 27.5 pt).
-            .contentShape(MinTargetShape())
+            .frame(minHeight: fullHeightTarget ? Size.minTarget : nil)
+            .contentShape(Rectangle())
             #endif
         }
         .accessibilityLabel(title)

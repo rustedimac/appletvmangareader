@@ -63,7 +63,7 @@ struct FavoritesSortBar: View {
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(.secondary)
                 ForEach(FavoritesSortKey.allCases) { key in
-                    OptionButton(title: key.title, isSelected: sort.key == key) {
+                    OptionButton(title: key.title, isSelected: sort.key == key, fullHeightTarget: true) {
                         changeSort { $0.selecting(key) }
                     }
                     .accessibilityIdentifier("favorites.sort.\(key.rawValue)")
@@ -77,7 +77,9 @@ struct FavoritesSortBar: View {
                 .accessibilityIdentifier("favorites.sort.direction")
                 .accessibilityValue(sort.ascending ? "ascending" : "descending")
             }
-            .padding(.vertical, 20)
+            // 44 pt options (27.5 pt before) in the same strip height: the
+            // padding gives up what the options gained.
+            .padding(.vertical, platformValue(tv: 20, touch: Space.m))
         }
         .scrollClipDisabled()
         .tvFocusSection()
