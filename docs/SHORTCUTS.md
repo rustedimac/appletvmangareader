@@ -54,7 +54,7 @@ router.
   mishearings match by edit distance. It matches profiles and series.
 - A series answers to its server title and the titles of its AniList and
   MyAnimeList links (usually romaji or English); names are automatic only
-  (John, 2026-12-04). `SeriesQuery` matches the known series (History,
+  (John, 2026-12-04). `SeriesEntityQuery` matches the known series (History,
   then favorites) first and then asks the servers' search, which matches
   their own alternate titles. Blurred series never come back, so Siri never
   says their titles. Siri relearns profile names when they change and the

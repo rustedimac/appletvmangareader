@@ -14,7 +14,7 @@ import MangaCore
 
 struct SeriesEntity: AppEntity {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Series"
-    static let defaultQuery = SeriesQuery()
+    static let defaultQuery = SeriesEntityQuery()
 
     /// `SeriesRef.storageKey`: server id, "|", series id.
     let id: String
@@ -41,7 +41,7 @@ struct SeriesEntity: AppEntity {
     }
 }
 
-struct SeriesQuery: EntityStringQuery {
+struct SeriesEntityQuery: EntityStringQuery {
     /// At most this many matches go back to Siri.
     static let limit = 10
 
@@ -102,13 +102,13 @@ extension ShortcutRouter {
         let model = try await readyModel()
         guard let q = CrossServerSearch.normalize(query) else { return [] }
         var found = SpokenNameMatcher.rank(model.shortcutSeries, query: q) { model.spokenNames($0) }
-        if found.count < SeriesQuery.limit {
+        if found.count < SeriesEntityQuery.limit {
             let servers = model.servers.map { model.client(for: $0) }
             let searched = await CrossServerSearch.run(q, on: servers).flatMap(\.series)
             let known = Set(found.map(\.ref))
             found += searched.filter { !known.contains($0.ref) && !model.isBlurred($0) }
         }
-        return found.prefix(SeriesQuery.limit).map { SeriesEntity($0, model: model) }
+        return found.prefix(SeriesEntityQuery.limit).map { SeriesEntity($0, model: model) }
     }
 }
 
