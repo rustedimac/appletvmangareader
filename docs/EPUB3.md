@@ -48,7 +48,8 @@ started. **Out** = not supported on purpose.
 | Audio and video with posters and caption tracks | Read | `BookBlock.media`. A label marks the spot; players are next |
 | Language per passage (`xml:lang`), right-to-left sections (`dir`) | Read | `TextRun.language`, `BookSection.language`, `.isRightToLeft` |
 | MathML | Read | The formula's spoken text (`alttext`) or its symbols as text; drawn formulas are planned |
-| The book's stylesheets, embedded fonts applied | Planned | |
+| The book's stylesheets | Read, not applied yet | `BookStylesheet`, `BookTextStyle`: a small CSS reader (selectors, specificity, `@font-face`). Wiring it into the parser and the reader is next |
+| Embedded fonts applied | Planned | |
 | Vertical writing | Planned | |
 | Inline SVG drawings (and narration over SVG text) | Planned | |
 | Narration driving Read Aloud | Planned | |
