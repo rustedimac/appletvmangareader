@@ -199,7 +199,21 @@ public struct CaughtUpEntry: Codable, Hashable, Identifiable, Sendable {
 /// reading styles, poster size, and the Home rows the app keeps itself.
 public struct BrowsePreferences: Codable, Hashable, Sendable {
     public var home: HomeLayout
-    public var gridDensity: GridDensity
+    /// The profile's library layout: List, Grid or Large Grid. Grid by
+    /// default. Saved as "posterLayout" since 2026-12-01, when Grid became
+    /// the default for every library (John): the older "gridDensity" key is
+    /// read only for Large Grid, so a List that came from the old Small
+    /// poster size ("compact") or an earlier default reads as Grid. A
+    /// library's own layout (`LibraryOptions.display`) is kept as chosen.
+    /// A Large Grid read from the old key is saved back under it until it
+    /// changes, so loading and saving never moves a value between keys
+    /// (`SavedDataUpgradeTests.testEveryFieldMayBeMissing`).
+    public var gridDensity: GridDensity {
+        didSet { layoutKey.isOld = false }
+    }
+    /// Whether `gridDensity` came from the old "gridDensity" key and is
+    /// unchanged. Not part of equality.
+    private var layoutKey = LayoutKey()
     /// What posters showed under the title. Kept so old data decodes; posters
     /// show only the title now (2026-11-30) and nothing reads it.
     public var posterCaption: PosterCaption
@@ -217,15 +231,28 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     public var dismissedContinueReading: [String: Date]
     /// Newest first, at most `caughtUpLimit`.
     public var caughtUp: [CaughtUpEntry]
+    /// The series page's Bookmarks section for series without their own
+    /// choice: collapsed to its header by default, out of the way until
+    /// needed (John, 2026-11-30).
+    public var bookmarksSection: SectionDisclosure
+    /// Series whose Bookmarks section differs from `bookmarksSection`
+    /// (the header was tapped there), keyed by `SeriesRef.storageKey`.
+    /// Only differences are kept, at most `seriesSectionLimit`.
+    public var seriesBookmarksSection: [String: SectionDisclosure]
 
     /// Keeps AppState small (tvOS UserDefaults is about 1 MB).
     public static let caughtUpLimit = 30
     public static let dismissedLimit = 100
+    public static let seriesSectionLimit = 200
 
     public init(home: HomeLayout = .default, gridDensity: GridDensity = .default,
                 posterCaption: PosterCaption = .default, showsProgressPercent: Bool = false, libraries: [String: LibraryOptions] = [:], dismissedContinueReading: [String: Date] = [:],
-                caughtUp: [CaughtUpEntry] = [], libraryDefaults: LibraryDefaults = .default) {
+                caughtUp: [CaughtUpEntry] = [], libraryDefaults: LibraryDefaults = .default,
+                bookmarksSection: SectionDisclosure = .collapsed,
+                seriesBookmarksSection: [String: SectionDisclosure] = [:]) {
         self.home = home
+        self.bookmarksSection = bookmarksSection
+        self.seriesBookmarksSection = seriesBookmarksSection
         self.libraryDefaults = libraryDefaults
         self.gridDensity = gridDensity
         self.posterCaption = posterCaption
@@ -237,12 +264,18 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
 
     // No `theme` key: Settings > Theme was removed (2026-11-28). A stored
     // "theme" value from an older version is ignored, and dropped on save.
-    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterCaption, showsProgressPercent, libraries, dismissedContinueReading, caughtUp, libraryDefaults }
+    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterLayout, posterCaption, showsProgressPercent, libraries, dismissedContinueReading, caughtUp, libraryDefaults, bookmarksSection, seriesBookmarksSection }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         home = (try? c.decodeIfPresent(HomeLayout.self, forKey: .home)) ?? .default
-        gridDensity = (try? c.decodeIfPresent(GridDensity.self, forKey: .gridDensity)) ?? .default
+        if let layout = try? c.decodeIfPresent(GridDensity.self, forKey: .posterLayout) {
+            gridDensity = layout
+        } else {
+            let old = try? c.decodeIfPresent(GridDensity.self, forKey: .gridDensity)
+            gridDensity = old == .large ? .large : .default
+            layoutKey.isOld = old == .large
+        }
         posterCaption = (try? c.decodeIfPresent(PosterCaption.self, forKey: .posterCaption)) ?? .default
         showsProgressPercent = (try? c.decodeIfPresent(Bool.self, forKey: .showsProgressPercent)) ?? false
         // One unreadable entry costs that entry, not the list.
@@ -250,18 +283,47 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         dismissedContinueReading = c.tolerantDictionary(.dismissedContinueReading)
         caughtUp = c.tolerantArray(.caughtUp)
         libraryDefaults = (try? c.decodeIfPresent(LibraryDefaults.self, forKey: .libraryDefaults)) ?? .default
+        bookmarksSection = (try? c.decodeIfPresent(SectionDisclosure.self, forKey: .bookmarksSection)) ?? .collapsed
+        seriesBookmarksSection = c.tolerantDictionary(.seriesBookmarksSection)
     }
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
         if !home.isDefault { try c.encode(home, forKey: .home) }
-        if gridDensity != .default { try c.encode(gridDensity, forKey: .gridDensity) }
+        if gridDensity != .default {
+            try c.encode(gridDensity, forKey: layoutKey.isOld ? .gridDensity : .posterLayout)
+        }
         if posterCaption != .default { try c.encode(posterCaption, forKey: .posterCaption) }
         if showsProgressPercent { try c.encode(showsProgressPercent, forKey: .showsProgressPercent) }
         if !libraries.isEmpty { try c.encode(libraries, forKey: .libraries) }
         if !dismissedContinueReading.isEmpty { try c.encode(dismissedContinueReading, forKey: .dismissedContinueReading) }
         if !caughtUp.isEmpty { try c.encode(caughtUp, forKey: .caughtUp) }
         if !libraryDefaults.isDefault { try c.encode(libraryDefaults, forKey: .libraryDefaults) }
+        if bookmarksSection != .collapsed { try c.encode(bookmarksSection, forKey: .bookmarksSection) }
+        if !seriesBookmarksSection.isEmpty { try c.encode(seriesBookmarksSection, forKey: .seriesBookmarksSection) }
+    }
+
+    /// The series page's Bookmarks section for `series`: its own choice,
+    /// else `bookmarksSection`.
+    public func bookmarksSection(for series: SeriesRef) -> SectionDisclosure {
+        seriesBookmarksSection[series.storageKey] ?? bookmarksSection
+    }
+
+    /// Remembers `series`' choice; one that matches the default is not an
+    /// override and is dropped.
+    public mutating func setBookmarksSection(_ value: SectionDisclosure, for series: SeriesRef) {
+        let key = series.storageKey
+        seriesBookmarksSection[key] = value == bookmarksSection ? nil : value
+        while seriesBookmarksSection.count > Self.seriesSectionLimit,
+              let drop = seriesBookmarksSection.keys.filter({ $0 != key }).min() {
+            seriesBookmarksSection[drop] = nil
+        }
+    }
+
+    /// Changes the default; series choices that now match it are dropped.
+    public mutating func setBookmarksSectionDefault(_ value: SectionDisclosure) {
+        bookmarksSection = value
+        seriesBookmarksSection = seriesBookmarksSection.filter { $0.value != value }
     }
 
     public func options(for key: LibraryKey) -> LibraryOptions {
@@ -350,4 +412,12 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     }
 
     public var isDefault: Bool { self == BrowsePreferences() }
+}
+
+/// Which key `BrowsePreferences.gridDensity` is saved under. Always equal,
+/// so it never makes two preferences differ.
+private struct LayoutKey: Hashable, Sendable {
+    var isOld = false
+    static func == (_: LayoutKey, _: LayoutKey) -> Bool { true }
+    func hash(into hasher: inout Hasher) {}
 }

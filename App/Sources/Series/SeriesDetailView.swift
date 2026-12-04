@@ -46,7 +46,8 @@ private struct SeriesDetailContent: View {
     @State private var placement: SeriesPlacement?
     /// A tapped title or author waiting for Search in App / Search the Web.
     @State private var lookup: Lookup?
-    /// The genre page a tag opened. Title and author lookups run in the
+    /// The genre page a tag opened, or (Apple TV) a Search in App's
+    /// results. On iPhone and iPad title and author lookups run in the
     /// Search tab instead (`SearchHandoff`).
     @State private var query: SeriesQuery?
     @Environment(SearchHandoff.self) private var searchHandoff: SearchHandoff?
@@ -109,7 +110,7 @@ private struct SeriesDetailContent: View {
                 header
                 if let detail {
                     SeriesBookmarksSection(series: series.ref, chapters: detail.chapters) { open($0, page: $1) }
-                    chapterList(detail)
+                    chapterList(shown(detail), all: detail)
                 } else if let errorMessage {
                     BrowseMessage(title: "Couldn't load this series", message: errorMessage,
                                   systemImage: "exclamationmark.triangle") { Task { await load() } }
@@ -192,6 +193,10 @@ private struct SeriesDetailContent: View {
                 actions.padding(.top, 10)
             }
         }
+        // The section spans the page's width, so Up from the Release menu
+        // (trailing end of the Chapters line, under no button) still lands
+        // in the header instead of going nowhere.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .tvFocusSection()
         #else
         // iPhone, compact iPad windows: a small cover beside the title, the
@@ -508,9 +513,12 @@ private struct SeriesDetailContent: View {
                 } else {
                     lookupButton("Search in App", systemImage: "magnifyingglass", field: .lookupApp,
                                  identifier: "series.lookup.app") {
+                        // Results open on top of this page, so Back comes
+                        // back here with focus where it was (John,
+                        // 2026-12-01: the Search tab's Back closed the app).
                         let text = lookup.text
-                        self.lookup = nil
-                        searchHandoff?.search(text)
+                        closeLookup()
+                        DispatchQueue.main.async { query = .search(text) }
                     }
                     lookupButton("Search the Web on Phone", systemImage: "qrcode", field: .lookupWeb,
                                  identifier: "series.lookup.web") {
@@ -548,7 +556,9 @@ private struct SeriesDetailContent: View {
         if let format = (detail.summary.format ?? series.format), format != .images { parts.append(MetaLine.whole(format.displayName)) }
         // "17 of 1242 read (1%)": the percentage sits with the count it
         // describes (John, 2026-11-29), when Show Percentage Read is on.
-        var read = "\(detail.readCount) of \(detail.chapters.count) read"
+        // With one release picked, counts its chapters (gaps filled).
+        let shown = shown(detail)
+        var read = "\(shown.readCount) of \(shown.chapters.count) read"
         if model.browsePreferences.showsProgressPercent,
            let percent = PosterBadges.readPercent(detail: detail, summary: series) {
             read += " (\(percent))"
@@ -586,7 +596,7 @@ private struct SeriesDetailContent: View {
 
     @ViewBuilder
     private var continueButton: some View {
-        if let action = detail?.continueAction {
+        if let action = detail.map(shown)?.continueAction {
             Button {
                 open(action.chapter)
             } label: {
@@ -688,8 +698,77 @@ private struct SeriesDetailContent: View {
         }
     }
 
+    /// The detail as the page shows it: only the picked release's chapters
+    /// (docs/RELEASE_GROUPS.md), or all of them.
+    private func shown(_ detail: SeriesDetail) -> SeriesDetail {
+        detail.filtered(by: model.releaseChoice(for: series.ref))
+    }
+
+    /// Release: All Releases or one group's, with Fill Gaps from Other
+    /// Releases. Only on a series with chapters from two or more groups.
     @ViewBuilder
-    private func chapterList(_ detail: SeriesDetail) -> some View {
+    private func releaseMenu(_ detail: SeriesDetail) -> some View {
+        let groups = detail.releaseGroups
+        if !groups.isEmpty {
+            let ref = series.ref
+            let picked = ReleaseGroups.resolved(model.releaseChoice(for: ref), in: detail.chapters).group
+            let fill = model.fillsReleaseGaps(for: ref)
+            Menu {
+                Picker("Release", selection: Binding(
+                    get: { picked ?? "" },
+                    set: { model.setReleaseGroup($0.isEmpty ? nil : $0, for: ref) })) {
+                    Text("All Releases (\(detail.chapters.count))").tag("")
+                    ForEach(groups) { group in
+                        Text(group.menuTitle).tag(group.name)
+                    }
+                }
+                .pickerStyle(.inline)
+                .accessibilityIdentifier("series.release.picker")
+                Section {
+                    Toggle(isOn: Binding(get: { fill.value }, set: { model.setFillsReleaseGaps($0, for: ref) })) {
+                        Text("Fill Gaps from Other Releases")
+                        Text(fill.isOverride ? (fill.value ? "On" : "Off") : "Default (\(fill.profileDefault ? "On" : "Off"))")
+                    }
+                    .disabled(picked == nil)
+                    .accessibilityIdentifier("series.release.fillGaps")
+                    if fill.isOverride {
+                        Button {
+                            model.setFillsReleaseGaps(nil, for: ref)
+                        } label: {
+                            Label("Reset Fill Gaps", systemImage: "arrow.uturn.backward")
+                        }
+                        .accessibilityIdentifier("series.release.fillGaps.reset")
+                    }
+                }
+            } label: {
+                #if os(tvOS)
+                // Its whole name: a cut-off "All Releas…" read as broken.
+                Label(picked ?? "All Releases", systemImage: "person.2")
+                    .lineLimit(1)
+                    .fixedSize()
+                #else
+                // A quiet control on the Chapters header line: the group
+                // name (truncated) and the up-down chevrons of a menu.
+                HStack(spacing: Space.xxs) {
+                    Text(picked ?? "All Releases")
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .imageScale(.small)
+                }
+                .font(.callout.weight(.semibold))
+                .frame(minHeight: Size.minTarget)
+                .contentShape(Rectangle())
+                #endif
+            }
+            .accessibilityLabel("Release")
+            .accessibilityValue(picked ?? "All Releases")
+            .accessibilityIdentifier("series.release")
+        }
+    }
+
+    @ViewBuilder
+    private func chapterList(_ detail: SeriesDetail, all: SeriesDetail) -> some View {
         if detail.chapters.isEmpty {
             BrowseMessage(title: "No chapters", message: "This series has no chapters on the server yet.",
                           systemImage: "doc")
@@ -698,7 +777,14 @@ private struct SeriesDetailContent: View {
             LazyVStack(alignment: .leading, spacing: platformValue(tv: 12, touch: 0)) {
                 #if os(iOS)
                 VStack(alignment: .leading, spacing: Space.xs) {
-                    RowCardHeader("Chapters")
+                    // Release sits at the header's trailing end, its text
+                    // on the card's row inset like the header's.
+                    HStack(alignment: .center, spacing: Space.m) {
+                        RowCardHeader("Chapters")
+                        Spacer(minLength: 0)
+                        releaseMenu(all)
+                            .padding(.trailing, RowCardMetrics.inset)
+                    }
                     if let downloads = model.downloads {
                         SeriesDownloadsLine(summary: downloads.summaryLine(for: series.ref),
                                             isOffline: downloads.isShowingSavedCopy(series.ref))
@@ -706,11 +792,19 @@ private struct SeriesDetailContent: View {
                 }
                 .padding(.bottom, Space.s)
                 #else
-                RowCardHeader("Chapters")
+                // Release at the header's trailing end, as on iPhone and
+                // iPad: in the button row it squeezed "Start Reading".
+                HStack(alignment: .center, spacing: Space.m) {
+                    RowCardHeader("Chapters")
+                    Spacer(minLength: 0)
+                    releaseMenu(all)
+                }
                 #endif
+                let showsGroups = all.showsChapterGroups
                 ForEach(chapters) { chapter in
                     let earlier = detail.chapters(before: chapter)
-                    ChapterRow(chapter: chapter, seriesHasProgress: detail.hasProgress,
+                    ChapterRow(chapter: chapter, group: showsGroups ? ReleaseGroups.name(of: chapter) : nil,
+                               seriesHasProgress: detail.hasProgress,
                                hasUnreadBefore: earlier.contains { !$0.isRead },
                                open: { open(chapter) },
                                markRead: { markRead([chapter]) },
@@ -770,6 +864,7 @@ private struct SeriesDetailContent: View {
             Section {
                 removeAfterReadingMenu
                 keepNextUnreadMenu(detail)
+                autoDownloadNewMenu(detail)
             }
             Section {
                 Button(role: .destructive) {
@@ -845,6 +940,40 @@ private struct SeriesDetailContent: View {
                 Label("Reset Keep Next Unread", systemImage: "arrow.uturn.backward")
             }
             .accessibilityIdentifier("series.download.keepNextUnread.reset")
+        }
+    }
+
+    /// "Auto-Download New Chapters / Default (Off)": whether this favorite
+    /// downloads chapters added from now on, with Reset to Default once it
+    /// has its own. Only favorites take part; for others it's dimmed and
+    /// says so.
+    @ViewBuilder
+    private func autoDownloadNewMenu(_ detail: SeriesDetail) -> some View {
+        let choice = model.autoDownloadNew(for: series.ref)
+        let ref = series.ref
+        let favorite = model.isFavorite(ref)
+        let subtitle = favorite ? choice.subtitle : "Favorites Only"
+        Picker(selection: Binding(get: { choice.isOverride ? Optional(choice.value) : nil },
+                                  set: { model.setAutoDownloadNew($0, for: ref, detail: detail) })) {
+            Text("Default (\(AutoDownloadNew.title(choice.profileDefault)))").tag(Bool?.none)
+            Text(AutoDownloadNew.title(true)).tag(Optional(true))
+            Text(AutoDownloadNew.title(false)).tag(Optional(false))
+        } label: {
+            Image(systemName: "sparkles")
+            Text("Auto-Download New Chapters")
+            Text(subtitle)
+        }
+        .pickerStyle(.menu)
+        .disabled(!favorite)
+        .accessibilityLabel("Auto-Download New Chapters: \(subtitle)")
+        .accessibilityIdentifier("series.download.autoNew")
+        if favorite, choice.isOverride {
+            Button {
+                model.setAutoDownloadNew(nil, for: ref, detail: detail)
+            } label: {
+                Label("Reset Auto-Download New Chapters", systemImage: "arrow.uturn.backward")
+            }
+            .accessibilityIdentifier("series.download.autoNew.reset")
         }
     }
 
@@ -936,6 +1065,8 @@ enum SeriesActionMetrics {
 
 private struct ChapterRow: View {
     let chapter: Chapter
+    /// The release group, when the series has more than one.
+    let group: String?
     let seriesHasProgress: Bool
     /// Some chapter before this one is unread.
     let hasUnreadBefore: Bool
@@ -958,24 +1089,24 @@ private struct ChapterRow: View {
             optionsMenu
         }
         #else
-        // Touch: the "…" target is the whole trailing end of the row, full
-        // height and out to the card's edge (`RowCardMetrics.trailingTarget`), much
-        // larger than the glyph, which stays where it was (John,
-        // 2026-11-29: too hard to hit).
-        // The download ring sits just left of that target, outside it, so
-        // the target keeps its full size.
-        HStack(spacing: Space.m) {
+        // Touch: no "…" (John, 2026-12-01: the long-press menu has every
+        // item, and the row was cramped). The download control takes the
+        // trailing end instead, its target the whole trailing end of the
+        // row, full height and out to the card's edge
+        // (`RowCardMetrics.trailingTarget`), the glyph at the row inset.
+        // A row with no download control gives the title the full width.
+        if hasTrailingControl {
             openButton
-            downloadControl
+                .padding(.trailing, RowCardMetrics.trailingTarget(sizeClass) - RowCardMetrics.inset)
+                .overlay(alignment: .trailing) {
+                    downloadControl
+                        .padding(.trailing, -RowCardMetrics.inset)
+                }
+                .modifier(swipe)
+        } else {
+            openButton
+                .modifier(swipe)
         }
-        // The target reaches `RowCardMetrics.inset` further, into the
-        // card's padding.
-        .padding(.trailing, RowCardMetrics.trailingTarget(sizeClass) - RowCardMetrics.inset)
-        .overlay(alignment: .trailing) {
-            optionsMenu
-                .padding(.trailing, -RowCardMetrics.inset)
-        }
-        .modifier(swipe)
         #endif
     }
 
@@ -993,6 +1124,13 @@ private struct ChapterRow: View {
                     Spacer()
                     if let badge = chapter.format?.badge {
                         FormatBadge(text: badge)
+                    }
+                    if let group {
+                        Text(group)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .accessibilityIdentifier("chapter.group")
                     }
                     Text(chapter.rowDetail)
                         .font(.callout)
@@ -1012,7 +1150,10 @@ private struct ChapterRow: View {
                         .checkMarkStyle(!chapter.isRead)
                         .frame(width: Size.icon)
                     VStack(alignment: .leading, spacing: Space.xxs) {
+                        // One size down from body, so a long title fits
+                        // more often on one line (John, 2026-12-01).
                         Text(chapter.title)
+                            .font(.subheadline) // design-ok: touch-only branch, not the tvOS table
                             .lineLimit(2)
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
                         Text(touchDetail)
@@ -1025,6 +1166,9 @@ private struct ChapterRow: View {
                         FormatBadge(text: badge)
                     }
                 }
+                // Room above the title and below the details, so the text
+                // never sits on the separators.
+                .padding(.vertical, Space.m)
                 .frame(maxWidth: .infinity, minHeight: Size.minTarget)
                 .contentShape(Rectangle())
                 #endif
@@ -1042,16 +1186,25 @@ private struct ChapterRow: View {
     }
 
     #if os(iOS)
-    /// The download ring, just left of the "…" target.
+    /// Whether the row has anything at its trailing end: the download
+    /// control, or (offline) the empty slot that keeps the format badges in
+    /// one column.
+    private var hasTrailingControl: Bool {
+        guard let download else { return false }
+        return download.canDownload || download.state.isOnDevice || !download.isAvailable
+    }
+
+    /// The download control at the row's trailing end, its target the full
+    /// trailing end (`RowCardMetrics.trailingTarget`, out to the card's
+    /// edge).
     @ViewBuilder private var downloadControl: some View {
+        let target = RowCardMetrics.trailingTarget(sizeClass)
         if let download, download.canDownload || download.state.isOnDevice {
             ChapterDownloadButton(chapter: chapter, state: download.state, download: download.download,
-                                  delete: download.delete, retry: download.retry)
+                                  delete: download.delete, retry: download.retry, target: target)
         } else if let download, !download.isAvailable {
-            // Offline the other rows have no control: keep its slot so the
-            // format badges stay in one column.
             Color.clear
-                .frame(width: Size.icon, height: Size.minTarget)
+                .frame(width: target)
                 .accessibilityHidden(true)
         }
     }
@@ -1107,28 +1260,20 @@ private struct ChapterRow: View {
     }
     #endif
 
-    /// The same items without a long press: move right, then click (tvOS);
-    /// tap the trailing end of the row (touch).
+    #if os(tvOS)
+    /// The same items without a long press: move right, then click. (Touch
+    /// rows have only the long-press menu.)
     private var optionsMenu: some View {
         Menu {
             items(prefix: "chapter.actions")
         } label: {
-            #if os(tvOS)
             Label("Chapter Options", systemImage: "ellipsis")
                 .labelStyle(.iconOnly)
-            #else
-            Image(systemName: "ellipsis")
-                .padding(.trailing, RowCardMetrics.inset)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
-                .contentShape(Rectangle())
-            #endif
         }
-        #if os(iOS)
-        .frame(width: RowCardMetrics.trailingTarget(sizeClass))
-        #endif
         .accessibilityIdentifier("chapterOptions.\(chapter.id)")
         .accessibilityLabel("Options for \(chapter.title)")
     }
+    #endif
 
     @ViewBuilder
     private func items(prefix: String) -> some View {
@@ -1165,9 +1310,10 @@ private struct ChapterRow: View {
     #endif
 
     #if os(iOS)
-    /// "20 pages · Nov 15, 2023"
+    /// "Kizen Manga · 20 pages · Nov 15, 2023": the group first, when the
+    /// series has more than one, so it's what stays when the line is cut.
     private var touchDetail: String {
-        var parts = [chapter.rowDetail]
+        var parts = [group ?? "", chapter.rowDetail]
         if let date = chapter.updatedAt { parts.append(date.formatted(.dateTime.year().month().day())) }
         return parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }
@@ -1183,8 +1329,11 @@ private struct ChapterRow: View {
 }
 
 #if os(iOS)
-/// The title/author lookup choices, presented from the view this modifier
-/// is on so the popover's arrow points at it (iPhone on iOS 26, iPad).
+/// The title/author lookup choices, a popover whose arrow points at the
+/// view this modifier is on, on iPhone and iPad alike. Always a popover
+/// (John, 2026-12-01: a `confirmationDialog` sometimes came up as a
+/// centered alert instead, which covers the page; the bubble is less in
+/// the way). A tap outside closes it.
 private struct LookupChoices: ViewModifier {
     @Binding var lookup: SeriesDetailContent.Lookup?
     let source: SeriesDetailContent.Lookup.Source
@@ -1192,14 +1341,41 @@ private struct LookupChoices: ViewModifier {
     let searchWeb: (String) -> Void
 
     func body(content: Content) -> some View {
-        content.confirmationDialog(
-            Self.header(lookup?.text ?? ""),
+        content.popover(
             isPresented: Binding(get: { lookup?.source == source }, set: { if !$0 { lookup = nil } }),
-            titleVisibility: .visible, presenting: lookup
-        ) { item in
-            Button("Search in App") { searchInApp(item.text) }
-            Button("Search the Web") { searchWeb(item.text) }
+            arrowEdge: .top
+        ) {
+            if let item = lookup {
+                VStack(spacing: Space.s) {
+                    Text(Self.header(item.text))
+                        .font(.body)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .lineLimit(2)
+                        .padding(.bottom, Space.xs)
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("series.lookup.title")
+                    choice("Search in App") { searchInApp(item.text) }
+                    choice("Search the Web") { searchWeb(item.text) }
+                }
+                .padding(Space.l)
+                .frame(width: 300)
+                .presentationCompactAdaptation(.popover)
+            }
         }
+    }
+
+    private func choice(_ title: String, action: @escaping () -> Void) -> some View {
+        Button {
+            lookup = nil
+            action()
+        } label: {
+            Text(title).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.bordered)
+        .buttonBorderShape(.capsule)
+        .controlSize(.large)
+        .tint(.primary)
     }
 
     /// A long title as the header makes the popover too tall to fit under

@@ -1,11 +1,13 @@
 import AVFoundation
+import UIKit
 import Foundation
 import MangaCore
 
 /// How long a finger stays on Japanese text before Look Up opens. One
 /// setting for the whole app (Settings > Default Reader Settings >
-/// Japanese Look Up > Hold to Look Up). Always longer than the page hold
-/// (`ReaderTouch.holdDuration`), which bookmarks a page held off text.
+/// Japanese Look Up > Hold Time). Always longer than the page hold
+/// (`ReaderTouch.holdDuration`), whose release is swallowed so a hold never
+/// turns the page.
 enum LookupHold {
     static let key = "lookup.holdDuration"
     static let standard = 0.8
@@ -69,20 +71,31 @@ enum LookupVoices {
             }
     }
 
-    /// Novelty voices (Bells, Bubbles) and Personal Voice are left out.
-    private static func isSpecial(_ voice: AVSpeechSynthesisVoice) -> Bool {
+    /// Left out: novelty voices (Bells, Bubbles), Personal Voice, and the
+    /// Eloquence voices (Eddy, Flo, Grandma, …), robotic screen-reader
+    /// voices that sounded bad for Japanese and were picked as "best"
+    /// (John, 2026-12-02). They're named by their identifier
+    /// (`com.apple.eloquence.<language>.<name>`); the API has no trait for them.
+    static func isSpecial(_ voice: AVSpeechSynthesisVoice) -> Bool {
         voice.voiceTraits.contains(.isNoveltyVoice) || voice.voiceTraits.contains(.isPersonalVoice)
+            || isEloquence(identifier: voice.identifier)
+    }
+
+    static func isEloquence(identifier: String) -> Bool {
+        identifier.lowercased().contains(".eloquence.")
     }
 
     /// The voice to speak a language with: the chosen Japanese voice, or
-    /// the best installed one.
+    /// the best installed one. Nil when the language has no usable voice
+    /// (Speak then offers to get one, `LookupVoiceSettingsView`).
     static func voice(for language: String) -> AVSpeechSynthesisVoice? {
         if LookupLanguage.normalized(language) == "ja",
            let id = UserDefaults.standard.string(forKey: voiceKey), !id.isEmpty,
-           let chosen = AVSpeechSynthesisVoice(identifier: id) {
+           let chosen = AVSpeechSynthesisVoice(identifier: id), !isSpecial(chosen) {
             return chosen
         }
-        return voices(for: language).first ?? AVSpeechSynthesisVoice(language: language)
+        if let best = voices(for: language).first { return best }
+        return AVSpeechSynthesisVoice(language: language).flatMap { isSpecial($0) ? nil : $0 }
     }
 
     static func qualityLabel(_ voice: AVSpeechSynthesisVoice) -> String {
@@ -92,6 +105,11 @@ enum LookupVoices {
         default: return "Default"
         }
     }
+
+    /// The Settings app's own page for this app: the closest a public
+    /// link gets to the voice downloads (Accessibility > Read & Speak >
+    /// Voices has no public link).
+    static var settingsURL: URL? { URL(string: UIApplication.openSettingsURLString) }
 
     /// Only the compact voice is installed: worth telling how to get a better one.
     static func onlyDefaultQuality(for language: String) -> Bool {

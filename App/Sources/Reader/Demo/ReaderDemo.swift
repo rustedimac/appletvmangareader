@@ -15,6 +15,7 @@ import MangaCore
 /// - `-readerSplitWide YES` splits wide pages (single-page layout)
 /// - `-readerTapZones lShape|kindle|edge|rightAndLeft|disabled|default` and
 ///   `-readerTapZoneInvert none|horizontal|vertical|both` (touch screens)
+///   `-readerDoubleTap off|center|everywhere` (touch screens)
 /// - `-readerDemoLongChapter <n>`: chapter 1 has n pages
 /// - `-readerDirectionCueOff 1` turns the opening direction arrow off (the
 ///   arrow itself only shows under `-uiTesting` with `-readerDirectionCue`)
@@ -25,7 +26,8 @@ import MangaCore
 ///   with `-preloadConditions constrained|limited` to fake a slow network
 /// - `-readerBook` opens the book reader on `DemoBookServer` instead
 /// - `-readerDemoJapanese 1`: chapter 1's first two pages carry drawn
-///   Japanese text, vertical and horizontal, for Look Up (docs/LOOKUP.md);
+///   Japanese text, vertical and horizontal, for Look Up (docs/LOOKUP.md),
+///   and the first page a bubble of English ("HELLO");
 ///   `-readerLookUp 1` turns the Look Up setting on; `-readerLookUpLanguage de`
 ///   sets its target language
 /// - `-readerDemoPageFiles "<path>,<path>"`: chapter 1 shows these image
@@ -119,6 +121,7 @@ enum ReaderDemo {
                 }
                 if defaults.string(forKey: "readerCrop") == "1" { settings.cropBorders = true }
                 if let z = Double(defaults.string(forKey: "readerZoom") ?? "") { settings.zoomScale = z }
+                if defaults.string(forKey: "readerHalfPage") == "1" { settings.halfPageZoom = true }
                 if defaults.bool(forKey: "readerSplitWide") {
                     settings.splitWidePages = true
                 }
@@ -134,6 +137,9 @@ enum ReaderDemo {
                     settings.naturalScrolling = natural == "1"
                 }
                 if defaults.string(forKey: "readerBrightnessSlideOff") == "1" { settings.brightnessSlide = false }
+                if let d = defaults.string(forKey: "readerDoubleTap").flatMap(DoubleTapZoom.init(rawValue:)) {
+                    settings.doubleTapZoom = d
+                }
                 if let lookUp = defaults.string(forKey: "readerLookUp") { settings.lookUp = lookUp == "1" }
                 if let language = defaults.string(forKey: "readerLookUpLanguage") { settings.lookUpLanguage = language }
                 model.setReaderSettings(settings, for: DemoMangaServer.series.ref)
@@ -289,7 +295,10 @@ enum DemoJapanesePage {
     static let pages: [[Bubble]] = [
         [Bubble(columns: ["明日の材料", "を集めてる"], vertical: true, x: 0.62, y: 0.08),
          Bubble(columns: ["猫が魚を食べている"], vertical: false, x: 0.08, y: 0.62),
-         Bubble(columns: ["ゴゴゴ"], vertical: false, x: 0.12, y: 0.86)],
+         Bubble(columns: ["ゴゴゴ"], vertical: false, x: 0.12, y: 0.86),
+         // Not Japanese: Look Up never reads it, a tap is a tap and a hold
+         // bookmarks (LookupUITests).
+         Bubble(columns: ["HELLO"], vertical: false, x: 0.08, y: 0.40)],
         [Bubble(columns: ["分かっています"], vertical: true, x: 0.70, y: 0.10),
          Bubble(columns: ["必要な本を", "買っとく"], vertical: false, x: 0.10, y: 0.66)],
     ]

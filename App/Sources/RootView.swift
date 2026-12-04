@@ -63,6 +63,9 @@ struct RootView: View {
                     model.lockAll()
                 }
                 if phase == .active {
+                    // Back from another app the network may still be
+                    // waking up: failures don't count for a moment.
+                    model.settleServerHealth()
                     Task { await model.refreshStaleFavorites() }
                     Task { await model.retryPendingProgressNow() }
                     // Reading may have happened elsewhere while the app was away.
@@ -137,7 +140,7 @@ struct RootView: View {
     }
 
     #if os(iOS)
-    /// iPhone tab bar / iPad sidebar-adaptable tabs (App/Sources-iOS).
+    /// iPhone and iPad tab bar, never a sidebar (App/Sources-iOS).
     private var mainTabs: some View { IOSMainTabs(tab: $tab) }
     #else
     @ViewBuilder

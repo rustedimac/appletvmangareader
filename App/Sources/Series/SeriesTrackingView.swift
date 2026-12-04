@@ -18,14 +18,12 @@ struct SeriesTrackingView: View {
                 }
             }
             .settingsPage("Tracking", systemImage: "chart.line.uptrend.xyaxis")
-            #if os(iOS)
-            .toolbar {
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { dismiss() }.accessibilityIdentifier("tracking.done") // save-button-ok: only closes the sheet; links apply as they are picked
-                }
-            }
-            #endif
         }
+        #if os(iOS)
+        // No Done button (John, 2026-12-01): links apply as they're picked;
+        // drag the sheet down, tap outside it, or press Escape to close it.
+        .slideUpSheet()
+        #endif
     }
 
     @ViewBuilder

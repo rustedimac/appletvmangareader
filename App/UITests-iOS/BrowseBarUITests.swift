@@ -17,8 +17,7 @@ final class BrowseBarUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = true
-        // A run that ended in landscape put the iPad sidebar beside every
-        // screen and moved the margins these tests check.
+        // Each test starts in portrait, whatever the last one left.
         XCUIDevice.shared.orientation = .portrait
     }
 
@@ -41,23 +40,6 @@ final class BrowseBarUITests: XCTestCase {
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home")
         sleep(1)
-        if isTopTabBar {
-            // iPad top tab bar: it names the screen, so no tab root draws a
-            // title of its own, and the content starts right under the bar.
-            for name in ["Home", "Library", "Collection", "Search", "Settings"] {
-                if name != "Home" { open(name); sleep(1) }
-                // The tab's own label may be a text too; a title is bigger.
-                let titles = app.staticTexts.matching(NSPredicate(format: "label == %@", name)).allElementsBoundByIndex
-                    .filter { $0.frame.height > 30 }
-                XCTAssertTrue(titles.isEmpty, "\(name) draws a title under the tab bar that already names it")
-            }
-            open("Home")
-            sleep(1)
-            let bar: CGRect = app.navigationBars.firstMatch.frame
-            XCTAssertLessThanOrEqual(poster.frame.minY - bar.minY, Self.maxContentGap,
-                                     "Home content starts \(poster.frame.minY - bar.minY) pt under the status bar")
-            return
-        }
         let home = titleRow("Home")
         if let home {
             let gap: CGFloat = poster.frame.minY - home.statusBottom
@@ -309,6 +291,23 @@ final class BrowseBarUITests: XCTestCase {
         checkTopRow(startsWith: "Willow", "grid, slide E to T")
     }
 
+    /// Closes Sort & View like a person, now that it has no Done (John,
+    /// 2026-12-01): on iPhone drags the sheet down by its top edge, the
+    /// grabber strip (a drag on the tabs or rows doesn't move the sheet);
+    /// on iPad taps outside the sheet.
+    private func closeOptionsSheet(_ tabs: XCUIElement) {
+        let window = app.windows.firstMatch
+        let origin = window.coordinate(withNormalizedOffset: .zero)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            origin.withOffset(CGVector(dx: 12, dy: window.frame.midY)).tap()
+        } else {
+            let sheet: CGRect = app.descendants(matching: .any)["libraryOptions.sheet"].firstMatch.frame
+            origin.withOffset(CGVector(dx: sheet.midX, dy: sheet.minY + 6))
+                .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: sheet.midX, dy: window.frame.maxY - 10)))
+        }
+        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Sort & View didn't close")
+    }
+
     /// Display → List in Sort & View.
     private func showList() {
         let options = app.buttons["library.options"]
@@ -320,7 +319,7 @@ final class BrowseBarUITests: XCTestCase {
         let layout = app.segmentedControls["libraryOptions.layout"]
         XCTAssertTrue(layout.waitForExistence(timeout: 5), "No Layout picker")
         layout.buttons["List"].tap()
-        app.buttons["libraryOptions.done"].tap()
+        closeOptionsSheet(tabs)
         XCTAssertTrue(app.descendants(matching: .any)["series.list"].waitForExistence(timeout: 5), "No list")
         sleep(1)
     }
@@ -444,6 +443,29 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertTrue(options.isHittable, "The tap that closed the sheet also opened a series")
     }
 
+    /// A category with English, Korean and Japanese titles gets one index
+    /// with all three (John 2026-12-02), and its letters jump.
+    func testIndexCoversKoreanAndJapanese() {
+        launch(["-demoMixedScripts"])
+        openServer("Demo Kavita")
+        for letter in ["#", "A", "Z", "ㄱ", "ㅎ", "あ", "わ"] {
+            XCTAssertTrue(app.descendants(matching: .any)["library.jump.\(letter)"].firstMatch.waitForExistence(timeout: 10),
+                          "No \(letter) in the index")
+        }
+        let index: CGRect = app.descendants(matching: .any)["library.jump"].firstMatch.frame
+        let z: CGRect = app.descendants(matching: .any)["library.jump.Z"].firstMatch.frame
+        let giyeok: CGRect = app.descendants(matching: .any)["library.jump.ㄱ"].firstMatch.frame
+        let a: CGRect = app.descendants(matching: .any)["library.jump.あ"].firstMatch.frame
+        XCTAssertLessThan(z.minY, giyeok.minY, "Korean comes after Latin")
+        XCTAssertLessThan(giyeok.minY, a.minY, "Japanese comes after Korean")
+        XCTAssertGreaterThanOrEqual(index.minY, 0)
+        app.descendants(matching: .any)["library.jump.ㄴ"].firstMatch.tap()
+        let korean = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '나무 그늘'")).firstMatch
+        XCTAssertTrue(korean.waitForExistence(timeout: 10), "ㄴ didn't reach the ㄴ titles")
+        sleep(1)
+        XCTAssertTrue(korean.isHittable, "ㄴ didn't scroll to the ㄴ titles")
+    }
+
     func testRandomReordersTheLibrary() {
         launch()
         openServer("Demo Kavita")
@@ -522,11 +544,6 @@ final class BrowseBarUITests: XCTestCase {
     }
 
     // MARK: Helpers
-
-    /// iPad window wide enough for the top tab bar (IOSMainTabs).
-    private var isTopTabBar: Bool {
-        UIDevice.current.userInterfaceIdiom == .pad && app.windows.firstMatch.frame.width >= 1000
-    }
 
     private func tab(_ title: String) -> XCUIElement {
         let inBar = app.tabBars.buttons[title]

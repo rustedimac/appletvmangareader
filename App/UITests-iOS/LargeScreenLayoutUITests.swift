@@ -93,30 +93,56 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(frame.width, frame.height, "More is narrower than it is tall: \(frame)")
     }
 
-    func testChapterOptionsTargetIsTheRowsTrailingEnd() {
-        openSeries()
+    /// The series page's Bookmarks start collapsed to their header (with
+    /// the count); the whole 44 pt header opens and closes them.
+    func testSeriesBookmarksCollapse() {
+        launch(["-demoServers", "-demoFavorites", "-uiTestingTab", "favorites"])
+        let poster = app.buttons["poster.1"]
+        XCTAssertTrue(poster.waitForExistence(timeout: 15), "No favorite posters:\n\(app.debugDescription)")
+        poster.tap()
+        let header = app.descendants(matching: .any)["series.bookmarks"]
+        XCTAssertTrue(header.waitForExistence(timeout: 10), "No Bookmarks header:\n\(app.debugDescription)")
+        let card = app.descendants(matching: .any)["series.bookmark.1-2.4"]
+        XCTAssertFalse(card.exists, "Bookmarks should start collapsed")
+        XCTAssertTrue(String(describing: header.value ?? "").hasPrefix("Collapsed"), "Header value: \(String(describing: header.value))")
+        XCTAssertGreaterThanOrEqual(header.frame.height, 44, "Header target too short: \(header.frame)")
+        header.tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "Tapping the header didn't show the bookmarks")
+        XCTAssertEqual(header.value as? String, "Expanded")
+        header.tap()
+        let gone = NSPredicate(format: "exists == false")
+        expectation(for: gone, evaluatedWith: card)
+        waitForExpectations(timeout: 5)
+    }
+
+    /// Chapter rows have no "…" (the long-press menu has every item); the
+    /// download control holds the row's trailing end instead, its target
+    /// the row's full height and at least 64 pt wide, beside the row's
+    /// open button, never over it.
+    func testChapterDownloadTargetIsTheRowsTrailingEnd() {
+        launch(["-demoServers", "-downloadsDemo"])
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home")
+        poster.tap()
         let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 10), "No chapter rows:\n\(app.debugDescription)")
         for _ in 0..<4 where !row.isHittable { app.swipeUp() }
         let chapterID = String(row.identifier.dropFirst("chapter.".count))
-        let options = app.descendants(matching: .any)["chapterOptions.\(chapterID)"]
-        XCTAssertTrue(options.exists, "No options button for \(chapterID):\n\(app.debugDescription)")
+        XCTAssertFalse(app.descendants(matching: .any)["chapterOptions.\(chapterID)"].exists,
+                       "Chapter rows still have a \"…\" button")
+        let download = app.descendants(matching: .any)["chapterDownload.\(chapterID)"]
+        XCTAssertTrue(download.exists, "No download control for \(chapterID):\n\(app.debugDescription)")
         let rowFrame: CGRect = row.frame
-        let target: CGRect = options.frame
-        XCTAssertGreaterThanOrEqual(target.width, 64, "Options target too narrow: \(target)")
-        XCTAssertGreaterThanOrEqual(target.height, 44, "Options target too short: \(target)")
-        XCTAssertEqual(target.height, rowFrame.height, accuracy: 1, "Options target isn't the row's height: \(target) vs \(rowFrame)")
-        // Side by side, no overlap: a tap on the row's text still opens the
-        // chapter.
-        XCTAssertLessThanOrEqual(rowFrame.maxX, target.minX + 0.5, "The row and its options overlap: \(rowFrame) \(target)")
+        let target: CGRect = download.frame
+        XCTAssertGreaterThanOrEqual(target.width, 64, "Download target too narrow: \(target)")
+        XCTAssertEqual(target.height, rowFrame.height, accuracy: 1, "Download target isn't the row's height: \(target) vs \(rowFrame)")
+        XCTAssertLessThanOrEqual(rowFrame.maxX, target.minX + 0.5, "The row and its download control overlap: \(rowFrame) \(target)")
 
-        // A tap well away from the glyph, near the target's leading edge,
-        // still opens the menu.
-        options.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.15)).tap()
+        // The long press has the items the "…" had.
+        row.press(forDuration: 1.2)
         let item = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.actions.' OR label == 'Mark as Read'")).firstMatch
-        let opened: Bool = item.waitForExistence(timeout: 5)
-        XCTAssertTrue(opened, "A tap inside the options target didn't open the menu:\n\(app.debugDescription)")
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.menu.' OR label == 'Mark as Read'")).firstMatch
+        XCTAssertTrue(item.waitForExistence(timeout: 5), "No long-press menu on a chapter row:\n\(app.debugDescription)")
     }
 
     func testSortAndViewTabsClearTheGrabber() {
@@ -133,13 +159,13 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let tabs = app.segmentedControls["libraryOptions.tabs"]
         XCTAssertTrue(tabs.waitForExistence(timeout: 5), "Sort & View didn't open:\n\(app.debugDescription)")
         sleep(1)
-        let done: CGRect = app.buttons["libraryOptions.done"].frame
+        XCTAssertFalse(app.buttons["libraryOptions.done"].exists, "Sort & View has no Done (John, 2026-12-01)")
         // The segments show where the track is (iOS 18 reports odd frames
         // for the control itself).
         let first: CGRect = tabs.buttons.element(boundBy: 0).frame
         let last: CGRect = tabs.buttons.element(boundBy: tabs.buttons.count - 1).frame
         // The sheet's own frame: on iOS 26 the header is a safe-area bar
-        // with no background, so its frame is only the tabs and Done.
+        // with no background, so its frame is only the tabs.
         let sheet: CGRect = app.descendants(matching: .any)["libraryOptions.sheet"].firstMatch.frame
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = "Sort & View sheet"
@@ -158,13 +184,27 @@ final class LargeScreenLayoutUITests: XCTestCase {
         // scope card in between (it sat on an island, John 2026-11-30).
         let firstSort: CGRect = app.buttons["libraryOptions.sort.titleAscending"].frame
         XCTAssertLessThanOrEqual(firstSort.minY - first.maxY, 90, "Space between the tabs and Sort By: \(first) \(firstSort)")
-        XCTAssertLessThanOrEqual(last.maxX, done.minX, "The tabs run under Done: \(last) \(done)")
-        XCTAssertEqual(done.midY, first.midY, accuracy: 2, "Done isn't on the tabs' line: \(done) \(first)")
         // Centered in the sheet.
         let mid: CGFloat = (first.minX + last.maxX) / 2
         XCTAssertEqual(mid, sheet.midX, accuracy: 2, "The tabs aren't centered: \(first) … \(last) in \(sheet)")
-        app.buttons["libraryOptions.done"].tap()
-        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Done didn't close the sheet")
+        closeOptionsSheet(tabs)
+    }
+
+    /// Closes Sort & View like a person, now that it has no Done (John,
+    /// 2026-12-01): on iPhone drags the sheet down by its top edge, the
+    /// grabber strip (a drag on the tabs or rows doesn't move the sheet);
+    /// on iPad taps outside the sheet.
+    private func closeOptionsSheet(_ tabs: XCUIElement) {
+        let window = app.windows.firstMatch
+        let origin = window.coordinate(withNormalizedOffset: .zero)
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            origin.withOffset(CGVector(dx: 12, dy: window.frame.midY)).tap()
+        } else {
+            let sheet: CGRect = app.descendants(matching: .any)["libraryOptions.sheet"].firstMatch.frame
+            origin.withOffset(CGVector(dx: sheet.midX, dy: sheet.minY + 6))
+                .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: sheet.midX, dy: window.frame.maxY - 10)))
+        }
+        XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Sort & View didn't close")
     }
     func testPagesStripFitsBetweenTheBarsInBothOrientations() {
         XCUIDevice.shared.orientation = .portrait

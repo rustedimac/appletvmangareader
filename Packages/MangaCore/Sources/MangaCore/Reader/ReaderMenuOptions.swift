@@ -28,6 +28,8 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
     /// Paged reader: slide up or down for the screen's brightness.
     case brightnessSlide
     case orientationLock
+    /// Touch screens, paged reader: where a double tap zooms.
+    case doubleTapZoom
     /// iPhone and iPad: Japanese word lookup (docs/LOOKUP.md).
     case lookUp
     /// iPad page reader: when the Apple Pencil draws. Shown in the
@@ -57,8 +59,74 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .tapZoneInvert: return "Invert Tap Zones"
         case .brightnessSlide: return "Slide for Brightness"
         case .orientationLock: return "Orientation"
-        case .lookUp: return "Look Up"
+        case .doubleTapZoom: return "Double Tap to Zoom"
+        case .lookUp: return "Hold Text to Look Up"
         case .pencilDraws: return "Apple Pencil Draws"
+        }
+    }
+
+    /// The row's name on a touch screen, where it differs: the zoom row
+    /// is how far a double tap zooms.
+    public var touchTitle: String {
+        self == .zoom ? "Zoom Level" : title
+    }
+}
+
+public extension ReaderMenuItem {
+    /// Whether `settings` (a series') differ from `defaults` in this row's
+    /// value: the series has its own setting there. Auto-Scroll's speed
+    /// isn't saved per series, so it never differs.
+    func differs(_ settings: ReaderSettings, from defaults: ReaderSettings) -> Bool {
+        switch self {
+        case .mode: return settings.mode != defaults.mode
+        case .layout: return settings.layout != defaults.layout
+        case .direction: return settings.direction != defaults.direction
+        case .firstPageAlone: return settings.showsFirstPageAlone != defaults.showsFirstPageAlone
+        case .fit: return settings.fit != defaults.fit
+        case .cropBorders: return settings.cropBorders != defaults.cropBorders
+        case .zoom: return settings.zoomScale != defaults.zoomScale || settings.halfPageZoom != defaults.halfPageZoom
+        case .keepZoom: return settings.keepZoom != defaults.keepZoom
+        case .naturalScrolling: return settings.naturalScrolling != defaults.naturalScrolling
+        case .splitWidePages: return settings.splitWidePages != defaults.splitWidePages
+        case .background: return settings.background != defaults.background
+        case .webtoonWidth: return settings.webtoonWidth != defaults.webtoonWidth
+        case .autoScroll: return false
+        case .directionCue: return settings.showsDirectionCue != defaults.showsDirectionCue
+        case .tapZones: return settings.tapZones != defaults.tapZones
+        case .tapZoneInvert: return settings.tapZoneInvert != defaults.tapZoneInvert
+        case .brightnessSlide: return settings.brightnessSlide != defaults.brightnessSlide
+        case .orientationLock: return settings.orientationLock != defaults.orientationLock
+        case .doubleTapZoom: return settings.doubleTapZoom != defaults.doubleTapZoom
+        case .lookUp: return settings.lookUp != defaults.lookUp
+        case .pencilDraws: return settings.pencilDraws != defaults.pencilDraws
+        }
+    }
+}
+
+/// The groups of rows in the reader options and Default Reader Settings on
+/// iPhone and iPad, top to bottom (`ReaderMenuOptions.touchSections`).
+public enum ReaderMenuSection: String, CaseIterable, Sendable, Identifiable {
+    /// How the book is read: mode and direction.
+    case reading
+    /// Paged reader: how pages are laid out on the screen.
+    case pages
+    /// How the page is drawn and what shows around it.
+    case display
+    /// What fingers do: tap zones and double-tap zoom.
+    case touch
+    /// The vertical reader's own rows: column width and auto-scroll (its
+    /// counterpart to Pages, in the place Default Reader Settings has it).
+    case verticalScroll
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .reading: return "Reading"
+        case .pages: return "Pages"
+        case .display: return "Display"
+        case .touch: return "Taps and Zoom"
+        case .verticalScroll: return "Vertical Scroll"
         }
     }
 }
@@ -99,29 +167,76 @@ public enum ReaderMenuOptions {
     /// its reading-mode sheet per mode.
     /// `touch` adds the touch-screen rows (iPhone, iPad).
     public static func items(for settings: ReaderSettings, touch: Bool = false) -> [ReaderMenuItem] {
+        // Touch screens group their rows (`touchSections`).
+        if touch { return touchSections(for: settings).flatMap(\.items) }
         var items: [ReaderMenuItem]
         switch settings.mode {
         case .paged:
             items = [.mode, .layout, .direction]
             if settings.layout != .single { items.append(.firstPageAlone) }
-            items += [.fit, .cropBorders, .zoom]
-            if !touch { items += [.keepZoom, .naturalScrolling] }
+            items += [.fit, .cropBorders, .zoom, .keepZoom, .naturalScrolling]
             if settings.layout != .double { items.append(.splitWidePages) }
             items.append(.background)
         case .webtoon:
             items = [.mode, .webtoonWidth, .autoScroll, .background]
         }
         items.append(.directionCue)
-        if touch {
-            items.append(.tapZones)
-            // Nothing to mirror when every tap only toggles the controls.
-            if settings.tapZones != .disabled { items.append(.tapZoneInvert) }
-            // The vertical reader scrolls with that slide.
-            if settings.mode == .paged { items.append(.brightnessSlide) }
-            items.append(.orientationLock)
-            items.append(.lookUp)
-        }
         return items
+    }
+
+    /// Whether the series has its own value for any of `items` (a group's
+    /// rows), so the group's title can say "This Series".
+    public static func differs(_ items: [ReaderMenuItem], settings: ReaderSettings, defaults: ReaderSettings) -> Bool {
+        items.contains { $0.differs(settings, from: defaults) }
+    }
+
+    /// One titled group of rows on a touch screen.
+    public struct TouchSection: Hashable, Sendable, Identifiable {
+        public let section: ReaderMenuSection
+        public let items: [ReaderMenuItem]
+        public var id: String { section.rawValue }
+    }
+
+    /// The reader options on iPhone and iPad, grouped: Reading (how the
+    /// book is read), Pages (paged layout), Display (how the page is
+    /// drawn), Taps and Zoom (what taps do: zones, Look Up, double-tap
+    /// zoom), Vertical Scroll (the
+    /// vertical reader's column and auto-scroll). Related rows sit together
+    /// and a row that depends on another comes right after it. Rows that
+    /// can't affect what's on screen are left out, as on Apple TV, and a
+    /// group with no rows is dropped.
+    public static func touchSections(for settings: ReaderSettings) -> [TouchSection] {
+        var reading: [ReaderMenuItem] = [.mode]
+        var pages: [ReaderMenuItem] = []
+        var display: [ReaderMenuItem] = []
+        var touch: [ReaderMenuItem] = [.tapZones]
+        var vertical: [ReaderMenuItem] = []
+        // Nothing to mirror when every tap only toggles the controls.
+        if settings.tapZones != .disabled { touch.append(.tapZoneInvert) }
+        // A slide up or down on a side edge sets the screen's brightness;
+        // the vertical reader scrolls with that slide.
+        if settings.mode == .paged { touch.append(.brightnessSlide) }
+        // A tap on Japanese text opens Look Up instead of its zone.
+        touch.append(.lookUp)
+        switch settings.mode {
+        case .paged:
+            reading.append(.direction)
+            pages.append(.layout)
+            if settings.layout != .single { pages.append(.firstPageAlone) }
+            if settings.layout != .double { pages.append(.splitWidePages) }
+            display += [.fit, .cropBorders]
+            touch.append(.doubleTapZoom)
+            // How far a double tap zooms: nothing to set when it's off.
+            if settings.doubleTapZoom != .off { touch.append(.zoom) }
+        case .webtoon:
+            vertical += [.webtoonWidth, .autoScroll]
+        }
+        display += [.background, .directionCue, .orientationLock]
+        return [TouchSection(section: .reading, items: reading),
+                TouchSection(section: .pages, items: pages),
+                TouchSection(section: .display, items: display),
+                TouchSection(section: .touch, items: touch),
+                TouchSection(section: .verticalScroll, items: vertical)].filter { !$0.items.isEmpty }
     }
 
     /// Setting rows of the Annotations group (iPhone and iPad page reader,
@@ -133,6 +248,16 @@ public enum ReaderMenuOptions {
 
     /// Magnifications offered for click-to-zoom in the paged reader.
     public static let zoomScales: [Double] = [1.5, 2, 3]
+
+    /// The zoom row's choices: the magnifications, then Half Page on Apple
+    /// TV (`HalfPageZoom`; touch screens zoom with a double tap or a pinch).
+    public static func zoomChoices(tv: Bool) -> [ZoomChoice] {
+        zoomScales.map(ZoomChoice.scale) + (tv ? [.halfPage] : [])
+    }
+
+    /// Under the zoom row while Half Page is picked.
+    public static let halfPageFootnote =
+        "Half Page zooms to half a page. Press down for the next half and up to go back: top then bottom of each page, in reading order."
 
     /// "2×", "1.5×".
     public static func zoomLabel(_ scale: Double) -> String {

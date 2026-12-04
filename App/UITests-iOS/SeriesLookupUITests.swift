@@ -60,14 +60,34 @@ final class SeriesLookupUITests: XCTestCase {
                       "Home lost the series page", file: file, line: line)
     }
 
+    /// The choices are always the popover pointing at what was tapped,
+    /// never a centered alert or action sheet (John, 2026-12-01), and
+    /// it sits close under that text.
+    private func assertChoicesPopover(under anchor: CGRect, file: StaticString = #filePath, line: UInt = #line) {
+        let inApp = app.buttons["Search in App"]
+        XCTAssertTrue(inApp.waitForExistence(timeout: 5), "No lookup choices", file: file, line: line)
+        XCTAssertTrue(app.buttons["Search the Web"].exists, file: file, line: line)
+        XCTAssertFalse(app.alerts.firstMatch.exists, "The choices came up as an alert", file: file, line: line)
+        XCTAssertFalse(app.sheets.firstMatch.exists, "The choices came up as an action sheet", file: file, line: line)
+        XCTAssertFalse(app.buttons["Cancel"].exists, "A popover has no Cancel button", file: file, line: line)
+        XCTAssertLessThan(abs(inApp.frame.minY - anchor.maxY), 260,
+                          "The choices aren't next to the tapped text", file: file, line: line)
+    }
+
     func testTitleOffersAppAndWebSearch() {
         let title = app.buttons["series.title"]
         let name = title.label
+        // The same popover every time.
+        for _ in 0..<3 {
+            title.tap()
+            assertChoicesPopover(under: title.frame)
+            // Outside the popover (the tap only closes it).
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).tap()
+            XCTAssertTrue(app.buttons["Search in App"].waitForNonExistence(timeout: 5), "Tap outside didn't close it")
+        }
         title.tap()
-        let inApp = app.buttons["Search in App"]
-        XCTAssertTrue(inApp.waitForExistence(timeout: 5), "No lookup choices")
-        XCTAssertTrue(app.buttons["Search the Web"].exists)
-        inApp.tap()
+        assertChoicesPopover(under: title.frame)
+        app.buttons["Search in App"].tap()
         assertSearchTab(for: name)
     }
 
@@ -77,9 +97,8 @@ final class SeriesLookupUITests: XCTestCase {
         let meta = app.staticTexts["series.meta"]
         XCTAssertTrue(meta.waitForExistence(timeout: 10), "No meta line")
         meta.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 12, dy: 0)).tap()
-        let inApp = app.buttons["Search in App"]
-        XCTAssertTrue(inApp.waitForExistence(timeout: 5), "No lookup choices for the author")
-        inApp.tap()
+        assertChoicesPopover(under: meta.frame)
+        app.buttons["Search in App"].tap()
         // Titles never contain "Demo Author": these are the author's series.
         assertSearchTab(for: "Demo Author")
     }

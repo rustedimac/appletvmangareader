@@ -85,7 +85,10 @@ public enum ReaderBackground: String, Codable, CaseIterable, Sendable, Identifia
 /// each layout gives every cell Previous, Next or Menu (show or hide the
 /// controls); `TapZoneGrid` holds the cells and does the hit-testing.
 public enum TapZones: String, Codable, CaseIterable, Sendable, Identifiable {
-    /// Right and Left in the paged reader, L-shape in the vertical reader.
+    /// Saved by builds before 2026-12-02: Right and Left in the paged
+    /// reader, L-shape in the vertical reader. No longer offered (John:
+    /// it was the same as Right and Left); kept so saved settings load
+    /// unchanged. Pickers show what it resolves to (`choices`, `resolved`).
     case `default`
     /// Both side columns go forward; the bottom of the middle goes back.
     case edge
@@ -113,14 +116,67 @@ public enum TapZones: String, Codable, CaseIterable, Sendable, Identifiable {
         }
     }
 
-    /// The layout `.default` stands for in a reading mode.
+    /// The layout new settings start with (vertical-reader defaults start
+    /// on L-Shape, `ReaderSettings.webtoonDefault`).
+    public static let standard: TapZones = .rightAndLeft
+
+    /// The layouts offered in the options and Default Reader Settings.
+    public static let choices: [TapZones] = [.edge, .kindle, .lShape, .rightAndLeft, .disabled]
+
+    /// The layout `.default` stands for in a reading mode; every other
+    /// layout is itself.
     public func resolved(for mode: ReadingMode) -> TapZones {
         guard self == .default else { return self }
         return mode == .webtoon ? .lShape : .rightAndLeft
     }
 
+    /// Whether Invert Tap Zones' Horizontal changes anything: a layout
+    /// that's the same mirrored left to right (Edge) doesn't. Callers pass
+    /// a `resolved` layout (`.default` counts as Right and Left).
+    public var horizontalInvertMatters: Bool {
+        switch self {
+        case .lShape, .kindle, .rightAndLeft, .default: return true
+        case .edge, .disabled: return false
+        }
+    }
+
+    /// Whether Invert Tap Zones' Vertical changes anything: a layout
+    /// that's the same upside down (Right and Left) doesn't.
+    public var verticalInvertMatters: Bool {
+        switch self {
+        case .lShape, .kindle, .edge: return true
+        case .rightAndLeft, .default, .disabled: return false
+        }
+    }
+
+    /// Whether an Invert Tap Zones choice does something with this layout
+    /// (the others show greyed out). None always does; Both only when
+    /// both directions do.
+    public func allows(_ invert: TapZoneInvert) -> Bool {
+        switch invert {
+        case .none: return true
+        case .horizontal: return horizontalInvertMatters
+        case .vertical: return verticalInvertMatters
+        case .both: return horizontalInvertMatters && verticalInvertMatters
+        }
+    }
+
+    /// `invert` without the directions that do nothing with this layout,
+    /// so a layout change never leaves a greyed-out choice selected.
+    public func limiting(_ invert: TapZoneInvert) -> TapZoneInvert {
+        let h = invert.flipsHorizontally && horizontalInvertMatters
+        let v = invert.flipsVertically && verticalInvertMatters
+        switch (h, v) {
+        case (true, true): return .both
+        case (true, false): return .horizontal
+        case (false, true): return .vertical
+        case (false, false): return .none
+        }
+    }
+
     /// Tolerant: values written by older builds map to their closest
-    /// layout, and an unknown value (a newer build's) falls back to Default.
+    /// layout, and an unknown value (a newer build's) falls back to
+    /// `standard`.
     public init(from decoder: Decoder) throws {
         let raw = try decoder.singleValueContainer().decode(String.self)
         switch raw {
@@ -128,7 +184,7 @@ public enum TapZones: String, Codable, CaseIterable, Sendable, Identifiable {
         case "edges": self = .default
         case "leftHanded": self = .edge
         case "off": self = .disabled
-        default: self = TapZones(rawValue: raw) ?? .default
+        default: self = TapZones(rawValue: raw) ?? .standard
         }
     }
 }
@@ -153,6 +209,40 @@ public enum TapZoneInvert: String, Codable, CaseIterable, Sendable, Identifiable
 
     public var flipsHorizontally: Bool { self == .horizontal || self == .both }
     public var flipsVertically: Bool { self == .vertical || self == .both }
+}
+
+/// Touch screens, paged reader: where a double tap zooms. A double-tap
+/// gesture holds every single tap under it back by the double-tap
+/// interval, so where it listens decides which taps act at once (John,
+/// 2026-11-30: it got in the way of flipping through pages quickly).
+/// Pinch zoom always works. Ignored on Apple TV.
+public enum DoubleTapZoom: String, Codable, CaseIterable, Sendable, Identifiable {
+    /// No double tap anywhere: every tap acts at once, pinch to zoom.
+    case off
+    /// Only where a tap shows the controls (the Menu zones, the centre in
+    /// most layouts); taps that turn the page act at once. The default.
+    case center
+    /// The whole page, as in Mihon; taps that turn wait out the
+    /// double-tap interval.
+    case everywhere
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .off: return "Off"
+        case .center: return "Center Only"
+        case .everywhere: return "Everywhere"
+        }
+    }
+
+    /// One line under the row saying what the choice does to taps.
+    public var detail: String {
+        switch self {
+        case .off: return "Every tap acts at once. Pinch to zoom."
+        case .center: return "Double tap where a tap shows the controls. Taps that turn the page act at once."
+        case .everywhere: return "Double tap anywhere. Taps that turn the page wait a moment for a second tap."
+        }
+    }
 }
 
 /// iPad: when the Apple Pencil draws on a page (docs/ANNOTATIONS.md).
@@ -262,6 +352,10 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     public var fit: PageFit
     /// Paged reader: magnification a click on the remote zooms to.
     public var zoomScale: Double
+    /// Apple TV paged reader: zoom to half a page at a time and step
+    /// through the halves with Down (`HalfPageZoom`) instead of zooming to
+    /// `zoomScale`. Off by default. Ignored on iPhone and iPad.
+    public var halfPageZoom: Bool
     /// Single-page paged layout: show a wide page (a scanned two-page
     /// spread) as two screens, one half at a time, in reading order.
     public var splitWidePages: Bool
@@ -281,6 +375,9 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// `arriving`). On by default (John, 2026-11-30): turning a zoomed
     /// page carries on at the same zoom from the next page's first corner.
     public var keepZoom: Bool
+    /// Touch screens, paged reader: where a double tap zooms (to
+    /// `zoomScale`). Ignored on Apple TV.
+    public var doubleTapZoom: DoubleTapZoom
     /// Apple TV paged reader: which way a swipe on the touch surface moves
     /// a page that is bigger than the screen (zoomed, Fit Width, Fit
     /// Height). Off (the default, John 2026-11-30): the view goes the way
@@ -291,9 +388,12 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     /// Touch screens, paged reader: sliding up or down on a page sets the
     /// screen's brightness. On by default. Ignored on Apple TV.
     public var brightnessSlide: Bool
-    /// iPhone and iPad: a tap on Japanese text opens Look Up (word lookup,
-    /// docs/LOOKUP.md) instead of turning the page. Off by default.
-    /// Ignored on Apple TV.
+    /// iPhone and iPad: a hold on Japanese text opens Look Up (word lookup,
+    /// docs/LOOKUP.md), at any time, with no mode to turn on (John,
+    /// 2026-12-01). On by default; off, a hold on text bookmarks like a
+    /// hold anywhere and nothing of Look Up runs. Ignored on Apple TV.
+    /// Saved as `holdLookUp`: the older `lookUp` key was the off-by-default
+    /// mode switch and is no longer read.
     public var lookUp: Bool
     /// Look Up: the language sentence translations, meanings and the
     /// panel's labels are shown in, as a BCP 47 identifier ("de",
@@ -315,16 +415,18 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
                 cropBorders: Bool = false,
                 fit: PageFit = .screen,
                 zoomScale: Double = 2.0,
+                halfPageZoom: Bool = false,
                 splitWidePages: Bool = false,
                 picture: PictureSettings = .default,
-                tapZones: TapZones = .default,
+                tapZones: TapZones = .standard,
                 tapZoneInvert: TapZoneInvert = .none,
                 orientationLock: OrientationLock = .auto,
                 showsDirectionCue: Bool = true,
                 keepZoom: Bool = true,
+                doubleTapZoom: DoubleTapZoom = .center,
                 naturalScrolling: Bool = false,
                 brightnessSlide: Bool = true,
-                lookUp: Bool = false,
+                lookUp: Bool = true,
                 lookUpLanguage: String = "",
                 pencilDraws: ApplePencilDraws = .always) {
         self.mode = mode
@@ -338,6 +440,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.cropBorders = cropBorders
         self.fit = fit
         self.zoomScale = zoomScale
+        self.halfPageZoom = halfPageZoom
         self.splitWidePages = splitWidePages
         self.picture = picture
         self.tapZones = tapZones
@@ -345,6 +448,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         self.orientationLock = orientationLock
         self.showsDirectionCue = showsDirectionCue
         self.keepZoom = keepZoom
+        self.doubleTapZoom = doubleTapZoom
         self.naturalScrolling = naturalScrolling
         self.brightnessSlide = brightnessSlide
         self.lookUp = lookUp
@@ -356,12 +460,13 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         case mode, direction, layout, firstPageAlone, shiftPairing, background
         case webtoonWidth, webtoonScrollStep, cropBorders, fit, zoomScale, splitWidePages, picture
         case tapZones, tapZoneInvert, orientationLock, showsDirectionCue
-        case keepZoom
+        case keepZoom, doubleTapZoom
         case naturalScrolling
         case brightnessSlide
-        case lookUp
+        case lookUp = "holdLookUp"
         case lookUpLanguage
         case pencilDraws
+        case halfPageZoom
     }
 
     /// Missing or unknown values fall back to the defaults, so settings
@@ -384,6 +489,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         cropBorders = value(.cropBorders, d.cropBorders)
         fit = value(.fit, d.fit)
         zoomScale = value(.zoomScale, d.zoomScale)
+        halfPageZoom = value(.halfPageZoom, d.halfPageZoom)
         splitWidePages = value(.splitWidePages, d.splitWidePages)
         picture = value(.picture, d.picture)
         tapZones = value(.tapZones, d.tapZones)
@@ -391,6 +497,7 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
         orientationLock = value(.orientationLock, d.orientationLock)
         showsDirectionCue = value(.showsDirectionCue, d.showsDirectionCue)
         keepZoom = value(.keepZoom, d.keepZoom)
+        doubleTapZoom = value(.doubleTapZoom, d.doubleTapZoom)
         naturalScrolling = value(.naturalScrolling, d.naturalScrolling)
         brightnessSlide = value(.brightnessSlide, d.brightnessSlide)
         lookUp = value(.lookUp, d.lookUp)
@@ -401,7 +508,10 @@ public struct ReaderSettings: Codable, Hashable, Sendable {
     public static let `default` = ReaderSettings()
 
     /// Default for webtoon-style series (long strips).
-    public static let webtoonDefault = ReaderSettings(mode: .webtoon, direction: .leftToRight, layout: .single)
+    /// L-Shape taps, as "Default" gave the vertical reader before it went
+    /// (2026-12-02).
+    public static let webtoonDefault = ReaderSettings(mode: .webtoon, direction: .leftToRight, layout: .single,
+                                                      tapZones: .lShape)
 
     /// Zoom magnification kept within what the reader supports (1.25...4).
     public var clampedZoomScale: Double { min(4.0, max(1.25, zoomScale)) }

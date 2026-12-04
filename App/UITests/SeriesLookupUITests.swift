@@ -11,9 +11,7 @@ final class SeriesLookupUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        // A tab out of sight resets after 1 s, so keeping the series page
-        // after Search in App is tested, not the 10 s grace.
-        app = XCUIApplication.launched(extra: ["-demoServers", "-uiTestingNavigationResetDelay", "1"])
+        app = XCUIApplication.launched(extra: ["-demoServers"])
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
             .firstMatch.waitForExistence(timeout: 15), "No posters on Home")
         openFocusedPoster(app)
@@ -53,13 +51,13 @@ final class SeriesLookupUITests: XCTestCase {
         XCTAssertTrue(title.exists, "Menu left the series page")
         waitFor(title, "hasFocus == true")
 
-        // Search in App runs the title in the Search tab (John, 2026-11-30).
+        // Search in App shows the title's results on top of the series page.
         let name = title.label
         remote.press(.select)
         XCTAssertTrue(inApp.waitForExistence(timeout: 5))
         waitFor(inApp, "hasFocus == true")
         remote.press(.select)
-        assertSearchTab(for: name)
+        assertResultsThenBack(for: name, returnsTo: title)
     }
 
     func testAuthorChipSearchesTheAuthorsSeries() {
@@ -76,40 +74,40 @@ final class SeriesLookupUITests: XCTestCase {
         XCTAssertTrue(inApp.waitForExistence(timeout: 5))
         waitFor(inApp, "hasFocus == true")
         remote.press(.select)
-        assertSearchTab(for: "Demo Author")
+        assertResultsThenBack(for: "Demo Author", returnsTo: author)
     }
 
-    private var focusedTab: XCUIElement {
-        app.tabBars.buttons.matching(NSPredicate(format: "hasFocus == true")).firstMatch
-    }
-
-    /// Search in App: the Search tab shows results for `text`, headed with
-    /// it; back on Home (where the test opened the
-    /// series), the series page is still there.
-    private func assertSearchTab(for text: String, file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'shelf.search.'"))
-            .firstMatch.waitForExistence(timeout: 15), "Search in App didn't search in the Search tab", file: file, line: line)
-        // Only the Search tab has these shelves (tvOS hides the tab bar and
-        // its selection while the content has focus).
-        // tvOS doesn't draw text the app puts in the search field, so the
-        // results name the search.
-        let heading = app.staticTexts["search.resultsTitle"]
-        XCTAssertTrue(heading.waitForExistence(timeout: 5), "results don't say what was searched", file: file, line: line)
+    /// Search in App: the results open on top of the series page, headed
+    /// with what was searched and grouped by server. Back returns to the
+    /// series page with focus on what opened the search, and Back again
+    /// goes to Home: never out of the app (John, 2026-12-01).
+    private func assertResultsThenBack(for text: String, returnsTo origin: XCUIElement,
+                                       file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(results.waitForExistence(timeout: 10), "Search in App didn't open results", file: file, line: line)
+        let heading = app.staticTexts["seriesQuery.title"]
+        XCTAssertTrue(heading.waitForExistence(timeout: 5), file: file, line: line)
         XCTAssertEqual(heading.label, "Results for “\(text)”", file: file, line: line)
-        XCTAssertFalse(results.exists, "no separate results page any more", file: file, line: line)
-        sleep(2)
-        // Up into the tab bar, then over to Home: the series page is kept.
-        for _ in 0..<12 where !focusedTab.exists {
-            remote.press(.up)
-            usleep(350_000)
-        }
-        let home = app.tabBars.buttons["Home"]
-        for _ in 0..<8 where !home.hasFocus {
-            remote.press(.left)
-            usleep(350_000)
-        }
-        XCTAssertTrue(home.hasFocus, "couldn't focus the Home tab", file: file, line: line)
-        XCTAssertTrue(title.waitForExistence(timeout: 10), "Home lost the series page", file: file, line: line)
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'shelf.search.'"))
+            .firstMatch.waitForExistence(timeout: 15), "No results shelf", file: file, line: line)
+        XCTAssertTrue(resultPosters.firstMatch.waitForExistence(timeout: 10), "No series in the results",
+                      file: file, line: line)
+        assertBackReturnsToSeries(focusing: origin, file: file, line: line)
+    }
+
+    /// Back from a page opened on the series page: the series page, with
+    /// `origin` focused; Back again: Home, and the app is still running.
+    private func assertBackReturnsToSeries(focusing origin: XCUIElement,
+                                           file: StaticString = #filePath, line: UInt = #line) {
+        remote.press(.menu)
+        waitFor(results, "exists == false", timeout: 5, file: file, line: line)
+        XCTAssertTrue(title.waitForExistence(timeout: 5), "Back didn't return to the series page", file: file, line: line)
+        waitFor(origin, "hasFocus == true", file: file, line: line)
+        remote.press(.menu)
+        waitFor(title, "exists == false", timeout: 5, file: file, line: line)
+        XCTAssertEqual(app.state, .runningForeground, "Back left the app", file: file, line: line)
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+            .firstMatch.waitForExistence(timeout: 5), "Back from the series page didn't show Home",
+                      file: file, line: line)
     }
 
     func testTagChipShowsEverySeriesWithTheTag() {
@@ -117,6 +115,10 @@ final class SeriesLookupUITests: XCTestCase {
         XCTAssertTrue(results.waitForExistence(timeout: 10), "Tag didn't open results")
         XCTAssertTrue(app.element("seriesQuery.title").label.hasPrefix("Demo · "))
         XCTAssertTrue(resultPosters.firstMatch.waitForExistence(timeout: 10), "No series for the tag")
+        // Focus lands on the first series once they load: with nothing
+        // focused, Menu left the app instead of going back.
+        waitFor(resultPosters.firstMatch, "hasFocus == true")
+        assertBackReturnsToSeries(focusing: app.buttons["series.tag.Demo"])
     }
 
     func testDescriptionShowsTwoLinesAndMoreOpensTheRest() {

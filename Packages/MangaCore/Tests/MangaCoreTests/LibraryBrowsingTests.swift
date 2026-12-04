@@ -20,7 +20,6 @@ final class AlphabetIndexTests: XCTestCase {
         XCTAssertEqual(AlphabetIndex.letter(for: "\u{201C}Quoted\u{201D}"), "Q")
         XCTAssertEqual(AlphabetIndex.letter(for: "ｚｅｐｈｙｒ"), "Z", "full-width Latin folds to A–Z")
         XCTAssertEqual(AlphabetIndex.letter(for: "100 Lanterns"), "#")
-        XCTAssertEqual(AlphabetIndex.letter(for: "夜の港"), "#")
         XCTAssertEqual(AlphabetIndex.letter(for: "   "), "#")
         XCTAssertEqual(AlphabetIndex.letters.count, 27)
         XCTAssertEqual(AlphabetIndex.letters.first, "#")
@@ -62,8 +61,91 @@ final class AlphabetIndexTests: XCTestCase {
         XCTAssertEqual(AlphabetIndex.jump(to: "W", in: titles, descending: true, hasMore: false), .index(3),
                        "the non-Latin titles at the top don't match every letter")
         XCTAssertEqual(AlphabetIndex.jump(to: "B", in: titles, descending: true, hasMore: true), .index(6))
-        XCTAssertEqual(AlphabetIndex.jump(to: "#", in: titles, descending: true, hasMore: false), .index(0))
+        XCTAssertEqual(AlphabetIndex.jump(to: "#", in: titles, descending: true, hasMore: false), .index(6),
+                       "Korean and Japanese have letters of their own now, so # is the digits at the end")
         XCTAssertEqual(AlphabetIndex.jump(to: "B", in: Array(titles.prefix(5)), descending: true, hasMore: true), .needsMore)
+    }
+}
+
+/// Korean and Japanese in the same index (John 2026-12-02). Titles are
+/// made up for the tests.
+final class MultiScriptIndexTests: XCTestCase {
+    func testKoreanTitlesFileUnderTheirFirstConsonant() {
+        XCTAssertEqual(AlphabetIndex.letter(for: "고요한 바다"), "ㄱ")
+        XCTAssertEqual(AlphabetIndex.letter(for: "까마귀 정원"), "ㄱ", "double consonants file under the single one")
+        XCTAssertEqual(AlphabetIndex.letter(for: "나무 아래"), "ㄴ")
+        XCTAssertEqual(AlphabetIndex.letter(for: "똑똑한 고양이"), "ㄷ")
+        XCTAssertEqual(AlphabetIndex.letter(for: "쌍둥이 별"), "ㅅ")
+        XCTAssertEqual(AlphabetIndex.letter(for: "「하늘」 이야기"), "ㅎ", "leading brackets are skipped")
+        XCTAssertEqual(AlphabetIndex.letter(for: "ㅋㅋ 일기"), "ㅋ", "a bare consonant")
+        XCTAssertEqual(AlphabetIndex.letter(for: "\u{1112}\u{1161}\u{11AB}"), "ㅎ", "decomposed Hangul composes first")
+    }
+
+    func testKanaTitlesFileUnderTheirRow() {
+        XCTAssertEqual(AlphabetIndex.letter(for: "あおい空"), "あ")
+        XCTAssertEqual(AlphabetIndex.letter(for: "ぎんいろ"), "か", "voiced kana file under the plain row")
+        XCTAssertEqual(AlphabetIndex.letter(for: "ソラの手紙"), "さ", "katakana")
+        XCTAssertEqual(AlphabetIndex.letter(for: "ﾄﾞｱの向こう"), "た", "half-width katakana")
+        XCTAssertEqual(AlphabetIndex.letter(for: "ぱんだ日和"), "は")
+        XCTAssertEqual(AlphabetIndex.letter(for: "ミライ"), "ま")
+        XCTAssertEqual(AlphabetIndex.letter(for: "ゆめ"), "や")
+        XCTAssertEqual(AlphabetIndex.letter(for: "ルル"), "ら")
+        XCTAssertEqual(AlphabetIndex.letter(for: "をとめ"), "わ")
+        XCTAssertEqual(AlphabetIndex.letter(for: "【ねこ】の家"), "な", "brackets are skipped")
+    }
+
+    func testKanjiTitlesFileUnderTheirReading() {
+        let letter = AlphabetIndex.letter(for: "夜の港")
+        #if canImport(Darwin)
+        XCTAssertEqual(letter, "や", "よるのみなと, from the system's Japanese reading")
+        XCTAssertEqual(AlphabetIndex.letter(for: "花火の夜"), "は", "はなび")
+        #else
+        XCTAssertEqual(letter, "漢", "no Japanese tokenizer on Linux: the kanji entry")
+        #endif
+    }
+
+    func testIndexShowsOnlyTheScriptsACategoryHas() {
+        XCTAssertEqual(AlphabetIndex.letters(for: []), AlphabetIndex.letters, "nothing known yet: # A–Z")
+        XCTAssertEqual(AlphabetIndex.letters(for: [.latin]).count, 27)
+        let korean = AlphabetIndex.letters(for: [.hangul])
+        XCTAssertEqual(korean, ["#", "ㄱ", "ㄴ", "ㄷ", "ㄹ", "ㅁ", "ㅂ", "ㅅ", "ㅇ", "ㅈ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ"])
+        let all = AlphabetIndex.letters(for: [.kana, .latin, .hangul])
+        XCTAssertEqual(all.count, 1 + 26 + 14 + 10)
+        XCTAssertEqual(all.firstIndex(of: "Z")! + 1, all.firstIndex(of: "ㄱ"), "Latin, then Korean")
+        XCTAssertEqual(all.firstIndex(of: "ㅎ")! + 1, all.firstIndex(of: "あ"), "then Japanese")
+        XCTAssertEqual(AlphabetIndex.groups(in: ["Amber", "고요한 바다", "100 Lanterns"]), [.latin, .hangul])
+        XCTAssertEqual(AlphabetIndex.groups(in: ["ソラの手紙"]), [.kana])
+        XCTAssertEqual(AlphabetIndex.groups(in: ["100", "!!"]), [])
+        XCTAssertEqual(AlphabetIndex.spokenName("#"), "Numbers and symbols")
+        XCTAssertEqual(AlphabetIndex.spokenName("漢"), "Kanji")
+    }
+
+    func testMixedCategorySortsInIndexOrder() {
+        let titles = ["ソラの手紙", "나무 아래", "Willow", "あおい空", "고요한 바다", "100 Lanterns", "Amber", "ぎんいろ", "까마귀 정원"]
+        let items = titles.enumerated().map { series("\($0.offset)", $0.element) }
+        let sorted = items.sorted(by: .titleAscending).map(\.title)
+        XCTAssertEqual(sorted, ["100 Lanterns", "Amber", "Willow", "고요한 바다", "까마귀 정원", "나무 아래",
+                                "あおい空", "ぎんいろ", "ソラの手紙"])
+        XCTAssertEqual(items.sorted(by: .titleDescending).map(\.title), sorted.reversed())
+        // Every title's letter is at or after the one before it, in index order.
+        let ranks = sorted.map { AlphabetIndex.allLetters.firstIndex(of: AlphabetIndex.letter(for: $0))! }
+        XCTAssertEqual(ranks, ranks.sorted())
+    }
+
+    func testJumpInAMixedCategory() {
+        let titles = ["100 Lanterns", "Amber", "Willow", "고요한 바다", "까마귀 정원", "나무 아래", "あおい空", "ぎんいろ", "ソラの手紙"]
+        XCTAssertEqual(AlphabetIndex.jump(to: "ㄱ", in: titles, hasMore: false), .index(3))
+        XCTAssertEqual(AlphabetIndex.jump(to: "ㄴ", in: titles, hasMore: false), .index(5))
+        XCTAssertEqual(AlphabetIndex.jump(to: "ㄷ", in: titles, hasMore: false), .index(6), "missing consonant: the next title")
+        XCTAssertEqual(AlphabetIndex.jump(to: "X", in: titles, hasMore: false), .index(3), "past Latin: Korean starts")
+        XCTAssertEqual(AlphabetIndex.jump(to: "か", in: titles, hasMore: false), .index(7))
+        XCTAssertEqual(AlphabetIndex.jump(to: "さ", in: titles, hasMore: false), .index(8))
+        XCTAssertEqual(AlphabetIndex.jump(to: "わ", in: titles, hasMore: true), .needsMore)
+        XCTAssertEqual(AlphabetIndex.jump(to: "ㅎ", in: Array(titles.prefix(6)), hasMore: true), .needsMore)
+        let descending = Array(titles.reversed())
+        XCTAssertEqual(AlphabetIndex.jump(to: "ㄱ", in: descending, descending: true, hasMore: false), .index(4),
+                       "Z–A: the last Korean consonant at or before ㄱ")
+        XCTAssertEqual(AlphabetIndex.jump(to: "あ", in: descending, descending: true, hasMore: false), .index(2))
     }
 }
 
@@ -86,13 +168,29 @@ final class LibrarySortTests: XCTestCase {
                        "where a platform has no list yet, the list falls back to the standard grid")
     }
 
-    /// The old Small poster size ("compact") became the list layout (John
-    /// 2026-11-29); unknown values still fall back to the default.
-    func testOldSmallPosterSizeReadsAsList() throws {
+    /// Grid is every library's default (John 2026-12-01): a profile layout
+    /// saved before then under "gridDensity" reads as Grid unless it was
+    /// Large Grid; one saved since ("posterLayout") is kept, List included.
+    /// A library's own "compact" still reads as List; unknown values fall
+    /// back to the default.
+    func testOldProfileLayoutReadsAsGridUnlessLarge() throws {
         let decode = { (json: String) in try JSONDecoder().decode(BrowsePreferences.self, from: Data(json.utf8)).gridDensity }
-        XCTAssertEqual(try decode(#"{"gridDensity":"compact"}"#), .list)
-        XCTAssertEqual(try decode(#"{"gridDensity":"list"}"#), .list)
+        XCTAssertEqual(try decode(#"{}"#), .standard)
+        XCTAssertEqual(try decode(#"{"gridDensity":"compact"}"#), .standard)
+        XCTAssertEqual(try decode(#"{"gridDensity":"list"}"#), .standard)
+        XCTAssertEqual(try decode(#"{"gridDensity":"large"}"#), .large)
         XCTAssertEqual(try decode(#"{"gridDensity":"huge"}"#), .standard)
+        XCTAssertEqual(try decode(#"{"posterLayout":"list"}"#), .list)
+        XCTAssertEqual(try decode(#"{"gridDensity":"large","posterLayout":"list"}"#), .list)
+        var prefs = BrowsePreferences()
+        prefs.gridDensity = .list
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(prefs), as: UTF8.self), #"{"posterLayout":"list"}"#)
+        // An old Large Grid saves back under its own key until it changes.
+        var old = try JSONDecoder().decode(BrowsePreferences.self, from: Data(#"{"gridDensity":"large"}"#.utf8))
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(old), as: UTF8.self), #"{"gridDensity":"large"}"#)
+        XCTAssertEqual(old, BrowsePreferences(gridDensity: .large))
+        old.gridDensity = .list
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(old), as: UTF8.self), #"{"posterLayout":"list"}"#)
         XCTAssertEqual(String(decoding: try JSONEncoder().encode(GridDensity.list), as: UTF8.self), #""list""#)
         let options = try JSONDecoder().decode(LibraryOptions.self,
                                                from: Data(#"{"display":"compact","sort":"random"}"#.utf8))
@@ -286,9 +384,9 @@ final class BrowsePreferencesTests: XCTestCase {
     /// Settings > Theme was removed (2026-11-28). Preferences saved with a
     /// theme still decode, keep everything else, and drop the theme on save.
     func testStoredThemeFromOlderVersionIsIgnored() throws {
-        let old = Data(#"{"theme":"blackStock","gridDensity":"compact","showsProgressPercent":false}"#.utf8)
+        let old = Data(#"{"theme":"blackStock","gridDensity":"large","showsProgressPercent":false}"#.utf8)
         let prefs = try JSONDecoder().decode(BrowsePreferences.self, from: old)
-        XCTAssertEqual(prefs.gridDensity, .list)
+        XCTAssertEqual(prefs.gridDensity, .large)
         XCTAssertFalse(prefs.showsProgressPercent)
         let encoded = String(decoding: try JSONEncoder().encode(prefs), as: UTF8.self)
         XCTAssertFalse(encoded.contains("theme"), encoded)
@@ -520,5 +618,43 @@ final class DemoFinishedSeriesTests: XCTestCase {
         XCTAssertEqual(prefs.caughtUp.map(\.series.ref.seriesID), ["1"])
         let page = try await server.series(in: MangaCategory(id: "all", name: "All"), page: 1, pageSize: 1)
         XCTAssertEqual(PosterBadges(series: page.items[0]).corner, .finished)
+    }
+
+    /// Series page Bookmarks section: collapsed by default, a series keeps
+    /// only a choice that differs from the default, and changing the
+    /// default drops choices that now match it.
+    func testBookmarksSectionDefaultAndSeriesChoice() throws {
+        let one = SeriesRef(serverID: UUID(), seriesID: "1")
+        let two = SeriesRef(serverID: UUID(), seriesID: "2")
+        var prefs = BrowsePreferences()
+        XCTAssertEqual(prefs.bookmarksSection, .collapsed)
+        XCTAssertEqual(prefs.bookmarksSection(for: one), .collapsed)
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(prefs), as: UTF8.self), "{}")
+
+        prefs.setBookmarksSection(.expanded, for: one)
+        XCTAssertEqual(prefs.bookmarksSection(for: one), .expanded)
+        XCTAssertEqual(prefs.bookmarksSection(for: two), .collapsed)
+        prefs.setBookmarksSection(.collapsed, for: one)
+        XCTAssertTrue(prefs.seriesBookmarksSection.isEmpty, "a choice equal to the default isn't kept")
+
+        prefs.setBookmarksSection(.expanded, for: one)
+        prefs.setBookmarksSectionDefault(.expanded)
+        XCTAssertTrue(prefs.seriesBookmarksSection.isEmpty, "choices matching the new default are dropped")
+        prefs.setBookmarksSection(.collapsed, for: two)
+
+        let data = try JSONEncoder().encode(prefs)
+        let back = try JSONDecoder().decode(BrowsePreferences.self, from: data)
+        XCTAssertEqual(back.bookmarksSection(for: one), .expanded)
+        XCTAssertEqual(back.bookmarksSection(for: two), .collapsed)
+
+        let odd = try JSONDecoder().decode(BrowsePreferences.self, from: Data(
+            #"{"bookmarksSection":"sideways","seriesBookmarksSection":{"a|1":"expanded","a|2":"sideways"}}"#.utf8))
+        XCTAssertEqual(odd.bookmarksSection, .collapsed, "unknown values fall back to the default")
+        XCTAssertEqual(odd.seriesBookmarksSection, ["a|1": .expanded], "one unreadable choice costs only itself")
+
+        for i in 0..<(BrowsePreferences.seriesSectionLimit + 5) {
+            prefs.setBookmarksSection(.collapsed, for: SeriesRef(serverID: UUID(), seriesID: "\(i)"))
+        }
+        XCTAssertEqual(prefs.seriesBookmarksSection.count, BrowsePreferences.seriesSectionLimit)
     }
 }

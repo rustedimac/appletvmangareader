@@ -80,7 +80,7 @@ literal number to line them up; both come from this rule.
 | Screen | Modifier |
 | --- | --- |
 | Browse screens, poster grids, series page, collections, profile picker | `screenMargins()`: safe-area padding, so shelves and chip strips still scroll to the window edge. No vertical scroll indicator (UIKit would inset it by the margin, over the posters) |
-| `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `readableFormColumn()`: cards always start at the system inset, under the large title (also beside the iPad sidebar); on wide windows they are at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side, never centered (a centered column leaves the title hanging at the edge). Content margins, so the scroll indicator stays at the window edge |
+| `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `readableFormColumn()`: cards always start at the system inset, under the large title; on wide windows they are at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side, never centered (a centered column leaves the title hanging at the edge). Content margins, so the scroll indicator stays at the window edge |
 | A `Form` with no navigation title to line up with (the first-run Welcome) | `centeredFormColumn()`: the same 700 pt column, centered with equal space on both sides once the window is wide enough (13-inch iPad, iPad mini landscape); narrower windows keep the plain insets. A leading column there left a third of a 13-inch iPad empty (John, 2026-11-29) |
 | Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it). No vertical scroll indicator either |
 
@@ -117,6 +117,18 @@ the system row inset inside the card.
   title, a secondary subtitle, an accent-tinted icon in the `Size.icon`
   column and a trailing chevron (`rowChevron()`; forms draw their own). Row
   buttons use `listRowButtonStyle()`: primary label, full width, 44 pt tall.
+- A row with a title over a detail line pads its text above and below so
+  it sits centered between the separators: `RowCardMetrics.verticalInset`
+  (8 pt) for servers, the series list and reading lists; chapter rows use
+  12 pt. Never none: chapter rows had no padding and their titles touched
+  the line above (John, 2026-11-30).
+- A collapsible section (the series page's Bookmarks on iPhone and iPad)
+  keeps the section header's look on the row text line, with the count
+  when collapsed and a chevron after the text (right when collapsed, down
+  when open). The whole header is the button, 44 pt tall, reaching into the
+  space around the text so the page's gaps don't change. Its default lives
+  in Settings with a per-series choice and a reset, like every per-series
+  setting.
   Only buttons that act (Start Reading, Add Another Address) use the accent
   color, on their label. Destructive actions are red (`role: .destructive`).
 - Never give something that isn't a button a button's look. Information
@@ -136,13 +148,15 @@ Small tappable cards in a horizontal strip (a series page's bookmarks) use
 Search (Apple TV: Home, Library, Collection, Search, Settings). Collection
 holds Favorites and Bookmarks as sections (section tabs at the content's
 leading edge, docs/COLLECTION.md). Never a sixth tab: as one, iOS 27 hid
-Settings behind the iPad top bar's overflow arrow at 1,032-1,133 pt. When the iPad top tab bar (or sidebar)
-names the screen, tab roots draw no title of their own; the bar row then
-holds the tab bar and the screen's icons. iPad shows the
-top tab bar only from about 1,000 pt (`IOSTabMetrics.topBarMinWidth`);
-narrower windows (iPad mini, 11-inch iPads in portrait, Split View) get the
-bottom tab bar. Decide by the window width and size class, never by the
-device idiom.
+Settings behind the iPad top bar's overflow arrow at 1,032-1,133 pt. iPad in
+a regular-width window (every iPad size and orientation) has no system tab
+bar, no top tab bar and no sidebar: the tabs are a floating glass menu in
+the bottom trailing corner (`IPadTabMenu`, John 2026-12-01), horizontal or
+stacked (Settings > iPad > Menu), and every tab gets a bottom safe-area
+inset (`IPadTabMenuMetrics.clearance`) so the end of a page scrolls clear of
+it. Tab roots draw their own title in the bar row, as on iPhone, and
+Collection centers its sections in that bar. iPhone and compact iPad
+windows (Split View, Slide Over) keep the system bottom tab bar.
 
 **Browse bar.** Every browse screen (Home, Library, a server's library,
 Collection, Search) uses `browseBar(_:actions:)`: the title bold
@@ -173,9 +187,10 @@ iPad; only a long one truncates with "…", and the icons never wrap or clip
 (iPhone SE). Icon-only buttons keep their names for VoiceOver
 and as a tooltip. Under the bar a server's library shows only its category
 chips, left-justified: they start at the content margin, on the title's and
-the grid's edge, even when they all fit, and scroll when they don't. Settings keeps the standard large title (it's a settings list, like
-the system Settings app). Pushed detail pages (a series) keep the standard
-back button and inline title.
+the grid's edge, even when they all fit, and scroll when they don't. Settings' root has the same bar title as every
+other tab, at the same height (no large-title row under the bar), and pages
+pushed from it have a small inline title. Pushed detail pages (a series)
+keep the standard back button and inline title.
 
 **Sort & View sheet.** On iPhone and iPad a library's Sort & View is a
 sheet from the bar (`LibraryOptionsSheet`): half height first, with the
@@ -449,7 +464,9 @@ there. Picking one applies it and closes the panel; Menu closes it without
 changing anything. The page behind stays where it is (dimmed), so focus
 goes straight back to the same row and nothing scrolls (John, 2026-11-28:
 the old pushed page and the in-place list lost his place). iPhone and iPad
-use the system pop-up menu in the row instead (`MenuValueRow`). A custom row
+use the system pop-up menu in the row instead (`MenuValueRow`), its value
+and chevron in the full-strength accent (`.tint`): `.secondary` on top of
+the tint drew them pale blue, like a disabled option (John, 2026-12-01). A custom row
 that opens another page with a value uses `SettingsValueRow` for the same
 spacing.
 
@@ -564,17 +581,24 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   extra inset (the series page's Favorite, Oldest First and "…"), the icon's
   label holds hidden, zero-width copies of the neighbours' labels, so the
   capsules match to the point (`LargeScreenLayoutUITests`).
-- **Small trailing controls in a row** ("…" on a chapter or a reading-list
-  entry) on iPhone and iPad: the glyph stays where it is, but the touch target
+- **Small trailing controls in a row** (a chapter's download control, a
+  reading-list entry's "…") on iPhone and iPad: the glyph stays where it is, but the touch target
   is the row's full height and `RowCardMetrics.trailingTarget` wide (64 pt
   compact, 88 pt regular), out to the card's edge, never just the glyph. An
   icon button with `.buttonStyle(.plain)` takes taps only on its pixels, so
   give its framed label `.contentShape(Rectangle())`.
+- **Chapter rows** (series page, iPhone and iPad): no "…"; every chapter
+  action is in the long-press menu (John, 2026-12-01: the row was cramped).
+  The title is `.subheadline`, at most two lines, the details `.caption`
+  under it, with `Space.m` (12 pt) above and below so the text never sits on
+  the separators. The download control holds the trailing end; a row with no
+  download control gives the title the full width.
 - **Sheet grabbers stay clear.** A half-height sheet with a drag indicator
   never puts a control in the navigation bar's principal slot (a segmented
   picker there sat on the grabber). Use a header of its own under the grabber
   (`LibraryOptionsSheet`: `SheetMetrics.headerTop`, 32 pt from the sheet's
-  top to the tabs, Done on the same line; 20 pt left the tabs touching the
+  top to the tabs, no Done (John, 2026-12-01: drag down, tap outside or
+  Escape closes it); 20 pt left the tabs touching the
   grabber). Rows scrolling under that header fade out, never a hard cut: on
   iOS 26 the header is a safe-area bar with no background of its own and the
   form has the system's soft top scroll edge (`scrollEdgeEffectStyle(.soft)`),
@@ -637,9 +661,11 @@ reaches past the text so the column still lines up. Authors (with a person
 symbol) and genres/tags sit under the title block as one wrapping row of
 66 pt chips (`TagChips`, `FlowLayout`, `Space.l` apart), so the remote moves
 across them like any row. A title or author opens the choices panel with
-Search in App (the Search tab runs it, with the text in its field; the tab
-the series page is on keeps it) and Search the Web on Phone (a QR code,
-since Apple TV has no browser); a tag opens every series with it on that server. A description
+Search in App (the results, a shelf per server headed "Results for “…”",
+open on top of the series page, so Back returns to it with focus where it
+was; iPhone and iPad run it in the Search tab instead) and Search the Web
+on Phone (a QR code, since Apple TV has no browser); a tag opens every
+series with it on that server, and Back returns the same way. A description
 longer than two lines fades its second line and shows More; a click opens
 it in place and Less closes it. Text that fits stays plain, unfocusable
 text.
@@ -706,10 +732,12 @@ Menu simply goes back.
 - When a value can't be stored as it stands (no category ticked, an empty
   profile name), keep the last valid value and say so in the footer. Don't
   add a Save button to gate it.
-- No "Apply", "Done" or "Save Changes" buttons either.
+- No "Apply", "Done" or "Save Changes" buttons either, and no Done on a
+  slide-up sheet (John, 2026-12-01): it closes by dragging down, a tap
+  outside or Escape.
 - `tools/check_save_buttons.py` (CI) fails on a "Save"/"Apply"/"Done"/
-  "Save Changes" label or a `.save` accessibility id anywhere but the
-  server form.
+  "Save Changes" label or a `.save` accessibility id in App/Sources or
+  App/Sources-iOS anywhere but the server form.
 
 ### Text fields
 

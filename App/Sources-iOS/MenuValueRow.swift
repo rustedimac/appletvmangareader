@@ -18,6 +18,10 @@ private struct OptionalIdentifier: ViewModifier {
 struct MenuChoice<ID: Hashable>: Identifiable {
     let id: ID
     let title: String
+    /// False: shown greyed out in the menu and can't be picked (a choice
+    /// that would change nothing, e.g. Invert Tap Zones' Vertical with
+    /// Right and Left).
+    var isEnabled = true
 }
 
 /// The iOS Settings row for picking one of a few values: the name on the
@@ -64,6 +68,7 @@ struct MenuValueRow<ID: Hashable>: View {
                         Picker(title, selection: Binding<ID>(get: { selected }, set: { pick($0) })) {
                             ForEach(choices) { choice in
                                 Text(choice.title).tag(choice.id)
+                                    .selectionDisabled(!choice.isEnabled)
                             }
                         }
                     } label: {
@@ -96,7 +101,9 @@ struct MenuValueRow<ID: Hashable>: View {
                 .accessibilityHidden(true)
                 .padding(.trailing, -MenuValueRowMetrics.chevronBearing)
         }
-        .foregroundStyle(.secondary)
+        // Full-strength accent (John, 2026-12-01): `.secondary` inside the
+        // menu's tint drew the value pale blue, like a disabled option.
+        .foregroundStyle(.tint)
     }
 }
 
