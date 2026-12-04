@@ -189,3 +189,76 @@ enum TextStyle {
     /// Apple TV 23 pt, the HIG minimum. Never go below it.
     static let badge: Font = .caption2
 }
+
+/// The large-canvas text step (docs/DESIGN_GUIDE.md "Text on large iPads").
+/// A window at least `minWidth` wide (a 13-inch iPad either way up, an iPad
+/// mini in landscape) is read at arm's length, so the small text that labels
+/// artwork and the reader's chrome goes one step up there: poster titles,
+/// the lines and badges under them, the reader's info pills, title and
+/// page counter (John, 2026-12-02: iPhone-sized on the 13-inch). Rows,
+/// values and footers use `TextStyle.detail` and friends instead, which are
+/// already larger on every iPhone and iPad. Apple TV, iPhones and an iPad
+/// mini in portrait don't change.
+enum LargeCanvas {
+    static let minWidth: CGFloat = 1000
+    /// The default Grid's poster width there (150 pt elsewhere on iPad).
+    static let gridPosterWidth: CGFloat = 180
+
+    /// What a large-canvas step applies to.
+    enum Role {
+        /// `TextStyle.caption`: poster titles, info pills (caption → footnote).
+        case caption
+        /// `TextStyle.badge`: lines under a title, badges (caption2 → caption).
+        case badge
+        /// The reader chrome's title (subheadline → headline).
+        case readerTitle
+        /// The reader chrome's chapter line (caption2 → caption).
+        case readerSubtitle
+        /// The reader's page counter (footnote → subheadline).
+        case readerCounter
+    }
+
+    static func font(_ role: Role, large: Bool) -> Font {
+        #if os(tvOS)
+        switch role {
+        case .caption: TextStyle.caption
+        case .badge: TextStyle.badge
+        case .readerTitle: .subheadline
+        case .readerSubtitle: .caption2
+        case .readerCounter: .footnote
+        }
+        #else
+        switch role {
+        case .caption: large ? .footnote : TextStyle.caption
+        case .badge: large ? .caption : TextStyle.badge
+        case .readerTitle: large ? .headline : .subheadline
+        case .readerSubtitle: large ? .caption : .caption2
+        case .readerCounter: large ? .subheadline : .footnote
+        }
+        #endif
+    }
+}
+
+extension EnvironmentValues {
+    /// The window is a large canvas (`LargeCanvas.minWidth`), set by the iOS
+    /// tab view from the window's width.
+    @Entry var isLargeCanvas = false
+}
+
+extension View {
+    /// The font for `role`, one step up on a large canvas
+    /// (`LargeCanvas`). `adjust` adds weight or digits to it.
+    func textStyle(_ role: LargeCanvas.Role, _ adjust: @escaping (Font) -> Font = { $0 }) -> some View {
+        modifier(LargeCanvasFont(role: role, adjust: adjust))
+    }
+}
+
+private struct LargeCanvasFont: ViewModifier {
+    @Environment(\.isLargeCanvas) private var isLargeCanvas
+    let role: LargeCanvas.Role
+    let adjust: (Font) -> Font
+
+    func body(content: Content) -> some View {
+        content.font(adjust(LargeCanvas.font(role, large: isLargeCanvas)))
+    }
+}

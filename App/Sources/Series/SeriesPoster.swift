@@ -92,7 +92,7 @@ struct SeriesPoster: View {
         let id = series.ref.seriesID
         VStack(alignment: .leading, spacing: 2) {
             Text(series.title)
-                .font(width < PosterMetrics.width ? .caption2 : .caption)
+                .textStyle(width < PosterMetrics.width ? .badge : .caption)
                 .lineLimit(2, reservesSpace: true)
                 // Take the height two lines need; without it a shelf can
                 // squeeze a long title onto one truncated line.
@@ -114,7 +114,7 @@ struct SeriesPoster: View {
     @ViewBuilder
     private func secondaryLine(_ text: String, identifier: String?) -> some View {
         let line = Text(text.isEmpty ? " " : text)
-            .font(TextStyle.badge)
+            .textStyle(.badge)
             .foregroundStyle(.secondary)
             .lineLimit(1)
         if text.isEmpty {
@@ -303,7 +303,7 @@ private struct ServerTag: View {
 
     var body: some View {
         Text(name)
-            .font(TextStyle.badge.bold())
+            .textStyle(.badge) { $0.bold() }
             .lineLimit(1)
             .truncationMode(.middle)
             .padding(.horizontal, 10) // margin-ok: inside a badge
@@ -347,7 +347,7 @@ private struct CoverPercentBadge: View {
 
     var body: some View {
         Text(PosterBadges.percentText(fraction))
-            .font(TextStyle.badge.bold())
+            .textStyle(.badge) { $0.bold() }
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
@@ -387,6 +387,8 @@ struct SeriesShelf: View {
     /// When set, the line under each title (`SeriesPoster.captionOverride`).
     var caption: ((SeriesSummary) -> String?)? = nil
 
+    @Environment(\.isLargeCanvas) private var isLargeCanvas
+
     var body: some View {
         // Shelves follow the profile's poster size too, and change as soon
         // as it's picked (Customize Home or a library's Sort & View).
@@ -405,7 +407,7 @@ struct SeriesShelf: View {
                 }
                 // Lazy stacks can keep cells at their old size; rebuild.
                 .id(density)
-                .environment(\.posterWidth, density.points)
+                .environment(\.posterWidth, density.points(largeCanvas: isLargeCanvas))
                 .padding(.vertical, platformValue(tv: 30, touch: Space.s))
             }
             .scrollIndicators(.hidden)
@@ -474,6 +476,7 @@ struct SeriesGrid: View {
     var onShow: (Int) -> Void = { _ in }
     /// The width the grid has, measured; 0 until the first layout.
     @State private var available: CGFloat = 0
+    @Environment(\.isLargeCanvas) private var isLargeCanvas
 
     var body: some View {
         let density = display ?? model.gridDensity
@@ -486,7 +489,7 @@ struct SeriesGrid: View {
     }
 
     @ViewBuilder private func grid(_ density: GridDensity) -> some View {
-        let fit = PosterGridMetrics.fit(available: available, minimum: density.points,
+        let fit = PosterGridMetrics.fit(available: available, minimum: density.points(largeCanvas: isLargeCanvas),
                                         spacing: density.spacingPoints)
         LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
@@ -553,7 +556,7 @@ struct FormatBadge: View {
 
     var body: some View {
         Text(text)
-            .font(TextStyle.badge.bold())
+            .textStyle(.badge) { $0.bold() }
             .padding(.horizontal, 10) // margin-ok: inside a badge
             .padding(.vertical, 4)
             .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: 0.75)

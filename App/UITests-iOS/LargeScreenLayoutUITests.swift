@@ -142,20 +142,30 @@ final class LargeScreenLayoutUITests: XCTestCase {
         // for the control itself).
         let first: CGRect = tabs.buttons.element(boundBy: 0).frame
         let last: CGRect = tabs.buttons.element(boundBy: tabs.buttons.count - 1).frame
-        // The sheet's own frame: on iOS 26 the header is a safe-area bar
-        // with no background, so its frame is only the tabs.
-        let sheet: CGRect = app.descendants(matching: .any)["libraryOptions.sheet"].firstMatch.frame
+        // Where the sheet is: its own frame when the accessibility tree has
+        // it, else from the system grabber, whose 24 pt hit area starts 4 pt
+        // above the sheet's top and is centred on the sheet (on iOS 26.2
+        // `libraryOptions.sheet` isn't in the tree, and an empty frame
+        // read as -inf). The header's frame is only the tabs on iOS 26.
+        let grabber = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'grabber'")).firstMatch
+        let sheetElement = app.descendants(matching: .any)["libraryOptions.sheet"].firstMatch
+        let sheetFrame: CGRect? = sheetElement.exists && !sheetElement.frame.isEmpty && sheetElement.frame.minY.isFinite
+            ? sheetElement.frame : nil
+        let g: CGRect? = grabber.exists ? grabber.frame : nil
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = "Sort & View sheet"
         shot.lifetime = .keepAlways
         add(shot)
+        guard let sheetTop = sheetFrame?.minY ?? g.map({ $0.minY + 4 }),
+              let sheetMidX = sheetFrame?.midX ?? g?.midX else {
+            XCTFail("Can't find the sheet or its grabber:\n\(app.debugDescription)")
+            return
+        }
         // The grabber is 5 pt tall, 5 pt under the sheet's top edge, and the
         // tabs keep clear headroom below it (they touched it at 20 pt, John
         // 2026-11-30).
-        XCTAssertGreaterThanOrEqual(first.minY - sheet.minY, 26, "The tabs crowd the grabber: \(first) in \(sheet)")
-        let grabber = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'grabber'")).firstMatch
-        if grabber.exists {
-            let g: CGRect = grabber.frame
+        XCTAssertGreaterThanOrEqual(first.minY - sheetTop, 26, "The tabs crowd the grabber: \(first), sheet top \(sheetTop)")
+        if let g {
             XCTAssertGreaterThanOrEqual(first.minY - g.maxY, 12, "No headroom under the grabber: \(g) \(first)")
         }
         // The Sort tab's options start right under the tabs, with no
@@ -164,7 +174,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertLessThanOrEqual(firstSort.minY - first.maxY, 90, "Space between the tabs and Sort By: \(first) \(firstSort)")
         // Centered in the sheet.
         let mid: CGFloat = (first.minX + last.maxX) / 2
-        XCTAssertEqual(mid, sheet.midX, accuracy: 2, "The tabs aren't centered: \(first) … \(last) in \(sheet)")
+        XCTAssertEqual(mid, sheetMidX, accuracy: 2, "The tabs aren't centered: \(first) … \(last), sheet centre \(sheetMidX)")
         closeOptionsSheet(tabs)
     }
 
@@ -178,9 +188,15 @@ final class LargeScreenLayoutUITests: XCTestCase {
         if UIDevice.current.userInterfaceIdiom == .pad {
             origin.withOffset(CGVector(dx: 12, dy: window.frame.midY)).tap()
         } else {
-            let sheet: CGRect = app.descendants(matching: .any)["libraryOptions.sheet"].firstMatch.frame
-            origin.withOffset(CGVector(dx: sheet.midX, dy: sheet.minY + 6))
-                .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: sheet.midX, dy: window.frame.maxY - 10)))
+            // Drag the sheet down by its grabber (or just above the tabs):
+            // `libraryOptions.sheet` isn't in the iOS 26.2 tree, and its
+            // empty frame made an infinite drag point.
+            let grabber = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'grabber'")).firstMatch
+            let start: CGPoint = grabber.exists
+                ? CGPoint(x: grabber.frame.midX, y: grabber.frame.midY)
+                : CGPoint(x: tabs.frame.midX, y: tabs.frame.minY - 12)
+            origin.withOffset(CGVector(dx: start.x, dy: start.y))
+                .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: start.x, dy: window.frame.maxY - 10)))
         }
         XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Sort & View didn't close")
     }
@@ -334,5 +350,97 @@ final class LargeScreenLayoutUITests: XCTestCase {
         // A tap near the far corner goes to the series.
         series.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.9)).tap()
         XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(timeout: 5), "The \"…\" didn't open the series")
+    }
+
+    // MARK: Large canvas (a window at least 1000 pt wide, LargeCanvas)
+
+    /// The window is a large canvas: a 13-inch iPad either way up, an iPad
+    /// mini in landscape.
+    private var isLargeCanvas: Bool { app.windows.firstMatch.frame.width >= 1000 }
+
+    /// On a large canvas the series page's chapter card keeps to the 700 pt
+    /// form column on the content margin, like Settings' forms (rows were
+    /// 888 pt on a 13-inch iPad).
+    func testSeriesChaptersKeepToTheFormColumnOnALargeCanvas() {
+        XCUIDevice.shared.orientation = .portrait
+        openSeries()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "No chapter rows:\n\(app.debugDescription)")
+        let frame: CGRect = row.frame
+        let cover: CGRect = app.descendants(matching: .any)["series.cover"].firstMatch.frame
+        // The row text starts the card's inset (16 pt) inside its edge; the
+        // card's edge is the cover's, the content margin.
+        let cardLeading: CGFloat = frame.minX - 16
+        XCTAssertEqual(cardLeading, cover.minX, accuracy: 1, "The chapter card isn't on the content margin: \(frame), cover \(cover)")
+        if isLargeCanvas {
+            XCTAssertLessThanOrEqual(frame.maxX + 16 - cardLeading, 701, "The chapter card is wider than the form column: \(frame)")
+        }
+    }
+
+    /// iPad: Sort & View opens tall enough for the tabs and all six sort
+    /// options without scrolling, and the tabs are at least 36 pt tall.
+    func testSortAndViewShowsEverySortOptionOnIPad() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad only: iPhone keeps half height") }
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers"])
+        tab("Library").tap()
+        let server = app.buttons["library.server.Demo Kavita"]
+        XCTAssertTrue(server.waitForExistence(timeout: 10), "No Demo Kavita:\n\(app.debugDescription)")
+        server.tap()
+        let open = app.buttons["library.options"]
+        XCTAssertTrue(open.waitForExistence(timeout: 10))
+        open.tap()
+        let tabs = app.segmentedControls["libraryOptions.tabs"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 5), "Sort & View didn't open")
+        sleep(1)
+        let window: CGRect = app.windows.firstMatch.frame
+        let segment: CGRect = tabs.buttons.element(boundBy: 0).frame
+        XCTAssertGreaterThanOrEqual(segment.height, 36, "The tabs are short on iPad: \(segment)")
+        for key in ["titleAscending", "titleDescending", "recentlyAdded", "recentlyUpdated", "recentlyRead", "random"] {
+            let option = app.buttons["libraryOptions.sort.\(key)"]
+            XCTAssertTrue(option.exists, "No \(key) option")
+            XCTAssertLessThanOrEqual(option.frame.maxY, window.maxY, "\(key) is below the sheet: \(option.frame)")
+            XCTAssertTrue(option.isHittable, "\(key) needs a scroll to reach")
+        }
+    }
+
+    /// Small controls take a 44 pt tall touch: Collection's sort options
+    /// (27.5 pt before) and a series' tag chips (34 pt).
+    func testSmallControlsAreFullTargets() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoFavorites"])
+        tab("Collection").tap()
+        let option = app.buttons["favorites.sort.title"]
+        XCTAssertTrue(option.waitForExistence(timeout: 10), "No Collection sort options:\n\(app.debugDescription)")
+        XCTAssertGreaterThanOrEqual(option.frame.height, 44, "Collection's sort option is short: \(option.frame)")
+        app.terminate()
+        openSeries()
+        let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'")).firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 10), "No tag chips")
+        XCTAssertGreaterThanOrEqual(chip.frame.height, 44, "A tag chip's touch is short: \(chip.frame)")
+    }
+
+    /// On a large canvas the default Grid's posters are at least 175 pt wide
+    /// and their titles a step larger (two lines of footnote, more than the
+    /// 30.5 pt two lines of caption take); elsewhere they don't change.
+    func testLargeCanvasPostersAndTitles() {
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            sleep(1)
+            launch(["-demoServers", "-demoFavorites"])
+            let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+            XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home")
+            sleep(1)
+            let title = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.title.'")).firstMatch
+            let posterFrame: CGRect = poster.frame
+            let titleFrame: CGRect = title.frame
+            if isLargeCanvas {
+                XCTAssertGreaterThanOrEqual(posterFrame.width, 175, "Default posters are small (\(orientation.rawValue)): \(posterFrame)")
+                XCTAssertGreaterThan(titleFrame.height, 32, "Poster titles didn't step up (\(orientation.rawValue)): \(titleFrame)")
+            } else {
+                XCTAssertLessThanOrEqual(titleFrame.height, 32, "Poster titles grew on a small window (\(orientation.rawValue)): \(titleFrame)")
+            }
+            app.terminate()
+        }
     }
 }

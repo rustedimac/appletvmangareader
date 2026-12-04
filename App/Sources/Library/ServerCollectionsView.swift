@@ -27,6 +27,7 @@ struct ServerCollectionLinks: View {
 /// Every list of one kind on a server, as a grid of covers.
 struct ServerCollectionsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.isLargeCanvas) private var isLargeCanvas
     let server: ServerConfig
     let kind: ServerCollectionKind
 
@@ -64,7 +65,7 @@ struct ServerCollectionsView: View {
 
     private var grid: some View {
         let density = model.gridDensity
-        let fit = PosterGridMetrics.fit(available: gridWidth, minimum: density.points,
+        let fit = PosterGridMetrics.fit(available: gridWidth, minimum: density.points(largeCanvas: isLargeCanvas),
                                         spacing: density.spacingPoints)
         return LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(items) { item in
@@ -127,12 +128,12 @@ private struct CollectionPoster: View {
             .accessibilityIdentifier("collection.\(collection.collectionID)")
             VStack(alignment: .leading, spacing: 2) {
                 Text(collection.title)
-                    .font(width < PosterMetrics.width ? TextStyle.badge : TextStyle.caption)
+                    .textStyle(width < PosterMetrics.width ? .badge : .caption)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 if let caption = collection.caption {
                     Text(caption)
-                        .font(TextStyle.badge)
+                        .textStyle(.badge)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }

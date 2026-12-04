@@ -42,7 +42,7 @@ struct CategoryButtonLabel: View {
                 .fontWeight(isSelected ? .bold : .regular)
             if let count {
                 Text(LibraryStats.grouped(count))
-                    .font(TextStyle.caption)
+                    .textStyle(.caption)
                     .monospacedDigit()
                     .foregroundStyle(countStyle)
             }

@@ -319,9 +319,15 @@ final class BrowseBarUITests: XCTestCase {
         if UIDevice.current.userInterfaceIdiom == .pad {
             origin.withOffset(CGVector(dx: 12, dy: window.frame.midY)).tap()
         } else {
-            let sheet: CGRect = app.descendants(matching: .any)["libraryOptions.sheet"].firstMatch.frame
-            origin.withOffset(CGVector(dx: sheet.midX, dy: sheet.minY + 6))
-                .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: sheet.midX, dy: window.frame.maxY - 10)))
+            // By the grabber (or just above the tabs): `libraryOptions.sheet`
+            // isn't in the iOS 26.2 tree, and its empty frame made an
+            // infinite drag point.
+            let grabber = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'grabber'")).firstMatch
+            let start: CGPoint = grabber.exists
+                ? CGPoint(x: grabber.frame.midX, y: grabber.frame.midY)
+                : CGPoint(x: tabs.frame.midX, y: tabs.frame.minY - 12)
+            origin.withOffset(CGVector(dx: start.x, dy: start.y))
+                .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: start.x, dy: window.frame.maxY - 10)))
         }
         XCTAssertTrue(tabs.waitForNonExistence(timeout: 5), "Sort & View didn't close")
     }

@@ -43,6 +43,9 @@ struct IOSMainTabs: View {
             // The top tab bar highlights the screen's name: tab roots drop
             // their own title there (John 2026-11-29).
             .environment(\.tabBarNamesScreen, topBarFits)
+            // Text that labels artwork and the reader's chrome goes one step
+            // up on a 13-inch iPad and an iPad mini in landscape.
+            .environment(\.isLargeCanvas, width >= LargeCanvas.minWidth)
             .onGeometryChange(for: CGFloat.self) { proxy in
                 proxy.size.width
             } action: { newWidth in

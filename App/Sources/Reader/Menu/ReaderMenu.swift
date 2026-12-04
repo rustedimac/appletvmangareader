@@ -976,6 +976,10 @@ struct OptionButton: View {
             }
             .font(.callout)
             .padding(.vertical, RowMetrics.textInset)
+            #if os(iOS)
+            // 44 pt tall to the touch, the look unchanged (it was 27.5 pt).
+            .contentShape(MinTargetShape())
+            #endif
         }
         .accessibilityLabel(title)
         .accessibilityAddTraits(isSelected ? .isSelected : [])

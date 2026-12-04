@@ -22,7 +22,7 @@ struct PosterImage: View {
             LinearGradient(colors: [Color(white: 0.28), Color(white: 0.16)], startPoint: .top, endPoint: .bottom)
             if !blurred {
                 Text(title)
-                    .font(TextStyle.caption)
+                    .textStyle(.caption)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.white.opacity(0.7))
                     .padding(16)

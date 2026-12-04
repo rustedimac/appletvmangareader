@@ -1108,7 +1108,7 @@ private struct PageIndicator: View {
                     }
                 }
             }
-            .font(TextStyle.caption)
+            .textStyle(.caption)
             .monospacedDigit()
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
