@@ -47,19 +47,19 @@
       "title": "Folders on a NAS (SMB or WebDAV) and files on the device",
       "why": "Comink, Versa, Chunky and Panels read these. It is the largest group of people with no server, and it's already ranked next in docs/SERVERS.md.",
       "who": "Comink, Versa, Chunky, Panels",
-      "status": "In progress: WebDAV and local folder core merged (#153); SMB and settings next."
+      "status": "Shipped (#153, #161, #186): SMB and WebDAV folders, plus the Files app on iPhone and iPad."
     },
     {
       "title": "CBR, RAR and CB7 files",
       "why": "Every file-based rival opens them. Servers already convert them, so this matters only once NAS or local folders exist.",
       "who": "Comink, Versa, Chunky, Panels, YACReader",
-      "status": "Comes with the NAS and local files thread."
+      "status": "Shipped (#186) with the folder sources."
     },
     {
       "title": "Offline downloads on iPhone and iPad",
       "why": "Nearly every phone reader has it, and on a phone away from home it is the most common ask.",
       "who": "Almost all",
-      "status": "John wants it; iPhone and iPad thread started 2026-11-30."
+      "status": "Shipped on iPhone and iPad (#150-#159), with auto-download of new chapters (#225). Never on Apple TV."
     },
     {
       "title": "Clean-up for old scans (upscaling, faded-page fix)",
@@ -71,13 +71,13 @@
       "title": "Reading history and stats",
       "why": "KMReader (heatmap, streaks), Mangura and the Aidoku-named listing show reading time. A per-profile calendar needs privacy rules first, since profiles share one TV.",
       "who": "KMReader, Mangura",
-      "status": "Becomes part of the merged Favorites and Bookmarks tab; thread started 2026-11-30."
+      "status": "Shipped (#178, #194): one Collection tab with Favorites, Bookmarks, History and Stats."
     },
     {
       "title": "AniList and MyAnimeList trackers",
       "why": "KMReader and Mangura sync to trackers. Users coming from Mihon and Tachiyomi expect it.",
       "who": "KMReader, Mangura",
-      "status": "In progress: tracker core merged (#152); sign-in and Track sheet next."
+      "status": "Shipped (#152, #171): per-profile sign-in, Tracking sheet, automatic progress pushes."
     },
     {
       "title": "A Mac app",
