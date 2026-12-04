@@ -17,7 +17,7 @@ runs in the UI lint job).
 
 ### Which macOS jobs a PR runs
 
-The first job, *Choose jobs*, runs `tools/ci_changes.py` on Linux and skips the macOS jobs a PR's files can't affect. Main, nightly and manual runs always run every job.
+The first job, *Choose jobs*, runs `tools/ci_changes.py` on Linux and skips the macOS jobs a PR's files can't affect. Since 2026-12-02 merges to main do the same, against the previous main, so a docs-only merge takes no macOS runner (a push whose previous main isn't in the shallow clone runs every job). Nightly and manual runs always run every job. A merge that ran no macOS job neither opens nor closes the "CI is red on main" issue.
 
 | The PR changes | MangaCore tests | tvOS job | iOS job |
 |---|---|---|---|
@@ -35,7 +35,7 @@ The first job, *Choose jobs*, runs `tools/ci_changes.py` on Linux and skips the 
 
 - **Smoke set**: the classes in `tools/ui_smoke_tests.txt`, plus every UI test file the PR adds or changes (so a PR's new tests always run on it). A PR that changes `App/UITests/UITestHelpers.swift` or `project.yml` runs the full suite. `tools/select_ui_tests.py` makes the choice and the job log prints the classes it picked.
 - **Full suite on a PR**: start the workflow by hand on the PR's branch (Actions, CI, Run workflow). Do this for changes that reach screens the smoke set doesn't cover, such as settings layout, Home rows, or server editors.
-- **Red main**: when a full run fails, the *Report main status* job opens an issue titled "CI is red on main", or comments on the open one. The next green full run closes it. Fixing a red main comes before merging anything else. Every merge runs the full suite, so the first red run points at the merge that broke it.
+- **Red main**: when a full run fails, the *Report main status* job opens an issue titled "CI is red on main", or comments on the open one. The next green full run closes it. Fixing a red main comes before merging anything else. Every merge that can affect the tvOS app runs the full suite (unless a newer merge replaces it while it waits, below), so the first red run points at the merge, or the few merges, that broke it.
 - The UI job builds once (`build-for-testing`), then runs tests (`test-without-building`) on a tvOS simulator, with a 180 minute timeout (the full suite passed 90 minutes, then 120, on 2026-11-26). Results stream into the job log as they finish, and the xcresult is uploaded when a run fails or times out.
 
 ### What limits CI, and what doesn't help
@@ -48,7 +48,7 @@ The repository gets at most **5 macOS runners at once** (GitHub free plan). With
 - The UI tests themselves are the cost: 43 minutes at 91 tests on main (run 280). A few take far longer than the rest, e.g. `CategorySelectionUITests.testServerEditorListsCategoriesAndSavesTicks` (170 s), `DesignLayoutUITests.testSettingsScreens` (127 s), `FreeLibraryUITests.testSettingsShowsCreditsAndCanRemoveAndRestore` (82 s). Speeding those up is where further time comes from. That cost is also why PRs run only the smoke set.
 
 
-Push runs happen only on `main`. Each PR gets one run per push, and a new push cancels the previous run for that PR, queued or running. Runs on main (merges, nightly, manual) each get a concurrency group of their own, so none is ever cancelled or replaced: every merge gets its full run. (Before 2026-11-30 they shared a group, and a newer merge silently replaced a queued main run.) One exception, since 2026-12-01: the tvOS job of merges on the maintainer's Mac. A running Mac suite always finishes, but when several merges wait for it, only the newest waits on (it contains the others' changes) and the older waiting jobs are cancelled. Their runs don't report to the "CI is red on main" issue; the newest one does. The GitHub jobs of every run (MangaCore, iOS) and the nightly full run are unaffected.
+Push runs happen only on `main`. Each PR branch gets one run per push, and a new push cancels the previous run for that branch, queued or running. The group is the branch (with its repository), not the PR number, because threads reuse their branch for the next PR: a new PR on the branch cancels the merged PR's leftover run. Merging or closing a PR also starts a short run (event type `closed`) that skips every job; it only exists to cancel that PR's stale run, so a merged PR never holds a Mac runner. (On 2026-12-02, 13 runs of already merged PRs were still queued or running, three of them on Mac runners.) Runs on main (merges, nightly, manual) each get a concurrency group of their own, so none is ever cancelled or replaced: every merge gets its full run. (Before 2026-11-30 they shared a group, and a newer merge silently replaced a queued main run.) One exception, since 2026-12-01 ("Newest main only"): the Mac jobs of merges, tvOS and (since 2026-12-02) MangaCore. A running Mac job always finishes, but when several merges wait for it, only the newest waits on (it contains the others' changes) and the older waiting jobs are cancelled. Their runs don't report to the "CI is red on main" issue; the newest one does. Jobs on GitHub's runners (the iOS job of merges) and the nightly full run are unaffected. On 2026-12-02 one MangaCore job per merge, 26 in all, sat queued on the Mac before this.
 
 A run that sits in "queued" for a long time is waiting for a free macOS runner. It has not hung. To check, compare each job's `created_at` with its `started_at`. Don't re-run superseded runs.
 
@@ -104,7 +104,11 @@ them ran three simulators at once. On the Mac:
   exits 3 without testing: build again, then queue again. On 2026-12-01
   threads overwrote `_derived/MangaReader` and `_derived/MangaReaderiOS`
   mid-run and some Mac results were for the wrong commit; results from
-  before this check aren't evidence. `--no-commit-check` is only for commands
+  before this check aren't evidence. A built app with an empty
+  `MRGitCommit` can't be checked: the queue prints a warning and lets the
+  job run. The "Stamp git commit" build phase declares the built
+  Info.plist as its input (since 2026-12-02), so Xcode stamps it after
+  processing the plist; before that a tvOS build left the stamp empty. `--no-commit-check` is only for commands
   that don't test this repository's apps.
 - **Free disk:** the queue starts no job (either lane) while the Mac has
   under 20 GB free (`MAC_SLOT_MIN_FREE_GB`).

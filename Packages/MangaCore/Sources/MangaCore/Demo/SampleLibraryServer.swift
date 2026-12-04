@@ -39,7 +39,17 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         var lastReadSeries: [String] = []
         var unreachable = false
         var books = false
+        var releases = false
         var pageBase: URL?
+    }
+
+    /// Release-group UI tests (`-demoReleases`, docs/RELEASE_GROUPS.md):
+    /// series 1 has chapters from two teams, Lantern Scans (1-3, 5, 6) and
+    /// Harbor Team (1, 2, 4), so the Release menu shows and a picked team
+    /// has a gap to fill. Shared by every scoped copy.
+    public var mixesReleases: Bool {
+        get { store.lock.withLock { store.releases } }
+        set { store.lock.withLock { store.releases = newValue } }
     }
 
     /// Background-download checks (`-downloadsDemoPageHost`): page URLs on
@@ -100,8 +110,24 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         }
     }
 
+    /// Made-up Korean and Japanese titles for `mixedScriptTitles`.
+    public static let koreanWords = ["가을 바다", "까치 정원", "나무 그늘", "달빛 소년", "바람의 노래", "새벽 기차", "하늘 우체국"]
+    public static let japaneseWords = ["あおい空", "かぜの音", "さくら通り", "ソラの手紙", "はなび", "ミライ日記", "夜の港"]
+
+    /// `-demoMixedScripts`: every third series gets a Korean title and
+    /// every third a Japanese one, for the multi-script quick index. Set
+    /// once at launch.
+    public static var mixedScriptTitles = false
+
     public static func title(for n: Int) -> String {
-        "\(words[(n - 1) % words.count]) Chronicles \(n)"
+        if mixedScriptTitles {
+            switch n % 3 {
+            case 1: return "\(koreanWords[(n / 3) % koreanWords.count]) \(n)"
+            case 2: return "\(japaneseWords[(n / 3) % japaneseWords.count]) \(n)"
+            default: break
+            }
+        }
+        return "\(words[(n - 1) % words.count]) Chronicles \(n)"
     }
 
     public static func chapterCount(for n: Int) -> Int { 3 + n % 12 }
@@ -151,6 +177,19 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     func chapters(_ n: Int) -> [Chapter] {
         let ref = SeriesRef(serverID: config.id, seriesID: String(n))
         let base = Date(timeIntervalSince1970: 1_700_000_000)
+        if n == 1 && mixesReleases {
+            let releases: [(Int, String, String)] = [
+                (1, "L", "Lantern Scans"), (1, "H", "Harbor Team"), (2, "L", "Lantern Scans"), (2, "H", "Harbor Team"),
+                (3, "L", "Lantern Scans"), (4, "H", "Harbor Team"), (5, "L", "Lantern Scans"), (6, "L", "Lantern Scans"),
+            ]
+            return releases.map { c, tag, group in
+                let id = "\(n)-\(c)\(tag)"
+                let p = store.lock.withLock { store.progress[id] }
+                return Chapter(id: id, seriesRef: ref, title: "Chapter \(c)", number: Double(c), pageCount: 20,
+                               lastPageRead: p?.page ?? 0, isRead: p?.completed ?? false,
+                               updatedAt: base.addingTimeInterval(Double(n * 1000 + c)), group: group, chapterNumber: Double(c))
+            }
+        }
         return (1...Self.chapterCount(for: n)).map { c in
             let id = "\(n)-\(c)"
             let p = store.lock.withLock { store.progress[id] }
@@ -207,7 +246,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                 let total = Self.chapterCount(for: n)
                 return filter.matches(status: Self.status(for: n), unread: total - read, total: total, genres: Self.genres(for: n))
             }
-        let byTitle = inCategory.sorted { Self.title(for: $0).localizedStandardCompare(Self.title(for: $1)) == .orderedAscending }
+        let byTitle = AlphabetIndex.sortedByTitle(inCategory) { Self.title(for: $0) }
         let ids: [Int]
         switch sort {
         case .titleAscending, .random: ids = byTitle
