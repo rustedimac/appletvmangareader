@@ -25,7 +25,9 @@ struct SeriesEntity: AppEntity {
         DisplayRepresentation(title: "\(title)", subtitle: "\(serverName)")
     }
 
-    var ref: SeriesRef? {
+    var ref: SeriesRef? { Self.ref(from: id) }
+
+    static func ref(from id: String) -> SeriesRef? {
         guard let bar = id.firstIndex(of: "|"), let server = UUID(uuidString: String(id[..<bar])) else { return nil }
         let seriesID = String(id[id.index(after: bar)...])
         return seriesID.isEmpty ? nil : SeriesRef(serverID: server, seriesID: seriesID)
@@ -48,7 +50,15 @@ struct SeriesQuery: EntityStringQuery {
             guard let model = ShortcutRouter.shared.model else { return [] }
             let known = Dictionary(model.shortcutSeries.map { (SeriesEntity($0, model: model).id, $0) },
                                    uniquingKeysWith: { a, _ in a })
-            return identifiers.compactMap { id in known[id].map { SeriesEntity($0, model: model) } }
+            // A shortcut saved with a series that's no longer recent still
+            // runs: its title from what the profile last saw of it.
+            return identifiers.compactMap { id in
+                if let series = known[id] { return SeriesEntity(series, model: model) }
+                guard let ref = SeriesEntity.ref(from: id), model.state.server(ref.serverID) != nil else { return nil }
+                let summary = model.state.knownSummary(ref, profile: model.activeProfile.id)
+                    ?? SeriesSummary(ref: ref, title: "Series", coverURL: nil)
+                return SeriesEntity(summary, model: model)
+            }
         }
     }
 
