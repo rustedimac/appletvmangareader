@@ -659,7 +659,10 @@ final class ReaderTouchUITests: XCTestCase {
                           (position, NSPredicate(format: "label == %@", pages))]
             for (object, predicate) in checks {
                 let exp = XCTNSPredicateExpectation(predicate: predicate, object: object)
-                XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
+                // 15 s: on GitHub's hosted Macs one query of the open options
+                // can take several seconds (it timed out at 5 s showing the
+                // right values).
+                XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 15), .completed,
                                "Wanted First Page Alone \(value) on \(pages); row says \(row.value as? String ?? "?"), header says \(position.label)")
             }
         }
