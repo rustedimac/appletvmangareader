@@ -15,6 +15,30 @@ extension AppModel {
         serverHealth.visibleIssue(home.sections(for: contentKey).first { $0.id == server.id }?.issue, for: server.id)
     }
 
+    /// What the server's row in Settings > Servers says: whether it
+    /// answered the last Home load, not who is signed in.
+    func connectionStatus(for server: ServerConfig) -> ServerConnectionStatus {
+        let section = home.sections(for: contentKey).first { $0.id == server.id }
+        return .status(loaded: section != nil, lastIssue: section?.issue, visibleIssue: serverIssue(for: server),
+                       needsSignIn: server.kind.requiresLogin && credential(for: server) == nil,
+                       turnedOff: isServerTurnedOff(server))
+    }
+
+    /// The value of Settings' "Servers" row: "2 connected", "1 of 2
+    /// connected". The Free Library needs no connection, so it only counts
+    /// when it's all there is.
+    var serversSummary: String {
+        let remote = settingsServers.filter { $0.kind != .freeLibrary }
+        if remote.isEmpty, !settingsServers.isEmpty { return "Free Library" }
+        return ServerConnectionStatus.summary(remote.map { connectionStatus(for: $0) })
+    }
+
+    /// A server's connection failure is confirmed: the Servers page points
+    /// at Reading Away from Home.
+    var hasUnreachableServer: Bool {
+        settingsServers.contains { connectionStatus(for: $0).cantConnect }
+    }
+
     /// Servers with a problem, for the "!" badge on the Library tab.
     var serversWithIssues: [ServerConfig] {
         servers.filter { serverIssue(for: $0) != nil }
