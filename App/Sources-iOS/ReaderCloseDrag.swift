@@ -133,7 +133,8 @@ private struct ReaderSwipeDownToClose: ViewModifier {
     }
 
     private var drag: some Gesture {
-        DragGesture(minimumDistance: 12)
+        // In the window: this view moves with the drag (see PagedReaderView).
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { value in
                 let dx = Double(value.translation.width), dy = Double(value.translation.height)
                 closeDrag?.pull(CGSize(width: 0, height: ReaderTouch.isCloseDrag(dx: dx, dy: dy)

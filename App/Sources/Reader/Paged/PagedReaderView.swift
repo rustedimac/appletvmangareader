@@ -483,7 +483,11 @@ struct PagedReaderView: View {
     /// middle a swipe down closes the reader. Which job a drag has gets
     /// decided once, when it starts.
     private var touchDrag: some Gesture {
-        DragGesture(minimumDistance: 12)
+        // Measured in the window: a swipe down moves the whole reader
+        // (ReaderCloseDrag), and a translation in the reader's own space
+        // would shrink as it moves, so the reader shook between the
+        // finger and rest every other frame.
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .onChanged { value in
                 guard !session.isMenuPresented, pinchStart == nil, !settling else { return }
                 // A Pencil stroke (or a finger drawing) isn't a swipe.
