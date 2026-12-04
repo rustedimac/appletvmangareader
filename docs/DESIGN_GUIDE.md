@@ -80,7 +80,7 @@ literal number to line them up; both come from this rule.
 | Screen | Modifier |
 | --- | --- |
 | Browse screens, poster grids, series page, collections, profile picker | `screenMargins()`: safe-area padding, so shelves and chip strips still scroll to the window edge. No vertical scroll indicator (UIKit would inset it by the margin, over the posters) |
-| `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `readableFormColumn()`: cards always start at the system inset, under the large title (also beside the iPad sidebar); on wide windows they are at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side, never centered (a centered column leaves the title hanging at the edge). Content margins, so the scroll indicator stays at the window edge |
+| `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `readableFormColumn()`: cards always start at the system inset, under the large title; on wide windows they are at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side, never centered (a centered column leaves the title hanging at the edge). Content margins, so the scroll indicator stays at the window edge |
 | A `Form` with no navigation title to line up with (the first-run Welcome) | `centeredFormColumn()`: the same 700 pt column, centered with equal space on both sides once the window is wide enough (13-inch iPad, iPad mini landscape); narrower windows keep the plain insets. A leading column there left a third of a 13-inch iPad empty (John, 2026-11-29) |
 | Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it). No vertical scroll indicator either |
 
@@ -117,6 +117,18 @@ the system row inset inside the card.
   title, a secondary subtitle, an accent-tinted icon in the `Size.icon`
   column and a trailing chevron (`rowChevron()`; forms draw their own). Row
   buttons use `listRowButtonStyle()`: primary label, full width, 44 pt tall.
+- A row with a title over a detail line pads its text above and below so
+  it sits centered between the separators: `RowCardMetrics.verticalInset`
+  (8 pt) for servers, the series list and reading lists; chapter rows use
+  12 pt. Never none: chapter rows had no padding and their titles touched
+  the line above (John, 2026-11-30).
+- A collapsible section (the series page's Bookmarks on iPhone and iPad)
+  keeps the section header's look on the row text line, with the count
+  when collapsed and a chevron after the text (right when collapsed, down
+  when open). The whole header is the button, 44 pt tall, reaching into the
+  space around the text so the page's gaps don't change. Its default lives
+  in Settings with a per-series choice and a reset, like every per-series
+  setting.
   Only buttons that act (Start Reading, Add Another Address) use the accent
   color, on their label. Destructive actions are red (`role: .destructive`).
 - Never give something that isn't a button a button's look. Information
@@ -136,13 +148,15 @@ Small tappable cards in a horizontal strip (a series page's bookmarks) use
 Search (Apple TV: Home, Library, Collection, Search, Settings). Collection
 holds Favorites and Bookmarks as sections (section tabs at the content's
 leading edge, docs/COLLECTION.md). Never a sixth tab: as one, iOS 27 hid
-Settings behind the iPad top bar's overflow arrow at 1,032-1,133 pt. When the iPad top tab bar (or sidebar)
-names the screen, tab roots draw no title of their own; the bar row then
-holds the tab bar and the screen's icons. iPad shows the
-top tab bar only from about 1,000 pt (`IOSTabMetrics.topBarMinWidth`);
-narrower windows (iPad mini, 11-inch iPads in portrait, Split View) get the
-bottom tab bar. Decide by the window width and size class, never by the
-device idiom.
+Settings behind the iPad top bar's overflow arrow at 1,032-1,133 pt. iPad in
+a regular-width window (every iPad size and orientation) has no system tab
+bar, no top tab bar and no sidebar: the tabs are a floating glass menu in
+the bottom trailing corner (`IPadTabMenu`, John 2026-12-01), horizontal or
+stacked (Settings > iPad > Menu), and every tab gets a bottom safe-area
+inset (`IPadTabMenuMetrics.clearance`) so the end of a page scrolls clear of
+it. Tab roots draw their own title in the bar row, as on iPhone, and
+Collection centers its sections in that bar. iPhone and compact iPad
+windows (Split View, Slide Over) keep the system bottom tab bar.
 
 **Browse bar.** Every browse screen (Home, Library, a server's library,
 Collection, Search) uses `browseBar(_:actions:)`: the title bold
@@ -173,9 +187,10 @@ iPad; only a long one truncates with "…", and the icons never wrap or clip
 (iPhone SE). Icon-only buttons keep their names for VoiceOver
 and as a tooltip. Under the bar a server's library shows only its category
 chips, left-justified: they start at the content margin, on the title's and
-the grid's edge, even when they all fit, and scroll when they don't. Settings keeps the standard large title (it's a settings list, like
-the system Settings app). Pushed detail pages (a series) keep the standard
-back button and inline title.
+the grid's edge, even when they all fit, and scroll when they don't. Settings' root has the same bar title as every
+other tab, at the same height (no large-title row under the bar), and pages
+pushed from it have a small inline title. Pushed detail pages (a series)
+keep the standard back button and inline title.
 
 **Sort & View sheet.** On iPhone and iPad a library's Sort & View is a
 sheet from the bar (`LibraryOptionsSheet`): half height first, with the

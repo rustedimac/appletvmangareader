@@ -104,18 +104,19 @@ private struct ReaderLookupPresentation: ViewModifier {
         .onChange(of: session?.settings.lookUpLanguage, initial: true) { _, language in
             lookup?.languageSetting = language ?? LookupLanguage.device
         }
-        .onAppear { connectLanguage() }
         .onChange(of: session?.chapter.id) { _, _ in lookup?.dismiss() }
     }
 
     /// The iPad's bottom panel: as tall as the iPhone sheet's resting
     /// height, the page above it still live. On a wide window the words
-    /// keep to a readable column at the screen margin (`Layout`).
+    /// keep to a readable column centred in the panel, with the close
+    /// button on the column's trailing edge, lined up with the cards
+    /// (`Layout.centeredColumnInset`; John, 2026-12-02).
     private func bottomPanel(_ lookup: LookupSession) -> some View {
         let margin = Layout.contentMargin(width: size.width, sizeClass: sizeClass)
-        let trailing = Layout.readableTrailingInset(available: size.width, sizeClass: sizeClass)
+        let side = Layout.centeredColumnInset(available: size.width, sizeClass: sizeClass) ?? margin
         return LookupPanel(lookup: lookup, onClose: { lookup.dismiss() }, margin: margin)
-            .padding(.trailing, trailing - margin)
+            .padding(.horizontal, side - margin)
             .frame(maxWidth: .infinity)
             .frame(height: (size.height * LookupPanelMetrics.sheetFraction).rounded())
             .background {
@@ -124,19 +125,6 @@ private struct ReaderLookupPresentation: ViewModifier {
                     .shadow(color: .black.opacity(0.18), radius: 12, y: -2)
                     .ignoresSafeArea(edges: .bottom)
             }
-    }
-
-    /// A language picked in the panel is saved like any reader setting: for
-    /// this series, and for "for All Series" as the profile default too.
-    private func connectLanguage() {
-        guard let session else { return }
-        session.lookup.onChooseLanguage = { [weak session] language, forAllSeries in
-            guard let session else { return }
-            session.updateSettings(session.settings.with(\.lookUpLanguage, language))
-            if forAllSeries {
-                session.model.setDefaultReaderSettings(session.model.defaultReaderSettings.with(\.lookUpLanguage, language))
-            }
-        }
     }
 
     /// The reader moved on: the panel for a page no longer on screen closes.

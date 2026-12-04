@@ -14,6 +14,10 @@ final class SyncAppDelegate: NSObject, UIApplicationDelegate {
            !ProcessInfo.processInfo.arguments.contains("-uiTesting") {
             application.registerForRemoteNotifications()
         }
+        #if os(iOS)
+        // Background refresh for favorites' new chapters (docs/DOWNLOADS.md §6e).
+        MainActor.assumeIsolated { NewChaptersRefresh.register() }
+        #endif
         return true
     }
 

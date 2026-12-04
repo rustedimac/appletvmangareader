@@ -110,7 +110,7 @@ private struct SeriesDetailContent: View {
                 header
                 if let detail {
                     SeriesBookmarksSection(series: series.ref, chapters: detail.chapters) { open($0, page: $1) }
-                    chapterList(detail)
+                    chapterList(shown(detail), all: detail)
                 } else if let errorMessage {
                     BrowseMessage(title: "Couldn't load this series", message: errorMessage,
                                   systemImage: "exclamationmark.triangle") { Task { await load() } }
@@ -195,6 +195,10 @@ private struct SeriesDetailContent: View {
                 actions.padding(.top, 10)
             }
         }
+        // The section spans the page's width, so Up from the Release menu
+        // (trailing end of the Chapters line, under no button) still lands
+        // in the header instead of going nowhere.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .tvFocusSection()
         #else
         // iPhone, compact iPad windows: a small cover beside the title, the
@@ -554,7 +558,9 @@ private struct SeriesDetailContent: View {
         if let format = (detail.summary.format ?? series.format), format != .images { parts.append(MetaLine.whole(format.displayName)) }
         // "17 of 1242 read (1%)": the percentage sits with the count it
         // describes (John, 2026-11-29), when Show Percentage Read is on.
-        var read = "\(detail.readCount) of \(detail.chapters.count) read"
+        // With one release picked, counts its chapters (gaps filled).
+        let shown = shown(detail)
+        var read = "\(shown.readCount) of \(shown.chapters.count) read"
         if model.browsePreferences.showsProgressPercent,
            let percent = PosterBadges.readPercent(detail: detail, summary: series) {
             read += " (\(percent))"
@@ -592,7 +598,7 @@ private struct SeriesDetailContent: View {
 
     @ViewBuilder
     private var continueButton: some View {
-        if let action = detail?.continueAction {
+        if let action = detail.map(shown)?.continueAction {
             Button {
                 open(action.chapter)
             } label: {
@@ -694,8 +700,77 @@ private struct SeriesDetailContent: View {
         }
     }
 
+    /// The detail as the page shows it: only the picked release's chapters
+    /// (docs/RELEASE_GROUPS.md), or all of them.
+    private func shown(_ detail: SeriesDetail) -> SeriesDetail {
+        detail.filtered(by: model.releaseChoice(for: series.ref))
+    }
+
+    /// Release: All Releases or one group's, with Fill Gaps from Other
+    /// Releases. Only on a series with chapters from two or more groups.
     @ViewBuilder
-    private func chapterList(_ detail: SeriesDetail) -> some View {
+    private func releaseMenu(_ detail: SeriesDetail) -> some View {
+        let groups = detail.releaseGroups
+        if !groups.isEmpty {
+            let ref = series.ref
+            let picked = ReleaseGroups.resolved(model.releaseChoice(for: ref), in: detail.chapters).group
+            let fill = model.fillsReleaseGaps(for: ref)
+            Menu {
+                Picker("Release", selection: Binding(
+                    get: { picked ?? "" },
+                    set: { model.setReleaseGroup($0.isEmpty ? nil : $0, for: ref) })) {
+                    Text("All Releases (\(detail.chapters.count))").tag("")
+                    ForEach(groups) { group in
+                        Text(group.menuTitle).tag(group.name)
+                    }
+                }
+                .pickerStyle(.inline)
+                .accessibilityIdentifier("series.release.picker")
+                Section {
+                    Toggle(isOn: Binding(get: { fill.value }, set: { model.setFillsReleaseGaps($0, for: ref) })) {
+                        Text("Fill Gaps from Other Releases")
+                        Text(fill.isOverride ? (fill.value ? "On" : "Off") : "Default (\(fill.profileDefault ? "On" : "Off"))")
+                    }
+                    .disabled(picked == nil)
+                    .accessibilityIdentifier("series.release.fillGaps")
+                    if fill.isOverride {
+                        Button {
+                            model.setFillsReleaseGaps(nil, for: ref)
+                        } label: {
+                            Label("Reset Fill Gaps", systemImage: "arrow.uturn.backward")
+                        }
+                        .accessibilityIdentifier("series.release.fillGaps.reset")
+                    }
+                }
+            } label: {
+                #if os(tvOS)
+                // Its whole name: a cut-off "All Releas…" read as broken.
+                Label(picked ?? "All Releases", systemImage: "person.2")
+                    .lineLimit(1)
+                    .fixedSize()
+                #else
+                // A quiet control on the Chapters header line: the group
+                // name (truncated) and the up-down chevrons of a menu.
+                HStack(spacing: Space.xxs) {
+                    Text(picked ?? "All Releases")
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Image(systemName: "chevron.up.chevron.down")
+                        .imageScale(.small)
+                }
+                .font(.callout.weight(.semibold))
+                .frame(minHeight: Size.minTarget)
+                .contentShape(Rectangle())
+                #endif
+            }
+            .accessibilityLabel("Release")
+            .accessibilityValue(picked ?? "All Releases")
+            .accessibilityIdentifier("series.release")
+        }
+    }
+
+    @ViewBuilder
+    private func chapterList(_ detail: SeriesDetail, all: SeriesDetail) -> some View {
         if detail.chapters.isEmpty {
             BrowseMessage(title: "No chapters", message: "This series has no chapters on the server yet.",
                           systemImage: "doc")
@@ -704,7 +779,14 @@ private struct SeriesDetailContent: View {
             LazyVStack(alignment: .leading, spacing: platformValue(tv: 12, touch: 0)) {
                 #if os(iOS)
                 VStack(alignment: .leading, spacing: Space.xs) {
-                    RowCardHeader("Chapters")
+                    // Release sits at the header's trailing end, its text
+                    // on the card's row inset like the header's.
+                    HStack(alignment: .center, spacing: Space.m) {
+                        RowCardHeader("Chapters")
+                        Spacer(minLength: 0)
+                        releaseMenu(all)
+                            .padding(.trailing, RowCardMetrics.inset)
+                    }
                     if let downloads = model.downloads {
                         SeriesDownloadsLine(summary: downloads.summaryLine(for: series.ref),
                                             isOffline: downloads.isShowingSavedCopy(series.ref))
@@ -712,11 +794,19 @@ private struct SeriesDetailContent: View {
                 }
                 .padding(.bottom, Space.s)
                 #else
-                RowCardHeader("Chapters")
+                // Release at the header's trailing end, as on iPhone and
+                // iPad: in the button row it squeezed "Start Reading".
+                HStack(alignment: .center, spacing: Space.m) {
+                    RowCardHeader("Chapters")
+                    Spacer(minLength: 0)
+                    releaseMenu(all)
+                }
                 #endif
+                let showsGroups = all.showsChapterGroups
                 ForEach(chapters) { chapter in
                     let earlier = detail.chapters(before: chapter)
-                    ChapterRow(chapter: chapter, seriesHasProgress: detail.hasProgress,
+                    ChapterRow(chapter: chapter, group: showsGroups ? ReleaseGroups.name(of: chapter) : nil,
+                               seriesHasProgress: detail.hasProgress,
                                hasUnreadBefore: earlier.contains { !$0.isRead },
                                open: { open(chapter) },
                                markRead: { markRead([chapter]) },
@@ -776,6 +866,7 @@ private struct SeriesDetailContent: View {
             Section {
                 removeAfterReadingMenu
                 keepNextUnreadMenu(detail)
+                autoDownloadNewMenu(detail)
             }
             Section {
                 Button(role: .destructive) {
@@ -851,6 +942,40 @@ private struct SeriesDetailContent: View {
                 Label("Reset Keep Next Unread", systemImage: "arrow.uturn.backward")
             }
             .accessibilityIdentifier("series.download.keepNextUnread.reset")
+        }
+    }
+
+    /// "Auto-Download New Chapters / Default (Off)": whether this favorite
+    /// downloads chapters added from now on, with Reset to Default once it
+    /// has its own. Only favorites take part; for others it's dimmed and
+    /// says so.
+    @ViewBuilder
+    private func autoDownloadNewMenu(_ detail: SeriesDetail) -> some View {
+        let choice = model.autoDownloadNew(for: series.ref)
+        let ref = series.ref
+        let favorite = model.isFavorite(ref)
+        let subtitle = favorite ? choice.subtitle : "Favorites Only"
+        Picker(selection: Binding(get: { choice.isOverride ? Optional(choice.value) : nil },
+                                  set: { model.setAutoDownloadNew($0, for: ref, detail: detail) })) {
+            Text("Default (\(AutoDownloadNew.title(choice.profileDefault)))").tag(Bool?.none)
+            Text(AutoDownloadNew.title(true)).tag(Optional(true))
+            Text(AutoDownloadNew.title(false)).tag(Optional(false))
+        } label: {
+            Image(systemName: "sparkles")
+            Text("Auto-Download New Chapters")
+            Text(subtitle)
+        }
+        .pickerStyle(.menu)
+        .disabled(!favorite)
+        .accessibilityLabel("Auto-Download New Chapters: \(subtitle)")
+        .accessibilityIdentifier("series.download.autoNew")
+        if favorite, choice.isOverride {
+            Button {
+                model.setAutoDownloadNew(nil, for: ref, detail: detail)
+            } label: {
+                Label("Reset Auto-Download New Chapters", systemImage: "arrow.uturn.backward")
+            }
+            .accessibilityIdentifier("series.download.autoNew.reset")
         }
     }
 
@@ -942,6 +1067,8 @@ enum SeriesActionMetrics {
 
 private struct ChapterRow: View {
     let chapter: Chapter
+    /// The release group, when the series has more than one.
+    let group: String?
     let seriesHasProgress: Bool
     /// Some chapter before this one is unread.
     let hasUnreadBefore: Bool
@@ -999,6 +1126,13 @@ private struct ChapterRow: View {
                     Spacer()
                     if let badge = chapter.format?.badge {
                         FormatBadge(text: badge)
+                    }
+                    if let group {
+                        Text(group)
+                            .font(.callout)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .accessibilityIdentifier("chapter.group")
                     }
                     Text(chapter.rowDetail)
                         .font(.callout)
@@ -1178,9 +1312,10 @@ private struct ChapterRow: View {
     #endif
 
     #if os(iOS)
-    /// "20 pages · Nov 15, 2023"
+    /// "Kizen Manga · 20 pages · Nov 15, 2023": the group first, when the
+    /// series has more than one, so it's what stays when the line is cut.
     private var touchDetail: String {
-        var parts = [chapter.rowDetail]
+        var parts = [group ?? "", chapter.rowDetail]
         if let date = chapter.updatedAt { parts.append(date.formatted(.dateTime.year().month().day())) }
         return parts.filter { !$0.isEmpty }.joined(separator: " · ")
     }

@@ -30,6 +30,8 @@ struct SeriesQueryView: View {
 
     @State private var results: [ServerSearchResults] = []
     @State private var loaded = false
+    /// Apple TV: the poster focus starts on once the results are in.
+    @FocusState private var focusedPoster: SeriesRef?
 
     var body: some View {
         ScrollView(.vertical) {
@@ -56,15 +58,19 @@ struct SeriesQueryView: View {
     private var content: some View {
         if !loaded {
             ProgressView().frame(maxWidth: .infinity).padding(80)
+                .emptyStateFocus()
         } else if results.allSatisfy({ $0.series.isEmpty && $0.errorMessage == nil }) {
-            switch query {
-            case .genre:
-                BrowseMessage(title: "No series", message: "Nothing on this server has “\(query.title)”.",
-                              systemImage: "magnifyingglass")
-            case .search:
-                BrowseMessage(title: "No results", message: "Nothing matched “\(query.title)” on your servers.",
-                              systemImage: "magnifyingglass")
+            Group {
+                switch query {
+                case .genre:
+                    BrowseMessage(title: "No series", message: "Nothing on this server has “\(query.title)”.",
+                                  systemImage: "magnifyingglass")
+                case .search:
+                    BrowseMessage(title: "No results", message: "Nothing matched “\(query.title)” on your servers.",
+                                  systemImage: "magnifyingglass")
+                }
             }
+            .emptyStateFocus()
         } else if case .search = query {
             ForEach(results) { group in
                 if let error = group.errorMessage {
@@ -83,7 +89,7 @@ struct SeriesQueryView: View {
                     BrowseMessage(title: "Couldn't load \(group.server.name)", message: error,
                                   systemImage: "exclamationmark.triangle")
                 } else {
-                    SeriesGrid(series: group.series)
+                    SeriesGrid(series: group.series, focus: $focusedPoster)
                 }
             }
         }
@@ -124,5 +130,13 @@ struct SeriesQueryView: View {
             results = found
         }
         loaded = true
+        #if os(tvOS)
+        // The page opens on a spinner, which can't hold focus, and tvOS
+        // doesn't place focus again when the posters arrive: with nothing
+        // focused, Menu left the app instead of going back (2026-12-02).
+        if let first = results.lazy.flatMap(\.series).first?.ref {
+            DispatchQueue.main.async { focusedPoster = first }
+        }
+        #endif
     }
 }
