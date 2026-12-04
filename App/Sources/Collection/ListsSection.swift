@@ -17,6 +17,9 @@ struct ListsSection: View {
         let lists = model.readingLists
         VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
             newListButton
+                // Not beside the delete alert below: two alerts on one view
+                // can leave one of them unable to show.
+                .listNamePrompt($prompt)
             if lists.isEmpty {
                 BrowseMessage(title: "No lists yet",
                               message: "Make a list for anything you want to find fast, then add series to it from a series page or by holding a poster.",
@@ -34,7 +37,6 @@ struct ListsSection: View {
         // about where Favorites' sort row does.
         .padding(.top, platformValue(tv: Space.s, touch: Space.s))
         .padding(.bottom, platformValue(tv: 30, touch: Space.l))
-        .listNamePrompt($prompt)
         .alert("Delete \u{201C}\(deleting?.name ?? "")\u{201D}?",
                isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
                presenting: deleting) { list in
@@ -167,6 +169,7 @@ struct ListPage: View {
             if let list = model.readingList(id) {
                 VStack(alignment: .leading, spacing: 0) {
                     header(list)
+                        .listNamePrompt($prompt)
                     let series = model.listSeries(id)
                     if series.isEmpty {
                         BrowseMessage(title: list.items.isEmpty ? "Nothing in this list yet" : "Nothing to show",
@@ -185,7 +188,6 @@ struct ListPage: View {
         }
         .screenMargins()
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
-        .listNamePrompt($prompt)
         .alert("Delete \u{201C}\(model.readingList(id)?.name ?? "")\u{201D}?", isPresented: $confirmsDelete) {
             Button("Delete List", role: .destructive) {
                 dismiss()

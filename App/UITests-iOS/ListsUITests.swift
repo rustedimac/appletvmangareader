@@ -58,10 +58,15 @@ final class ListsUITests: XCTestCase {
         let new = app.buttons["lists.new"]
         XCTAssertTrue(new.waitForExistence(timeout: 15))
         new.tap()
-        let field = app.textFields["listName.field"]
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "The name prompt didn't open")
+        // A system alert; its field and buttons don't always keep their
+        // identifiers, so find them through the alert.
+        let alert = app.alerts["New List"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 5), "The name prompt didn't open:\n\(app.debugDescription)")
+        let field = alert.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 2))
+        field.tap()
         field.typeText("Rainy Day")
-        app.buttons["listName.confirm"].tap()
+        alert.buttons["Create"].tap()
         let row = app.buttons["lists.list.Rainy Day"]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "The new list isn't in the section")
         XCTAssertEqual(row.value as? String, "0 series")
