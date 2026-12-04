@@ -25,6 +25,11 @@ public struct EPUBPackage: Hashable, Sendable {
     /// Every section is just a picture (comics and manga made into EPUBs,
     /// e.g. by Kindle Comic Converter). These read better as pages.
     public var imagePages: [URL]?
+    /// The unpacked EPUB's folder.
+    public var folder: URL
+    /// What the book says about how to read it: direction, fixed layout,
+    /// landmarks, print pages, narration, fonts (`EPUBDetails`).
+    public var details: EPUBDetails
 
     public var manifest: BookManifest {
         BookManifest(title: title, sectionCount: sections.count, toc: toc, isImageOnly: imagePages != nil)
@@ -59,9 +64,12 @@ public struct EPUBPackage: Hashable, Sendable {
             guard let url = Self.resolve(item.href, relativeTo: opfURL), Self.isInside(url, folder) else { continue }
             byID[item.id] = (url, item.mediaType, item.properties)
         }
+        // A spine item the app can't show (a foreign type) is replaced by
+        // its manifest fallback, when it names one that can be shown.
+        let extra = OPFDetails(opfData)
         sections = opf.spine.compactMap { idref in
-            byID[idref].map { Item(url: $0.url, mediaType: $0.type) }
-        }.filter { $0.mediaType.contains("html") || $0.mediaType.contains("xml") || $0.mediaType.hasPrefix("image/") }
+            extra.readableID(idref).flatMap { byID[$0] }.map { Item(url: $0.url, mediaType: $0.type) }
+        }
         guard !sections.isEmpty else { throw EPUBError.empty }
         title = opf.title ?? ""
         authors = opf.creators
@@ -79,6 +87,8 @@ public struct EPUBPackage: Hashable, Sendable {
         }
         toc = entries
         imagePages = Self.imageOnlyPages(sections)
+        self.folder = folder
+        details = EPUBDetails(opf: extra, opfURL: opfURL, folder: folder, sections: sections)
     }
 
     /// Section `index` as blocks, images pointing at files in the folder.
