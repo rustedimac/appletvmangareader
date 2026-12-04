@@ -156,6 +156,8 @@ final class ReaderSession {
     private(set) var pageFailures: [Int: String] = [:]
     /// Bumped per page by `retryVisibleFailedPages`; page views reload on a change.
     private(set) var pageRetryTokens: [Int: Int] = [:]
+    /// The "Page turn" timing marker (docs/MEASURING.md).
+    @ObservationIgnored let turnTiming = PageTurnTiming()
     /// A short message shown over the page, such as "Bookmarked".
     var notice: ReaderNotice?
     /// Asks the webtoon strip to scroll to a page (opening a bookmark).
@@ -283,6 +285,7 @@ final class ReaderSession {
 
     func reportPageLoaded(_ page: Int) {
         if pageFailures[page] != nil { pageFailures[page] = nil }
+        turnTiming.shown(page)
     }
 
     /// Failed pages on screen right now.
@@ -503,6 +506,7 @@ final class ReaderSession {
     private func handle(_ result: PageTurnResult) {
         switch result {
         case .moved, .showTransition:
+            if case .moved = result, edge == nil { turnTiming.begin(pages: visiblePages) } else { turnTiming.end() }
             notePageTurnForReturn()
             note(.turnPage)
             progressChanged()
