@@ -924,9 +924,42 @@ then the drawer, and focus goes back to Sort & View.
 ### Look: the system's, no themes
 
 The app uses Apple's standard look everywhere: system controls, platters,
-focus and accent color. The tvOS app is dark only; iPhone and iPad follow
-the system's light or dark setting. The reader is always dark-backed, with
-its own page colors (`ReaderHost` and Top Shelf read links set it).
+focus and accent color. The reader is always dark-backed, with its own
+page colors (`ReaderHost` and Top Shelf read links set it).
+
+### Light and dark (`Shared/Design/Appearance.swift`)
+
+John (2026-12-04): "support dark mode, based on system settings". Settings >
+Display > Appearance is Automatic (the default: the device's own Light or
+Dark setting), Light or Dark, on iPhone, iPad and Apple TV. It is a setting
+of the device, not of a profile. The Apple TV app was locked to Dark from
+2026-11-25 until then.
+
+- **Every screen is built for both.** Text is `.primary` / `.secondary`
+  (or a `UIColor` label color), fills are system fills and grouped
+  backgrounds, chrome is the Glass.swift helpers. None of these need a
+  second value.
+- **No `.white` or `.black` for text or fills on the page.** They are right
+  only on a surface that is the same in both appearances: a cover and what
+  sits on it (tags, the progress bar's track), a scrim over the page, a
+  tinted button, a QR code's white card, a shadow, a mask, and the reader.
+  A focused Apple TV plate is white with black text in both, like the
+  system's, and needs a shadow so it has an edge on a light page.
+- **A custom color has a value for each**: `Color(light:dark:)`, defined
+  once with a name (`PosterPlaceholder`), or a color set with a Dark
+  variant (`LaunchBackground`). Give the contrast against its ground in
+  the comment: 4.5:1 for text, 3:1 for large text and for shapes.
+- **Tint on a light page**: system blue text on white is 4.0:1, which is
+  enough only at 17 pt semibold or larger. Smaller tinted text (a caption
+  link, a status word) uses `.primary` or `.secondary`, or sits on a filled
+  shape with white text.
+- **Never `preferredColorScheme` or `\.colorScheme` to set the app's
+  look**; `followsAppAppearance()` on the scene's root sets the window, so
+  sheets, popovers, alerts and the keyboard agree. The readers keep
+  `.preferredColorScheme(.dark)` on their own presentation.
+- **Check both**: every screen in Light and in Dark, on Apple TV, iPhone,
+  iPad 13-inch and iPad mini. UI tests pin one with `-uiTestingAppearance
+  light|dark`; unpinned Apple TV tests run Dark.
 
 Custom app themes (Settings > Theme, from Theme Lab) were removed on
 2026-11-28: they couldn't restyle Apple's own controls, so screens mixed the
@@ -997,7 +1030,7 @@ fixed translucent fill for chrome; those ignore every one of those settings.
 - [ ] Changes apply as they're made; no Save button (server form excepted).
 - [ ] Scrolling to the first item shows the title again.
 - [ ] Looks right with the largest Dynamic Type size and with Bold Text on.
-- [ ] On iPhone and iPad, looks right in both light and dark mode.
+- [ ] Looks right in both Light and Dark, on every platform ("Light and dark").
 - [ ] Floating chrome uses the Glass.swift helpers; reads with Reduce Transparency on and off.
 
 ## Layout tests

@@ -145,7 +145,7 @@ private struct CollectionPoster: View {
             if collection.coverURL == nil {
                 Image(systemName: collection.kind.symbolName)
                     .font(.largeTitle)
-                    .foregroundStyle(.white.opacity(0.5))
+                    .foregroundStyle(PosterPlaceholder.text.opacity(0.7))
                     .offset(y: -width * 0.4)
             }
         }
