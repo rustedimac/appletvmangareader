@@ -118,13 +118,15 @@ final class PageToneUITests: XCTestCase {
         return (sum[0] / n, sum[1] / n, sum[2] / n)
     }
 
-    /// A point in the white margin of the page `id` (10 % at the sides and
-    /// 8 % at the top on the demo pages): 4 % in from the left, 3 % down.
+    /// A point in the white side margin of the page `id` (10 % at the
+    /// sides on the demo pages): 4 % in from the left, at mid-height, so
+    /// the reader's top and bottom bars never cover it (on iPad mini the
+    /// top bar sat over a point near the page's top).
     private func marginPoint(_ id: String) -> CGPoint {
         let page = element(id)
         XCTAssertTrue(page.waitForExistence(timeout: 10), "No \(id):\n\(app.debugDescription)")
         let f: CGRect = page.frame
-        return CGPoint(x: f.minX + f.width * 0.04, y: f.minY + f.height * 0.03)
+        return CGPoint(x: f.minX + f.width * 0.04, y: f.midY)
     }
 
     private func attach(_ name: String) {
