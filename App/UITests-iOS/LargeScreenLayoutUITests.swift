@@ -302,7 +302,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let window: CGRect = app.windows.firstMatch.frame
         let frames: [CGRect] = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
             .allElementsBoundByIndex.map(\.frame)
-            .filter { $0.width > 0 && $0.minY >= window.minY && $0.maxY <= window.maxY }
+            // The cover on screen: the button also holds the title under it
+            // (the whole cell opens the series), which can run below the
+            // window in iPhone landscape with Large posters.
+            .filter { $0.width > 0 && $0.minY >= window.minY && $0.minY + $0.width * 1.5 <= window.maxY }
         guard let top = frames.map(\.minY).min() else { return XCTFail("No visible posters (\(orientation))") }
         let row = frames.filter { abs($0.minY - top) < 2 }.sorted { $0.minX < $1.minX }
         guard row.count > 1 else { return XCTFail("One poster per row (\(orientation)): \(row)") }
