@@ -74,11 +74,6 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     // Internal, not private: a private property would make the memberwise init private.
     @State var showsFullTitle = false
-    /// `panel` as last shown, kept on screen while it slides away
-    /// (John, 2026-12-04: Pages slid up but vanished at once on closing).
-    @State var heldPanel: AnyView? = nil
-    /// The held panel is sliding down and fading out.
-    @State var panelLeaving = false
 
     var body: some View {
         ZStack {
@@ -172,17 +167,15 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("reader.chrome")
             Spacer(minLength: 0)
-            if let heldPanel {
-                // Slides up in as it's inserted. Going away it slides back
-                // down and fades the same way while it's still in place,
-                // then leaves with no second animation: a removal transition
-                // alone left nothing to see.
-                heldPanel
+            if let panel {
+                panel
                     .padding(.bottom, Space.s)
-                    .offset(y: panelLeaving && !reduceMotion ? Self.panelTravel : 0)
-                    .opacity(panelLeaving ? 0 : 1)
-                    .allowsHitTesting(!panelLeaving)
-                    // A short slide, so it fades out before reaching the
+                    // Its glass fades in and out with it. In the bars' glass
+                    // group the default morph merged it into the page bar on
+                    // closing, so it vanished at once (John, 2026-12-04),
+                    // and the glass ignored an animated opacity.
+                    .glassMaterializes()
+                    // A short slide, so it has faded before reaching the
                     // page bar rather than passing over it; under the bar
                     // either way.
                     .zIndex(-1)
@@ -190,7 +183,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             }
             bottom(AnyView(optionsButton))
         }
-        .onChange(of: panel != nil, initial: true) { _, open in panelChanged(open: open) }
+        .animation(panelAnimation, value: panel != nil)
         .modifier(ReaderBottomBarPlacement())
         .glassGroup()
         .environment(\.colorScheme, .dark)
@@ -205,28 +198,6 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
 
     private var panelAnimation: Animation {
         reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0)
-    }
-
-    private func panelChanged(open: Bool) {
-        if open {
-            withAnimation(panelAnimation) {
-                panelLeaving = false
-                heldPanel = panel
-            }
-        } else if heldPanel != nil {
-            withAnimation(panelAnimation, completionCriteria: .logicallyComplete) {
-                panelLeaving = true
-            } completion: {
-                // Opened again meanwhile: it stays.
-                guard panelLeaving else { return }
-                var instant = Transaction()
-                instant.disablesAnimations = true
-                withTransaction(instant) {
-                    heldPanel = nil
-                    panelLeaving = false
-                }
-            }
-        }
     }
 
     private var endsInButton: Bool { !optionsAtBottom || isBookmarked != nil || isAnnotating != nil }
