@@ -40,6 +40,10 @@ final class SyncCoverageTests: XCTestCase {
         // profile to its other iPhones and iPads; its SyncMapper domain
         // comes with the downloads sync PR. Until then it stays on this device.
         "downloads",
+        // Release group per series and Fill Gaps are meant to follow the profile
+        // to its other iPhones, iPads and Apple TVs; its SyncMapper domain comes
+        // with the release choices sync PR. Until then it stays on this device.
+        "releases",
     ]
 
     /// `AppState` top-level fields.
@@ -208,7 +212,10 @@ final class SyncCoverageTests: XCTestCase {
         data.webtoonAutoScrollLevel = 4
         data.downloads = DownloadPreferences(removeAfterReading: .oneWeek,
                                              removeAfterReadingOverrides: [ref.storageKey: .afterFinishing],
-                                             keepNextUnread: 3, keepNextUnreadOverrides: [ref.storageKey: 5])
+                                             keepNextUnread: 3, keepNextUnreadOverrides: [ref.storageKey: 5],
+                                             autoDownloadNew: true, autoDownloadNewOverrides: [ref.storageKey: false])
+        data.releases = ReleasePreferences(fillsGaps: false, groups: [ref.storageKey: "Fixture Scans"],
+                                           fillsGapsOverrides: [ref.storageKey: true])
         data.activity = ReadingActivity(deviceID: "device-a",
                                         days: ["2026-11-30": ["device-a": ReadingDay(seconds: 600, pages: 40, chapters: 2)]],
                                         hiddenFromHistory: [ref.storageKey: Date(timeIntervalSince1970: 1_700_000_100)],

@@ -25,7 +25,7 @@ Apple TV) are saved and synced with the rest of `ReaderSettings`. Devices
 that ignore a field still decode and save it unchanged, so an iPad's Apple
 Pencil Draws survives a round trip through an iPhone or an Apple TV. The
 newest such field, `halfPageZoom`, is in
-`appstate-v1-2026-12-02-half-page-zoom.json`.
+`appstate-v1-2026-12-03-half-page-zoom.json`.
 
 Not covered on purpose, because they are rebuilt: the iCloud sync ledger
 (Caches), the Top Shelf snapshot (rewritten on every launch), image caches.

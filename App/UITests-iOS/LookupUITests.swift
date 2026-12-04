@@ -252,6 +252,51 @@ final class LookupUITests: XCTestCase {
         }
     }
 
+    /// A language picked in the panel stays picked (John, 2026-12-03: it went
+    /// back to English every time). The reader saves it as the default too.
+    func testAPickedLanguageStaysPicked() {
+        launchReader(["-readerLookUp", "1"])
+        waitForPage()
+        open(spot(.horizontal))
+        let language = element("lookup.language")
+        XCTAssertTrue(language.waitForExistence(timeout: 3), "No language button:\n\(app.debugDescription)")
+        language.tap()
+        let german = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Deutsch'")).firstMatch
+        XCTAssertTrue(german.waitForExistence(timeout: 3), "No Deutsch in the menu:\n\(app.debugDescription)")
+        german.tap()
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Deutsch'"), object: language)],
+                                        timeout: 3), .completed, "Language: \(String(describing: language.value))")
+        closePanel()
+        XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
+        open(spot(.horizontal))
+        XCTAssertTrue(language.waitForExistence(timeout: 3))
+        XCTAssertEqual(language.value as? String, "Deutsch", "The pick didn't stay")
+    }
+
+    /// While Speak reads aloud its speaker is filled (selected); a second
+    /// tap stops it (John, 2026-12-03).
+    func testSpeakShowsWhileItPlays() throws {
+        launchReader(["-readerLookUp", "1"])
+        waitForPage()
+        open(spot(.horizontal))
+        let speak = app.buttons["lookup.speakSentence"]
+        XCTAssertTrue(speak.waitForExistence(timeout: 3), "No Speak button")
+        XCTAssertFalse(speak.isSelected)
+        speak.tap()
+        // Checked at once: the demo sentence takes only ~2.5 s to say, and a
+        // wait for the Voice page first let it finish before the check (iPad).
+        let deadline = Date().addingTimeInterval(3)
+        while !speak.isSelected, Date() < deadline {
+            if element("lookupVoice.tip").exists {
+                throw XCTSkip("No Japanese voice on this simulator: Speak opened the Voice page")
+            }
+        }
+        XCTAssertTrue(speak.isSelected, "Speak isn't shown as playing")
+        speak.tap()
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == false"), object: speak)],
+                                        timeout: 3), .completed, "Speak still shown as playing after a second tap")
+    }
+
     /// Vertical Japanese and a conjugated verb: the card shows the
     /// dictionary form, how the printed form is built and a hiragana reading.
     /// The system's text recognition reads vertical lines from iOS 26; on

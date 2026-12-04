@@ -13,6 +13,9 @@ struct LookupPanel: View {
     @State private var availability: LookupTranslation.Availability = .unsupported
     /// The system's translation languages, for the language menu.
     @State private var systemTargets: [String] = []
+    /// No Japanese voice to speak with: Speak opens the Voice page, which
+    /// says how to download one (John, 2026-12-02).
+    @State private var showsVoiceSetup = false
 
     private var text: LookupText { lookup.text }
 
@@ -53,6 +56,11 @@ struct LookupPanel: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lookup.panel")
+        .sheet(isPresented: $showsVoiceSetup) {
+            // Closed by its grabber or a tap outside, like every sheet.
+            NavigationStack { LookupVoiceSettingsView() }
+                .slideUpSheet()
+        }
         .modifier(LookupTranslationTask(lookup: lookup, kind: .sentence))
         .modifier(LookupTranslationTask(lookup: lookup, kind: .meanings))
         .task(id: lookup.target) {
@@ -68,8 +76,10 @@ struct LookupPanel: View {
 
     /// The panel's side margin: the screen margin of a compact window.
     static let defaultMargin: CGFloat = 16
-    /// The close glyph's width at body size, about.
-    private static let closeGlyph: CGFloat = 16
+    /// The close glyph's width at body size (13.5 pt measured on iPhone
+    /// and iPad screenshots, 2026-12-02), so its trailing edge meets the
+    /// cards' trailing edge.
+    private static let closeGlyph: CGFloat = 13.5
     @Environment(\.dynamicTypeSize) private var typeSize
 
     /// The close button's top inset: its middle on the middle of the
@@ -102,14 +112,17 @@ struct LookupPanel: View {
             // Speak, Translate Sentence and the language: one size of
             // button, wrapping onto a second line on a narrow screen.
             LookupFlowLayout(spacing: Space.m, lineSpacing: Space.s) {
-                if LookupSession.canSpeak {
-                    Button {
-                        lookup.speak(selection.bubble.text)
-                    } label: {
-                        Label(text(.speak), systemImage: "speaker.wave.2")
+                Button {
+                    if LookupSession.canSpeak {
+                        lookup.speak(WordFinder.spokenText(selection.furigana), key: "sentence")
+                    } else {
+                        showsVoiceSetup = true
                     }
-                    .accessibilityIdentifier("lookup.speakSentence")
+                } label: {
+                    Label(text(.speak), systemImage: lookup.speakerSymbol("sentence"))
                 }
+                .accessibilityAddTraits(lookup.speaking == "sentence" ? .isSelected : [])
+                .accessibilityIdentifier("lookup.speakSentence")
                 if canTranslate {
                     Button {
                         lookup.requestTranslation()
@@ -333,13 +346,14 @@ struct LookupCardView: View {
                 Spacer(minLength: 0)
                 if LookupSession.canSpeak {
                     Button {
-                        lookup.speak(card.word)
+                        lookup.speak(card.reading ?? card.word, key: "word")
                     } label: {
-                        Image(systemName: "speaker.wave.2")
+                        Image(systemName: lookup.speakerSymbol("word"))
                             .frame(width: Size.minTarget, height: Size.minTarget)
                             .contentShape(Rectangle())
                     }
                     .accessibilityLabel(text(.speak))
+                    .accessibilityAddTraits(lookup.speaking == "word" ? .isSelected : [])
                     .accessibilityIdentifier("lookup.card.speak")
                     // The 44 pt target reaches into the card's padding; the glyph lines up with the text.
                     .padding(.vertical, -Space.m)

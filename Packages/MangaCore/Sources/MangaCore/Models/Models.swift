@@ -297,10 +297,21 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
     /// File format, when the server says. Nil means page images. For EPUB
     /// and text, `pageCount` and `lastPageRead` count sections, not pages.
     public var format: ContentFormat?
+    /// The scanlation team or translator that released this chapter, when
+    /// the server says (Suwayomi's `scanlator`, Kavita's translators,
+    /// ComicInfo `Translator`). See `ReleaseGroups`.
+    public var group: String?
+    /// The chapter's own number as the server gives it (1, 2, 10.5), not
+    /// the reading-order `number`. Two releases of the same chapter share
+    /// it. Nil when unknown, or for specials.
+    public var chapterNumber: Double?
 
     public init(id: String, seriesRef: SeriesRef, volumeID: String? = nil, title: String, number: Double,
                 pageCount: Int, lastPageRead: Int = 0, isRead: Bool = false, updatedAt: Date? = nil,
-                format: ContentFormat? = nil, lastReadAt: Date? = nil) {
+                format: ContentFormat? = nil, lastReadAt: Date? = nil,
+                group: String? = nil, chapterNumber: Double? = nil) {
+        self.group = group
+        self.chapterNumber = chapterNumber
         self.format = format
         self.id = id
         self.seriesRef = seriesRef
