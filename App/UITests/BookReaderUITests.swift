@@ -122,6 +122,16 @@ final class BookReaderUITests: XCTestCase {
         menu.pick("theme.sepia")
         menu.expectValue("theme", "Sepia")
 
+        // Text color is kept per theme; Sepia offers dark inks only.
+        menu.pick("color.brown")
+        menu.expectValue("color", "Brown")
+        XCTAssertFalse(element("book.menu.color.cream").exists)
+
+        // The demo book is English: Automatic picks Latin fonts.
+        menu.expectValue("language", "Automatic")
+        menu.pick("font.georgia")
+        menu.expectValue("font", "Georgia")
+
         menu.pick("columns.1")
         menu.expectValue("columns", "One")
 

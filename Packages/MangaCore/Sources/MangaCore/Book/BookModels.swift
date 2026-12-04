@@ -34,12 +34,17 @@ public struct BookManifest: Hashable, Sendable {
     /// EPUB). The app opens these in the image readers instead, through
     /// the server's `pages(for:)`.
     public var isImageOnly: Bool
+    /// The language the book declares (EPUB `dc:language`), if any. The
+    /// reader picks fonts by it (`BookScript`), else by the text itself.
+    public var language: String?
 
-    public init(title: String, sectionCount: Int, toc: [BookTOCEntry] = [], isImageOnly: Bool = false) {
+    public init(title: String, sectionCount: Int, toc: [BookTOCEntry] = [], isImageOnly: Bool = false,
+                language: String? = nil) {
         self.title = title
         self.sectionCount = sectionCount
         self.toc = toc
         self.isImageOnly = isImageOnly
+        self.language = language
     }
 }
 
@@ -119,6 +124,17 @@ public struct BookSection: Hashable, Sendable {
 
     public var imageURLs: [URL] {
         blocks.compactMap { if case .image(let url, _) = $0 { return url } else { return nil } }
+    }
+
+    /// The section's text, for telling which script a book is set in.
+    public func sampleText(limit: Int = 20_000) -> String {
+        var out = ""
+        for block in blocks {
+            out += block.plainText
+            out += "\n"
+            if out.count >= limit { break }
+        }
+        return out
     }
 
     /// Index of the first block carrying `anchor` (or containing it), if any.

@@ -133,6 +133,10 @@ enum SavedFormats {
         // choices to browse. Built on the half-page-zoom fixture, so the
         // newest covers everything.
         "appstate-v1-2026-12-04-bookmarks-section",
+        // Adds book reader fonts per language, text colors per theme and
+        // per-series language to bookSettings. Built on the bookmarks-section
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-04-book-fonts",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
