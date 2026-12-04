@@ -96,20 +96,14 @@ struct IOSMainTabs: View {
     }
 
     /// A tab's screen: the window's real size class, and with the iPad menu
-    /// no system tab bar and room at the bottom to scroll clear of the menu.
+    /// no system tab bar and the room every page leaves at its end
+    /// (`ipadTabMenuClearance`, applied by the screen margin rules inside
+    /// each scroll view) to scroll clear of the menu.
     private func screen<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         content()
             .environment(\.horizontalSizeClass, sizeClass)
             .environment(\.ipadTabMenuClearance,
                          usesMenu ? IPadTabMenuMetrics.clearance : 0)
             .toolbar(usesMenu ? .hidden : .automatic, for: .tabBar)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if usesMenu {
-                    Color.clear
-                        .frame(height: IPadTabMenuMetrics.clearance)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                }
-            }
     }
 }

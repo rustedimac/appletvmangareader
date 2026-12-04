@@ -140,9 +140,10 @@ Settings behind the iPad top bar's overflow arrow at 1,032-1,133 pt. iPad in
 a regular-width window (every iPad size and orientation) has no system tab
 bar, no top tab bar and no sidebar: the tabs are a floating glass menu in
 the bottom trailing corner (`IPadTabMenu`, John 2026-12-01), in one row (a
-stacked column was tried and dropped 2026-12-03), and every tab gets a
-bottom safe-area inset (`IPadTabMenuMetrics.clearance`: the menu, its edge
-gap and 24 pt of air) so the end of a page scrolls clearly above it. Tab roots draw their own title in the bar row, as on iPhone, and
+stacked column was tried and dropped 2026-12-03), and every page leaves
+room at its end (`IPadTabMenuMetrics.clearance`: the menu, its edge gap and
+24 pt of air; the screen margin rules add it inside each scroll view, and
+sheets opt out with `outsideTabMenu()`) so its end scrolls clearly above it. Tab roots draw their own title in the bar row, as on iPhone, and
 Collection centers its sections in that bar. iPhone and compact iPad
 windows (Split View, Slide Over) keep the system bottom tab bar.
 

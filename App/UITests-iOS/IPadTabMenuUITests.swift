@@ -105,18 +105,39 @@ final class IPadTabMenuUITests: XCTestCase {
             .waitForExistence(timeout: 10), "Home didn't open")
     }
 
-    /// Scrolled to the end, Home's last posters (titles and server names
-    /// included) sit clear of the menu, with air between (John
-    /// 2026-12-03: `IPadTabMenuMetrics.air`, 24 pt).
+    /// Scrolled to the end, a page's last content (Home's posters with their
+    /// titles and server names, Settings' last rows) sits clear of the
+    /// menu with air between (John 2026-12-03: `IPadTabMenuMetrics.air`,
+    /// 24 pt; 20 here for rounding).
     func testPageEndScrollsClearOfTheMenu() {
         let home = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
         XCTAssertTrue(home.firstMatch.waitForExistence(timeout: 10))
-        for _ in 0..<10 { app.swipeUp() }
+        checkEndIsClear("Home")
+        tabButton("settings").tap()
+        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 10),
+                      "Settings didn't open")
+        checkEndIsClear("Settings")
+    }
+
+    /// Swipes to the end of the page and fails for any text or button under
+    /// the menu or within 20 pt above it.
+    private func checkEndIsClear(_ page: String, file: StaticString = #filePath, line: UInt = #line) {
+        for _ in 0..<12 { app.swipeUp() }
         sleep(1)
         let tabs: CGRect = menu.frame.union(tabButton("search").frame)
-        let room = tabs.insetBy(dx: 0, dy: -20)
-        let covered = home.allElementsBoundByIndex.filter { $0.frame.height > 1 && $0.frame.intersects(room) }
-        XCTAssertTrue(covered.isEmpty, "At the end of Home these sit under or within 20 pt of the menu: "
-                      + "\(covered.map { "\($0.identifier) \($0.frame)" }), menu \(tabs)")
+        let room = CGRect(x: tabs.minX, y: tabs.minY - 20, width: tabs.width, height: tabs.height + 20)
+        let content = app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex
+        // The menu's own buttons and their names don't count.
+        let menuNames: Set<String> = ["Home", "Library", "Collection", "Settings", "Search"]
+        let covered = content.filter { element in
+            let frame: CGRect = element.frame
+            guard frame.height > 1, frame.intersects(room), !element.identifier.hasPrefix("ipadMenu.") else {
+                return false
+            }
+            return !(tabs.contains(frame) && menuNames.contains(element.label))
+        }
+        let names = covered.map { "\($0.identifier.isEmpty ? $0.label : $0.identifier) \($0.frame)" }
+        XCTAssertTrue(covered.isEmpty, "At the end of \(page) these sit under or within 20 pt of the menu "
+                      + "\(tabs): \(names)", file: file, line: line)
     }
 }

@@ -76,6 +76,7 @@ struct CollectionView: View {
             }
             .sheet(isPresented: $showsDownloads) {
                 DownloadsView().environment(\.tabBarNamesScreen, false)
+                    .outsideTabMenu()
                     // Escape on a keyboard or the Mac (CloseGestures.swift).
                     .closesOnEscape { showsDownloads = false }
             }
