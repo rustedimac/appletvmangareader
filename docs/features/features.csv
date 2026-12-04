@@ -51,6 +51,7 @@ fav.collection,"Search, favorites and bookmarks","Collection tab: Favorites, Boo
 fav.history,"Search, favorites and bookmarks","Reading history: every series read, newest first, with chapters read; remove from History without losing progress",Y,Y,Y,shipped,#194,Y,Built from saved progress
 fav.stats,"Search, favorites and bookmarks","Reading stats: time read, pages, chapters, series read and caught up, streak, last 30 days chart",Y,Y,Y,shipped,#194,Y,"App-only, per profile; time and pages counted from this update on, merged across devices by day"
 me.hub,"Search, favorites and bookmarks","One personal tab: Favorites and Bookmarks merged, with reading history and stats",Y,Y,Y,shipped,#178 #194,N,John 2026-11-30; built as the Collection tab (fav.collection); per-profile privacy rules needed (profiles share one Apple TV)
+fav.bookmarkscollapse,"Search, favorites and bookmarks","Series page Bookmarks section collapses to its header with the count; default in Settings, remembered per series, with reset",-,P,P,open-pr,#169,N,"iPhone and iPad (Apple TV keeps the strip open); collapsed by default (John 2026-11-30)"
 pg.spreads,Page reader,"Two-page spreads drawn edge to edge, no seam",Y,Y,Y,shipped,#6,Y,Two Pages default on Apple TV
 pg.pairing,Page reader,"Automatic spread pairing: wide pages alone, First Page Alone fixes offset pairs",Y,Y,Y,shipped,#58,Y,
 pg.layout,Page reader,"Page Layout: Single Page, Two Pages, Automatic (follows rotation)",P,Y,Y,shipped,#130,N,Automatic is touch only
@@ -65,6 +66,7 @@ pg.holdzoom,Page reader,"Hold Select to zoom while held, drag to pan",Y,-,-,ship
 pg.holdflip,Page reader,Hold left or right to flip through pages fast,Y,-,-,shipped,#134,N,
 pg.keepzoom,Page reader,"Keep Zoom across page turns (on by default), next page opens at its first corner",Y,N,N,shipped,#135 #164,N,iPhone/iPad follow-up
 pg.swipepan,Page reader,"Swipe on a zoomed page moves the view the way the finger goes; Natural Scrolling option reverses it",Y,-,-,shipped,#164,N,"Off by default (John, 2026-11-30)"
+pg.halfpage,Page reader,"Half Page zoom: zoom to half a page, Down steps top then bottom of each page in reading order and turns to the next page zoomed",Y,-,-,shipped,#226,N,"Fourth Click to Zoom choice (John, 2026-12-02); touch version undecided"
 pg.return,Page reader,Go back to the page you were on after a jump,Y,Y,Y,shipped,#133,N,
 pg.timeleft,Page reader,Time left in chapter at your own pace; clock on Apple TV,Y,Y,Y,shipped,#132,Y,
 pg.taps,Page reader,"Tap zones: L-Shape, Kindle, Edge, Right and Left, Off, with Invert (choices that change nothing greyed out) and a zone overlay",-,Y,Y,shipped,#118 #202,N,

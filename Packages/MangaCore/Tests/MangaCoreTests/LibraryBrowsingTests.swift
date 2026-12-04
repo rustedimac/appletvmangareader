@@ -619,4 +619,42 @@ final class DemoFinishedSeriesTests: XCTestCase {
         let page = try await server.series(in: MangaCategory(id: "all", name: "All"), page: 1, pageSize: 1)
         XCTAssertEqual(PosterBadges(series: page.items[0]).corner, .finished)
     }
+
+    /// Series page Bookmarks section: collapsed by default, a series keeps
+    /// only a choice that differs from the default, and changing the
+    /// default drops choices that now match it.
+    func testBookmarksSectionDefaultAndSeriesChoice() throws {
+        let one = SeriesRef(serverID: UUID(), seriesID: "1")
+        let two = SeriesRef(serverID: UUID(), seriesID: "2")
+        var prefs = BrowsePreferences()
+        XCTAssertEqual(prefs.bookmarksSection, .collapsed)
+        XCTAssertEqual(prefs.bookmarksSection(for: one), .collapsed)
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(prefs), as: UTF8.self), "{}")
+
+        prefs.setBookmarksSection(.expanded, for: one)
+        XCTAssertEqual(prefs.bookmarksSection(for: one), .expanded)
+        XCTAssertEqual(prefs.bookmarksSection(for: two), .collapsed)
+        prefs.setBookmarksSection(.collapsed, for: one)
+        XCTAssertTrue(prefs.seriesBookmarksSection.isEmpty, "a choice equal to the default isn't kept")
+
+        prefs.setBookmarksSection(.expanded, for: one)
+        prefs.setBookmarksSectionDefault(.expanded)
+        XCTAssertTrue(prefs.seriesBookmarksSection.isEmpty, "choices matching the new default are dropped")
+        prefs.setBookmarksSection(.collapsed, for: two)
+
+        let data = try JSONEncoder().encode(prefs)
+        let back = try JSONDecoder().decode(BrowsePreferences.self, from: data)
+        XCTAssertEqual(back.bookmarksSection(for: one), .expanded)
+        XCTAssertEqual(back.bookmarksSection(for: two), .collapsed)
+
+        let odd = try JSONDecoder().decode(BrowsePreferences.self, from: Data(
+            #"{"bookmarksSection":"sideways","seriesBookmarksSection":{"a|1":"expanded","a|2":"sideways"}}"#.utf8))
+        XCTAssertEqual(odd.bookmarksSection, .collapsed, "unknown values fall back to the default")
+        XCTAssertEqual(odd.seriesBookmarksSection, ["a|1": .expanded], "one unreadable choice costs only itself")
+
+        for i in 0..<(BrowsePreferences.seriesSectionLimit + 5) {
+            prefs.setBookmarksSection(.collapsed, for: SeriesRef(serverID: UUID(), seriesID: "\(i)"))
+        }
+        XCTAssertEqual(prefs.seriesBookmarksSection.count, BrowsePreferences.seriesSectionLimit)
+    }
 }
