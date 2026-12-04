@@ -134,8 +134,8 @@ struct HomeView: View {
     private func rows(for kind: HomeRowKind) -> some View {
         switch kind {
         case .favorites:
-            // Blurred favorites stay in the Favorites tab, not on Home.
-            let favorites = model.favorites.map(\.series).filter { !model.isBlurred($0) }
+            // Only Visible favorites: the rest stay in the Favorites tab.
+            let favorites = model.favorites.map(\.series).filter { model.showsOnHome($0) }
             if !favorites.isEmpty {
                 SeriesShelf(title: kind.title, series: favorites, identifier: "favorites", showsServer: isMultiServer,
                             showsPlace: true)

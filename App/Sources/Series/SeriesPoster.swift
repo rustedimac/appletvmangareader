@@ -256,13 +256,13 @@ struct SeriesPoster: View {
 
     @ViewBuilder
     private func link<Content: View>(_ badges: PosterBadges, @ViewBuilder label: () -> Content) -> some View {
-        let blurred = model.isBlurred(series)
+        let blurNote = model.blurNote(series)
         let base = NavigationLink(value: series, label: label)
             .posterButtonStyle()
             .focused($isPosterFocused)
             .accessibilityLabel(accessibilityTitle)
-            .accessibilityValue(blurred ? ["blurred, needs the parental PIN", badges.accessibilityValue]
-                .filter { !$0.isEmpty }.joined(separator: ", ") : badges.accessibilityValue)
+            .accessibilityValue([blurNote, badges.accessibilityValue]
+                .filter { !$0.isEmpty }.joined(separator: ", "))
             .accessibilityIdentifier("poster.\(series.ref.seriesID)")
             .contextMenu {
                 if let onRemoveFromContinueReading {

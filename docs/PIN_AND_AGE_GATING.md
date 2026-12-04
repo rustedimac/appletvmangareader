@@ -181,48 +181,60 @@ Three tools, all per profile:
 
 ## Visible, Blurred, Hidden
 
-Every genre and tag in Content & PIN is a value row with three choices, and
-so is what's over the age limit ("Over the Limit": Blurred or Hidden):
+Every genre and tag in Content & PIN is a value row with five choices on
+Apple TV, and so is what's over the age limit ("Over the Limit": anything
+but Visible) and each library or category:
 
 | Level | What the profile sees |
 | --- | --- |
 | **Visible** | Everything, as usual. |
-| **Blurred** | The series is listed with its title and a blurred cover, with no lock or other mark on it. Opening it asks for the parental PIN **every time**. It never shows on Home or Top Shelf. |
+| **Not on Home** | Left off Home and Top Shelf. Everywhere else it shows as usual, with its own cover, and opens freely. |
+| **Blurred** | The same, with a blurred cover wherever it's listed (no lock or other mark on it). Opens freely: no PIN is asked for and none has to be set. |
+| **Blurred and Locked** | Blurred cover, and opening it asks for the parental PIN **every time**. It never shows on Home or Top Shelf. This is what "Blurred" meant before the cover-only level existed, so a level saved as Blurred back then is Blurred and Locked now and behaves as it did. |
 | **Hidden** | Gone everywhere (below), as if the server didn't have it. |
 
+iPhone and iPad have no parental PIN, so they offer four choices (no
+Blurred and Locked); a saved Blurred and Locked level shows as Blurred
+there, which is how it behaves without a PIN.
+
 **Several genres or tags**: a series takes the strictest level among its
-genres, tags and age rating. Horror Hidden plus Romance Blurred: a horror
-romance is Hidden.
+genres, tags, age rating and libraries. Horror Hidden plus Romance Blurred:
+a horror romance is Hidden.
 
-**Where a Blurred series shows**, by screen. The rule: lists that open the
-series page show it blurred (the page asks for the PIN); anything that opens
-the reader or shows pages straight away leaves it out, since there's no
-series page to ask on.
+**Where each level shows**, by screen. The rule: Home and Top Shelf take
+only Visible series. Lists that open the series page show the rest (the
+page asks for the PIN when the series is locked); anything that opens the
+reader or shows pages straight away leaves locked series out, since there's
+no series page to ask on.
 
-| Screen | Blurred series |
-| --- | --- |
-| Library grids, A to Z, server counts | Listed, blurred |
-| Search | Listed, blurred |
-| Favorites tab | Listed, blurred |
-| Collections and smart filters | Listed, blurred |
-| Series page | Asks for the PIN on every visit before anything loads (cover, chapters, bookmarks) |
-| Home: Continue Reading, Recently Updated, Newly Added, Favorites, Caught Up | Left out |
-| Top Shelf | Left out (and a stale shelf link asks for the PIN) |
-| Bookmarks tab | Left out (they open the reader on a page); its bookmarks show on its series page after the PIN |
-| Reading lists | Its entries are left out (each opens the reader) |
+| Screen | Not on Home | Blurred | Blurred and Locked |
+| --- | --- | --- | --- |
+| Library grids, A to Z, server counts | Listed | Listed, blurred | Listed, blurred |
+| Search | Listed | Listed, blurred | Listed, blurred |
+| Favorites tab | Listed | Listed, blurred | Listed, blurred |
+| Collections and smart filters | Listed | Listed, blurred | Listed, blurred |
+| Series page | Opens | Opens | Asks for the PIN on every visit before anything loads (cover, chapters, bookmarks) |
+| Home: Continue Reading, Recently Updated, Newly Added, Favorites, Caught Up | Left out | Left out | Left out |
+| Top Shelf | Left out | Left out | Left out (and a stale shelf link asks for the PIN) |
+| Bookmarks tab | Listed | Listed | Left out (they open the reader on a page); its bookmarks show on its series page after the PIN |
+| History | Listed | Listed, blurred | Left out |
+| Reading lists | Entries listed | Entries listed | Its entries are left out (each opens the reader) |
 
-**No parental PIN**: choosing Blurred asks to set one first (Set Parental
-PIN or Cancel). If the PIN is removed later, Blurred series stay blurred
-and off Home, but open without asking: there's nothing to ask for, the same
-as every other gate before a PIN is set.
+**No parental PIN**: choosing Blurred and Locked asks to set one first (Set
+Parental PIN or Cancel); Not on Home and Blurred need none. If the PIN is
+removed later, locked series stay blurred and off Home, but open without
+asking: there's nothing to ask for, the same as every other gate before a
+PIN is set.
 
-**Caches and preloading**: nothing new is fetched for a Blurred series until
-its page is open, so chapter preloading (which starts in the reader) never
-runs before the PIN. Top Shelf never gets its cover. Covers already in the
+**Caches and preloading**: nothing new is fetched for a Blurred and Locked
+series until its page is open, so chapter preloading (which starts in the
+reader) never runs before the PIN. Top Shelf never gets its cover. Covers already in the
 image cache stay in the app's private cache and only ever show blurred.
 
-**Saved data**: Blurred names are also written into the Hidden lists, so an
-older build hides those series instead of showing them (fails closed). Hidden
+**Saved data**: names at any level between Visible and Hidden are also
+written into the Hidden lists, so an older build hides those series instead
+of showing them (fails closed). Blurred and Locked keeps the saved value
+`blurred`; Not on Home and Blurred are saved as `genreLevels`/`tagLevels`. Hidden
 genres from before this change stay Hidden. Like the rest of the filter it
 stays on this device and never syncs.
 

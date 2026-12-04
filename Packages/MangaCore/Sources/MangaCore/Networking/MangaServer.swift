@@ -123,9 +123,9 @@ public protocol MangaServer: Sendable {
     /// every list.
     func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String>
 
-    /// Which series `filter` hides and which it blurs. The default asks
-    /// `hiddenSeriesIDs(for:)` once for each half of the filter
-    /// (`hidingPart`, `blurringPart`); `ContentFilteredServer` caches it.
+    /// Which series `filter` puts at each level. The default asks
+    /// `hiddenSeriesIDs(for:)` once for each level the filter uses
+    /// (`ContentFilter.part(_:)`); `ContentFilteredServer` caches it.
     func seriesGate(for filter: ContentFilter) async throws -> SeriesGate
 }
 
@@ -145,8 +145,12 @@ public extension MangaServer {
         // their library (`ContentFilter.categoryLevel(of:)`).
         guard filter.needsGate else { return .open }
         let hidden: Set<String> = filter.hidesByMetadata ? try await hiddenSeriesIDs(for: filter.hidingPart) : []
-        let blurred: Set<String> = filter.blursByMetadata ? try await hiddenSeriesIDs(for: filter.blurringPart) : []
-        return SeriesGate(hidden: hidden, blurred: blurred)
+        var partial: [ContentLevel: Set<String>] = [:]
+        for level in ContentLevel.partial where filter.usesByMetadata(level) {
+            partial[level] = try await hiddenSeriesIDs(for: filter.part(level))
+        }
+        return SeriesGate(hidden: hidden, blurred: partial[.blurred] ?? [], coverBlurred: partial[.coverBlurred] ?? [],
+                          offHome: partial[.offHome] ?? [])
     }
 
     func markRead(chapters: [Chapter], libraryID: String?) async throws {
