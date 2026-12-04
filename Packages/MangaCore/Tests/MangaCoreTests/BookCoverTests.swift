@@ -257,17 +257,17 @@ final class BookCoverTests: XCTestCase {
 
     func testPDFCoverGivesUpPastTheReadLimit() async throws {
         let pdf = Self.drawnPDF(noisePages: 2)
-        let data = RangedFile(size: pdf.count, limit: 64 * 1024, read: reader(pdf))
+        let data = ShareReader(size: pdf.count, limit: 64 * 1024, read: reader(pdf))
         var buffer = [UInt8](repeating: 0, count: 200_000)
         let copied = buffer.withUnsafeMutableBytes { data.copy(into: $0.baseAddress!, position: 0, count: 200_000) }
         XCTAssertEqual(copied, 0, "a read past the limit comes back empty")
     }
 
-    func testRangedFileCopiesAcrossBlocks() throws {
+    func testShareReaderCopiesAcrossBlocks() throws {
         let bytes = Data((0..<300_000).map { UInt8($0 % 251) })
-        let data = RangedFile(size: bytes.count, limit: 1 << 30, read: reader(bytes))
+        let data = ShareReader(size: bytes.count, limit: 1 << 30, read: reader(bytes))
         var buffer = [UInt8](repeating: 0, count: 140_000)
-        let start = RangedFile.blockSize - 10_000
+        let start = ShareReader.blockSize - 10_000
         let copied = buffer.withUnsafeMutableBytes { data.copy(into: $0.baseAddress!, position: start, count: 140_000) }
         XCTAssertEqual(copied, 140_000)
         XCTAssertEqual(Data(buffer), bytes.subdata(in: start..<(start + 140_000)))

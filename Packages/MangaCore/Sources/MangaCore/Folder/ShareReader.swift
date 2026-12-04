@@ -16,7 +16,7 @@ import CoreGraphics
 /// comes back empty, which the library takes as the end of the file.
 ///
 /// Reads block the calling thread, so use it only inside `blocking`.
-final class RangedFile: @unchecked Sendable {
+final class ShareReader: @unchecked Sendable {
     typealias Reader = @Sendable (Range<Int>) async throws -> Data
 
     let size: Int
@@ -30,7 +30,7 @@ final class RangedFile: @unchecked Sendable {
     private var _bytesRead = 0
     private var failed = false
 
-    init(size: Int, limit: Int, minimumRead: Int = RangedFile.blockSize, read: @escaping Reader) {
+    init(size: Int, limit: Int, minimumRead: Int = ShareReader.blockSize, read: @escaping Reader) {
         self.size = size
         self.limit = limit
         self.minimumRead = max(Self.blockSize, minimumRead)
@@ -110,9 +110,9 @@ final class RangedFile: @unchecked Sendable {
     /// Covers made at once. Each holds a thread while it waits on the
     /// share, so this also caps blocked threads.
     private static let gate = DispatchSemaphore(value: 3)
-    private static let queue = DispatchQueue(label: "MangaCore.RangedFile", qos: .utility, attributes: .concurrent)
+    private static let queue = DispatchQueue(label: "MangaCore.ShareReader", qos: .utility, attributes: .concurrent)
 
-    /// Runs `work`, which reads `RangedFile`s, on a dispatch queue: its
+    /// Runs `work`, which reads `ShareReader`s, on a dispatch queue: its
     /// reads wait for async reads from the share, and that wait must never
     /// hold one of Swift concurrency's few threads.
     static func blocking<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
@@ -132,16 +132,16 @@ final class RangedFile: @unchecked Sendable {
             version: 0, getBytePointer: nil, releaseBytePointer: nil,
             getBytesAtPosition: { info, buffer, position, count in
                 guard let info else { return 0 }
-                let file = Unmanaged<RangedFile>.fromOpaque(info).takeUnretainedValue()
+                let file = Unmanaged<ShareReader>.fromOpaque(info).takeUnretainedValue()
                 return file.copy(into: buffer, position: Int(position), count: count)
             },
             releaseInfo: { info in
                 guard let info else { return }
-                Unmanaged<RangedFile>.fromOpaque(info).release()
+                Unmanaged<ShareReader>.fromOpaque(info).release()
             })
         let info = Unmanaged.passRetained(self).toOpaque()
         guard let provider = CGDataProvider(directInfo: info, size: off_t(size), callbacks: &callbacks) else {
-            Unmanaged<RangedFile>.fromOpaque(info).release()
+            Unmanaged<ShareReader>.fromOpaque(info).release()
             return nil
         }
         return provider

@@ -16,7 +16,7 @@ import ImageIO
 ///   the central directory, the package document and that one picture
 ///   are read (`RangedZip`).
 /// - PDF: page 1, drawn with CoreGraphics (tvOS has no PDFKit). The
-///   document reads the file through `RangedFile`, which fetches only
+///   document reads the file through `ShareReader`, which fetches only
 ///   the blocks CoreGraphics asks for (the cross-reference table at the
 ///   end and page 1's objects), so a 300 MB PDF on a NAS costs a few
 ///   hundred KB, not the whole file.
@@ -25,7 +25,7 @@ import ImageIO
 /// `BookCoverStore` (Caches, size-capped), on top of the image pipeline's
 /// own cache, so scrolling back never draws a page twice.
 enum BookCovers {
-    typealias Reader = RangedFile.Reader
+    typealias Reader = ShareReader.Reader
 
     // MARK: EPUB
 
@@ -143,8 +143,8 @@ enum BookCovers {
         guard size > 0 else { return nil }
         // CoreGraphics reads synchronously, and each read waits on an
         // async one from the share.
-        return await RangedFile.blocking {
-            drawFirstPage(RangedFile(size: size, limit: pdfReadLimit, read: read))
+        return await ShareReader.blocking {
+            drawFirstPage(ShareReader(size: size, limit: pdfReadLimit, read: read))
         }
         #else
         return nil
@@ -152,7 +152,7 @@ enum BookCovers {
     }
 
     #if canImport(CoreGraphics) && canImport(ImageIO)
-    static func drawFirstPage(_ data: RangedFile) -> Data? {
+    static func drawFirstPage(_ data: ShareReader) -> Data? {
         guard let provider = data.makeProvider(), let doc = CGPDFDocument(provider),
               !doc.isEncrypted || doc.unlockWithPassword(""),
               let page = doc.page(at: 1),

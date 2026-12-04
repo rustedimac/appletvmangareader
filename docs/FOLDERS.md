@@ -84,7 +84,7 @@ re-list the share on every screen.
   Password-protected archives and 7z compressed with BZip2 show an error
   that says so ("This archive uses a password, which isn't supported.").
 - Covers and ComicInfo for RAR and 7z: a file up to 4 MB is read whole.
-  A bigger one is read through `RangedFile`, which hands libarchive the
+  A bigger one is read through `ShareReader`, which hands libarchive the
   file but fetches only the blocks it reads (1 MB at a time, at most
   64 MB): a 7z's header at the end of the file and its first page, a
   RAR's start. The cover stops at the first page; ComicInfo.xml can sit
@@ -111,7 +111,7 @@ like any cover):
   page and the picture itself are fetched.
 - **PDF**: page 1 drawn with CoreGraphics (`CGPDFDocument`, since tvOS has
   no PDFKit), 1000 px on the long side, as JPEG. The document reads the
-  file through `RangedFile` (128 KB blocks, on demand), so a 300 MB scan
+  file through `ShareReader` (128 KB blocks, on demand), so a 300 MB scan
   on a NAS costs its cross-reference table and page 1's objects, not the
   whole file. A damaged PDF that makes CoreGraphics scan everything gives
   up at 48 MB; a password-protected one has no cover. Up to three covers

@@ -107,8 +107,8 @@ final class LibArchiveTests: XCTestCase {
         private var fetched = 0
         init(_ data: Data) { self.data = data }
         var bytesFetched: Int { lock.lock(); defer { lock.unlock() }; return fetched }
-        func file(minimumRead: Int = RangedFile.blockSize, limit: Int = 64 << 20) -> RangedFile {
-            RangedFile(size: data.count, limit: limit, minimumRead: minimumRead) { [self] range in
+        func file(minimumRead: Int = ShareReader.blockSize, limit: Int = 64 << 20) -> ShareReader {
+            ShareReader(size: data.count, limit: limit, minimumRead: minimumRead) { [self] range in
                 lock.lock(); fetched += range.count; lock.unlock()
                 return data.subdata(in: range)
             }
@@ -119,12 +119,12 @@ final class LibArchiveTests: XCTestCase {
         // 001.png, then 1 MB stored, then ComicInfo.xml.
         let share = Share(fixture("cb7-large-stored", "cb7"))
         let file = share.file()
-        let cover = await RangedFile.blocking { LibArchive.coverAndComicInfo(file, comicInfo: false) }
+        let cover = await ShareReader.blocking { LibArchive.coverAndComicInfo(file, comicInfo: false) }
         XCTAssertEqual(cover.cover?.count, 112)
         XCTAssertLessThan(share.bytesFetched, share.data.count / 2, "the header and the first page, not the megabyte after it")
 
         // ComicInfo.xml after the megabyte: libarchive unpacks its way there.
-        let withInfo = await RangedFile.blocking { LibArchive.coverAndComicInfo(share.file(), comicInfo: true) }
+        let withInfo = await ShareReader.blocking { LibArchive.coverAndComicInfo(share.file(), comicInfo: true) }
         XCTAssertEqual(withInfo.cover?.count, 112)
         XCTAssertEqual(withInfo.comicInfo?.count, 64)
     }
@@ -133,17 +133,17 @@ final class LibArchiveTests: XCTestCase {
         for name in ["cb7-lzma2", "cb7-lzma", "rar4", "rar5"] {
             let data = fixture(name, name.hasPrefix("rar") ? "rar" : "cb7")
             let file = Share(data).file()
-            let ranged = await RangedFile.blocking { LibArchive.coverAndComicInfo(file, comicInfo: true) }
+            let ranged = await ShareReader.blocking { LibArchive.coverAndComicInfo(file, comicInfo: true) }
             let whole = LibArchive.coverAndComicInfo(data, isWhole: true)
             XCTAssertEqual(ranged.cover, whole.cover, name)
             XCTAssertEqual(ranged.comicInfo, whole.comicInfo, name)
         }
     }
 
-    func testRangedFileStopsAtItsLimit() async {
+    func testShareReaderStopsAtItsLimit() async {
         let share = Share(fixture("cb7-large-stored", "cb7"))
         let file = share.file(limit: 64 * 1024)
-        let found = await RangedFile.blocking { LibArchive.coverAndComicInfo(file, comicInfo: false) }
+        let found = await ShareReader.blocking { LibArchive.coverAndComicInfo(file, comicInfo: false) }
         XCTAssertNil(found.cover, "the header at the end is past the limit")
         XCTAssertLessThanOrEqual(share.bytesFetched, 64 * 1024)
     }

@@ -32,8 +32,8 @@ public enum LibArchive {
     }
 
     /// The same, reading through `file` (a book on a share, fetched only
-    /// where libarchive looks). Blocks: call it inside `RangedFile.blocking`.
-    static func forEachFile(in file: RangedFile, _ visit: (Entry, () throws -> Data) throws -> Bool) throws {
+    /// where libarchive looks). Blocks: call it inside `ShareReader.blocking`.
+    static func forEachFile(in file: ShareReader, _ visit: (Entry, () throws -> Data) throws -> Bool) throws {
         let reader = ArchiveFileReader(file)
         try withExtendedLifetime(reader) {
             try forEachFile(open: { a in reader.open(a) }, visit)
@@ -139,8 +139,8 @@ public enum LibArchive {
     /// first page. RAR has no header to jump to, so it's read from the
     /// start. Without `comicInfo` it stops at the first page; with it, it
     /// goes on until ComicInfo.xml too (which can mean unpacking every page
-    /// before it). Blocks: call it inside `RangedFile.blocking`.
-    static func coverAndComicInfo(_ file: RangedFile, comicInfo wantsInfo: Bool) -> (cover: Data?, comicInfo: Data?) {
+    /// before it). Blocks: call it inside `ShareReader.blocking`.
+    static func coverAndComicInfo(_ file: ShareReader, comicInfo wantsInfo: Bool) -> (cover: Data?, comicInfo: Data?) {
         coverAndComicInfo(isWhole: false, wantsInfo: wantsInfo) { visit in try forEachFile(in: file, visit) }
     }
 
@@ -168,14 +168,14 @@ public enum LibArchive {
     }
 }
 
-/// libarchive's read, skip and seek callbacks over a `RangedFile`.
+/// libarchive's read, skip and seek callbacks over a `ShareReader`.
 private final class ArchiveFileReader {
-    let file: RangedFile
+    let file: ShareReader
     var position = 0
     let chunk: Int
     let buffer: UnsafeMutableRawPointer
 
-    init(_ file: RangedFile) {
+    init(_ file: ShareReader) {
         self.file = file
         chunk = file.minimumRead
         buffer = UnsafeMutableRawPointer.allocate(byteCount: chunk, alignment: 16)

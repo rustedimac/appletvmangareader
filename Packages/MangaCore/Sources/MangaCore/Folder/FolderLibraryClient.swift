@@ -432,7 +432,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
 
     /// The first page and (with `comicInfo`) ComicInfo.xml of a RAR or 7z
     /// archive. A small one is read whole; a bigger one through
-    /// `RangedFile`, so only what libarchive looks at is fetched (a 7z's
+    /// `ShareReader`, so only what libarchive looks at is fetched (a 7z's
     /// header at the end and its first pages, a RAR's start), up to
     /// `archiveReadLimit`.
     func archiveStart(_ path: String, comicInfo: Bool) async throws -> (cover: Data?, comicInfo: Data?) {
@@ -440,10 +440,10 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         if size <= Self.archiveWholeReadLimit {
             return LibArchive.coverAndComicInfo(try await source.read(path, range: nil), isWhole: true)
         }
-        let file = RangedFile(size: size, limit: Self.archiveReadLimit, minimumRead: Self.archiveReadAhead) { [source] range in
+        let file = ShareReader(size: size, limit: Self.archiveReadLimit, minimumRead: Self.archiveReadAhead) { [source] range in
             try await source.read(path, range: range)
         }
-        return await RangedFile.blocking { LibArchive.coverAndComicInfo(file, comicInfo: comicInfo) }
+        return await ShareReader.blocking { LibArchive.coverAndComicInfo(file, comicInfo: comicInfo) }
     }
 
     /// RAR and 7z files up to this size are read whole for their cover.
