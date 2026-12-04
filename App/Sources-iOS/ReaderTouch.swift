@@ -79,7 +79,6 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     @State var heldPanel: AnyView? = nil
     /// The held panel is sliding down and fading out.
     @State var panelLeaving = false
-    @State var panelHeight: CGFloat = 0
 
     var body: some View {
         ZStack {
@@ -180,11 +179,14 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // alone left nothing to see.
                 heldPanel
                     .padding(.bottom, Space.s)
-                    .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { panelHeight = $0 }
-                    .offset(y: panelLeaving && !reduceMotion ? panelHeight : 0)
+                    .offset(y: panelLeaving && !reduceMotion ? Self.panelTravel : 0)
                     .opacity(panelLeaving ? 0 : 1)
                     .allowsHitTesting(!panelLeaving)
-                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                    // A short slide, so it fades out before reaching the
+                    // page bar rather than passing over it; under the bar
+                    // either way.
+                    .zIndex(-1)
+                    .transition(reduceMotion ? .opacity : .offset(y: Self.panelTravel).combined(with: .opacity))
             }
             bottom(AnyView(optionsButton))
         }
@@ -196,6 +198,10 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         .foregroundStyle(Glass.isAvailable ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
         .transition(.opacity)
     }
+
+    /// How far the panel slides as it comes and goes: about the gap and
+    /// half the page bar under it.
+    private static var panelTravel: CGFloat { Space.s + Size.minTarget / 2 }
 
     private var panelAnimation: Animation {
         reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0)
