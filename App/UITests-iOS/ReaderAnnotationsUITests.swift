@@ -486,7 +486,10 @@ final class ReaderAnnotationsUITests: XCTestCase {
 
     /// Closes the share sheet with its close button, or by dragging it down.
     private func dismissShareSheet() {
-        let close = app.buttons["Close"].firstMatch
+        // The sheet's own button first: the reader's Close (under the
+        // sheet) has the same label and comes first on iOS 18.
+        let header = app.buttons["header.closeButton"].firstMatch
+        let close = header.waitForExistence(timeout: 2) ? header : app.buttons["Close"].firstMatch
         if close.waitForExistence(timeout: 2) {
             close.tap()
         } else {
