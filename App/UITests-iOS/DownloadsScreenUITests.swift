@@ -1,0 +1,201 @@
+import XCTest
+
+/// IOS-41: the Downloads screen and Settings > Downloads (docs/DOWNLOADS.md
+/// §1-2), with `-downloadsDemoStates`: Demo Kavita's series 5 has two
+/// chapters downloaded, one at 45%, one queued and one failed; series 2
+/// has three downloaded and series 3 one (the newest). The queue holds
+/// still. Queue rows are `downloads.queue.<chapter id>` with their state as
+/// the value; series rows `downloads.series.<series id>`.
+final class DownloadsScreenUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-downloadsDemoStates"]
+        app.launch()
+    }
+
+    private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+
+    /// A menu item by identifier, or by the start of its title: iOS 27
+    /// menus don't always carry identifiers through, and may not show
+    /// items as buttons (as in OfflineDownloadsUITests).
+    private func menuItem(_ identifier: String, _ title: String) -> XCUIElement {
+        app.descendants(matching: .any)
+            .matching(NSPredicate(format: "identifier == %@ OR label BEGINSWITH %@", identifier, title)).firstMatch
+    }
+
+    /// Label and value together: an iOS 27 menu item may put a submenu's
+    /// current choice in either.
+    private func shown(_ element: XCUIElement) -> String {
+        "\(element.label) \(element.value as? String ?? "")"
+    }
+
+    private func tab(_ title: String) {
+        // iPhone tab bar, iPad top tab bar, or iPad sidebar row.
+        let label = NSPredicate(format: "label == %@", title)
+        let inBar = app.tabBars.buttons[title]
+        let button = app.buttons.matching(label).firstMatch
+        let cell = app.cells.matching(label).firstMatch
+        _ = inBar.waitForExistence(timeout: 5) || button.exists || cell.waitForExistence(timeout: 2)
+        if inBar.exists { inBar.tap() } else if button.exists { button.tap() } else { cell.tap() }
+    }
+
+    private func openDownloads() {
+        tab("Collection")
+        let button = app.buttons["collection.downloads"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "No Downloads button in the Collection bar")
+        button.tap()
+        XCTAssertTrue(element("downloads.storage").waitForExistence(timeout: 10), "The Downloads screen didn't open")
+    }
+
+    private func expectGone(_ element: XCUIElement, timeout: TimeInterval = 5,
+                            file: StaticString = #filePath, line: UInt = #line) {
+        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed, "\(element) is still there",
+                       file: file, line: line)
+    }
+
+    private func expectValue(_ element: XCUIElement, _ value: String, timeout: TimeInterval = 5,
+                             file: StaticString = #filePath, line: UInt = #line) {
+        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+                       "Expected \"\(value)\", got \"\(element.exists ? String(describing: element.value ?? "") : "<missing>")\"",
+                       file: file, line: line)
+    }
+
+    /// Downloads is an icon button on the Collection bar row, trailing,
+    /// as tall as the bar's other controls.
+    func testDownloadsSitsInTheCollectionBar() {
+        tab("Collection")
+        let downloads = app.buttons["collection.downloads"]
+        XCTAssertTrue(downloads.waitForExistence(timeout: 10))
+        let window = app.windows.firstMatch.frame
+        XCTAssertGreaterThan(downloads.frame.midX, window.midX, "Not on the trailing side of the bar")
+        // A system bar button: 44 pt on iOS 18, a 36 pt glass button on
+        // iOS 27 (its touch area reaches past it). As tall as the bar's
+        // other buttons, whatever the system makes them.
+        XCTAssertGreaterThanOrEqual(downloads.frame.height, 36 - 1, "Smaller than a bar button")
+        let sections = element("collection.sections")
+        XCTAssertTrue(sections.waitForExistence(timeout: 5))
+        // iPad: the section segments sit in the bar too; they aren't icons.
+        let sectionsFrame: CGRect = sections.frame
+        let siblings = app.navigationBars.firstMatch.buttons.allElementsBoundByIndex
+            .filter { $0.identifier != "collection.downloads" && $0.frame.height > 30 }
+            .filter { !sectionsFrame.intersects($0.frame) }
+        for sibling in siblings {
+            XCTAssertEqual(downloads.frame.height, sibling.frame.height, accuracy: 1,
+                           "Downloads is \(downloads.frame.height) pt, \(sibling.identifier) is \(sibling.frame.height) pt")
+        }
+        if UIDevice.current.userInterfaceIdiom != .pad {
+            XCTAssertLessThan(downloads.frame.maxY, sectionsFrame.minY, "Not in the bar above the section tabs")
+        }
+    }
+
+    /// Storage bar, the queue in order with each state, and the series,
+    /// newest first, with "N chapters · size".
+    func testListsQueueAndSeries() {
+        openDownloads()
+        expectValue(element("downloads.queue.5-3"), "downloading 45 percent")
+        expectValue(element("downloads.queue.5-4"), "queued")
+        expectValue(element("downloads.queue.5-5"), "failed")
+        XCTAssertLessThan(element("downloads.queue.5-3").frame.minY, element("downloads.queue.5-5").frame.minY)
+
+        let three = element("downloads.series.3"), two = element("downloads.series.2"), one = element("downloads.series.5")
+        // A small sheet (iPad) builds rows below the fold only when scrolled to.
+        let list = element("downloads.list")
+        for _ in 0..<4 where !(one.exists && one.isHittable) { list.swipeUp() }
+        XCTAssertTrue(three.waitForExistence(timeout: 5))
+        XCTAssertLessThan(three.frame.minY, two.frame.minY, "Newest first")
+        XCTAssertLessThan(two.frame.minY, one.frame.minY)
+        XCTAssertTrue(two.label.contains("3 chapters"), two.label)
+        XCTAssertTrue(one.label.contains("2 chapters"), one.label)
+
+        // A series opens its page.
+        three.tap()
+        XCTAssertTrue(app.buttons["series.title"].waitForExistence(timeout: 10), "The series page didn't open")
+    }
+
+    /// Pause All pauses the queue; Resume All starts it again; the ring
+    /// retries a failed chapter.
+    func testPauseResumeAndRetry() {
+        openDownloads()
+        app.buttons["downloads.pauseAll"].tap()
+        expectValue(element("downloads.queue.5-3"), "paused")
+        expectValue(element("downloads.queue.5-4"), "paused")
+        XCTAssertTrue(app.buttons["downloads.resumeAll"].waitForExistence(timeout: 5))
+        app.buttons["downloads.resumeAll"].tap()
+        expectValue(element("downloads.queue.5-3"), "queued")
+        // The failed one wasn't paused; its ring retries it.
+        expectValue(element("downloads.queue.5-5"), "failed")
+        app.buttons["downloads.queue.toggle.5-5"].tap()
+        expectValue(element("downloads.queue.5-5"), "queued")
+    }
+
+    /// Swipe deletes a series; Cancel removes queue rows; Edit deletes
+    /// the rest; then the empty state shows its hint.
+    func testSwipeDeleteEditDeleteAndEmptyState() {
+        openDownloads()
+        let three = element("downloads.series.3")
+        XCTAssertTrue(three.waitForExistence(timeout: 5))
+        three.swipeLeft()
+        app.buttons["Delete"].firstMatch.tap()
+        expectGone(three)
+
+        for id in ["5-3", "5-4", "5-5"] {
+            let row = element("downloads.queue.\(id)")
+            row.swipeLeft()
+            app.buttons["Cancel"].firstMatch.tap()
+            expectGone(row)
+        }
+
+        app.buttons["downloads.edit"].tap()
+        element("downloads.series.2").tap()
+        element("downloads.series.5").tap()
+        app.buttons["downloads.deleteSelected"].tap()
+        XCTAssertTrue(element("downloads.empty").waitForExistence(timeout: 5), "No empty state")
+        XCTAssertFalse(app.buttons["downloads.edit"].exists)
+    }
+
+    /// Settings > Downloads: the group sits right after the profile's
+    /// reading settings; Remove After Reading's default shows on a series'
+    /// Download menu; Delete All Downloads empties the screen.
+    func testSettingsDownloadsGroup() {
+        tab("Settings")
+        let cellular = app.switches["settings.downloads.cellular"]
+        let servers = app.descendants(matching: .any)["settings.addServer"]
+        for _ in 0..<4 where !cellular.exists { app.swipeUp() }
+        XCTAssertTrue(cellular.waitForExistence(timeout: 5), "No Downloads group in Settings")
+        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].exists
+                      || cellular.frame.minY < servers.frame.minY, "Downloads isn't with the reading settings")
+        XCTAssertEqual(cellular.value as? String, "0")
+
+        let remove = app.buttons["settings.downloads.removeAfterReading"]
+        XCTAssertTrue(remove.exists)
+        remove.tap()
+        app.buttons["1 Day After"].firstMatch.tap()
+        XCTAssertTrue(remove.label.contains("1 Day After") || (remove.value as? String ?? "").contains("1 Day After"),
+                      "Remove After Reading didn't change: \(remove.label)")
+
+        let deleteAll = app.buttons["settings.downloads.deleteAll"]
+        for _ in 0..<3 where !deleteAll.isHittable { app.swipeUp() }
+        deleteAll.tap()
+        app.buttons.matching(identifier: "settings.downloads.deleteAllConfirm").firstMatch.tap()
+        let storage = app.descendants(matching: .any)["settings.downloads.storage"]
+        let emptied = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS '0 KB used'"), object: storage)
+        XCTAssertEqual(XCTWaiter().wait(for: [emptied], timeout: 5), .completed, storage.label)
+
+        // A series follows the new default.
+        tab("Home")
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(timeout: 15))
+        poster.tap()
+        let menu = app.buttons["series.download"]
+        XCTAssertTrue(menu.waitForExistence(timeout: 10))
+        menu.tap()
+        let rule = menuItem("series.download.removeAfterReading", "Remove After Reading")
+        XCTAssertTrue(rule.waitForExistence(timeout: 5), "No Remove After Reading:\n\(app.debugDescription)")
+        XCTAssertTrue(shown(rule).contains("Default (1 Day After)"), shown(rule))
+    }
+}

@@ -47,6 +47,177 @@ drawer.
 Full-bleed things (reader pages, backdrops) may ignore the safe area. Text and
 focusable controls never do.
 
+### iPhone and iPad layout
+
+One margin rule for every iPhone and iPad screen, in
+`App/Sources/Shared/Design/ScreenLayout.swift`. tvOS keeps the safe area
+above: every modifier below does nothing there.
+
+**Side margin.** Content starts where the cards of an inset-grouped form
+start, and the screen's title starts on the same line:
+`Layout.contentMargin(width:sizeClass:sideSafeArea:)` from the safe area's
+edge, 16 pt in compact windows narrower than 414 pt (iPhone SE to iPhone
+Pro) and 20 pt in wider ones (Plus and Pro Max phones) and in regular width
+(iPad, Split View, Stage Manager). It follows the window's width and size
+class, so an iPad in a narrow Split View gets the iPhone margin. One
+exception follows the device: an iPhone in landscape beside the Dynamic
+Island or notch has 16 pt from the side safe area, as system forms do (78 pt
+from the window edge on an iPhone 17 Pro and Pro Max) on iOS 26 and later;
+before iOS 26 system forms keep 20 pt there, and so does content. An iPhone SE in
+landscape has no side safe area and keeps 20 pt.
+
+`browseBar` draws a tab root's title on the content line
+(`Layout.contentLine(in:)`: the leading edge and safe-area inset of the
+navigation bar it sits in, plus this margin, so a form sheet on iPad uses
+the sheet's line), in portrait and landscape. It reads where the bar put the title
+from UIKit and moves it there with an offset (never padding, which changes
+the item's width and makes the bar move it again). The system's own bar
+title doesn't follow the content: it sits 38 pt from the window edge in
+every iPhone landscape and 10 pt on an iPad mini in portrait. Never place
+a title or content with a
+literal number to line them up; both come from this rule.
+
+| Screen | Modifier |
+| --- | --- |
+| Browse screens, poster grids, series page, collections, profile picker | `screenMargins()`: safe-area padding, so shelves and chip strips still scroll to the window edge. No vertical scroll indicator (UIKit would inset it by the margin, over the posters) |
+| `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `readableFormColumn()`: cards always start at the system inset, under the large title; on wide windows they are at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side, never centered (a centered column leaves the title hanging at the edge). Content margins, so the scroll indicator stays at the window edge |
+| A `Form` with no navigation title to line up with (the first-run Welcome) | `centeredFormColumn()`: the same 700 pt column, centered with equal space on both sides once the window is wide enough (13-inch iPad, iPad mini landscape); narrower windows keep the plain insets. A leading column there left a third of a 13-inch iPad empty (John, 2026-11-29) |
+| Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it). No vertical scroll indicator either |
+
+The A–Z index is an overlay in the trailing margin, like the system section
+index, so a grid keeps equal margins on both sides. Its letters are a 12 pt
+column at the screen edge, leaving a gap before the grid; its touch area is
+44 pt wide, reaching into the content's edge. Touch it and slide: the grid
+or list jumps to each letter as the finger reaches it, with a selection
+haptic, and a letter with no titles lands on the next one ("#" holds digits,
+symbols and non-Latin titles). No scroll indicator beside the index (John
+2026-12-01: the index is the way to move through the library). Poster grids
+(`PosterGridMetrics.fit`) fit as many columns as the poster size allows and,
+on iPhone and iPad, grow the posters to share the spare width, so the gap
+stays the `GridDensity` spacing (12 pt, Large 16 pt) and the first and last
+columns sit on the margins. Never put the spare width in the gaps: two Large
+posters on a 402 pt iPhone got a 70 pt gap beside 16 pt margins (John,
+2026-11-30). Apple TV keeps the HIG poster width and spreads the spare width
+as spacing. Numbers only the TV layout has go through `tvPadding(_:_:)`.
+`check_design_tokens.py` rule `screen-margin` fails a literal side padding
+(`.padding(.horizontal, 20)`), `safeAreaPadding` or `contentMargins` in
+screen code; padding inside a small control (a badge) ends with
+`// margin-ok: <reason>`. The reader's own chrome (App/Sources/Reader) isn't
+checked.
+
+**Rows.** Lists of rows look like iOS Settings: inset-grouped cards on the
+grouped background, a separator between rows that starts at the row text,
+the system row inset inside the card.
+
+- In a `Form` the system does this. Elsewhere use `RowCard` (short lists),
+  `cardRow(first:last:)` (long lazy lists such as chapters), `RowCardHeader`
+  for the header above a card, and `groupedPageBackground()` for a page that
+  is only rows.
+- Rows aren't tinted wholesale. A row that opens something has a primary
+  title, a secondary subtitle, an accent-tinted icon in the `Size.icon`
+  column and a trailing chevron (`rowChevron()`; forms draw their own). Row
+  buttons use `listRowButtonStyle()`: primary label, full width, 44 pt tall.
+  Only buttons that act (Start Reading, Add Another Address) use the accent
+  color, on their label. Destructive actions are red (`role: .destructive`).
+- Never give something that isn't a button a button's look. Information
+  (counts, a server's type, descriptions, status text, read-only values) has
+  no tint, no chevron, no capsule or bordered look and no press highlight;
+  only real buttons, links and navigation rows look tappable. Put it in a
+  plain `Text` / `LabeledContent`, not in a `Button`, a `RowCard` row style
+  or a chip.
+- Rule `row-list` fails `.listStyle(.plain)` and a hand-drawn
+  `chevron.right` outside Shared/Design (`// row-ok: <reason>`, e.g. TV-only
+  code).
+
+Small tappable cards in a horizontal strip (a series page's bookmarks) use
+`cardButtonStyle()`: primary label on the card color.
+
+**Tab bar.** Five tabs everywhere: Home, Library, Collection, Settings and
+Search (Apple TV: Home, Library, Collection, Search, Settings). Collection
+holds Favorites and Bookmarks as sections (section tabs at the content's
+leading edge, docs/COLLECTION.md). Never a sixth tab: as one, iOS 27 hid
+Settings behind the iPad top bar's overflow arrow at 1,032-1,133 pt. iPad in
+a regular-width window (every iPad size and orientation) has no system tab
+bar, no top tab bar and no sidebar: the tabs are a floating glass menu in
+the bottom trailing corner (`IPadTabMenu`, John 2026-12-01), horizontal or
+stacked (Settings > iPad > Menu), and every tab gets a bottom safe-area
+inset (`IPadTabMenuMetrics.clearance`) so the end of a page scrolls clear of
+it. Tab roots draw their own title in the bar row, as on iPhone, and
+Collection centers its sections in that bar. iPhone and compact iPad
+windows (Split View, Slide Over) keep the system bottom tab bar.
+
+**Browse bar.** Every browse screen (Home, Library, a server's library,
+Collection, Search) uses `browseBar(_:actions:)`: the title bold
+as the leading item of the bar row itself, right under the status bar, and
+the screen's actions as icon buttons on the same row, trailing. A tab
+root's title is the large title font, moved onto the content line (see Side
+margin); a pushed page's is the `.title3` font next to the back button, as
+wide as its text up to a cap (150 pt beside the iPad top tab bar, 180 pt in
+compact width, 320 pt in regular width) and truncated with "…" past it, so
+it never shrinks to "D…". No large
+title band, the same bar height on every tab, and the bar stays pinned
+while scrolling. Actions: Home has Customize Home and, with more than one
+profile, the profile avatar (switch profile); a
+server's library has Random (shuffle) and Sort & View, then its reading
+lists, collections, smart filters and Choose Libraries: each its own icon in
+a regular-width window without the top tab bar when they fit beside the
+whole server name (iPad mini in portrait), in a "…" menu otherwise (iPhone,
+Split View, a long name, and beside the iPad top tab bar, which shares the
+row). The icons are one tight group (`BarActionGroup`): 44 pt targets side
+by side in one glass capsule, about 140 pt for three (the system's own group
+was 165), on the same trailing margin. A drawn title (a server's library, a
+pushed results page) asks for
+its text's width, capped by the room the back button and icons leave it
+(`BrowseBarMetrics.titleRoom`; beside the top tab bar, the room to the tab
+bar's leading side): the toolbar otherwise gave it next to no width and
+"Demo Kavita" showed as "D…". A short name shows in full on every iPhone and
+iPad; only a long one truncates with "…", and the icons never wrap or clip
+(iPhone SE). Icon-only buttons keep their names for VoiceOver
+and as a tooltip. Under the bar a server's library shows only its category
+chips, left-justified: they start at the content margin, on the title's and
+the grid's edge, even when they all fit, and scroll when they don't. Settings' root has the same bar title as every
+other tab, at the same height (no large-title row under the bar), and pages
+pushed from it have a small inline title. Pushed detail pages (a series)
+keep the standard back button and inline title.
+
+**Sort & View sheet.** On iPhone and iPad a library's Sort & View is a
+sheet from the bar (`LibraryOptionsSheet`): half height first, with the
+grid above still visible and changing live as options change (no Save
+button), and three tabs in a segmented control: Filter, Sort, Display. Each
+tab's options start right under the tabs; under them, as a plain footnote
+line above the Library Defaults row, one scope line says "Using Library
+Defaults: …" or "<library> has its own …" with Reset to Default. It is
+never a card of its own (at the top it sat on an island and pushed the
+options down, John 2026-11-30) and never mixed in as a fake option row. Options read as settings, not links: a checkbox for options
+that combine (statuses), a radio mark for one-of choices (sort, read
+progress), labels in the primary color (`OptionRow`). tvOS keeps its Sort &
+View page.
+
+**List layout.** The Display tab's Layout is List, Grid or Large Grid
+(`GridDensity`; the old Small poster size is the List). The list is rows in
+a card (`SeriesList`): small cover, title, the poster caption line and the
+unread count. Per library, with the profile's default from Customize Home.
+
+**Chips.** A strip that switches what a screen shows (a server's
+libraries and categories; on tvOS with Sort & View and the list buttons
+after them)
+is a row of capsule chips (`chipStyle(selected:)`): the open one filled
+with the accent color and white text, the others on the secondary fill with
+primary text, 36 pt tall on screen and 44 pt to touch. Always chips, however
+few there are, so the strip looks the same on every server. Horizontal
+strips use `edgeToEdgeStrip()`: the strip scrolls from window edge to window
+edge, its first item starts at the content margin and the last ones run off
+the edge (that cut-off chip is the sign it scrolls), with no scroll
+indicator. Tabs inside a panel (the reader menu) stay `SectionTabBar`.
+
+`ScreenMarginsUITests` (App/UITests-iOS) checks that content starts at the
+title, in portrait and in landscape (where on an iPhone the title, the
+content and the system form cards in Settings must share one line), that
+nothing reaches past the window, and that forms on wide iPads stay in the
+readable column. It runs on whichever simulator the iOS scheme is tested on;
+run it on an iPhone SE, a Pro Max, an iPad mini and an iPad Pro after layout
+changes.
+
 ## 3. Spacing scale
 
 An 8 pt grid with a few named steps. Pick the step by relationship, not by eye.
@@ -87,6 +258,35 @@ Type and bold text keep working. tvOS sizes for reference:
 
 - `.footnote` and `.subheadline` aren't in the tvOS table; use `.caption` or
   `.body` instead.
+
+### Text sizes on Apple TV
+
+John (2026-11-30): text in Settings was still too small from the couch,
+for example the Kavita username under a server. Anything a person reads is
+at least body size (29 pt); only artwork labels and badges go smaller.
+
+| Token (`TextStyle`, DesignTokens.swift) | Apple TV | iPhone/iPad | Use |
+| --- | --- | --- | --- |
+| `TextStyle.detail` | 29 pt (body) | caption | Row subtitles, values and status lines, footers, help lines, hints, counters |
+| `TextStyle.fineDetail` | 29 pt (body) | caption2 | The same, where touch uses its smallest style |
+| `TextStyle.caption` | 25 pt | caption | Poster titles, page numbers, the reader's info pills |
+| `TextStyle.badge` | 23 pt (HIG minimum) | caption2 | Badges, the lines under a poster title |
+
+- Settings pages, forms, the PIN pad, profiles, the welcome, the reader
+  options drawer and Sort & View use `detail` or larger, never `caption`
+  or `badge`.
+- Form section footers are `SettingsFooter("…")`, never `Text`: the system
+  footer style is caption size on Apple TV.
+- Never shrink Apple TV text: `minimumScaleFactor` is 1 there
+  (`platformValue(tv: 1, touch: x)`).
+- Text fields keep `SettingsFieldFont.text` (38 pt, see below).
+- Enforced by `tools/check_tv_text_size.py` (CI ui-lint: no raw
+  `.caption`/`.caption2`/`.footnote`, footers, fixed sizes under 23 pt,
+  shrinking) and by `DesignLayoutUITests` on the drawn screens (every
+  one-line text on the audited settings, PIN, profile and welcome screens
+  measures at least 29 pt, everywhere else at least 23 pt; each screen's
+  measurements are a "text sizes" attachment). CI uploads every audited
+  screenshot as the `tvos-screenshots` artifact.
 - Avoid Light/Thin weights. Use `.semibold`/`.bold` for emphasis.
 - Secondary text uses `.secondary`; never go lower than `.tertiary` for text
   someone needs to read.
@@ -131,11 +331,18 @@ that for shelves and library grids: `Grid.posterWidth` 217, height 1.5×,
 `Grid.columnSpacing` 40, `Grid.rowSpacing` 100 (poster bottom to next poster
 top, caption included).
 
-Under each poster: the title (`.caption`, two lines at most), then one line
-picked by the profile's poster caption setting (`PosterCaption`): a count
-("42 chapters", "12 volumes", "3 books"; `.caption2` `.secondary`, one line),
-the page count, a 6 pt progress bar, or nothing. Corner badges and the bar on
-the cover don't change with it. Don't add more lines under a poster than these.
+Under each poster: only the title (`.caption`, two lines, always reserving
+both). Home rows add one `.caption2` line saying where the series lives,
+"Server · Library" (`showsPlace`; the server part follows Customize Home's
+Server Name setting, the library name comes from `LibraryNameStore` and
+fills in once loaded). Library grids have no second line, except the
+server's name in a grid that mixes servers (Favorites). No count, page count or progress line (John,
+2026-11-30: the corner badge already has the unread count, the bar along
+the cover's bottom edge the progress, and the posters get the room). The
+saved `PosterCaption` is kept for old data but nothing reads it; List rows
+keep their "42 chapters" detail line. Don't add lines under a poster. Every progress bar (cover bar, List rows) fills with `ProgressBarStyle.fill`
+(system blue), never `.tint`: on Apple TV the tint inside a focusable card is grey and
+the bar disappeared on its dark track.
 
 Posters (`SeriesPoster`):
 
@@ -149,33 +356,34 @@ Posters (`SeriesPoster`):
   to one truncated line).
 - Every poster in a row is the same height. The title always reserves two
   lines (`.lineLimit(2, reservesSpace: true)`), and each line the row's
-  settings call for (count, progress bar, server name) is drawn even while its
-  value is missing (an empty line, or an invisible bar). So bars, percentages
-  and server names line up across the row whatever the title's length, as in
-  the TV app and Infuse. `PosterLayoutUITests.testCaptionLinesLineUpAcrossARow`
-  and `LibraryBrowsingUITests.testProgressBarsLineUpAcrossARow` check it.
+  settings call for (the server name) is drawn even while its value is
+  missing (an empty line). So titles and server names line up across the row
+  whatever the title's length, as in the TV app and Infuse.
+  `PosterLayoutUITests.testCaptionLinesLineUpAcrossARow` checks it.
 - The unread badge counts chapters on every server. Kavita listings report
   pages, so its posters fetch the unread chapter count with the chapter count
-  (`SeriesCount.unread` → `SeriesSummary.unreadChapters`) whatever the caption
-  shows. Home, Library, Favorites, Search and collections all use
+  (`SeriesCount.unread` → `SeriesSummary.unreadChapters`). Home, Library, Favorites, Search and collections all use
   `SeriesPoster`, so badge, bar and percentage are the same on every screen;
   don't draw posters any other way.
-- Badges on covers sit on a near-opaque dark plate with white bold text (the
-  unread count adds a light rim so it shows on dark covers too). Never put
-  badge text on a translucent tint: it disappears on light covers.
+- Badges on covers are flat tags: a dark rounded plate (black at 60 % on
+  iOS, 70 % on tvOS, `Radius.small`) with white bold text, or a white check
+  for Finished. No rim, stroke or lifting shadow: those read as a button.
+  Never put badge text on a translucent tint: it disappears on light covers.
+  The unread tag is as wide as its digits, with phone-sized type and padding
+  on iPhone/iPad (`PosterTagStyle`), never the TV sizes.
   `PosterLayoutUITests` checks the title rules.
 
-Every poster progress bar carries its percentage ("40%", from
-`PosterBadges.percentText`, never "0%" once something is read or "100%"
-before the end) unless the profile turns off Show Percentage Read
-(`BrowsePreferences.showsProgressPercent`, on by default). Beside the bar
-under the title it is `.caption2` `.secondary`, fixed size, on the same row,
-so the bar gives up width and the number never clips. On the cover (when the
-title bar isn't shown) it sits bottom trailing above the thin bar on the
-same dark plate as the format badge. The series page shows "42% read"
-(`PosterBadges.readText`, measured the same way as the poster) above its
-Continue button under the same setting, and updates when the reader
-closes. Posters lay
+With Show Percentage Read on, a started poster carries its percentage
+("40%", from `PosterBadges.percentText`, never "0%" once something is read or
+"100%" before the end). It's an option, off by default since 2026-11-30
+(`BrowsePreferences.showsProgressPercent`; one global switch in Settings and
+in every library's Sort & View). On a poster it is a
+badge in the cover's bottom right corner, above the thin bar, on the same
+dark plate as the format badge. List rows keep their bar and number on the
+detail line. The series page adds "(42%)" after
+"17 of 40 read" on its detail line under the title (`PosterBadges.readPercent`,
+measured the same way as the poster) under the same setting, and updates
+when the reader closes. Posters lay
 `AppModel.withCurrentProgress` over their summary, so progress made after a
 row loaded (reading, Mark as Unread) shows without reloading the row.
 
@@ -237,9 +445,87 @@ SwiftUI can't change that.
 SettingsPicker("Mode", selection: $settings.mode, options: ReadingMode.allCases) { $0.title }
 ```
 
-The choices open on their own `SettingsPage` with a checkmark on the current
-one and focus starting there; picking one goes back. A custom row that opens
-another page with a value uses `SettingsValueRow` for the same spacing.
+On tvOS the choices slide in on a **choices panel** from the right edge
+(`SettingsChoicesPanel`, presented by the page): the row's symbol and name,
+one row per choice with a checkmark on the current one, focus starting
+there. Picking one applies it and closes the panel; Menu closes it without
+changing anything. The page behind stays where it is (dimmed), so focus
+goes straight back to the same row and nothing scrolls (John, 2026-11-28:
+the old pushed page and the in-place list lost his place). iPhone and iPad
+use the system pop-up menu in the row instead (`MenuValueRow`), its value
+and chevron in the full-strength accent (`.tint`): `.secondary` on top of
+the tint drew them pale blue, like a disabled option (John, 2026-12-01). A custom row
+that opens another page with a value uses `SettingsValueRow` for the same
+spacing.
+
+#### Form rows on iPhone and iPad: one height, one trailing edge
+
+Every row of a settings form has the height the form gives it, whatever it
+holds: a toggle, a value with its pop-up menu, a link. A control in a row
+never sets its own minimum height (a 44 pt menu label inside the form's row
+padding made picker rows 74 pt beside 52 pt toggle rows). The 44 pt touch
+target reaches into the row's padding instead: `MenuValueRow(formRow: true)`
+(what `SettingsPicker` uses in a form) and `.formRowTouchTarget()` for a
+custom button row. Outside a form (reader options) a row is the 44 pt target
+itself.
+
+Trailing controls end on one line, the form's trailing line: where the
+system puts a link row's chevron and a checkmark. Switches are moved in to
+it (`FormRowToggleStyle`, applied to every settings page by
+`.formRowTrailingLine()`; a form outside `SettingsPage` such as the Sort &
+View sheet applies it itself), and the up/down chevron's ink ends on it
+(`MenuValueRowMetrics.chevronBearing`). The moved switch takes no height in
+the row (on iOS 27 a switch inside custom row content made toggle rows 58 pt
+beside 52 pt value rows), so the form sizes toggle rows from their label like
+every other row. Segmented picker rows trim their
+vertical inset (`.settingsSegmentedRow()`) so they are as tall as the rest.
+Toggle labels stay one line on the smallest iPhone: name the setting
+("Sync Reading Progress") and put the detail in the footer.
+`SettingsRowLayoutUITests` measures heights and the trailing line, in
+pixels.
+
+### Choices panel (`.choicePanel`, `ChoicePanelSurface`)
+
+Every row with choices, on every screen, opens the same panel:
+
+- 720 pt wide (narrower than the 900 pt reader drawer, so it reads as a layer
+  on top of it), full height, `.glassChromePanel()` (Liquid Glass on
+  tvOS 26, `.regularMaterial` before), sliding in from the
+  trailing edge in 0.25 s (a fade under Reduce Motion). Content inset
+  `Layout.safeTop` top and bottom, `Space.xl` leading, `Layout.safeSide`
+  trailing; long lists scroll inside it.
+- What's behind it is dimmed (black at 35 %), locked (it can't take focus)
+  and hidden from VoiceOver, but never collapsed, rebuilt or scrolled.
+- Focus starts on the current choice and comes back to the row it opened
+  from. Menu closes the panel first, before anything else on the screen.
+- In a drawer: `.choicePanel(isPresented:) { PanelChoiceList(…) }` on the
+  drawer. On a settings page: `SettingsPicker` does it for you.
+
+### Two leading lines (`RowMetrics.textLeading`)
+
+A drawer or settings page has two leading lines and no others (John,
+2026-11-29: "be extra nitpicky with proportions, margins lines"):
+
+- **The edge**: row platters, buttons, steppers and section headings.
+- **The text line**, `RowMetrics.textLeading` in from the edge (30 pt on
+  tvOS, the system button's content inset, so it is where a row's title
+  starts): help text under a row (`PanelFootnote`), captions between rows,
+  and plain-text blocks such as the reader's Controls legend. A text block
+  that takes focus draws its highlight as a platter on the edge, with the
+  text on the text line, like a row.
+
+iPhone and iPad reader options are the exception: their rows have no
+platter, so row titles sit on the edge and the text line is the edge too
+(`PanelFootnote(_:leading:)` with `MenuMetrics.footnoteLeading`, 0 on
+touch). Help text there starts where the titles and the Page Timer note do.
+
+Never use another inset (16, 24) for text between rows, and don't use a
+leading symbol on a caption (a `Label`, or an `Image` first): a symbol's
+ink starts about 3 pt inside its frame, so the caption looks indented. Put
+the symbol after the text. Rows in one column also share one trailing line: no
+fixed-width rows beside full-width ones. Checked by
+`ReaderMenuUITests.testSettingsTabLeadingLines` and
+`LibraryBrowsingUITests.testHomeRowsSpanTheRowLines`.
 
 ### Value rows outside a form (`PanelValueRow`, `PanelChoiceList`)
 
@@ -249,9 +535,10 @@ That holds outside a `Form` too: the reader menu drawers and custom settings
 pages built from a `ScrollView` (Customize Home).
 
 - A setting with choices: `PanelValueRow(title:value:)`, value and chevron.
-  In a drawer (no navigation stack) a click shows the choices in place of the
-  rows with `PanelChoiceList`; picking one applies it and goes back, Menu goes
-  back without changing anything, a second Menu closes the drawer. On a
+  In a drawer a click slides the choices in on the choices panel
+  (`PanelChoiceList` on `.choicePanel`); picking one applies it and closes
+  the panel, Menu closes it without changing anything, a second Menu closes
+  the drawer. Never swap the rows for the choices in place. On a
   settings page use `SettingsPicker` and add `.settingsRowsOutsideForm()` to
   the scroll view so its rows fill the width and get the row inset.
 - An On/Off setting: `PanelValueRow(title:isOn:toggle:)`, "On"/"Off" where
@@ -278,7 +565,34 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   inside its platter, on top of the system button padding.
 - Buttons side by side are the **same height**. An icon-only button beside a
   text button uses `.lineHeightLabel()`, which gives the icon one text line's
-  height plus the inset.
+  height plus the inset. On iPhone and iPad, where the neighbours have no
+  extra inset (the series page's Favorite, Oldest First and "…"), the icon's
+  label holds hidden, zero-width copies of the neighbours' labels, so the
+  capsules match to the point (`LargeScreenLayoutUITests`).
+- **Small trailing controls in a row** (a chapter's download control, a
+  reading-list entry's "…") on iPhone and iPad: the glyph stays where it is, but the touch target
+  is the row's full height and `RowCardMetrics.trailingTarget` wide (64 pt
+  compact, 88 pt regular), out to the card's edge, never just the glyph. An
+  icon button with `.buttonStyle(.plain)` takes taps only on its pixels, so
+  give its framed label `.contentShape(Rectangle())`.
+- **Chapter rows** (series page, iPhone and iPad): no "…"; every chapter
+  action is in the long-press menu (John, 2026-12-01: the row was cramped).
+  The title is `.subheadline`, at most two lines, the details `.caption`
+  under it, with `Space.m` (12 pt) above and below so the text never sits on
+  the separators. The download control holds the trailing end; a row with no
+  download control gives the title the full width.
+- **Sheet grabbers stay clear.** A half-height sheet with a drag indicator
+  never puts a control in the navigation bar's principal slot (a segmented
+  picker there sat on the grabber). Use a header of its own under the grabber
+  (`LibraryOptionsSheet`: `SheetMetrics.headerTop`, 32 pt from the sheet's
+  top to the tabs, no Done (John, 2026-12-01: drag down, tap outside or
+  Escape closes it); 20 pt left the tabs touching the
+  grabber). Rows scrolling under that header fade out, never a hard cut: on
+  iOS 26 the header is a safe-area bar with no background of its own and the
+  form has the system's soft top scroll edge (`scrollEdgeEffectStyle(.soft)`),
+  like a navigation bar; before iOS 26 the header is solid and fades into
+  the rows below it. Leaving the page closes its sheet at once, with no
+  slide-down.
 - `DesignLayoutUITests` checks every audited screen: focusable items side by
   side may differ by at most 4 pt (`assertUniformRowHeights`).
 
@@ -289,6 +603,93 @@ button with no action: anything focusable looks like it does something. If
 the information doesn't fit on screen, split it with `SectionTabBar` so each
 part fits without scrolling (Settings > Remote and Controller:
 `ControlsLegend`, two columns, only the tabs take focus).
+
+In a settings form, informational text uses `.settingsInfoText()`: no row
+platter, no focus, default insets so it lines up with the header. Text that
+belongs below the last control (credits, licenses) uses
+`.settingsTrailingInfoText()`: the same look, but on tvOS it takes focus with
+no platter or highlight, only so Down from the last control scrolls it into
+view (a form scrolls only by moving focus). Settings > Free Library: About
+and the title count at the top, Credits at the very bottom.
+
+### Not a button, no button look
+
+John (2026-11-28): "Never put things that are not buttons in button
+style." Button chrome (a platter, an outlined or glass capsule, a bordered
+or prominent style, a focus highlight, a pointer lift) promises that
+pressing does something. Only things that act get it.
+
+- Information, labels, counts, stats, dates, credits and licenses are plain
+  text (`.secondary` for supporting text). In a form, `.settingsInfoText()`.
+- Badges and tags on artwork (unread count, format, server name) are flat:
+  a solid dark plate (`Radius.small` or `Capsule()`) with white bold text,
+  no outline, no glass, no shadow that lifts it off the cover. On iOS 26 an
+  outlined capsule is exactly what a button looks like.
+- A state (Favorited, Bookmarked, Finished) is shown by the control that
+  changes it (its label or symbol) or by a plain glyph, not by a second
+  button-shaped label.
+- Never a `Button` with an empty action, never `.disabled(true)` as a
+  constant, never `.buttonStyle(...)` on something that isn't a `Button`,
+  `Menu`, `NavigationLink`, `Toggle` or `Picker`.
+- Outlines and glass belong to `ButtonStyle`s and system controls only.
+
+`tools/check_button_chrome.py` (CI ui-lint) enforces what code can show:
+empty actions, constant `.disabled(true)`, outlined/glass shapes outside a
+`ButtonStyle` (`// chrome-ok: <reason>` for a real exception, such as a
+progress ring), and `.focusable()` outside Shared (`// focus-ok: <reason>`
+when a screen needs a focus target that draws no highlight). The nightly
+consistency audit checks new screens for the rest (docs/HIG_AUDIT.md).
+
+### Text that acts, lookup chips (series page)
+
+On the Apple TV series page (John, 2026-11-29) the title and a long
+description are buttons drawn as plain text until they take focus, then a
+white platter like a focused system button (`LookupTextStyle`); the platter
+reaches past the text so the column still lines up. Authors (with a person
+symbol) and genres/tags sit under the title block as one wrapping row of
+66 pt chips (`TagChips`, `FlowLayout`, `Space.l` apart), so the remote moves
+across them like any row. A title or author opens the choices panel with
+Search in App (the results, a shelf per server headed "Results for “…”",
+open on top of the series page, so Back returns to it with focus where it
+was; iPhone and iPad run it in the Search tab instead) and Search the Web
+on Phone (a QR code, since Apple TV has no browser); a tag opens every
+series with it on that server, and Back returns the same way. A description
+longer than two lines fades its second line and shows More; a click opens
+it in place and Less closes it. Text that fits stays plain, unfocusable
+text.
+
+### Slide-up sheets (iPhone and iPad)
+
+Every sheet or panel that slides up from the bottom (reader Pages, reader
+options on iPhone, Sort & View, share) behaves the same way, from
+`App/Sources-iOS/SlideUpSheet.swift` (John, 2026-11-30):
+
+- It shows a grabber and can be dragged down. A swipe on its content scrolls
+  the content; it never grows the sheet (only the grabber resizes it).
+- A sheet you change settings in leaves the page in view: the reader options
+  are `.slideUpSheet([.medium])` on an upright iPhone and a popover on a
+  sideways iPhone (every sheet is full height there) and on iPad.
+- **A tap anywhere outside it closes it**, including on the page or grid
+  behind it, and that tap does nothing else (no page turn, no bars toggled,
+  no series opened). The content behind stays visible, not usable.
+- System sheets: `.slideUpSheet()` (half height and full height, grabber,
+  background interaction off). Never `.presentationBackgroundInteraction(.enabled…)`.
+- Panels the app draws: `TapOutsideToClose(action:)` behind the panel, under
+  the bars so their buttons still work.
+- Stepper rows in the reader options (Page Timer, Column Width, Brightness,
+  Contrast) are one row on iPhone and iPad: title left, − value + right,
+  the + glyph on the rows' trailing line. tvOS keeps the title above.
+- The one exception is Look Up, whose bubbles stay tappable under its sheet;
+  any other tap on the page closes it.
+- `tools/check_sheets.py` (CI) enforces this; `// sheet-ok: <reason>` allows a line.
+
+### Motion
+
+Movement follows Reduce Motion (HIG "Motion"). Panels that slide in (reader
+options drawer, page scrubber, notices, setting choices) use
+`.transition(.panelSlide(from:reduceMotion:))`, which fades in place when
+Reduce Motion is on. Repeating animations (page timer ring) drop to a slow
+step. Focus and press effects are the system's and need nothing.
 
 ### Buttons
 
@@ -319,10 +720,12 @@ Menu simply goes back.
 - When a value can't be stored as it stands (no category ticked, an empty
   profile name), keep the last valid value and say so in the footer. Don't
   add a Save button to gate it.
-- No "Apply", "Done" or "Save Changes" buttons either.
+- No "Apply", "Done" or "Save Changes" buttons either, and no Done on a
+  slide-up sheet (John, 2026-12-01): it closes by dragging down, a tap
+  outside or Escape.
 - `tools/check_save_buttons.py` (CI) fails on a "Save"/"Apply"/"Done"/
-  "Save Changes" label or a `.save` accessibility id anywhere but the
-  server form.
+  "Save Changes" label or a `.save` accessibility id in App/Sources or
+  App/Sources-iOS anywhere but the server form.
 
 ### Text fields
 
@@ -366,12 +769,13 @@ Menu simply goes back.
 
 ### Reader menu drawer
 
-- Slides in from the trailing edge, 900 pt wide, full height, `.thickMaterial`.
+- Slides in from the trailing edge, 900 pt wide, full height,
+  `.glassChromePanel(fallback: .thickMaterial)` (Liquid Glass on tvOS 26).
 - Ignores the safe area for its background only; its content is inset
   `Layout.safeTop` from the top and `Layout.safeSide` from the trailing edge.
-- Settings are value rows (`PanelValueRow`); a row's choices open in place
-  (`PanelChoiceList`) and Menu goes back to the rows before it closes the
-  drawer. No option chips. Steppers keep − value +.
+- Settings are value rows (`PanelValueRow`); a row's choices slide in on the
+  choices panel over the drawer (`.choicePanel`) and Menu closes the panel
+  before it closes the drawer. No option chips. Steppers keep − value +.
 - Its section switcher is a `SectionTabBar`, not option chips (see Section tabs).
 
 ### Section tabs (`SectionTabBar`)
@@ -392,6 +796,61 @@ Single/Double, a sort order) is a choice.
   or a toggle, never tabs.
 - Identifiers: `<screen>.tab.<name>` for each tab (with the `.isSelected`
   trait when open) and `<screen>.tabs` for the track.
+
+### Library page rows (Apple TV)
+
+A server's library page has three bands (John, 2026-11-29): the server name
+and stats with its options (Random, Sort & View, reading lists, collections,
+smart filters, Choose Libraries) as icon-only buttons at the trailing end of the
+same row, the focused one's name in secondary text beside them (a long
+server name shortens with "…" first); then the libraries and categories
+alone on their row, left-aligned under the name; then the grid, with equal left and right
+margins. The A–Z bar sits in the trailing screen margin
+(`LibraryLayout.jumpBarBox`), never beside the grid taking its width.
+
+Random is the first icon (shuffle), a button of its own and not only a sort
+choice: a click sorts the library in Random order (`RandomOrder`), another
+reshuffles. The name beside the icons reads "Random Order", then "Shuffle
+Again". Focus stays on the button while the grid reloads.
+
+### List layout (Apple TV)
+
+Layout → List (`GridDensity.list`, in Sort & View and as the Poster Size
+default) replaces the grid with rows (`SeriesList`): **two equal columns**
+of focus platters across the 1,760 pt safe width, `Space.l` (40) between
+the columns and `Space.m` (24) between rows. One full-width column would
+be a runway (§1); two keep the left edge on the server name's line and the
+right edge on the option icons' line. Rows read across, then down, and
+start from the right column when the grid order is right to left (the row
+itself never flips).
+
+A row is a system button, 120 pt tall: a 60 × 90 cover (`Radius.small`)
+15 pt from the platter's leading edge, top and bottom
+(`SeriesListMetrics.coverInset`; the count at the other end keeps the
+system's 30), with no title card when the cover is missing, `Space.m`, the
+title in `.body` over a `.caption` `.secondary` detail line ("42 chapters ·
+40% read · Server"), and at the trailing end the unread count as plain
+secondary digits or a check for finished. Both lines are one line each and
+always there, so every row is the same height and titles line up across
+the columns. No progress bar and no badge plates in a row: the detail line
+says the percentage. `LibraryBrowsingUITests.testListLayoutRowsAndMargins`
+measures the columns, gaps and margin lines.
+
+### Sort & View drawer (Apple TV)
+
+A library's Sort & View is a 900 pt drawer on the right over the library
+(`LibraryOptionsDrawer`), not a pushed page, so about half the grid stays in
+view and changes live while the user adjusts it (John, 2026-11-29, like the
+iPhone's slide-up sheet). The grid is locked, not dimmed, while it's open.
+Tabs (`SectionTabBar`): Filter, Sort, Display. Every setting is a
+`PanelValueRow` whose choices slide in on the choices panel. The top says
+once whether the library uses Library Defaults or its own settings, with
+Reset to Default and Library Defaults beside it; the Filter tab says on its
+own line where the filters come from, with Use Defaults, and never shows a
+"Default" row among the filters. Filters you can combine (status, genres)
+use `PanelMultiChoiceList`: a circle per row that fills with a check, an
+"Any …" row first, and the list stays open until Menu. Menu closes the list,
+then the drawer, and focus goes back to Sort & View.
 
 ### Setting scopes
 
@@ -453,6 +912,51 @@ Custom app themes (Settings > Theme, from Theme Lab) were removed on
 theme with system platters. Don't add app-wide color themes; section labels
 use `sectionLabelStyle()` or `SettingsHeader`, titles a system text style.
 
+### Glass and transparency (`Shared/Design/Glass.swift`)
+
+John (2026-11-29): use Apple's Liquid Glass, so the app follows the
+device's own settings for it. The system draws the glass, so it follows
+Clear / Tinted (iOS/iPadOS 26.1 Settings > Display & Brightness > Liquid
+Glass), Reduce Transparency (frosted, almost opaque), Increase Contrast
+(darker, with borders) and Reduce Motion. Never draw a hand-made blur or a
+fixed translucent fill for chrome; those ignore every one of those settings.
+
+- **System chrome is already glass** on iOS, iPadOS and tvOS 26 (tab bars,
+  sidebars, navigation bars, sheets, popovers, menus, alerts). Don't cover
+  it: no `toolbarBackground`, `UITabBarAppearance` or `presentationBackground`
+  fills, and no `UIDesignRequiresCompatibility` key.
+- **Custom chrome that holds controls** uses `glassChrome(in:)` (a shape)
+  or `glassChromePanel()` (a full-bleed drawer, scrubber or choices panel).
+  Below OS 26, or built with an SDK before Xcode 26 (CI's Xcode 16), they
+  draw a system material, which follows Reduce Transparency and Increase
+  Contrast too. Neighbouring glass shapes sit in `glassGroup()`.
+- **iPhone/iPad reader bars** (`readerBarSurface`, `ReaderBarMetrics`): on
+  26, floating glass capsules exactly one 44 pt button row tall plus 2 pt
+  (48 pt), their sides on the content margin line (16 / 20 pt). End buttons
+  sit 2 pt from the capsule's end, concentric with it; a bar that ends in
+  text keeps 16 pt. Buttons sit edge to edge (each target has its own
+  slack). The top bar starts 4 pt under the status bar; the bottom bar sits
+  just above the home indicator, not a whole safe area above it. Bottom
+  bar: Play, Pages, slider (small 14 pt thumb in a 44 pt touch strip; the
+  system thumb doesn't shrink with `controlSize`), page counter sized for
+  the chapter's widest value, all text primary (grey is faint on glass over
+  a white page). Glyphs stop growing at `.xxLarge` (Large Content Viewer
+  on long press). iPad: the bars are centered, at most 700 pt wide, clear
+  of the window controls and resize corner. The options sheet keeps the
+  system's own edges. The tap's page-number pill is Apple TV only (the
+  bar has the number). Before 26: edge-to-edge material bars.
+- **Information is never glass**: a glass capsule is what an iOS 26 button
+  looks like ("Not a button, no button look"). Page numbers, the page
+  timer, the reader's title and hint pills and the tags on covers use
+  `infoPlate(in:)`: a flat dark plate with white text that turns opaque
+  with Reduce Transparency and at least 80 % black with Increase Contrast.
+- Glass is for the layer above the content. Rows, cards, posters and pages
+  are content: no glass on them, and no glass on glass.
+- `.glassEffect(` is written only in Glass.swift (the button-chrome lint
+  flags it anywhere else).
+- Check a change with Reduce Transparency on and off, in light and dark,
+  over a white page and over a dark cover.
+
 ## 9. Checklist for a new or changed screen
 
 - [ ] No text or focusable control outside the 60/80 safe area.
@@ -460,6 +964,9 @@ use `sectionLabelStyle()` or `SettingsHeader`, titles a system text style.
 - [ ] Every setting is a row (name left, value right); no side-by-side chips.
 - [ ] Labels on one line; items side by side share one height.
 - [ ] Nothing focusable that does nothing (legends and help are plain text).
+- [ ] Nothing that isn't a button looks like one: badges, counts and credits are flat text or plain tags.
+- [ ] Slide-in panels use `.panelSlide(from:reduceMotion:)`; nothing moves with Reduce Motion on.
+- [ ] Checked against docs/HIG_AUDIT.md "Checks for every new screen".
 - [ ] Forms sit in `SettingsPage`; no row wider than 1,000 pt.
 - [ ] Spacing uses `Space` tokens; focusable neighbours ≥ 40 pt apart.
 - [ ] Only system text styles; nothing below `.caption2`.
@@ -470,6 +977,7 @@ use `sectionLabelStyle()` or `SettingsHeader`, titles a system text style.
 - [ ] Scrolling to the first item shows the title again.
 - [ ] Looks right with the largest Dynamic Type size and with Bold Text on.
 - [ ] On iPhone and iPad, looks right in both light and dark mode.
+- [ ] Floating chrome uses the Glass.swift helpers; reads with Reduce Transparency on and off.
 
 ## Layout tests
 

@@ -42,6 +42,22 @@ extension View {
         #endif
     }
 
+    /// The way out of a full-screen cover that isn't a reader (a Top Shelf
+    /// link's PIN, loading or error screen): Menu on tvOS; on iPhone, iPad
+    /// and Mac, which have no Menu button, a ✕ at the top leading corner
+    /// and Escape (`modalCloseButton`, CloseGestures.swift). Nil: nothing.
+    @ViewBuilder func modalExit(identifier: String, perform action: (() -> Void)?) -> some View {
+        if let action {
+            #if os(tvOS)
+            onExitCommand(perform: action)
+            #else
+            modalCloseButton(identifier: identifier, perform: action)
+            #endif
+        } else {
+            self
+        }
+    }
+
     /// `onMoveCommand` (remote arrows) on tvOS; nothing on iOS.
     @ViewBuilder func onRemoteMove(perform action: ((RemoteMoveDirection) -> Void)?) -> some View {
         #if os(tvOS)
@@ -65,6 +81,15 @@ enum Platform {
         "Apple TV"
         #else
         UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
+        #endif
+    }
+
+    /// iPad (Apple Pencil settings). False on iPhone and Apple TV.
+    static var isPad: Bool {
+        #if os(iOS)
+        UIDevice.current.userInterfaceIdiom == .pad
+        #else
+        false
         #endif
     }
 
@@ -93,13 +118,18 @@ extension View {
     }
 }
 
-/// Touch feedback for tiles: dims and shrinks slightly while pressed.
+/// Touch feedback for tiles: dims and shrinks slightly while pressed. On
+/// iPad the pointer lifts the tile, as system buttons react to it (HIG
+/// "Pointing devices"; docs/HIG_AUDIT.md I3).
 struct PressDimButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .opacity(configuration.isPressed ? 0.7 : 1)
             .scaleEffect(configuration.isPressed ? 0.97 : 1)
             .animation(.easeOut(duration: 0.12), value: configuration.isPressed)
+            #if os(iOS)
+            .hoverEffect(.lift)
+            #endif
     }
 }
 
@@ -116,8 +146,8 @@ extension GridDensity {
         #else
         let pad = UIDevice.current.userInterfaceIdiom == .pad
         switch self {
-        case .compact: return pad ? 120 : 80
-        case .standard: return pad ? 150 : 100
+        // The list has no grid; shelves on Home keep the standard size.
+        case .list, .standard: return pad ? 150 : 100
         case .large: return pad ? 190 : 150
         }
         #endif
@@ -129,23 +159,9 @@ extension GridDensity {
         CGFloat(spacing)
         #else
         switch self {
-        case .compact: return 10
-        case .standard: return 12
+        case .list, .standard: return 12
         case .large: return 16
         }
-        #endif
-    }
-}
-
-extension View {
-    /// Side margins for browse screens (Home, Library, Favorites, …). On
-    /// tvOS the safe area already gives 80 pt; an iPhone in portrait has
-    /// none, so posters would touch the glass.
-    @ViewBuilder func browseMargins() -> some View {
-        #if os(tvOS)
-        self
-        #else
-        safeAreaPadding(.horizontal, Space.l)
         #endif
     }
 }
@@ -161,14 +177,443 @@ func platformValue(tv: CGFloat, touch: CGFloat) -> CGFloat {
 }
 
 extension View {
-    /// The large navigation title a browse tab has on iPhone and iPad. tvOS
-    /// tabs have no title (the tab bar names the screen).
-    @ViewBuilder func browseTitle(_ title: String) -> some View {
+    /// The top bar of a browse screen on iPhone and iPad (Home, Library, a
+    /// server's library, Favorites, Bookmarks, Search): the title bold at
+    /// the leading edge of the bar row itself (next to the back button on
+    /// a pushed page) and the screen's actions as icon buttons on the same
+    /// row, trailing. No large title band above the content, the same bar
+    /// height on every tab, and it stays pinned while scrolling. When the
+    /// iPad top tab bar or sidebar already names the screen, a tab's own
+    /// title is left out (`titled` false); a server's library and pushed
+    /// pages pass `titled: true`, their title adds information. tvOS tabs
+    /// have no title (the tab bar names the screen) and no actions here.
+    /// `actionCount` is how many icons `actions` puts in the bar, so a
+    /// drawn title (`titled`) gets the room the icons leave it; 0 or 1
+    /// draws the one action as the system's own round bar button, so pass
+    /// the real count whenever there can be two or more.
+    /// `showsActions` false leaves the trailing item out: iOS 26 draws an
+    /// empty glass circle for an item with nothing in it (Library and
+    /// Search, 2026-12-01), so a screen whose actions can all be hidden
+    /// says when.
+    @ViewBuilder func browseBar<Actions: View>(_ title: String, titled: Bool = false, actionCount: Int = 0,
+                                               showsActions: Bool = true,
+                                               @ViewBuilder actions: () -> Actions) -> some View {
         #if os(tvOS)
         self
         #else
-        navigationTitle(title)
-            .navigationBarTitleDisplayMode(.large)
+        modifier(BrowseBar(title: title, alwaysTitled: titled, actionCount: actionCount,
+                           showsActions: showsActions, actions: actions(), center: Optional<EmptyView>.none))
+        #endif
+    }
+
+    /// A browse bar with `center` in the middle of its row (Collection's
+    /// sections on iPad, where the floating tab menu leaves the top free).
+    @ViewBuilder func browseBar<Center: View, Actions: View>(_ title: String, center: Center?,
+                                                             showsActions: Bool = true,
+                                                             @ViewBuilder actions: () -> Actions) -> some View {
+        #if os(tvOS)
+        self
+        #else
+        modifier(BrowseBar(title: title, alwaysTitled: false, actionCount: 0, showsActions: showsActions,
+                           actions: actions(), center: center))
+        #endif
+    }
+
+    /// A browse bar without actions: no trailing item at all.
+    func browseBar(_ title: String, titled: Bool = false) -> some View {
+        browseBar(title, titled: titled, showsActions: false) { EmptyView() }
+    }
+
+    /// A tab's root with a standard large title (Settings): no title when
+    /// the iPad top tab bar or sidebar already names the screen.
+    @ViewBuilder func tabRootTitle() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        modifier(TabRootTitle())
         #endif
     }
 }
+
+#if os(iOS)
+private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
+    @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    let title: String
+    let alwaysTitled: Bool
+    let actionCount: Int
+    let showsActions: Bool
+    let actions: Actions
+    /// In the middle of the bar's row, or nil.
+    let center: Center?
+    /// The screen's width, which the bar spans.
+    @State private var barWidth: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        if tabBarNamesScreen && !alwaysTitled {
+            // The title stays the page's name (back buttons, VoiceOver)
+            // but isn't drawn: the highlighted tab already says it.
+            content
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar(removing: .title)
+                .toolbar {
+                    if showsActions {
+                        ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions, isSingle: actionCount <= 1) }
+                    }
+                }
+        } else {
+            // The title is the bar's leading item, on the icons' row. A
+            // pushed page (a server's library) has it after the back button
+            // (`.inlineLarge` put it on a second row under the back button
+            // on iOS 18, the band this bar removes), as wide as the room
+            // the bar leaves it. A tab root has it large and on the content
+            // line: the system's own inline-large title sits at the bar's
+            // margin, 38 pt from the window edge in every iPhone landscape
+            // (content: 78 pt beside the Dynamic Island, 20 pt on an iPhone
+            // SE) and 10 pt on an iPad mini in portrait (content: 20 pt).
+            let room: CGFloat = alwaysTitled
+                ? BrowseBarMetrics.titleRoom(barWidth: barWidth, sizeClass: sizeClass,
+                                             actionCount: actionCount, besideTabBar: tabBarNamesScreen)
+                : .infinity
+            content
+                .navigationTitle(title)
+                .navigationBarTitleDisplayMode(.inline)
+                // A center item takes the system title's place itself;
+                // removing the title removed the center item with it.
+                .modifier(RemovesSystemTitle(active: center == nil))
+                .toolbar {
+                    BarTitle(title: title, isLarge: !alwaysTitled, room: room, hasCenter: center != nil)
+                    if let center {
+                        ToolbarItem(placement: .principal) { center }
+                    }
+                    if showsActions {
+                        ToolbarItem(placement: .topBarTrailing) { BarActionGroup(actions: actions, isSingle: actionCount <= 1) }
+                    }
+                }
+                .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
+        }
+    }
+}
+
+/// `.toolbar(removing: .title)` when `active`.
+private struct RemovesSystemTitle: ViewModifier {
+    let active: Bool
+
+    func body(content: Content) -> some View {
+        if active {
+            content.toolbar(removing: .title)
+        } else {
+            content
+        }
+    }
+}
+
+/// A browse bar's icons as one item: 44 pt targets side by side with no
+/// gap, in one glass capsule on iOS 26, much tighter than the system's
+/// own group (John, 2026-11-30: give the title the room).
+///
+/// One icon is left to the system, so it is the same round glass button
+/// as a pushed page's own bar button (the series page's Download): the
+/// group's 44 pt frame inside the system's item padding drew a wider pill
+/// (Collection's Downloads, John 2026-12-01).
+private struct BarActionGroup<Actions: View>: View {
+    let actions: Actions
+    let isSingle: Bool
+
+    var body: some View {
+        if isSingle {
+            actions
+                .labelStyle(.iconOnly)
+        } else {
+            HStack(spacing: 0) { actions }
+                .labelStyle(.iconOnly)
+                .menuStyle(.button)
+                .buttonStyle(BarIconButtonStyle())
+        }
+    }
+}
+
+/// An icon in `BarActionGroup`: the whole 44 pt square takes the touch.
+/// Primary on iOS 26's glass and tinted before, like the system's bar
+/// buttons.
+private struct BarIconButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .imageScale(.large)
+            .foregroundStyle(Self.iconStyle)
+            .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.4 : 1)
+    }
+
+    private static var iconStyle: AnyShapeStyle {
+        if #available(iOS 26.0, *) { AnyShapeStyle(.primary) } else { AnyShapeStyle(.tint) }
+    }
+}
+
+/// Before iOS 26, `.toolbar(removing: .title)` left the system's centered
+/// inline title drawn on a pushed page, so the name showed twice (CI,
+/// iOS 18). An empty principal item takes the title's place in the bar;
+/// `navigationTitle` still names the page for Back and VoiceOver.
+private struct HiddenSystemTitle: View {
+    var body: some View {
+        Color.clear.frame(width: 1, height: 1).accessibilityHidden(true)
+    }
+}
+
+/// How much of a browse bar's row a drawn title may take.
+enum BrowseBarMetrics {
+    /// One icon in the bar's trailing group (`BarActionGroup`).
+    static let actionWidth: CGFloat = Size.minTarget
+    /// The glass capsule around the group, past its icons on each side
+    /// (measured 4–4.7 pt on iOS 27).
+    static let groupInset: CGFloat = 5
+    /// Kept clear between the title and the icons' group. With 10 pt the
+    /// toolbar judged them too tight and moved the whole group into its
+    /// own overflow menu (iPhone 17 Pro, long name).
+    static let titleGap: CGFloat = Space.l + Space.xs
+    /// The iPad top tab bar, centered in the row (481 pt on iOS 27; 490 pt
+    /// with the Collection tab, so a long title beside a 500 pt estimate
+    /// ended 17 pt from it and the toolbar moved it into its overflow).
+    static let topTabBarWidth: CGFloat = 520
+    /// Beside the top tab bar a title is never held under this (it was a
+    /// fixed width before the bar's room was measured).
+    static let minBesideTabBar: CGFloat = 150
+
+    /// How far the bar's back button and trailing group sit from the
+    /// screen's edges: the content margin on iPhone, 10 pt on iPad
+    /// (measured, iOS 27).
+    static func barEdge(width: CGFloat, sizeClass: UserInterfaceSizeClass?) -> CGFloat {
+        sizeClass == .regular ? 10 : Layout.contentMargin(width: width, sizeClass: sizeClass)
+    }
+
+    /// The width left for the title after the back button and `actionCount`
+    /// trailing icons, keeping `titleGap` clear of the icons' group; beside
+    /// the iPad top tab bar, at most the room to its leading side (at 220 pt
+    /// on a 1032 pt bar a long name made the toolbar move the title itself
+    /// into its overflow menu). Zero before the bar's width is known.
+    static func titleRoom(barWidth: CGFloat, sizeClass: UserInterfaceSizeClass?, actionCount: Int,
+                          besideTabBar: Bool = false) -> CGFloat {
+        guard barWidth > 0 else { return 0 }
+        let edge = barEdge(width: barWidth, sizeClass: sizeClass)
+        let leading = edge + Size.minTarget + Space.m
+        let group = CGFloat(actionCount) * actionWidth + 2 * groupInset
+        let trailing = edge + (actionCount > 0 ? group + titleGap : 0)
+        let room = max(0, barWidth - leading - trailing)
+        guard besideTabBar else { return room }
+        let besideBar = (barWidth - topTabBarWidth) / 2 - leading - titleGap
+        return min(room, max(minBesideTabBar, besideBar))
+    }
+
+    /// A title's width in the bar's font (bold `.title3`), rounded up.
+    static func textWidth(_ title: String) -> CGFloat {
+        BarTitleLabel.textWidth(title, style: .title3)
+    }
+}
+
+/// A page's title as the bar's leading item: bold, one line. No glass
+/// platter behind it on iOS 26 and later (it's a title, not a button).
+private struct BarTitle: ToolbarContent {
+    let title: String
+    let isLarge: Bool
+    /// The width the bar leaves a pushed page's title
+    /// (`BrowseBarMetrics.titleRoom`), zero while unknown; a tab root's
+    /// title is one short word and is never capped (`.infinity`).
+    let room: CGFloat
+    /// The bar has its own principal item, which hides the system title
+    /// on iOS 18 already.
+    var hasCenter = false
+
+    var body: some ToolbarContent {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            ToolbarItem(placement: .topBarLeading) { label }
+                .sharedBackgroundVisibility(.hidden)
+        } else {
+            ToolbarItem(placement: .topBarLeading) { label }
+            if !hasCenter {
+                ToolbarItem(placement: .principal) { HiddenSystemTitle() }
+            }
+        }
+        #else
+        ToolbarItem(placement: .topBarLeading) { label }
+        if !hasCenter {
+            ToolbarItem(placement: .principal) { HiddenSystemTitle() }
+        }
+        #endif
+    }
+
+    private var label: some View {
+        BarTitleLabel(title: title, isLarge: isLarge, room: room)
+    }
+}
+
+/// The title text in its bar slot. As wide as its text, up to `room`
+/// (truncated with "…" past that): the toolbar otherwise offers a leading
+/// item next to no width ("Demo Kavita" showed as "D…" even with no icons
+/// beside it, iOS 26 and 27).
+///
+/// A title that starts the bar's row (a tab root's large title, or a
+/// server's library as the Library tab's root) moves from where the bar
+/// put it onto the content line (`Layout.contentLine(in:)`), so it starts exactly where
+/// the posters, chips or cards below start, in every orientation. The move
+/// is an offset, so the item keeps its width and the bar never re-lays it
+/// out because of it (leading padding changed the width by a fraction of
+/// a point, the bar moved the slot, and the two chased each other
+/// forever). Where the bar put the item is read from UIKit
+/// (`BarSlotProbe`): SwiftUI's global frames inside a toolbar item go
+/// stale when UIKit moves the tab's views (a tab measured mid-transition
+/// kept a title 36 pt off).
+private struct BarTitleLabel: View {
+    let title: String
+    let isLarge: Bool
+    let room: CGFloat
+    @State private var shift: CGFloat = 0
+
+    var body: some View {
+        let cap = room > 0 ? room : BrowseBarMetrics.minBesideTabBar
+        let text = Text(title)
+            .font(isLarge ? .largeTitle.bold() : .title3.bold())
+            .lineLimit(1)
+            .truncationMode(.tail)
+            .accessibilityAddTraits(.isHeader)
+            .accessibilityIdentifier("browseBar.title")
+            .frame(width: min(Self.textWidth(title, style: isLarge ? .largeTitle : .title3), cap),
+                   alignment: .leading)
+        // The probe is the background of the offset text, so it stays at
+        // the slot itself: what it measures never depends on the shift
+        // (measuring the moved text fed the shift back into itself until it
+        // ran off the screen).
+        text
+            .offset(x: shift)
+            .background(BarSlotProbe { needed in
+                let target = Self.shift(needed: needed, isLarge: isLarge)
+                // Half a point of dead band: a re-measure that lands on the
+                // same line changes nothing.
+                if abs(target - shift) >= 0.5 { shift = target }
+            })
+    }
+
+    /// How far a title moves onto the content line, given how far the line
+    /// is from where the bar put it (`needed`). A tab root's large title
+    /// always sits on the line. Any other title (a server's library) moves
+    /// only when it is the row's first item: as the Library tab's root
+    /// (one server) the bar put it 10 pt from the edge, left of the posters
+    /// below (John, 2026-12-01). After a back button it is already past the
+    /// line and stays beside the button.
+    static func shift(needed: CGFloat, isLarge: Bool) -> CGFloat {
+        isLarge ? needed : max(0, needed)
+    }
+
+    /// The title's width in the bold font of `style`, rounded up.
+    static func textWidth(_ title: String, style: UIFont.TextStyle) -> CGFloat {
+        let base = UIFont.preferredFont(forTextStyle: style)
+        let font = UIFont(descriptor: base.fontDescriptor.withSymbolicTraits(.traitBold) ?? base.fontDescriptor,
+                          size: base.pointSize)
+        return ceil((title as NSString).size(withAttributes: [.font: font]).width) + 1
+    }
+}
+
+/// Reports how far a tab root's title must move to sit on the content
+/// line: the content line (from the navigation bar's position, safe area
+/// and size class, and the margin rule) minus where the bar put the title (the probe's window position;
+/// the probe itself is never moved). UIKit positions are final even while a
+/// transition animates. Re-measured when the probe moves to a window, is
+/// laid out, or the navigation bar changes size (rotation, a resized
+/// window), each time after the bar's own layout pass.
+private struct BarSlotProbe: UIViewRepresentable {
+    let report: (CGFloat) -> Void
+
+    func makeUIView(context: Context) -> ProbeView { ProbeView() }
+
+    func updateUIView(_ view: ProbeView, context: Context) {
+        view.report = report
+        view.scheduleMeasure()
+    }
+
+    final class ProbeView: UIView {
+        var report: ((CGFloat) -> Void)?
+        private var measurePending = false
+        private weak var tracker: BarSizeTracker?
+        /// The navigation bar this title is in: as wide as its page.
+        private weak var bar: UINavigationBar?
+
+        override init(frame: CGRect) {
+            super.init(frame: frame)
+            isUserInteractionEnabled = false
+            backgroundColor = .clear
+        }
+
+        required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            trackBarSize()
+            scheduleMeasure()
+        }
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            scheduleMeasure()
+        }
+
+        func scheduleMeasure() {
+            guard !measurePending else { return }
+            measurePending = true
+            DispatchQueue.main.async { [weak self] in
+                guard let self else { return }
+                measurePending = false
+                measure()
+            }
+        }
+
+        private func measure() {
+            guard let window, let line = Layout.contentLine(in: bar ?? window) else { return }
+            let slot = convert(bounds.origin, to: nil).x
+            report?(line - slot)
+        }
+
+        /// A hidden view on the navigation bar that resizes with it.
+        private func trackBarSize() {
+            guard tracker == nil else { return }
+            var ancestor = superview
+            while let view = ancestor, !(view is UINavigationBar) { ancestor = view.superview }
+            guard let bar = ancestor as? UINavigationBar else { return }
+            self.bar = bar
+            let newTracker = BarSizeTracker(frame: bar.bounds)
+            newTracker.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+            newTracker.isHidden = true
+            newTracker.isUserInteractionEnabled = false
+            newTracker.onResize = { [weak self] in self?.scheduleMeasure() }
+            bar.insertSubview(newTracker, at: 0)
+            tracker = newTracker
+        }
+    }
+
+    final class BarSizeTracker: UIView {
+        var onResize: (() -> Void)?
+        private var lastSize: CGSize = .zero
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            guard bounds.size != lastSize else { return }
+            lastSize = bounds.size
+            onResize?()
+        }
+    }
+}
+
+private struct TabRootTitle: ViewModifier {
+    @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
+
+    func body(content: Content) -> some View {
+        // Read by `SettingsPage`, whose own title mode would win over one
+        // set here.
+        content
+            .environment(\.hidesTabRootTitle, tabBarNamesScreen)
+            .environment(\.isTabRoot, true)
+    }
+}
+#endif
+

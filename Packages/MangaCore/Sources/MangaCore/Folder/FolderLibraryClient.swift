@@ -1,0 +1,639 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+/// The Folder server type: books in plain folders, on this device or on a
+/// NAS share (WebDAV now, SMB later), read through a `FolderSource`.
+/// `FolderLayout` says how folders map to libraries, series and chapters.
+///
+/// - Books open like OPDS and Calibre downloads: CBZ and ZIP unpack into
+///   `LocalArchiveCache`, PDFs are drawn on device, EPUB and text go to the
+///   book reader. Folders of pictures are read page by page.
+/// - Covers are a cover picture in the series folder, else the first page
+///   of the first chapter, read from the archive with ranged reads
+///   (`RangedZip`) instead of fetching the whole file.
+/// - Content filters read ComicInfo.xml (genres, tags, age rating) from a
+///   series folder or its first archive. A series without one is unrated,
+///   so "hide unrated" decides. Read metadata is kept in Caches
+///   (`FolderMetadataStore`) until the folder changes.
+/// - There's no server to keep progress, so it stays on the device.
+public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchecked Sendable {
+    public let config: ServerConfig
+    public let source: FolderSource
+    public let categoryScope: Set<String>?
+    let archives: LocalArchiveCache
+    let metadataStore: FolderMetadataStore?
+    let state = FolderState()
+    let routes: FolderRoutes
+
+    /// How long a folder listing is reused before it's read again.
+    static let listingLifetime: TimeInterval = 300
+    /// Folders listed at the same time when scanning a library.
+    static let concurrency = 6
+
+    public init(config: ServerConfig, source: FolderSource, categoryScope: Set<String>? = nil,
+                archives: LocalArchiveCache = .shared, metadataStore: FolderMetadataStore? = .shared,
+                routes: FolderRoutes = .shared) {
+        self.config = config
+        self.source = source
+        self.categoryScope = categoryScope
+        self.archives = archives
+        self.metadataStore = metadataStore
+        self.routes = routes
+        let serverID = config.id
+        // Held strongly: the image pipeline asks for covers long after the
+        // screen that made this client is gone. The next client made for
+        // the same server takes its place.
+        routes.register(serverID) { [self] url in try await self.data(for: url) }
+    }
+
+    var transport: HTTPTransport {
+        FolderTransport(handler: { [weak self] url in
+            guard let self else { throw MangaError.notFound }
+            return try await self.data(for: url)
+        }, inner: URLSessionTransport())
+    }
+
+    // MARK: MangaServer
+
+    public func validate() async throws -> String {
+        let root = FolderLayout.visible(try await source.list(""))
+        let folders = root.filter(\.isDirectory).count
+        let books = root.filter { FolderLayout.kind(of: $0).isBook }.count
+        var parts: [String] = []
+        if folders > 0 { parts.append("\(folders) folder\(folders == 1 ? "" : "s")") }
+        if books > 0 { parts.append("\(books) book\(books == 1 ? "" : "s")") }
+        guard !parts.isEmpty else { return "Connected, but the folder is empty." }
+        return "Connected (\(parts.joined(separator: " and ")))"
+    }
+
+    public func categories() async throws -> [MangaCategory] {
+        try await allCategories().filter { categoryScope?.contains($0.id) ?? true }
+    }
+
+    /// Every library, scope ignored (content filters look at all of them).
+    func allCategories() async throws -> [MangaCategory] {
+        let layout = try await rootLayout()
+        var libraries = layout.libraries.enumerated().map { MangaCategory(id: $1.path, name: $1.name, order: $0) }
+        if layout.hasRootSeries {
+            let name = libraries.isEmpty ? config.name : "Other"
+            libraries.append(MangaCategory(id: folderRootCategoryID, name: name, order: libraries.count))
+        }
+        return libraries
+    }
+
+    /// Which top-level folders are libraries and which are series.
+    func rootLayout() async throws -> FolderRootLayout {
+        let root = FolderLayout.visible(try await listing(""))
+        if let known = await state.rootLayout(for: root) { return known }
+        let folders = FolderLayout.sorted(root.filter(\.isDirectory))
+        let isSeries: [Bool]
+        if folders.count > FolderLayout.probeLimit {
+            // A share with this many top-level folders is a library of
+            // series (the usual "Manga/<series>" layout); probing each
+            // would take a request or two per series.
+            isSeries = folders.map { _ in true }
+        } else {
+            isSeries = try await concurrentMap(folders) { [self] folder in try await isSeriesFolder(folder) }
+        }
+        var layout = FolderRootLayout()
+        for (folder, series) in zip(folders, isSeries) {
+            if series { layout.rootSeries.append(folder) } else { layout.libraries.append(folder) }
+        }
+        layout.looseBooks = root.filter { FolderLayout.kind(of: $0).isBook }
+        await state.setRootLayout(layout, for: root)
+        return layout
+    }
+
+    /// Whether a top-level folder is a series (rather than a library of
+    /// series), from its own listing and its first subfolder's:
+    /// - no subfolders: a series when it holds books or pictures;
+    /// - a first subfolder with books: a library ("Manga/Alpha/Vol 1.cbz");
+    /// - a first subfolder of pictures: a series of chapter folders;
+    /// - otherwise: a series when it holds books or pictures itself.
+    func isSeriesFolder(_ folder: FolderEntry) async throws -> Bool {
+        let children = FolderLayout.visible(try await listing(folder.path))
+        let direct = FolderLayout.holdsReadables(children)
+        guard let first = FolderLayout.sorted(children.filter(\.isDirectory)).first else { return direct }
+        let inside = FolderLayout.visible(try await listing(first.path))
+        if inside.contains(where: { FolderLayout.kind(of: $0).isBook }) { return false }
+        if inside.contains(where: { FolderLayout.kind(of: $0) == .image }) { return true }
+        return direct
+    }
+
+    public func series(in category: MangaCategory, page: Int, pageSize: Int) async throws -> Paged<SeriesSummary> {
+        try await series(in: category, page: page, pageSize: pageSize, sort: .default)
+    }
+
+    public func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort) async throws -> Paged<SeriesSummary> {
+        let all = Self.sorted(try await seriesList(category.id), by: sort)
+        let size = max(1, pageSize)
+        let start = (max(1, page) - 1) * size
+        guard start < all.count else { return Paged(items: [], hasMore: false) }
+        let slice = all[start..<min(all.count, start + size)]
+        return Paged(items: slice.map(summary), hasMore: start + size < all.count)
+    }
+
+    public func feed(_ feed: HomeFeed, limit: Int) async throws -> [SeriesSummary] {
+        // Folders only know when they last changed, which is "updated".
+        guard feed == .recentlyUpdated else { return [] }
+        var all: [FolderSeries] = []
+        for category in try await categories() { all += try await seriesList(category.id) }
+        return Self.sorted(all.filter { $0.modified != nil }, by: .recentlyUpdated).prefix(limit).map { series in
+            var s = summary(series)
+            s.feedDate = series.modified
+            return s
+        }
+    }
+
+    public func search(_ query: String) async throws -> [SeriesSummary] {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return [] }
+        var results: [SeriesSummary] = []
+        for category in try await categories() {
+            results += try await seriesList(category.id)
+                .filter { $0.title.range(of: trimmed, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+                .map(summary)
+        }
+        return results
+    }
+
+    public func seriesDetail(_ seriesID: String) async throws -> SeriesDetail {
+        guard let id = FolderItemID(seriesID) else { throw MangaError.notFound }
+        let series = try await findSeries(id)
+        let chapters = try await chapters(of: series)
+        let info = try? await metadata(for: series)
+        var people = Set<String>()
+        let authors = ((info?.writers ?? []) + (info?.artists ?? [])).filter { people.insert($0.lowercased()).inserted }
+        var seen = Set<String>()
+        let genres = ((info?.genres ?? []) + (info?.tags ?? [])).filter { seen.insert(ContentFilter.normalize($0)).inserted }
+        var head = summary(series)
+        head.chapterCount = chapters.count
+        var detail = SeriesDetail(summary: head, synopsis: info?.summary, authors: authors, genres: genres,
+                                  status: nil, chapters: chapters)
+        detail.latestChapterAt = chapters.compactMap(\.updatedAt).max()
+        return detail
+    }
+
+    public func chapterCount(seriesID: String) async throws -> SeriesCount {
+        guard let id = FolderItemID(seriesID) else { throw MangaError.notFound }
+        let chapters = try await chapters(of: try await findSeries(id))
+        return SeriesCount(chapters: chapters)
+    }
+
+    public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
+        guard let id = FolderItemID(chapter.id) else { throw MangaError.notFound }
+        if !id.isFile {
+            // A folder of pictures.
+            let images = FolderLayout.sorted(FolderLayout.visible(try await listing(id.path))
+                .filter { FolderLayout.kind(of: $0) == .image })
+            guard !images.isEmpty else { throw FolderError("This folder has no pictures.") }
+            return images.enumerated().map { index, entry in
+                PageDescriptor(index: index, url: fileURL(entry))
+            }
+        }
+        return try await downloadedBook(id).pages()
+    }
+
+    public func saveProgress(chapter: Chapter, libraryID: String?, page: Int, completed: Bool) async throws {
+        // Nowhere to write it: progress stays on the device.
+    }
+
+    public func markUnread(chapters: [Chapter]) async throws {}
+
+    public func markSeriesUnread(_ seriesID: String) async throws {}
+
+    public func authorize(_ request: URLRequest) -> URLRequest { request }
+
+    // MARK: Content filters (ComicInfo.xml)
+
+    public func contentFacets() async throws -> ContentFacets {
+        var genres: [String] = [], tags: [String] = []
+        var seenGenres = Set<String>(), seenTags = Set<String>()
+        for category in try await categories() {
+            for info in try await allMetadata(try await seriesList(category.id)).values {
+                for g in info.genres where seenGenres.insert(ContentFilter.normalize(g)).inserted { genres.append(g) }
+                for t in info.tags where seenTags.insert(ContentFilter.normalize(t)).inserted { tags.append(t) }
+            }
+        }
+        func sort(_ list: [String]) -> [String] { list.sorted { $0.localizedStandardCompare($1) == .orderedAscending } }
+        return ContentFacets(genres: sort(genres), tags: sort(tags), supportsAgeRating: true)
+    }
+
+    public func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
+        guard filter.isActive else { return [] }
+        var hidden = Set<String>()
+        for category in try await allCategories() {
+            let list = try await seriesList(category.id)
+            let infos = try await allMetadata(list)
+            for series in list {
+                let info = infos[series.id.rawValue] ?? ComicInfo()
+                if filter.hides(genres: info.genres, tags: info.tags, ageRating: info.ageRating, supportsAgeRating: true) {
+                    hidden.insert(series.id.rawValue)
+                }
+            }
+        }
+        return hidden
+    }
+
+    // MARK: Listings
+
+    /// A folder's entries, kept for `listingLifetime`.
+    func listing(_ path: String) async throws -> [FolderEntry] {
+        if let cached = await state.listing(path, maxAge: Self.listingLifetime) { return cached }
+        return try await state.loading(path) { [source] in try await source.list(path) }
+    }
+
+    /// The series of a library: its folders, and books lying in it.
+    func seriesList(_ categoryID: String) async throws -> [FolderSeries] {
+        if categoryID == folderRootCategoryID {
+            let layout = try await rootLayout()
+            return (layout.rootSeries + layout.looseBooks).map { FolderSeries(entry: $0, categoryID: categoryID) }
+        }
+        let entries = FolderLayout.visible(try await listing(categoryID))
+        return entries.filter { $0.isDirectory || FolderLayout.kind(of: $0).isBook }
+            .map { FolderSeries(entry: $0, categoryID: categoryID) }
+    }
+
+    /// The series with this id, looked up in its parent folder's listing.
+    func findSeries(_ id: FolderItemID) async throws -> FolderSeries {
+        let parent = FolderPath.parent(id.path)
+        let entries = try await listing(parent)
+        guard let entry = entries.first(where: { $0.path == id.path && $0.isDirectory != id.isFile }) else {
+            throw MangaError.notFound
+        }
+        return FolderSeries(entry: entry, categoryID: parent.isEmpty ? folderRootCategoryID : parent)
+    }
+
+    /// A series' chapters in reading order.
+    func chapters(of series: FolderSeries) async throws -> [Chapter] {
+        let ref = ref(series.id.rawValue)
+        if series.id.isFile {
+            let kind = FolderLayout.kind(of: series.entry)
+            return [Chapter(id: series.id.rawValue, seriesRef: ref, title: series.title, number: 1, pageCount: 0,
+                            updatedAt: series.modified, format: kind.contentFormat)]
+        }
+        struct Item {
+            var sortKey: String
+            var id: FolderItemID
+            var title: String
+            var modified: Date?
+            var format: ContentFormat?
+        }
+        var items: [Item] = []
+        let entries = FolderLayout.visible(try await listing(series.id.path))
+        for entry in entries where !entry.isDirectory && FolderLayout.kind(of: entry).isBook {
+            items.append(Item(sortKey: entry.name, id: FolderItemID(path: entry.path, isFile: true), title: entry.baseName,
+                              modified: entry.modified, format: FolderLayout.kind(of: entry).contentFormat))
+        }
+        // Pictures right in the series folder (not just its cover) are one
+        // chapter.
+        let pictures = entries.filter { FolderLayout.kind(of: $0) == .image && !FolderLayout.isCover($0) }
+        if !pictures.isEmpty {
+            items.append(Item(sortKey: "", id: FolderItemID(path: series.id.path, isFile: false), title: series.title,
+                              modified: pictures.compactMap(\.modified).max(), format: .images))
+        }
+        let folders = entries.filter(\.isDirectory)
+        let inside = try await concurrentMap(folders) { [self] folder in FolderLayout.visible(try await listing(folder.path)) }
+        for (folder, children) in zip(folders, inside) {
+            let books = children.filter { !$0.isDirectory && FolderLayout.kind(of: $0).isBook }
+            for book in books {
+                items.append(Item(sortKey: folder.name + "/" + book.name, id: FolderItemID(path: book.path, isFile: true),
+                                  title: "\(folder.name) · \(book.baseName)", modified: book.modified,
+                                  format: FolderLayout.kind(of: book).contentFormat))
+            }
+            if books.isEmpty, children.contains(where: { FolderLayout.kind(of: $0) == .image }) {
+                items.append(Item(sortKey: folder.name, id: FolderItemID(path: folder.path, isFile: false), title: folder.name,
+                                  modified: folder.modified, format: .images))
+            }
+        }
+        let ordered = items.sorted { NaturalSort.areInIncreasingOrder($0.sortKey, $1.sortKey, options: .fileName) }
+        return ordered.enumerated().map { index, item in
+            // Suwayomi/Mihon downloads: "<group>_<chapter name>", right in
+            // the series folder (not "Folder · file" from a subfolder).
+            let name = item.sortKey.contains("/") ? DownloadedChapterName(group: nil, title: item.title)
+                : DownloadedChapterName(item.title)
+            return Chapter(id: item.id.rawValue, seriesRef: ref, title: name.title, number: Double(index + 1),
+                           pageCount: 0, updatedAt: item.modified, format: item.format,
+                           group: name.group, chapterNumber: name.group == nil ? nil : name.chapterNumber)
+        }
+    }
+
+    // MARK: Mapping
+
+    func ref(_ id: String) -> SeriesRef { SeriesRef(serverID: config.id, seriesID: id) }
+
+    func summary(_ series: FolderSeries) -> SeriesSummary {
+        let kind = FolderLayout.kind(of: series.entry)
+        return SeriesSummary(ref: ref(series.id.rawValue), title: series.title,
+                             coverURL: FolderURL.cover(server: config.id, seriesID: series.id.rawValue, version: series.version),
+                             libraryID: series.categoryID, chapterCount: series.id.isFile ? 1 : nil,
+                             countUnit: series.id.isFile ? .book : nil,
+                             format: series.id.isFile ? kind.contentFormat : nil)
+    }
+
+    /// A URL the image pipeline can read: the file itself when it's on this
+    /// device, else a `mangafolder://` URL.
+    func fileURL(_ entry: FolderEntry) -> URL {
+        source.localURL(for: entry.path)
+            ?? FolderURL.file(server: config.id, path: entry.path, version: FolderURL.version(size: entry.size, modified: entry.modified))
+    }
+
+    static func sorted(_ list: [FolderSeries], by sort: LibrarySort) -> [FolderSeries] {
+        func byTitle(_ a: FolderSeries, _ b: FolderSeries) -> Bool {
+            AlphabetIndex.areInIncreasingOrder(a.title, b.title) {
+                NaturalSort.areInIncreasingOrder($0, $1, options: .ignoringBracketedTags)
+            }
+        }
+        switch sort {
+        case .titleAscending, .recentlyRead, .random: return list.sorted(by: byTitle)
+        case .titleDescending: return list.sorted { byTitle($1, $0) }
+        case .recentlyAdded, .recentlyUpdated:
+            return list.sorted { a, b in
+                let da = a.modified ?? .distantPast, db = b.modified ?? .distantPast
+                return da != db ? da > db : byTitle(a, b)
+            }
+        }
+    }
+
+    // MARK: Files, covers and metadata
+
+    /// The bytes behind one of this server's `mangafolder://` URLs.
+    func data(for url: URL) async throws -> Data {
+        guard let (server, target) = FolderURL.parse(url), server == config.id else { throw MangaError.notFound }
+        switch target {
+        case .file(let path):
+            let isBook = FolderLayout.kind(of: FolderEntry(name: FolderPath.name(path), path: path, isDirectory: false)).isBook
+            if isBook, let size = try? await source.size(of: path), size > LocalArchiveCache.maxArchiveBytes {
+                throw FolderError("This book is too big to open here.")
+            }
+            return try await source.read(path, range: nil)
+        case .cover(let seriesID):
+            guard let id = FolderItemID(seriesID) else { throw MangaError.notFound }
+            return try await cover(of: try await findSeries(id))
+        }
+    }
+
+    /// The series' cover picture, or the first page of its first chapter.
+    func cover(of series: FolderSeries) async throws -> Data {
+        if !series.id.isFile {
+            let entries = FolderLayout.sorted(FolderLayout.visible(try await listing(series.id.path)))
+            if let cover = entries.first(where: FolderLayout.isCover) {
+                return try await source.read(cover.path, range: nil)
+            }
+        }
+        guard let first = try await chapters(of: series).first, let id = FolderItemID(first.id) else { throw MangaError.notFound }
+        if !id.isFile {
+            let images = FolderLayout.sorted(FolderLayout.visible(try await listing(id.path))
+                .filter { FolderLayout.kind(of: $0) == .image })
+            guard let page = images.first else { throw MangaError.notFound }
+            return try await source.read(page.path, range: nil)
+        }
+        guard FolderLayout.kind(of: FolderEntry(name: FolderPath.name(id.path), path: id.path, isDirectory: false)) == .archive else {
+            throw MangaError.notFound
+        }
+        if let zip = try? await rangedZip(id.path) {
+            guard let page = zip.imageEntries.first else { throw MangaError.notFound }
+            return try await zip.extract(page)
+        }
+        // CBR/RAR or CB7: the first page is near the start of the file.
+        guard let page = try await archiveStart(id.path).cover else { throw MangaError.notFound }
+        return page
+    }
+
+    /// The first page and ComicInfo.xml of a RAR or 7z archive, read from
+    /// its first few MB (more if needed, up to `archivePrefixLimit`) rather
+    /// than the whole file.
+    func archiveStart(_ path: String) async throws -> (cover: Data?, comicInfo: Data?) {
+        let size = try await source.size(of: path)
+        var length = Self.archivePrefixStart
+        while true {
+            let isWhole = length >= size
+            let data = try await source.read(path, range: 0..<min(size, length))
+            let found = LibArchive.coverAndComicInfo(data, isWhole: isWhole)
+            if found.cover != nil || isWhole || length >= Self.archivePrefixLimit { return found }
+            length *= 4
+        }
+    }
+
+    /// The first read of a RAR or 7z for its cover.
+    static let archivePrefixStart = 4 * 1024 * 1024
+    /// The most read for a cover before giving up.
+    static let archivePrefixLimit = 64 * 1024 * 1024
+
+    func rangedZip(_ path: String) async throws -> RangedZip {
+        let size = try await source.size(of: path)
+        return try await RangedZip.open(size: size) { [source] range in try await source.read(path, range: range) }
+    }
+
+    /// A series' ComicInfo.xml: one in its folder, else the one in its
+    /// first archive. Empty when there's none.
+    func metadata(for series: FolderSeries) async throws -> ComicInfo {
+        let key = series.id.rawValue
+        let version = series.version ?? ""
+        if let known = await state.metadata(key, version: version) { return known }
+        if let stored = await metadataStore?.info(server: config.id, series: key, version: version) {
+            await state.setMetadata(stored, key, version: version)
+            return stored
+        }
+        let info = try await readMetadata(series)
+        await state.setMetadata(info, key, version: version)
+        await metadataStore?.set(info, server: config.id, series: key, version: version)
+        return info
+    }
+
+    func readMetadata(_ series: FolderSeries) async throws -> ComicInfo {
+        var archivePath: String?
+        if series.id.isFile {
+            archivePath = FolderLayout.kind(of: series.entry) == .archive ? series.id.path : nil
+        } else {
+            let entries = FolderLayout.visible(try await listing(series.id.path))
+            if let xml = entries.first(where: { !$0.isDirectory && $0.name.caseInsensitiveCompare("ComicInfo.xml") == .orderedSame }) {
+                return ComicInfo.parse(try await source.read(xml.path, range: nil)) ?? ComicInfo()
+            }
+            let first = try await chapters(of: series).first.flatMap { FolderItemID($0.id) }
+            if let first, first.isFile,
+               FolderLayout.kind(of: FolderEntry(name: FolderPath.name(first.path), path: first.path, isDirectory: false)) == .archive {
+                archivePath = first.path
+            }
+        }
+        guard let archivePath else { return ComicInfo() }
+        if let zip = try? await rangedZip(archivePath) {
+            guard let entry = zip.entry(named: "ComicInfo.xml") else { return ComicInfo() }
+            return ComicInfo.parse(try await zip.extract(entry)) ?? ComicInfo()
+        }
+        // CBR/RAR or CB7: ComicInfo.xml is usually near the start. A damaged
+        // file, or one where it isn't found, is unrated.
+        guard let xml = try? await archiveStart(archivePath).comicInfo else { return ComicInfo() }
+        return ComicInfo.parse(xml) ?? ComicInfo()
+    }
+
+    /// Metadata of many series, a few at a time, by series id.
+    func allMetadata(_ list: [FolderSeries]) async throws -> [String: ComicInfo] {
+        let infos = try await concurrentMap(list) { [self] series in try await metadata(for: series) }
+        await metadataStore?.save()
+        return Dictionary(zip(list.map(\.id.rawValue), infos), uniquingKeysWith: { a, _ in a })
+    }
+
+    /// `transform` over `items`, `concurrency` at a time, results in order.
+    func concurrentMap<T: Sendable, R: Sendable>(_ items: [T], _ transform: @escaping @Sendable (T) async throws -> R) async throws -> [R] {
+        guard !items.isEmpty else { return [] }
+        var results = [R?](repeating: nil, count: items.count)
+        try await withThrowingTaskGroup(of: (Int, R).self) { group in
+            var next = 0
+            func add() {
+                guard next < items.count else { return }
+                let index = next, item = items[index]
+                next += 1
+                group.addTask { (index, try await transform(item)) }
+            }
+            for _ in 0..<Self.concurrency { add() }
+            while let (index, result) = try await group.next() {
+                results[index] = result
+                add()
+            }
+        }
+        return results.compactMap { $0 }
+    }
+
+    func downloadedBook(_ id: FolderItemID) async throws -> DownloadedBook {
+        let parent = try await listing(FolderPath.parent(id.path))
+        guard let entry = parent.first(where: { $0.path == id.path && !$0.isDirectory }) else { throw MangaError.notFound }
+        let kind = FolderLayout.kind(of: entry)
+        guard kind.isBook else { throw FolderError("This file's format can't be read here.") }
+        var request = URLRequest(url: FolderURL.file(server: config.id, path: id.path,
+                                                     version: FolderURL.version(size: entry.size, modified: entry.modified)))
+        request.timeoutInterval = 300
+        return DownloadedBook(request: request, kind: kind.contentKind, archives: archives, transport: transport)
+    }
+}
+
+extension FolderLibraryClient {
+    public func bookManifest(for chapter: Chapter) async throws -> BookManifest {
+        guard let id = FolderItemID(chapter.id), id.isFile else { throw MangaError.notFound }
+        return try await downloadedBook(id).manifest(title: chapter.title)
+    }
+
+    public func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection {
+        guard let id = FolderItemID(chapter.id), id.isFile else { throw MangaError.notFound }
+        return try await downloadedBook(id).section(index)
+    }
+}
+
+/// A series: a folder in a library, or a book file lying in one.
+struct FolderSeries: Hashable, Sendable {
+    var entry: FolderEntry
+    var categoryID: String
+
+    var id: FolderItemID { FolderItemID(path: entry.path, isFile: !entry.isDirectory) }
+    var title: String { entry.baseName }
+    var modified: Date? { entry.modified }
+    /// Changes when the folder or file does.
+    var version: String? { FolderURL.version(size: entry.isDirectory ? nil : entry.size, modified: entry.modified) }
+}
+
+/// The share's top level: library folders, series folders, loose books.
+struct FolderRootLayout: Sendable {
+    var libraries: [FolderEntry] = []
+    var rootSeries: [FolderEntry] = []
+    var looseBooks: [FolderEntry] = []
+
+    var hasRootSeries: Bool { !rootSeries.isEmpty || !looseBooks.isEmpty }
+}
+
+/// Per-client caches: listings and metadata.
+actor FolderState {
+    private var listings: [String: ([FolderEntry], Date)] = [:]
+    private var running: [String: Task<[FolderEntry], Error>] = [:]
+    private var metadata: [String: (String, ComicInfo)] = [:]
+    private var root: ([FolderEntry], FolderRootLayout)?
+
+    /// The root's layout, while the root listing is the one it came from.
+    func rootLayout(for listing: [FolderEntry]) -> FolderRootLayout? {
+        guard let (entries, layout) = root, entries == listing else { return nil }
+        return layout
+    }
+
+    func setRootLayout(_ layout: FolderRootLayout, for listing: [FolderEntry]) {
+        root = (listing, layout)
+    }
+
+    func listing(_ path: String, maxAge: TimeInterval) -> [FolderEntry]? {
+        guard let (entries, date) = listings[path], Date().timeIntervalSince(date) < maxAge else { return nil }
+        return entries
+    }
+
+    /// Lists a folder once even when several screens ask at the same time.
+    func loading(_ path: String, _ load: @escaping @Sendable () async throws -> [FolderEntry]) async throws -> [FolderEntry] {
+        if let task = running[path] { return try await task.value }
+        let task = Task { try await load() }
+        running[path] = task
+        defer { running[path] = nil }
+        let entries = try await task.value
+        listings[path] = (entries, Date())
+        return entries
+    }
+
+    func metadata(_ key: String, version: String) -> ComicInfo? {
+        guard let (v, info) = metadata[key], v == version else { return nil }
+        return info
+    }
+
+    func setMetadata(_ info: ComicInfo, _ key: String, version: String) {
+        metadata[key] = (version, info)
+    }
+}
+
+/// ComicInfo read from folder servers, kept in Caches so content filters
+/// don't read every archive again on each launch. Entries are dropped
+/// when their folder's version changes.
+public actor FolderMetadataStore {
+    public static let shared = FolderMetadataStore()
+
+    struct Stored: Codable {
+        var version: String
+        var info: ComicInfo
+    }
+
+    let directory: URL
+    private var loaded: [UUID: [String: Stored]] = [:]
+    private var dirty = Set<UUID>()
+
+    public init(directory: URL? = nil) {
+        self.directory = directory ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("FolderMetadata", isDirectory: true)
+    }
+
+    func file(_ server: UUID) -> URL { directory.appendingPathComponent(server.uuidString + ".json") }
+
+    private func entries(_ server: UUID) -> [String: Stored] {
+        if let known = loaded[server] { return known }
+        let data = FileManager.default.contents(atPath: file(server).path) ?? Data()
+        let decoded = (try? JSONDecoder().decode([String: Stored].self, from: data)) ?? [:]
+        loaded[server] = decoded
+        return decoded
+    }
+
+    func info(server: UUID, series: String, version: String) -> ComicInfo? {
+        guard let stored = entries(server)[series], stored.version == version else { return nil }
+        return stored.info
+    }
+
+    func set(_ info: ComicInfo, server: UUID, series: String, version: String) {
+        var all = entries(server)
+        all[series] = Stored(version: version, info: info)
+        loaded[server] = all
+        dirty.insert(server)
+    }
+
+    /// Writes what changed since the last save.
+    func save() {
+        for server in dirty {
+            guard let all = loaded[server], let data = try? JSONEncoder().encode(all) else { continue }
+            try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+            try? data.write(to: file(server), options: .atomic)
+        }
+        dirty.removeAll()
+    }
+}

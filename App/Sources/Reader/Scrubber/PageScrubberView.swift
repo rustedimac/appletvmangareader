@@ -32,7 +32,7 @@ struct PageScrubberView: View {
             Spacer(minLength: 0)
             panel
                 .frame(maxWidth: .infinity)
-                .background(.thickMaterial)
+                .glassChromePanel(fallback: .thickMaterial)
         }
         .ignoresSafeArea()
         .tvFocusSection()
@@ -54,9 +54,12 @@ struct PageScrubberView: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                     Spacer(minLength: Space.l)
-                    Text("Up or down: 10 pages")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    // A remote hint; touch screens drag the strip instead.
+                    if Platform.isTV {
+                        Text("Up or down: 10 pages")
+                            .font(TextStyle.detail)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 ScrubberProgressBar(progress: PageScrubber.progress(page: shownPage, pageCount: pageCount),
                                     rightToLeft: direction == .rightToLeft)
@@ -76,6 +79,14 @@ struct PageScrubberView: View {
                     .padding(.horizontal, Layout.safeSide)
                 }
                 .scrollClipDisabled()
+                #if os(tvOS)
+                // A horizontal ScrollView takes all the height it's offered,
+                // which stretched the TV panel to full screen; keep it to
+                // its thumbnails so the panel sits at the bottom over the
+                // page. (iPhone/iPad keep the full-height grid: the reader's
+                // bottom bar stays on screen and would cover the thumbnails.)
+                .fixedSize(horizontal: false, vertical: true)
+                #endif
                 .padding(.horizontal, -Layout.safeSide)
             }
             .padding(.top, Space.l)
@@ -95,6 +106,7 @@ struct PageScrubberView: View {
 
     private func thumbnail(_ page: Int, proxy: ScrollViewProxy) -> some View {
         let isCurrent = session.visiblePages.contains(page)
+        let isReturn = !isCurrent && session.pageReturn.origin == page
         let width = PageScrubber.thumbnailWidth(height: Double(Self.thumbnailHeight), size: session.size(ofPage: page))
         return VStack(spacing: Space.xs) {
             Button {
@@ -111,10 +123,12 @@ struct PageScrubberView: View {
             .accessibilityLabel("Page \(page + 1)")
             .accessibilityAddTraits(isCurrent ? .isSelected : [])
             .accessibilityIdentifier("reader.scrubber.page.\(page)")
-            Text(isCurrent ? "\(page + 1) · Now" : "\(page + 1)")
-                .font(.caption)
+            // "Before": the page a jump left, where one click goes back to.
+            Text(isCurrent ? "\(page + 1) · Now" : (isReturn ? "\(page + 1) · Before" : "\(page + 1)"))
+                .font(TextStyle.caption)
                 .monospacedDigit()
-                .foregroundStyle(isCurrent ? .primary : .secondary)
+                .foregroundStyle(isCurrent || isReturn ? .primary : .secondary)
+                .accessibilityIdentifier(isReturn ? "reader.scrubber.before" : "reader.scrubber.caption.\(page)")
         }
     }
 
@@ -167,7 +181,7 @@ private struct ScrubberProgressBar: View {
 }
 
 /// One page thumbnail, loaded small from the shared pipeline.
-private struct ScrubberThumbnail: View {
+struct ScrubberThumbnail: View {
     let session: ReaderSession
     let page: Int
     let pipeline: any ImageLoading

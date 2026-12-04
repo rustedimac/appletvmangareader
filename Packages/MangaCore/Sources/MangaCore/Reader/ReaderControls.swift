@@ -37,10 +37,13 @@ public enum ReaderControls {
                 Entry("Play/Pause", "Turn pages on a timer (start or stop)"),
                 Entry("Tap the touch surface", "Show the page number"),
                 Entry("Swipe or click left or right", "Turn the page (follows the reading direction)"),
-                Entry("Swipe or click up", "Bookmark the page, or remove the bookmark"),
-                Entry("Swipe or click down", "Page thumbnails"),
-                Entry("Hold Select", "Zoom in"),
+                Entry("Hold left or right", "Flip through pages, faster the longer it's held"),
+                Entry("Click up", "Bookmark the page, or remove the bookmark"),
+                Entry("Click down", "Page thumbnails"),
+                Entry("Swipe while zoomed", "Move the view the way your finger goes (Natural Scrolling reverses it)"),
+                Entry("Hold Select", "Zoom in (no need to let go)"),
                 Entry("Click", "Zoom out, or retry a page that didn't load"),
+                Entry("Click after jumping pages", "Go back to the page you were on"),
                 Entry("Menu (Back)", "Close what's open, zoom out, then close the reader"),
             ]
         case .webtoon:
@@ -52,6 +55,7 @@ public enum ReaderControls {
                 Entry("Click up or down", "Scroll a step (hold to keep scrolling); while auto-scrolling, faster or slower"),
                 Entry("Click left or right", "Previous or next page"),
                 Entry("Click", "Retry a page that didn't load"),
+                Entry("Click after jumping pages", "Go back to the page you were on"),
                 Entry("Menu (Back)", "Close what's open, stop auto-scroll, then close the reader"),
             ]
         }
@@ -68,7 +72,7 @@ public enum ReaderControls {
     /// small controllers). Matches `GamepadMapping`.
     public static let gamepad: [Entry] = [
         Entry("☰ Menu / Options / Start", "Reader options"),
-        Entry("D-pad", "Navigate: turn pages (page reader) or scroll (vertical reader)"),
+        Entry("D-pad", "Navigate: turn pages (page reader; hold to flip fast) or scroll (vertical reader)"),
         Entry("A", "Same as a click; hold to zoom in"),
         Entry("B", "Same as Menu (Back)"),
         Entry("Y", "Bookmark the page"),
@@ -77,6 +81,30 @@ public enum ReaderControls {
         Entry("View / Share / Select", "Show the page number"),
         Entry("Either stick", "Scroll smoothly (vertical reader)"),
     ]
+
+    /// Keyboard keys on iPhone and iPad: external keyboards and Bluetooth
+    /// page turners or foot pedals, which pair as a keyboard. Matches
+    /// `ReaderKeyMapping`. The book reader uses the page reader's keys.
+    public static func keyboard(for mode: ReadingMode) -> [Entry] {
+        switch mode {
+        case .paged:
+            return [
+                Entry("← / →", "Turn the page on that side (follows the reading direction, like the tap zones)"),
+                Entry("↓, Page Down, Space, Enter", "Next page, whatever the reading direction"),
+                Entry("↑, Page Up, Shift-Space, Shift-Enter", "Previous page"),
+                Entry("Hold a key", "Keep turning pages"),
+                Entry("Esc", "Close the options, then close the reader"),
+            ]
+        case .webtoon:
+            return [
+                Entry("↓, Page Down, Space, Enter", "Scroll down a step; while auto-scrolling, faster"),
+                Entry("↑, Page Up, Shift-Space, Shift-Enter", "Scroll up a step; while auto-scrolling, slower"),
+                Entry("← / →", "Previous or next page"),
+                Entry("Hold a key", "Keep scrolling"),
+                Entry("Esc", "Close the options, then close the reader"),
+            ]
+        }
+    }
 
     /// Chapter list controls on a series page.
     public static let chapterList: [Entry] = [

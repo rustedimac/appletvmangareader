@@ -46,7 +46,7 @@ struct LibraryOptionsView: View {
                 } header: {
                     SettingsHeader("Filters")
                 } footer: {
-                    Text("\(server.kind.displayName) doesn't send the details filters need, such as status or genre.")
+                    SettingsFooter("\(server.kind.displayName) doesn't send the details filters need, such as status or genre.")
                 }
             }
 
@@ -64,7 +64,7 @@ struct LibraryOptionsView: View {
             } header: {
                 SettingsHeader("Reading Direction")
             } footer: {
-                Text("Series in \(category.name) open this way, unless you change a series' settings in the reader.")
+                SettingsFooter("Series in \(category.name) open this way, unless you change a series' settings in the reader.")
             }
 
             Section {
@@ -81,7 +81,7 @@ struct LibraryOptionsView: View {
             } header: {
                 SettingsHeader("Grid Order")
             } footer: {
-                Text("Right to left puts the first series at the top right, the way manga shelves read.")
+                SettingsFooter("Right to left puts the first series at the top right, the way manga shelves read.")
             }
 
             Section {
@@ -94,20 +94,7 @@ struct LibraryOptionsView: View {
             } header: {
                 SettingsHeader("Poster Size")
             } footer: {
-                Text("Small fits more series on screen. Applies to every library and to Favorites.")
-            }
-
-            Section {
-                ForEach(PosterCaption.allCases) { caption in
-                    ChoiceRow(title: caption.title, isSelected: model.posterCaption == caption,
-                              identifier: "libraryOptions.caption.\(caption.rawValue)") {
-                        model.updateBrowse { $0.posterCaption = caption }
-                    }
-                }
-            } header: {
-                SettingsHeader("Under Each Poster")
-            } footer: {
-                Text(PosterCaption.footnote)
+                SettingsFooter("Small fits more series on screen. Applies to every library and to Favorites.")
             }
 
             Section {
@@ -116,11 +103,11 @@ struct LibraryOptionsView: View {
                     set: { on in model.updateBrowse { $0.showsProgressPercent = on } }))
                     .accessibilityIdentifier("libraryOptions.showsPercent")
             } footer: {
-                Text("Puts \"40%\" next to every poster progress bar, and \"40% read\" on series pages. Applies everywhere posters appear.")
+                SettingsFooter("Puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Applies everywhere posters appear.")
             }
 
             Section {
-                Button("Reset to Defaults") {
+                Button("Reset to Default") {
                     model.setLibraryOptions(LibraryOptions(), server, category)
                 }
                 .disabled(options.isEmpty)
@@ -132,9 +119,9 @@ struct LibraryOptionsView: View {
                 }
                 .accessibilityIdentifier("libraryOptions.defaults")
             } footer: {
-                Text(options.isEmpty
+                SettingsFooter(options.isEmpty
                      ? "\(category.name) uses your Library Defaults."
-                     : "Reset to Defaults clears what you set for \(category.name) and uses your Library Defaults again.")
+                     : "Reset to Default clears what you set for \(category.name) and uses your Library Defaults again.")
             }
         }
         .settingsPage("\(category.name): Sort & View", systemImage: "arrow.up.arrow.down")
@@ -172,7 +159,7 @@ struct LibraryFilterSections<Genres: View>: View {
             } header: {
                 SettingsHeader("Filters")
             } footer: {
-                Text("Changing a filter below sets this library's own filters.")
+                SettingsFooter("Changing a filter below sets this library's own filters.")
             }
         }
 
@@ -189,7 +176,7 @@ struct LibraryFilterSections<Genres: View>: View {
             } header: {
                 SettingsHeader("Status")
             } footer: {
-                Text(filter.statuses.isEmpty
+                SettingsFooter(filter.statuses.isEmpty
                      ? "Showing every status. Pick one or more to show only those."
                      : "Showing series that are \(PublicationStatus.allCases.filter(filter.statuses.contains).map(\.title).joined(separator: " or ")). Series without a status are hidden.")
             }
@@ -206,7 +193,7 @@ struct LibraryFilterSections<Genres: View>: View {
             } header: {
                 SettingsHeader("Read Progress")
             } footer: {
-                Text("Not Finished shows series with chapters left to read, started or not.")
+                SettingsFooter("Not Finished shows series with chapters left to read, started or not.")
             }
         }
 
@@ -225,7 +212,7 @@ struct LibraryFilterSections<Genres: View>: View {
                 }
                 .accessibilityIdentifier("libraryFilter.genres")
             } footer: {
-                Text("Show only series in any of the genres you pick.")
+                SettingsFooter("Show only series in any of the genres you pick.")
             }
         }
     }
@@ -271,7 +258,7 @@ struct GenreFilterView: View {
                         }
                     }
                 } footer: {
-                    Text(genres.isEmpty ? "\(category.name) has no genres yet." : "Series in any picked genre are shown.")
+                    SettingsFooter(genres.isEmpty ? "\(category.name) has no genres yet." : "Series in any picked genre are shown.")
                 }
             } else {
                 Section { ProgressView().frame(maxWidth: .infinity) }

@@ -1,8 +1,8 @@
 import XCTest
 
 /// Profile PINs and content filters. Seeds are in `UITestingSeed`:
-/// "pins" has Me (PIN 1111, asked on open) and Kid (PIN 3333, Horror
-/// hidden); "filtered" hides Horror (every fifth demo series).
+/// "pins" has parental PIN 1111, Me (asks for it on open) and Kid (doesn't;
+/// Horror hidden); "filtered" hides Horror (every fifth demo series).
 final class ContentFilterUITests: XCTestCase {
     let remote = XCUIRemote.shared
 
@@ -33,7 +33,7 @@ final class ContentFilterUITests: XCTestCase {
         select(app.element("profilePicker.Me"), .left)
         let title = app.element("pin.title")
         XCTAssertTrue(title.waitForExistence(timeout: 10))
-        XCTAssertEqual(title.label, "Enter Me's PIN")
+        XCTAssertEqual(title.label, "Enter the Parental PIN")
 
         enter(2, in: app)
         let message = app.element("pin.message")
@@ -53,13 +53,38 @@ final class ContentFilterUITests: XCTestCase {
         select(app.element("settings.content"))
         let title = app.element("pin.title")
         XCTAssertTrue(title.waitForExistence(timeout: 10))
-        XCTAssertEqual(title.label, "Enter Kid's PIN")
-        enter(3, in: app)
+        XCTAssertEqual(title.label, "Enter the Parental PIN")
+        enter(1, in: app)
 
         // Kid has no servers, so there are no genres to list (Horror stays
         // hidden in the filter all the same).
         XCTAssertTrue(app.element("content.changePIN").waitForExistence(timeout: 10), "content settings didn't open")
         XCTAssertFalse(app.element("content.genre.Horror").exists)
+    }
+
+    /// One parental PIN for every profile, no admin: on Kid (who opens
+    /// without it) shared settings ask for the same parental PIN.
+    func testSharedSettingsAskForTheParentalPIN() {
+        let app = launch(["-uiTestingSeed", "pins", "-uiTestingTab", "settings"])
+        select(app.element("profilePicker.Kid"), .right)
+        XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 10), "Kid should open without a PIN")
+
+        select(app.element("settings.manageProfiles"))
+        select(app.element("profiles.add"))
+        let title = app.element("pin.title")
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "Add Profile opened without a PIN")
+        XCTAssertEqual(title.label, "Enter the Parental PIN")
+        enter(3, in: app)
+        XCTAssertTrue(waitUntil(app.element("pin.message"), "label BEGINSWITH 'Wrong PIN'"), "a wrong PIN opened Add Profile")
+        enter(1, in: app, from: .left)
+        XCTAssertTrue(app.element("profileEditor.add").waitForExistence(timeout: 10), "the parental PIN didn't open Add Profile")
+
+        remote.press(.menu)
+        XCTAssertTrue(app.element("profiles.add").waitForExistence(timeout: 10))
+        remote.press(.menu)
+        select(app.element("settings.icloud"))
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "Sync and Backup opened without the PIN")
+        XCTAssertEqual(title.label, "Enter the Parental PIN")
     }
 
     /// Opening the profile with its PIN doesn't open Content & PIN: it asks
@@ -76,7 +101,7 @@ final class ContentFilterUITests: XCTestCase {
         select(row)
         let title = app.element("pin.title")
         XCTAssertTrue(title.waitForExistence(timeout: 10), "Content & PIN opened without the PIN")
-        XCTAssertEqual(title.label, "Enter Me's PIN")
+        XCTAssertEqual(title.label, "Enter the Parental PIN")
         XCTAssertFalse(app.element("content.changePIN").exists)
         enter(1, in: app)
         XCTAssertTrue(app.element("content.changePIN").waitForExistence(timeout: 10), "content settings didn't open")
@@ -88,10 +113,48 @@ final class ContentFilterUITests: XCTestCase {
         XCTAssertFalse(app.element("content.changePIN").exists)
     }
 
+    /// Forgot Parental PIN: a reader login doesn't reset it; an administrator
+    /// login for a Kavita server does, and the new PIN then opens settings.
+    /// (UI tests accept admin:admin as the administrator; `-pinResetLogin`
+    /// fills the form.)
+    func testForgottenPINNeedsAnAdministratorLogin() {
+        let kid = launch(["-demoServers", "-uiTestingSeed", "pins", "-uiTestingTab", "settings",
+                          "-pinResetLogin", "kid:pw"])
+        select(kid.element("profilePicker.Kid"), .right)
+        select(kid.element("settings.forgotPIN"))
+        select(kid.element("pinReset.signIn"))
+        XCTAssertTrue(waitUntil(kid.element("pinReset.error"), "label CONTAINS 'administrator'"),
+                      "a reader login reset the PIN")
+        kid.terminate()
+
+        let app = launch(["-demoServers", "-uiTestingSeed", "pins", "-uiTestingTab", "settings",
+                          "-pinResetLogin", "admin:admin"])
+        select(app.element("profilePicker.Kid"), .right)
+        select(app.element("settings.forgotPIN"))
+        select(app.element("pinReset.signIn"))
+        XCTAssertTrue(app.element("pinSetup.continue").waitForExistence(timeout: 10), "the admin login didn't open PIN setup")
+        select(app.element("pinSetup.continue"))
+        XCTAssertTrue(app.element("pin.title").waitForExistence(timeout: 10))
+        enter(2, in: app)
+        XCTAssertTrue(waitUntil(app.element("pin.title"), "label == 'Enter it again'"))
+        enter(2, in: app)
+
+        let row = app.element("settings.content")
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "setting the new PIN didn't return to Settings")
+        select(row)
+        XCTAssertTrue(app.element("pin.title").waitForExistence(timeout: 10))
+        enter(2, in: app)
+        XCTAssertTrue(app.element("content.changePIN").waitForExistence(timeout: 10), "the new PIN didn't open settings")
+    }
+
     func testSetPINOnProfileWithoutOne() {
         let app = launch(["-uiTestingTab", "settings"])
         select(app.element("settings.content"))
         select(app.element("content.setPIN"))
+        // The number pad is the default PIN type.
+        XCTAssertTrue(app.element("pinSetup.type").waitForExistence(timeout: 10))
+        XCTAssertEqual(app.element("pinSetup.type").value as? String, "Number Pad")
+        select(app.element("pinSetup.continue"))
         XCTAssertTrue(app.element("pin.title").waitForExistence(timeout: 10))
         enter(1, in: app)
         XCTAssertTrue(waitUntil(app.element("pin.title"), "label == 'Enter it again'"))
@@ -107,7 +170,7 @@ final class ContentFilterUITests: XCTestCase {
         select(row)
         let title = app.element("pin.title")
         XCTAssertTrue(title.waitForExistence(timeout: 10), "Content & PIN opened without the new PIN")
-        XCTAssertEqual(title.label, "Enter Me's PIN")
+        XCTAssertEqual(title.label, "Enter the Parental PIN")
     }
 
     func testHiddenGenreLeavesSearchResults() {
@@ -132,16 +195,89 @@ final class ContentFilterUITests: XCTestCase {
         // Genres are the last section, below Libraries and Categories.
         let horror = app.element("content.genre.Horror")
         XCTAssertTrue(scrollTo(horror), "demo genres didn't load")
-        XCTAssertEqual(horror.value as? String, "shown")
-        if focus(horror, .down, maxPresses: 30) { remote.press(.select) }
-        XCTAssertTrue(waitUntil(horror, "value == 'hidden'"))
+        XCTAssertEqual(horror.value as? String, "Visible")
+        // Each genre is a value row: its choices slide in from the right.
+        XCTAssertTrue(focus(horror, .down, maxPresses: 30))
+        remote.press(.select)
+        let hidden = app.element("settingsPicker.option.Hidden")
+        XCTAssertTrue(hidden.waitForExistence(timeout: 10), "the Visible / Blurred / Hidden choices didn't open")
+        XCTAssertTrue(app.element("settingsPicker.option.Blurred").exists)
+        select(hidden, .down)
+        XCTAssertTrue(waitUntil(horror, "value == 'Hidden'"))
+    }
+
+    /// Blurred without a parental PIN asks for one first: there'd be
+    /// nothing to ask for when the series opens.
+    func testBlurringAGenreAsksForAPINFirst() {
+        let app = launch(["-demoServers", "-uiTestingTab", "settings"])
+        select(app.element("settings.content"))
+        let horror = app.element("content.genre.Horror")
+        XCTAssertTrue(scrollTo(horror), "demo genres didn't load")
+        XCTAssertTrue(focus(horror, .down, maxPresses: 30))
+        remote.press(.select)
+        let blurred = app.element("settingsPicker.option.Blurred")
+        XCTAssertTrue(blurred.waitForExistence(timeout: 10))
+        select(blurred, .down)
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10), "no prompt to set a PIN first")
+        XCTAssertEqual(horror.value as? String, "Visible", "Blurred applied without a parental PIN")
+    }
+
+    /// Seed "blurred": Horror (every fifth demo series) is Blurred behind
+    /// PIN 1111. Search keeps them, blurred; opening one asks for the PIN.
+    func testBlurredGenreStaysInSearchAndAsksForThePIN() {
+        let app = launch(["-demoServers", "-uiTestingSeed", "blurred", "-uiTestingTab", "search"])
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        // The field can take a moment to accept text on a slow simulator:
+        // type until it holds the query, so a lost keystroke fails here.
+        for _ in 0..<3 where !((field.value as? String) ?? "").contains("Lantern") {
+            remote.press(.down)
+            usleep(800_000)
+            field.typeText("Lantern")
+            usleep(500_000)
+        }
+        XCTAssertTrue(((field.value as? String) ?? "").contains("Lantern"), "the search field never took the query")
+        // 11 demo series match "Lantern"; 35 and 75 are Horror, now blurred.
+        let kavita = app.staticTexts["shelf.search.Demo Kavita"]
+        XCTAssertTrue(kavita.waitForExistence(timeout: 15))
+        XCTAssertEqual(kavita.label, "Demo Kavita (11)")
+        let poster = app.buttons.matching(identifier: "poster.35").firstMatch
+        XCTAssertTrue(poster.waitForExistence(timeout: 10))
+        XCTAssertTrue((poster.value as? String ?? "").hasPrefix("blurred"), "poster 35 isn't blurred")
+        let plain = app.buttons.matching(identifier: "poster.43").firstMatch
+        XCTAssertFalse((plain.value as? String ?? "").hasPrefix("blurred"))
+
+        // Down onto the Demo Kavita row (3, 11, 19, 27, 35…), then along it.
+        let anyPoster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.' AND hasFocus == true")).firstMatch
+        for _ in 0..<4 where !anyPoster.exists {
+            remote.press(.down)
+            usleep(500_000)
+        }
+        XCTAssertTrue(focus(poster, .right, maxPresses: 8))
+        remote.press(.select)
+        let title = app.element("pin.title")
+        XCTAssertTrue(title.waitForExistence(timeout: 10), "a Blurred series opened without the PIN")
+        XCTAssertFalse(app.element("series.title").exists)
+        enter(1, in: app)
+        XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10), "the PIN didn't open the series")
+    }
+
+    /// Blurred series never show on Home. Demo Recently Updated lists 90,
+    /// 89, 88…; 90 and 85 are Horror.
+    func testBlurredGenreLeavesHome() {
+        let app = launch(["-demoServers", "-uiTestingSeed", "blurred", "-uiTestingTab", "home"])
+        XCTAssertTrue(app.buttons.matching(identifier: "poster.89").firstMatch.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons.matching(identifier: "poster.90").firstMatch.exists)
+        XCTAssertFalse(app.buttons.matching(identifier: "poster.85").firstMatch.exists)
     }
 
     /// Hidden Genres sits below Libraries and Categories and lists only the
     /// genres of ticked libraries. Demo "Every Third" (short) has only
     /// Adventure series, so unticking "All Series" on both demo servers
     /// takes Comedy and Mystery off the list.
-    func testHiddenGenresFollowTheTickedLibraries() {
+    /// A whole library or category is Visible, Blurred or Hidden too, for
+    /// every profile; a Hidden one's genres leave the genre list.
+    func testHidingALibraryDropsItsGenres() {
         let app = launch(["-demoServers", "-uiTestingTab", "settings"])
         select(app.element("settings.content"))
         let kavitaRow = app.element("content.categories.Demo Kavita")
@@ -149,21 +285,26 @@ final class ContentFilterUITests: XCTestCase {
         let comedy = app.element("content.genre.Comedy")
         XCTAssertTrue(scrollTo(comedy), "demo genres didn't load")
         XCTAssertLessThan(kavitaRow.frame.minY, app.element("content.genre.Adventure").frame.minY,
-                          "Hidden Genres must come after Libraries and Categories")
+                          "Genres must come after Libraries and Categories")
 
         for name in ["Demo Kavita", "Demo Suwayomi"] {
             let row = app.element("content.categories.\(name)")
             XCTAssertTrue(focus(row, .down, maxPresses: 30))
             remote.press(.select)
-            let all = app.element("categories.item.all")
+            let all = app.element("content.category.all")
             XCTAssertTrue(all.waitForExistence(timeout: 10))
-            select(all)
-            XCTAssertTrue(waitUntil(all, "value == 'off'"))
+            XCTAssertEqual(all.value as? String, "Visible")
+            XCTAssertTrue(focus(all, .down, maxPresses: 10))
+            remote.press(.select)
+            let hidden = app.element("settingsPicker.option.Hidden")
+            XCTAssertTrue(hidden.waitForExistence(timeout: 10))
+            select(hidden, .down)
+            XCTAssertTrue(waitUntil(all, "value == 'Hidden'"))
             remote.press(.menu)
             XCTAssertTrue(row.waitForExistence(timeout: 10))
         }
 
-        XCTAssertTrue(waitUntilGone(comedy), "Comedy is only in unticked libraries but is still listed")
+        XCTAssertTrue(waitUntilGone(comedy), "Comedy is only in Hidden libraries but is still listed")
         XCTAssertFalse(app.element("content.genre.Mystery").exists)
         XCTAssertTrue(app.element("content.genre.Adventure").exists)
         XCTAssertTrue(app.element("content.genre.Horror").exists)

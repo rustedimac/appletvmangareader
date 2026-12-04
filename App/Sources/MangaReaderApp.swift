@@ -10,10 +10,16 @@ struct MangaReaderApp: App {
 
     init() {
         AudioSessionSetup.configure()
+        #if os(iOS)
+        FolderBookmarks.install()
+        #endif
         let model = AppModel.live()
         let cloudSync = CloudSyncController(model: model)
         model.onStateChange = { [weak cloudSync] in cloudSync?.stateDidChange() }
         SyncAppDelegate.controller = cloudSync
+        #if os(iOS)
+        NewChaptersRefresh.model = model
+        #endif
         _model = State(initialValue: model)
         _cloudSync = State(initialValue: cloudSync)
     }
@@ -32,6 +38,9 @@ struct MangaReaderApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { cloudSync.syncNow() }
+            #if os(iOS)
+            if phase == .background { NewChaptersRefresh.schedule(model: model) }
+            #endif
         }
     }
 }

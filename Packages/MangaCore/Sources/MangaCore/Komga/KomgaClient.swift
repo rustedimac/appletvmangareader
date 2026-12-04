@@ -180,6 +180,7 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
             chapters: Self.chapters(from: books, seriesRef: ref)
         )
         if let name = library?.name, !name.isEmpty { detail.placement = SeriesPlacement(categories: [name]) }
+        detail.webLinks = (series.metadata?.links ?? []).compactMap { $0.url.flatMap(URL.init(string:)) }
         return detail
     }
 
@@ -273,7 +274,10 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
                 lastPageRead: min(lastPage, max(pages - 1, 0)),
                 isRead: completed,
                 updatedAt: book.lastModified,
-                format: format(book)
+                format: format(book),
+                // ComicInfo `Translator` (Mihon/Suwayomi: the scanlation team).
+                group: book.metadata?.authors?.first { $0.role?.lowercased() == "translator" }?.name,
+                chapterNumber: book.metadata?.numberSort
             )
         }
     }

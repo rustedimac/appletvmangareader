@@ -12,7 +12,6 @@ extension AppModel {
 
     var homeLayout: HomeLayout { browsePreferences.home }
     var gridDensity: GridDensity { browsePreferences.gridDensity }
-    var posterCaption: PosterCaption { browsePreferences.posterCaption }
     /// Merged Home rows (default) or one row per server.
     var homeServerRows: HomeServerRows { homeLayout.serverRows }
     /// Where posters name their server in rows that mix servers.
@@ -43,6 +42,38 @@ extension AppModel {
 
     func setLibraryOptions(_ options: LibraryOptions, _ server: ServerConfig, _ category: MangaCategory) {
         updateBrowse { $0.setOptions(options, for: LibraryKey(serverID: server.id, categoryID: category.id)) }
+    }
+
+    /// Changes one of the library's own options (its override of Library
+    /// Defaults). Applies at once: the grid reloads from the new options.
+    func updateLibraryOptions(_ server: ServerConfig, _ category: MangaCategory,
+                              _ body: (inout LibraryOptions) -> Void) {
+        var options = libraryOptions(server, category)
+        body(&options)
+        setLibraryOptions(options, server, category)
+    }
+
+    /// List or grid size for the library: its own, else the profile's.
+    func libraryDisplay(_ server: ServerConfig, _ category: MangaCategory) -> GridDensity {
+        libraryOptions(server, category).display ?? gridDensity
+    }
+
+    // MARK: Random order
+
+    /// The seed the library's Random order uses this run.
+    func shuffleSeed(_ server: ServerConfig, _ category: MangaCategory) -> UInt64 {
+        let key = LibraryKey(serverID: server.id, categoryID: category.id).storageKey
+        return shuffleSeeds[key] ?? launchShuffleSeed
+    }
+
+    /// Sorts the library in Random order, or reshuffles it with a new seed
+    /// when it already is.
+    func reshuffle(_ server: ServerConfig, _ category: MangaCategory) {
+        let key = LibraryKey(serverID: server.id, categoryID: category.id).storageKey
+        shuffleSeeds[key] = RandomOrder.newSeed()
+        if resolvedLibraryOptions(server, category).sort != .random {
+            updateLibraryOptions(server, category) { $0.sort = .random }
+        }
     }
 
     // MARK: Reader settings by library

@@ -1,0 +1,202 @@
+import AVFoundation
+import SwiftUI
+import MangaCore
+
+/// Settings > Default Reader Settings > Japanese Look Up > Dictionary
+/// (docs/LOOKUP.md): the dictionary on this device and the credits its
+/// licences ask for.
+struct LookupSettingsView: View {
+    @State private var model = LookupModel.shared
+    @State private var confirmingDelete = false
+
+    var body: some View {
+        Form {
+            Section(settingsHeader: "About") {
+                Text("Look Up finds the words in a speech bubble you tap and shows their dictionary entries. Reading the page and looking up words happen on this \(Platform.deviceName); only the dictionary download uses the internet.")
+                    .settingsInfoText()
+                    .accessibilityIdentifier("lookupSettings.about")
+            }
+
+            Section {
+                status
+                if model.state.isInstalled, !model.usesLocalFile {
+                    if let update = model.update {
+                        Button("Update Dictionary (\(LookupDictionaryFiles.sizeLabel(bytes: update.compressedBytes)))") { model.download() }
+                            .accessibilityIdentifier("lookupSettings.update")
+                    }
+                    Button("Delete Dictionary", role: .destructive) { confirmingDelete = true }
+                        .accessibilityIdentifier("lookupSettings.delete")
+                }
+            } header: {
+                SettingsHeader("Dictionary")
+            } footer: {
+                Text("The dictionary is downloaded once, about 20 MB, and takes about 65 MB on this \(Platform.deviceName). The app looks for a newer one once a month while Look Up is in use.")
+            }
+
+            Section {
+                NavigationLink {
+                    LookupSourcesView()
+                } label: {
+                    Label("Dictionary Sources", systemImage: "books.vertical")
+                }
+                .accessibilityIdentifier("lookupSettings.sources")
+            }
+        }
+        .settingsPage("Japanese Look Up", systemImage: "character.book.closed")
+        .task { model.refreshAvailable() }
+        .confirmationDialog("Delete the dictionary?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) { model.delete() }
+                .accessibilityIdentifier("lookupSettings.confirmDelete")
+        } message: {
+            Text("Look Up stops working until the dictionary is downloaded again.")
+        }
+    }
+
+    @ViewBuilder
+    private var status: some View {
+        switch model.state {
+        case .installed(let manifest):
+            LabeledContent("Installed", value: installedLabel(manifest))
+                .accessibilityIdentifier("lookupSettings.installed")
+            if let error = model.lastUpdateError {
+                Text(LookupDictionaryState.message(for: error))
+                    .foregroundStyle(.secondary)
+                    .settingsInfoText()
+            }
+        default:
+            LookupDictionaryStatus(model: model)
+                .padding(.vertical, Space.xs)
+        }
+    }
+
+    private func installedLabel(_ manifest: LookupDictionaryManifest) -> String {
+        if model.usesLocalFile { return "Test file" }
+        return "\(LookupDictionaryFiles.dateLabel(version: manifest.version)) · \(LookupDictionaryFiles.sizeLabel(bytes: manifest.bytes))"
+    }
+}
+
+/// The attribution the dictionary's licences ask for, with links.
+struct LookupSourcesView: View {
+    private struct Source: Identifiable {
+        let id: String
+        let title: String
+        let text: String
+        let links: [(String, String)]
+    }
+
+    private static let sources: [Source] = [
+        Source(id: "edrdg", title: "JMdict and KANJIDIC2",
+               text: "This app uses the JMdict and KANJIDIC2 dictionary files. These files are the property of the Electronic Dictionary Research and Development Group, and are used in conformance with the Group's licence (CC BY-SA 4.0).",
+               links: [("EDRDG licence", "https://www.edrdg.org/edrdg/licence.html"),
+                       ("JMdict project", "https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project"),
+                       ("KANJIDIC project", "https://www.edrdg.org/wiki/index.php/KANJIDIC_Project")]),
+        Source(id: "kanjium", title: "Pitch accents",
+               text: "The pitch accent notation, verb particle data, phonetics, homonyms and other additions or modifications to EDICT, KANJIDIC or KRADFILE were provided by Uros O. through his free database (Kanjium, CC BY-SA 4.0).",
+               links: [("Kanjium", "https://github.com/mvf/kanjium")]),
+        Source(id: "jlpt", title: "JLPT levels",
+               text: "JLPT levels are unofficial: no official word lists have been published since 2010. They come from Jonathan Waller's JLPT Resources (CC BY), as prepared by stephenmk (CC BY-SA 4.0).",
+               links: [("JLPT Resources", "https://www.tanos.co.uk/jlpt/"),
+                       ("yomitan-jlpt-vocab", "https://github.com/stephenmk/yomitan-jlpt-vocab")]),
+        Source(id: "database", title: "The dictionary file",
+               text: "The dictionary file this app downloads is built from the sources above and is distributed under CC BY-SA 4.0. The files were converted to JSON by the jmdict-simplified project.",
+               links: [("CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"),
+                       ("How it is built", "https://github.com/rustedimac/appletvmangareader/blob/main/docs/LOOKUP.md"),
+                       ("jmdict-simplified", "https://github.com/scriptin/jmdict-simplified")]),
+    ]
+
+    var body: some View {
+        Form {
+            ForEach(Self.sources) { source in
+                Section(settingsHeader: source.title) {
+                    Text(source.text)
+                        .settingsInfoText()
+                        .accessibilityIdentifier("lookupSources.\(source.id)")
+                    ForEach(source.links, id: \.1) { title, address in
+                        if let url = URL(string: address) {
+                            Link(destination: url) {
+                                Label(title, systemImage: "arrow.up.right.square")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        .settingsPage("Dictionary Sources", systemImage: "books.vertical")
+    }
+}
+
+/// Settings > Default Reader Settings > Japanese Look Up > Voice: which
+/// installed Japanese voice Speak uses, and how fast (docs/LOOKUP.md,
+/// "Voices"). One setting for the whole app.
+struct LookupVoiceSettingsView: View {
+    @AppStorage(LookupVoices.voiceKey) private var voiceID = ""
+    @AppStorage(LookupVoices.rateKey) private var rate = 1.0
+    @State private var voices: [AVSpeechSynthesisVoice] = []
+    @State private var synthesizer = AVSpeechSynthesizer()
+    @Environment(\.openURL) private var openURL
+
+    private static let sample = "今日はいい天気ですね。"
+
+    var body: some View {
+        Form {
+            Section {
+                SettingsPicker("Japanese Voice", selection: $voiceID, options: [""] + voices.map(\.identifier),
+                               systemImage: "speaker.wave.2") { id in
+                    if id.isEmpty {
+                        // Short, so the row's title isn't cut on iPhone.
+                        return voices.first.map { "Best: \($0.name)" } ?? "Best Installed"
+                    }
+                    guard let voice = voices.first(where: { $0.identifier == id }) else { return id }
+                    return "\(voice.name) · \(LookupVoices.qualityLabel(voice))"
+                }
+                .accessibilityIdentifier("lookupVoice.voice")
+                SettingsPicker("Speaking Rate", selection: $rate, options: LookupVoices.rates,
+                               systemImage: "gauge.with.dots.needle.50percent") { LookupVoices.rateLabel($0) }
+                    .accessibilityIdentifier("lookupVoice.rate")
+                Button {
+                    synthesizer.stopSpeaking(at: .immediate)
+                    let utterance = AVSpeechUtterance(string: Self.sample)
+                    utterance.voice = LookupVoices.voice(for: LookupVoices.japanese)
+                    utterance.rate = LookupVoices.rate
+                    synthesizer.speak(utterance)
+                } label: {
+                    Label("Play Sample", systemImage: "play.circle")
+                }
+                .accessibilityIdentifier("lookupVoice.sample")
+            } header: {
+                SettingsHeader("Speak")
+            } footer: {
+                Text("Speak uses the voices installed on this \(Platform.deviceName). Enhanced and Premium voices sound much more natural than the default one. Siri's voices aren't available to apps, and the robotic Eloquence voices (Eddy, Flo and others) are left out.")
+            }
+
+            if voices.allSatisfy({ $0.quality == .default }) {
+                Section {
+                    if let url = LookupVoices.settingsURL {
+                        Button {
+                            openURL(url)
+                        } label: {
+                            Label("Open Settings", systemImage: "gear")
+                        }
+                        .accessibilityIdentifier("lookupVoice.openSettings")
+                    }
+                } header: {
+                    SettingsHeader(voices.isEmpty ? "Get a Japanese Voice" : "Get a Better Voice")
+                } footer: {
+                    SettingsFooter((voices.isEmpty ? "No Japanese voice is installed, so Speak can't read aloud yet. " : "")
+                                   + "In the Settings app, go to Accessibility > Read & Speak (Spoken Content on older iOS) > Voices > Japanese, and download an Enhanced or Premium voice such as Kyoko or O-Ren. Come back here and choose it, or leave the Best choice on to use it.")
+                        .accessibilityIdentifier("lookupVoice.tip")
+                }
+            }
+        }
+        .settingsPage("Voice", systemImage: "speaker.wave.2")
+        .onAppear {
+            voices = LookupVoices.voices(for: LookupVoices.japanese)
+            // A voice chosen before Eloquence voices were left out goes back to Best Installed.
+            if LookupVoices.isEloquence(identifier: voiceID) { voiceID = "" }
+        }
+        // Back from the Settings app with a new voice downloaded.
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+            voices = LookupVoices.voices(for: LookupVoices.japanese)
+        }
+    }
+}

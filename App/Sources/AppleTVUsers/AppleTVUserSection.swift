@@ -14,8 +14,8 @@ struct AppleTVUserSection: View {
                 HStack(spacing: Space.m) {
                     ProfileAvatarView(profile: model.activeProfile, size: Size.avatarRow)
                     VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(model.activeProfile.name)
-                        Text("Edit Name and Picture").font(.caption).foregroundStyle(.secondary)
+                        Text(model.activeProfile.name).lineLimit(1)
+                        Text("Edit Name and Picture").font(TextStyle.detail).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -23,7 +23,7 @@ struct AppleTVUserSection: View {
         } header: {
             SettingsHeader("Profile")
         } footer: {
-            Text("Favorites, reading progress, reader settings and logins belong to whoever is signed in to this Apple TV. Switch users from Control Center. Servers are shared with every user, so they only need to be added once.")
+            SettingsFooter("Favorites, reading progress, reader settings and logins belong to whoever is signed in to this Apple TV. Switch users from Control Center. Servers are shared with every user, so they only need to be added once.")
         }
     }
 }

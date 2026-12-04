@@ -176,6 +176,33 @@ final class PagedViewportTests: XCTestCase {
         XCTAssertEqual(action(.right, PagedViewport(zoom: 2, x: 1, y: 1), .leftToRight), .turn(.right))
     }
 
+    // MARK: Keep Zoom
+
+    func testAPageTurnResetsTheZoomByDefault() {
+        let zoomed = PagedViewport(zoom: 2, x: 0.3, y: 0.7)
+        XCTAssertEqual(PagedViewport.arriving(forward: true, direction: .rightToLeft, from: zoomed, keepZoom: false),
+                       .start(.rightToLeft))
+        XCTAssertEqual(PagedViewport.arriving(forward: false, direction: .rightToLeft, from: zoomed, keepZoom: false),
+                       .end(.rightToLeft))
+    }
+
+    func testKeepZoomOpensTheNextPageZoomedAtItsStart() {
+        let zoomed = PagedViewport(zoom: 2, x: 0, y: 1)
+        // Manga: reading starts top right, and ends bottom left.
+        XCTAssertEqual(PagedViewport.arriving(forward: true, direction: .rightToLeft, from: zoomed, keepZoom: true),
+                       PagedViewport(zoom: 2, x: 1, y: 0))
+        XCTAssertEqual(PagedViewport.arriving(forward: false, direction: .rightToLeft, from: zoomed, keepZoom: true),
+                       PagedViewport(zoom: 2, x: 0, y: 1))
+        XCTAssertEqual(PagedViewport.arriving(forward: true, direction: .leftToRight, from: zoomed, keepZoom: true),
+                       PagedViewport(zoom: 2, x: 0, y: 0))
+    }
+
+    func testKeepZoomDoesNothingWhenThePageWasNotZoomed() {
+        let fit = PagedViewport(zoom: 1, x: 0.5, y: 0.5)
+        XCTAssertEqual(PagedViewport.arriving(forward: true, direction: .rightToLeft, from: fit, keepZoom: true),
+                       .start(.rightToLeft))
+    }
+
     // MARK: Touch-surface drag
 
     func testDragFollowsTheFingerAndClamps() {
@@ -196,6 +223,29 @@ final class PagedViewportTests: XCTestCase {
         XCTAssertEqual(v.dragged(dx: 0, dy: 0, canvas: canvas, screen: screen).zoom, 2)
     }
 
+    /// Apple TV default (Natural Scrolling off): the view goes the way the
+    /// finger goes, the reverse of `testDragFollowsTheFingerAndClamps`.
+    func testDragMovesTheViewWithTheFingerWhenNotNatural() {
+        let screen = Extent(width: 1000, height: 500)
+        let canvas = Extent(width: 1000, height: 500)
+        let v = PagedViewport(zoom: 2, x: 0.5, y: 0.5)   // travel 1000 x 500
+        // Finger right 250 pt: the view moves right, showing more of the right.
+        let right = v.dragged(dx: 250, dy: 0, natural: false, canvas: canvas, screen: screen)
+        XCTAssertEqual(right.x, 0.75, accuracy: 1e-9)
+        XCTAssertEqual(right.y, 0.5, accuracy: 1e-9)
+        // Finger down 100 pt: the view moves down the page.
+        let down = v.dragged(dx: 0, dy: 100, natural: false, canvas: canvas, screen: screen)
+        XCTAssertEqual(down.y, 0.7, accuracy: 1e-9)
+        // Exactly the mirror of the natural drag.
+        let natural = v.dragged(dx: 120, dy: -80, gain: 1.5, canvas: canvas, screen: screen)
+        let view = v.dragged(dx: 120, dy: -80, gain: 1.5, natural: false, canvas: canvas, screen: screen)
+        XCTAssertEqual(natural.x - v.x, -(view.x - v.x), accuracy: 1e-9)
+        XCTAssertEqual(natural.y - v.y, -(view.y - v.y), accuracy: 1e-9)
+        // Edges still clamp.
+        XCTAssertEqual(v.dragged(dx: 5000, dy: -5000, natural: false, canvas: canvas, screen: screen).x, 1)
+        XCTAssertEqual(v.dragged(dx: 5000, dy: -5000, natural: false, canvas: canvas, screen: screen).y, 0)
+    }
+
     func testDragOnlyMovesAxesWithRoom() {
         // Fit Width: taller than the screen, no sideways travel.
         let screen = Extent(width: 1000, height: 500)
@@ -207,5 +257,58 @@ final class PagedViewportTests: XCTestCase {
         XCTAssertEqual(moved.y, 0.5, accuracy: 1e-9)
         XCTAssertFalse(PagedViewport().canDrag(canvas: screen, screen: screen))
     }
-}
 
+    // MARK: Zoom stays on the pages (no side bars)
+
+    func testContentIsThePagesWithoutTheCenteringBands() {
+        // A tall page on a wide screen: centered with bars left and right.
+        let c = SpreadGeometry.canvas(for: [PageSize(width: 400, height: 600)], in: 1920, 1080, fit: .screen)
+        XCTAssertEqual(c.size, Extent(width: 1920, height: 1080))
+        XCTAssertEqual(c.content, Extent(width: 720, height: 1080))
+        XCTAssertEqual(c.contentOrigin.x, 600)
+        XCTAssertEqual(c.contentOrigin.y, 0)
+        XCTAssertEqual(SpreadCanvas(frames: [], size: Extent(width: 5, height: 6)).content,
+                       Extent(width: 5, height: 6))
+    }
+
+    func testZoomedPageNarrowerThanTheScreenStaysCenteredAndOnlyPansVertically() {
+        let screen = Extent(width: 1920, height: 1080)
+        let page = Extent(width: 720, height: 1080)
+        // At 2x the page is 1440 wide: still narrower than the screen.
+        let v = PagedViewport(zoom: 1, x: 0, y: 0).zoomed(to: 2, canvas: page, screen: screen)
+        XCTAssertEqual(v.travel(canvas: page, screen: screen).width, 0)
+        XCTAssertFalse(v.canPan(.left, canvas: page, screen: screen))
+        XCTAssertFalse(v.canPan(.right, canvas: page, screen: screen))
+        XCTAssertTrue(v.canPan(.down, canvas: page, screen: screen) || v.canPan(.up, canvas: page, screen: screen))
+        // Centered: 240 pt of bar each side, never more.
+        XCTAssertEqual(v.offset(canvas: page, screen: screen).x, -240)
+        // Zooming kept the middle of the page in the middle of the screen.
+        XCTAssertEqual(v.y, 0.5, accuracy: 1e-9)
+        // A sideways drag doesn't move it.
+        XCTAssertEqual(v.dragged(dx: 500, dy: 0, canvas: page, screen: screen).x, v.x)
+    }
+
+    func testZoomedPageWiderThanTheScreenStopsAtItsOwnEdges() {
+        let screen = Extent(width: 1920, height: 1080)
+        let page = Extent(width: 720, height: 1080)
+        // At 3x the page is 2160 wide: 240 pt of travel, all of it page.
+        let left = PagedViewport(zoom: 3, x: 0, y: 0)
+        XCTAssertEqual(left.travel(canvas: page, screen: screen).width, 240)
+        XCTAssertEqual(left.offset(canvas: page, screen: screen).x, 0)
+        let right = left.dragged(dx: -5000, dy: 0, canvas: page, screen: screen)
+        XCTAssertEqual(right.x, 1)
+        XCTAssertEqual(right.offset(canvas: page, screen: screen).x, 240)
+    }
+
+    func testUnzoomedFitScreenPageIsCenteredLikeBefore() {
+        let screen = Extent(width: 1920, height: 1080)
+        let page = Extent(width: 720, height: 1080)
+        let v = PagedViewport.start(.rightToLeft)
+        let o = v.offset(canvas: page, screen: screen)
+        // Drawn from its own origin, -(1920-720)/2 puts it where the full
+        // canvas put it (600 pt from the left).
+        XCTAssertEqual(o.x, -600)
+        XCTAssertEqual(o.y, 0)
+        XCTAssertFalse(v.canDrag(canvas: page, screen: screen))
+    }
+}

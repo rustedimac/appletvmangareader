@@ -15,9 +15,10 @@
 | `MangaCore/OPDS` | `OPDSClient` (OPDS 1.2 Atom and 2.0 JSON), `OPDSParser`, `ZipArchive` and `LocalArchiveCache` for CBZ files. See `docs/SERVERS.md`. |
 | `MangaCore/FreeLibrary` | `FreeLibraryClient`, the built-in source of public-domain Internet Archive items (IIIF) and Pepper&Carrot, read from the curated `catalog.json`. See [FREE_LIBRARY.md](FREE_LIBRARY.md). |
 | `MangaCore/Storage` | `AppState` (profiles, servers, per-profile favorites / progress / reader settings / bookmarks), `StateStore` (UserDefaults JSON), `SecretStore` (Keychain), `ProgressSync` (queued pushes, latest-wins merge). `Bookmarks.swift`: `Bookmark`, the `BookmarkSyncing` server capability and `BookmarkSync` merge rules. |
-| `MangaCore/ContentFilter` | `ContentFilter` (per-profile hidden genres/tags and age limit), `ContentFilteredServer` (wraps a client so every list leaves hidden series out), `ContentVisibility` (the same rule for local lists). |
+| `MangaCore/ContentFilter` | `ContentFilter` (genre/tag levels, Visible / Blurred / Hidden, and age limit), `ContentRules` (the one set every profile shares, with library and category levels per server), `ContentFilteredServer` (wraps a client so every list leaves Hidden series out, marks Blurred ones `isBlurred` and keeps them off Home feeds), `SeriesGate` (a server's Hidden and Blurred ids), `ContentVisibility` (the same rules for local lists). |
 | `MangaCore/Images` | `ImagePipeline` (`ImageLoading`): authorized image fetch, ImageIO downsampling, memory + disk cache, shared downloads, prefetch with original pixel sizes. Views use `RemoteImage` in `App/Sources/Shared/Images`. |
 | `MangaCore/Sync` | iCloud sync and backup: `SyncMapper` (AppState ↔ `SyncRecord`), `SyncMerge`, `SyncEngine`, `SyncStore` (`CloudKitSyncStore`, `LocalOnlySyncStore`, `InMemoryCloudStore`), `MangaBackup`, `BackupWebServer`. See [ICLOUD.md](ICLOUD.md). |
+| `MangaCore/Trackers` | AniList and MyAnimeList: `TrackerSignIn` (sign-in URLs, state nonce, callbacks), `AniListClient`, `MyAnimeListClient` + `MyAnimeListAuth`, `TrackerTokenStore` (Keychain only), `TrackerStore` (accounts, links, queued pushes), `TrackerProgress` (what to write, never lower), `TrackerSync`. See [TRACKERS.md](TRACKERS.md). |
 | `MangaCore/Reader` | `ReaderSettings`, `SpreadLayout` (two-page pairing), `ReaderNavigator` (page turns, chapter edges, re-layout anchoring, preload order) and `SpreadGeometry` (seamless spread frames). |
 | `App/Sources/Shared` | `AppModel`, the `@Observable` app model in the SwiftUI environment, plus shared views. |
 | `App/Sources/Shared/Design` | Design tokens (`Space`, `Radius`, `Size`, `Grid`, `Layout`) and shared layout components (`SettingsPage`, `ActionRow`). Rules in `docs/DESIGN_GUIDE.md`. |
@@ -87,16 +88,27 @@ answers, as a safety net.
 
 ## Content filters and profile PINs
 
-Each profile can hide content three ways. Libraries and categories come
-from the import selection above. Genres, tags and an age limit live in
-`ProfileData.contentFilter` (`ContentFilter`), edited in Settings →
-Content & PIN (`ContentSettingsView`).
+Content is Visible, Blurred or Hidden by genre, tag, age rating, and by
+whole library or category. The levels are **one set for every profile**
+on the device: `AppState.contentRules` (`ContentRules`: a `ContentFilter`
+for genres, tags and age limit, plus `categoryLevels` per server), edited
+in Settings → Content & PIN (`ContentSettingsView`, and
+`CategoryLevelsView` for one server's libraries). The one exception is a
+server added for one profile only: its genres, tags and age limit come
+from that profile's `ProfileData.contentFilter` ("Applies To" in Content &
+PIN). `AppState.contentFilter(profile:server:)` joins the right filter with
+the server's library levels (`ContentFilter.withCategories`); everything
+not listed is Visible, so anything new on a server starts Visible. State
+saved before the shared set existed migrates to the strictest of the
+profiles' filters (`AppState.migratedRules`, `ContentFilter.strictest`).
+With Apple TV users the set travels in `SharedServerDirectory.contentRules`.
+Each profile's own import ticks (Library tab) still apply on top.
 
 - **Where it applies.** `AppModel.client(for:)` wraps every client in
   `ContentFilteredServer` when the filter is on. The wrapper asks the
   backend once for the ids it hides (`MangaServer.hiddenSeriesIDs(for:)`,
-  cached five minutes) and drops them from feeds, library pages, search
-  and series detail (which reads as not found). Lists built from saved
+  cached five minutes) and drops them from feeds, library pages, search,
+  collections, smart filters, reading lists and series detail (which reads as not found). Lists built from saved
   data go through `AppModel.visibleSeries(_:)` / `ContentVisibility`:
   Favorites now, and **Top Shelf must too**. Both fail closed: if the
   hidden ids can't be loaded, nothing from that server shows.
@@ -104,8 +116,13 @@ Content & PIN (`ContentSettingsView`).
   and `Tags contains` with ids from `api/Metadata/genres` / `tags`,
   `AgeRating > limit`, and optionally `AgeRating <= 1` for unrated. Paged
   500 at a time. Genre and tag names match ignoring case and accents.
-- **Suwayomi** has genres only (`MangaType.genre`), read for the whole
-  library in one query. Age limits and tags don't apply there.
+- **Komga** reads every series' metadata (`POST api/v1/series/list`, 500
+  per page) and matches genres, series and book tags, and the age rating in
+  years (`KomgaClient.ageRating(years:)` maps it onto the Kavita scale).
+- **Suwayomi** has genres (`MangaType.genre`) and `source.isNsfw`, read for
+  the whole library in one query. Any age limit hides NSFW-source manga (as
+  X18+); "hide unrated" doesn't apply. Tags don't apply.
+- **OPDS** has no filter support: with a filter on, it shows nothing.
 - **The genre and tag checklist** (`contentFacets()`) lists only what the
   profile imports: Kavita passes `libraryIds` to `api/Metadata/genres` and
   `tags`, Suwayomi keeps manga in the ticked categories (no category =
@@ -118,17 +135,24 @@ Content & PIN (`ContentSettingsView`).
 - Backends that don't implement the two methods get defaults that offer
   no facets and fail closed when a filter is on.
 
-PINs: four digits, optional per profile. Only a salted PBKDF2-SHA256 hash
-is kept, in the Keychain (`KeychainPINStore`, this device only), never in
-`AppState`. `ProfileLocks` tracks which profiles were unlocked this session
-(all lock again when the app goes to the background) and throttles wrong
-PINs: five tries, then 30 s doubling up to 15 min. A profile's PIN guards
-its Content & PIN screen, its profile editor, server changes and library
-picks while it's active; adding a profile needs any profile's PIN once one
-exists. `AppState.requiresPINToOpen` also asks for it on the profile
-picker, so a parent can lock a child's settings without locking the child
-out. Views use `PINGate(kind:)` around a destination and `PINPadView` for
-the keypad (`pin.key.<n>`).
+Parental PIN: four digits, **one for the whole Apple TV** (`ParentalPIN`,
+stored under `ParentalPIN.id` in `KeychainPINStore`, user-independent
+keychain on tvOS so every Apple TV user shares it). Only a salted
+PBKDF2-SHA256 hash is kept, this device only, never in `AppState`. There's
+no admin profile. `ProfileLocks` tracks which profiles were opened with it
+this session (all lock again when the app goes to the background) and
+throttles wrong PINs: five tries, then 30 s doubling up to 15 min. Once set
+it guards Content & PIN, profile editing and adding, server changes,
+library picks and Sync and Backup on every profile.
+`AppState.requiresPINToOpen` (per profile) also asks for it on the profile
+picker, so a guardian can lock settings without locking a child out.
+`ParentalPIN.adoptLegacyPINs` turns an old per-profile PIN into the
+parental PIN at launch. Views use `PINGate(reason:)` around a destination
+and `ParentalPINEntry` for every other prompt. Both go through
+`PINEntryView`, which shows `PINPadView` (the keypad, `pin.key.<n>`) for a
+number PIN or `BlindPINPadView` (remote presses, nothing on screen to
+follow) for a button PIN, by the stored record's `PINKind`. See
+docs/PIN_AND_AGE_GATING.md.
 
 Every `PINGate` asks on **every visit** (`PINVisit`): the session unlock
 from the profile picker, a deep link, another gate, or having just set the
@@ -214,6 +238,11 @@ Images are decoded at that size, never upscaled, and capped at 16,384 px.
   Target sizes are rounded up to 64 px so small layout changes reuse a decode.
 - Disk: encoded bytes in `Caches/ImagePipeline`, 512 MB, oldest-first trim,
   SHA-256 file names. Only bytes ImageIO can read are stored.
+- Chapter cache: pages of the open chapter (and the two opened before it, and
+  the next one once 70% is read) live in `Caches/ChapterPages`, one folder per
+  chapter, with small decoded thumbnails in memory (`ChapterPageCache`, filled
+  by the reader's `ChapterPreloader`). The pipeline reads it before the disk
+  cache. See [PRELOADING.md](PRELOADING.md).
 - Cache keys drop Kavita's `apiKey`, so keys never reach disk and profiles share entries.
 - Requests for the same URL share one download, which is cancelled only when
   every waiter is gone. At most 6 downloads run at once, and on-screen `load`s
@@ -574,6 +603,17 @@ hold the accessors.
   bar and "N pages" (its `unreadCount` is pages, too big for a badge);
   Suwayomi grids get unread chapters, a progress bar and "N chapters"; a
   check when finished. Unread chapters in series detail show their page count.
+- **Home stays current** (`AppModel+HomeRefresh`). While reading, the
+  series goes to the front of Continue Reading in `AppModel.home` from
+  local state (`HomeSnapshot.noteReading`, no server call). Home reloads
+  (`AppModel.reloadHome`) when it appears, once the saves land after the
+  reader closes or chapters are marked (from any tab, Bookmarks or a Top
+  Shelf link), when the app returns to the foreground with rows older than
+  30 s, and every 90 s while Home is on screen at its root
+  (`HomeRefreshPolicy`; doubles up to 10 min while a server is
+  unreachable), which picks up reading on other devices or on the server.
+  Nothing polls in the background, on other tabs or in the reader.
+  `-homePollSeconds <n>` shortens the poll for tests.
 - **Home.** `HomeLayout` orders `HomeRowKind`s and hides some (Settings →
   Customize Home, or the button at the bottom of Home). Server feeds
   (Continue Reading, Recently Updated, Newly Added) are merged into one row
@@ -582,8 +622,19 @@ hold the accessors.
   `SeriesSummary.feedDate` first (last read / added / new chapter, set by
   the Kavita, Suwayomi, Komga and Free Library feeds), else by rank on its
   server. "Row per Server" brings back "Recently Updated · Server" rows.
-  `HomeLoader.each` streams each server's section as it arrives, so Home
-  shows fast servers without waiting for the slowest. Rows come from
+  Home appears whole (John 2026-12-01): `HomeLoader.each` loads every
+  server in parallel, each with `HomeLoader.serverTimeout` (8 s; a server
+  that misses it comes back with a connection `ServerIssue`, which puts the
+  "!" on the Library tab and its Library row), and
+  `AppModel.reloadHome` puts them all in at once (`HomeSnapshot.apply`).
+  Queued progress and content-filter lists get at most 2 s first
+  (`Deadline.waitAtMost`). While a key has no rows yet, Home shows only a
+  spinner (Favorites and Caught Up wait too); a background reload keeps
+  the old rows until the new set is in. `LaunchSplash` (RootView) covers
+  the first load at launch and after a profile is picked, starting as the
+  launch screen's `LaunchBackground` color; it never stays past the
+  timeout plus 3.5 s. UI tests get it only with `-splash`;
+  `-homeServerTimeout <s>` shortens the limit. Rows come from
   `model.client(for:)`, so library selection and content filters apply.
   Posters in rows that mix servers name their server
   (`HomeLayout.serverLabel`: on the caption's line, a tag on the cover, or
@@ -607,6 +658,41 @@ hold the accessors.
 
 UI tests: `LibraryBrowsingUITests` (`-uiTesting -demoServers`; add
 `-demoFinished 1` to mark Demo Kavita's series 1 read).
+
+### Series counts
+
+The Library shows how many series each server and each library/category
+holds: "Kavita · 128 series · 3 libraries" under a server's name in the
+server list, "128 series · 3 libraries" at the top of its page (under the
+name on tvOS), and a count after each category button's name.
+
+- **API.** `MangaServer.seriesCount(in:)`, `seriesIDs(in:)` and
+  `categoriesShareSeries` (`Browse/LibraryStats.swift`). The defaults count
+  by listing ids, page by page, and give up (nil, no number shown) past
+  `SeriesListing.maxIDs` (5,000). Kavita reads `totalItems` from the
+  `Pagination` header of a one-series `api/Series/v2` page; Komga reads
+  `totalElements` from a one-item `api/v1/series/list` page; Suwayomi
+  counts its cached category grid; OPDS, Calibre and Free Library list.
+- **Totals.** `LibraryStats.load` counts every imported category, a few at a
+  time. Separate libraries (Kavita, Komga, Calibre) add up; where one series
+  can be in several categories (Suwayomi, OPDS sections, the demo server)
+  the total is the union of their ids. A category that fails shows no
+  count, and then the server shows no total rather than a partial one.
+- **Content filters.** `ContentFilteredServer` forwards all three. With
+  anything hidden it never uses the server's own total: it lists the
+  category's ids and leaves the hidden ones out, so a count can't reveal how
+  many series a filter hides. If the hidden ids can't load, the count
+  fails (fails closed) and no number shows. Wrapper servers must forward
+  these like the rest of the protocol.
+- **App.** `LibraryStatsStore` (`AppModel.libraryStats`) loads in the
+  background when the server list or a server page appears, never blocking
+  it, and keeps results in memory for 10 minutes per profile, guest
+  session, server, picked libraries, filter and login
+  (`AppModel.libraryStatsKey`). A failed reload keeps the last counts.
+
+UI tests: `LibraryStatsUITests` (row value, `library.stats`, category
+button labels "All Series, 90 series"; `-uiTestingSeed filtered` for the
+filtered counts).
 
 ## Books and PDFs
 
@@ -667,10 +753,23 @@ changes.
   "Who's reading?" when there's more than one.
 - **Other platforms.** The only platform-specific piece is
   `DeviceUserIdentity` (MangaCore). tvOS supplies `AppleTVUserIdentity`, the
-  one place `TVUserManager` is used. An iPhone or Mac app would pass
-  `SingleUserDevice` (in-app profiles) and reuse `AppState`, `SecretStore`
-  and the server clients unchanged. Profile data is plain Codable values, so
-  syncing it through iCloud/CloudKit later means syncing `ProfileData`.
+  one place `TVUserManager` is used. The iPhone, iPad and Mac app passes
+  `SingleUserDevice` and reuses `AppState`, `SecretStore` and the server
+  clients unchanged. There each person normally has their own device, so
+  in-app profiles are hidden unless Settings → Advanced → Shared Device is
+  on (`SharedDevice`, `AppModel.showsProfiles`, `ProfileLaunch.decide(...,
+  inAppProfiles:)`): the app runs as the active profile, with no picker,
+  Switch/Manage Profiles, Guest or "Only <name>" servers. The profile data
+  stays, so turning it on brings every profile back. The switch is a
+  device setting (UserDefaults key `mangareader.sharedDevice`, outside
+  `AppState`), so sync and backups never flip it on another device; an
+  upgrade that already has several profiles starts with it on.
+- **Profiles and iCloud.** iCloud sync (dormant until the paid membership)
+  follows one Apple ID across that person's devices; it doesn't separate
+  people on one device. So Apple TV users stay the profiles on a shared
+  Apple TV, and Shared Device stays for a shared iPad, after iCloud ships.
+  Profile data is plain Codable values, so syncing it means syncing
+  `ProfileData`.
 - UI tests: `-appleTVUserMode` (with `-uiTestingSharedServers` and
   `-uiTestingRememberProfile <name>`), in `AppleTVUserUITests`.
 

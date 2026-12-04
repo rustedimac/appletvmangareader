@@ -19,7 +19,8 @@ import MangaCore
 /// is bigger than the screen and the remote pans over it before turning
 /// (`PagedRemote` has the rules). Holding Select zooms in to `zoomScale`
 /// around the middle of the screen; a click or Menu zooms out. Turning the
-/// page resets the zoom.
+/// page resets the zoom, unless Keep Zoom is on: then the next page opens
+/// at the same zoom, at its start (or its end, turning back).
 ///
 /// Crop Borders: each page's white or black margins are detected once
 /// (`BorderCropDetector`, cached in `PageCropCache`) and trimmed. In a
@@ -41,6 +42,13 @@ struct PagedReaderView: View {
     /// move command arrives around then and is ignored.
     @State private var lastDragMove: Date = .distantPast
     @FocusState private var focused: Bool
+    #if os(tvOS)
+    /// Tells a swipe's move command from an arrow press (`handleMove`).
+    @State private var touchActivity = TouchSurfaceActivity()
+    /// Left or right is held down and pages are flipping
+    /// (`ArrowHoldCatcher`); move commands for that arrow are ignored.
+    @State private var holdFlipping = false
+    #endif
     #if os(iOS)
     /// How far the spread follows a finger swiping to turn.
     @State private var swipeOffset: CGFloat = 0
@@ -49,6 +57,18 @@ struct PagedReaderView: View {
     /// A one-finger drag is panning a zoomed (or bigger than the screen)
     /// spread rather than swiping to turn.
     @State private var touchPanning = false
+    /// A one-finger drag that began up or down at fit is setting the
+    /// screen's brightness (`ReaderTouch.pagedDrag`), not turning.
+    @State private var slidingBrightness = false
+    /// A swiped page is sliding the rest of the way in.
+    @State private var settling = false
+    /// How far a mostly vertical downward drag has pulled the page (swipe
+    /// down to close the reader).
+    @State private var closeOffset: CGFloat = 0
+    @Environment(\.readerClose) private var closeReader
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// The book's ink (docs/ANNOTATIONS.md); nil outside the reader.
+    @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
     #endif
     @Environment(\.displayScale) private var displayScale
     @Environment(\.imagePipeline) private var pipeline
@@ -63,29 +83,57 @@ struct PagedReaderView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                if let edge = session.edge {
-                    ChapterTransitionCard(session: session, edge: edge)
-                } else if let spread = session.currentSpread {
-                    let layout = spreadLayout(spread, in: geo.size)
-                    SpreadView(session: session, layout: layout, images: images(for: geo.size),
-                               viewport: viewport, container: geo.size, scale: displayScale)
-                        .id(spread)
+                // The current spread (or chapter card) and, while a finger
+                // swipes on iOS, the one it's bringing in beside it. Keyed
+                // by what they show, so the incoming spread keeps its view
+                // (and loaded images) when the turn lands.
+                ForEach(slots(width: geo.size.width)) { slot in
+                    slotView(slot.item, viewport: slot.viewport, size: geo.size)
+                        .offset(x: slot.x)
                 }
+                #if os(iOS)
+                // Swipe down to close: the page follows the finger down,
+                // shrinking a little and fading, like the Photos viewer.
+                .modifier(CloseDragEffect(offset: closeOffset, height: geo.size.height))
+                #endif
                 if session.loadState == .loaded, session.pageCount > 0,
                    ReaderHUDPolicy.showsPageNumber(session) || viewport.isZoomed {
                     PageIndicator(session: session, viewport: viewport,
                                   showsPage: ReaderHUDPolicy.showsPageNumber(session))
                         .transition(.opacity)
                 }
+                #if os(iOS)
+                if session.edge == nil, settings.doubleTapZoom != .off {
+                    doubleTapZones
+                }
+                // Above the double-tap zones, so the Pencil reaches the page
+                // everywhere; touches that don't draw pass through.
+                if let annotations, annotations.session != nil, session.edge == nil,
+                   let spread = session.currentSpread, geo.size != .zero {
+                    inkOverlay(annotations, spread: spread, size: geo.size)
+                }
+                #endif
             }
-            #if os(iOS)
-            .offset(x: swipeOffset)
-            #endif
             .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
             .background {
                 #if os(tvOS)
-                TouchSurfacePan(isEnabled: canDrag, onChanged: drag, onEnded: { dragStart = nil })
+                TouchSurfacePan(isEnabled: canDrag, activity: touchActivity, onChanged: drag, onEnded: { dragStart = nil })
+                // Holding Select zooms in as soon as the hold time passes,
+                // without letting go (SwiftUI's long press waits for the
+                // release on tvOS).
+                SelectHoldCatcher(isEnabled: { selectHoldZooms }, onHold: zoomIn, onClick: click)
+                // Holding left or right flips through pages (`HoldFlip`).
+                ArrowHoldCatcher(isEnabled: { arrowHoldFlips },
+                                 onBegin: {
+                                     holdFlipping = true
+                                     session.beginHoldFlip()
+                                 },
+                                 onFlip: holdFlip,
+                                 onEnd: {
+                                     holdFlipping = false
+                                     session.endHoldFlip()
+                                 })
                 #endif
             }
             .onChange(of: geo.size, initial: true) { _, size in
@@ -101,16 +149,11 @@ struct PagedReaderView: View {
         .accessibilityIdentifier("reader.paged")
         .onRemoteMove(perform: handleMove)
         #if os(iOS)
-        .gesture(touchDrag)
-        .simultaneousGesture(pinch)
-        .onTapGesture(count: 2, perform: doubleTapZoom)
+        .gesture(touchDrag, including: readerGestures)
+        .simultaneousGesture(pinch, including: readerGestures)
         #endif
-        #if os(tvOS)
-        // Holding Select zooms in.
-        .onLongPressGesture(minimumDuration: 0.5) { zoomIn() }
-        // A click retries failed pages on screen first, otherwise zooms out.
-        .onTapGesture { if !session.retryVisibleFailedPages(), viewport.isZoomed { setZoom(1) } }
-        #endif
+        // tvOS: holding Select zooms in and a click zooms out (or retries
+        // failed pages), both in `SelectHoldCatcher` in the background.
         // Menu hides the page number, then zooms out; otherwise it falls
         // through to ReaderView (`ReaderSession.back()`, then close).
         .onRemoteExit(perform: exitAction)
@@ -121,7 +164,9 @@ struct PagedReaderView: View {
             if !presented { focused = true }
         }
         .onChange(of: session.currentSpread) { _, _ in
-            viewport = arrivedForward ? .start(settings.direction) : .end(settings.direction)
+            // Keep Zoom (Apple TV): the new page opens at the same zoom.
+            viewport = .arriving(forward: arrivedForward, direction: settings.direction, from: viewport,
+                                 keepZoom: settings.keepZoom && Platform.isTV)
         }
         .onChange(of: settings.fit) { _, _ in viewport = .start(settings.direction) }
         .onChange(of: viewport.isZoomed) { _, zoomed in session.noteZoom(zoomed) }
@@ -143,6 +188,85 @@ struct PagedReaderView: View {
         guard viewport.isZoomed else { return nil }
         return { setZoom(1) }
     }
+
+    // MARK: Slots
+
+    /// One thing drawn side by side in the reader: the current spread or
+    /// card, and while swiping the neighbor sliding in.
+    private struct Slot: Identifiable {
+        var item: PageNeighbor
+        var viewport: PagedViewport
+        var x: CGFloat
+        var id: PageNeighbor { item }
+    }
+
+    private var currentItem: PageNeighbor? {
+        if let edge = session.edge { return .transition(edge) }
+        return session.currentSpread.map { .spread($0) }
+    }
+
+    private func slots(width: CGFloat) -> [Slot] {
+        guard let current = currentItem else { return [] }
+        #if os(iOS)
+        var result = [Slot(item: current, viewport: viewport, x: swipeOffset)]
+        // Dragging left brings in what's on the right, like pressing right.
+        if swipeOffset != 0, width > 0 {
+            let toward: ScreenDirection = swipeOffset < 0 ? .right : .left
+            if let neighbor = session.navigator.neighbor(toward: toward), neighbor != current {
+                let forward = settings.direction.isForward(toward)
+                result.append(Slot(item: neighbor,
+                                   viewport: forward ? .start(settings.direction) : .end(settings.direction),
+                                   x: swipeOffset + (toward == .right ? width : -width)))
+            }
+        }
+        return result
+        #else
+        return [Slot(item: current, viewport: viewport, x: 0)]
+        #endif
+    }
+
+    @ViewBuilder
+    private func slotView(_ item: PageNeighbor, viewport: PagedViewport, size: CGSize) -> some View {
+        switch item {
+        case .transition(let edge):
+            ChapterTransitionCard(session: session, edge: edge)
+                .frame(width: size.width, height: size.height)
+        case .spread(let spread):
+            SpreadView(session: session, layout: spreadLayout(spread, in: size), images: images(for: size),
+                       viewport: viewport, container: size, scale: displayScale,
+                       ink: neighborInk(item))
+        }
+    }
+
+    #if os(iOS)
+    /// The current spread's ink, which takes the Pencil (or, annotating on
+    /// iPhone, a finger). It follows a swipe like the spread under it.
+    private func inkOverlay(_ annotations: ReaderAnnotations, spread: Spread, size: CGSize) -> some View {
+        let layout = spreadLayout(spread, in: size)
+        let pages = layout.inkPages(viewport: viewport, container: size, scale: displayScale, session: session)
+        return SpreadInkOverlay(annotations: annotations, pages: pages,
+                                acceptsInput: !session.isMenuPresented && !settling,
+                                revision: annotations.revision, isAnnotating: annotations.isAnnotating)
+            .frame(width: size.width, height: size.height)
+            .offset(x: swipeOffset)
+            .allowsHitTesting(annotations.takesInput && !session.isMenuPresented)
+            .accessibilityHidden(true)
+    }
+
+    /// Off while ink takes the touch (`ReaderAnnotations.blocksReaderGestures`);
+    /// the double-tap zones and the ink canvases below keep theirs.
+    private var readerGestures: GestureMask {
+        annotations?.blocksReaderGestures == true ? .subviews : .all
+    }
+
+    /// A spread sliding in shows its ink too (it takes no input).
+    private func neighborInk(_ item: PageNeighbor) -> ReaderAnnotations? {
+        guard let annotations, annotations.session != nil, item != currentItem else { return nil }
+        return annotations
+    }
+    #else
+    private func neighborInk(_ item: PageNeighbor) -> NoInk? { nil }
+    #endif
 
     // MARK: Layout
 
@@ -171,9 +295,12 @@ struct PagedReaderView: View {
 
     private var screen: Extent { Extent(width: Double(container.width), height: Double(container.height)) }
 
+    /// What zoom and pan move over: the pages' own extent, not the
+    /// screen-sized canvas around them, so a zoomed page never pans into
+    /// the black bars beside it (`SpreadCanvas.content`).
     private var currentCanvas: Extent {
         guard let spread = session.currentSpread, container != .zero else { return screen }
-        return spreadLayout(spread, in: container).canvas.size
+        return spreadLayout(spread, in: container).canvas.content
     }
 
     // MARK: Images
@@ -203,7 +330,7 @@ struct PagedReaderView: View {
 
     /// Points the finger travels before the page starts to follow, so a
     /// click on the edge of the touch surface doesn't nudge the page.
-    private static let dragThreshold: CGFloat = 40
+    private static let dragThreshold: CGFloat = 20
     /// Touch-surface points per screen point; a full swipe moves a bit
     /// more than a screen, like the vertical reader.
     private static let dragGain = 1.5
@@ -215,13 +342,26 @@ struct PagedReaderView: View {
             && viewport.canDrag(canvas: currentCanvas, screen: screen)
     }
 
+    /// Whether the page can be dragged along this press's axis.
+    private func swipeAxisDrags(_ press: PanDirection) -> Bool {
+        guard canDrag else { return false }
+        let t = viewport.travel(canvas: currentCanvas, screen: screen)
+        switch press {
+        case .left, .right: return t.width > 0.5
+        case .up, .down: return t.height > 0.5
+        }
+    }
+
     private func drag(_ translation: CGSize) {
         guard canDrag else { return }
         let start = dragStart ?? viewport
         dragStart = start
         guard max(abs(translation.width), abs(translation.height)) > Self.dragThreshold else { return }
+        // Apple TV: the view goes the way the finger goes unless Natural
+        // Scrolling is on (John, 2026-11-30: "ditch natural scrolling").
         let next = start.dragged(dx: Double(translation.width), dy: Double(translation.height),
-                                 gain: Self.dragGain, canvas: currentCanvas, screen: screen)
+                                 gain: Self.dragGain, natural: settings.naturalScrolling,
+                                 canvas: currentCanvas, screen: screen)
         guard next != viewport else { return }
         viewport = next
         lastDragMove = Date()
@@ -239,6 +379,19 @@ struct PagedReaderView: View {
         case .down: press = .down
         @unknown default: return
         }
+        #if os(tvOS)
+        // While an arrow is held and pages flip on the timer, the system's
+        // own repeats of that arrow's move command are not extra turns.
+        if holdFlipping, press == .left || press == .right { return }
+        let isSwipe = touchActivity.moveIsSwipe()
+        // A swipe along an axis the page can be dragged on only drags it
+        // (the finger moves the page, `drag`): its move command would pan
+        // a screen the opposite way. Arrow presses (clicks on the edge of
+        // the touch surface, a d-pad) still pan, then turn at the edge.
+        if session.edge == nil, isSwipe, swipeAxisDrags(press) { return }
+        #else
+        let isSwipe = false
+        #endif
         // The transition card has nothing to pan.
         if session.edge != nil {
             if press == .left || press == .right { turn(press == .left ? .left : .right) }
@@ -251,12 +404,13 @@ struct PagedReaderView: View {
         case .turn(let screenDirection):
             turn(screenDirection)
         case .openMenu:
-            // Down with nothing below to pan to: page thumbnails.
-            remoteOnly { session.openScrubber(fromMenu: false) }
+            // Down with nothing below to pan to: page thumbnails. Only a
+            // press of Down, never a swipe (John, 2026-11-28).
+            if !isSwipe { remoteOnly { session.openScrubber(fromMenu: false) } }
         case .none:
             // Up with nothing above to pan to bookmarks the page (again
-            // removes it).
-            if press == .up { remoteOnly { session.toggleBookmark() } }
+            // removes it). Only a press of Up, never a swipe.
+            if press == .up, !isSwipe { remoteOnly { session.toggleBookmark() } }
         }
     }
 
@@ -280,6 +434,43 @@ struct PagedReaderView: View {
         setZoom(settings.clampedZoomScale)
     }
 
+    #if os(tvOS)
+    /// Whether a Select hold starting now belongs to the page: the page has
+    /// focus, and no options, scrubber or chapter card is showing.
+    private var selectHoldZooms: Bool {
+        focused && !session.isMenuPresented && session.edge == nil && session.currentSpread != nil
+    }
+
+    /// Whether an arrow hold starting now may flip pages: the page has
+    /// focus and nothing is over it.
+    private var arrowHoldFlips: Bool {
+        focused && !session.isMenuPresented && session.loadState == .loaded && session.currentSpread != nil
+    }
+
+    /// One flip of a held arrow. Only where a press would turn the page
+    /// (not while zoomed or with more of the page to pan to), and never
+    /// past the chapter's first or last page: the chapter card and the next
+    /// chapter take a press of their own.
+    private func holdFlip(_ direction: ScreenDirection) -> Bool {
+        guard arrowHoldFlips, session.edge == nil else { return false }
+        let press: PanDirection = direction == .left ? .left : .right
+        guard case .turn = PagedRemote.action(for: press, viewport: viewport, canvas: currentCanvas,
+                                              screen: screen, direction: settings.direction) else { return false }
+        let forward = settings.direction.isForward(direction)
+        if forward ? session.navigator.isOnLastSpread : session.navigator.isOnFirstSpread { return false }
+        turn(direction)
+        return true
+    }
+
+    /// A click retries failed pages on screen first, otherwise zooms out;
+    /// with nothing to zoom out of, it takes "Click to go back to page 12"
+    /// while that shows (`ReaderPageReturn`).
+    private func click() {
+        if session.retryVisibleFailedPages() { return }
+        if viewport.isZoomed { setZoom(1) } else { _ = session.clickTakesReturnOffer() }
+    }
+    #endif
+
     private func setZoom(_ zoom: Double) {
         let next = viewport.zoomed(to: zoom, canvas: currentCanvas, screen: screen)
         withAnimation(.easeInOut(duration: 0.25)) { viewport = next }
@@ -289,37 +480,129 @@ struct PagedReaderView: View {
     // MARK: Touch screen (docs/IOS.md §3; rules in MangaCore `ReaderTouch`)
 
     /// One finger: pans a spread bigger than the screen (zoomed, Fit Width),
-    /// otherwise swipes to turn, with the spread following the finger.
+    /// otherwise swipes to turn: the spread follows the finger with the
+    /// next one beside it, and a swipe that turns slides the next one all
+    /// the way in (John, 2026-11-29: it snapped back showing the new page).
+    /// A drag that starts up or down on a side edge of a page at fit sets
+    /// the screen's brightness instead (up brighter, down dimmer); in the
+    /// middle a swipe down closes the reader. Which job a drag has gets
+    /// decided once, when it starts.
     private var touchDrag: some Gesture {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
-                guard session.edge == nil, !session.isMenuPresented, pinchStart == nil else { return }
+                guard !session.isMenuPresented, pinchStart == nil, !settling else { return }
+                // A Pencil stroke (or a finger drawing) isn't a swipe.
+                if annotations?.inkTouchIsRecent == true, dragStart == nil { return }
                 if dragStart == nil {
                     dragStart = viewport
-                    touchPanning = viewport.canDrag(canvas: currentCanvas, screen: screen)
+                    let kind = ReaderTouch.pagedDrag(
+                        dx: Double(value.translation.width), dy: Double(value.translation.height),
+                        canPan: session.edge == nil && viewport.canDrag(canvas: currentCanvas, screen: screen),
+                        startX: Double(value.startLocation.x), width: Double(container.width),
+                        brightness: settings.brightnessSlide)
+                    touchPanning = kind == .pan
+                    slidingBrightness = kind == .brightness && !viewport.isZoomed
+                }
+                if slidingBrightness {
+                    ReaderScreenBrightness.shared.slide(dy: Double(value.translation.height),
+                                                        height: Double(container.height))
+                    return
                 }
                 if touchPanning, let start = dragStart {
                     viewport = start.dragged(dx: Double(value.translation.width),
                                              dy: Double(value.translation.height),
                                              canvas: currentCanvas, screen: screen)
-                } else if abs(value.translation.width) > abs(value.translation.height) {
-                    swipeOffset = value.translation.width
+                } else if !viewport.isZoomed {
+                    let dx = Double(value.translation.width), dy = Double(value.translation.height)
+                    if closeDragAllowed, ReaderTouch.isCloseDrag(dx: dx, dy: dy) {
+                        swipeOffset = 0
+                        closeOffset = value.translation.height
+                    } else {
+                        closeOffset = 0
+                        swipeOffset = abs(dx) > abs(dy) ? value.translation.width : 0
+                    }
                 }
             }
             .onEnded { value in
-                defer {
-                    dragStart = nil
-                    touchPanning = false
-                    withAnimation(.easeOut(duration: 0.2)) { swipeOffset = 0 }
-                }
-                if session.edge != nil {
-                    // The chapter transition card turns with a swipe too.
-                    if let turn = swipeTurn(value) { self.turn(turn) }
+                // The stroke's drag never started a swipe.
+                guard dragStart != nil || annotations?.inkTouchIsRecent != true else { return }
+                let panned = touchPanning
+                dragStart = nil
+                touchPanning = false
+                if slidingBrightness {
+                    slidingBrightness = false
+                    ReaderScreenBrightness.shared.slideEnded()
                     return
                 }
-                guard !touchPanning, !viewport.isZoomed else { return }
-                if let direction = swipeTurn(value) { turn(direction) }
+                guard !settling else { return }
+                if !panned, !viewport.isZoomed, closeDragAllowed,
+                   ReaderTouch.swipeDownCloses(dx: Double(value.translation.width),
+                                               dy: Double(value.translation.height),
+                                               velocity: Double(value.velocity.height),
+                                               height: Double(container.height)) {
+                    closeReader()
+                    return
+                }
+                if closeOffset != 0 { withAnimation(Self.slide) { closeOffset = 0 } }
+                guard !panned, !viewport.isZoomed, let direction = swipeTurn(value) else {
+                    withAnimation(Self.slide) { swipeOffset = 0 }
+                    return
+                }
+                finishSwipe(direction)
             }
+    }
+
+    /// Swipe down closes the page reader, except while Look Up is open
+    /// (its sheet is the thing a swipe down there is aimed at).
+    private var closeDragAllowed: Bool {
+        !session.lookup.isPanelPresented
+    }
+
+    /// How a swiped page settles: quick, no bounce.
+    private static let slide = Animation.spring(duration: 0.3, bounce: 0)
+
+    /// Slides the incoming spread the rest of the way in, then turns with
+    /// no animation, so the spread that lands is already where it was drawn.
+    private func finishSwipe(_ direction: ScreenDirection) {
+        guard !reduceMotion, container.width > 0,
+              session.navigator.neighbor(toward: direction) != nil else {
+            // Leaving the chapter (the next one loads) or Reduce Motion.
+            turn(direction)
+            var instant = Transaction()
+            instant.disablesAnimations = true
+            withTransaction(instant) { swipeOffset = 0 }
+            return
+        }
+        let from = currentItem
+        settling = true
+        withAnimation(Self.slide, completionCriteria: .logicallyComplete) {
+            swipeOffset = direction == .right ? -container.width : container.width
+        } completion: {
+            var instant = Transaction()
+            instant.disablesAnimations = true
+            withTransaction(instant) {
+                // A tap may have turned meanwhile; don't turn twice.
+                if currentItem == from { turn(direction) }
+                swipeOffset = 0
+            }
+            settling = false
+        }
+    }
+
+    /// Where a double tap zooms, by the Double Tap to Zoom setting
+    /// (MangaCore `ReaderTouch.doubleTapCells`). Center Only, the default:
+    /// the Menu cells of the tap-zone grid, where a single tap doesn't
+    /// turn. Everywhere: the whole page. Off: no gesture at all.
+    /// A double-tap gesture holds every tap under it back by the
+    /// double-tap interval, so cells without one turn the page at once.
+    private var doubleTapZones: some View {
+        let grid = ReaderTouch.doubleTapCells(for: settings, zoomed: viewport.isZoomed)
+        let cells = (0..<3).flatMap { row in (0..<3).map { col in (row, col) } }
+            .filter { grid[$0.0][$0.1] }
+        return Color.clear
+            .contentShape(DoubleTapArea(cells: cells.map { ($0.0, $0.1) }))
+            .onTapGesture(count: 2, perform: doubleTapZoom)
+            .accessibilityHidden(true)
     }
 
     private func swipeTurn(_ value: DragGesture.Value) -> ScreenDirection? {
@@ -337,11 +620,17 @@ struct PagedReaderView: View {
                 let zoom = ReaderTouch.clampedZoom(start.zoom * Double(value.magnification))
                 viewport = start.zoomed(to: zoom, canvas: currentCanvas, screen: screen)
             }
-            .onEnded { _ in pinchStart = nil }
+            .onEnded { _ in
+                pinchStart = nil
+                // Let go just past fit: back to fit (MangaCore `ReaderTouch.settledPinchZoom`).
+                let settled = ReaderTouch.settledPinchZoom(viewport.zoom)
+                if settled != viewport.zoom { setZoom(settled) }
+            }
     }
 
     private func doubleTapZoom() {
-        guard session.edge == nil, session.currentSpread != nil, !session.isMenuPresented else { return }
+        guard session.edge == nil, session.currentSpread != nil, !session.isMenuPresented,
+              annotations?.inkTouchIsRecent != true else { return }
         setZoom(ReaderTouch.doubleTapTarget(currentZoom: viewport.zoom, zoomScale: settings.clampedZoomScale))
     }
     #endif
@@ -454,11 +743,21 @@ private struct SpreadView: View {
     let viewport: PagedViewport
     let container: CGSize
     let scale: CGFloat
+    #if os(iOS)
+    /// Draws the spread's ink, display only (a spread sliding in).
+    var ink: ReaderAnnotations? = nil
+    #else
+    var ink: NoInk? = nil
+    #endif
 
     var body: some View {
         let canvas = layout.canvas
         let screen = Extent(width: Double(container.width), height: Double(container.height))
-        let offset = viewport.offset(canvas: canvas.size, screen: screen, scale: Double(scale))
+        // Zoom and pan over the pages alone (no bars), centered on any axis
+        // where they're smaller than the screen.
+        let content = canvas.content
+        let origin = canvas.contentOrigin
+        let offset = viewport.offset(canvas: content, screen: screen, scale: Double(scale))
         let halves = layout.half != nil
         ZStack(alignment: .topLeading) {
             ForEach(0..<min(layout.pages.count, canvas.frames.count), id: \.self) { i in
@@ -469,16 +768,63 @@ private struct SpreadView: View {
                               size: CGSize(width: frame.width, height: frame.height),
                               scale: scale)
                     .frame(width: frame.width, height: frame.height)
-                    .offset(x: frame.x, y: frame.y)
+                    .offset(x: frame.x - origin.x, y: frame.y - origin.y)
             }
         }
-        .frame(width: canvas.size.width, height: canvas.size.height, alignment: .topLeading)
+        .frame(width: content.width, height: content.height, alignment: .topLeading)
         .scaleEffect(viewport.zoom, anchor: .topLeading)
         .offset(x: -offset.x, y: -offset.y)
         .frame(width: container.width, height: container.height, alignment: .topLeading)
         .pictureAdjustments(session.settings.picture)
+        #if os(iOS)
+        // After the picture controls, so they never recolor the ink.
+        .overlay {
+            if let ink {
+                SpreadInkOverlay(annotations: ink,
+                                 pages: layout.inkPages(viewport: viewport, container: container,
+                                                        scale: scale, session: session),
+                                 acceptsInput: false, revision: ink.revision, isAnnotating: false)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
+        }
+        #endif
     }
 }
+
+/// tvOS has no ink.
+struct NoInk {}
+
+#if os(iOS)
+extension SpreadLayoutInfo {
+    /// Where each page of the spread is on screen under this zoom and pan,
+    /// and how its ink canvas sits over it (`SpreadInkOverlay`). Matches
+    /// `SpreadView`: page frames offset into the content, scaled about the
+    /// top-left, then moved by the pan.
+    @MainActor
+    func inkPages(viewport: PagedViewport, container: CGSize, scale: CGFloat,
+                  session: ReaderSession) -> [InkPage] {
+        let screen = Extent(width: Double(container.width), height: Double(container.height))
+        let content = canvas.content
+        let origin = canvas.contentOrigin
+        let offset = viewport.offset(canvas: content, screen: screen, scale: Double(scale))
+        let zoom = viewport.zoom
+        let count = min(pages.count, canvas.frames.count, crops.count)
+        var result: [InkPage] = []
+        for i in 0..<count {
+            let frame = canvas.frames[i]
+            let x: Double = (frame.x - origin.x) * zoom - offset.x
+            let y: Double = (frame.y - origin.y) * zoom - offset.y
+            let size = Extent(width: frame.width * zoom, height: frame.height * zoom)
+            let rect = CGRect(x: x, y: y, width: size.width, height: size.height)
+            let placement = InkPlacement(frame: size, crop: crops[i], half: half)
+            result.append(InkPage(page: pages[i], rect: rect, placement: placement,
+                                  pageSize: session.size(ofPage: pages[i])))
+        }
+        return result
+    }
+}
+#endif
 
 /// A single page image. Drawn to exactly the frame it's given (no aspect
 /// fit), because the frame already has the page's (cropped) aspect ratio;
@@ -499,6 +845,26 @@ private struct PageImageView: View {
 
     @State private var loaded: LoadedImage?
     @State private var processed: CGImage?
+    #if os(iOS)
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    #endif
+
+    init(session: ReaderSession, index: Int, images: PageImages, crop: CropInsets,
+         half: PageHalf? = nil, size: CGSize, scale: CGFloat) {
+        self.session = session
+        self.index = index
+        self.images = images
+        self.crop = crop
+        self.half = half
+        self.size = size
+        self.scale = scale
+        // A preloaded page shows on the turn's first frame, with no spinner
+        // frame while `load()` finds it in the cache (John, 2026-11-29:
+        // taps felt late). With Crop Borders, only once its margins are
+        // known, so it never appears uncropped and then jumps.
+        let ready = !session.settings.cropBorders || session.crop(ofPage: index) != nil
+        _loaded = State(initialValue: ready ? session.page(index).flatMap { images.cached($0.url) } : nil)
+    }
 
     private var failure: String? { loaded == nil ? session.pageFailures[index] : nil }
 
@@ -507,7 +873,7 @@ private struct PageImageView: View {
     /// VoiceOver and UI tests.
     private var accessibilityText: (label: String, value: String, hint: String) {
         let name = half.map { "Page \(index + 1), \($0.rawValue) half" } ?? "Page \(index + 1)"
-        let adjusted = session.settings.picture.isDefault ? "" : ", adjusted"
+        let adjusted = session.settings.picture.onThisDevice.isDefault ? "" : ", adjusted"
         if loaded != nil { return (name, (crop.isZero ? "loaded" : "cropped") + adjusted, "") }
         if failure != nil { return ("Page \(index + 1) didn't load", "failed", Platform.retryHint) }
         return (name, "loading", "")
@@ -526,6 +892,20 @@ private struct PageImageView: View {
             .accessibilityHint(accessibilityText.hint)
             .accessibilityIdentifier(half.map { "reader.page.\(index).\($0.rawValue)" } ?? "reader.page.\(index)")
             .overlay(alignment: .topLeading) { content.accessibilityHidden(true) }
+            #if os(iOS)
+            .overlay(alignment: .topLeading) {
+                if let lookupPage {
+                    LookupPageOverlay(lookup: session.lookup, page: lookupPage, size: size, crop: crop, half: half)
+                }
+            }
+            // Keeps the page's picture for a hold; nothing is read until a
+            // finger holds the page (VoiceOver reads it whole for its elements).
+            .task(id: LookupKey(page: lookupPage, loaded: loaded != nil, voiceOver: voiceOver)) {
+                guard let lookupPage, let loaded else { return }
+                session.lookup.register(page: lookupPage, source: .image(loaded.cgImage))
+                if voiceOver { await session.lookup.recognizeForVoiceOver(page: lookupPage) }
+            }
+            #endif
             .clipped()
             .task(id: LoadKey(url: session.page(index)?.url, target: images.targetSize,
                               crop: session.settings.cropBorders,
@@ -534,6 +914,21 @@ private struct PageImageView: View {
                 await process()
             }
     }
+
+    #if os(iOS)
+    /// The page's identity unless Hold Text to Look Up is off; nil then, and
+    /// nothing of Look Up runs: no picture kept, no hold on text.
+    private var lookupPage: String? {
+        guard !session.isTutorial, session.settings.lookUp, let id = session.page(index)?.url.absoluteString else { return nil }
+        return id
+    }
+
+    private struct LookupKey: Hashable {
+        var page: String?
+        var loaded: Bool
+        var voiceOver: Bool
+    }
+    #endif
 
     /// The size of what this view shows before cropping (the half, for a
     /// split page).
@@ -677,12 +1072,14 @@ struct PageFailureCard: View {
                 .padding(.horizontal, 36)
                 .padding(.vertical, 10)
                 .background(.white, in: Capsule())
+                // It acts (Select, or a tap, retries), so VoiceOver calls it a button.
+                .accessibilityAddTraits(.isButton)
             Text(Platform.retryHint)
-                .font(.caption)
+                .font(TextStyle.detail)
                 .foregroundStyle(.secondary)
         }
         .foregroundStyle(.white)
-        .minimumScaleFactor(0.6)
+        .minimumScaleFactor(platformValue(tv: 1, touch: 0.6)) // Apple TV text never shrinks below its size (DESIGN_GUIDE §4)
         .padding(32)
         .background(Color(white: 0.12).opacity(0.92), in: RoundedRectangle(cornerRadius: Radius.card))
         .padding(16)
@@ -690,7 +1087,7 @@ struct PageFailureCard: View {
     }
 }
 
-/// Small "12–13 / 40" indicator at the bottom of the screen.
+/// Small "12–13 / 40 · 6 min left" indicator at the bottom of the screen.
 private struct PageIndicator: View {
     let session: ReaderSession
     let viewport: PagedViewport
@@ -709,20 +1106,22 @@ private struct PageIndicator: View {
                         .accessibilityIdentifier("reader.zoom")
                 }
                 if showsPage {
-                    Text(text)
-                        .accessibilityIdentifier("reader.pageIndicator")
-                        .accessibilityLabel(text)
-                        // Read by UI tests: zoom and pan position.
-                        .accessibilityValue(String(format: "zoom %.2f x %.2f y %.2f", viewport.zoom, viewport.x, viewport.y))
+                    HStack(spacing: 0) {
+                        Text(text)
+                            .accessibilityIdentifier("reader.pageIndicator")
+                            .accessibilityLabel(text)
+                            // Read by UI tests: zoom and pan position.
+                            .accessibilityValue(String(format: "zoom %.2f x %.2f y %.2f", viewport.zoom, viewport.x, viewport.y))
+                        ReaderTimeLeft(session: session)
+                    }
                 }
             }
-            .font(.caption)
+            .font(TextStyle.caption)
             .monospacedDigit()
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
-            .background(.black.opacity(0.45), in: Capsule())
-            .foregroundStyle(.white.opacity(0.85))
-            .padding(.bottom, 24)
+            .infoPlate(in: Capsule())
+            .padding(.bottom, ReaderPill.bottomInset)
         }
     }
 
@@ -766,6 +1165,13 @@ struct ChapterTransitionCard: View {
                     .font(.title2)
                     .lineLimit(2)
                     .accessibilityIdentifier("reader.transition.target")
+                // Leaving (or coming back to) the picked release.
+                if edge == .end, let note = session.releaseNote {
+                    Label(note, systemImage: "person.2")
+                        .font(.callout)
+                        .foregroundStyle(.tint)
+                        .accessibilityIdentifier("reader.transition.release")
+                }
                 Text("Press \(edge == .end ? forwardKey : backKey) again to continue")
                     .font(.callout)
                     .foregroundStyle(.secondary)
@@ -788,3 +1194,39 @@ struct ChapterTransitionCard: View {
         .accessibilityIdentifier("reader.transition")
     }
 }
+
+#if os(iOS)
+/// The Menu cells of the 3 × 3 tap-zone grid.
+private struct DoubleTapArea: Shape {
+    var cells: [(row: Int, col: Int)]
+
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width / 3, h = rect.height / 3
+        var area = Path()
+        for cell in cells {
+            area.addRect(CGRect(x: rect.minX + CGFloat(cell.col) * w, y: rect.minY + CGFloat(cell.row) * h, width: w, height: h))
+        }
+        return area
+    }
+}
+#endif
+
+#if os(iOS)
+/// Swipe down to close: the page follows the finger down, shrinking a
+/// little and fading. A modifier of its own so the reader's body stays
+/// quick to type-check.
+private struct CloseDragEffect: ViewModifier {
+    let offset: CGFloat
+    let height: CGFloat
+
+    func body(content: Content) -> some View {
+        let fraction: CGFloat = offset / max(1, height)
+        let scale: CGFloat = 1 - min(0.15, fraction * 0.4)
+        let opacity: Double = 1 - min(0.5, Double(fraction))
+        return content
+            .offset(y: offset)
+            .scaleEffect(scale)
+            .opacity(opacity)
+    }
+}
+#endif

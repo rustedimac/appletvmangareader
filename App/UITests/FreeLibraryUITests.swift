@@ -44,8 +44,8 @@ final class FreeLibraryUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(timeout: 15))
         XCTAssertTrue(press(.down, until: focusedPoster, max: 6), "no poster took focus")
         remote.press(.select)
-        XCTAssertTrue(app.staticTexts["series.title"].waitForExistence(timeout: 10))
-        let synopsis = app.staticTexts["series.synopsis"]
+        XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10))
+        let synopsis = app.element("series.synopsis")
         XCTAssertTrue(synopsis.waitForExistence(timeout: 10))
         let text = synopsis.label
         XCTAssertTrue(text.contains("Internet Archive") || text.contains("David Revoy"),
@@ -63,11 +63,28 @@ final class FreeLibraryUITests: XCTestCase {
         launch(tab: "settings")
         let row = app.element("settings.server.Free Library")
         select(row)
-        XCTAssertTrue(app.element("freeLibrary.about").waitForExistence(timeout: 10))
-        XCTAssertTrue(app.element("freeLibrary.credit.0").exists)
-        XCTAssertTrue(app.element("freeLibrary.credit.0").label.contains("David Revoy"))
+        let about = app.element("freeLibrary.about")
+        XCTAssertTrue(about.waitForExistence(timeout: 10))
+        let credit = app.element("freeLibrary.credit.0")
+        XCTAssertTrue(credit.exists)
+        XCTAssertTrue(credit.label.contains("David Revoy"))
 
-        select(app.element("freeLibrary.remove"))
+        // About is plain text, not a button, and focus starts on the only
+        // row that does something.
+        XCTAssertEqual(about.elementType, .staticText, "About must be plain text, not a button")
+        XCTAssertFalse(app.buttons["freeLibrary.about"].exists)
+        XCTAssertTrue(focus(app.element("freeLibrary.collections")), "Choose Collections didn't take focus")
+        XCTAssertFalse(about.hasFocus, "About must not take focus")
+
+        // Credits sit at the very bottom, below Remove, and Down still
+        // scrolls them into view.
+        let remove = app.element("freeLibrary.remove")
+        XCTAssertGreaterThan(credit.frame.minY, remove.frame.maxY, "credits must be the last thing on the page")
+        let last = app.element("freeLibrary.credit.1")
+        XCTAssertTrue(focus(last, maxPresses: 8), "Down can't reach the credits")
+        XCTAssertFalse(app.buttons["freeLibrary.credit.0"].exists, "credits must not be buttons")
+
+        select(remove, .up)
         let confirm = app.buttons["freeLibrary.confirmRemove"]
         XCTAssertTrue(confirm.waitForExistence(timeout: 5))
         select(confirm, .right)

@@ -9,14 +9,126 @@ struct BrowseSettingsView: View {
     @Environment(AppModel.self) private var model
 
     var body: some View {
+        #if os(iOS)
+        touchBody
+        #else
+        tvBody
+        #endif
+    }
+
+    #if os(iOS)
+    /// iPhone/iPad: a normal inset-grouped form (the tvOS layout below uses
+    /// fixed 560 pt rows and ran off both sides of an iPhone, John
+    /// 2026-11-28). Rows show/hide with a switch and reorder with Edit.
+    private var touchBody: some View {
         let layout = model.homeLayout
-        ScrollView(.vertical) {
+        return Form {
+            Section {
+                ForEach(layout.rows) { kind in
+                    Toggle(kind.title, isOn: Binding(
+                        get: { !model.homeLayout.isHidden(kind) },
+                        set: { shown in model.updateBrowse { $0.home.setHidden(kind, !shown) } }))
+                        .accessibilityIdentifier("homeLayout.toggle.\(kind.rawValue)")
+                }
+                .onMove { from, to in
+                    guard let i = from.first else { return }
+                    let kind = layout.rows[i]
+                    let offset = to > i ? to - i - 1 : to - i
+                    model.updateBrowse { $0.home.move(kind, by: offset) }
+                }
+                Button("Reset Home Rows") {
+                    model.updateBrowse { $0.home.resetRows() }
+                }
+                .disabled(layout.rowsAreDefault)
+                .accessibilityIdentifier("homeLayout.reset")
+            } header: {
+                SettingsHeader("Home Rows")
+            } footer: {
+                SettingsFooter("Turn a row off to hide it. Tap Edit to change the order.")
+            }
+
+            Section {
+                SettingsPicker("Server Rows", selection: binding(\.home.serverRows),
+                               options: HomeServerRows.allCases, systemImage: "server.rack") { $0.title }
+                    .accessibilityIdentifier("homeLayout.serverRows")
+            } header: {
+                SettingsHeader("Servers on Home")
+            } footer: {
+                SettingsFooter(layout.serverRows == .merged
+                     ? "Continue Reading, Recently Updated and Newly Added each show every server's series in one row, newest first."
+                     : "Continue Reading, Recently Updated and Newly Added get a row for each server.")
+            }
+
+            Section {
+                SettingsPicker("Server Name", selection: binding(\.home.serverLabel),
+                               options: PosterServerLabel.allCases) { $0.title }
+                    .accessibilityIdentifier("homeLayout.serverLabel")
+                SettingsPicker("Poster Size", selection: binding(\.gridDensity),
+                               options: GridDensity.allCases) { $0.title }
+                    .accessibilityIdentifier("browse.density")
+                Toggle("Show Percentage Read", isOn: binding(\.showsProgressPercent))
+                    .accessibilityIdentifier("browse.showsPercent")
+            } header: {
+                SettingsHeader("Posters")
+            } footer: {
+                SettingsFooter("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages.")
+            }
+
+            Section {
+                Toggle("Fill Gaps from Other Releases", isOn: Binding(
+                    get: { model.fillsReleaseGapsDefault },
+                    set: { model.setFillsReleaseGapsDefault($0) }))
+                    .accessibilityIdentifier("browse.fillReleaseGaps")
+                let choices = model.seriesReleaseChoiceCount
+                Button("Reset Series Releases") {
+                    model.resetSeriesReleases()
+                }
+                .disabled(choices == 0)
+                .accessibilityIdentifier("browse.releases.reset")
+                .accessibilityValue(choices == 0 ? "" : "\(choices) series")
+            } header: {
+                SettingsHeader("Series Pages")
+            } footer: {
+                SettingsFooter(Self.releasesFootnote)
+            }
+
+            Section {
+                NavigationLink {
+                    LibraryDefaultsView()
+                } label: {
+                    LabeledContent("Library Defaults",
+                                   value: "\(model.libraryDefaults.sort.title), \(model.libraryDefaults.filter.summary)")
+                }
+                .accessibilityIdentifier("browse.libraryDefaults")
+            } header: {
+                SettingsHeader("Libraries")
+            } footer: {
+                SettingsFooter("The sort, filters and grid order for libraries that don't set their own in Sort & View.")
+            }
+        }
+        .formStyle(.grouped)
+        .formRowTrailingLine()
+        .readableFormColumn()
+        // Small, like every page pushed from Settings (`SettingsTitleMode`):
+        // a large title here opened small and jumped on scroll.
+        .navigationTitle("Customize Home") // pinned-header-ok: iOS title lives in the bar
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar { EditButton() }
+        .accessibilityIdentifier("settingsPage.form")
+    }
+    #endif
+
+    private var tvBody: some View {
+        let layout = model.homeLayout
+        return ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 24) {
                 Text("Home Rows")
                     .sectionLabelStyle()
                 Text("Click a row to show or hide it. Use the arrows to move it.")
                     .font(.callout)
                     .foregroundStyle(.secondary)
+                    .padding(.horizontal, RowMetrics.textLeading)
+                    .accessibilityIdentifier("homeLayout.hint")
                 ForEach(layout.rows) { kind in
                     HomeRowEditor(kind: kind, layout: layout) { change in
                         model.updateBrowse { change(&$0.home) }
@@ -47,18 +159,29 @@ struct BrowseSettingsView: View {
                     .accessibilityIdentifier("homeLayout.serverLabel")
                 SettingsPicker("Poster Size", selection: binding(\.gridDensity),
                                options: GridDensity.allCases, systemImage: "square.grid.3x2",
-                               footnote: "Small fits more series on screen.") { $0.title }
+                               footnote: Platform.isTV ? "List shows rows with a small cover, in Library and Favorites."
+                                                     : "List fits more series on screen.") { $0.title }
                     .accessibilityIdentifier("browse.density")
-                SettingsPicker("Under Each Poster", selection: binding(\.posterCaption),
-                               options: PosterCaption.allCases, systemImage: "text.below.photo",
-                               footnote: PosterCaption.footnote) { $0.title }
-                    .accessibilityIdentifier("browse.caption")
                 let showsPercent = model.browsePreferences.showsProgressPercent
                 PanelValueRow(title: "Show Percentage Read", isOn: showsPercent) {
                     model.updateBrowse { $0.showsProgressPercent.toggle() }
                 }
                 .accessibilityIdentifier("browse.showsPercent")
-                PanelFootnote("Server Name shows which server a series is from where servers mix. Poster Size and Under Each Poster apply everywhere posters appear. Show Percentage Read puts \"40%\" next to every poster progress bar, and \"40% read\" on series pages.")
+                PanelFootnote("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages.")
+
+                Text("Series Pages")
+                    .sectionLabelStyle()
+                    .padding(.top, Space.m)
+                PanelValueRow(title: "Fill Gaps from Other Releases", isOn: model.fillsReleaseGapsDefault) {
+                    model.setFillsReleaseGapsDefault(!model.fillsReleaseGapsDefault)
+                }
+                .accessibilityIdentifier("browse.fillReleaseGaps")
+                Button("Reset Series Releases") {
+                    model.resetSeriesReleases()
+                }
+                .disabled(model.seriesReleaseChoiceCount == 0)
+                .accessibilityIdentifier("browse.releases.reset")
+                PanelFootnote(Self.releasesFootnote)
 
                 Text("Libraries")
                     .sectionLabelStyle()
@@ -80,6 +203,9 @@ struct BrowseSettingsView: View {
         .settingsRowsOutsideForm()
         .settingsPage("Customize Home", systemImage: "house")
     }
+
+    /// Under the Series Pages settings (docs/RELEASE_GROUPS.md).
+    static let releasesFootnote = "A series with chapters from more than one release group gets a Release menu on its page. With one group picked, Fill Gaps from Other Releases reads another group's chapter wherever that group skipped one; turn it off to read only that group's. Reset Series Releases puts every series back on All Releases and this setting."
 
     /// A binding to one browse preference; writes go through
     /// `updateBrowse`, so they're saved and synced like every other change.
@@ -113,7 +239,9 @@ private struct HomeRowEditor: View {
                         .foregroundStyle(.secondary)
                 }
                 .padding(.vertical, RowMetrics.textInset)
-                .frame(width: 560)
+                // Fills the form column, so the arrows end on the same
+                // trailing line as every other row on the page.
+                .frame(maxWidth: .infinity)
             }
             .accessibilityIdentifier("homeLayout.toggle.\(kind.rawValue)")
             .accessibilityValue(hidden ? "hidden" : "shown")

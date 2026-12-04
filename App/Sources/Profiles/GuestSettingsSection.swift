@@ -10,13 +10,13 @@ struct GuestStartSection: View {
             Button {
                 model.startGuestSession()
             } label: {
-                Label("Read as Guest", systemImage: GuestSession.profile.symbol)
+                RowActionLabel("Read as Guest", systemImage: GuestSession.profile.symbol)
             }
             .accessibilityIdentifier("settings.startGuest")
         } header: {
             SettingsHeader("Guest")
         } footer: {
-            Text("A visitor can read from your servers without signing in. Nothing they read changes your progress, favorites or settings, and it's all cleared when the guest session ends.")
+            SettingsFooter("A visitor can read from your servers without signing in. Nothing they read changes your progress, favorites or settings, and it's all cleared when the guest session ends.")
         }
     }
 }
@@ -34,7 +34,7 @@ struct GuestSessionSection: View {
                     ProfileAvatarView(profile: GuestSession.profile, size: Size.avatarRow)
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(GuestSession.profile.name)
-                        Text("End Guest Session").font(.caption).foregroundStyle(.secondary)
+                        Text("End Guest Session").font(TextStyle.detail).foregroundStyle(.secondary)
                     }
                 }
             }
@@ -42,7 +42,7 @@ struct GuestSessionSection: View {
         } header: {
             SettingsHeader("Profile")
         } footer: {
-            Text("You're reading as a guest. Progress, favorites and bookmarks stay on this \(Platform.deviceName) until the session ends, and nothing is saved to the servers.")
+            SettingsFooter("You're reading as a guest. Progress, favorites and bookmarks stay on this \(Platform.deviceName) until the session ends, and nothing is saved to the servers.")
         }
     }
 }

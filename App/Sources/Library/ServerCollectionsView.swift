@@ -33,6 +33,8 @@ struct ServerCollectionsView: View {
     @State private var items: [ServerCollection] = []
     @State private var loaded = false
     @State private var errorMessage: String?
+    /// The grid's measured width (`PosterGridMetrics.fit`); 0 until laid out.
+    @State private var gridWidth: CGFloat = 0
 
     var body: some View {
         ScrollView(.vertical) {
@@ -56,19 +58,21 @@ struct ServerCollectionsView: View {
             }
             .padding(.bottom, Space.xl)
         }
+        .screenMargins()
         .task(id: model.contentKey(for: server)) { await load() }
     }
 
     private var grid: some View {
         let density = model.gridDensity
-        let width = density.points
-        let columns = [GridItem(.adaptive(minimum: width, maximum: width + 20),
-                                spacing: density.spacingPoints, alignment: .top)]
-        return LazyVGrid(columns: columns, alignment: .leading, spacing: density.spacingPoints + 8) {
+        let fit = PosterGridMetrics.fit(available: gridWidth, minimum: density.points,
+                                        spacing: density.spacingPoints)
+        return LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(items) { item in
-                CollectionPoster(collection: item, server: server, width: width)
+                CollectionPoster(collection: item, server: server, width: fit.posterWidth)
             }
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { gridWidth = $0 }
         .padding(.vertical, 30)
         .tvFocusSection()
     }
@@ -123,12 +127,12 @@ private struct CollectionPoster: View {
             .accessibilityIdentifier("collection.\(collection.collectionID)")
             VStack(alignment: .leading, spacing: 2) {
                 Text(collection.title)
-                    .font(width < PosterMetrics.width ? .caption2 : .caption)
+                    .font(width < PosterMetrics.width ? TextStyle.badge : TextStyle.caption)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
                 if let caption = collection.caption {
                     Text(caption)
-                        .font(.caption2)
+                        .font(TextStyle.badge)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
@@ -153,7 +157,7 @@ private struct CollectionHeader: View {
                 .accessibilityIdentifier("collection.title")
             Text([collection.kind.singularTitle, server.name, collection.caption]
                 .compactMap { $0 }.joined(separator: " · "))
-                .font(.caption)
+                .font(TextStyle.detail)
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             if let summary = collection.summary.map(SeriesDetailView.plainText), !summary.isEmpty {
@@ -203,6 +207,7 @@ struct CollectionSeriesView: View {
             }
             .padding(.bottom, Space.xl)
         }
+        .screenMargins()
         .task(id: model.contentKey(for: server)) {
             pager.reset()
             await loadMore()
@@ -225,6 +230,9 @@ struct CollectionSeriesView: View {
 /// not finished; each row opens its chapter, and its "…" goes to the series.
 struct ReadingListView: View {
     @Environment(AppModel.self) private var model
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
     let server: ServerConfig
     let list: ServerCollection
 
@@ -262,7 +270,7 @@ struct ReadingListView: View {
                             .accessibilityIdentifier("readingList.continue")
                         }
                     }
-                    VStack(alignment: .leading, spacing: Space.s) {
+                    RowCard(tvSpacing: Space.s, separatorLeading: Size.icon + Space.m) {
                         ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
                             row(entry, position: index + 1)
                         }
@@ -272,6 +280,7 @@ struct ReadingListView: View {
             }
             .padding(.bottom, Space.xl)
         }
+        .screenMargins()
         .defaultFocus($focus, "resume")
         .task(id: model.contentKey(for: server)) { await load() }
         .fullScreenCover(item: $reader, onDismiss: { Task { await load() } }) { route in
@@ -297,7 +306,7 @@ struct ReadingListView: View {
                     VStack(alignment: .leading, spacing: Space.xxs) {
                         Text(entry.title).lineLimit(1)
                         Text(entry.seriesTitle)
-                            .font(.caption)
+                            .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                         if let progress = entry.progress {
@@ -315,7 +324,11 @@ struct ReadingListView: View {
                             .accessibilityHidden(true)
                     }
                 }
+                #if os(iOS)
+                .padding(.vertical, Space.s)
+                #endif
             }
+            .listRowButtonStyle()
             .accessibilityElement(children: .combine)
             .accessibilityValue(entry.isRead ? "read" : entry.progress.map { "\(Int(($0 * 100).rounded())) percent read" } ?? "unread")
             .accessibilityIdentifier("readingList.entry.\(entry.itemID)")
@@ -325,11 +338,32 @@ struct ReadingListView: View {
                 SeriesDetailView(series: entry.seriesSummary)
             } label: {
                 Image(systemName: "ellipsis")
+                    #if os(iOS)
+                    // The whole trailing end of the row, full height, not
+                    // just the glyph (John, 2026-11-29: "…" too hard to hit).
+                    // The glyph keeps the row inset; the target goes on
+                    // through the card's padding to its edge, like a
+                    // chapter row's "…".
+                    .padding(.trailing, RowCardMetrics.inset)
+                    .frame(width: RowCardMetrics.trailingTarget(sizeClass), alignment: .trailing)
+                    .frame(maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    #endif
                     .accessibilityLabel("Go to \(entry.seriesTitle)")
             }
+            #if os(iOS)
+            .padding(.trailing, -RowCardMetrics.inset)
+            #endif
             .accessibilityIdentifier("readingList.series.\(entry.itemID)")
         }
+        #if os(iOS)
+        // Lets the "…" target take the row's height. The row fills its card
+        // (like a chapter row): a capped row left the "…" in the middle of
+        // a wide iPad card, short of its edge.
+        .fixedSize(horizontal: false, vertical: true)
+        #else
         .frame(maxWidth: Size.formColumn + Size.heroColumn)
+        #endif
     }
 
     /// Loads the chapter's series (for the reader's chapter list and
@@ -368,14 +402,5 @@ struct ReadingListView: View {
             }
         }
         loaded = true
-    }
-}
-
-private extension View {
-    /// An empty screen still needs something focused, or tvOS hands the
-    /// Menu press to the tab bar instead of going back. The message takes
-    /// focus without looking like a button.
-    func emptyStateFocus() -> some View {
-        focusable().centeredFocusRow()
     }
 }

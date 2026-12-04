@@ -94,12 +94,18 @@ private struct WebtoonStripRepresentable: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WebtoonContainerView {
         let controller = context.coordinator
+        #if os(iOS)
+        controller.onClose = context.environment.readerClose
+        #endif
         controller.sync()
         return controller.container
     }
 
     func updateUIView(_ view: WebtoonContainerView, context: Context) {
         let controller = context.coordinator
+        #if os(iOS)
+        controller.onClose = context.environment.readerClose
+        #endif
         controller.sync()
         if !state.menuPresented {
             // Take focus back when the menu closes.
@@ -115,23 +121,25 @@ private struct WebtoonStripRepresentable: UIViewRepresentable {
     }
 }
 
-/// "Chapter 3 · 12 / 40" at the bottom of the screen.
+/// "Chapter 3 · 12 / 40 · 6 min left" at the bottom of the screen.
 private struct WebtoonIndicator: View {
     let session: ReaderSession
 
     var body: some View {
         let text = "\(session.chapter.title) · \(session.currentPage + 1) / \(session.pageCount)"
-        Text(text)
-            .font(.caption)
-            .monospacedDigit()
-            .padding(.horizontal, 16)
-            .padding(.vertical, 6)
-            .background(.black.opacity(0.45), in: Capsule())
-            .foregroundStyle(.white.opacity(0.85))
-            .padding(.bottom, 24)
-            .allowsHitTesting(false)
-            .accessibilityIdentifier("reader.webtoon.indicator")
-            .accessibilityLabel(text)
+        HStack(spacing: 0) {
+            Text(text)
+                .accessibilityIdentifier("reader.webtoon.indicator")
+                .accessibilityLabel(text)
+            ReaderTimeLeft(session: session)
+        }
+        .font(TextStyle.caption)
+        .monospacedDigit()
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .infoPlate(in: Capsule())
+        .padding(.bottom, ReaderPill.bottomInset)
+        .allowsHitTesting(false)
     }
 }
 
@@ -142,12 +150,11 @@ private struct AutoScrollBadge: View {
     var body: some View {
         let text = "Auto-scroll · \(WebtoonAutoScroll.label(level))"
         Label(text, systemImage: "play.fill")
-            .font(.caption)
+            .font(TextStyle.caption)
             .monospacedDigit()
             .padding(.horizontal, 16)
             .padding(.vertical, 6)
-            .background(.black.opacity(0.45), in: Capsule())
-            .foregroundStyle(.white.opacity(0.85))
+            .infoPlate(in: Capsule())
             .allowsHitTesting(false)
             .accessibilityElement(children: .ignore)
             .accessibilityIdentifier("reader.webtoon.autoScroll")

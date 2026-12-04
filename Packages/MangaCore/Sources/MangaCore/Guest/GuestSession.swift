@@ -35,8 +35,11 @@ public struct GuestSession: Equatable, Sendable {
     /// Home layout. Progress never syncs to any server.
     public func makeState(from owner: AppState) -> AppState {
         let host = owner.profileData[hostProfileID.uuidString] ?? ProfileData()
+        // The servers the host reads from, minus the ones added for the
+        // host only: "just me" stays private from guests too.
+        let servers = owner.servers(shownTo: hostProfileID).filter(\.isShared)
         var data = ProfileData()
-        for server in owner.servers {
+        for server in servers {
             var settings = host.serverSettings[server.id.uuidString] ?? ProfileServerSettings()
             settings.syncProgressToServer = false
             data.serverSettings[server.id.uuidString] = settings
@@ -48,8 +51,10 @@ public struct GuestSession: Equatable, Sendable {
         // be a way around it.
         data.contentFilter = host.contentFilter
         var state = AppState(profiles: [Self.profile], activeProfileID: Self.profileID,
-                             servers: owner.servers, profileData: [Self.profileID.uuidString: data])
+                             servers: servers, profileData: [Self.profileID.uuidString: data])
         state.freeLibraryRemoved = owner.freeLibraryRemoved
+        // The shared levels apply to the guest like to every profile.
+        state.contentRules = owner.rules
         return state
     }
 

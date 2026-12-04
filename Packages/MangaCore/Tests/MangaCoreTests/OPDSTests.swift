@@ -45,6 +45,23 @@ final class OPDSParserTests: XCTestCase {
         XCTAssertEqual(root.searchLink?.href.absoluteString, "http://stump.local:10801/opds/v1.2/search")
     }
 
+    func testCatalogControlsAreNotFoldersOrSeries() throws {
+        let base = URL(string: "http://codex.local:9810/opds/v1.2/f/1/1")!
+        let feed = try atom("opds1-codex-like-folder", base: base)
+        XCTAssertEqual(feed.entries.count, 6)
+        XCTAssertEqual(feed.entries.filter(\.isCatalogUtility).map(\.title),
+                       ["⌂ Start of catalog", "➠ Order By Date", "➠ Order By Name"])
+        XCTAssertEqual(feed.navigationEntries.map(\.title), ["Lantern Harbor", "Paper Comet"])
+        XCTAssertEqual(feed.publications.map(\.title), ["Moss & Gears #1"])
+        let client = OPDSClient(config: ServerConfig(kind: .opds, name: "Test", baseURL: base), username: nil, password: nil,
+                                transport: MockOPDSTransport())
+        XCTAssertEqual(feed.entries.compactMap { client.summary($0, category: nil) }.map(\.title),
+                       ["Lantern Harbor", "Paper Comet", "Moss & Gears #1"])
+        // Real titles that happen to use symbols elsewhere still count.
+        XCTAssertFalse(OPDSEntry(id: "a", title: "Stars → Sea",
+                                 links: [OPDSLink(href: base, rel: "subsection", type: "application/atom+xml")]).isCatalogUtility)
+    }
+
     func testCalibreWebAcquisitionOnlyFeed() throws {
         let feed = try atom("opds1-calibreweb-books", base: URL(string: "http://books.local:8083/opds/new")!)
         XCTAssertEqual(feed.publications.count, 2)
@@ -107,7 +124,10 @@ final class OPDSParserTests: XCTestCase {
         XCTAssertEqual(ContentKind(mediaType: "", url: URL(string: "http://h/a.cbz")), .comicArchive)
         XCTAssertEqual(ContentKind(mediaType: "application/epub+zip", url: nil), .epub)
         XCTAssertEqual(ContentKind(mediaType: "application/octet-stream", url: URL(string: "http://h/a.pdf")), .pdf)
-        XCTAssertEqual(ContentKind(mediaType: "application/x-cbr", url: nil), .other)
+        // CBR/RAR opens through libarchive (`LibArchive`).
+        XCTAssertEqual(ContentKind(mediaType: "application/x-cbr", url: nil), .comicArchive)
+        XCTAssertEqual(ContentKind(mediaType: "application/octet-stream", url: URL(string: "http://h/a.cb7")), .comicArchive)
+        XCTAssertEqual(ContentKind(mediaType: "application/x-mobipocket-ebook", url: nil), .other)
         XCTAssertEqual(ContentKind(mediaType: "text/plain", url: nil), .text)
         XCTAssertEqual(ContentKind(mediaType: "", url: URL(string: "http://h/a.txt")), .text)
     }

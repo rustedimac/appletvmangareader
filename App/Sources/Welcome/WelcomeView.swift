@@ -15,6 +15,8 @@ struct WelcomeView: View {
 
     enum Route: Hashable { case addServer, backup }
 
+    static let title = "Welcome to Manga Reader"
+
     static let explanation = """
         Read from your own Kavita, Komga, Suwayomi or OPDS server, or start right away with the Free Library: \
         public-domain classics and the Pepper&Carrot webcomic, free to read with no setup.
@@ -24,16 +26,31 @@ struct WelcomeView: View {
         NavigationStack(path: $path) {
             Form {
                 Section {
-                    // Plain text on the page, not a row: no platter, so it
-                    // doesn't read as a button (DESIGN_GUIDE "Information
-                    // isn't focusable"). Default insets keep it lined up
-                    // with the header and row text below.
-                    Text(Self.explanation)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.bottom, Space.s)
-                        .listRowBackground(Color.clear)
-                        .focusable(false)
-                        .accessibilityIdentifier("welcome.explanation")
+                    #if os(iOS)
+                    // iPhone/iPad: the title is part of the page, centered
+                    // under the emblem and wrapping onto a second line, the
+                    // way system welcome screens look. No navigation title:
+                    // a large one was cut off ("Welcome to Manga Re…") and
+                    // then turned into a separate bar on scroll (John,
+                    // 2026-11-28).
+                    VStack(spacing: Space.m) {
+                        WelcomeEmblem()
+                            .accessibilityHidden(true)
+                        Text(Self.title)
+                            .font(.largeTitle.bold())
+                            .multilineTextAlignment(.center)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityIdentifier("welcome.title")
+                        explanation
+                            .multilineTextAlignment(.center)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, heroTopPadding)
+                    .listRowBackground(Color.clear)
+                    #else
+                    explanation
+                    #endif
                 }
 
                 Section {
@@ -43,7 +60,7 @@ struct WelcomeView: View {
                 } header: {
                     SettingsHeader(collectionsHeader)
                 } footer: {
-                    Text(selection.isEmpty
+                    SettingsFooter(selection.isEmpty
                          ? "Pick at least one collection, or add your own server below."
                          : "Change these any time in Settings → Free Library.")
                 }
@@ -69,7 +86,15 @@ struct WelcomeView: View {
                     .accessibilityIdentifier("welcome.restore")
                 }
             }
-            .settingsPage("Welcome to Manga Reader") { WelcomeEmblem() }
+            #if os(iOS)
+            .formStyle(.grouped)
+            // Centered: there is no navigation title to line up with, and a
+            // leading column left a third of a 13-inch iPad empty.
+            .centeredFormColumn()
+            .toolbar(.hidden, for: .navigationBar)
+            #else
+            .settingsPage(Self.title) { WelcomeEmblem() }
+            #endif
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .addServer: ServerEditorView(editing: nil)
@@ -91,6 +116,30 @@ struct WelcomeView: View {
         }
     }
 
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+
+    /// More room above the emblem on a big screen (regular width and
+    /// height: an iPad held either way), so the page doesn't hug the top of
+    /// a 13-inch display.
+    private var heroTopPadding: CGFloat {
+        sizeClass == .regular && verticalSizeClass == .regular ? Space.xxl * 2 : Space.l
+    }
+    #endif
+
+    /// Plain text on the page, not a row: no platter, so it doesn't read as
+    /// a button (DESIGN_GUIDE "Information isn't focusable"). Default insets
+    /// keep it lined up with the header and row text below.
+    private var explanation: some View {
+        Text(Self.explanation)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.bottom, Space.s)
+            .listRowBackground(Color.clear)
+            .focusable(false)
+            .accessibilityIdentifier("welcome.explanation")
+    }
+
     private var choices: [Welcome.Choice] { Welcome.choices(from: catalog) }
 
     private var selection: Set<String> {
@@ -98,7 +147,7 @@ struct WelcomeView: View {
     }
 
     private var collectionsHeader: String {
-        model.state.profiles.count > 1
+        model.showsProfiles && model.state.profiles.count > 1
             ? "Free Library Collections for \(model.activeProfile.name)"
             : "Free Library Collections"
     }
@@ -115,11 +164,11 @@ struct WelcomeView: View {
                     Text(choice.name)
                     if !choice.summary.isEmpty {
                         Text(choice.summary)
-                            .font(.caption)
+                            .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
                     }
                     Text(choice.detail)
-                        .font(.caption2)
+                        .font(TextStyle.fineDetail)
                         .foregroundStyle(.secondary)
                 }
                 Spacer(minLength: Space.m)
@@ -128,6 +177,11 @@ struct WelcomeView: View {
             }
             .padding(.vertical, Space.xs)
         }
+        #if os(iOS)
+        // A Button in a form tints its whole label; this is a checklist row,
+        // so names read as normal text and only the check mark is colored.
+        .tint(Color.primary)
+        #endif
         .accessibilityIdentifier("welcome.collection.\(choice.id)")
         .accessibilityValue(isOn ? "on" : "off")
     }
@@ -137,7 +191,15 @@ struct WelcomeView: View {
 /// three fanned pages in the accent color with a stack of books on the
 /// front one.
 private struct WelcomeEmblem: View {
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// iPad (regular width) draws the emblem a third larger so it holds its
+    /// own beside the wider column (John, 2026-11-29: it looked small on a
+    /// 13-inch iPad). iPhone keeps 72 pt.
+    private var height: CGFloat { Size.heroSymbol * (sizeClass == .regular ? 1 : 0.75) }
+    #else
     private let height = Size.heroSymbol * 0.75
+    #endif
     private var width: CGFloat { height * 0.7 }
 
     var body: some View {

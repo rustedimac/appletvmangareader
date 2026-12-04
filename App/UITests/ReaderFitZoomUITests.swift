@@ -156,15 +156,27 @@ final class ReaderFitZoomUITests: XCTestCase {
         XCTAssertTrue(element("reader.zoom").waitForExistence(timeout: 5))
         expectViewport("zoom 2.00 x 0.50 y 0.50")
         XCTAssertFalse(element("reader.menu").exists, "holding Select no longer opens the options")
-        // Forward pans across the zoomed page instead of turning.
-        remote.press(.left)
-        expectViewport("x 0.00 y 0.50")
+        // At 2x the tall cover is still narrower than the screen: it stays
+        // centered (never pans into the bars beside it) and Up pans it.
+        remote.press(.up)
+        expectViewport("x 0.50 y 0.00")
         expectIndicator("1 / 6")
         // Menu zooms out and keeps the reader open.
         remote.press(.menu)
         wait(element("reader.zoom"), "exists == false", timeout: 5)
         expectViewport("zoom 1.00")
         XCTAssertTrue(element("reader.paged").exists)
+    }
+
+    /// The zoom happens once the hold time passes, while Select is still
+    /// down; letting go afterwards keeps the zoom (it isn't also a click).
+    func testLongHoldStaysZoomedAfterLettingGo() {
+        launch()
+        remote.press(.select, forDuration: 2.5)
+        XCTAssertTrue(element("reader.zoom").waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 1.0)
+        expectViewport("zoom 2.00")
+        XCTAssertTrue(element("reader.zoom").exists, "letting go of the hold zoomed back out")
     }
 
     func testClickZoomsOut() {
@@ -177,22 +189,85 @@ final class ReaderFitZoomUITests: XCTestCase {
         expectIndicator("1 / 6")
     }
 
+    /// Zoom and pan stay on the page itself: at 3x the cover (720 pt wide
+    /// on a 1920 pt screen) is 2160 wide, so it pans 240 pt sideways and
+    /// stops at the page's edge, not the screen's.
     func testZoomedPageTurnsAtTheEdgeWithoutDroppingARow() {
-        launch()
+        launch(["-readerZoom", "3", "-readerKeepZoom", "0"])
         holdToZoom()
-        expectViewport("zoom 2.00 x 0.50 y 0.50")
-        // Up to the top half, then left to the left edge.
+        expectViewport("zoom 3.00 x 0.50 y 0.50")
+        // Up to the top (3x is 2160 pt of vertical travel; a press moves
+        // 0.8 of a screen, so two presses), then left to the left edge.
+        remote.press(.up)
+        expectViewport("y 0.10")
         remote.press(.up)
         expectViewport("y 0.00")
         remote.press(.left)
         expectViewport("x 0.00 y 0.00")
         expectIndicator("1 / 6")
         // Left again, at the left edge: the page turns (no drop to the
-        // next row), and the zoom resets on the new spread.
+        // next row), and with Keep Zoom off the zoom resets on the new spread.
         remote.press(.left)
         expectIndicator("2–3 / 6")
         expectViewport("zoom 1.00 x 1.00 y 0.00")
         XCTAssertFalse(element("reader.zoom").exists)
+    }
+
+    /// Keep Zoom (on by default): the page turns at the edge as before, and
+    /// the next spread opens at the same zoom, at its start (top right for
+    /// manga). Turning back opens the page before at its end.
+    func testKeepZoomStaysZoomedAcrossPageTurns() {
+        launch(["-readerZoom", "3"])
+        holdToZoom()
+        expectViewport("zoom 3.00 x 0.50 y 0.50")
+        remote.press(.left)
+        expectViewport("x 0.00")
+        remote.press(.left)
+        expectIndicator("2–3 / 6")
+        expectViewport("zoom 3.00 x 1.00 y 0.00")
+        XCTAssertTrue(element("reader.zoom").exists, "still zoomed on the new page")
+        // Back: right to the right edge is where it already is, so the
+        // page turns back and opens at its end, still zoomed.
+        remote.press(.right)
+        expectIndicator("1 / 6")
+        expectViewport("zoom 3.00 x 0.00 y 1.00")
+        // Menu still zooms out.
+        remote.press(.menu)
+        expectViewport("zoom 1.00")
+        expectIndicator("1 / 6")
+    }
+
+    /// Left to right: the next page opens zoomed at its top left.
+    func testKeepZoomStartsTopLeftLeftToRight() {
+        launch(["-readerZoom", "3", "-readerDirection", "leftToRight"])
+        holdToZoom()
+        expectViewport("zoom 3.00 x 0.50 y 0.50")
+        remote.press(.right)
+        expectViewport("x 1.00")
+        remote.press(.right)
+        expectIndicator("2–3 / 6")
+        expectViewport("zoom 3.00 x 0.00 y 0.00")
+    }
+
+    /// The row sits under Click to Zoom in the reader options and in
+    /// Default Reader Settings, on by default.
+    func testKeepZoomRowInTheOptions() {
+        launch()
+        openMenu()
+        let row = menuItem("keepZoom")
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "No Keep Zoom row:\n\(app.debugDescription)")
+        let zoomRow = menuItem("zoom")
+        XCTAssertGreaterThan(row.frame.minY, zoomRow.frame.minY, "under Click to Zoom")
+        XCTAssertEqual(row.frame.minX, zoomRow.frame.minX, accuracy: 1, "rows share their leading edge")
+        XCTAssertEqual(row.frame.width, zoomRow.frame.width, accuracy: 1, "and their width")
+        XCTAssertEqual(row.frame.height, zoomRow.frame.height, accuracy: 1, "and their height")
+        // Natural Scrolling sits right under it, same edges and height.
+        let natural = menuItem("naturalScrolling")
+        XCTAssertTrue(natural.waitForExistence(timeout: 5), "No Natural Scrolling row:\n\(app.debugDescription)")
+        XCTAssertGreaterThan(natural.frame.minY, row.frame.minY, "under Keep Zoom")
+        XCTAssertEqual(natural.frame.minX, row.frame.minX, accuracy: 1, "rows share their leading edge")
+        XCTAssertEqual(natural.frame.width, row.frame.width, accuracy: 1, "and their width")
+        XCTAssertEqual(natural.frame.height, row.frame.height, accuracy: 1, "and their height")
     }
 
     func testZoomLevelFromTheMenu() {

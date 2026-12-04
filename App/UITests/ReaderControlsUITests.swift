@@ -97,6 +97,39 @@ final class ReaderControlsUITests: XCTestCase {
         XCTAssertTrue(element("reader.paged").exists)
     }
 
+    /// The badge's value is how full the countdown ring is (0-100); the
+    /// ring itself shows no numbers.
+    func testPageTimerRingFillsAndRestartsOnATurn() {
+        launchReader("paged", ["-readerLayout", "single"])
+        let indicator = app.staticTexts["reader.pageIndicator"]
+        wait(indicator, "label == '1 / 6'")
+        let timer = element("reader.paged.pageTimer")
+        remote.press(.playPause)
+        XCTAssertTrue(timer.waitForExistence(timeout: 5))
+        Thread.sleep(forTimeInterval: 4)
+        let filled = ringPercent(timer)
+        XCTAssertGreaterThan(filled, 5, "the ring fills while the timer runs (Slow is 20 s a page)")
+        XCTAssertLessThan(filled, 100)
+        // The badge sits in the row above the page number, clear of it.
+        XCTAssertGreaterThanOrEqual(indicator.frame.minY - timer.frame.maxY, 12,
+                                    "page timer \(timer.frame) is on the page number \(indicator.frame)")
+        XCTAssertEqual(timer.frame.midX, indicator.frame.midX, accuracy: 40)
+        // Turning the page yourself gives the new page a full interval.
+        remote.press(.left) // right to left: left is the next page
+        wait(indicator, "label == '2 / 6'")
+        XCTAssertLessThan(ringPercent(timer), filled, "a page turn restarts the ring")
+        // The options stop the timer and have no Start button.
+        remote.holdPlayPause()
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        wait(timer, "exists == false")
+        XCTAssertFalse(element("reader.menu.autoScroll.start").exists, "Play/Pause starts it, not a menu button")
+    }
+
+    private func ringPercent(_ timer: XCUIElement) -> Int {
+        let value = (timer.value as? String) ?? ""
+        return Int(value.replacingOccurrences(of: "%", with: "")) ?? -1
+    }
+
     func testOptionsEndWithTheControlsLegend() {
         launchReader("paged")
         remote.holdPlayPause()
@@ -106,6 +139,25 @@ final class ReaderControlsUITests: XCTestCase {
         let hold = element("controls.reader.remote.Hold Play/Pause")
         XCTAssertTrue(hold.exists)
         XCTAssertTrue(hold.label.contains("Reader options"), hold.label)
+    }
+
+    /// The legend is taller than the screen: moving down through it brings
+    /// its last row fully on screen.
+    func testTheWholeLegendCanBeReached() {
+        launchReader("paged")
+        remote.holdPlayPause()
+        XCTAssertTrue(menu.waitForExistence(timeout: 5))
+        let last = element("controls.reader.remote.Menu (Back)")
+        XCTAssertTrue(last.waitForExistence(timeout: 5))
+        let screen = app.windows.firstMatch.frame
+        // One stop at a time (a game controller adds stops after this row).
+        var presses = 0
+        while presses < 40, !screen.contains(last.frame) {
+            remote.press(.down)
+            presses += 1
+            Thread.sleep(forTimeInterval: 0.3)
+        }
+        XCTAssertTrue(screen.contains(last.frame), "the last legend row never came fully on screen: \(last.frame)")
     }
 
     // MARK: Back
@@ -144,6 +196,39 @@ final class ReaderControlsUITests: XCTestCase {
         Thread.sleep(forTimeInterval: 0.8)
         XCTAssertFalse(element("reader.hud.hint").exists, "a click is not a tap")
         XCTAssertFalse(app.staticTexts["reader.pageIndicator"].exists)
+    }
+
+    /// What a tap shows (page number, title, "Hold for options") stays up
+    /// through page turns and zoom until the next tap or Menu: no timer
+    /// (John, 2026-11-30). `-readerHUDPinned` shows it as a tap would.
+    func testTapOverlayStaysUpThroughPageTurnsUntilMenu() {
+        launchReader("paged", ["-readerHUDOnTap", "-readerHUDPinned", "-readerZoom", "3"])
+        let hint = element("reader.hud.hint")
+        let page = app.staticTexts["reader.pageIndicator"]
+        XCTAssertTrue(hint.waitForExistence(timeout: 5), "No overlay:\n\(app.debugDescription)")
+        XCTAssertTrue(page.exists)
+        // Turn forward (right to left: Left) twice, then wait past the old
+        // 3-second hide.
+        remote.press(.left)
+        wait(page, "label == '2–3 / 6'")
+        remote.press(.left)
+        wait(page, "label == '4 / 6'")
+        Thread.sleep(forTimeInterval: 4)
+        XCTAssertTrue(hint.exists, "the overlay stays up after page turns")
+        XCTAssertTrue(page.exists)
+        // Zoomed, and turning on from the zoomed page's edge: still up.
+        remote.press(.select, forDuration: 1.0)
+        XCTAssertTrue(element("reader.zoom").waitForExistence(timeout: 5))
+        for _ in 0..<4 where page.label == "4 / 6" {
+            remote.press(.left)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        wait(page, "label == '5–6 / 6'")
+        XCTAssertTrue(hint.exists, "the overlay stays up through zoomed page turns")
+        // Menu takes the overlay away first (the zoom stays).
+        remote.press(.menu)
+        wait(hint, "exists == false")
+        XCTAssertTrue(element("reader.zoom").exists)
     }
 
     // MARK: First-use hint

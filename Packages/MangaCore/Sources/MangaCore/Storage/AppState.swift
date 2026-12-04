@@ -118,8 +118,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// Genres, tags and age limit hidden for this profile. Nil (the
     /// default, and for data saved before filters existed) hides nothing.
     public var contentFilter: ContentFilter?
-    /// Whether opening the profile asks for its PIN. The PIN itself is in
-    /// the Keychain (`PINStore`); without one this does nothing.
+    /// Whether opening the profile asks for the parental PIN (`ParentalPIN`,
+    /// in the Keychain); without one set this does nothing.
     public var requiresPINToOpen: Bool?
     /// Book (EPUB/text) reader settings. Nil until changed.
     public var bookSettings: BookSettings?
@@ -140,6 +140,14 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// True once this profile finished the first-run welcome (see
     /// `Welcome`). Nil in older state and until then.
     public var welcomeCompleted: Bool? = nil
+    /// Remove After Reading (iPhone/iPad downloads). Nil until changed.
+    public var downloads: DownloadPreferences? = nil
+    /// Reading time, pages and chapters per day, and what History leaves
+    /// out (`ReadingActivity`). Nil until the profile first reads.
+    public var activity: ReadingActivity? = nil
+    /// Release groups picked per series, and Fill Gaps (`ReleasePreferences`).
+    /// Nil until changed.
+    public var releases: ReleasePreferences? = nil
 
     public init(serverSettings: [String: ProfileServerSettings] = [:],
                 favorites: [Favorite] = [],
@@ -169,7 +177,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
-             contentFilter, requiresPINToOpen
+             contentFilter, requiresPINToOpen, downloads, activity, releases
     }
 
     // State saved by older versions lacks the newer fields.
@@ -192,6 +200,12 @@ public struct ProfileData: Codable, Hashable, Sendable {
         welcomeCompleted = try? c.decodeIfPresent(Bool.self, forKey: .welcomeCompleted)
         contentFilter = try c.decodeIfPresent(ContentFilter.self, forKey: .contentFilter)
         requiresPINToOpen = try c.decodeIfPresent(Bool.self, forKey: .requiresPINToOpen)
+        // A shape this build can't read falls back to the defaults.
+        downloads = c.tolerant(.downloads)
+        // A log this build can't read costs the stats, never the profile.
+        activity = try? c.decodeIfPresent(ReadingActivity.self, forKey: .activity)
+        // A shape this build can't read puts every series on All Releases.
+        releases = c.tolerant(.releases)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -210,11 +224,21 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encodeIfPresent(welcomeCompleted, forKey: .welcomeCompleted)
         try c.encodeIfPresent(contentFilter, forKey: .contentFilter)
         try c.encodeIfPresent(requiresPINToOpen, forKey: .requiresPINToOpen)
+        try c.encodeIfPresent(downloads, forKey: .downloads)
+        try c.encodeIfPresent(activity, forKey: .activity)
+        try c.encodeIfPresent(releases, forKey: .releases)
     }
 }
 
 public extension SeriesRef {
     var storageKey: String { "\(serverID.uuidString)|\(seriesID)" }
+
+    /// The ref a `storageKey` was made from (series ids may hold "|").
+    init?(storageKey: String) {
+        guard let bar = storageKey.firstIndex(of: "|"),
+              let server = UUID(uuidString: String(storageKey[..<bar])) else { return nil }
+        self.init(serverID: server, seriesID: String(storageKey[storageKey.index(after: bar)...]))
+    }
 }
 
 /// The app's persisted, non-secret state. Value type with pure mutations so
@@ -235,9 +259,14 @@ public struct AppState: Codable, Hashable, Sendable {
     /// True once the user removed the built-in Free Library, so it isn't
     /// added back on the next launch. Nil in state saved before it existed.
     public var freeLibraryRemoved: Bool?
+    /// The visibility levels every profile shares (`ContentRules`). Nil
+    /// only in states made in code; reading a state saved before it
+    /// existed fills it from the profiles' own filters (`migratedRules`).
+    public var contentRules: ContentRules?
 
     private enum CodingKeys: String, CodingKey {
-        case version, profiles, activeProfileID, servers, profileData, rememberedProfileID, freeLibraryRemoved
+        case version, profiles, activeProfileID, servers, profileData, rememberedProfileID, freeLibraryRemoved,
+             contentRules
     }
 
     /// Missing fields get defaults. Only the profile list is required:
@@ -253,6 +282,25 @@ public struct AppState: Codable, Hashable, Sendable {
         profileData = try c.decodeIfPresent([String: ProfileData].self, forKey: .profileData) ?? [:]
         rememberedProfileID = c.tolerant(.rememberedProfileID)
         freeLibraryRemoved = c.tolerant(.freeLibraryRemoved)
+        if c.contains(.contentRules) {
+            // Damaged rules fall back to the strictest of the profiles'
+            // own filters rather than to "everything shown".
+            contentRules = c.tolerant(.contentRules) ?? Self.migratedRules(profileData)
+        } else {
+            // Nothing to migrate stays nil, so an untouched state saves
+            // exactly as it loaded.
+            let migrated = Self.migratedRules(profileData)
+            contentRules = migrated == .none ? nil : migrated
+        }
+    }
+
+    /// Saved before the levels were shared: each profile had its own
+    /// genres, tags and age limit. The shared set starts as the strictest
+    /// of them, item by item, so nothing a profile hid shows for it now
+    /// (it may hide more on other profiles: change it in Content & PIN).
+    /// The profiles' own filters stay, for servers added for them only.
+    static func migratedRules(_ data: [String: ProfileData]) -> ContentRules {
+        ContentRules(filter: .strictest(data.keys.sorted().compactMap { data[$0]?.contentFilter }))
     }
 
     public init(version: Int = AppState.currentVersion, profiles: [Profile] = [], activeProfileID: UUID? = nil,
@@ -306,6 +354,9 @@ public struct AppState: Codable, Hashable, Sendable {
         guard profiles.count > 1, let i = profiles.firstIndex(where: { $0.id == id }) else { return false }
         profiles.remove(at: i)
         profileData[id.uuidString] = nil
+        // Servers added for this profile only go with it. The caller
+        // deletes their logins (`serversOnlyFor(_:)` before removing).
+        for server in serversOnlyFor(id) { removeServer(server.id) }
         if activeProfileID == id { activeProfileID = profiles.first?.id }
         if rememberedProfileID == id { rememberedProfileID = nil }
         return true
@@ -343,6 +394,7 @@ public struct AppState: Codable, Hashable, Sendable {
     /// The caller also deletes its credentials from the `SecretStore`.
     public mutating func removeServer(_ id: UUID) {
         servers.removeAll { $0.id == id }
+        contentRules?.removeServer(id)
         let prefix = id.uuidString + "|"
         for key in Array(profileData.keys) {
             guard var data = profileData[key] else { continue }
@@ -353,11 +405,78 @@ public struct AppState: Codable, Hashable, Sendable {
             data.readerOverrides = data.readerOverrides.filter { !$0.key.hasPrefix(prefix) }
             data.recentSeries = data.recentSeries?.filter { !$0.key.hasPrefix(prefix) }
             data.browse?.removeServer(id)
+            if var downloads = data.downloads {
+                downloads.removeAfterReadingOverrides = downloads.removeAfterReadingOverrides.filter { !$0.key.hasPrefix(prefix) }
+                data.downloads = downloads.isEmpty ? nil : downloads
+            }
+            if var releases = data.releases {
+                releases.groups = releases.groups.filter { !$0.key.hasPrefix(prefix) }
+                releases.fillsGapsOverrides = releases.fillsGapsOverrides.filter { !$0.key.hasPrefix(prefix) }
+                data.releases = releases.isEmpty ? nil : releases
+            }
+            // Time already read stays in the stats; only its History choices go.
+            if var activity = data.activity {
+                activity.hiddenFromHistory = activity.hiddenFromHistory.filter { !$0.key.hasPrefix(prefix) }
+                data.activity = activity
+            }
             profileData[key] = data
         }
     }
 
     public func server(_ id: UUID) -> ServerConfig? { servers.first { $0.id == id } }
+
+    // MARK: Who can use a server
+
+    /// Whether a profile can use a server: it's for every user, or for
+    /// that profile only. A server whose profile is gone (say, state
+    /// restored without it) counts as everyone's, so it can't get stuck
+    /// where nobody can see or remove it.
+    public func isServer(_ server: ServerConfig, availableTo profile: UUID) -> Bool {
+        guard let owner = server.onlyForProfileID else { return true }
+        return owner == profile || !profiles.contains { $0.id == owner }
+    }
+
+    /// The servers a profile can use, turned off or not: what Settings
+    /// lists for it.
+    public func servers(availableTo profile: UUID) -> [ServerConfig] {
+        servers.filter { isServer($0, availableTo: profile) }
+    }
+
+    /// The servers a profile reads from: the ones it can use and hasn't
+    /// turned off. Every browse screen, search, Home and the Top Shelf use
+    /// these.
+    public func servers(shownTo profile: UUID) -> [ServerConfig] {
+        servers(availableTo: profile).filter { !serverSettings(profile: profile, server: $0.id).isTurnedOff }
+    }
+
+    /// True when a server the state knows is hidden from a profile (not
+    /// for it, or turned off), so nothing saved from it shows: favorites,
+    /// bookmarks, Continue Reading, the Top Shelf. Unknown ids are left to
+    /// the caller.
+    public func hidesServer(_ id: UUID, from profile: UUID) -> Bool {
+        guard let server = server(id) else { return false }
+        return !isServer(server, availableTo: profile)
+            || serverSettings(profile: profile, server: id).isTurnedOff
+    }
+
+    /// Servers added for one profile only.
+    public func serversOnlyFor(_ profile: UUID) -> [ServerConfig] {
+        servers.filter { $0.onlyForProfileID == profile }
+    }
+
+    /// Makes a server everyone's (nil) or one profile's only.
+    public mutating func setServerScope(_ server: UUID, onlyFor profile: UUID?) {
+        guard var config = self.server(server), config.onlyForProfileID != profile else { return }
+        config.onlyForProfileID = profile
+        updateServer(config)
+    }
+
+    /// Turns a server off or on for one profile.
+    public mutating func setServerTurnedOff(_ off: Bool, profile: UUID, server: UUID) {
+        var settings = serverSettings(profile: profile, server: server)
+        settings.turnedOff = off ? true : nil
+        setServerSettings(settings, profile: profile, server: server)
+    }
 
     public func serverSettings(profile: UUID, server: UUID) -> ProfileServerSettings {
         profileData[profile.uuidString]?.serverSettings[server.uuidString] ?? ProfileServerSettings()
@@ -387,7 +506,8 @@ public struct AppState: Codable, Hashable, Sendable {
     /// Favorites from libraries/categories the profile imports, newest first.
     public func visibleFavorites(profile: UUID) -> [Favorite] {
         favorites(profile: profile).filter {
-            serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
+            !hidesServer($0.series.ref.serverID, from: profile)
+                && serverSettings(profile: profile, server: $0.series.ref.serverID).includes($0.series)
         }
     }
 
@@ -493,6 +613,35 @@ public struct AppState: Codable, Hashable, Sendable {
         mutateData(profile) { $0.defaultReaderSettings = settings.normalizedPairing }
     }
 
+    /// Changes every saved Two Pages layout (each profile's default and
+    /// each series' own settings) to `layout`. Returns whether anything
+    /// changed.
+    ///
+    /// iPhone and iPad run this once after updating to the build that made
+    /// Two Pages real there: until then Two Pages was the default nobody
+    /// chose, and it drew one page on an upright screen anyway, so it
+    /// becomes the new default (Single Page) instead of two slivers.
+    @discardableResult
+    public mutating func replaceTwoPageLayouts(with layout: PageLayout) -> Bool {
+        var changed = false
+        for (key, var data) in profileData {
+            var touched = false
+            if data.defaultReaderSettings.layout == .double {
+                data.defaultReaderSettings.layout = layout
+                touched = true
+            }
+            for (series, settings) in data.readerOverrides where settings.layout == .double {
+                data.readerOverrides[series]?.layout = layout
+                touched = true
+            }
+            if touched {
+                profileData[key] = data
+                changed = true
+            }
+        }
+        return changed
+    }
+
     // MARK: Content filter and PIN
 
     public func contentFilter(profile: UUID) -> ContentFilter {
@@ -500,7 +649,33 @@ public struct AppState: Codable, Hashable, Sendable {
     }
 
     public mutating func setContentFilter(_ filter: ContentFilter, profile: UUID) {
+        // Saves the shared set too (empty if none yet), so the next load
+        // doesn't take this profile's own filter for one saved before the
+        // set was shared (`migratedRules`).
+        if contentRules == nil { contentRules = .none }
         mutateData(profile) { $0.contentFilter = filter.isActive ? filter : nil }
+    }
+
+    /// The levels every profile shares (empty when none are set).
+    public var rules: ContentRules { contentRules ?? .none }
+
+    public mutating func setContentRules(_ rules: ContentRules) {
+        contentRules = rules
+    }
+
+    /// Whether a server was added for this profile only (and the profile
+    /// still exists): its genres, tags and age limit are the profile's own.
+    public func isPrivate(_ server: UUID, to profile: UUID) -> Bool {
+        guard let config = self.server(server), config.onlyForProfileID == profile else { return false }
+        return profiles.contains { $0.id == profile }
+    }
+
+    /// What a profile may see on one server: the shared genre, tag and
+    /// age-limit levels (or, on a server added for this profile only, the
+    /// profile's own), plus that server's library and category levels.
+    public func contentFilter(profile: UUID, server: UUID) -> ContentFilter {
+        let base = isPrivate(server, to: profile) ? contentFilter(profile: profile) : rules.filter
+        return base.withCategories(rules.levels(server: server))
     }
 
     public func requiresPINToOpen(profile: UUID) -> Bool {
@@ -511,14 +686,15 @@ public struct AppState: Codable, Hashable, Sendable {
         mutateData(profile) { $0.requiresPINToOpen = on ? true : nil }
     }
 
-    /// Favorites the profile may see: in its imported libraries/categories
-    /// and not hidden by its content filter. `hidden` maps server ids to
-    /// the ids its filter hides (see `ContentVisibility`); with an active
-    /// filter, servers missing from it show none of their favorites.
-    public func visibleFavorites(profile: UUID, hidden: [UUID: Set<String>]) -> [Favorite] {
-        let filter = contentFilter(profile: profile)
+    /// Favorites the profile may see, Blurred ones included (Favorites is a
+    /// Library-style list: they show blurred and ask for the PIN to open).
+    /// `gates` maps server ids to `MangaServer.seriesGate(for:)`; with an
+    /// active filter, servers missing from it show none of their favorites.
+    public func visibleFavorites(profile: UUID, gates: [UUID: SeriesGate]) -> [Favorite] {
         let favorites = visibleFavorites(profile: profile)
-        let allowed = Set(ContentVisibility.visible(favorites.map(\.series), filter: filter, hidden: hidden).map(\.ref))
+        let allowed = Set(ContentVisibility.visible(favorites.map(\.series),
+                                                    filter: { contentFilter(profile: profile, server: $0) },
+                                                    gates: gates, upTo: .blurred).map(\.ref))
         return favorites.filter { allowed.contains($0.series.ref) }
     }
 

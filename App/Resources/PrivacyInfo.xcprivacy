@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Privacy manifest (App Store requirement since May 2024; docs/HIG_AUDIT.md A1).
+  No tracking and no data collected: reading progress, servers and settings
+  stay on the device, in the user's own iCloud, or go to the user's own
+  Kavita/Suwayomi/Komga servers, none of which the developer can access.
+  Required-reason APIs used:
+  - UserDefaults: app state (CA92.1) and the App Group suite shared with
+    the Top Shelf extension (1C8F.1).
+  - File timestamps: the image and archive caches in the app's own container
+    evict least-recently-used files (C617.1); Folder servers read the size
+    and modification date of files in a folder the person picked in the
+    Files picker (3B52.1).
+  - System boot time: the button PIN pad times presses (35F9.1).
+  - Disk space: offline downloads check for room before writing (E174.1).
+  Update this file when code starts using another required-reason API
+  (file timestamps, system boot time, disk space, active keyboards, user defaults).
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>CA92.1</string>
+				<string>1C8F.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+				<string>3B52.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryDiskSpace</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>E174.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

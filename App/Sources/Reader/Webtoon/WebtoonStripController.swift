@@ -45,6 +45,13 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     private var failedFetch: [String: Date] = [:]
     private var userHasScrolled = false
     private var panStartOffset: CGFloat = 0
+    #if os(iOS)
+    /// Closes the reader: a swipe right (iPhone/iPad, `ReaderTouch.swipeRightCloses`).
+    var onClose: () -> Void = {}
+    /// What the current one-finger drag turned out to be.
+    private enum PanKind { case undecided, scroll, close }
+    private var panKind: PanKind = .undecided
+    #endif
     /// Remote touch-surface travel to content travel.
     #if os(tvOS)
     private let swipeGain: CGFloat = 1.5
@@ -94,7 +101,14 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         #endif
         pan.allowedPressTypes = []
         sv.addGestureRecognizer(pan)
+        #if os(tvOS)
         sv.onPress = { [weak self] type, began in self?.handlePress(type, began: began) ?? false }
+        #else
+        // iPhone/iPad: keys come through `ReaderKeyCatcher` (one path for
+        // keyboards, page turners and controllers), so the strip must not
+        // also act on arrow presses or scroll itself from the keyboard.
+        sv.allowsKeyboardScrolling = false
+        #endif
         driver.scrollView = sv
         driver.maxOffset = { [weak self] in self?.maxOffsetPoints ?? 0 }
         driver.onMove = { [weak self] in self?.userHasScrolled = true }
@@ -283,8 +297,12 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                     return v
                 }()
                 let index = strip.index(of: before) ?? 0
-                let previous = index > 0 ? strip.segments[index - 1].chapter.title : nil
-                view.configure(finished: previous, next: strip.segment(before)?.chapter.title ?? "")
+                let previousChapter = index > 0 ? strip.segments[index - 1].chapter : nil
+                let nextChapter = strip.segment(before)?.chapter
+                view.configure(finished: previousChapter?.title, next: nextChapter?.title ?? "",
+                               releaseNote: previousChapter.flatMap {
+                                   ReleaseHandoff.note(from: $0, to: nextChapter, picked: session.releaseGroup)
+                               })
                 view.frame = CGRect(x: 0, y: points(item.y), width: viewport.width, height: points(item.height))
             case .end:
                 wantsEnd = true
@@ -324,6 +342,9 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             return view
         }
         let view = WebtoonPageView()
+        #if os(iOS)
+        view.lookupSession = session
+        #endif
         scrollView.addSubview(view)
         return view
     }
@@ -432,9 +453,12 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         if let failed = failedFetch[chapter.id], Date().timeIntervalSince(failed) < 5 { return }
         fetchingChapters.insert(chapter.id)
         let server = session.server
+        // The chapter preloader may already have the list (next chapter).
+        let known = session.preloader?.pageList(for: chapter.id)
         Task { [weak self] in
             do {
-                let pages = try await server.pages(for: chapter)
+                let pages: [PageDescriptor]
+                if let known { pages = known } else { pages = try await server.pages(for: chapter) }
                 guard let self else { return }
                 self.fetchingChapters.remove(chapter.id)
                 guard !pages.isEmpty else { return }
@@ -491,7 +515,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             // A click retries a failed page on screen; otherwise it does
             // nothing here (holding Play/Pause opens the options, and
             // Play/Pause stops auto-scroll).
-            if began { retryFailedPagesOnScreen() }
+            if began, !retryFailedPagesOnScreen() { _ = session.clickTakesReturnOffer() }
             return true
         default:
             // Play/Pause is caught by `ReaderRemoteCatcher`; Menu goes up
@@ -608,6 +632,9 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             }
             return
         }
+        #if os(iOS)
+        if handleClosePan(pan) { return }
+        #endif
         switch pan.state {
         case .began:
             driver.stop()
@@ -628,6 +655,74 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
         updateVisible()
     }
+
+    #if os(iOS)
+    // MARK: Swipe right to close (docs/CONTROLS.md)
+
+    /// A drag that leans right (`ReaderTouch.isSideCloseDrag`) moves the
+    /// strip sideways with the finger, fading; let go far or fast enough and
+    /// the reader closes, otherwise the strip slides back. Returns true while
+    /// it owns the drag. Not while Look Up or the options are open.
+    private func handleClosePan(_ pan: UIPanGestureRecognizer) -> Bool {
+        let sv = scrollView
+        let t = pan.translation(in: container)
+        switch pan.state {
+        case .began:
+            panKind = .undecided
+            return false
+        case .changed:
+            if panKind == .undecided, hypot(t.x, t.y) > 12 {
+                let allowed = !session.isMenuPresented && !session.lookup.isPanelPresented
+                panKind = allowed && ReaderTouch.isSideCloseDrag(dx: Double(t.x), dy: Double(t.y)) ? .close : .scroll
+            }
+            guard panKind == .close else { return false }
+            let dx = max(0, t.x)
+            sv.transform = CGAffineTransform(translationX: dx, y: 0)
+            sv.alpha = 1 - min(0.5, dx / max(1, container.bounds.width))
+            return true
+        case .ended, .cancelled, .failed:
+            guard panKind == .close else { panKind = .undecided; return false }
+            panKind = .undecided
+            if pan.state == .ended,
+               ReaderTouch.swipeRightCloses(dx: Double(t.x), dy: Double(t.y),
+                                            velocity: Double(pan.velocity(in: container).x),
+                                            width: Double(container.bounds.width)) {
+                onClose()
+            } else {
+                UIView.animate(withDuration: 0.25, delay: 0, options: [.curveEaseOut]) {
+                    sv.transform = .identity
+                    sv.alpha = 1
+                }
+            }
+            return true
+        default:
+            return false
+        }
+    }
+    #endif
+
+    #if os(iOS)
+    // MARK: Look Up (docs/LOOKUP.md)
+
+    /// The page point under a point in window coordinates, when Look Up is
+    /// on (a hold on text, `ReaderPageMenu`, reads the page around it).
+    func lookupSpot(atWindowPoint point: CGPoint) -> LookupSession.Spot? {
+        guard !session.isTutorial, session.settings.lookUp else { return nil }
+        for view in pageViews.values where !view.isHidden {
+            guard let page = view.url?.absoluteString else { continue }
+            let local = view.convert(point, from: nil)
+            let size = view.bounds.size
+            guard view.bounds.contains(local), size.width > 0, size.height > 0 else { continue }
+            return LookupSession.Spot(page: page, x: Double(local.x / size.width), y: Double(local.y / size.height),
+                                      point: point) { [weak view] box in
+                let rect = CGRect(x: box.x * size.width, y: box.y * size.height,
+                                  width: box.width * size.width, height: box.height * size.height)
+                return view?.convert(rect, to: nil) ?? rect
+            }
+        }
+        return nil
+    }
+    #endif
 }
 
 fileprivate extension Array {

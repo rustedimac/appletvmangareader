@@ -8,15 +8,34 @@ import Foundation
 ///
 /// A Kavita login is either a username and password (the app signs in and
 /// keeps an auth key, never the password; see `KavitaClient.signIn`) or a
-/// pasted API key / OPDS URL.
+/// pasted API key / OPDS URL. A Komga login is an API key or an email and
+/// password (`komgaMethod`). Suwayomi, OPDS and Calibre have no sign-in
+/// choice: a username and password only when the server asks for one.
 public struct ServerDraft: Equatable, Sendable {
-    public enum KavitaSignInMethod: String, CaseIterable, Sendable, Identifiable {
+    /// How a Kavita or Komga login signs in.
+    public enum SignInMethod: String, CaseIterable, Sendable, Identifiable {
         case password
         case apiKey
 
         public var id: String { rawValue }
         public var title: String { self == .password ? "Username & Password" : "API Key" }
+
+        /// The name in the form for `kind`: Komga signs in with an email.
+        public func title(for kind: ServerKind) -> String {
+            self == .password && kind == .komga ? "Email & Password" : title
+        }
+
+        /// The choices for `kind`, in the order the form lists them. Empty
+        /// for servers with one way to log in (or none).
+        public static func choices(for kind: ServerKind) -> [SignInMethod] {
+            switch kind {
+            case .kavita: return [.password, .apiKey]
+            case .komga: return [.apiKey, .password]
+            case .suwayomi, .opds, .calibre, .freeLibrary, .folder: return []
+            }
+        }
     }
+    public typealias KavitaSignInMethod = SignInMethod
 
     public var kind: ServerKind
     public var name: String
@@ -30,13 +49,16 @@ public struct ServerDraft: Equatable, Sendable {
     public var password: String
     public var syncProgress: Bool
     public var kavitaMethod: KavitaSignInMethod
+    /// Komga: an API key (recommended) or the email and password. Only the
+    /// chosen method's fields count.
+    public var komgaMethod: SignInMethod
     /// The profile's saved login when editing. An untouched form keeps it.
     public var existing: ServerCredential?
 
     public init(kind: ServerKind = .kavita, name: String = "", address: String = "", apiKey: String = "",
                 username: String = "", password: String = "", syncProgress: Bool = true,
-                kavitaMethod: KavitaSignInMethod = .apiKey, existing: ServerCredential? = nil,
-                alternateAddresses: [String] = []) {
+                kavitaMethod: KavitaSignInMethod = .apiKey, komgaMethod: SignInMethod = .apiKey,
+                existing: ServerCredential? = nil, alternateAddresses: [String] = []) {
         self.kind = kind
         self.name = name
         self.address = address
@@ -46,6 +68,7 @@ public struct ServerDraft: Equatable, Sendable {
         self.password = password
         self.syncProgress = syncProgress
         self.kavitaMethod = kavitaMethod
+        self.komgaMethod = komgaMethod
         self.existing = existing
     }
 
@@ -54,11 +77,22 @@ public struct ServerDraft: Equatable, Sendable {
     /// password; leaving it that way keeps the saved login.
     public init(editing config: ServerConfig, credential: ServerCredential?, syncProgress: Bool) {
         let kavitaByPassword = config.kind == .kavita && (credential == nil || credential?.username != nil)
+        let komgaByPassword = credential?.apiKey?.isEmpty != false && credential?.username != nil
         self.init(kind: config.kind, name: config.name, address: config.baseURL.absoluteString,
                   apiKey: kavitaByPassword ? "" : credential?.apiKey ?? "", username: credential?.username ?? "",
                   password: config.kind == .kavita ? "" : credential?.password ?? "", syncProgress: syncProgress,
-                  kavitaMethod: kavitaByPassword ? .password : .apiKey, existing: credential,
+                  kavitaMethod: kavitaByPassword ? .password : .apiKey,
+                  komgaMethod: komgaByPassword ? .password : .apiKey, existing: credential,
                   alternateAddresses: config.alternateURLs.map(\.absoluteString))
+    }
+
+    /// The person picked another server type in the form: start that type
+    /// from an empty form, since an address and login typed for one kind of
+    /// server don't fit another. Only for a choice made in the form; a
+    /// prefill or the phone setup sets `kind` directly with its own fields.
+    public mutating func switchKind(to newKind: ServerKind) {
+        guard newKind != kind else { return }
+        self = ServerDraft(kind: newKind, syncProgress: syncProgress, kavitaMethod: .password)
     }
 
     /// The most other addresses the form offers.
@@ -74,6 +108,26 @@ public struct ServerDraft: Equatable, Sendable {
         return alternateAddresses.compactMap { parseAddress($0) }
             .filter { seen.insert($0.absoluteString).inserted }
     }
+
+    /// A Folder server's `file://` folder (picked in the Files app) or
+    /// `smb://` share, kept as typed; nil for anything else. A Windows
+    /// path (`\\nas\share\folder`) reads as the same share over SMB.
+    static func folderURL(_ text: String) -> URL? {
+        var s = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if s.hasPrefix("\\\\") {
+            let parts = s.split(whereSeparator: { $0 == "\\" || $0 == "/" }).map(String.init)
+            let encoded = parts.map { $0.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? $0 }
+            s = "smb://" + encoded.joined(separator: "/")
+        }
+        let lower = s.lowercased()
+        guard lower.hasPrefix("file://") || lower.hasPrefix("smb://"), let url = URL(string: s) else { return nil }
+        if url.scheme?.lowercased() == "smb", url.host?.isEmpty ?? true { return nil }
+        return url
+    }
+
+    /// True when the Folder server is a folder on this device rather than
+    /// an address on the network.
+    public var isLocalFolder: Bool { kind == .folder && resolvedURL?.isFileURL == true }
 
     private func parseAddress(_ text: String) -> URL? {
         if kind == .kavita, let parsed = KavitaOPDS.parse(text) { return parsed.baseURL }
@@ -128,6 +182,7 @@ public struct ServerDraft: Equatable, Sendable {
     /// `/api/graphql`, `/api/v1`) is dropped for Kavita, Suwayomi and Komga.
     public var resolvedURL: URL? {
         if kind == .kavita, let parsed = KavitaOPDS.parse(address) { return parsed.baseURL }
+        if kind == .folder, let local = Self.folderURL(address) { return local }
         guard let url = Self.normalizedURL(address, keepQuery: kind == .opds) else { return nil }
         return Self.droppingServicePath(url, kind: kind)
     }
@@ -157,6 +212,8 @@ public struct ServerDraft: Equatable, Sendable {
             return "The catalog URL, for example http://books.local:8083/opds. Just the address works for most servers, Calibre-Web included."
         case .calibre:
             return "The address of Calibre's content server, for example http://calibre.local:8080 (in Calibre: Connect/share → Start Content server). For Calibre-Web, choose OPDS instead."
+        case .folder:
+            return "The WebDAV address of the folder on your NAS, for example https://nas.local:5006/manga (Synology: WebDAV Server package; QNAP, TrueNAS and Nextcloud have WebDAV too). Each folder in it becomes a library or a series."
         case .freeLibrary:
             return ""
         }
@@ -169,7 +226,7 @@ public struct ServerDraft: Equatable, Sendable {
         case .suwayomi: return [["api", "graphql"], ["api", "v1"], ["api"]]
         case .komga: return [["api", "v1"], ["api", "v2"], ["api"]]
         case .calibre: return [["ajax"], ["opds"]]
-        case .opds, .freeLibrary: return []
+        case .opds, .freeLibrary, .folder: return []
         }
     }
 
@@ -192,7 +249,9 @@ public struct ServerDraft: Equatable, Sendable {
 
     /// Why the form can't be saved yet, or nil when it can.
     public var validationMessage: String? {
-        if address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return "Enter the server address." }
+        if address.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return kind == .folder ? "Choose a folder, or enter a WebDAV address." : "Enter the server address."
+        }
         guard resolvedURL != nil else { return "That doesn't look like a web address." }
         for (index, other) in alternateAddresses.enumerated()
         where !other.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && parseAddress(other) == nil {
@@ -207,9 +266,9 @@ public struct ServerDraft: Equatable, Sendable {
         if kind == .kavita, resolvedAPIKey.isEmpty { return "Enter the API key from Kavita → User Settings → 3rd Party Clients, or use the full OPDS URL as the address." }
         let user = username.trimmingCharacters(in: .whitespacesAndNewlines)
         if kind == .suwayomi || kind == .opds || kind == .calibre, user.isEmpty != password.isEmpty { return "Enter both a username and a password, or neither." }
-        if kind == .komga, resolvedAPIKey.isEmpty {
-            if user.isEmpty && password.isEmpty { return "Enter an API key, or your Komga email and password." }
-            if user.isEmpty || password.isEmpty { return "Enter both your Komga email and password." }
+        if kind == .komga {
+            if komgaMethod == .apiKey, resolvedAPIKey.isEmpty { return "Enter the API key from Komga → Account Settings → API Keys." }
+            if komgaMethod == .password, user.isEmpty || password.isEmpty { return "Enter both your Komga email and password." }
         }
         return nil
     }
@@ -220,6 +279,9 @@ public struct ServerDraft: Equatable, Sendable {
     public var resolvedName: String {
         let typed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         if !typed.isEmpty { return typed }
+        if let url = resolvedURL, url.isFileURL {
+            return url == LocalFolderAccess.onThisDeviceURL ? LocalFolderAccess.onThisDeviceName : url.lastPathComponent
+        }
         return resolvedURL?.host ?? kind.displayName
     }
 
@@ -239,13 +301,15 @@ public struct ServerDraft: Equatable, Sendable {
             let unchanged = existing?.username == user && existing?.password == password
             return ServerCredential(username: user, password: password,
                                     suwayomiLogin: unchanged ? existing?.suwayomiLogin : nil)
-        case .opds, .calibre:
+        case .opds, .calibre, .folder:
             let user = username.trimmingCharacters(in: .whitespacesAndNewlines)
             return user.isEmpty ? nil : ServerCredential(username: user, password: password)
         case .komga:
-            // An API key wins; the email and password are the fallback.
-            let key = resolvedAPIKey
-            if !key.isEmpty { return ServerCredential(apiKey: key) }
+            // Only the chosen method counts; the other's fields are hidden.
+            if komgaMethod == .apiKey {
+                let key = resolvedAPIKey
+                return key.isEmpty ? nil : ServerCredential(apiKey: key)
+            }
             let user = username.trimmingCharacters(in: .whitespacesAndNewlines)
             return user.isEmpty ? nil : ServerCredential(username: user, password: password)
         case .freeLibrary:

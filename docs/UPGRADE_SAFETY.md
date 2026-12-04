@@ -8,12 +8,23 @@ app saves, the rules for changing it, and the tests that enforce them.
 
 | Data | Where | Type | Fixture (`Tests/MangaCoreTests/Fixtures/SavedData`) |
 | --- | --- | --- | --- |
-| Profiles, servers, favorites, progress, bookmarks, reader/book/browse settings | UserDefaults `mangareader.appstate.v1` | `AppState` | `appstate-v1-*.json` (older shapes inline in `AppStateUpgradeTests`) |
-| Servers shared by every Apple TV user, with the first login for each | user-independent keychain | `SharedServerDirectory` | `shared-servers-v1.json`, `shared-servers-v2.json` |
+| Profiles, servers, favorites, progress, bookmarks, reader/book/browse settings, reading log and History choices | UserDefaults `mangareader.appstate.v1` | `AppState` | `appstate-v1-*.json` (older shapes inline in `AppStateUpgradeTests`) |
+| Servers shared by every Apple TV user, with the first login for each | user-independent keychain | `SharedServerDirectory` | `shared-servers-v1.json`, `shared-servers-v2.json`, `shared-servers-v3.json` |
 | Logins, per profile and server | keychain | `ServerCredential` | `credentials-v1.json` |
 | Place inside a book chapter | UserDefaults `mangareader.bookpositions.v1` | `[String: BookPosition]` | `book-positions-v1.json` |
+| Annotation layers of a book (docs/ANNOTATIONS.md) | file `Application Support/Annotations/<profile>/<book>/book.json` | `AnnotationBook` | `annotation-book-v1.json` |
+| Annotation ink, one file per layer and page | file beside it, `<layer>/<page>.ink` | PencilKit drawing data, read only by PencilKit | none (Apple's format) |
+| Tracker accounts, series links, queued tracker pushes (docs/TRACKERS.md) | UserDefaults `mangareader.trackers.v1` | `[String: TrackerProfileData]` | `trackers-v1.json` |
+| Tracker sign-ins, per profile and service | keychain (`com.rustedimac.MangaReader.trackers`, this device only) | `TrackerToken` | none (rebuilt by signing in again) |
 | iCloud offline queue | UserDefaults `mangareader.sync.journal.v1` | `SyncJournal` | `sync-journal-v1.json` |
 | Backup files people export | a file | `MangaBackup` | `backup-v1.json` |
+
+Reader settings that only some devices use (Apple Pencil Draws on iPad,
+Tap Zones, Orientation and Look Up on iPhone and iPad) are saved and synced
+with the rest of `ReaderSettings`. Devices that ignore a field still decode
+and save it unchanged, so an iPad's Apple Pencil Draws survives a round trip
+through an iPhone or an Apple TV. The newest such field, `pencilDraws`, is
+in `appstate-v1-2026-12-01-pencil-draws.json`.
 
 Not covered on purpose, because they are rebuilt: the iCloud sync ledger
 (Caches), the Top Shelf snapshot (rewritten on every launch), image caches.

@@ -21,7 +21,7 @@ final class OPDSUITests: XCTestCase {
         let expected: [String: (String, Int)] = ["lantern": ("Lantern Courier", 2), "paper": ("Paper Moon Post", 1)]
         let key = String(id.split(separator: "/").last ?? "")
         let (name, count) = try XCTUnwrap(expected[key], "unexpected poster \(id)")
-        XCTAssertEqual(app.staticTexts["series.title"].label, name)
+        XCTAssertEqual(app.element("series.title").label, name)
         let chapters = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.c:'"))
         XCTAssertTrue(chapters.firstMatch.waitForExistence(timeout: 10))
         XCTAssertEqual(chapters.count, count)
@@ -37,7 +37,7 @@ final class OPDSUITests: XCTestCase {
         XCTAssertFalse(app.element("serverEditor.sync").exists, "OPDS keeps progress on the Apple TV")
         XCTAssertTrue(app.element("serverEditor.save").isEnabled)
 
-        XCTAssertTrue(focus(app.element("serverEditor.test"), maxPresses: 16))
+        XCTAssertTrue(focus(app.element("serverEditor.test"), maxPresses: 22))
         XCUIRemote.shared.press(.select)
         let connected = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Connected to Test Catalog'")).firstMatch
         XCTAssertTrue(connected.waitForExistence(timeout: 10))

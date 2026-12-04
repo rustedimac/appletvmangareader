@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 import MangaCore
 
@@ -97,6 +98,13 @@ final class WebtoonPageView: UIView {
     private(set) var isShowingFailure = false
     private var pageLabel = ""
     static let placeholderColor = UIColor(white: 0.5, alpha: 0.12)
+    #if os(iOS)
+    /// Look Up (docs/LOOKUP.md): keeps this page's picture for a hold and
+    /// draws the held bubble and the selection over it while Look Up is on.
+    /// A hold reads the page through `WebtoonStripController.lookupSpot(atWindowPoint:)`.
+    weak var lookupSession: ReaderSession?
+    private var lookupHost: UIHostingController<WebtoonLookupLayer>?
+    #endif
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -117,8 +125,12 @@ final class WebtoonPageView: UIView {
             loadTask = nil
             showPlaceholder()
         }
+        let changed = self.url != url
         self.kind = kind
         self.url = url
+        #if os(iOS)
+        if changed || lookupHost == nil { updateLookupLayer() }
+        #endif
         pageLabel = label
         accessibilityLabel = isShowingFailure ? "\(label) didn't load" : label
         accessibilityIdentifier = identifier
@@ -140,6 +152,9 @@ final class WebtoonPageView: UIView {
         CATransaction.commit()
         image = nil
         shownWidth = nil
+        #if os(iOS)
+        updateLookupLayer()
+        #endif
         backgroundColor = Self.placeholderColor
         accessibilityValue = "loading"
         accessibilityLabel = pageLabel
@@ -188,7 +203,33 @@ final class WebtoonPageView: UIView {
         }
         layoutTiles()
         CATransaction.commit()
+        #if os(iOS)
+        updateLookupLayer()
+        #endif
     }
+
+    #if os(iOS)
+    private func updateLookupLayer() {
+        guard let session = lookupSession, let page = url?.absoluteString else {
+            lookupHost?.rootView = WebtoonLookupLayer(session: nil, page: "", image: nil)
+            return
+        }
+        let root = WebtoonLookupLayer(session: session, page: page, image: image)
+        if let lookupHost {
+            lookupHost.rootView = root
+        } else {
+            let host = UIHostingController(rootView: root)
+            host.view.backgroundColor = .clear
+            host.view.isUserInteractionEnabled = false
+            host.safeAreaRegions = []
+            host.view.frame = bounds
+            addSubview(host.view)
+            lookupHost = host
+        }
+        // Above the tile layers, which `show` adds after the subviews.
+        if let view = lookupHost?.view { bringSubviewToFront(view) }
+    }
+    #endif
 
     override func layoutSubviews() {
         super.layoutSubviews()
@@ -200,6 +241,9 @@ final class WebtoonPageView: UIView {
         CATransaction.setDisableActions(true)
         layoutTiles()
         CATransaction.commit()
+        #if os(iOS)
+        lookupHost?.view.frame = bounds
+        #endif
     }
 
     /// Places tiles at whole device pixels. If the page is shown at another
@@ -242,12 +286,14 @@ final class WebtoonPageFailureView: UIView {
         retryLabel.font = .preferredFont(forTextStyle: .headline)
         retryLabel.textColor = .black
         retryLabel.backgroundColor = .white
-        retryLabel.layer.cornerRadius = Radius.poster
         retryLabel.layer.masksToBounds = true
         retryLabel.textAlignment = .center
+        // It acts (Select, or a tap, retries), so VoiceOver calls it a button.
+        retryLabel.accessibilityTraits = .button
         let hint = UILabel()
         hint.text = Platform.retryHint
-        hint.font = .preferredFont(forTextStyle: .caption1)
+        // TextStyle.detail in UIKit: body (29 pt) on Apple TV, caption on touch.
+        hint.font = .preferredFont(forTextStyle: Platform.isTV ? .body : .caption1)
         hint.textColor = .secondaryLabel
         stack.axis = .vertical
         stack.alignment = .center
@@ -277,9 +323,15 @@ final class WebtoonPageFailureView: UIView {
     }
 }
 
-/// A label with room around its text, for the Retry pill.
+/// A label with room around its text, for the Try Again pill: a capsule,
+/// the same shape as the paged reader's `PageFailureCard`.
 final class PaddedLabel: UILabel {
     var insets = UIEdgeInsets(top: 10, left: 36, bottom: 10, right: 36)
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        layer.cornerRadius = bounds.height / 2
+    }
 
     override func drawText(in rect: CGRect) { super.drawText(in: rect.inset(by: insets)) }
 
@@ -293,6 +345,8 @@ final class PaddedLabel: UILabel {
 final class WebtoonBreakView: UIView {
     private let finishedLabel = UILabel()
     private let nextLabel = UILabel()
+    /// "Next chapter is from <group>" (`ReleaseHandoff`), under Next.
+    private let releaseLabel = UILabel()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -301,7 +355,10 @@ final class WebtoonBreakView: UIView {
         finishedLabel.textColor = .secondaryLabel
         nextLabel.font = .preferredFont(forTextStyle: .title3)
         nextLabel.textColor = .label
-        for label in [finishedLabel, nextLabel] {
+        releaseLabel.font = .preferredFont(forTextStyle: .callout)
+        releaseLabel.textColor = .tintColor
+        releaseLabel.accessibilityIdentifier = "reader.webtoon.break.release"
+        for label in [finishedLabel, nextLabel, releaseLabel] {
             label.textAlignment = .center
             label.translatesAutoresizingMaskIntoConstraints = false
             addSubview(label)
@@ -311,6 +368,8 @@ final class WebtoonBreakView: UIView {
             finishedLabel.bottomAnchor.constraint(equalTo: centerYAnchor, constant: -6),
             nextLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
             nextLabel.topAnchor.constraint(equalTo: centerYAnchor, constant: 6),
+            releaseLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
+            releaseLabel.topAnchor.constraint(equalTo: nextLabel.bottomAnchor, constant: 8),
         ])
         isAccessibilityElement = true
         accessibilityIdentifier = "reader.webtoon.break"
@@ -318,10 +377,12 @@ final class WebtoonBreakView: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    func configure(finished finishedTitle: String?, next nextTitle: String) {
+    func configure(finished finishedTitle: String?, next nextTitle: String, releaseNote: String? = nil) {
         finishedLabel.text = finishedTitle.map { "Finished \($0)" }
         nextLabel.text = "Next: \(nextTitle)"
-        accessibilityLabel = nextTitle
+        releaseLabel.text = releaseNote
+        releaseLabel.isHidden = releaseNote == nil
+        accessibilityLabel = [nextTitle, releaseNote].compactMap { $0 }.joined(separator: ", ")
     }
 }
 

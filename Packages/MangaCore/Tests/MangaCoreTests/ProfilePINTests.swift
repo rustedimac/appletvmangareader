@@ -91,30 +91,60 @@ final class ProfilePINTests: XCTestCase {
 
     func testLocks() {
         let store = InMemoryPINStore()
-        let me = UUID(), kid = UUID(), open = UUID()
-        store.setPIN("1111", profile: me, iterations: 10)
-        store.setPIN("3333", profile: kid, iterations: 10)
+        let me = UUID(), kid = UUID()
         var locks = ProfileLocks()
         let t0 = Date(timeIntervalSince1970: 0)
+        XCTAssertTrue(locks.isUnlocked(me, store: store), "no parental PIN, nothing to unlock")
 
-        XCTAssertTrue(locks.isUnlocked(open, store: store), "no PIN, nothing to unlock")
+        store.setParentalPIN("1111", iterations: 10)
         XCTAssertFalse(locks.isUnlocked(me, store: store))
-        XCTAssertEqual(locks.attempt("3333", candidates: [me], store: store, now: t0), .wrong(triesLeft: 4))
-        XCTAssertEqual(locks.attempt("1111", candidates: [me], store: store, now: t0), .unlocked(me))
+        XCTAssertFalse(locks.isUnlocked(kid, store: store), "one PIN covers every profile")
+        XCTAssertEqual(locks.attempt("3333", opening: me, store: store, now: t0), .wrong(triesLeft: 4))
+        XCTAssertEqual(locks.attempt("1111", opening: me, store: store, now: t0), .unlocked(me))
         XCTAssertTrue(locks.isUnlocked(me, store: store))
-        XCTAssertFalse(locks.isUnlocked(kid, store: store))
-
-        // Any of several profiles.
-        XCTAssertEqual(locks.attempt("3333", candidates: [me, kid], store: store, now: t0), .unlocked(kid))
+        XCTAssertFalse(locks.isUnlocked(kid, store: store), "opening one profile doesn't open the others")
+        XCTAssertEqual(locks.attempt("1111", store: store, now: t0), .unlocked(ParentalPIN.id))
 
         locks.lockAll()
         XCTAssertFalse(locks.isUnlocked(me, store: store))
 
-        for _ in 0..<4 { _ = locks.attempt("0000", candidates: [me], store: store, now: t0) }
-        XCTAssertEqual(locks.attempt("0000", candidates: [me], store: store, now: t0), .lockedOut(seconds: 30))
-        XCTAssertEqual(locks.attempt("1111", candidates: [me], store: store, now: t0.addingTimeInterval(10)),
+        for _ in 0..<4 { _ = locks.attempt("0000", opening: me, store: store, now: t0) }
+        XCTAssertEqual(locks.attempt("0000", opening: me, store: store, now: t0), .lockedOut(seconds: 30))
+        XCTAssertEqual(locks.attempt("1111", opening: me, store: store, now: t0.addingTimeInterval(10)),
                        .lockedOut(seconds: 20), "even the right PIN waits out a lockout")
-        XCTAssertEqual(locks.attempt("1111", candidates: [me], store: store, now: t0.addingTimeInterval(31)), .unlocked(me))
+        XCTAssertEqual(locks.attempt("1111", opening: me, store: store, now: t0.addingTimeInterval(31)), .unlocked(me))
+    }
+
+    /// Older builds kept one PIN per profile; the preferred one (or the first)
+    /// becomes the parental PIN and the old ones stop working.
+    func testLegacyProfilePINsBecomeTheParentalPIN() {
+        let store = InMemoryPINStore()
+        let me = UUID(), kid = UUID(), other = UUID()
+        store.setPIN("3333", profile: kid, iterations: 10)
+        store.setPIN("1111", profile: me, iterations: 10)
+        XCTAssertEqual(ParentalPIN.adoptLegacyPINs(profiles: [kid, me, other], preferred: [me], store: store), me)
+        XCTAssertTrue(store.verifyParental("1111"))
+        XCTAssertFalse(store.verifyParental("3333"))
+        XCTAssertFalse(store.hasPIN(profile: me))
+        XCTAssertFalse(store.hasPIN(profile: kid))
+
+        // Without a preference, the first profile in order wins.
+        let plain = InMemoryPINStore()
+        plain.setPIN("3333", profile: kid, iterations: 10)
+        plain.setPIN("1111", profile: me, iterations: 10)
+        XCTAssertEqual(ParentalPIN.adoptLegacyPINs(profiles: [kid, me], store: plain), kid)
+        XCTAssertTrue(plain.verifyParental("3333"))
+
+        // An existing parental PIN is kept; leftovers are still removed.
+        let set = InMemoryPINStore()
+        set.setParentalPIN("5555", iterations: 10)
+        set.setPIN("1111", profile: me, iterations: 10)
+        ParentalPIN.adoptLegacyPINs(profiles: [me], store: set)
+        XCTAssertTrue(set.verifyParental("5555"))
+        XCTAssertFalse(set.hasPIN(profile: me))
+
+        // Nothing to do.
+        XCTAssertNil(ParentalPIN.adoptLegacyPINs(profiles: [me], store: InMemoryPINStore()))
     }
 
     func testLockingBumpsTheGeneration() {
@@ -133,9 +163,9 @@ final class ProfilePINTests: XCTestCase {
     func testVisitAsksEveryTimeEvenWhenTheSessionIsUnlocked() {
         let store = InMemoryPINStore()
         let me = UUID()
-        store.setPIN("1111", profile: me, iterations: 10)
+        store.setParentalPIN("1111", iterations: 10)
         var locks = ProfileLocks()
-        XCTAssertEqual(locks.attempt("1111", candidates: [me], store: store), .unlocked(me))
+        XCTAssertEqual(locks.attempt("1111", opening: me, store: store), .unlocked(me))
         XCTAssertTrue(locks.isUnlocked(me, store: store), "the profile opened with its PIN")
 
         var visit = PINVisit()

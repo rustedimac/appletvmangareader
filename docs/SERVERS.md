@@ -51,7 +51,8 @@ Enter the catalog URL, or just the host: the client tries
 | Calibre-Web | `/opds` | No: downloads the file | Live against Calibre-Web 0.6.27 (CBZ, EPUB, PDF), 2026-11-28 |
 | Calibre content server | `/opds` | No: downloads the file | Live against calibre 9.19 with Digest login; the native Calibre type is better (series grouping) |
 
-Limits today: CBR/RAR archives aren't supported, MOBI/AZW3 aren't read,
+Limits today: CBR/RAR opens (RAR 4 and 5, through the bundled libarchive)
+but LZMA-compressed CB7 and password-protected archives don't, MOBI/AZW3 aren't read,
 and OPDS has no standard way to write progress back.
 
 ### Test servers
@@ -93,6 +94,51 @@ Addresses**; clear a field to remove it.
   addresses so older builds read the same JSON). An older build that edits
   the server would drop the extra addresses.
 
+## All users or just you
+
+Adding a server asks **Available To**: **All Users** (the default) or
+**Only <profile>**. The row sits in the server editor between progress sync
+and the library checklist, and can be changed later from the same editor.
+
+| | All Users | Only <profile> |
+| --- | --- | --- |
+| Who sees it | Every in-app profile, and every Apple TV user (it goes into the shared keychain directory, `SharedServerDirectory`) | Only that profile. It never joins the shared directory and its login is never offered to anyone else |
+| Badge | none | "Only <name>" next to the name in Settings and the Library server list (`ServerScopeBadge`) |
+| Who can edit or remove it | Anyone who can open Settings → Servers (behind the parental PIN if one is set) | Only that profile (nobody else can see it) |
+| Guests | See it (if the host has it turned on) | Don't see it |
+| Removing the profile | Stays | Removed, with its logins |
+
+Model: `ServerConfig.onlyForProfileID` (nil = all users; saved only when
+set, so older builds and backups read the same JSON and treat everything
+as everyone's). `AppState.servers(availableTo:)` is what Settings lists;
+`AppState.servers(shownTo:)` (`AppModel.servers`) is what every browse
+screen, search, Home and the Top Shelf read. A server whose profile no
+longer exists counts as everyone's, so it can't get stuck where nobody can
+see or remove it.
+
+There is no admin user: no profile owns a shared server, and any profile
+that can open Settings can change or remove it, as before. Making a shared
+server "Only me" removes it for every other profile and Apple TV user (the
+same way a removal reaches them); making it All Users again brings it back
+for everyone.
+
+### Turning a server off for yourself
+
+Each profile picks its own servers and libraries. **Show for <name>** in a
+saved server's editor turns the whole server off for the active profile
+only: it stays in Settings (marked "Turned off") so it can be turned back
+on, but nothing from it shows anywhere else for that profile (favorites,
+bookmarks, Continue Reading and the Top Shelf included). Libraries and
+categories inside a server are picked per profile as before (the checklist
+in the editor, or the picker on the Library tab). Stored as
+`ProfileServerSettings.turnedOff`, synced with the other per-server
+settings.
+
+Sync: the scope travels in the `server/<id>` iCloud record (profile ids
+are remapped with the profile, `SyncRemap`), `turnedOff` in the
+`serverSettings` record. Tests: `ServerScopeTests`, upgrade fixture
+`appstate-v1-2026-11-28-scope.json`, UI `ServersUITests`.
+
 ## Set up from your phone
 
 **Set Up from Your Phone**, under the login in the server editor, opens a screen
@@ -116,7 +162,7 @@ Kavita and Komga ones, with fixtures and UI tests.
 | 1 | ~~PDF/EPUB from OPDS~~ | Done | | EPUB, PDF and TXT files from OPDS, Calibre and Komga open on device (2026-11-28). |
 | 2 | **Codex** native | Medium | Medium | Popular with comic readers and has a REST API with per-user progress and filters. OPDS already works, so a native client mainly adds progress sync. |
 | 3 | **Stump** native | Medium | Medium | Young but growing; GraphQL and REST APIs with per-user progress. OPDS already works. |
-| 4 | **Plain folders over WebDAV or SMB** (NAS shares of CBZ/PDF/EPUB) | High | Large | Many people have no server at all, just a NAS. WebDAV is plain HTTP (doable with `URLSession`); SMB needs a library such as AMSMB2. Folder names become series; files become chapters; CBZ pages unpack through `LocalArchiveCache`. Progress stays local. |
+| 4 | **Plain folders over WebDAV or SMB** (NAS shares of CBZ/PDF/EPUB); see `docs/FOLDERS.md` | High | Large | Many people have no server at all, just a NAS. WebDAV is plain HTTP (`URLSession`); SMB 2 is our own client (the common libraries are LGPL). Folder names become series; files become chapters; CBZ pages unpack through `LocalArchiveCache`. Progress stays local. |
 | 5 | ~~Calibre content server native~~ | Done | | `CalibreClient` (2026-11-28). |
 | 6 | **Audiobookshelf** (ebooks only) | Low to medium | Medium | Mainly audiobooks and podcasts; its ebook support (EPUB/PDF/CBZ) is secondary. Only worth it after the book reader, and only for its ebook libraries. |
 | 7 | **Ubooquity** | Low | Small | Older and little maintained. OPDS covers it fully. |

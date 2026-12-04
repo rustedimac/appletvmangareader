@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Hand-written in the shape of a Codex OPDS 1 folder feed: catalog
+     controls listed as entries, then folders and a book. Titles invented. -->
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:opds="http://opds-spec.org/2010/catalog">
+  <id>urn:example:codex:folder:1</id>
+  <title>Test Shelf</title>
+  <updated>2026-11-01T00:00:00Z</updated>
+  <link rel="self" href="/opds/v1.2/f/1/1" type="application/atom+xml;profile=opds-catalog;kind=navigation"/>
+  <link rel="start" href="/opds/v1.2/r/0/1" type="application/atom+xml;profile=opds-catalog;kind=navigation"/>
+  <entry>
+    <id>urn:example:codex:start</id>
+    <title>⌂ Start of catalog</title>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link rel="start" href="/opds/v1.2/r/0/1" type="application/atom+xml;profile=opds-catalog;kind=navigation"/>
+  </entry>
+  <entry>
+    <id>urn:example:codex:order:date</id>
+    <title>➠ Order By Date</title>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link rel="subsection" href="/opds/v1.2/f/1/1?orderBy=date" type="application/atom+xml;profile=opds-catalog;kind=navigation"/>
+  </entry>
+  <entry>
+    <id>urn:example:codex:order:name</id>
+    <title>➠ Order By Name</title>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link rel="http://opds-spec.org/facet" href="/opds/v1.2/f/1/1?orderBy=sort_name" type="application/atom+xml;profile=opds-catalog;kind=acquisition" title="Name"/>
+  </entry>
+  <entry>
+    <id>urn:example:codex:folder:2</id>
+    <title>Lantern Harbor</title>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link rel="subsection" href="/opds/v1.2/f/2/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition"/>
+  </entry>
+  <entry>
+    <id>urn:example:codex:folder:3</id>
+    <title>Paper Comet</title>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link href="/opds/v1.2/f/3/1" type="application/atom+xml;profile=opds-catalog;kind=acquisition"/>
+  </entry>
+  <entry>
+    <id>urn:example:codex:comic:9</id>
+    <title>Moss &amp; Gears #1</title>
+    <updated>2026-11-01T00:00:00Z</updated>
+    <link rel="http://opds-spec.org/acquisition" href="/opds/v1.2/c/9/download/moss.cbz" type="application/vnd.comicbook+zip"/>
+  </entry>
+</feed>

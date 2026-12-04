@@ -38,6 +38,14 @@ public protocol MangaServer: Sendable {
     /// server doesn't support it.
     func filterGenres(in category: MangaCategory) async throws -> [String]
 
+    /// Which quick-index groups (Latin, Korean, Japanese, kanji) a
+    /// category's titles under `filter` fall in, so the index shows only
+    /// those (`AlphabetIndex`). Nil when the server would have to list the
+    /// whole category to tell (the default); the app then looks at both
+    /// ends of the list and the pages it has loaded. Wrapper servers must
+    /// forward it.
+    func titleIndexGroups(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<AlphabetIndex.Group>?
+
     /// Which reading lists, collections and smart filters this server can
     /// list (`ServerCollections.swift`). Default: none. Wrapper servers must
     /// forward this and the three calls below.
@@ -52,6 +60,23 @@ public protocol MangaServer: Sendable {
 
     /// A reading list's chapters in list order.
     func readingListEntries(_ list: ServerCollection) async throws -> [ReadingListEntry]
+
+    /// How many series a category holds, for the counts under server
+    /// names and on category buttons (`LibraryStats.swift`). Nil when the
+    /// server can't tell without listing more than `SeriesListing.maxIDs`.
+    /// The default counts `seriesIDs(in:)`; Kavita and Komga ask for the
+    /// total instead. Wrapper servers must forward this and the two below.
+    func seriesCount(in category: MangaCategory) async throws -> Int?
+
+    /// Ids of every series in a category, or nil when there are more than
+    /// `SeriesListing.maxIDs`. `ContentFilteredServer` counts with these, so
+    /// hidden series never add to a count. The default pages through
+    /// `series(in:page:pageSize:)`.
+    func seriesIDs(in category: MangaCategory) async throws -> [String]?
+
+    /// True when one series can sit in several categories (Suwayomi,
+    /// OPDS sections), so a server total can't just add category counts.
+    var categoriesShareSeries: Bool { get }
 
     /// A home-screen row.
     func feed(_ feed: HomeFeed, limit: Int) async throws -> [SeriesSummary]
@@ -97,6 +122,11 @@ public protocol MangaServer: Sendable {
     /// callers can fail closed. `ContentFilteredServer` uses this to filter
     /// every list.
     func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String>
+
+    /// Which series `filter` hides and which it blurs. The default asks
+    /// `hiddenSeriesIDs(for:)` once for each half of the filter
+    /// (`hidingPart`, `blurringPart`); `ContentFilteredServer` caches it.
+    func seriesGate(for filter: ContentFilter) async throws -> SeriesGate
 }
 
 public extension MangaServer {
@@ -107,7 +137,16 @@ public extension MangaServer {
     /// active filter it shows nothing rather than everything.
     func hiddenSeriesIDs(for filter: ContentFilter) async throws -> Set<String> {
         guard filter.isActive else { return [] }
-        throw MangaError.decoding("This server can't apply content filters.")
+        throw MangaError.contentFilterUnsupported
+    }
+
+    func seriesGate(for filter: ContentFilter) async throws -> SeriesGate {
+        // Library and category levels need no server call: series carry
+        // their library (`ContentFilter.categoryLevel(of:)`).
+        guard filter.needsGate else { return .open }
+        let hidden: Set<String> = filter.hidesByMetadata ? try await hiddenSeriesIDs(for: filter.hidingPart) : []
+        let blurred: Set<String> = filter.blursByMetadata ? try await hiddenSeriesIDs(for: filter.blurringPart) : []
+        return SeriesGate(hidden: hidden, blurred: blurred)
     }
 
     func markRead(chapters: [Chapter], libraryID: String?) async throws {
@@ -134,6 +173,8 @@ public extension MangaServer {
     }
 
     func filterGenres(in category: MangaCategory) async throws -> [String] { [] }
+
+    func titleIndexGroups(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<AlphabetIndex.Group>? { nil }
 
     var collectionSupport: ServerCollectionSupport { [] }
 
@@ -201,6 +242,10 @@ public enum MangaServerFactory {
                                  categoryScope: categoryScope, transport: transport)
         case .freeLibrary:
             return FreeLibraryClient(config: config, categoryScope: categoryScope, transport: transport)
+        case .folder:
+            return FolderLibraryClient(config: config,
+                                       source: FolderSources.make(config: config, credential: credential, transport: transport),
+                                       categoryScope: categoryScope)
         }
     }
 }

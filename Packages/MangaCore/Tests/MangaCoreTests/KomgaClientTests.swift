@@ -274,6 +274,60 @@ final class KomgaClientTests: XCTestCase {
         XCTAssertEqual(request.url?.absoluteString, "http://komga.local:25600/api/v1/series/\(seriesID)/read-progress")
     }
 
+    // MARK: Content filters
+
+    func testAgeRatingYearsMapToTheAgeLimitScale() {
+        XCTAssertNil(KomgaClient.ageRating(years: nil))
+        XCTAssertEqual(KomgaClient.ageRating(years: 0), .earlyChildhood)
+        XCTAssertEqual(KomgaClient.ageRating(years: 6), .everyone)
+        XCTAssertEqual(KomgaClient.ageRating(years: 10), .everyone10Plus)
+        XCTAssertEqual(KomgaClient.ageRating(years: 13), .teen)
+        XCTAssertEqual(KomgaClient.ageRating(years: 16), .mature15Plus)
+        XCTAssertEqual(KomgaClient.ageRating(years: 17), .mature17Plus)
+        XCTAssertEqual(KomgaClient.ageRating(years: 18), .adultsOnly)
+    }
+
+    func testHiddenSeriesUseGenresTagsAndAgeRating() async throws {
+        mock.on("POST", "api/v1/series/list", body: """
+        {"content":[
+          {"id":"a","name":"A","metadata":{"genres":["horror"],"tags":[],"ageRating":null}},
+          {"id":"b","name":"B","metadata":{"genres":["comedy"],"tags":["gore"]}},
+          {"id":"c","name":"C","metadata":{"genres":["comedy"],"ageRating":18}},
+          {"id":"d","name":"D","metadata":{"genres":["comedy"],"ageRating":10},"booksMetadata":{"tags":["Gore"]}},
+          {"id":"e","name":"E","metadata":{"genres":["comedy"],"ageRating":10}},
+          {"id":"f","name":"F","metadata":{"genres":["comedy"]}}
+        ],"last":true}
+        """)
+        let c = client()
+        let genre = try await c.hiddenSeriesIDs(for: ContentFilter(hiddenGenres: ["Horror"]))
+        XCTAssertEqual(genre, ["a"])
+        let tag = try await c.hiddenSeriesIDs(for: ContentFilter(hiddenTags: ["gore"]))
+        XCTAssertEqual(tag, ["b", "d"], "book tags count too")
+        let teen = try await c.hiddenSeriesIDs(for: ContentFilter(maxAgeRating: .teen))
+        XCTAssertEqual(teen, ["c"], "unrated series stay unless asked")
+        let strict = try await c.hiddenSeriesIDs(for: ContentFilter(maxAgeRating: .teen, hideUnrated: true))
+        XCTAssertEqual(strict, ["a", "b", "c", "f"])
+        let nothing = try await c.hiddenSeriesIDs(for: .none)
+        XCTAssertTrue(nothing.isEmpty)
+
+        let request = try XCTUnwrap(mock.lastRequest(containing: "series/list"))
+        XCTAssertTrue(request.url?.absoluteString.contains("size=500") ?? false)
+    }
+
+    func testFacetsComeFromTheImportedLibraries() async throws {
+        mock.on("GET", "api/v1/genres", body: #"["sci-fi","comedy"]"#)
+        mock.on("GET", "api/v1/tags", body: #"["Gore"]"#)
+        let facets = try await client(scope: [manga]).contentFacets()
+        XCTAssertEqual(facets.genres, ["Comedy", "Sci-Fi"])
+        XCTAssertEqual(facets.tags, ["Gore"])
+        XCTAssertTrue(facets.supportsAgeRating)
+        let request = try XCTUnwrap(mock.lastRequest(containing: "api/v1/genres"))
+        XCTAssertTrue(request.url?.absoluteString.contains("library_id=\(manga)") ?? false)
+
+        let none = try await client(scope: []).contentFacets()
+        XCTAssertTrue(none.genres.isEmpty)
+    }
+
     func testFactoryMakesKomgaClient() {
         let made = MangaServerFactory.make(config: config, credential: ServerCredential(apiKey: "KEY"), transport: mock)
         XCTAssertTrue(made is KomgaClient)
@@ -283,16 +337,37 @@ final class KomgaClientTests: XCTestCase {
 
     func testDraftTakesAPIKeyOrEmailAndPassword() {
         var d = ServerDraft(kind: .komga, address: "komga.local:25600")
-        XCTAssertEqual(d.validationMessage, "Enter an API key, or your Komga email and password.")
+        XCTAssertEqual(d.komgaMethod, .apiKey, "a new Komga server starts on the API key")
+        XCTAssertEqual(d.validationMessage, "Enter the API key from Komga → Account Settings → API Keys.")
+        d.apiKey = " abc "
+        XCTAssertEqual(d.credential, ServerCredential(apiKey: "abc"))
+        d.komgaMethod = .password
+        XCTAssertEqual(d.validationMessage, "Enter both your Komga email and password.")
         d.username = "reader@example.org"
         XCTAssertEqual(d.validationMessage, "Enter both your Komga email and password.")
         d.password = "secret"
         XCTAssertTrue(d.isValid)
-        XCTAssertEqual(d.credential, ServerCredential(username: "reader@example.org", password: "secret"))
-        d.apiKey = " abc "
-        XCTAssertEqual(d.credential, ServerCredential(apiKey: "abc"))
+        XCTAssertEqual(d.credential, ServerCredential(username: "reader@example.org", password: "secret"),
+                       "a hidden API key doesn't count once email and password is chosen")
         XCTAssertEqual(d.resolvedURL?.absoluteString, "http://komga.local:25600")
         XCTAssertFalse(d.absorbOPDS(), "Kavita OPDS parsing is Kavita-only")
+    }
+
+    func testEditingPicksTheSavedKomgaMethod() {
+        let config = ServerConfig(kind: .komga, name: "K", baseURL: URL(string: "http://komga.local")!)
+        XCTAssertEqual(ServerDraft(editing: config, credential: ServerCredential(apiKey: "k"), syncProgress: true).komgaMethod, .apiKey)
+        XCTAssertEqual(ServerDraft(editing: config, credential: ServerCredential(username: "a@b.c", password: "p"),
+                                   syncProgress: true).komgaMethod, .password)
+    }
+
+    func testSignInChoicesPerServerType() {
+        XCTAssertEqual(ServerDraft.SignInMethod.choices(for: .kavita), [.password, .apiKey])
+        XCTAssertEqual(ServerDraft.SignInMethod.choices(for: .komga), [.apiKey, .password])
+        for kind in [ServerKind.suwayomi, .opds, .calibre] {
+            XCTAssertTrue(ServerDraft.SignInMethod.choices(for: kind).isEmpty, "\(kind) has an optional login, no choice")
+        }
+        XCTAssertEqual(ServerDraft.SignInMethod.password.title(for: .komga), "Email & Password")
+        XCTAssertEqual(ServerDraft.SignInMethod.password.title(for: .kavita), "Username & Password")
     }
 
     func testKomgaIsOfferedWhenAddingAServer() {

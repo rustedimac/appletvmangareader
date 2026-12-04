@@ -171,10 +171,11 @@ final class AppStateContentFilterTests: XCTestCase {
             s.setFavorite(SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: id), title: id, coverURL: nil),
                           true, profile: me)
         }
-        XCTAssertEqual(s.visibleFavorites(profile: me, hidden: [:]).count, 3, "no filter, nothing hidden")
-        s.setContentFilter(ContentFilter(hiddenGenres: ["Horror"]), profile: me)
-        XCTAssertEqual(s.visibleFavorites(profile: me, hidden: [:]).count, 0, "fails closed until ids load")
-        XCTAssertEqual(Set(s.visibleFavorites(profile: me, hidden: [server.id: ["2"]]).map(\.series.ref.seriesID)), ["1", "3"])
+        XCTAssertEqual(s.visibleFavorites(profile: me, gates: [:]).count, 3, "no filter, nothing hidden")
+        s.setContentRules(ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"])))
+        XCTAssertEqual(s.visibleFavorites(profile: me, gates: [:]).count, 0, "fails closed until ids load")
+        XCTAssertEqual(Set(s.visibleFavorites(profile: me, gates: [server.id: SeriesGate(hidden: ["2"])])
+            .map(\.series.ref.seriesID)), ["1", "3"])
     }
 }
 
@@ -284,6 +285,26 @@ final class ContentFilteredServerTests: XCTestCase {
         let wrapped = ContentFilteredServer.wrapping(base, filter: horror)
         XCTAssertTrue((wrapped.unfiltered as AnyObject) === base)
         XCTAssertTrue((base.unfiltered as AnyObject) === base)
+    }
+
+    func testCollectionsAndReadingListsAreForwardedAndFiltered() async throws {
+        let config = ServerConfig(kind: .kavita, name: "Demo", baseURL: URL(string: "https://demo.invalid")!)
+        let base = SampleLibraryServer(config: config, latency: .zero)
+        // Series 2 is the Mystery one in reading list rl-1 (series 1, 2, 3, 1).
+        let server = ContentFilteredServer(base: base, filter: ContentFilter(hiddenGenres: ["Mystery", "Horror"]))
+        XCTAssertEqual(server.collectionSupport, base.collectionSupport)
+        XCTAssertFalse(server.collectionSupport.kinds.isEmpty)
+
+        let lists = try await server.collections(.readingList)
+        let rl = try XCTUnwrap(lists.first { $0.collectionID == "rl-1" })
+        let entries = try await server.readingListEntries(rl)
+        XCTAssertEqual(entries.map(\.seriesRef.seriesID), ["1", "3", "1"])
+
+        // Smart filter sf-1 holds only multiples of 5, every one of them Horror.
+        let smartFilters = try await server.collections(.smartFilter)
+        let sf = try XCTUnwrap(smartFilters.first)
+        let page = try await server.series(in: sf, page: 1, pageSize: 50)
+        XCTAssertTrue(page.items.isEmpty)
     }
 
     func testDetailOfHiddenSeriesIsNotFound() async throws {
@@ -440,16 +461,39 @@ final class SuwayomiContentFilterTests: XCTestCase {
 
         let facets = try await client.contentFacets()
         XCTAssertEqual(facets.genres, ["Action", "Comedy", "Horror"])
-        XCTAssertFalse(facets.supportsAgeRating)
+        XCTAssertTrue(facets.supportsAgeRating, "the age limit hides NSFW sources")
 
         let hidden = try await client.hiddenSeriesIDs(for: ContentFilter(hiddenGenres: ["horror", "Comedy"]))
         XCTAssertEqual(hidden, ["1", "2"])
 
-        // Age limits and tags don't apply, and don't cost a request.
+        // Tags don't apply, and don't cost a request.
         let before = mock.requests.count
-        let none = try await client.hiddenSeriesIDs(for: ContentFilter(hiddenTags: ["Gore"], maxAgeRating: .teen))
+        let none = try await client.hiddenSeriesIDs(for: ContentFilter(hiddenTags: ["Gore"]))
         XCTAssertTrue(none.isEmpty)
         XCTAssertEqual(mock.requests.count, before)
+    }
+
+    /// An age limit hides manga from NSFW sources; unrated manga stay, even
+    /// with "hide unrated", since Suwayomi rates nothing.
+    func testAgeLimitHidesNSFWSources() async throws {
+        let mock = MockTransport()
+        mock.onGraphQL("source { isNsfw }", body: #"""
+        {"data":{"mangas":{"nodes":[
+          {"id":1,"genre":["Action"],"source":{"isNsfw":true}},
+          {"id":2,"genre":["Action"],"source":{"isNsfw":false}},
+          {"id":3,"genre":["Action"],"source":null},
+          {"id":4,"genre":["Horror"]}
+        ]}}}
+        """#)
+        let client = SuwayomiClient(config: config, username: nil, password: nil, transport: mock)
+        let teen = try await client.hiddenSeriesIDs(for: ContentFilter(maxAgeRating: .teen, hideUnrated: true))
+        XCTAssertEqual(teen, ["1"])
+        let adults = try await client.hiddenSeriesIDs(for: ContentFilter(maxAgeRating: .adultsOnly))
+        XCTAssertEqual(adults, ["1"], "NSFW counts as X18+, above every limit")
+        let both = try await client.hiddenSeriesIDs(for: ContentFilter(hiddenGenres: ["Horror"], maxAgeRating: .teen))
+        XCTAssertEqual(both, ["1", "4"])
+        let noLimit = try await client.hiddenSeriesIDs(for: ContentFilter(hiddenGenres: ["Comedy"]))
+        XCTAssertTrue(noLimit.isEmpty, "no age limit, NSFW sources show")
     }
 
     /// Only genres of manga in the ticked categories are offered; a manga in

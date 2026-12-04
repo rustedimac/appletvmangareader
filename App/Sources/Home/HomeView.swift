@@ -4,12 +4,15 @@ import MangaCore
 /// Home rows in the profile's order (`HomeLayout`): Continue Reading,
 /// Favorites, Recently Updated, Newly Added and Caught Up by default.
 /// Server feeds are merged into one row each across servers (`HomeMerge`),
-/// or get one row per server if the profile picked that. Each server's
-/// rows show as soon as that server answers. Rows can be reordered or
+/// or get one row per server if the profile picked that. Home appears
+/// whole: every server is loaded (each gets a few seconds,
+/// `HomeLoader.serverTimeout`) before any row shows, and the splash
+/// (`LaunchSplash`) covers the first load. Rows can be reordered or
 /// hidden in "Customize Home", and long-pressing a Continue Reading poster
 /// removes it from that row.
 struct HomeView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var scenePhase
     @State private var path = NavigationPath()
 
     enum Route: Hashable { case customize }
@@ -19,6 +22,7 @@ struct HomeView: View {
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: platformValue(tv: 40, touch: Space.xl)) {
                     content
+                    #if os(tvOS)
                     NavigationLink(value: Route.customize) {
                         Label("Customize Home", systemImage: "slider.horizontal.3")
                     }
@@ -26,11 +30,27 @@ struct HomeView: View {
                     // Down from any poster in the last row reaches it.
                     .centeredFocusRow()
                     .padding(.top, 20)
+                    #endif
                 }
                 .padding(.bottom, 60)
             }
-            .browseMargins()
-            .browseTitle("Home")
+            .screenMargins()
+            .browseBar("Home", actionCount: showsProfileButton ? 2 : 1) {
+                // iPhone/iPad: in the bar instead of at the end of Home.
+                NavigationLink(value: Route.customize) {
+                    Label("Customize Home", systemImage: "slider.horizontal.3")
+                }
+                .accessibilityIdentifier("home.customize")
+                if showsProfileButton {
+                    Button {
+                        model.isPickingProfile = true
+                    } label: {
+                        ProfileAvatarView(profile: model.activeProfile, size: Size.barAvatar)
+                    }
+                    .accessibilityLabel("Switch Profile, \(model.activeProfile.name)")
+                    .accessibilityIdentifier("home.switchProfile")
+                }
+            }
             .seriesNavigation()
             .navigationDestination(for: Route.self) { _ in BrowseSettingsView() }
         }
@@ -38,6 +58,11 @@ struct HomeView: View {
         // Runs on every appear too, so coming back from another tab (after
         // reading from Library, or changing servers in Settings) reloads.
         .task(id: model.contentKey) { await reload() }
+        // Stops when Home leaves the screen (another tab, a pushed series,
+        // the app in the background).
+        .task(id: HomePollKey(contentKey: model.contentKey, isActive: scenePhase == .active, isAtRoot: path.isEmpty)) {
+            if scenePhase == .active, path.isEmpty { await poll() }
+        }
         .onChange(of: path.isEmpty) { _, isEmpty in
             // Back on Home after reading: progress and rows may have changed.
             if isEmpty { Task { await reload() } }
@@ -45,6 +70,19 @@ struct HomeView: View {
     }
 
     private var isMultiServer: Bool { model.servers.count > 1 }
+
+    /// The bar's Switch Profile avatar, beside Customize Home.
+    private var showsProfileButton: Bool {
+        model.showsProfiles && model.state.profiles.count > 1 && !model.isGuest
+    }
+    /// Offline mode says what's going on itself (iPhone, iPad).
+    private var showsOfflineHome: Bool {
+        #if os(iOS)
+        model.showsOfflineHome
+        #else
+        false
+        #endif
+    }
     private var mergesServers: Bool { model.homeServerRows == .merged }
     /// Rows loaded for the current servers, libraries and profile. Rows
     /// from before a change in Settings aren't shown while the new ones
@@ -65,27 +103,29 @@ struct HomeView: View {
                           message: "Add a Kavita or Suwayomi server in Settings to start reading.",
                           systemImage: "server.rack")
         }
-        ForEach(currentSections.filter { $0.errorMessage != nil }) { section in
-            if section.errorMessage == MangaError.missingCredential.errorDescription {
-                // Not a network problem: this profile hasn't signed in here yet.
-                BrowseMessage(title: "\(model.activeProfile.name) isn't signed in to \(section.server.name)",
-                              message: "Add a login for this profile in Settings → Servers → \(section.server.name).",
-                              systemImage: "person.crop.circle.badge.exclamationmark")
-            } else {
-                BrowseMessage(title: "Couldn't reach \(section.server.name)", message: section.errorMessage ?? "",
-                              systemImage: "wifi.exclamationmark") { Task { await reload() } }
+        #if os(iOS)
+        // Offline: the downloaded series first, and what can't be reached.
+        // With no network it shows at once, without waiting for servers.
+        OfflineHomeSection()
+        #endif
+        // A server that can't load (or doesn't answer in time) shows nothing
+        // here: the Library tab gets a "!" badge and its rows say what's
+        // wrong (`ServerIssue`). While the servers load, the local rows
+        // (Favorites, Caught Up) wait too, so Home appears whole.
+        if !isLoading {
+            ForEach(model.homeLayout.visibleRows) { kind in
+                rows(for: kind)
             }
-        }
-        ForEach(model.homeLayout.visibleRows) { kind in
-            rows(for: kind)
         }
         if isLoading {
             ProgressView().frame(maxWidth: .infinity).padding(80)
-        } else if !model.servers.isEmpty && !hasAnyRow {
+        } else if !model.servers.isEmpty && !hasAnyRow && !showsOfflineHome {
             BrowseMessage(title: "Nothing here yet",
                           message: model.homeLayout.visibleRows.isEmpty
                               ? "Every Home row is hidden. Choose Customize Home to bring them back."
-                              : "Series you read, favorite or add to your servers show up here.",
+                              : model.serversWithIssues.isEmpty
+                                  ? "Series you read, favorite or add to your servers show up here."
+                                  : "Your servers' series show up here once they load. Library shows which servers have a problem.",
                           systemImage: "house")
         }
     }
@@ -94,21 +134,24 @@ struct HomeView: View {
     private func rows(for kind: HomeRowKind) -> some View {
         switch kind {
         case .favorites:
-            let favorites = model.favorites.map(\.series)
+            // Blurred favorites stay in the Favorites tab, not on Home.
+            let favorites = model.favorites.map(\.series).filter { !model.isBlurred($0) }
             if !favorites.isEmpty {
-                SeriesShelf(title: kind.title, series: favorites, identifier: "favorites", showsServer: isMultiServer)
+                SeriesShelf(title: kind.title, series: favorites, identifier: "favorites", showsServer: isMultiServer,
+                            showsPlace: true)
             }
         case .caughtUp:
             let caughtUp = model.caughtUpSeries
             if !caughtUp.isEmpty {
-                SeriesShelf(title: kind.title, series: caughtUp, identifier: "caughtUp", showsServer: isMultiServer)
+                SeriesShelf(title: kind.title, series: caughtUp, identifier: "caughtUp", showsServer: isMultiServer,
+                            showsPlace: true)
             }
         case .continueReading, .recentlyUpdated, .newlyAdded:
             if let feed = kind.feed, mergesServers {
                 let merged = HomeMerge.merge(currentSections.map { series(feed, in: $0) })
                 if !merged.isEmpty {
                     SeriesShelf(title: kind.title, series: merged, identifier: feed.rawValue,
-                                showsServer: isMultiServer,
+                                showsServer: isMultiServer, showsPlace: true,
                                 onRemove: feed == .continueReading ? removeFromContinueReading : nil)
                 }
             } else if let feed = kind.feed {
@@ -118,6 +161,7 @@ struct HomeView: View {
                         SeriesShelf(title: isMultiServer ? "\(kind.title) · \(section.server.name)" : kind.title,
                                     series: series,
                                     identifier: "\(section.server.name).\(feed.rawValue)",
+                                    showsPlace: true,
                                     onRemove: feed == .continueReading ? removeFromContinueReading : nil)
                     }
                 }
@@ -148,34 +192,28 @@ struct HomeView: View {
         }
     }
 
-    /// Loads every server in parallel and shows each one's rows as soon
-    /// as they arrive, so a slow or offline server doesn't hold up the
-    /// others. Until a server answers, its rows from the last load stay
-    /// (same servers, libraries and logins only).
-    private func reload() async {
-        let key = model.contentKey
-        let servers = model.servers
-        var reload = model.home.beginReload(key: key, order: servers.map(\.id))
-        // Queued progress goes up first so Continue Reading is current.
-        await model.syncPendingProgress()
-        guard !Task.isCancelled, model.home.isCurrent(reload) else { return }
-        // Filtered clients cache the hidden ids, so the feeds reuse them.
-        await model.refreshHiddenSeries()
-        guard !Task.isCancelled, model.home.isCurrent(reload) else { return }
-        let sources = servers.map { server in
-            let syncs = model.syncsProgress(to: server.id)
-            return HomeSource(server: model.client(for: server), includeContinueReading: syncs,
-                              localContinueReading: syncs ? [] : model.localContinueReading(for: server))
+    private func reload() async { await model.reloadHome() }
+
+    /// While Home is on screen: reloads every so often, so reading on
+    /// another device (or on the server itself) shows up here too. Slower
+    /// while a server can't be reached.
+    private func poll() async {
+        let base = model.homePollInterval
+        var interval = base
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(interval))
+            guard !Task.isCancelled else { return }
+            // Not right after a reload something else just did.
+            let failed = await model.reloadHomeIfDue(minimumAge: base / 2) ?? false
+            interval = HomeRefreshPolicy.nextPollInterval(after: interval, failed: failed, base: base)
         }
-        for await (_, section) in HomeLoader.each(sources) {
-            guard !Task.isCancelled, model.home.isCurrent(reload) else { return }
-            model.home.receive(section, in: &reload)
-        }
-        guard !Task.isCancelled, model.home.isCurrent(reload) else { return }
-        model.home.finish(reload)
-        // The Top Shelf's Continue Reading includes the servers' rows.
-        model.scheduleTopShelf()
-        // A Caught Up series that shows up with unread chapters isn't anymore.
-        model.pruneCaughtUp(seenIn: model.home.sections.flatMap { $0.rows.flatMap(\.series) })
     }
+}
+
+/// When Home polls: only in the foreground, at its root, for the rows on
+/// screen. Any change restarts the wait.
+private struct HomePollKey: Hashable {
+    var contentKey: String
+    var isActive: Bool
+    var isAtRoot: Bool
 }

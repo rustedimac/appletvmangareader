@@ -14,16 +14,24 @@ struct SettingsView: View {
                     AppleTVUserSection()
                 }
 
-                Section(settingsHeader: model.perAppleTVUser || model.isGuest ? "Reading" : "Profile") {
+                Section(settingsHeader: model.perAppleTVUser || model.isGuest || !model.showsProfiles ? "Reading" : "Profile") {
                     if showsInAppProfiles {
                         Button {
                             model.isPickingProfile = true
                         } label: {
                             HStack(spacing: Space.m) {
                                 ProfileAvatarView(profile: model.activeProfile, size: Size.avatarRow)
+                                // A row that opens a picker, not a link: primary
+                                // name, secondary subtitle (a Form button tints
+                                // its whole label accent blue otherwise).
                                 VStack(alignment: .leading, spacing: Space.xxs) {
-                                    Text(model.activeProfile.name)
-                                    Text("Switch Profile").font(.caption).foregroundStyle(.secondary)
+                                    #if os(tvOS)
+                                    Text(model.activeProfile.name).lineLimit(1)
+                                    Text("Switch Profile").font(TextStyle.detail).foregroundStyle(.secondary)
+                                    #else
+                                    Text(model.activeProfile.name).lineLimit(1).foregroundStyle(Color(uiColor: .label))
+                                    Text("Switch Profile").font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
+                                    #endif
                                 }
                             }
                         }
@@ -47,20 +55,35 @@ struct SettingsView: View {
                     // A guest keeps the host's filter and can't change it.
                     if !model.isGuest {
                         NavigationLink {
-                            PINGate(kind: .profile(model.activeProfile.id),
-                                    reason: "Enter the PIN to change what this profile can see.") {
+                            PINGate(reason: "Enter the parental PIN to change what this profile can see.") {
                                 ContentSettingsView()
                             }
                         } label: {
                             HStack {
-                                Label("Content & PIN", systemImage: model.hasPIN(model.activeProfile.id) ? "lock.fill" : "lock.open")
+                                #if os(tvOS)
+                                Label(ContentSettingsView.title, systemImage: model.hasParentalPIN ? "lock.fill" : "lock.open")
+                                #else
+                                // No PIN settings on iPhone and iPad: the filters only.
+                                Label(ContentSettingsView.title, systemImage: "eye.slash")
+                                #endif
                                 Spacer()
-                                Text(model.contentFilter.isActive ? "Filtered" : "Everything shown")
-                                    .font(.caption)
+                                Text(model.hasContentFilter ? "Filtered" : "Everything shown")
+                                    .font(TextStyle.detail)
                                     .foregroundStyle(.secondary)
                             }
                         }
                         .accessibilityIdentifier("settings.content")
+
+                        // No admin to unlock it: an administrator login for a
+                        // Kavita or Komga server resets it (docs/PIN_AND_AGE_GATING.md).
+                        if model.hasParentalPIN {
+                            NavigationLink {
+                                ResetParentalPINView()
+                            } label: {
+                                Label("Forgot Parental PIN?", systemImage: "questionmark.circle")
+                            }
+                            .accessibilityIdentifier("settings.forgotPIN")
+                        }
                     }
 
                     NavigationLink {
@@ -88,23 +111,121 @@ struct SettingsView: View {
                     #endif
                 }
 
+                #if os(iOS)
+                // Offline downloads (iPhone and iPad); guests can't download.
+                if !model.isGuest {
+                    DownloadSettingsSection()
+                }
+                #endif
+
                 // A guest can't change servers, logins, sync or backups.
                 if !model.isGuest {
                     ownerSections
                 }
+
+                #if os(iOS)
+                if UIDevice.current.userInterfaceIdiom == .pad {
+                    IPadMenuSection()
+                }
+                if !model.isGuest {
+                    advancedSection
+                }
+                #endif
+
+                // Which build this is, last on the page (John, 2026-11-29).
+                Section {} footer: {
+                    SettingsFooter(AppVersionLabel.text(info: Bundle.main.infoDictionary))
+                        .font(TextStyle.detail)
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        #if os(iOS)
+                        .textSelection(.enabled)
+                        #endif
+                        .accessibilityIdentifier("settings.version")
+                }
             }
             .settingsPage("Settings", systemImage: "gearshape")
+            .tabRootTitle()
         }
         .resetsNavigationWhenLeft()
     }
 
     @ViewBuilder
     private var ownerSections: some View {
-        Section {
-            ForEach(model.servers) { server in
+        ServersSection()
+
+        HistorySettingsSection()
+
+        Section(settingsHeader: "Sync and Backup") {
+            NavigationLink {
+                // Restoring a backup rewrites library choices and settings.
+                PINGate(reason: "Enter the parental PIN to change sync or restore a backup.") {
+                    ICloudSyncView()
+                }
+            } label: {
+                Label("iCloud Sync and Backup", systemImage: "icloud")
+            }
+            .accessibilityIdentifier("settings.icloud")
+            // AniList and MyAnimeList, per profile; only in builds with
+            // their client ids (docs/TRACKERS.md).
+            if model.showsTrackers {
                 NavigationLink {
-                    PINGate(kind: .profile(model.activeProfile.id),
-                            reason: "Enter the PIN to change servers.") {
+                    TrackersSettingsView()
+                } label: {
+                    Label(TrackersSettingsView.title, systemImage: "chart.line.uptrend.xyaxis")
+                }
+                .accessibilityIdentifier("settings.trackers")
+            }
+        }
+
+        // A visitor on a device that's one person's can just be handed it.
+        if model.showsProfiles {
+            GuestStartSection()
+        }
+    }
+
+    #if os(iOS)
+    /// iPhone, iPad and Mac: profiles are for a device several people share,
+    /// so they're off until this is on (docs/IOS.md, "Profiles").
+    private var advancedSection: some View {
+        Section {
+            Toggle(isOn: Binding(get: { model.sharedDevice }, set: { model.setSharedDevice($0) })) {
+                Label("Shared Device", systemImage: "person.2")
+            }
+            .accessibilityIdentifier("settings.sharedDevice")
+        } header: {
+            SettingsHeader("Advanced")
+        } footer: {
+            Text(model.sharedDevice
+                 ? "Profiles and Read as Guest are on, for a \(Platform.deviceName) several people use. Turning this off keeps every profile; the app stays on \(model.activeProfile.name)."
+                 : "Turn on if several people read on this \(Platform.deviceName): each gets a profile with their own progress, favorites and settings, and visitors can read as a guest. Profiles you already have come back.")
+        }
+    }
+    #endif
+
+    /// In-app profiles are the fallback when there are no Apple TV users.
+    /// With Apple TV users they only show for older state that already has
+    /// several profiles.
+    /// On iPhone, iPad and Mac they show only with Shared Device on.
+    private var showsInAppProfiles: Bool {
+        !model.isGuest && model.showsProfiles && (!model.perAppleTVUser || model.state.profiles.count > 1)
+    }
+}
+
+/// Settings' "Servers" section: every server this profile can use (each
+/// opens its editor, where it can be removed), Add Server and the Free
+/// Library. Also the whole of the Library tab's Servers page
+/// (`ServersPage`), so both stay one list.
+struct ServersSection: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Section {
+            // Every server this profile can use, turned off or not.
+            ForEach(model.settingsServers) { server in
+                NavigationLink {
+                    PINGate(reason: "Enter the parental PIN to change servers.") {
                         if server.kind == .freeLibrary {
                             FreeLibrarySettingsView(server: server)
                         } else {
@@ -112,15 +233,15 @@ struct SettingsView: View {
                         }
                     }
                 } label: {
-                    ServerRow(server: server, syncs: model.syncsProgress(to: server.id),
+                    ServerRow(server: server, issue: model.serverIssue(for: server), syncs: model.syncsProgress(to: server.id),
                               credential: model.credential(for: server),
-                              pickedCount: model.selectedCategories(for: server)?.count)
+                              pickedCount: model.selectedCategories(for: server)?.count,
+                              turnedOff: model.isServerTurnedOff(server))
                 }
                 .accessibilityIdentifier("settings.server.\(server.name)")
             }
             NavigationLink {
-                PINGate(kind: .profile(model.activeProfile.id),
-                        reason: "Enter the PIN to add a server.") {
+                PINGate(reason: "Enter the parental PIN to add a server.") {
                     ServerEditorView(editing: nil)
                 }
             } label: {
@@ -131,37 +252,30 @@ struct SettingsView: View {
                 Button {
                     model.restoreFreeLibrary()
                 } label: {
-                    Label("Add the Free Library", systemImage: FreeLibrarySymbol.name)
+                    RowActionLabel("Add the Free Library", systemImage: FreeLibrarySymbol.name)
                 }
                 .accessibilityIdentifier("settings.addFreeLibrary")
             }
         } header: {
             SettingsHeader("Servers")
         } footer: {
-            if model.servers.isEmpty {
-                Text("Add a Kavita or Suwayomi server to start reading.")
-            } else {
-                Text("Logins are saved separately for each profile.")
+            if model.settingsServers.isEmpty {
+                SettingsFooter("Add a Kavita or Suwayomi server to start reading.")
+            } else if model.showsProfiles {
+                SettingsFooter("Logins are saved separately for each profile.")
             }
         }
-
-        Section(settingsHeader: "Sync and Backup") {
-            NavigationLink {
-                ICloudSyncView()
-            } label: {
-                Label("iCloud Sync and Backup", systemImage: "icloud")
-            }
-            .accessibilityIdentifier("settings.icloud")
-        }
-
-        GuestStartSection()
     }
+}
 
-    /// In-app profiles are the fallback when there are no Apple TV users.
-    /// With Apple TV users they only show for older state that already has
-    /// several profiles.
-    private var showsInAppProfiles: Bool {
-        !model.isGuest && (!model.perAppleTVUser || model.state.profiles.count > 1)
+/// The Library tab's add/remove servers page: the same list as Settings'
+/// Servers section, one tap from the server list (John, 2026-12-01).
+struct ServersPage: View {
+    var body: some View {
+        Form {
+            ServersSection()
+        }
+        .settingsPage("Servers", systemImage: "server.rack")
     }
 }
 
@@ -179,30 +293,40 @@ private struct ServerRow: View {
     }
 
     let server: ServerConfig
+    /// Why its series aren't showing (Home leaves it out).
+    let issue: ServerIssue?
     let syncs: Bool
     let credential: ServerCredential?
     /// How many libraries/categories are imported, or nil for all.
     let pickedCount: Int?
+    /// The active profile turned this server off.
+    var turnedOff = false
 
     var body: some View {
         HStack(spacing: Space.m) {
             Image(systemName: server.kind.symbolName)
                 .frame(width: Size.avatarRow)
             VStack(alignment: .leading, spacing: 4) {
-                Text(server.name)
+                HStack(spacing: Space.s) {
+                    Text(server.name).lineLimit(1)
+                    ServerScopeBadge(server: server)
+                    if turnedOff { ServerTurnedOffBadge() }
+                }
                 Text(subtitle)
-                    .font(.caption)
+                    .font(TextStyle.detail)
                     .foregroundStyle(.secondary)
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 4) {
-                if server.kind.requiresLogin && credential == nil {
-                    Text(server.kind == .kavita ? "Not signed in" : "No login").font(.caption).foregroundStyle(.orange)
+                if let issue {
+                    ServerIssueLabel(issue: issue)
+                } else if server.kind.requiresLogin && credential == nil {
+                    Text(server.kind == .kavita ? "Not signed in" : "No login").font(TextStyle.detail).foregroundStyle(.orange)
                 } else if let user = credential?.username {
-                    Text(user).font(.caption).foregroundStyle(.secondary)
+                    Text(user).font(TextStyle.detail).foregroundStyle(.secondary)
                 }
                 if !syncs && server.kind != .freeLibrary {
-                    Text("Progress saved locally").font(.caption).foregroundStyle(.secondary)
+                    Text("Progress saved locally").font(TextStyle.detail).foregroundStyle(.secondary)
                 }
             }
             .accessibilityElement(children: .combine)
@@ -210,3 +334,50 @@ private struct ServerRow: View {
         }
     }
 }
+
+/// Settings > History and Stats: empties Collection's History and the
+/// reading log for this profile, after asking. Progress, read chapters,
+/// favorites and bookmarks stay. Not offered to a guest (whose reading is
+/// never kept anyway).
+private struct HistorySettingsSection: View {
+    @Environment(AppModel.self) private var model
+    @State private var confirming = false
+
+    var body: some View {
+        Section(settingsHeader: "History and Stats") {
+            Button(role: .destructive) {
+                confirming = true
+            } label: {
+                RowActionLabel("Clear History & Stats", systemImage: "clock.arrow.circlepath")
+            }
+            .accessibilityIdentifier("settings.clearHistory")
+            .confirmationDialog("Clear History & Stats?", isPresented: $confirming, titleVisibility: .visible) {
+                Button("Clear", role: .destructive) { model.clearHistoryAndStats() }
+                    .accessibilityIdentifier("settings.confirmClearHistory")
+            } message: {
+                Text("\(model.activeProfile.name)'s History, reading time, pages and streak are cleared on every device that syncs. Your place in each series, read chapters, favorites and bookmarks stay.")
+            }
+        }
+    }
+}
+
+#if os(iOS)
+/// Settings > iPad > Menu: how the floating tab menu in the bottom
+/// trailing corner is laid out (John tries both, 2026-12-01). This iPad
+/// only; guests may change it too, it's about the device.
+private struct IPadMenuSection: View {
+    @AppStorage(IPadMenuLayout.storageKey) private var layout: IPadMenuLayout = .horizontal
+
+    var body: some View {
+        Section {
+            SettingsPicker("Menu", selection: $layout, options: IPadMenuLayout.allCases,
+                           systemImage: "dock.rectangle") { $0.title }
+                .accessibilityIdentifier("settings.ipadMenu")
+        } header: {
+            SettingsHeader("iPad")
+        } footer: {
+            SettingsFooter("Where the tabs sit in the bottom right corner: Horizontal in a row, Stacked in a column.")
+        }
+    }
+}
+#endif

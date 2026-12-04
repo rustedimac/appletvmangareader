@@ -98,7 +98,11 @@ public struct SyncRemap: Sendable, Equatable {
     /// Rewrites every id in the state. Data under the old id is merged into
     /// what's already under the new one (newest progress wins).
     func apply(to state: inout AppState) {
-        for i in state.servers.indices { state.servers[i].id = server(state.servers[i].id) }
+        for i in state.servers.indices {
+            state.servers[i].id = server(state.servers[i].id)
+            // A server for one profile only follows that profile's new id.
+            state.servers[i].onlyForProfileID = state.servers[i].onlyForProfileID.map(profile)
+        }
         for i in state.profiles.indices { state.profiles[i].id = profile(state.profiles[i].id) }
         state.activeProfileID = state.activeProfileID.map(profile)
 
@@ -117,6 +121,9 @@ public struct SyncRemap: Sendable, Equatable {
             for i in d.favorites.indices {
                 d.favorites[i].series.ref.serverID = server(d.favorites[i].series.ref.serverID)
             }
+            for i in d.bookmarks.indices {
+                d.bookmarks[i].series.ref.serverID = server(d.bookmarks[i].series.ref.serverID)
+            }
             d.progress = Dictionary(d.progress.map { (key($0.key), $0.value) },
                                     uniquingKeysWith: { $0.updatedAt >= $1.updatedAt ? $0 : $1 })
             d.readerOverrides = Dictionary(d.readerOverrides.map { (key($0.key), $0.value) }, uniquingKeysWith: { a, _ in a })
@@ -129,6 +136,11 @@ public struct SyncRemap: Sendable, Equatable {
                 }
                 d.browse = b
             }
+            if var a = d.activity {
+                a.hiddenFromHistory = Dictionary(a.hiddenFromHistory.map { (key($0.key), $0.value) },
+                                                 uniquingKeysWith: { max($0, $1) })
+                d.activity = a
+            }
 
             let newID = UUID(uuidString: pid).map { profile($0).uuidString } ?? pid
             if var existing = newData[newID] {
@@ -138,7 +150,11 @@ public struct SyncRemap: Sendable, Equatable {
                 }
                 existing.progress.merge(d.progress) { $0.updatedAt >= $1.updatedAt ? $0 : $1 }
                 existing.readerOverrides.merge(d.readerOverrides) { a, _ in a }
+                for b in d.bookmarks where !existing.bookmarks.contains(where: { $0.id == b.id }) {
+                    existing.bookmarks.append(b)
+                }
                 if existing.browse == nil { existing.browse = d.browse }
+                existing.activity = ReadingActivity.merged(existing.activity, d.activity)
                 newData[newID] = existing
             } else {
                 newData[newID] = d

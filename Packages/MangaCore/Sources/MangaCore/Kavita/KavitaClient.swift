@@ -187,6 +187,10 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         }
     }
 
+    /// Titles, then series by a matching writer or penciller, then series
+    /// with a matching genre or tag (`SearchMatch`). Kavita's own search
+    /// matches series names only and lists the people, genres and tags
+    /// separately; their series come from one FilterV2 query each.
     public func search(_ query: String) async throws -> [SeriesSummary] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, scopedLibraryIDs?.isEmpty != true else { return [] }
@@ -194,10 +198,47 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
             try await $0.get("api/Search/search", query: ["queryString": trimmed, "includeChapterAndFiles": "false"])
         }
         // Kavita's search has no library filter.
-        return (group.series ?? []).map {
+        let titles = (group.series ?? []).map {
             SeriesSummary(ref: ref($0.seriesId), title: $0.name, coverURL: coverURL(seriesID: $0.seriesId),
                           libraryID: $0.libraryId.map(String.init), format: ContentFormat(kavitaFormat: $0.format))
-        }.scoped(to: categoryScope)
+        }
+        let people = (group.persons ?? []).map(\.id)
+        let genres = (group.genres ?? []).filter { SearchMatch.genreMatches($0.label, query: trimmed) }.map(\.id)
+        let tags = (group.tags ?? []).filter { SearchMatch.genreMatches($0.label, query: trimmed) }.map(\.id)
+        let F = KavitaFilterV2.Field.self
+        async let byPeople = seriesMatching(people.isEmpty ? [] : [(F.writers, people), (F.penciller, people)])
+        async let byGenre = seriesMatching([(F.genres, genres), (KavitaFilterV2.Field.tags, tags)].filter { !$0.1.isEmpty })
+        return SearchMatch.merge(titles, try await byPeople, try await byGenre).scoped(to: categoryScope)
+    }
+
+    /// Up to `searchPageSize` series matching any of the statements (field
+    /// contains one of the ids), by title; none for no statements.
+    func seriesMatching(_ fields: [(Int, [Int])]) async throws -> [SeriesSummary] {
+        guard !fields.isEmpty else { return [] }
+        var body = KavitaFilterV2()
+        body.statements = fields.map {
+            .init(comparison: KavitaFilterV2.Comparison.contains, field: $0.0,
+                  value: Array(Set($0.1)).sorted().map(String.init).joined(separator: ","))
+        }
+        body.combination = KavitaFilterV2.or
+        body.sortOptions = .init(sortField: KavitaFilterV2.Sort.sortName, isAscending: true)
+        let items: [KavitaSeriesDTO] = try await withAuth {
+            try await $0.post("api/Series/v2", query: ["pageNumber": "1", "pageSize": String(Self.searchPageSize)],
+                              body: body)
+        }
+        return items.map { summary($0) }
+    }
+
+    /// Series per author or genre in a search.
+    static let searchPageSize = 60
+
+    /// Kavita keeps web links as one comma-separated string.
+    static func webLinks(_ text: String?) -> [URL] {
+        (text ?? "").split(separator: ",").compactMap {
+            let t = $0.trimmingCharacters(in: .whitespaces)
+            guard t.lowercased().hasPrefix("http") else { return nil }
+            return URL(string: t)
+        }
     }
 
     public func seriesDetail(_ seriesID: String) async throws -> SeriesDetail {
@@ -219,6 +260,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
             )
             // Kavita sends 0001-01-01 for "never".
             detail.latestChapterAt = Self.realDate(series.lastChapterAdded)
+            detail.webLinks = Self.webLinks(metadata?.webLinks)
             if let library = series.libraryName, !library.isEmpty {
                 detail.placement = SeriesPlacement(categories: [library])
             }
@@ -388,11 +430,21 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
                     isRead: pages > 0 && read >= pages,
                     updatedAt: dto.lastModifiedUtc ?? dto.created,
                     format: dto.files?.lazy.compactMap { ContentFormat(kavitaFormat: $0.format) }.first ?? seriesFormat,
-                    lastReadAt: read > 0 ? realDate(dto.lastReadingProgressUtc) : nil
+                    lastReadAt: read > 0 ? realDate(dto.lastReadingProgressUtc) : nil,
+                    group: dto.releaseGroup,
+                    chapterNumber: releaseNumber(dto)
                 ))
             }
         }
         return result
+    }
+
+    /// The chapter's own number, for matching two groups' releases of it.
+    /// Nil for specials and for Kavita's "no chapter number" placeholders
+    /// (volume-only files, at -100000; specials at 100000).
+    static func releaseNumber(_ dto: KavitaChapterDTO) -> Double? {
+        guard dto.isSpecial != true, let n = dto.minNumber, n >= 0, n < 99_999 else { return nil }
+        return n
     }
 
     /// What a chapter is called on disk or in its metadata, for ordering

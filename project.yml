@@ -11,32 +11,58 @@ packages:
 settings:
   base:
     SWIFT_VERSION: "5.0"
+    # AniList and MyAnimeList app client ids (docs/TRACKERS.md). Public by
+    # design: every sign-in URL carries them, and there is no secret.
+    ANILIST_CLIENT_ID: "58543"
+    MAL_CLIENT_ID: "cd9a31f2670ec927241e9324024c5bc8"
     DEVELOPMENT_TEAM: ""
+    # The build number (CFBundleVersion) of the app and its extension.
+    # tools/testflight_upload.sh sets a fresh one for each upload.
+    CURRENT_PROJECT_VERSION: "1"
 targets:
   MangaReader:
     type: application
     platform: tvOS
+    postBuildScripts:
+      - name: Stamp git commit
+        basedOnDependencyAnalysis: false
+        # Declared so Xcode runs this after ProcessInfoPlistFile writes the
+        # plist; without it the build ordered them freely and the copy
+        # step overwrote the stamp with "" (seen 2026-12-02, tvOS).
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
+        script: |
+          # Settings shows "Version 0.1.0 (1) · abc1234" (John, 2026-11-29).
+          # "+" marks a build with uncommitted changes. Runs before signing.
+          commit=$(git -C "$SRCROOT" rev-parse --short HEAD 2>/dev/null || true)
+          [ -z "$commit" ] && exit 0
+          git -C "$SRCROOT" diff --quiet HEAD -- 2>/dev/null || commit="$commit+"
+          /usr/libexec/PlistBuddy -c "Set :MRGitCommit $commit" "$TARGET_BUILD_DIR/$INFOPLIST_PATH" || true
     sources:
       - App/Sources
       - App/Resources
     dependencies:
       - package: MangaCore
       - target: MangaReaderTopShelf
+    # Only what a free Personal Team can sign, so every build installs.
+    # project-paid.yml (tools/paid_project.sh) adds User Management (each
+    # Apple TV user is their own profile), iCloud and push for a paid
+    # Apple Developer Program team. See docs/PAID_MEMBERSHIP.md.
     entitlements:
       path: App/MangaReader.entitlements
       properties:
         # Shared with the Top Shelf extension (TopShelfStore).
         com.apple.security.application-groups: [group.com.rustedimac.MangaReader]
-        # Each Apple TV user is their own profile; servers are shared
-        # through the user-independent keychain (see AppleTVUsers.swift).
-        com.apple.developer.user-management: [runs-as-current-user-with-user-independent-keychain]
     info:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Manga Reader
         CFBundleShortVersionString: "0.1.0"
-        CFBundleVersion: "1"
-        UILaunchScreen: {}
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # The same color the splash starts with (LaunchSplash), so a quick
+        # launch goes straight from the launch screen to Home.
+        UILaunchScreen:
+          UIColorName: LaunchBackground
         UIRequiredDeviceCapabilities: [arm64]
         # Always dark: the app is designed dark, and following the system let
         # screens flip to light mid-edit (Add Server, 2026-11-25).
@@ -45,10 +71,20 @@ targets:
         # default so builds without a paid Apple Developer membership work;
         # see docs/ICLOUD.md.
         MRCloudKitContainer: $(MR_ICLOUD_CONTAINER)
+        # Tracker client ids (public, no secret; docs/TRACKERS.md). Empty
+        # hides that tracker.
+        ANILIST_CLIENT_ID: $(ANILIST_CLIENT_ID)
+        MAL_CLIENT_ID: $(MAL_CLIENT_ID)
+        # Short git commit, filled in after each build ("Stamp git commit");
+        # shown at the bottom of Settings with the version and build.
+        MRGitCommit: ""
         GCSupportsControllerUserInteraction: true
         GCSupportedGameControllers:
           - ProfileName: ExtendedGamepad
           - ProfileName: MicroGamepad
+        # Only HTTPS through URLSession (exempt), as on iOS: skips the export
+        # compliance question on every TestFlight upload (docs/HIG_AUDIT.md A3).
+        ITSAppUsesNonExemptEncryption: false
         # Top Shelf items open mangareader://series and mangareader://read links.
         CFBundleURLTypes:
           - CFBundleURLName: com.rustedimac.MangaReader
@@ -62,8 +98,8 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.rustedimac.MangaReader
-        # Set to iCloud.com.rustedimac.MangaReader once the iCloud capability
-        # is enabled (docs/ICLOUD.md). Empty = sync off, nothing else changes.
+        # project-paid.yml sets iCloud.com.rustedimac.MangaReader (docs/ICLOUD.md).
+        # Empty = sync off, nothing else changes.
         MR_ICLOUD_CONTAINER: ""
         # App icon layers and Top Shelf images (tools/make_brand_assets.py).
         ASSETCATALOG_COMPILER_APPICON_NAME: "App Icon & Top Shelf Image"
@@ -75,6 +111,21 @@ targets:
   MangaReaderiOS:
     type: application
     platform: iOS
+    postBuildScripts:
+      - name: Stamp git commit
+        basedOnDependencyAnalysis: false
+        # Declared so Xcode runs this after ProcessInfoPlistFile writes the
+        # plist; without it the build ordered them freely and the copy
+        # step overwrote the stamp with "" (seen 2026-12-02, tvOS).
+        inputFiles:
+          - $(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)
+        script: |
+          # Settings shows "Version 0.1.0 (1) · abc1234" (John, 2026-11-29).
+          # "+" marks a build with uncommitted changes. Runs before signing.
+          commit=$(git -C "$SRCROOT" rev-parse --short HEAD 2>/dev/null || true)
+          [ -z "$commit" ] && exit 0
+          git -C "$SRCROOT" diff --quiet HEAD -- 2>/dev/null || commit="$commit+"
+          /usr/libexec/PlistBuddy -c "Set :MRGitCommit $commit" "$TARGET_BUILD_DIR/$INFOPLIST_PATH" || true
     sources:
       - App/Sources
       # The tvOS brand assets (icon layers, Top Shelf) stay out; the iOS
@@ -89,17 +140,30 @@ targets:
       properties:
         CFBundleDisplayName: Manga Reader
         CFBundleShortVersionString: "0.1.0"
-        CFBundleVersion: "1"
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen:
           UIColorName: LaunchBackground
         # Follows the system light/dark setting (docs/IOS.md §1).
         MRCloudKitContainer: $(MR_ICLOUD_CONTAINER)
+        ANILIST_CLIENT_ID: $(ANILIST_CLIENT_ID)
+        MAL_CLIENT_ID: $(MAL_CLIENT_ID)
+        # Short git commit, filled in after each build ("Stamp git commit");
+        # shown at the bottom of Settings with the version and build.
+        MRGitCommit: ""
         UIApplicationSupportsIndirectInputEvents: true
         # Split View and Slide Over on iPad.
         UIRequiresFullScreen: false
+        # Background app refresh checks favorites for new chapters
+        # (Auto-Download New Chapters, docs/DOWNLOADS.md §6e). An Info.plist
+        # key only: no entitlement, fine for a free Personal Team.
+        UIBackgroundModes:
+          - fetch
+        BGTaskSchedulerPermittedIdentifiers:
+          - $(PRODUCT_BUNDLE_IDENTIFIER).newChapters
+        # iPhone: no upside-down portrait (HIG; Face ID iPhones never rotate
+        # there, and the system turns it off on them anyway). iPad keeps all four.
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-          - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         UISupportedInterfaceOrientations~ipad:
@@ -117,8 +181,16 @@ targets:
           - CFBundleURLName: com.rustedimac.MangaReader
             CFBundleURLSchemes: [mangareader]
         NSLocalNetworkUsageDescription: Manga Reader connects to your Kavita and Suwayomi servers on your local network.
+        # Search's microphone button: say a title, author or genre
+        # (VoiceSearch). Recognized on the device where it can be.
+        NSMicrophoneUsageDescription: Manga Reader listens only while you search by voice.
+        NSSpeechRecognitionUsageDescription: Manga Reader turns what you say into search text.
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
+        # Files → On My iPhone → Manga Reader: books put there are the
+        # "On This iPhone" Folder server (docs/FOLDERS.md).
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
     settings:
       base:
         PRODUCT_NAME: MangaReader
@@ -131,6 +203,7 @@ targets:
         CODE_SIGN_STYLE: Automatic
     # No entitlements: a free Personal Team profile can't hold App Groups or
     # iCloud, and the iOS app must install without the paid membership.
+    # project-paid.yml adds iCloud and push.
   MangaReaderiOSUITests:
     type: bundle.ui-testing
     platform: iOS
@@ -155,13 +228,13 @@ targets:
       path: App/TopShelf.entitlements
       properties:
         com.apple.security.application-groups: [group.com.rustedimac.MangaReader]
-        com.apple.developer.user-management: [runs-as-current-user-with-user-independent-keychain]
+        # User Management comes from project-paid.yml, as for the app.
     info:
       path: App/TopShelf-Info.plist
       properties:
         CFBundleDisplayName: Manga Reader
         CFBundleShortVersionString: "0.1.0"
-        CFBundleVersion: "1"
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.tv-top-shelf
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ContentProvider

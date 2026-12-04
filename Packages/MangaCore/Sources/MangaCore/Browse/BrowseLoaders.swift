@@ -16,14 +16,17 @@ public struct HomeRow: Identifiable, Sendable {
 public struct HomeServerSection: Identifiable, Sendable {
     public var server: ServerConfig
     public var rows: [HomeRow]
-    /// Set when every feed failed, e.g. the server is offline.
-    public var errorMessage: String?
+    /// Set when every feed failed, e.g. the server is offline. Home
+    /// doesn't show it; the Library tab gets a badge and the server's rows
+    /// say what's wrong (`ServerIssue`).
+    public var issue: ServerIssue?
+    public var errorMessage: String? { issue?.message }
     public var id: UUID { server.id }
 
-    public init(server: ServerConfig, rows: [HomeRow], errorMessage: String? = nil) {
+    public init(server: ServerConfig, rows: [HomeRow], issue: ServerIssue? = nil) {
         self.server = server
         self.rows = rows
-        self.errorMessage = errorMessage
+        self.issue = issue
     }
 }
 
@@ -56,16 +59,40 @@ public enum HomeLoader {
         return sections.compactMap { $0 }
     }
 
+    /// How long Home waits for one server before leaving it out and
+    /// flagging it (John 2026-12-01: "something short like up to 5~10
+    /// seconds. even a remote server should load by then").
+    public static let serverTimeout: Duration = .seconds(8)
+
+    /// How long a quiet recheck (or Try Again) waits for one server. Home
+    /// stops waiting at `serverTimeout` so it can show the others, but a
+    /// slow server isn't a down one: a large Suwayomi library can take
+    /// longer for its feeds (John 2026-12-01).
+    public static let recheckTimeout: Duration = .seconds(30)
+
+    /// Loads one server's section, waiting at most `timeout`.
+    public static func check(_ source: HomeSource, limit: Int = 20,
+                             timeout: Duration = recheckTimeout) async -> HomeServerSection {
+        await Deadline.race(timeout) { await load(source, limit: limit) }
+            ?? timedOut(source, after: timeout, limit: limit)
+    }
+
     /// Loads every server's feeds in parallel and hands over each server's
-    /// section as soon as it's ready, with its index in `sources`, so Home
-    /// can show the fast servers without waiting for the slowest one.
-    /// Cancelling the consuming task cancels the loads.
-    public static func each(_ sources: [HomeSource], limit: Int = 20) -> AsyncStream<(Int, HomeServerSection)> {
+    /// section when it's ready, with its index in `sources`. A server that
+    /// hasn't answered within `timeout` comes back as a section with a
+    /// connection issue (and only its local Continue Reading), so one
+    /// unreachable server can't hold Home up. Cancelling the consuming task
+    /// cancels the loads.
+    public static func each(_ sources: [HomeSource], limit: Int = 20,
+                            timeout: Duration = serverTimeout) -> AsyncStream<(Int, HomeServerSection)> {
         AsyncStream { continuation in
             let task = Task {
                 await withTaskGroup(of: (Int, HomeServerSection).self) { group in
                     for (index, source) in sources.enumerated() {
-                        group.addTask { (index, await load(source, limit: limit)) }
+                        group.addTask {
+                            let section = await Deadline.race(timeout) { await load(source, limit: limit) }
+                            return (index, section ?? timedOut(source, after: timeout, limit: limit))
+                        }
                     }
                     for await result in group { continuation.yield(result) }
                 }
@@ -73,6 +100,17 @@ public enum HomeLoader {
             }
             continuation.onTermination = { _ in task.cancel() }
         }
+    }
+
+    /// The section for a server that didn't answer in time: no server
+    /// rows, the profile's own Continue Reading if it keeps one locally.
+    static func timedOut(_ source: HomeSource, after timeout: Duration, limit: Int) -> HomeServerSection {
+        var rows: [HomeRow] = []
+        if !source.includeContinueReading, !source.localContinueReading.isEmpty {
+            rows.append(HomeRow(feed: .continueReading, series: Array(source.localContinueReading.prefix(limit))))
+        }
+        return HomeServerSection(server: source.server.config, rows: rows,
+                                 issue: .timedOut(after: timeout))
     }
 
     public static func load(_ source: HomeSource, limit: Int = 20) async -> HomeServerSection {
@@ -106,7 +144,7 @@ public enum HomeLoader {
         }
         let allFailed = !feeds.isEmpty && feeds.allSatisfy { if case .failure? = results[$0] { return true } else { return false } }
         return HomeServerSection(server: server.config, rows: rows,
-                                 errorMessage: allFailed ? firstError.map(userMessage) : nil)
+                                 issue: allFailed ? firstError.map(ServerIssue.init(error:)) : nil)
     }
 }
 
@@ -170,15 +208,18 @@ public enum CrossServerSearch {
         return trimmed.isEmpty ? nil : trimmed
     }
 
-    /// Searches every server in parallel. Results keep the order of
-    /// `servers`; servers with no matches and no error are left out.
+    /// Searches every server in parallel (titles, authors and genres, see
+    /// `SearchMatch`), each server's series ranked best match first.
+    /// Results keep the order of `servers`; servers with no matches and no
+    /// error are left out.
     public static func run(_ query: String, on servers: [MangaServer]) async -> [ServerSearchResults] {
         guard let q = normalize(query) else { return [] }
         return await withTaskGroup(of: (Int, ServerSearchResults).self) { group in
             for (index, server) in servers.enumerated() {
                 group.addTask {
                     do {
-                        return (index, ServerSearchResults(server: server.config, series: try await server.search(q)))
+                        return (index, ServerSearchResults(server: server.config,
+                                                            series: SearchMatch.rank(try await server.search(q), query: q)))
                     } catch {
                         return (index, ServerSearchResults(server: server.config, series: [], errorMessage: userMessage(error)))
                     }

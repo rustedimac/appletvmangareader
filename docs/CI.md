@@ -12,11 +12,30 @@ runs in the UI lint job).
 |---|---|---|
 | UI lint (Linux, seconds) | yes | yes |
 | MangaCore unit tests (`swift test`, about 1 min) | yes | yes |
-| tvOS UI tests | **smoke set** (about 20 min with build) | **full suite** (about 55 min at 125 tests) |
+| tvOS UI tests | **smoke set** (about 20 min with build), when the PR can affect the tvOS app | **full suite** (about 55 min at 125 tests) |
+| iOS build and UI tests | yes, when the PR can affect the iPhone/iPad app | yes |
+
+### Which macOS jobs a PR runs
+
+The first job, *Choose jobs*, runs `tools/ci_changes.py` on Linux and skips the macOS jobs a PR's files can't affect. Since 2026-12-02 merges to main do the same, against the previous main, so a docs-only merge takes no macOS runner (a push whose previous main isn't in the shallow clone runs every job). Nightly and manual runs always run every job. A merge that ran no macOS job neither opens nor closes the "CI is red on main" issue.
+
+| The PR changes | MangaCore tests | tvOS job | iOS job |
+|---|---|---|---|
+| Only docs, Markdown, `docs/features/*.csv`, `tools/check_*.py`, `tools/features.py` | skipped | skipped | skipped |
+| `App/Sources-iOS/`, `App/UITests-iOS/`, `App/iOS-Info.plist` | skipped | skipped | runs |
+| `App/UITests/`, `TopShelf/`, tvOS plists and entitlements, the smoke list | skipped | runs | skipped |
+| `App/Sources/`, `App/Resources/`, `project.yml` | skipped | runs | runs |
+| `tools/learner-dict/` (the MangaCore tests run its builder) | runs | skipped | skipped |
+| `Packages/MangaCore/`, a workflow, or anything the script doesn't know | runs | runs | runs |
+
+- UI lint and the Features check run on every PR, whatever it changes.
+- The macOS jobs wait for UI lint (under a minute), so a PR with a lint error doesn't hold a macOS runner until the lint is fixed.
+- A skipped job shows as "Skipped" on the PR. That counts as passing: GitHub treats a skipped required check as passed. The main branch has no required checks today (no branch protection or rulesets); if some are added, require the job names above, not *Choose jobs*.
+- When adding a folder or a file a target builds from, add it to the lists in `tools/ci_changes.py`; `python3 tools/ci_changes.py --self-test` checks the rules (it also runs in CI). Until then the script runs every job for it.
 
 - **Smoke set**: the classes in `tools/ui_smoke_tests.txt`, plus every UI test file the PR adds or changes (so a PR's new tests always run on it). A PR that changes `App/UITests/UITestHelpers.swift` or `project.yml` runs the full suite. `tools/select_ui_tests.py` makes the choice and the job log prints the classes it picked.
 - **Full suite on a PR**: start the workflow by hand on the PR's branch (Actions, CI, Run workflow). Do this for changes that reach screens the smoke set doesn't cover, such as settings layout, Home rows, or server editors.
-- **Red main**: when a full run fails, the *Report main status* job opens an issue titled "CI is red on main", or comments on the open one. The next green full run closes it. Fixing a red main comes before merging anything else. Every merge runs the full suite, so the first red run points at the merge that broke it.
+- **Red main**: when a full run fails, the *Report main status* job opens an issue titled "CI is red on main", or comments on the open one. The next green full run closes it. Fixing a red main comes before merging anything else. Every merge that can affect the tvOS app runs the full suite (unless a newer merge replaces it while it waits, below), so the first red run points at the merge, or the few merges, that broke it.
 - The UI job builds once (`build-for-testing`), then runs tests (`test-without-building`) on a tvOS simulator, with a 180 minute timeout (the full suite passed 90 minutes, then 120, on 2026-11-26). Results stream into the job log as they finish, and the xcresult is uploaded when a run fails or times out.
 
 ### What limits CI, and what doesn't help
@@ -29,11 +48,23 @@ The repository gets at most **5 macOS runners at once** (GitHub free plan). With
 - The UI tests themselves are the cost: 43 minutes at 91 tests on main (run 280). A few take far longer than the rest, e.g. `CategorySelectionUITests.testServerEditorListsCategoriesAndSavesTicks` (170 s), `DesignLayoutUITests.testSettingsScreens` (127 s), `FreeLibraryUITests.testSettingsShowsCreditsAndCanRemoveAndRestore` (82 s). Speeding those up is where further time comes from. That cost is also why PRs run only the smoke set.
 
 
-Push runs happen only on `main`. Each PR gets one run per push, and a new push cancels the previous run for that PR.
+Push runs happen only on `main`. Each PR branch gets one run per push, and a new push cancels the previous run for that branch, queued or running. The group is the branch (with its repository), not the PR number, because threads reuse their branch for the next PR: a new PR on the branch cancels the merged PR's leftover run. Merging or closing a PR also starts a short run (event type `closed`) that skips every job; it only exists to cancel that PR's stale run, so a merged PR never holds a Mac runner. (On 2026-12-02, 13 runs of already merged PRs were still queued or running, three of them on Mac runners.) Runs on main (merges, nightly, manual) each get a concurrency group of their own, so none is ever cancelled or replaced: every merge gets its full run. (Before 2026-11-30 they shared a group, and a newer merge silently replaced a queued main run.) One exception, since 2026-12-01 ("Newest main only"): the Mac jobs of merges, tvOS and (since 2026-12-02) MangaCore. A running Mac job always finishes, but when several merges wait for it, only the newest waits on (it contains the others' changes) and the older waiting jobs are cancelled. Their runs don't report to the "CI is red on main" issue; the newest one does. Jobs on GitHub's runners (the iOS job of merges) and the nightly full run are unaffected. On 2026-12-02 one MangaCore job per merge, 26 in all, sat queued on the Mac before this.
 
 A run that sits in "queued" for a long time is waiting for a free macOS runner. It has not hung. To check, compare each job's `created_at` with its `started_at`. Don't re-run superseded runs.
 
 A PR with merge conflicts gets no `pull_request` run. Merge `main` into the branch and push.
+
+## CI on the maintainer's Mac (self-hosted runners)
+
+John chose "Mac for merges" on 2026-11-30, and since 2026-12-01 the Mac does most macOS CI. While the repository variable `MAC_RUNNER` is `on`, the MangaCore, tvOS and iOS jobs of **merges to main and PRs from this repository** run on his MacBook. Fork PRs, the nightly run (it still checks main with GitHub's Xcode 16, while the Mac uses its own newer Xcode) and manual runs stay on GitHub.
+
+- **Four runners:** `mangareader`, `mangareader-2`, `mangareader-3` and `mangareader-4`, all labelled `mangareader-mac`, so up to four macOS jobs run at once. Each runner has its own simulators, named with its number: "CI Apple TV", "CI Apple TV 2", "CI iPhone 3" and so on.
+- **Simulators on the newest OS:** each run picks the newest tvOS or iOS runtime that the Mac's Xcode can run (iOS/tvOS 27.2 on 2026-12-01), so CI tests the current look (Liquid Glass). Some runtimes support only one device, such as an iOS 27.2 build that only runs the iPhone Duo, and they carry the same version number as the general one. So runtimes of the same version are ranked by how many device types they support, and the general one wins. The device is a regular one: the newest plain numbered iPhone (no Duo, Air, e, Plus or Max, judged by the device type ID) and an Apple TV 4K (3rd generation). A runner's simulator is made again when a newer runtime is installed, or when it's on the wrong runtime or device type. It never uses the maintainer's own simulators.
+- **Setup, once per runner, on the Mac:** `bash tools/mac_runner_setup.sh`. It registers a runner labelled `mangareader-mac` that starts at login, makes every outside contributor's workflow run wait for approval, and sets `MAC_RUNNER` to `on`.
+- **Off switch:** `bash tools/mac_runner_setup.sh off` (or set `MAC_RUNNER` to `off` under Settings, Secrets and variables, Actions). Every job goes back to GitHub's runners on the next run. `remove` unregisters the runner.
+- **Fork code never runs on the Mac.** Only `push` runs on `main` and PRs whose branch is in this repository pick the Mac, and fork PRs need approval before any workflow runs.
+- **Mac asleep:** jobs wait in the queue until the Mac is back (up to 24 hours). Nothing is skipped; the nightly GitHub run still covers main.
+- On the Mac a job checks for 10 GB free and runs its simulator tests through the shared queue (`tools/mac_slot.py`, 4 at once). It always shuts its simulator down (pass, fail or cancel) and deletes its result bundle afterwards.
 
 ## Quick tests: the maintainer's Mac
 
@@ -45,3 +76,81 @@ Use the maintainer's MacBook (with Xcode and a tvOS simulator) for quick checks 
 - Send back only the failures (failing assertions and the lines around them), not the whole log.
 - Only when the Mac is awake and reachable. If it isn't, fix from the CI log and push.
 - A local pass doesn't replace a green PR run.
+
+### Disk and simulators on the Mac
+
+The Mac's disk filled up on 2026-11-28 while several threads each kept their
+own DerivedData folders, result bundles and throwaway simulators, and two of
+them ran three simulators at once. On the Mac:
+
+- **One DerivedData per scheme**, shared by every clone:
+  `~/Developer/Agentic/_derived/<scheme>` (e.g. `_derived/MangaReaderiOS`,
+  `_derived/MangaReader`; device builds `_derived/<scheme>-device`). Pass it
+  as `-derivedDataPath`; the scripts in `tools/` use it (override with
+  `MR_DERIVED_DATA`). No per-thread `dd*` / `DD` / `build/DerivedData`
+  folders.
+- **A shared DerivedData is locked while a job uses it.** The queue finds
+  it from `-derivedDataPath` (also inside a `bash -c "..."` script), from an
+  `-xctestrun …/Build/Products/x.xctestrun` path, or from `--lock DIR`
+  (`--dd DIR` is a throwaway: a `run` deletes it when it ends, unless another
+  queued or running job still names it; on `build` it's kept, as `--lock`).
+  A test run whose DerivedData has no built app exits 3 instead of
+  reporting 0 tests. If it can't find a DerivedData it warns, and the job is
+  neither locked nor commit-checked: a
+  build or test run waits while another running job uses the same folder.
+  Before a `run` starts, the queue checks the commit stamped in the built
+  app (`MRGitCommit`) against `git rev-parse --short HEAD` in the job's
+  folder. If another thread rebuilt the folder since your build, the job
+  exits 3 without testing: build again, then queue again. On 2026-12-01
+  threads overwrote `_derived/MangaReader` and `_derived/MangaReaderiOS`
+  mid-run and some Mac results were for the wrong commit; results from
+  before this check aren't evidence. A built app with an empty
+  `MRGitCommit` can't be checked: the queue prints a warning and lets the
+  job run. The "Stamp git commit" build phase declares the built
+  Info.plist as its input (since 2026-12-02), so Xcode stamps it after
+  processing the plist; before that a tvOS build left the stamp empty. `--no-commit-check` is only for commands
+  that don't test this repository's apps.
+- **Free disk:** the queue starts no job (either lane) while the Mac has
+  under 20 GB free (`MAC_SLOT_MIN_FREE_GB`).
+- **Every simulator test run goes through the queue**
+  `python3 ~/Developer/Agentic/_ci/mac_slot.py run --sim <udid> -- xcodebuild test-without-building ...`
+  (the same file as `tools/mac_slot.py`). At most 4 run at once (John, 2026-12-01; change it with a number in `~/Developer/Agentic/_ci/slots`), first come
+  first served; it shuts the `--sim` simulators down when the run ends, pass
+  or fail, and deletes a throwaway `--dd` DerivedData. `mac_slot.py status`
+  shows who is running and waiting. Boot your simulator only once you hold
+  the slot. On 2026-11-30 ten threads ran simulator jobs at once, each with
+  its own DerivedData, and free disk fell from 81 GB to 29 GB.
+- **Every compile goes through the build lane**
+  `python3 ~/Developer/Agentic/_ci/mac_slot.py build -- xcodebuild build-for-testing ...`
+  (also `swift build` and `swift test`). At most 2 run at once (a number in
+  `~/Developer/Agentic/_ci/build_slots` changes it). A build waits only for
+  other builds, never for simulator runs. On 2026-12-01 parallel threads'
+  compiles ran outside any limit: about 50 `swift-frontend` processes and a
+  load average over 600 on the MacBook.
+- **Delete only your own DerivedData and result bundles**, and only once
+  your runs are done. A cleanup across threads deletes a folder only if
+  `mac_slot.py in-use <path>` exits 1 (no running or queued job names it or
+  works under it), no process has it open, and nothing in it changed in the
+  last hour. On 2026-11-30 a cleanup removed a thread's DerivedData while
+  its runs were waiting in the queue, and they failed with "Cannot launch
+  simulated executable".
+- **Shut simulators down as soon as a run ends** (John, 2026-11-30: a booted
+  simulator keeps using the Mac's CPU). `xcrun simctl shutdown <udid>` for
+  every simulator the run booted, right after the last test, pass or fail;
+  never leave one booted while waiting or reporting. Never delete the
+  GameScanner simulators.
+- **Clean up at the end of every run**: delete the `.xcresult` bundles once
+  the screenshots or failures are copied out, and delete the throwaway
+  simulators the run created. Delete simulators only with
+  `python3 ~/Developer/Agentic/_ci/mac_slot.py delete-sim <udid>...`, never
+  `xcrun simctl delete` directly: it keeps any simulator a queued or running
+  job names (`--sim`, its UDID or its name), any booted one, and the
+  protected ones (the maintainer's own, GameScanner's, the CI and standing
+  UI-test simulators). On 2026-12-01 a cleanup deleted another thread's
+  three simulators while its jobs waited in the queue, and they failed with
+  "Unable to find a device". Delete only your own thread's simulators, even
+  when asked to "delete the <x> sims". `mac_slot.py in-use <udid>` shows
+  who needs one.
+- Check free space first (`df -h /System/Volumes/Data`); don't start a
+  simulator run with less than 5 GB free.
+

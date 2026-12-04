@@ -32,7 +32,8 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
 
     /// Formats the app reads, best first, and what each is.
     static let formatPreference: [(name: String, kind: ContentKind)] = [
-        ("CBZ", .comicArchive), ("ZIP", .comicArchive), ("EPUB", .epub), ("KEPUB", .epub),
+        ("CBZ", .comicArchive), ("ZIP", .comicArchive), ("CBR", .comicArchive), ("RAR", .comicArchive),
+        ("CB7", .comicArchive), ("EPUB", .epub), ("KEPUB", .epub),
         ("PDF", .pdf), ("TXT", .text),
     ]
     /// Books read per `ajax/books` request.
@@ -332,10 +333,10 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
 
     static func sorted(_ groups: [CalibreGroup], by sort: LibrarySort) -> [CalibreGroup] {
         func byTitle(_ a: CalibreGroup, _ b: CalibreGroup) -> Bool {
-            a.sortTitle.localizedStandardCompare(b.sortTitle) == .orderedAscending
+            AlphabetIndex.areInIncreasingOrder(a.sortTitle, b.sortTitle)
         }
         switch sort {
-        case .titleAscending, .recentlyRead: return groups.sorted(by: byTitle)
+        case .titleAscending, .recentlyRead, .random: return groups.sorted(by: byTitle)
         case .titleDescending: return groups.sorted { byTitle($1, $0) }
         case .recentlyAdded:
             return groups.sorted { ($0.added ?? .distantPast, $1.sortTitle) > ($1.added ?? .distantPast, $0.sortTitle) }

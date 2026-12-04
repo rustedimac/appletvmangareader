@@ -278,22 +278,50 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
         return result
     }
 
+    /// Titles, then series by a matching author or artist, then series
+    /// with a matching genre (`SearchMatch`), one query each. Genre
+    /// matches are checked here because Suwayomi keeps genres as one
+    /// joined string ("rom" must not find "Chromatic"). A server whose
+    /// filter lacks the author or genre fields still answers with its
+    /// title matches.
     public func search(_ query: String) async throws -> [SeriesSummary] {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
-        let title = "{title: {includesInsensitive: $q}}"
-        let filter: String
+        let scope: String?
         switch scopeFilter {
         case .nothing: return []
-        case .all: filter = title
-        case .filter(let f): filter = "{and: [\(title), \(f)]}"
+        case .all: scope = nil
+        case .filter(let f): scope = f
         }
-        struct Response: Decodable { var mangas: Nodes<SuwayomiGridManga> }
+        async let titleTask = searchQuery("{title: {includesInsensitive: $q}}", scope: scope, query: trimmed)
+        async let authorTask = searchQuery("{or: [{author: {includesInsensitive: $q}}, {artist: {includesInsensitive: $q}}]}",
+                                           scope: scope, query: trimmed)
+        // A genre name needs more than one character (`SearchMatch.genreMatches`).
+        async let genreTask: [SuwayomiSearchManga] = SearchMatch.fold(trimmed).count < 2 ? []
+            : searchQuery("{genre: {includesInsensitive: $q}}", scope: scope, query: trimmed)
+        let titles = try await titleTask.map { summary($0.grid) }
+        func byTitle(_ list: [SuwayomiSearchManga]) -> [SeriesSummary] {
+            list.map { summary($0.grid) }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+        }
+        let byAuthor = byTitle(((try? await authorTask) ?? []).filter {
+            [$0.author, $0.artist].contains { $0.map { SearchMatch.nameMatches($0, query: trimmed) } ?? false }
+        })
+        let byGenre = byTitle(((try? await genreTask) ?? []).filter {
+            ($0.grid.genre ?? []).contains { SearchMatch.genreMatches($0, query: trimmed) }
+        })
+        return SearchMatch.merge(titles, byAuthor, byGenre).scoped(to: categoryScope)
+    }
+
+    /// Up to 60 library manga matching `match` (with `$q`), within the
+    /// category scope.
+    private func searchQuery(_ match: String, scope: String?, query: String) async throws -> [SuwayomiSearchManga] {
+        struct Response: Decodable { var mangas: Nodes<SuwayomiSearchManga> }
+        let filter = scope.map { "{and: [\(match), \($0)]}" } ?? match
         let r: Response = try await graphQL(
-            "query($q: String!) { mangas(condition: {inLibrary: true}, filter: \(filter), first: 60) { nodes { \(Self.listFields) } } }",
-            variables: ["q": .string(trimmed)]
+            "query($q: String!) { mangas(condition: {inLibrary: true}, filter: \(filter), first: 60) { nodes { \(Self.listFields) author artist genre } } }",
+            variables: ["q": .string(query)]
         )
-        return r.mangas.nodes.map { summary($0) }.scoped(to: categoryScope)
+        return r.mangas.nodes
     }
 
     public func seriesDetail(_ seriesID: String) async throws -> SeriesDetail {
@@ -496,7 +524,10 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
                 lastPageRead: max(0, c.lastPageRead ?? 0),
                 isRead: c.isRead ?? false,
                 updatedAt: (c.uploadDate?.value).flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0 > 1e11 ? $0 / 1000 : $0) : nil },
-                lastReadAt: (c.lastReadAt?.value).flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0 > 1e11 ? $0 / 1000 : $0) : nil }
+                lastReadAt: (c.lastReadAt?.value).flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0 > 1e11 ? $0 / 1000 : $0) : nil },
+                group: c.scanlator,
+                // Suwayomi sends -1 for "no number".
+                chapterNumber: c.chapterNumber.flatMap { $0 >= 0 ? $0 : nil }
             )
         }
     }
@@ -514,10 +545,13 @@ struct SuwayomiMangaDTO: Decodable {
 }
 
 struct SuwayomiChapterDTO: Decodable {
-    static let fields = "id name chapterNumber sourceOrder isRead lastPageRead lastReadAt pageCount uploadDate"
+    static let fields = "id name chapterNumber scanlator sourceOrder isRead lastPageRead lastReadAt pageCount uploadDate"
     var id: Int
     var name: String?
     var chapterNumber: Double?
+    /// The release group (MangaDex: the scanlation team, or "Uploaded by
+    /// <user>" when none is credited).
+    var scanlator: String?
     var sourceOrder: Int?
     var isRead: Bool?
     var lastPageRead: Int?

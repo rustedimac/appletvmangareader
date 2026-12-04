@@ -1,29 +1,60 @@
 import SwiftUI
 import MangaCore
 
-/// Searches every server at once. Results are grouped by server.
+/// Searches every server at once for a title, an author or a genre
+/// (`SearchMatch`). Results are grouped by server, best match first.
+/// Search in App on an iPhone or iPad series page lands here
+/// (`SearchHandoff`) with its text in the field; Apple TV opens the
+/// results on top of the series page instead (`SeriesQuery.search`).
 struct SearchView: View {
     @Environment(AppModel.self) private var model
+    @Environment(SearchHandoff.self) private var handoff: SearchHandoff?
     @State private var query = ""
+    @State private var path = NavigationPath()
     @State private var results: [ServerSearchResults] = []
     @State private var searchedQuery: String?
     @State private var isSearching = false
     @State private var searchedContentKey: String?
+    #if os(iOS)
+    @State private var voice = VoiceSearch()
+    #endif
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             ScrollView(.vertical) {
                 LazyVStack(alignment: .leading, spacing: 40) {
                     content
                 }
                 .padding(.bottom, 60)
             }
-            .searchable(text: $query, prompt: "Series title")
-            .browseMargins()
-            .browseTitle("Search")
+            #if os(iOS)
+            // Always shown under the title: the default drawer stays hidden
+            // until the content is pulled down, and an empty Search page
+            // has nothing to pull (John, 2026-11-28).
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: Self.prompt)
+            #else
+            .searchable(text: $query, prompt: Self.prompt)
+            #endif
+            .characterLimit(.search, text: $query)
+            .screenMargins()
+            #if os(iOS)
+            .browseBar("Search") { microphone }
+            .voiceSearchAlert(voice)
+            #else
+            .browseBar("Search")
+            #endif
             .seriesNavigation()
         }
-        .resetsNavigationWhenLeft()
+        #if os(iOS)
+        .onDisappear { voice.stop() }
+        #endif
+        .resetsNavigationWhenLeft(path: $path)
+        .onChange(of: handoff?.request, initial: true) { _, request in
+            guard request != nil, let text = handoff?.take() else { return }
+            // Back to the results, with the new search in the field.
+            path = NavigationPath()
+            query = text
+        }
         .task(id: "\(model.contentKey)|\(query)") {
             // Results from before a server or library change are dropped.
             if searchedContentKey != model.contentKey { results = [] }
@@ -40,9 +71,10 @@ struct SearchView: View {
             BrowseMessage(title: "No servers yet", message: "Add a server in Settings to search it.",
                           systemImage: "server.rack")
         } else if CrossServerSearch.normalize(query) == nil {
-            BrowseMessage(title: "Search your servers",
-                          message: Platform.isTV ? "Type a title, or hold the microphone button on the Siri Remote and say it."
-                                                 : "Type a title, or tap the microphone on the keyboard and say it.",
+            BrowseMessage(title: isListening ? "Listening…" : "Search your servers",
+                          message: Platform.isTV ? "Type a title, author or genre, or hold the microphone button on the Siri Remote and say it."
+                                  : isListening ? "Say a title, author or genre."
+                                  : "Type a title, author or genre, or tap the microphone at the top and say it.",
                           systemImage: "mic")
                 .accessibilityIdentifier("search.hint")
         } else if isSearching && results.isEmpty {
@@ -64,6 +96,34 @@ struct SearchView: View {
             }
         }
     }
+
+    private var isListening: Bool {
+        #if os(iOS)
+        voice.isListening
+        #else
+        false
+        #endif
+    }
+
+    #if os(iOS)
+    /// One tap to search by voice: the words fill the field as they're
+    /// heard (`VoiceSearch`).
+    private var microphone: some View {
+        Button {
+            voice.toggle { query = $0 }
+        } label: {
+            Label(voice.isListening ? "Stop Listening" : "Search by Voice",
+                  systemImage: voice.isListening ? "waveform" : "mic")
+                .symbolEffect(.variableColor.iterative, isActive: voice.isListening)
+        }
+        .help("Search by Voice")
+        .accessibilityIdentifier("search.voice")
+        .accessibilityValue(voice.isListening ? "listening" : "")
+    }
+    #endif
+
+    /// The search field's placeholder.
+    static let prompt = "Title, author or genre"
 
     private func run(_ text: String) async {
         guard let q = CrossServerSearch.normalize(text) else {

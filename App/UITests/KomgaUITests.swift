@@ -27,7 +27,7 @@ final class KomgaUITests: XCTestCase {
             "s-harbor": ("Harbor Lights", ["b-harbor-1"]),
         ]
         let (name, books) = try XCTUnwrap(expected[id], "unexpected poster \(id)")
-        XCTAssertEqual(app.staticTexts["series.title"].label, name)
+        XCTAssertEqual(app.element("series.title").label, name)
         for book in books {
             XCTAssertTrue(app.element("chapter.\(book)").waitForExistence(timeout: 10), book)
         }
@@ -39,12 +39,14 @@ final class KomgaUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 10))
         select(row)
 
+        // Signed in with an API key: only that field, no email and password.
         XCTAssertTrue(app.element("serverEditor.apiKey").waitForExistence(timeout: 5))
-        XCTAssertTrue(app.element("serverEditor.username").exists, "email field")
-        XCTAssertTrue(app.element("serverEditor.password").exists)
+        XCTAssertTrue(app.element("serverEditor.komgaMethod").exists)
+        XCTAssertFalse(app.element("serverEditor.username").exists, "email field hidden")
+        XCTAssertFalse(app.element("serverEditor.password").exists)
         XCTAssertTrue(app.element("serverEditor.save").isEnabled)
 
-        XCTAssertTrue(focus(app.element("serverEditor.test"), maxPresses: 16))
+        XCTAssertTrue(focus(app.element("serverEditor.test"), maxPresses: 22))
         XCUIRemote.shared.press(.select)
         let signedIn = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Signed in to Komga'")).firstMatch
         XCTAssertTrue(signedIn.waitForExistence(timeout: 10))

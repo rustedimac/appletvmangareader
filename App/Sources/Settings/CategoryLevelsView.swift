@@ -1,0 +1,95 @@
+import SwiftUI
+import MangaCore
+
+/// Settings → Content & PIN → a server: each Kavita, Komga, Calibre or OPDS
+/// library, Free Library collection or Suwayomi category is Visible,
+/// Blurred or Hidden (`ContentRules.categoryLevels`). One set for every
+/// profile on this Apple TV; a server added for one profile only is that
+/// profile's anyway. Anything new on the server starts Visible.
+///
+/// Opened from Content & PIN, so it's behind the parental PIN. Each
+/// profile's own choice of what to import (Library tab) still applies on
+/// top: a library has to be imported and not Hidden to show.
+struct CategoryLevelsView: View {
+    @Environment(AppModel.self) private var model
+    let server: ServerConfig
+    /// Asks for a PIN first when a change would blur something and there's
+    /// no PIN yet (`ContentSettingsView.change`).
+    let change: (_ apply: @escaping (inout ContentRules) -> Void) -> Void
+
+    @State private var categories: [MangaCategory]?
+    @State private var error: String?
+
+    private var rules: ContentRules { model.contentRules }
+
+    var body: some View {
+        Form {
+            Section {
+                if let categories {
+                    if categories.isEmpty {
+                        Text("This server has no \(noun) your account can see.").foregroundStyle(.secondary)
+                    }
+                    ForEach(categories) { category in
+                        SettingsPicker(category.name,
+                                       selection: Binding(get: { rules.level(ofCategory: category.id, server: server.id) },
+                                                          set: { level in
+                                                              change { $0.setLevel(level, category: category.id, server: server.id) }
+                                                          }),
+                                       options: ContentLevel.allCases, systemImage: "eye",
+                                       footnote: ContentSettingsView.levelFootnote) { $0.title }
+                            .accessibilityIdentifier("content.category.\(category.id)")
+                    }
+                } else if let error {
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        Text("Couldn't load \(noun)")
+                        Text(error).font(TextStyle.detail).foregroundStyle(.secondary)
+                    }
+                    .accessibilityElement(children: .combine)
+                    Button("Try Again") { Task { await load() } }
+                        .accessibilityIdentifier("content.categories.retry")
+                } else {
+                    HStack {
+                        Text("Loading \(noun)…").foregroundStyle(.secondary)
+                        Spacer()
+                        ProgressView()
+                    }
+                }
+            } header: {
+                SettingsHeader(server.kind.categoryNoun)
+            } footer: {
+                SettingsFooter(footer)
+            }
+        }
+        .settingsPage("\(server.name) \(server.kind.categoryNoun)", systemImage: "eye")
+        .task { if categories == nil { await load() } }
+    }
+
+    private var noun: String { server.kind.categoryNoun.lowercased() }
+
+    private var footer: String {
+        let who = server.isShared ? "every profile" : (model.state.profiles.first { $0.id == server.onlyForProfileID }?.name ?? "this profile")
+        return "Applies to \(who). Hidden: gone everywhere, and its genres leave the lists in Content & PIN. Blurred: its series show with a blurred cover and ask for the parental PIN to open, never on Home or Top Shelf. New \(noun) start Visible."
+    }
+
+    private func load() async {
+        error = nil
+        do {
+            categories = try await model.availableCategories(server, credential: model.credential(for: server))
+        } catch {
+            self.error = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+}
+
+extension ContentRules {
+    /// "2 hidden, 1 blurred" for one server's row in Content & PIN, or
+    /// "All visible".
+    func categorySummary(server: UUID) -> String {
+        let levels = self.levels(server: server).values
+        let hidden = levels.filter { $0 == .hidden }.count, blurred = levels.filter { $0 == .blurred }.count
+        var parts: [String] = []
+        if hidden > 0 { parts.append("\(hidden) hidden") }
+        if blurred > 0 { parts.append("\(blurred) blurred") }
+        return parts.isEmpty ? "All Visible" : parts.joined(separator: ", ")
+    }
+}

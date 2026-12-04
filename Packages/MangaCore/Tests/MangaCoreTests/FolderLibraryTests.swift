@@ -1,0 +1,434 @@
+import XCTest
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+@testable import MangaCore
+
+/// The Folder server type (`FolderLibraryClient`, `FolderLayout`,
+/// `WebDAVSource`, `RangedZip`, `ComicInfo`). Every file is made here:
+/// code-written stand-ins for pages, never real books.
+final class FolderLibraryTests: XCTestCase {
+    var root: URL!
+    var cacheDir: URL!
+    var archives: LocalArchiveCache!
+    var metadata: FolderMetadataStore!
+    var routes: FolderRoutes!
+    var config: ServerConfig!
+
+    override func setUpWithError() throws {
+        let base = FileManager.default.temporaryDirectory.appendingPathComponent("folders-\(UUID().uuidString)")
+        root = base.appendingPathComponent("share")
+        cacheDir = base.appendingPathComponent("cache")
+        archives = LocalArchiveCache(directory: cacheDir)
+        metadata = FolderMetadataStore(directory: base.appendingPathComponent("meta"))
+        routes = FolderRoutes()
+        config = ServerConfig(kind: .folder, name: "My NAS", baseURL: root)
+    }
+
+    override func tearDown() {
+        try? FileManager.default.removeItem(at: root.deletingLastPathComponent())
+    }
+
+    func write(_ path: String, _ data: Data) throws {
+        let url = root.appendingPathComponent(path)
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try data.write(to: url)
+    }
+
+    func write(_ path: String, text: String) throws { try write(path, Data(text.utf8)) }
+
+    static let comicInfo = """
+    <?xml version="1.0"?>
+    <ComicInfo xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+      <Series>Alpha</Series><Number>1</Number>
+      <Summary>A lighthouse keeper's notes.</Summary>
+      <Writer>Test Writer</Writer><Penciller>Test Artist</Penciller>
+      <Genre>Action, Comedy</Genre><Tags>Sea</Tags>
+      <AgeRating>Teen</AgeRating><Manga>YesAndRightToLeft</Manga>
+      <Pages><Page Image="0" Type="FrontCover"/></Pages>
+    </ComicInfo>
+    """
+
+    /// share/
+    ///   Manga/ Alpha/ (cover.jpg, Vol 1/2/10.cbz), Beta/ (Chapter 1/, Chapter 2/), Loose Book.pdf, @eaDir/
+    ///   Comics/ Gamma/ Gamma 01.cbz
+    ///   Root Series/ page1.jpg page2.jpg
+    ///   .hidden/
+    func makeTree() throws {
+        try write("Manga/Alpha/cover.jpg", text: "alpha cover")
+        try write("Manga/Alpha/Vol 1.cbz", DownloadedBookTests.storedZip([
+            ("ComicInfo.xml", Self.comicInfo), ("001.jpg", "alpha 1-1"), ("002.jpg", "alpha 1-2"),
+        ]))
+        try write("Manga/Alpha/Vol 2.cbz", DownloadedBookTests.storedZip([("001.jpg", "alpha 2-1")]))
+        try write("Manga/Alpha/Vol 10.cbz", DownloadedBookTests.storedZip([("001.jpg", "alpha 10-1")]))
+        try write("Manga/Beta/Chapter 1/001.jpg", text: "beta 1-1")
+        try write("Manga/Beta/Chapter 1/002.jpg", text: "beta 1-2")
+        try write("Manga/Beta/Chapter 2/001.jpg", text: "beta 2-1")
+        try write("Manga/Loose Book.pdf", text: "%PDF-1.4 stand-in")
+        try write("Manga/@eaDir/Thumb.jpg", text: "nas thumbnail")
+        try write("Comics/Gamma/Gamma 01.cbz", DownloadedBookTests.storedZip([
+            ("Gamma/__MACOSX/._x.jpg", "fork"), ("Gamma/p02.jpg", "gamma 2"), ("Gamma/p01.jpg", "gamma 1"),
+        ]))
+        try write("Root Series/page1.jpg", text: "root 1")
+        try write("Root Series/page2.jpg", text: "root 2")
+        try write(".hidden/secret.cbz", DownloadedBookTests.storedZip([("1.jpg", "x")]))
+    }
+
+    func client(scope: Set<String>? = nil) -> FolderLibraryClient {
+        FolderLibraryClient(config: config, source: LocalFolderSource(root: root), categoryScope: scope,
+                                   archives: archives, metadataStore: metadata, routes: routes)
+    }
+
+    func titles(_ c: FolderLibraryClient, _ category: String) async throws -> [String] {
+        let cat = try await c.categories().first { $0.id == category }
+        return try await c.series(in: XCTUnwrap(cat), page: 1, pageSize: 50).items.map(\.title)
+    }
+
+    // MARK: Layout
+
+    func testLibrariesSeriesAndChapters() async throws {
+        try makeTree()
+        let c = client()
+        let categories = try await c.categories()
+        XCTAssertEqual(categories.map(\.name), ["Comics", "Manga", "Other"])
+        XCTAssertEqual(categories.map(\.id), ["Comics", "Manga", "/"])
+
+        let manga = try await titles(c, "Manga")
+        XCTAssertEqual(manga, ["Alpha", "Beta", "Loose Book"], "NAS folders are skipped")
+        let rootSeries = try await titles(c, "/")
+        XCTAssertEqual(rootSeries, ["Root Series"], "hidden folders are skipped")
+
+        let alpha = try await c.seriesDetail("d:Manga/Alpha")
+        XCTAssertEqual(alpha.chapters.map(\.title), ["Vol 1", "Vol 2", "Vol 10"], "natural order, cover isn't a chapter")
+        XCTAssertEqual(alpha.chapters.map(\.id), ["f:Manga/Alpha/Vol 1.cbz", "f:Manga/Alpha/Vol 2.cbz", "f:Manga/Alpha/Vol 10.cbz"])
+        XCTAssertEqual(alpha.summary.libraryID, "Manga")
+        XCTAssertEqual(alpha.synopsis, "A lighthouse keeper's notes.")
+        XCTAssertEqual(alpha.authors, ["Test Writer", "Test Artist"])
+        XCTAssertEqual(alpha.genres, ["Action", "Comedy", "Sea"])
+
+        let beta = try await c.seriesDetail("d:Manga/Beta")
+        XCTAssertEqual(beta.chapters.map(\.title), ["Chapter 1", "Chapter 2"])
+        XCTAssertEqual(beta.chapters.map(\.format), [.images, .images])
+
+        let loose = try await c.seriesDetail("f:Manga/Loose Book.pdf")
+        XCTAssertEqual(loose.chapters.count, 1)
+        XCTAssertEqual(loose.chapters.first?.format, .pdf)
+        XCTAssertEqual(loose.summary.format, .pdf)
+
+        let rootOne = try await c.seriesDetail("d:Root Series")
+        XCTAssertEqual(rootOne.chapters.map(\.id), ["d:Root Series"], "pictures in the series folder are one chapter")
+        XCTAssertEqual(rootOne.summary.libraryID, "/")
+    }
+
+    func testRootThatHoldsSeriesIsOneLibraryNamedAfterTheServer() async throws {
+        try write("One/a.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
+        try write("Two/b.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
+        let c = client()
+        let categories = try await c.categories()
+        XCTAssertEqual(categories.map(\.name), ["My NAS"])
+        let all = try await titles(c, "/")
+        XCTAssertEqual(all, ["One", "Two"])
+    }
+
+    func testVolumeFoldersOfArchivesFlattenIntoChapters() async throws {
+        try write("Lib/Delta/Vol 2/Ch 3.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
+        try write("Lib/Delta/Vol 1/Ch 2.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
+        try write("Lib/Delta/Vol 1/Ch 1.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
+        let detail = try await client().seriesDetail("d:Lib/Delta")
+        XCTAssertEqual(detail.chapters.map(\.title), ["Vol 1 · Ch 1", "Vol 1 · Ch 2", "Vol 2 · Ch 3"])
+        XCTAssertEqual(detail.chapters.map(\.number), [1, 2, 3])
+    }
+
+    func testCategoryScopeLimitsLibrariesAndSearch() async throws {
+        try makeTree()
+        let c = client(scope: ["Manga"])
+        let categories = try await c.categories()
+        XCTAssertEqual(categories.map(\.id), ["Manga"])
+        let found = try await c.search("GAMMA")
+        XCTAssertEqual(found.map(\.title), [], "Comics isn't imported")
+        let alpha = try await c.search("alp")
+        XCTAssertEqual(alpha.map(\.title), ["Alpha"])
+    }
+
+    // MARK: Pages and covers
+
+    func testImageFolderPagesAreFileURLs() async throws {
+        try makeTree()
+        let c = client()
+        let chapter = try await c.seriesDetail("d:Manga/Beta").chapters[0]
+        let pages = try await c.pages(for: chapter)
+        XCTAssertEqual(pages.count, 2)
+        XCTAssertTrue(pages[0].url.isFileURL)
+        XCTAssertEqual(FileManager.default.contents(atPath: pages[1].url.path), Data("beta 1-2".utf8))
+    }
+
+    func testArchivePagesUnpackFromTheShare() async throws {
+        try makeTree()
+        let c = client()
+        let chapter = try await c.seriesDetail("d:Manga/Alpha").chapters[0]
+        let pages = try await c.pages(for: chapter)
+        XCTAssertEqual(pages.count, 2, "ComicInfo.xml isn't a page")
+        XCTAssertEqual(FileManager.default.contents(atPath: pages[0].url.path), Data("alpha 1-1".utf8))
+    }
+
+    func testCoversFromCoverFileOrFirstPage() async throws {
+        try makeTree()
+        let c = client()
+        let page = try await c.series(in: MangaCategory(id: "Manga", name: "Manga"), page: 1, pageSize: 10)
+        let alphaCover = try XCTUnwrap(page.items.first { $0.title == "Alpha" }?.coverURL)
+        XCTAssertEqual(alphaCover.scheme, FolderURL.scheme)
+        let (data, response) = await routes.respond(to: URLRequest(url: alphaCover))
+        XCTAssertEqual(response.statusCode, 200)
+        XCTAssertEqual(data, Data("alpha cover".utf8))
+
+        let gamma = try await c.series(in: MangaCategory(id: "Comics", name: "Comics"), page: 1, pageSize: 10).items[0]
+        let (gammaData, _) = await routes.respond(to: URLRequest(url: try XCTUnwrap(gamma.coverURL)))
+        XCTAssertEqual(gammaData, Data("gamma 1".utf8), "first page in natural order, resource forks skipped")
+
+        let beta = page.items.first { $0.title == "Beta" }!
+        let (betaData, _) = await routes.respond(to: URLRequest(url: beta.coverURL!))
+        XCTAssertEqual(betaData, Data("beta 1-1".utf8))
+
+        let loose = page.items.first { $0.title == "Loose Book" }!
+        let (_, pdfResponse) = await routes.respond(to: URLRequest(url: loose.coverURL!))
+        XCTAssertEqual(pdfResponse.statusCode, 404, "no cover for a PDF yet: the poster shows its placeholder")
+    }
+
+    func testUnknownServerIs404() async {
+        let url = FolderURL.file(server: UUID(), path: "a.jpg", version: nil)
+        let (_, response) = await routes.respond(to: URLRequest(url: url))
+        XCTAssertEqual(response.statusCode, 404)
+    }
+
+    // MARK: Content filters
+
+    func testComicInfoGenresAndAgeRatingDriveFilters() async throws {
+        try makeTree()
+        let c = client()
+        let facets = try await c.contentFacets()
+        XCTAssertEqual(facets.genres, ["Action", "Comedy"])
+        XCTAssertEqual(facets.tags, ["Sea"])
+        XCTAssertTrue(facets.supportsAgeRating)
+
+        let byGenre = try await c.hiddenSeriesIDs(for: ContentFilter(hiddenGenres: ["action"]))
+        XCTAssertEqual(byGenre, ["d:Manga/Alpha"])
+
+        let kids = try await c.hiddenSeriesIDs(for: ContentFilter(maxAgeRating: .everyone))
+        XCTAssertEqual(kids, ["d:Manga/Alpha"], "untagged series are unrated and stay unless Hide Unrated is on")
+
+        let strict = try await c.hiddenSeriesIDs(for: ContentFilter(maxAgeRating: .everyone, hideUnrated: true))
+        XCTAssertTrue(strict.isSuperset(of: ["d:Manga/Alpha", "d:Manga/Beta", "f:Manga/Loose Book.pdf", "d:Comics/Gamma", "d:Root Series"]))
+    }
+
+    func testMetadataIsKeptBetweenClients() async throws {
+        try makeTree()
+        let first = client()
+        _ = try await first.contentFacets()
+        let alpha = try await first.findSeries(XCTUnwrap(FolderItemID("d:Manga/Alpha")))
+        let stored = await metadata.info(server: config.id, series: "d:Manga/Alpha", version: alpha.version ?? "")
+        XCTAssertEqual(stored?.genres, ["Action", "Comedy"])
+        let other = await metadata.info(server: config.id, series: "d:Manga/Alpha", version: "changed")
+        XCTAssertNil(other, "a changed folder is read again")
+        // Saved to disk: a new store reads it back.
+        let reopened = FolderMetadataStore(directory: root.deletingLastPathComponent().appendingPathComponent("meta"))
+        let again = await reopened.info(server: config.id, series: "d:Manga/Alpha", version: alpha.version ?? "")
+        XCTAssertEqual(again?.ageRating, .teen)
+    }
+
+    // MARK: Pieces
+
+    func testComicInfoParsing() throws {
+        let info = try XCTUnwrap(ComicInfo.parse(Data(Self.comicInfo.utf8)))
+        XCTAssertEqual(info.series, "Alpha")
+        XCTAssertEqual(info.genres, ["Action", "Comedy"])
+        XCTAssertEqual(info.tags, ["Sea"])
+        XCTAssertEqual(info.ageRating, .teen)
+        XCTAssertTrue(info.rightToLeft)
+        XCTAssertEqual(ComicInfo.ageRating("Adults Only 18+"), .adultsOnly)
+        XCTAssertEqual(ComicInfo.ageRating("Mature 17+"), .mature17Plus)
+        XCTAssertEqual(ComicInfo.ageRating("MA15+"), .mature15Plus)
+        XCTAssertEqual(ComicInfo.ageRating("Everyone 10+"), .everyone10Plus)
+        XCTAssertEqual(ComicInfo.ageRating("Kids to Adults"), .kidsToAdults)
+        XCTAssertNil(ComicInfo.ageRating("whatever"))
+    }
+
+    func testRangedZipReadsDirectoryOutsideTheTail() async throws {
+        let files = (1...40).map { (String(format: "page%03d.jpg", $0), String(repeating: "x", count: 200) + "\($0)") }
+        let zip = DownloadedBookTests.storedZip(files)
+        let reader: RangedZip.Reader = { range in
+            zip.subdata(in: max(0, range.lowerBound)..<min(zip.count, range.upperBound))
+        }
+        // A tail too short for the central directory forces a second read.
+        let ranged = try await RangedZip.open(size: zip.count, tailLength: 64, read: reader)
+        XCTAssertEqual(ranged.imageEntries.count, 40)
+        let first = try await ranged.extract(ranged.imageEntries[0])
+        XCTAssertEqual(String(decoding: first, as: UTF8.self), String(repeating: "x", count: 200) + "1")
+        let whole = try await RangedZip.open(size: zip.count, read: reader)
+        XCTAssertEqual(whole.entries.count, 40)
+    }
+
+    func testIdsAndURLs() throws {
+        XCTAssertEqual(FolderItemID("d:Manga/Alpha"), FolderItemID(path: "Manga/Alpha", isFile: false))
+        XCTAssertEqual(FolderItemID("f:a b/c.cbz")?.isFile, true)
+        XCTAssertNil(FolderItemID("d:../etc"))
+        XCTAssertNil(FolderItemID("f:/etc/passwd"))
+        XCTAssertNil(FolderItemID("x:Manga"))
+        let server = UUID()
+        let url = FolderURL.file(server: server, path: "Manga/Ä b&c?.jpg", version: "12-34")
+        let parsed = try XCTUnwrap(FolderURL.parse(url))
+        XCTAssertEqual(parsed.server, server)
+        XCTAssertEqual(parsed.target, .file("Manga/Ä b&c?.jpg"))
+        XCTAssertNil(FolderURL.parse(URL(string: "https://example.com/file?p=a")!))
+    }
+
+    func testLocalSourceRefusesPathsOutsideTheRoot() async throws {
+        try write("inside.txt", text: "ok")
+        let source = LocalFolderSource(root: root)
+        do {
+            _ = try await source.read("../outside.txt", range: nil)
+            XCTFail("read outside the root")
+        } catch {}
+        let part = try await source.read("inside.txt", range: 1..<2)
+        XCTAssertEqual(part, Data("k".utf8))
+    }
+
+    func testFactoryPicksTheSourceFromTheAddress() {
+        func source(_ address: String) -> FolderSource {
+            FolderSources.make(config: ServerConfig(kind: .folder, name: "x", baseURL: URL(string: address)!),
+                               credential: nil, transport: MockTransport())
+        }
+        XCTAssertTrue(source("https://nas.local:5006/manga") is WebDAVSource)
+        XCTAssertTrue(source("smb://nas.local/manga") is SMBSource)
+        XCTAssertTrue(source("smb://nas.local/") is UnavailableFolderSource, "no share name")
+        XCTAssertTrue(source("file:///no/such/folder-\(UUID().uuidString)") is UnavailableFolderSource)
+        let made = MangaServerFactory.make(config: ServerConfig(kind: .folder, name: "x", baseURL: URL(string: "https://nas.local/m")!),
+                                           credential: nil)
+        XCTAssertTrue(made is FolderLibraryClient)
+        XCTAssertFalse(ServerKind.folder.canSyncProgress)
+    }
+}
+
+/// `WebDAVSource` against canned `PROPFIND` answers.
+final class WebDAVSourceTests: XCTestCase {
+    static let listing = """
+    <?xml version="1.0" encoding="utf-8"?>
+    <D:multistatus xmlns:D="DAV:">
+      <D:response><D:href>/dav/manga/</D:href>
+        <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype>
+          <D:getlastmodified>Mon, 30 Nov 2026 06:00:00 GMT</D:getlastmodified></D:prop>
+          <D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>
+      <D:response><D:href>/dav/manga/Alpha%20Series/</D:href>
+        <D:propstat><D:prop><D:resourcetype><D:collection/></D:resourcetype>
+          <D:getlastmodified>Sun, 29 Nov 2026 10:00:00 GMT</D:getlastmodified></D:prop>
+          <D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>
+      <D:response><D:href>http://nas.test/dav/manga/K%C3%B6nig%20Vol%201.cbz</D:href>
+        <D:propstat><D:prop><D:resourcetype/><D:getcontentlength>12345</D:getcontentlength></D:prop>
+          <D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>
+      <D:response><D:href>/dav/manga/raw space.pdf</D:href>
+        <D:propstat><D:prop><D:resourcetype/><D:getcontentlength>9</D:getcontentlength></D:prop>
+          <D:status>HTTP/1.1 200 OK</D:status></D:propstat></D:response>
+    </D:multistatus>
+    """
+
+    func testListParsesMultistatus() async throws {
+        let mock = MockTransport()
+        mock.on("PROPFIND", "/dav/manga/", status: 207, body: Self.listing)
+        let source = WebDAVSource(baseURL: URL(string: "http://nas.test/dav/manga")!, transport: mock)
+        let entries = try await source.list("")
+        XCTAssertEqual(entries.map(\.name), ["Alpha Series", "König Vol 1.cbz", "raw space.pdf"])
+        XCTAssertEqual(entries.map(\.isDirectory), [true, false, false])
+        XCTAssertEqual(entries[1].size, 12345)
+        XCTAssertEqual(entries[0].modified, Date(timeIntervalSince1970: 1_795_946_400))
+        XCTAssertEqual(mock.lastRequest(containing: "/dav/manga/")?.value(forHTTPHeaderField: "Depth"), "1")
+    }
+
+    func testSubfolderURLsAreEncoded() async throws {
+        let mock = MockTransport()
+        mock.on("PROPFIND", "/dav/manga/Alpha%20Series/", status: 207, body: """
+        <d:multistatus xmlns:d="DAV:"><d:response><d:href>/dav/manga/Alpha%20Series/</d:href></d:response>
+        <d:response><d:href>/dav/manga/Alpha%20Series/Vol%202.cbz</d:href></d:response></d:multistatus>
+        """)
+        let source = WebDAVSource(baseURL: URL(string: "http://nas.test/dav/manga/")!, transport: mock)
+        let entries = try await source.list("Alpha Series")
+        XCTAssertEqual(entries.map(\.path), ["Alpha Series/Vol 2.cbz"])
+    }
+
+    func testRangeReadsAndErrors() async throws {
+        let mock = MockTransport()
+        mock.on("GET", "/dav/a.cbz", status: 206, body: "PART")
+        mock.on("PROPFIND", "/dav/locked/", status: 401, body: "")
+        mock.on("PROPFIND", "/dav/", status: 405, body: "")
+        let source = WebDAVSource(baseURL: URL(string: "http://nas.test/dav/")!, transport: mock)
+        let part = try await source.read("a.cbz", range: 10..<14)
+        XCTAssertEqual(part, Data("PART".utf8))
+        XCTAssertEqual(mock.lastRequest(containing: "a.cbz")?.value(forHTTPHeaderField: "Range"), "bytes=10-13")
+        do {
+            _ = try await source.list("locked")
+            XCTFail("expected a login error")
+        } catch let error as MangaError {
+            XCTAssertEqual(error, .unauthorized)
+        }
+        do {
+            _ = try await source.list("")
+            XCTFail("expected not-WebDAV")
+        } catch let error as FolderError {
+            XCTAssertTrue(error.message.contains("WebDAV"))
+        }
+    }
+
+    func testFullAnswerToARangeIsSliced() async throws {
+        let mock = MockTransport()
+        mock.on("GET", "/dav/b.cbz", status: 200, body: "0123456789")
+        let source = WebDAVSource(baseURL: URL(string: "http://nas.test/dav/")!, transport: mock)
+        let part = try await source.read("b.cbz", range: 2..<5)
+        XCTAssertEqual(part, Data("234".utf8))
+    }
+}
+
+/// The Add Server form's Folder type (`ServerDraft`).
+final class FolderDraftTests: XCTestCase {
+    func testWebDAVAddressKeepsItsPath() {
+        var draft = ServerDraft(kind: .folder)
+        XCTAssertEqual(draft.validationMessage, "Choose a folder, or enter a WebDAV address.")
+        draft.address = "nas.local:5006/books/manga/"
+        XCTAssertEqual(draft.resolvedURL?.absoluteString, "http://nas.local:5006/books/manga")
+        XCTAssertFalse(draft.isLocalFolder)
+        XCTAssertNil(draft.validationMessage)
+        XCTAssertEqual(draft.resolvedName, "nas.local")
+    }
+
+    func testPickedFolderAndOnThisDevice() {
+        var draft = ServerDraft(kind: .folder)
+        draft.address = "file:///private/var/mobile/Library/Mobile%20Documents/Manga/"
+        XCTAssertTrue(draft.isLocalFolder)
+        XCTAssertEqual(draft.resolvedName, "Manga")
+        XCTAssertNil(draft.validationMessage)
+        draft.address = LocalFolderAccess.onThisDeviceURL.absoluteString
+        XCTAssertEqual(draft.resolvedURL, LocalFolderAccess.onThisDeviceURL)
+        XCTAssertEqual(draft.resolvedName, LocalFolderAccess.onThisDeviceName)
+        // Other types never take a file address.
+        var opds = ServerDraft(kind: .opds)
+        opds.address = "file:///tmp/x"
+        XCTAssertNil(opds.resolvedURL)
+    }
+
+    func testSMBAddressIsKept() {
+        var draft = ServerDraft(kind: .folder)
+        draft.address = "smb://nas.local/manga"
+        XCTAssertEqual(draft.resolvedURL?.scheme, "smb")
+        draft.address = "\\\\nas.local\\Media\\My Manga"
+        XCTAssertEqual(draft.resolvedURL?.absoluteString, "smb://nas.local/Media/My%20Manga", "Windows path")
+        draft.address = "smb://"
+        XCTAssertNotNil(draft.validationMessage)
+        XCTAssertTrue(ServerKind.userAddable.contains(.folder))
+    }
+
+    func testOnThisDeviceResolvesToDocuments() {
+        let config = ServerConfig(kind: .folder, name: "x", baseURL: LocalFolderAccess.onThisDeviceURL)
+        #if os(tvOS)
+        XCTAssertNil(LocalFolderAccess.resolve(config))
+        #else
+        XCTAssertEqual(LocalFolderAccess.resolve(config), LocalFolderAccess.documentsFolder)
+        #endif
+    }
+}

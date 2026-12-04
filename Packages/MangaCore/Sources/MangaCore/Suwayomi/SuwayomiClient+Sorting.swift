@@ -57,6 +57,21 @@ extension SuwayomiClient {
         return LibraryFilter.genreList(all.filter { $0.manga.inLibrary != false }.flatMap { $0.genre ?? [] })
     }
 
+    /// The whole category is in memory (the grid's cached answer when
+    /// it's fresh), so the index knows every title.
+    public func titleIndexGroups(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<AlphabetIndex.Group>? {
+        guard let id = Int(category.id) else { throw MangaError.notFound }
+        let all: [SuwayomiGridManga]
+        if let cached = await gridCache.get(categoryID: id) {
+            all = cached
+        } else {
+            all = try await fetchGrid(categoryID: id)
+            await gridCache.set(all, categoryID: id)
+        }
+        return AlphabetIndex.groups(in: all.lazy.filter { $0.manga.inLibrary != false && $0.matches(filter) }
+            .map { self.summary($0).title })
+    }
+
     func fetchGrid(categoryID id: Int) async throws -> [SuwayomiGridManga] {
         struct Response: Decodable {
             struct Category: Decodable { var mangas: Nodes<SuwayomiGridManga> }
@@ -123,7 +138,7 @@ struct SuwayomiGridManga: Decodable, @unchecked Sendable {
         case .recentlyAdded: raw = inLibraryAt?.value
         case .recentlyUpdated: raw = latestFetchedChapter?.fetchedAt?.value
         case .recentlyRead: raw = lastReadChapter?.lastReadAt?.value
-        case .titleAscending, .titleDescending: raw = nil
+        case .titleAscending, .titleDescending, .random: raw = nil
         }
         guard let raw, raw > 0 else { return nil }
         return Date(timeIntervalSince1970: raw > 1e11 ? raw / 1000 : raw)
@@ -146,5 +161,21 @@ actor SuwayomiGridCache {
         categoryID = id
         self.items = items
         storedAt = Date()
+    }
+}
+
+/// A search result with the fields an author or genre match is checked on.
+struct SuwayomiSearchManga: Decodable, @unchecked Sendable {
+    var grid: SuwayomiGridManga
+    var author: String?
+    var artist: String?
+
+    private enum CodingKeys: String, CodingKey { case author, artist }
+
+    init(from decoder: Decoder) throws {
+        grid = try SuwayomiGridManga(from: decoder)
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        author = try? c.decodeIfPresent(String.self, forKey: .author)
+        artist = try? c.decodeIfPresent(String.self, forKey: .artist)
     }
 }

@@ -12,7 +12,8 @@ import SwiftUI
 ///
 /// Clicking a tab opens it; moving focus across the tabs doesn't, so focus
 /// can pass over a tab on the way to another one without the pane below
-/// rebuilding (and taking focus) under it.
+/// rebuilding (and taking focus) under it. On Apple TV, focus entering the
+/// bar starts on the open tab.
 ///
 /// Identifiers: each tab gets `identifier(tab)`, carries the `.isSelected`
 /// trait when open; the track gets `trackIdentifier`.
@@ -41,6 +42,17 @@ struct SectionTabBar<Tab: Hashable & Identifiable>: View {
         .background(Capsule().fill(Color.primary.opacity(0.08)))
         .fixedSize()
         .tvFocusSection()
+        #if os(tvOS)
+        // Moving into the bar lands on the open tab, not the nearest one,
+        // so a stray click doesn't switch sections. (`defaultFocus` isn't
+        // consulted when focus arrives from the tab bar above.)
+        .onChange(of: focus.wrappedValue) { old, new in
+            let keys = Set(tabs.map(focusKey))
+            let open = focusKey(selection)
+            guard let new, keys.contains(new), new != open, !(old.map(keys.contains) ?? false) else { return }
+            DispatchQueue.main.async { focus.wrappedValue = open }
+        }
+        #endif
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(trackIdentifier)
     }

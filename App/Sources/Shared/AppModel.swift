@@ -18,11 +18,15 @@ final class AppModel {
     /// Bumped whenever a PIN is set or removed. The Keychain isn't
     /// observable, so views that read `hasPIN` depend on this instead.
     private(set) var pinRevision = 0
+    /// Bumped whenever tracker accounts or links change (`AppModel+Trackers`);
+    /// `TrackerStore` isn't observable.
+    var trackerRevision = 0
     /// For each server, the series the active profile's content filter
-    /// hides there. Used for lists built from local data (Favorites, Top
-    /// Shelf). A server missing here hides all of its favorites while a
-    /// filter is on. Refreshed by `refreshHiddenSeries()`.
-    private(set) var hiddenSeries: [UUID: Set<String>] = [:]
+    /// hides and blurs there. Used for lists built from local data
+    /// (Favorites, Continue Reading kept here, Bookmarks, Top Shelf). A
+    /// server missing here hides all of its series while a filter is on.
+    /// Refreshed by `refreshHiddenSeries()`.
+    private(set) var contentGates: [UUID: SeriesGate] = [:]
     @ObservationIgnored let transport: HTTPTransport
     @ObservationIgnored private var clientCache: [String: MangaServer] = [:]
     /// True while the "Who's reading?" picker is showing. Set at launch when
@@ -55,6 +59,14 @@ final class AppModel {
     @ObservationIgnored let perAppleTVUser: Bool
     /// Servers shared by every Apple TV user. Nil unless `perAppleTVUser`.
     @ObservationIgnored let sharedServers: SharedServerStore?
+    /// Settings of this device only, never synced or backed up (Shared
+    /// Device on iPhone, iPad and Mac).
+    @ObservationIgnored let deviceSettings: KeyValueStore
+    /// iPhone, iPad and Mac: Settings → Advanced → Shared Device. Off, the
+    /// app is one person's and in-app profiles are hidden (`showsProfiles`).
+    /// Always true on tvOS. See `SharedDevice`; change it with
+    /// `setSharedDevice(_:)`, which saves it.
+    var sharedDevice = true
     /// Called after every saved change (Top Shelf refresh, shared servers).
     @ObservationIgnored var stateObservers: [(_ old: AppState, _ new: AppState) -> Void] = []
 
@@ -63,13 +75,20 @@ final class AppModel {
     /// saved one, untouched, until the session ends.
     private(set) var guestSession: GuestSession?
     @ObservationIgnored var ownerState: AppState?
+    #if os(iOS)
+    /// Offline downloads (docs/DOWNLOADS.md). Set up by `live()`; nil in
+    /// previews. iPhone and iPad only.
+    @ObservationIgnored var downloads: DownloadManager?
+    #endif
     /// A guest's book positions, in memory only.
     @ObservationIgnored var guestBookPositions = BookPositionStore(backing: InMemoryKeyValueStore())
 
     init(stateStore: StateStore, secrets: SecretStore, pins: PINStore = InMemoryPINStore(),
          transport: HTTPTransport = URLSessionTransport(),
-         identity: DeviceUserIdentity = SingleUserDevice(), sharedServers: SharedServerStore? = nil) {
+         identity: DeviceUserIdentity = SingleUserDevice(), sharedServers: SharedServerStore? = nil,
+         deviceSettings: KeyValueStore = InMemoryKeyValueStore()) {
         self.stateStore = stateStore
+        self.deviceSettings = deviceSettings
         self.pins = pins
         let perAppleTVUser = identity.separatesAppDataPerUser
         self.perAppleTVUser = perAppleTVUser
@@ -81,11 +100,18 @@ final class AppModel {
         }
         self.transport = transport
         self.state = stateStore.load()
-        let launch = ProfileLaunch.decide(state, perSystemUser: perAppleTVUser)
+        #if !os(tvOS)
+        let saved = SharedDevice.load(from: deviceSettings)
+        self.sharedDevice = SharedDevice.resolve(saved: saved, profileCount: state.profiles.count)
+        // Settle the upgrade default once, so it doesn't flip later.
+        if saved == nil { SharedDevice.save(sharedDevice, to: deviceSettings) }
+        #endif
+        let launch = ProfileLaunch.decide(state, perSystemUser: perAppleTVUser, inAppProfiles: sharedDevice)
         if let id = launch.profileID, id != state.activeProfileID { state.setActiveProfile(id) }
         self.isPickingProfile = launch.showsPicker
         adoptSharedServers()
-        // A profile that asks for its PIN never opens straight away.
+        adoptLegacyPINs()
+        // A profile that asks for the PIN never opens straight away.
         if needsPINToOpen(activeProfile.id) { isPickingProfile = true }
     }
 
@@ -96,27 +122,42 @@ final class AppModel {
             let pins = InMemoryPINStore()
             if let seeded = UITestingSeed.state() { store.save(seeded) }
             UITestingSeed.seedPINs(store.load(), into: pins)
+            // iPhone/iPad UI tests that use profiles opt in with -sharedDevice.
+            let device = InMemoryKeyValueStore()
+            if ProcessInfo.processInfo.arguments.contains("-sharedDevice") { SharedDevice.save(true, to: device) }
             let model = AppModel(stateStore: store, secrets: InMemorySecretStore(), pins: pins,
                                  identity: FixedDeviceUserIdentity(separatesAppDataPerUser: UITestingSeed.perAppleTVUser),
-                                 sharedServers: InMemorySharedServerStore(UITestingSeed.sharedServers()))
+                                 sharedServers: InMemorySharedServerStore(UITestingSeed.sharedServers()),
+                                 deviceSettings: device)
+            if ProcessInfo.processInfo.arguments.contains("-demoMixedScripts") { SampleLibraryServer.mixedScriptTitles = true }
             if ProcessInfo.processInfo.arguments.contains("-demoServers") { model.installDemoServers() }
             if ProcessInfo.processInfo.arguments.contains("-mockKomga") { model.installMockKomga() }
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }
             if ProcessInfo.processInfo.arguments.contains("-demoFavorites") { model.installDemoFavoritesAndBookmarks() }
+            if ProcessInfo.processInfo.arguments.contains("-demoHistory") { model.installDemoHistory() }
             if ProcessInfo.processInfo.arguments.contains("-freeLibrary") {
                 model.installFreeLibraryDemo()
             } else if ProcessInfo.processInfo.arguments.contains("-welcome") {
                 model.useFreeLibraryDemoTransport()
             }
             if ProcessInfo.processInfo.arguments.contains("-liveServers") { model.installLiveServersFromEnvironment() }
+            if ProcessInfo.processInfo.arguments.contains("-largePosters") { model.updateBrowse { $0.gridDensity = .large } }
             model.applyUITestingHomeLayout()
+            #if os(iOS)
+            model.installDownloads(uiTesting: true)
+            #endif
             return model
         }
         let model = AppModel(stateStore: StateStore(backing: UserDefaultsStore()), secrets: KeychainSecretStore(),
                              pins: KeychainPINStore(),
                              identity: Self.deviceIdentity,
-                             sharedServers: KeychainSharedServerStore())
+                             sharedServers: KeychainSharedServerStore(),
+                             deviceSettings: UserDefaultsStore())
         model.installFreeLibraryIfNeeded()
+        #if os(iOS)
+        model.adoptSinglePageDefault(flags: .standard)
+        model.installDownloads(uiTesting: false)
+        #endif
         #if DEBUG
         model.addServersFromLaunchEnvironment()
         #endif
@@ -156,6 +197,9 @@ final class AppModel {
     /// Starts or ends a guest session. Only `AppModel+Guest.swift` calls it.
     func setGuestSession(_ session: GuestSession?) {
         guestSession = session
+        // A guest's preloaded chapters go to a temporary folder that is
+        // emptied now and when the session ends (docs/PRELOADING.md).
+        ImagePipeline.shared.chapterCache?.setEphemeral(session != nil)
         // Every guest session starts fresh, though they share the guest id.
         progressOverrides = progressOverrides.filter { $0.key.profile != GuestSession.profileID }
     }
@@ -171,6 +215,25 @@ final class AppModel {
     /// Home's last rows. Kept here rather than in `HomeView`, so a rebuilt
     /// Home shows them at once (see `HomeSnapshot`).
     var home = HomeSnapshot()
+    /// When Home last reloaded, and the reload waiting for the reader's
+    /// saves (see `AppModel+HomeRefresh`).
+    @ObservationIgnored var homeRefresh = HomeRefreshState()
+    /// Which servers' connection failures count as real (`ServerHealth`,
+    /// `AppModel+ServerIssues`). Settles from launch.
+    var serverHealth: ServerHealth = {
+        var health = ServerHealth()
+        health.beginSettling(at: Date(), for: AppModel.serverSettleDuration)
+        return health
+    }()
+    /// The quiet rechecks waiting or running, by server.
+    @ObservationIgnored var serverRechecks: [UUID: Task<Void, Never>] = [:]
+
+    /// Random library sort seeds by `LibraryKey.storageKey`, for this run
+    /// only: the order stays put while browsing and changes on the next
+    /// launch or a reshuffle (`AppModel.reshuffle`).
+    var shuffleSeeds: [String: UInt64] = [:]
+    /// The seed libraries use until they're reshuffled.
+    @ObservationIgnored let launchShuffleSeed = RandomOrder.newSeed()
 
     /// Changes whenever what the browse screens load from servers could:
     /// the active profile, a server added, removed or edited, the
@@ -189,13 +252,19 @@ final class AppModel {
     }
 
     var activeProfile: Profile { state.activeProfile ?? Profile(name: "Me") }
-    var servers: [ServerConfig] { state.servers }
+    /// The servers the active profile reads from: everyone's servers and
+    /// its own, minus any it turned off. Every browse screen uses these.
+    var servers: [ServerConfig] { state.servers(shownTo: activeProfile.id) }
+
+    /// The servers Settings lists for the active profile: the ones it can
+    /// use, including any it turned off (so it can turn them back on).
+    var settingsServers: [ServerConfig] { state.servers(availableTo: activeProfile.id) }
 
     func switchProfile(_ id: UUID) {
         let previous = activeProfile.id
         update { $0.setActiveProfile(id) }
         resetClients()
-        hiddenSeries = [:]
+        contentGates = [:]
         if previous != id { locks.lock(previous) }
     }
 
@@ -215,10 +284,20 @@ final class AppModel {
     func removeProfile(_ id: UUID) {
         guard state.profiles.count > 1 else { return }
         for server in state.servers { secrets.setCredential(nil, profile: id, server: server.id) }
-        pins.setPIN(nil, profile: id)
-        pinRevision += 1
+        // Servers added for this profile only go with it (`removeProfile`).
+        for server in state.serversOnlyFor(id) {
+            ServerAddressRouter.shared.forget(server.id)
+            secrets.removeCredentials(server: server.id, profiles: state.profiles.map(\.id))
+        }
         locks.lock(id)
+        // Its tracker sign-ins, links and queue go too.
+        trackers.removeProfile(id)
+        // Their ink goes with them (docs/ANNOTATIONS.md).
+        FileAnnotationStore.defaultRoot().map(FileAnnotationStore.init(root:))?.removeProfile(id)
         update { $0.removeProfile(id) }
+        #if os(iOS)
+        downloads?.removeOwner(id)
+        #endif
         resetClients()
     }
 
@@ -228,12 +307,18 @@ final class AppModel {
     /// the libraries/categories that profile imports.
     func client(for server: ServerConfig) -> MangaServer {
         let scope = selectedCategories(for: server)
-        let filter = contentFilter
+        let filter = contentFilter(for: server.id)
         let key = "\(activeProfile.id.uuidString)|\(server.id.uuidString)|\(server.addresses.map(\.absoluteString).joined(separator: ","))|\(Self.scopeKey(scope))|\(filter.cacheKey)"
         if let cached = clientCache[key] { return cached }
         let credential = secrets.credential(profile: loginProfileID, server: server.id)
-        // Every screen gets the profile's content filter through the client.
-        let client = ContentFilteredServer.wrapping(makeClient(server, credential, scope, transport), filter: filter)
+        // Every screen gets the content filter through the client: the
+        // shared levels, or this profile's own on a server only for it.
+        // Any answer from the server clears a "Can't connect" (`ServerHealth`).
+        let id = server.id
+        let reporting = AnswerReportingTransport(inner: transport) { [weak self] in
+            Task { @MainActor in self?.noteServerAnswered(id) }
+        }
+        let client = ContentFilteredServer.wrapping(makeClient(server, credential, scope, reporting), filter: filter)
         clientCache[key] = client
         return client
     }
@@ -246,7 +331,7 @@ final class AppModel {
     /// Changes whenever the active profile's selection for `server` or its
     /// content filter does.
     func scopeKey(for server: ServerConfig) -> String {
-        Self.scopeKey(selectedCategories(for: server)) + "|" + contentFilter.cacheKey
+        Self.scopeKey(selectedCategories(for: server)) + "|" + contentFilter(for: server.id).cacheKey
     }
 
     func client(for ref: SeriesRef) -> MangaServer? {
@@ -264,7 +349,14 @@ final class AppModel {
         // Store the login first: a failed write leaves the server list as it was.
         try secrets.saveCredential(credential, profile: activeProfile.id, server: server.id)
         if state.server(server.id) == nil {
-            update { $0.addServer(server) }
+            // Added from the welcome instead of pressing Start Reading:
+            // the person said no to the Free Library, so it goes.
+            let declinesFreeLibrary = server.kind != .freeLibrary && (isBusyInWelcome || showsWelcome)
+            let profile = activeProfile.id
+            update {
+                if declinesFreeLibrary { $0.declineFreeLibraryFromWelcome(profile: profile) }
+                $0.addServer(server)
+            }
         } else {
             update { $0.updateServer(server) }
         }
@@ -321,7 +413,7 @@ final class AppModel {
                 credential.suwayomiLogin = await SuwayomiClient.detectLoginMode(
                     config: server, username: user, password: credential.password ?? "", transport: transport)
             }
-        case .komga, .opds, .calibre, .freeLibrary:
+        case .komga, .opds, .calibre, .freeLibrary, .folder:
             break
         }
         return credential
@@ -345,6 +437,32 @@ final class AppModel {
         update { $0.setServerSettings(settings, profile: profile, server: server.id) }
     }
 
+    /// Makes a server everyone's or the active profile's only
+    /// (docs/SERVERS.md, "All users or just you").
+    func setServerOnlyForMe(_ onlyForMe: Bool, _ server: ServerConfig) {
+        let owner = onlyForMe ? activeProfile.id : nil
+        update { $0.setServerScope(server.id, onlyFor: owner) }
+        resetClients()
+    }
+
+    /// Turns a server off or on for the active profile only.
+    func setServerTurnedOff(_ off: Bool, _ server: ServerConfig) {
+        let profile = activeProfile.id
+        update { $0.setServerTurnedOff(off, profile: profile, server: server.id) }
+        resetClients()
+    }
+
+    func isServerTurnedOff(_ server: ServerConfig) -> Bool {
+        state.serverSettings(profile: activeProfile.id, server: server.id).isTurnedOff
+    }
+
+    /// The name on a server's "Only …" badge, or nil for a server every
+    /// user has (or one whose profile is gone, which counts as everyone's).
+    func onlyForName(_ server: ServerConfig) -> String? {
+        guard let owner = server.onlyForProfileID else { return nil }
+        return state.profiles.first { $0.id == owner }?.name
+    }
+
     func removeServer(_ server: ServerConfig) {
         ServerAddressRouter.shared.forget(server.id)
         secrets.removeCredentials(server: server.id, profiles: state.profiles.map(\.id))
@@ -353,6 +471,9 @@ final class AppModel {
         } else {
             update { $0.removeServer(server.id) }
         }
+        #if os(iOS)
+        downloads?.removeServer(server.id)
+        #endif
         resetClients()
     }
 
@@ -364,7 +485,14 @@ final class AppModel {
 
     func toggleFavorite(_ series: SeriesSummary) {
         let profile = activeProfile.id
-        update { $0.setFavorite(series, !$0.isFavorite(series.ref, profile: profile), profile: profile) }
+        let favorite = !state.isFavorite(series.ref, profile: profile)
+        update { $0.setFavorite(series, favorite, profile: profile) }
+        #if os(iOS)
+        // A new favorite records its chapters now (when it auto-downloads),
+        // so the next ones download; an old one forgets them.
+        if favorite { Task { await checkFavoritesForNewChapters() } } else { forgetAutoDownload(series.ref) }
+        NewChaptersRefresh.schedule(model: self)
+        #endif
     }
 
     // MARK: Progress
@@ -380,10 +508,28 @@ final class AppModel {
     /// Writes the reader's position to this profile's saved state only. The
     /// reader calls it on every page change so a crash or a force quit
     /// never loses the page; `recordProgress` pushes to the server.
+    /// It also feeds the reading log (Collection > Stats): time on the
+    /// page that was showing, a page read, and a chapter when this save
+    /// finishes it.
     func recordLocalProgress(chapter: Chapter, series: SeriesSummary, page: Int, completed: Bool) {
         let profile = activeProfile.id
-        update { $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
-                                   profile: profile, series: series) }
+        let now = Date()
+        var reading = readingClock.pageShown(chapterID: chapter.id, page: page, at: now)
+        if completed, !state.hasRead(chapter.seriesRef, chapterID: chapter.id, profile: profile) { reading.chapters += 1 }
+        update {
+            $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
+                              profile: profile, now: now, series: series)
+            $0.recordReading(reading, profile: profile, at: now)
+        }
+    }
+
+    /// The reader closed or the app left the foreground: counts the page
+    /// that was showing and stops the clock until the next page change.
+    func stopReadingClock() {
+        let reading = readingClock.stop()
+        guard !reading.isEmpty else { return }
+        let profile = activeProfile.id
+        update { $0.recordReading(reading, profile: profile) }
     }
 
     /// The page to open `chapter` at when none was asked for.
@@ -410,11 +556,23 @@ final class AppModel {
         let ref = chapter.seriesRef
         let now = Date()
         let syncs = syncsProgress(to: ref.serverID)
+        // The page reader already counted it in `recordLocalProgress`; the
+        // book reader saves only here.
+        let finishes = completed && !state.hasRead(ref, chapterID: chapter.id, profile: profile)
+        // A chapter finished before stays read when it's re-read and left
+        // early: the save (local, queued and pushed) says finished, with
+        // the page kept for where it was left.
+        let saved = state.keepsFinished(ref, chapterID: chapter.id, completed: completed,
+                                        serverSaysRead: chapter.isRead, profile: profile)
+        #if os(iOS)
+        if completed { downloads?.chapterFinished(chapter) }
+        #endif
         update {
-            $0.recordProgress(ref, chapterID: chapter.id, page: page, completed: completed, profile: profile,
+            $0.recordProgress(ref, chapterID: chapter.id, page: page, completed: saved, profile: profile,
                               now: now, series: series)
+            if finishes { $0.recordReading(ReadingDay(chapters: 1), profile: profile, at: now) }
             if syncs {
-                $0.queuePending(PendingProgress(chapterID: chapter.id, page: page, completed: completed, at: now),
+                $0.queuePending(PendingProgress(chapterID: chapter.id, page: page, completed: saved, at: now),
                                 for: ref, profile: profile)
             }
         }
@@ -425,7 +583,7 @@ final class AppModel {
             await previous?.value
             guard let client else { return }
             do {
-                try await client.saveProgress(chapter: chapter, libraryID: series.libraryID, page: page, completed: completed)
+                try await client.saveProgress(chapter: chapter, libraryID: series.libraryID, page: page, completed: saved)
                 self?.update { $0.clearPending(ref, chapterIDs: [chapter.id], through: now, profile: profile) }
                 self?.pushSucceeded()
             } catch {
@@ -434,10 +592,14 @@ final class AppModel {
             }
         }
         progressSaves[ref] = task
+        if completed { trackFinished([chapter], in: ref) }
         return task
     }
 
     // MARK: Retrying queued pushes
+
+    /// Times the open page reader for the reading log (`ReadingClock`).
+    @ObservationIgnored var readingClock = ReadingClock()
 
     /// Consecutive failed attempts to push queued progress.
     @ObservationIgnored private var pushFailures = 0
@@ -480,6 +642,7 @@ final class AppModel {
         retryTask?.cancel()
         retryTask = nil
         pushFailures = 0
+        await pushTrackerProgress()
         guard hasPendingProgress else { return }
         await syncPendingProgress()
     }
@@ -498,7 +661,12 @@ final class AppModel {
     /// poster of it (Home, Library, Favorites, Search) shows the new badge,
     /// bar and percentage.
     func refreshSeriesProgress(_ ref: SeriesRef) {
+        #if os(iOS)
+        // The reader closed: Remove After Reading may delete what was finished.
+        downloads?.removeFinished()
+        #endif
         Task { await refreshProgressOverride(ref) }
+        refreshHomeAfterReading(ref)
     }
 
     /// Read progress changed since the feeds loaded (reading, "Mark as
@@ -512,6 +680,10 @@ final class AppModel {
     }
     /// Chapter counts for poster captions (see `SeriesCountStore`).
     let seriesCounts = SeriesCountStore()
+    /// Series counts under server names and on category buttons.
+    let libraryStats = LibraryStatsStore()
+    /// Library names for the line under Home posters.
+    let libraryNames = LibraryNameStore()
 
     /// `series` with any progress changed since it loaded.
     func withCurrentProgress(_ series: SeriesSummary) -> SeriesSummary {
@@ -524,6 +696,9 @@ final class AppModel {
         guard !chapters.isEmpty else { return }
         let profile = activeProfile.id
         let ids = Set(chapters.map(\.id))
+        #if os(iOS)
+        downloads?.chaptersUnread(chapters)
+        #endif
         update {
             $0.markUnread(ref, chapterIDs: ids, profile: profile)
             // A queued push would mark them read again.
@@ -542,11 +717,17 @@ final class AppModel {
         guard !chapters.isEmpty else { return }
         let profile = activeProfile.id
         let ids = Set(chapters.map(\.id))
+        #if os(iOS)
+        // Marked read counts as finished for Remove After Reading.
+        for chapter in chapters { downloads?.chapterFinished(chapter) }
+        downloads?.removeFinished()
+        #endif
         update {
             $0.markRead(ref, chapterIDs: ids, profile: profile)
             // A queued partial-page push would undo the read mark.
             $0.clearPending(ref, chapterIDs: ids, through: .distantFuture, profile: profile)
         }
+        trackFinished(chapters, in: ref)
         if syncsProgress(to: ref.serverID), let client = client(for: ref) {
             try await client.markRead(chapters: chapters, libraryID: libraryID)
         }
@@ -567,6 +748,7 @@ final class AppModel {
 
     private func refreshUnreadCount(_ ref: SeriesRef) async {
         await refreshProgressOverride(ref)
+        refreshHomeAfterReading(ref)
     }
 
     /// Reloads `ref` (with this profile's progress resolved) once its
@@ -591,8 +773,33 @@ final class AppModel {
     /// server's, merged with any queued local changes (latest wins), which
     /// are pushed.
     func seriesDetail(_ ref: SeriesRef) async throws -> SeriesDetail {
+        let detail = try await resolvedSeriesDetail(ref)
+        #if os(iOS)
+        // From the server (not the saved copy): Keep Next Unread tops up.
+        if downloads?.isShowingSavedCopy(ref) == false {
+            keepNextUnread(in: detail)
+            // And favorites download chapters added since the last check.
+            autoDownloadNew(in: detail)
+        }
+        #endif
+        return detail
+    }
+
+    private func resolvedSeriesDetail(_ ref: SeriesRef) async throws -> SeriesDetail {
         guard let client = client(for: ref) else { throw MangaError.notFound }
-        let detail = try await client.seriesDetail(ref.seriesID)
+        let detail: SeriesDetail
+        do {
+            detail = try await client.seriesDetail(ref.seriesID)
+        } catch {
+            #if os(iOS)
+            // Can't reach the server: the copy saved with its downloads.
+            if let saved = savedSeriesDetail(ref, after: error) { return saved }
+            #endif
+            throw error
+        }
+        #if os(iOS)
+        noteServerSeriesDetail(detail)
+        #endif
         let profile = activeProfile.id
         guard syncsProgress(to: ref.serverID) else {
             // What the server says is the owner's reading, not the guest's.
@@ -669,57 +876,139 @@ final class AppModel {
 
     // MARK: Content filter
 
-    /// What the active profile hides (genres, tags, age limit).
-    var contentFilter: ContentFilter { state.contentFilter(profile: activeProfile.id) }
-
-    func setContentFilter(_ filter: ContentFilter) {
-        let profile = activeProfile.id
-        update { $0.setContentFilter(filter, profile: profile) }
-        clientCache.removeAll()
-        hiddenSeries = [:]
+    /// What the active profile may see on a server (`AppState.contentFilter(profile:server:)`):
+    /// the levels every profile shares, or on a server added for this
+    /// profile only, its own; plus that server's library levels.
+    func contentFilter(for server: UUID) -> ContentFilter {
+        state.contentFilter(profile: activeProfile.id, server: server)
     }
 
-    /// Genres and tags across every server, for the filter checklist.
-    /// Servers that can't be reached are skipped.
-    /// Genres and tags for Content & PIN, from the libraries and categories
-    /// this profile imports only (each client is scoped to them).
-    func contentFacets() async -> ContentFacets {
-        let clients = servers.map { client(for: $0) }
+    /// The levels every profile on this Apple TV shares.
+    var contentRules: ContentRules { state.rules }
+
+    func setContentRules(_ rules: ContentRules) {
+        update { $0.setContentRules(rules) }
+        contentChanged()
+    }
+
+    /// The active profile's own genre, tag and age-limit levels, for the
+    /// servers added for it only.
+    var ownContentFilter: ContentFilter { state.contentFilter(profile: activeProfile.id) }
+
+    func setOwnContentFilter(_ filter: ContentFilter) {
+        let profile = activeProfile.id
+        update { $0.setContentFilter(filter, profile: profile) }
+        contentChanged()
+    }
+
+    private func contentChanged() {
+        clientCache.removeAll()
+        contentGates = [:]
+    }
+
+    /// Servers added for the active profile only, which follow its own
+    /// genre, tag and age-limit levels.
+    var ownServers: [ServerConfig] { servers.filter { state.isPrivate($0.id, to: activeProfile.id) } }
+
+    /// Changes whenever any level that applies to the active profile does,
+    /// for `.task(id:)`.
+    var contentFilterKey: String {
+        servers.map { "\($0.id.uuidString)=\(contentFilter(for: $0.id).cacheKey)" }.joined(separator: ";")
+    }
+
+    /// Whether anything is hidden or blurred for the active profile.
+    var hasContentFilter: Bool { servers.contains { contentFilter(for: $0.id).isActive } }
+
+    /// Genres and tags for Content & PIN, from `servers` only (the shared
+    /// ones, or this profile's own), from the libraries and categories this
+    /// profile imports that aren't Hidden. Servers that can't be reached
+    /// are skipped. `filter` is the set being edited: its hidden names stay
+    /// listed while a server is unreachable.
+    func contentFacets(of servers: [ServerConfig], keeping filter: ContentFilter) async -> ContentFacets {
+        var sources: [MangaServer] = []
+        for server in servers { sources.append(await facetClient(for: server)) }
         let all = await withTaskGroup(of: ContentFacets?.self) { group in
-            for c in clients { group.addTask { try? await c.contentFacets() } }
+            for c in sources { group.addTask { try? await c.contentFacets() } }
             var out: [ContentFacets?] = []
             for await f in group { out.append(f) }
             return out
         }
-        return ContentFacets.merged(loaded: all, filter: contentFilter)
+        return ContentFacets.merged(loaded: all, filter: filter)
     }
 
-    /// Loads which series each server hides for the active profile, for
-    /// `favorites` and Top Shelf. Servers that fail stay missing, so their
-    /// favorites stay hidden.
+    /// The client to list a server's genres with: its libraries set to
+    /// Hidden left out of the scope, so their genres aren't offered.
+    private func facetClient(for server: ServerConfig) async -> MangaServer {
+        let filtered = client(for: server)
+        let hidden = contentFilter(for: server.id).hiddenCategoryIDs
+        guard !hidden.isEmpty, let visible = try? await filtered.categories() else { return filtered.unfiltered }
+        var scope = Set(visible.map(\.id))
+        if let ticked = selectedCategories(for: server) { scope.formIntersection(ticked) }
+        let credential = secrets.credential(profile: loginProfileID, server: server.id)
+        return makeClient(server, credential, scope, transport)
+    }
+
+    /// Loads which series each server hides and blurs for the active
+    /// profile, for lists built from local data and Top Shelf. Servers that
+    /// fail stay missing, so their series stay hidden.
     func refreshHiddenSeries() async {
-        let filter = contentFilter
-        guard filter.isActive else {
-            hiddenSeries = [:]
+        let key = contentFilterKey
+        let targets = servers.map { (client(for: $0), contentFilter(for: $0.id)) }
+        guard targets.contains(where: { $0.1.needsGate }) else {
+            contentGates = [:]
             return
         }
-        let clients = servers.map { client(for: $0) }
-        let loaded = await withTaskGroup(of: (UUID, Set<String>?).self) { group in
-            for c in clients {
-                group.addTask { (c.config.id, try? await c.hiddenSeriesIDs(for: filter)) }
+        let loaded = await withTaskGroup(of: (UUID, SeriesGate?).self) { group in
+            for (c, filter) in targets where filter.needsGate {
+                group.addTask { (c.config.id, try? await c.seriesGate(for: filter)) }
             }
-            var out: [UUID: Set<String>] = [:]
-            for await (id, ids) in group { if let ids { out[id] = ids } }
+            var out: [UUID: SeriesGate] = [:]
+            for await (id, gate) in group { if let gate { out[id] = gate } }
             return out
         }
-        guard filter == contentFilter else { return }
-        hiddenSeries = loaded
+        guard key == contentFilterKey else { return }
+        contentGates = loaded
     }
 
-    /// Series from local data that the active profile may see. Anything
-    /// built from saved series (Favorites, Top Shelf) goes through this.
+    /// Series from local data that may show where the reader opens straight
+    /// away (Continue Reading kept here, Caught Up, Bookmarks): neither
+    /// Hidden nor Blurred.
     func visibleSeries(_ series: [SeriesSummary]) -> [SeriesSummary] {
-        ContentVisibility.visible(series, filter: contentFilter, hidden: hiddenSeries)
+        visibleSeries(series, upTo: .visible)
+    }
+
+    /// Series from local data the active profile may see, up to `level`:
+    /// `.blurred` for Library-style lists (Favorites), which show Blurred
+    /// series blurred.
+    func visibleSeries(_ series: [SeriesSummary], upTo level: ContentLevel) -> [SeriesSummary] {
+        // Nothing from a server that isn't this profile's, or that it turned off.
+        let profile = activeProfile.id
+        let shown = series.filter { !state.hidesServer($0.ref.serverID, from: profile) }
+        return ContentVisibility.visible(shown, filter: { self.contentFilter(for: $0) }, gates: contentGates,
+                                         upTo: level)
+    }
+
+    /// Visible, Blurred or Hidden for the active profile. A series a
+    /// filtered client marked `isBlurred` is Blurred; otherwise the loaded
+    /// gates decide (a server not loaded yet counts as Hidden, so callers
+    /// treat anything but `.visible` as gated).
+    func contentLevel(of series: SeriesSummary) -> ContentLevel {
+        let filter = contentFilter(for: series.ref.serverID)
+        guard filter.isActive else { return .visible }
+        let local = ContentVisibility.level(of: series, filter: filter, gates: contentGates)
+        return series.isBlurred ? max(local, .blurred) : local
+    }
+
+    /// Whether a poster or page preview of this series is blurred and
+    /// opening it asks for the parental PIN.
+    /// Server lists mark their Blurred series themselves (`isBlurred`);
+    /// series from local data are only listed once their server's gate
+    /// has loaded, so a missing gate doesn't blur a whole server's posters.
+    func isBlurred(_ series: SeriesSummary) -> Bool {
+        let filter = contentFilter(for: series.ref.serverID)
+        guard filter.blursAnything else { return false }
+        if series.isBlurred || filter.categoryLevel(of: series) != .visible { return true }
+        return (contentGates[series.ref.serverID]?.level(of: series.ref.seriesID) ?? .visible) != .visible
     }
 
     /// The active profile's bookmarks, leaving out series its content
@@ -729,14 +1018,16 @@ final class AppModel {
         return bookmarks.filter { allowed.contains($0.series.ref) }
     }
 
-    // MARK: Profile PINs
+    // MARK: Parental PIN
 
-    func hasPIN(_ profile: UUID) -> Bool {
+    /// The one parental PIN for every profile on this Apple TV (`ParentalPIN`).
+    var hasParentalPIN: Bool {
         _ = pinRevision
-        return pins.hasPIN(profile: profile)
+        return pins.hasParentalPIN
     }
 
-    /// True when the profile has a PIN that hasn't been entered this session.
+    /// True when there's a parental PIN and the profile wasn't opened with it
+    /// this session.
     func isLocked(_ profile: UUID) -> Bool { !locks.isUnlocked(profile, store: pins) }
 
     /// Changes whenever profiles lock again; `PINVisit` compares against it.
@@ -744,7 +1035,7 @@ final class AppModel {
 
     func requiresPINToOpen(_ profile: UUID) -> Bool { state.requiresPINToOpen(profile: profile) }
 
-    /// Opening this profile asks for its PIN first.
+    /// Opening this profile asks for the parental PIN first.
     func needsPINToOpen(_ profile: UUID) -> Bool {
         requiresPINToOpen(profile) && isLocked(profile)
     }
@@ -753,25 +1044,74 @@ final class AppModel {
         update { $0.setRequiresPINToOpen(on, profile: profile) }
     }
 
-    /// Sets a new PIN (the profile stays unlocked) or removes it with nil.
-    func setPIN(_ pin: String?, for profile: UUID) {
-        pins.setPIN(pin, profile: profile)
+    /// Sets a new parental PIN (the active profile stays open) or removes it
+    /// with nil, which also turns "Ask for PIN to Open" off everywhere.
+    /// `kind` is how it will be entered from now on: the number pad, or a
+    /// blind sequence of remote presses (`PINKind.buttons`).
+    func setParentalPIN(_ pin: String?, kind: PINKind = .digits) {
+        pins.setParentalPIN(pin, kind: kind)
         pinRevision += 1
         if pin == nil {
-            setRequiresPINToOpen(false, profile: profile)
-            locks.lock(profile)
+            update { s in for p in s.profiles { s.setRequiresPINToOpen(false, profile: p.id) } }
+            locks.lockAll()
         } else {
-            locks.markUnlocked(profile)
+            locks.markUnlocked(activeProfile.id)
         }
     }
 
-    /// Checks a PIN against `candidates`, unlocking the one it matches.
-    func attemptPIN(_ pin: String, candidates: [UUID]) -> ProfileLocks.Result {
-        locks.attempt(pin, candidates: candidates, store: pins)
+    /// Checks an administrator login for a forgotten-PIN reset. UI tests
+    /// accept "admin"/"admin" without a server (`-uiTesting`).
+    func verifyPINResetLogin(server: ServerConfig, username: String, password: String) async throws {
+        if UITestingSeed.isUITesting {
+            guard username == "admin" else { throw ParentalPINReset.Failure.notAdmin }
+            guard password == "admin" else { throw ParentalPINReset.Failure.wrongLogin }
+            return
+        }
+        try await ParentalPINReset.verifyAdmin(server: server, username: username, password: password,
+                                               transport: transport)
     }
 
-    /// Profiles that have a PIN.
-    var protectedProfiles: [UUID] { state.profiles.map(\.id).filter { hasPIN($0) } }
+    /// Which entry screen the parental PIN uses (`PINEntryView`).
+    var parentalPINKind: PINKind {
+        _ = pinRevision
+        return pins.parentalPINKind
+    }
+
+    /// Digits or presses in the parental PIN.
+    var parentalPINLength: Int {
+        _ = pinRevision
+        return pins.parentalPINLength
+    }
+
+    /// Checks a PIN against the parental PIN; on a match `profile` (if
+    /// given) counts as opened for this session.
+    func attemptPIN(_ pin: String, opening profile: UUID? = nil) -> ProfileLocks.Result {
+        locks.attempt(pin, opening: profile, store: pins)
+    }
+
+    /// Older builds had one PIN per profile: the first one (a profile that
+    /// asks for it to open first) becomes the parental PIN.
+    func adoptLegacyPINs() {
+        let profiles = state.profiles.map(\.id)
+        let preferred = profiles.filter { state.requiresPINToOpen(profile: $0) }
+        if ParentalPIN.adoptLegacyPINs(profiles: profiles, preferred: preferred, store: pins) != nil {
+            pinRevision += 1
+        }
+    }
+
+    /// iPhone and iPad, once: Two Pages saved by a build where it was the
+    /// default (and drew one page upright) becomes Single Page, the default
+    /// now that Two Pages really shows two. Later choices are left alone.
+    func adoptSinglePageDefault(flags: UserDefaults) {
+        let key = "mangareader.layout.singlePageDefaultAdopted"
+        guard !flags.bool(forKey: key) else { return }
+        if state.profileData.values.contains(where: { data in
+            data.defaultReaderSettings.layout == .double || data.readerOverrides.values.contains { $0.layout == .double }
+        }) {
+            update { $0.replaceTwoPageLayouts(with: .single) }
+        }
+        flags.set(true, forKey: key)
+    }
 
     /// Locks every profile again (the app went to the background). Shows
     /// the picker if the active profile needs its PIN to open.

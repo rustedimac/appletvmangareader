@@ -18,6 +18,9 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
 
     public let config: ServerConfig
     public let seriesCount: Int
+    /// Extra categories ("Shelf 1", "Shelf 2", …) holding every series, for
+    /// layouts with more categories than fit on one row.
+    public var extraCategories = 0
     /// Added before every response, to exercise loading states.
     public let latency: Duration
 
@@ -34,6 +37,43 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         /// chapterID → (zero-based page, completed)
         var progress: [String: (page: Int, completed: Bool)] = [:]
         var lastReadSeries: [String] = []
+        var unreachable = false
+        var books = false
+        var releases = false
+        var pageBase: URL?
+    }
+
+    /// Release-group UI tests (`-demoReleases`, docs/RELEASE_GROUPS.md):
+    /// series 1 has chapters from two teams, Lantern Scans (1-3, 5, 6) and
+    /// Harbor Team (1, 2, 4), so the Release menu shows and a picked team
+    /// has a gap to fill. Shared by every scoped copy.
+    public var mixesReleases: Bool {
+        get { store.lock.withLock { store.releases } }
+        set { store.lock.withLock { store.releases = newValue } }
+    }
+
+    /// Background-download checks (`-downloadsDemoPageHost`): page URLs on
+    /// this host instead of the demo address, so a real HTTP server serves
+    /// them. Shared by every scoped copy.
+    public var pageBase: URL? {
+        get { store.lock.withLock { store.pageBase } }
+        set { store.lock.withLock { store.pageBase = newValue } }
+    }
+
+    /// Book-download UI tests (`-downloadsDemoBooks`): every chapter is an
+    /// EPUB, handed out as one file (`bookFile(for:)`). Shared by every
+    /// scoped copy.
+    public var servesBooks: Bool {
+        get { store.lock.withLock { store.books } }
+        set { store.lock.withLock { store.books = newValue } }
+    }
+
+    /// Offline-download UI tests (`-downloadsDemo`): while true, every
+    /// call fails as if the server were switched off. Shared by every
+    /// scoped copy.
+    public var isUnreachable: Bool {
+        get { store.lock.withLock { store.unreachable } }
+        set { store.lock.withLock { store.unreachable = newValue } }
     }
 
     public init(config: ServerConfig, seriesCount: Int = 90, latency: Duration = .milliseconds(150),
@@ -49,6 +89,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     private init(copying other: SampleLibraryServer, categoryScope: Set<String>?) {
         config = other.config
         seriesCount = other.seriesCount
+        extraCategories = other.extraCategories
         latency = other.latency
         failure = other.failure
         self.categoryScope = categoryScope
@@ -69,8 +110,24 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         }
     }
 
+    /// Made-up Korean and Japanese titles for `mixedScriptTitles`.
+    public static let koreanWords = ["가을 바다", "까치 정원", "나무 그늘", "달빛 소년", "바람의 노래", "새벽 기차", "하늘 우체국"]
+    public static let japaneseWords = ["あおい空", "かぜの音", "さくら通り", "ソラの手紙", "はなび", "ミライ日記", "夜の港"]
+
+    /// `-demoMixedScripts`: every third series gets a Korean title and
+    /// every third a Japanese one, for the multi-script quick index. Set
+    /// once at launch.
+    public static var mixedScriptTitles = false
+
     public static func title(for n: Int) -> String {
-        "\(words[(n - 1) % words.count]) Chronicles \(n)"
+        if mixedScriptTitles {
+            switch n % 3 {
+            case 1: return "\(koreanWords[(n / 3) % koreanWords.count]) \(n)"
+            case 2: return "\(japaneseWords[(n / 3) % japaneseWords.count]) \(n)"
+            default: break
+            }
+        }
+        return "\(words[(n - 1) % words.count]) Chronicles \(n)"
     }
 
     public static func chapterCount(for n: Int) -> Int { 3 + n % 12 }
@@ -120,18 +177,32 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     func chapters(_ n: Int) -> [Chapter] {
         let ref = SeriesRef(serverID: config.id, seriesID: String(n))
         let base = Date(timeIntervalSince1970: 1_700_000_000)
+        if n == 1 && mixesReleases {
+            let releases: [(Int, String, String)] = [
+                (1, "L", "Lantern Scans"), (1, "H", "Harbor Team"), (2, "L", "Lantern Scans"), (2, "H", "Harbor Team"),
+                (3, "L", "Lantern Scans"), (4, "H", "Harbor Team"), (5, "L", "Lantern Scans"), (6, "L", "Lantern Scans"),
+            ]
+            return releases.map { c, tag, group in
+                let id = "\(n)-\(c)\(tag)"
+                let p = store.lock.withLock { store.progress[id] }
+                return Chapter(id: id, seriesRef: ref, title: "Chapter \(c)", number: Double(c), pageCount: 20,
+                               lastPageRead: p?.page ?? 0, isRead: p?.completed ?? false,
+                               updatedAt: base.addingTimeInterval(Double(n * 1000 + c)), group: group, chapterNumber: Double(c))
+            }
+        }
         return (1...Self.chapterCount(for: n)).map { c in
             let id = "\(n)-\(c)"
             let p = store.lock.withLock { store.progress[id] }
             return Chapter(id: id, seriesRef: ref, title: "Chapter \(c)", number: Double(c), pageCount: 20,
                            lastPageRead: p?.page ?? 0, isRead: p?.completed ?? false,
-                           updatedAt: base.addingTimeInterval(Double(n * 1000 + c)))
+                           updatedAt: base.addingTimeInterval(Double(n * 1000 + c)), format: servesBooks ? .epub : nil)
         }
     }
 
     func wait() async throws {
         if latency > .zero { try await Task.sleep(for: latency) }
         if let failure { throw failure }
+        if isUnreachable { throw URLError(.cannotConnectToHost) }
     }
 
     private func number(_ seriesID: String) throws -> Int {
@@ -147,8 +218,9 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     public func categories() async throws -> [MangaCategory] {
         try await wait()
         let scope = categoryScope
-        return [MangaCategory(id: "all", name: "All Series", order: 0),
-                MangaCategory(id: "short", name: "Every Third", order: 1)]
+        let extras = (0..<extraCategories).map { MangaCategory(id: "shelf\($0 + 1)", name: "Shelf \($0 + 1)", order: 2 + $0) }
+        return ([MangaCategory(id: "all", name: "All Series", order: 0),
+                 MangaCategory(id: "short", name: "Every Third", order: 1)] + extras)
             .filter { scope?.contains($0.id) ?? true }
     }
 
@@ -174,10 +246,10 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                 let total = Self.chapterCount(for: n)
                 return filter.matches(status: Self.status(for: n), unread: total - read, total: total, genres: Self.genres(for: n))
             }
-        let byTitle = inCategory.sorted { Self.title(for: $0).localizedStandardCompare(Self.title(for: $1)) == .orderedAscending }
+        let byTitle = AlphabetIndex.sortedByTitle(inCategory) { Self.title(for: $0) }
         let ids: [Int]
         switch sort {
-        case .titleAscending: ids = byTitle
+        case .titleAscending, .random: ids = byTitle
         case .titleDescending: ids = byTitle.reversed()
         case .recentlyAdded, .recentlyUpdated: ids = inCategory.sorted(by: >)
         case .recentlyRead:
@@ -209,11 +281,20 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         return Array(ids.map(summary).scoped(to: categoryScope).prefix(limit))
     }
 
+    /// Every demo series is by this author.
+    static let author = "Demo Author"
+
     public func search(_ query: String) async throws -> [SeriesSummary] {
         try await wait()
-        let q = query.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return [] }
-        return (1...seriesCount).filter { Self.title(for: $0).lowercased().contains(q) }.map(summary)
+        // Like the real servers: titles, then the author's series, then a
+        // genre's (`SearchMatch`).
+        let all = Array(1...seriesCount)
+        let titles = all.filter { SearchMatch.titleRank(Self.title(for: $0), query: q) != nil }
+        let byAuthor = SearchMatch.nameMatches(Self.author, query: q) ? all : []
+        let byGenre = all.filter { Self.genres(for: $0).contains { SearchMatch.genreMatches($0, query: q) } }
+        return SearchMatch.merge(titles.map(summary), byAuthor.map(summary), byGenre.map(summary))
             .scoped(to: categoryScope)
     }
 
@@ -221,15 +302,18 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
         try await wait()
         let n = try number(seriesID)
         return SeriesDetail(summary: summary(n),
-                            synopsis: "A generated demo series used to try out the app without a server. Number \(n) of \(seriesCount).",
-                            authors: ["Demo Author"], genres: Self.genres(for: n),
+                            synopsis: "A generated demo series used to try out the app without a server. Number \(n) of \(seriesCount). "
+                                + "Each one has a few short chapters of drawn test pages, so the paged and vertical readers, "
+                                + "bookmarks, reading progress and the library's sort and filter options can all be tried "
+                                + "before a real server is set up.",
+                            authors: [Self.author], genres: Self.genres(for: n),
                             status: Self.status(for: n).title, chapters: chapters(n))
     }
 
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         try await wait()
         return (0..<chapter.pageCount).map { i in
-            PageDescriptor(index: i, url: config.baseURL.appendingPathComponent("page/\(chapter.id)/\(i).png"),
+            PageDescriptor(index: i, url: (pageBase ?? config.baseURL).appendingPathComponent("page/\(chapter.id)/\(i).png"),
                            size: PageSize(width: 1000, height: 1500))
         }
     }
@@ -291,5 +375,21 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
             filter.hides(genres: Self.genres(for: n), tags: kavita ? Self.tags(for: n) : [],
                          ageRating: kavita ? Self.ageRating(for: n) : nil, supportsAgeRating: kavita)
         }.map(String.init))
+    }
+}
+
+extension SampleLibraryServer {
+    /// "Every Third" is a subset of "All Series".
+    public var categoriesShareSeries: Bool { true }
+}
+
+extension SampleLibraryServer: BookFileSource {
+    /// `https://demo.invalid/book/<chapter>.epub`: the app's demo transport
+    /// answers it with `SampleBookFile.epub`.
+    public func bookFile(for chapter: Chapter) async throws -> BookFileRequest {
+        try await wait()
+        guard servesBooks else { throw DownloadError.bookNotOffered }
+        let url = config.baseURL.appendingPathComponent("book/\(chapter.id).epub")
+        return BookFileRequest(request: URLRequest(url: url), kind: .epub)
     }
 }

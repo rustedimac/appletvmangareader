@@ -12,6 +12,12 @@ final class SyncCoverageTests: XCTestCase {
         "serverSettings", "favorites", "progress", "defaultReaderSettings", "readerOverrides", "browse",
         // Added by the first-run welcome PR (#43) with its own `welcome` kind.
         "welcomeCompleted",
+        // Own kinds since the paid-membership PR: bookmark, bookSettings,
+        // favoritesSort, autoScroll.
+        "bookmarks", "bookSettings", "favoritesSort", "webtoonAutoScrollLevel",
+        // Collection tab: readingDay (per day and device), historyHidden,
+        // historyCleared. Only its own device id stays local.
+        "activity",
     ]
 
     /// `ProfileData` fields that stay on this device by design.
@@ -20,25 +26,40 @@ final class SyncCoverageTests: XCTestCase {
         "recentSeries",
         // Profile PIN settings stay out of iCloud (docs/ICLOUD.md, #19).
         "requiresPINToOpen",
+        // Content filters are a parental control set on this device behind
+        // its PIN, and PINs don't sync: a filter that synced could be
+        // loosened from a device that has no PIN. Kept local on purpose.
+        "contentFilter",
     ]
 
     /// `ProfileData` fields that should sync but have no domain yet.
     /// Remove a field from here when its domain lands.
     static let profileSyncGaps: Set<String> = [
-        "bookSettings", "bookmarks", "favoritesSort", "webtoonAutoScrollLevel",
-        // Content filters (#19): decide when that PR lands.
-        "contentFilter",
+        // Remove After Reading and Keep Next Unread Downloaded
+        // (docs/DOWNLOADS.md §2) are meant to follow the
+        // profile to its other iPhones and iPads; its SyncMapper domain
+        // comes with the downloads sync PR. Until then it stays on this device.
+        "downloads",
+        // Release group per series and Fill Gaps are meant to follow the profile
+        // to its other iPhones, iPads and Apple TVs; its SyncMapper domain comes
+        // with the release choices sync PR. Until then it stays on this device.
+        "releases",
     ]
 
     /// `AppState` top-level fields.
-    static let syncedStateFields: Set<String> = ["profiles", "servers", "profileData"]
+    static let syncedStateFields: Set<String> = ["profiles", "servers", "profileData",
+                                                 // `freeLibrary` kind.
+                                                 "freeLibraryRemoved"]
     static let localStateFields: Set<String> = [
         "version",
         // Which profile is open on this device, and the Apple TV user's
         // remembered profile, are per device.
         "activeProfileID", "rememberedProfileID",
+        // The visibility levels every profile shares: a parental control
+        // behind this device's PIN, so local like profiles' filters.
+        "contentRules",
     ]
-    static let stateSyncGaps: Set<String> = ["freeLibraryRemoved"]
+    static let stateSyncGaps: Set<String> = []
 
     func testEveryProfileFieldIsClassified() throws {
         let keys = try jsonKeys(of: Self.fullyPopulatedProfileData())
@@ -53,6 +74,7 @@ final class SyncCoverageTests: XCTestCase {
         var state = AppState.initial()
         state.rememberedProfileID = state.activeProfileID
         state.freeLibraryRemoved = true
+        state.contentRules = ContentRules(filter: ContentFilter(blurredGenres: ["Romance"]))
         let keys = try jsonKeys(of: state)
         let classified = Self.syncedStateFields.union(Self.localStateFields).union(Self.stateSyncGaps)
         let unclassified = keys.subtracting(classified)
@@ -76,9 +98,31 @@ final class SyncCoverageTests: XCTestCase {
         let p = state.activeProfile!.id
         state.profileData[p.uuidString] = Self.fullyPopulatedProfileData()
         let kinds = Set(SyncMapper.payloads(from: state).values.map { $0.kind })
-        for kind in [SyncKind.serverSettings, .favorite, .progress, .readerDefaults, .readerOverride, .browse] {
+        for kind in [SyncKind.serverSettings, .favorite, .progress, .readerDefaults, .readerOverride, .browse,
+                     .bookmark, .bookSettings, .favoritesSort, .autoScroll,
+                     .readingDay, .historyHidden, .historyCleared] {
             XCTAssertTrue(kinds.contains(kind), "no \(kind) record")
         }
+    }
+
+    /// `ReaderSettings` fields have no list of their own: the whole struct
+    /// is one synced field (`defaultReaderSettings`, `readerOverrides`).
+    /// Apple Pencil Draws is classified with them, as synced: it is a
+    /// reading preference like the others, set per series with a default,
+    /// and iPhones and Apple TVs that receive it ignore it.
+    func testPencilDrawsSyncsWithReaderSettings() {
+        var source = SyncFixtures.populated()
+        let p = source.activeProfile!.id
+        let ref = SeriesRef(serverID: source.servers[0].id, seriesID: "1")
+        source.setReaderSettings(ReaderSettings(pencilDraws: .whileAnnotating), for: ref, profile: p)
+        source.setDefaultReaderSettings(ReaderSettings(pencilDraws: .whileAnnotating), profile: p)
+        let records = SyncMapper.payloads(from: source).map { key, item in
+            SyncRecord(key: key, kind: item.kind, payload: item.payload, modifiedAt: Date(), deviceID: "t")
+        }
+        var target = AppState()
+        SyncMapper.apply(SyncPatch(records: records), to: &target)
+        XCTAssertEqual(target.readerSettings(for: ref, profile: p).pencilDraws, .whileAnnotating)
+        XCTAssertEqual(target.profileData[p.uuidString]?.defaultReaderSettings.pencilDraws, .whileAnnotating)
     }
 
     /// Saved data kept outside `AppState`, field by field. All of it stays
@@ -92,6 +136,11 @@ final class SyncCoverageTests: XCTestCase {
         "ServerCredential": ["apiKey", "username", "password", "suwayomiLogin"],
         // The iCloud offline queue itself.
         "SyncJournal": ["deviceID", "pending", "lastSuccessAt", "lastError"],
+        // Tracker sign-ins stay in this device's Keychain (docs/TRACKERS.md).
+        "TrackerToken": ["accessToken", "refreshToken", "expiresAt"],
+        // Tracker accounts, links and queue (`TrackerStore`): device-local
+        // for now, each Apple TV user signs in on their own.
+        "TrackerProfileData": ["accounts", "links", "pending", "autoUpdate"],
     ]
 
     /// Saved outside `AppState` and should sync, but has no domain yet.
@@ -114,6 +163,8 @@ final class SyncCoverageTests: XCTestCase {
             "ServerCredential": jsonKeys(of: ServerCredential(apiKey: "k", username: "u", password: "p", suwayomiLogin: .basic)),
             "SyncJournal": jsonKeys(of: journal),
             "BookPosition": jsonKeys(of: BookPosition(section: 1, fraction: 0.5, updatedAt: Date(timeIntervalSince1970: 3))),
+            "TrackerToken": jsonKeys(of: TrackerToken(accessToken: "a", refreshToken: "r", expiresAt: Date(timeIntervalSince1970: 4))),
+            "TrackerProfileData": jsonKeys(of: TrackerProfileData(autoUpdate: true)),
         ]
         for (type, keys) in encoded {
             let classified = (Self.localSavedFields[type] ?? []).union(Self.otherSyncGaps[type] ?? [])
@@ -141,6 +192,16 @@ final class SyncCoverageTests: XCTestCase {
             recentSeries: [ref.storageKey: series],
             browse: BrowsePreferences())
         data.webtoonAutoScrollLevel = 4
+        data.downloads = DownloadPreferences(removeAfterReading: .oneWeek,
+                                             removeAfterReadingOverrides: [ref.storageKey: .afterFinishing],
+                                             keepNextUnread: 3, keepNextUnreadOverrides: [ref.storageKey: 5],
+                                             autoDownloadNew: true, autoDownloadNewOverrides: [ref.storageKey: false])
+        data.releases = ReleasePreferences(fillsGaps: false, groups: [ref.storageKey: "Fixture Scans"],
+                                           fillsGapsOverrides: [ref.storageKey: true])
+        data.activity = ReadingActivity(deviceID: "device-a",
+                                        days: ["2026-11-30": ["device-a": ReadingDay(seconds: 600, pages: 40, chapters: 2)]],
+                                        hiddenFromHistory: [ref.storageKey: Date(timeIntervalSince1970: 1_700_000_100)],
+                                        historyClearedAt: Date(timeIntervalSince1970: 1_700_000_000))
         return data
     }
 

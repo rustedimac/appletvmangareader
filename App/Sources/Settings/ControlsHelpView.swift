@@ -33,7 +33,7 @@ struct ControlsHelpView: View {
                     .padding(.bottom, Space.xs)
                 if let footnote = tab.footnote {
                     Text(footnote)
-                        .font(.caption)
+                        .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("controls.footnote")
@@ -54,7 +54,7 @@ struct ControlsHelpView: View {
                         .focused($focus, equals: "tutorial")
                         .accessibilityIdentifier("controls.tutorial.\(mode.rawValue)")
                         Text("Try each button on a short sample comic. \(ReaderTutorial.shortCredit)")
-                            .font(.caption)
+                            .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("controls.tutorial.caption")

@@ -15,58 +15,124 @@ struct LibraryView: View {
                     BrowseMessage(title: "No servers yet",
                                   message: "Add a Kavita or Suwayomi server in Settings to browse its library.",
                                   systemImage: "server.rack")
+                        .screenMargins()
+                        .modifier(LibraryRootBar())
                 } else if model.servers.count == 1, let server = model.servers.first {
+                    // Has its own margins and its own bar, titled with the
+                    // server's name (it's also pushed on its own).
                     ServerLibraryView(server: server)
                 } else {
+                    // Margins from its readable column.
                     ServerListView(servers: model.servers)
+                        .modifier(LibraryRootBar())
                 }
             }
             // The pushed value is a snapshot; show the server as it is now,
             // so an edit in Settings (address, login) applies right away.
             .navigationDestination(for: ServerConfig.self) { ServerLibraryView(server: model.state.server($0.id) ?? $0) }
-            .browseMargins()
-            .browseTitle("Library")
             .seriesNavigation()
         }
         .resetsNavigationWhenLeft()
     }
 }
 
+/// The Library tab's own bar, on the server list and the empty page (one
+/// server is its own library page, titled with its name and with its own
+/// icons). Add or remove a server without going to Settings (John,
+/// 2026-12-01).
+private struct LibraryRootBar: ViewModifier {
+    @Environment(AppModel.self) private var model
+
+    func body(content: Content) -> some View {
+        content
+            .browseBar("Library", showsActions: !model.isGuest) {
+                NavigationLink {
+                    ServersPage()
+                } label: {
+                    Label("Add or Remove Servers", systemImage: "server.rack")
+                }
+                .accessibilityIdentifier("library.servers")
+            }
+    }
+}
+
 private struct ServerListView: View {
+    @Environment(AppModel.self) private var model
     let servers: [ServerConfig]
 
     var body: some View {
         ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: 20) {
-                Text("Servers")
-                    .font(.headline).foregroundStyle(.secondary)
-                ForEach(servers) { server in
-                    NavigationLink(value: server) {
-                        HStack(spacing: 24) {
-                            Image(systemName: server.kind.symbolName)
-                                .frame(width: 50)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(server.name)
-                                Text(server.kind.displayName)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right").foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: platformValue(tv: 20, touch: Space.s)) {
+                RowCardHeader("Servers")
+                RowCard(tvSpacing: 20, separatorLeading: Size.icon + Space.m) {
+                    ForEach(servers) { server in
+                        NavigationLink(value: server) {
+                            row(server)
                         }
-                        .frame(maxWidth: 1000)
+                        .listRowButtonStyle()
+                        .accessibilityIdentifier("library.server.\(server.name)")
+                        .accessibilityValue([model.serverIssue(for: server)?.title, model.serverCaption(server)]
+                            .compactMap { $0 }.joined(separator: ", "))
+                        // Counts load behind the list (`LibraryStatsStore`).
+                        .task(id: model.libraryStatsKey(for: server)) { model.refreshLibraryStats(for: server) }
                     }
-                    .accessibilityIdentifier("library.server.\(server.name)")
                 }
             }
-            .padding(40)
+            .tvPadding(.all, 40)
+            #if os(iOS)
+            .padding(.vertical, Space.l)
+            #endif
             .frame(maxWidth: .infinity)
         }
+        .readableScrollColumn()
+        .groupedPageBackground()
+    }
+
+    private func row(_ server: ServerConfig) -> some View {
+        #if os(tvOS)
+        HStack(spacing: 24) {
+            Image(systemName: server.kind.symbolName)
+                .frame(width: 50)
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: Space.s) {
+                    Text(server.name).lineLimit(1)
+                    ServerScopeBadge(server: server)
+                }
+                Text(model.serverCaption(server))
+                    .font(TextStyle.detail)
+                    .foregroundStyle(.secondary)
+                if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
+            }
+            Spacer()
+            Image(systemName: "chevron.right").foregroundStyle(.secondary) // row-ok: the TV layout
+        }
+        .frame(maxWidth: 1000)
+        #else
+        // Like a Settings row: tinted icon, primary title, secondary
+        // subtitle, chevron.
+        HStack(spacing: Space.m) {
+            Image(systemName: server.kind.symbolName)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: Size.icon)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                HStack(spacing: Space.s) {
+                    Text(server.name).lineLimit(1)
+                    ServerScopeBadge(server: server)
+                }
+                Text(model.serverCaption(server))
+                    .font(TextStyle.detail)
+                    .foregroundStyle(.secondary)
+                if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
+            }
+            .padding(.vertical, Space.s)
+        }
+        .rowChevron()
+        #endif
     }
 }
 
 /// One server: a row of category buttons above the selected category's
-/// grid, with an A–Z jump bar beside title-sorted grids.
+/// grid or list, with an A–Z jump bar beside title-sorted ones.
 struct ServerLibraryView: View {
     @Environment(AppModel.self) private var model
     let server: ServerConfig
@@ -78,46 +144,97 @@ struct ServerLibraryView: View {
     /// `model.contentKey(for:)` the categories were loaded for.
     @State private var loadedKey: String?
     @State private var jump: LetterJump?
+    /// The scripts the selected category's titles are in, for the index's
+    /// letters (`AlphabetIndex.letters(for:)`); nil until its grid knows.
+    @State private var indexGroups: Set<AlphabetIndex.Group>?
+    /// iPhone/iPad: the bottom of the category strip in the page, so the
+    /// A–Z index starts below it instead of over its trailing chips.
+    @State private var stripBottom: CGFloat = 0
+    #if os(tvOS)
+    /// Sort & View is open: a drawer over the right of the library, so
+    /// the grid changes live beside it (`LibraryOptionsDrawer`).
+    @State private var showsOptions = false
+    /// Which icon button on the server's row has focus (its name shows
+    /// beside the icons).
+    @FocusState private var focusedOption: LibraryOption?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    #endif
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.tabBarNamesScreen) private var tabBarNamesScreen
+    @Environment(\.ipadTabMenuClearance) private var menuClearance
+    /// The Sort & View sheet (Filter, Sort, Display).
+    @State private var showsOptions = false
+    /// A page opened from the bar's "…" menu.
+    @State private var menuRoute: LibraryMenuRoute?
+    /// The screen's width, which the bar spans.
+    @State private var barWidth: CGFloat = 0
+    #endif
 
     var body: some View {
         ScrollViewReader { proxy in
-            HStack(alignment: .center, spacing: platformValue(tv: 10, touch: Space.xs)) {
-                ScrollView(.vertical) {
-                    VStack(alignment: .leading, spacing: platformValue(tv: 20, touch: Space.m)) {
-                        #if os(tvOS)
-                        Text(server.name)
-                            .font(.title3.bold())
-                        #endif
-                        if let errorMessage {
-                            BrowseMessage(title: "Couldn't reach \(server.name)", message: errorMessage,
-                                          systemImage: "wifi.exclamationmark") { Task { await load() } }
-                        } else if !loaded {
-                            ProgressView().frame(maxWidth: .infinity).padding(80)
-                        } else if categories.isEmpty {
-                            BrowseMessage(title: "Nothing to browse",
-                                          message: model.selectedCategories(for: server) == nil
-                                              ? "This server has no libraries or categories that your account can see."
-                                              : "None of the \(server.kind.categoryNoun.lowercased()) you picked are on this server anymore.")
-                            chooseLink.centeredFocusRow()
-                        } else {
-                            categoryBar
-                            if let selected {
-                                let options = model.resolvedLibraryOptions(server, selected)
-                                let filter = options.activeFilter.limited(to: model.client(for: server).libraryFilterSupport)
-                                CategoryGridView(server: server, category: selected, options: options, filter: filter,
-                                                 jump: jump, proxy: proxy)
-                                    // A new login or selection reloads the grid from page 1.
-                                    .id("\(selected.id)|\((options.sort ?? .default).rawValue)|\(filter.key)|\(loadedKey ?? "")")
-                            }
-                        }
+            #if os(tvOS)
+            // The A–Z bar sits in the trailing screen margin, over nothing,
+            // so the grid keeps the full width with equal margins on both
+            // sides (John, 2026-11-29: it pushed the posters left). Layout,
+            // not an offset, so focus finds it where it's drawn.
+            scrollContent(proxy)
+                .overlay(alignment: .trailing) {
+                    if showsJumpBar {
+                        AlphabetJumpBar(letters: AlphabetIndex.letters(for: indexGroups ?? [])) { jump = LetterJump(letter: $0) }
+                            // Centred in a margin-wide box that starts at
+                            // the grid's edge: padding by the box's whole
+                            // width leaves a 0 pt view, so the box lies
+                            // entirely in the margin (measured, 2026-11-29).
+                            .frame(width: LibraryLayout.jumpBarBox)
+                            .padding(.trailing, -LibraryLayout.jumpBarBox)
                     }
-                    .padding(.bottom, 60)
                 }
-                if showsJumpBar {
-                    AlphabetJumpBar { jump = LetterJump(letter: $0) }
+            #else
+            // iPhone/iPad: like the system section index, the letters hug
+            // the screen's trailing edge over the margin, so the grid keeps
+            // equal margins on both sides. `screenMargins()` hides the
+            // scroll indicator (it ran through the category tabs, John
+            // 2026-11-28, and over the posters).
+            scrollContent(proxy)
+                .screenMargins()
+                .coordinateSpace(.named(LibraryLayout.page))
+                .overlay(alignment: .trailing) {
+                    if showsJumpBar {
+                        // Centered in the space below the category strip
+                        // (all of it once the strip scrolls away), so the
+                        // letters never sit on top of a chip.
+                        // With the iPad tab menu the layer reaches the
+                        // window's bottom and stops above every bottom
+                        // inset, the menu's included (the letters sat under
+                        // a stacked menu).
+                        GeometryReader { space in
+                            let bottom: CGFloat = menuClearance > 0 ? space.safeAreaInsets.bottom : 0
+                            AlphabetJumpBar(letters: AlphabetIndex.letters(for: indexGroups ?? []),
+                                            available: space.size.height - bottom) { jump = LetterJump(letter: $0) }
+                                .padding(.bottom, bottom)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
+                        }
+                        .ignoresSafeArea(.container, edges: menuClearance > 0 ? .bottom : [])
+                        .padding(.top, max(0, stripBottom))
+                    }
                 }
+            #endif
+        }
+        #if os(tvOS)
+        // The library stays in view, but locked, while Sort & View is open.
+        .disabled(showsOptions)
+        .overlay {
+            if showsOptions, let selected {
+                LibraryOptionsDrawer(server: server, category: selected) { closeOptions() }
+                    .transition(.panelSlide(from: .trailing, reduceMotion: reduceMotion))
             }
         }
+        .animation(ChoicePanelMetrics.slide, value: showsOptions)
+        // The floating tab bar would sit over the drawer's top edge.
+        .toolbar(showsOptions ? .hidden : .automatic, for: .tabBar)
+        .onChange(of: selected?.id) { _, _ in showsOptions = false }
+        #endif
         .task(id: model.contentKey(for: server)) {
             // After a change in Settings, show loading rather than the
             // libraries from before it.
@@ -127,23 +244,190 @@ struct ServerLibraryView: View {
             }
             await load()
         }
-        .browseMargins()
-        .browseTitle(server.name)
         #if os(iOS)
-        .navigationBarTitleDisplayMode(.inline)
+        .browseBar(server.name, titled: true, actionCount: barActionCount) { barActions }
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
+        .sheet(isPresented: $showsOptions) {
+            if let selected {
+                LibraryOptionsSheet(server: server, category: selected)
+            }
+        }
+        // Leaving the page (Back, a tab switch) takes Sort & View with it
+        // at once, with no slide-down: it lingered over the server list
+        // after Back (John, 2026-11-30). The outside tap that closes the
+        // sheet (`slideUpSheet()`) normally gets there first.
+        .onDisappear {
+            guard showsOptions else { return }
+            var instant = Transaction()
+            instant.disablesAnimations = true
+            withTransaction(instant) { showsOptions = false }
+        }
+        .navigationDestination(item: $menuRoute) { route in
+            switch route {
+            case .collections(let kind):
+                ServerCollectionsView(server: server, kind: kind)
+            case .chooseCategories:
+                PINGate(reason: "Enter the parental PIN to change what this profile imports.") {
+                    CategorySelectionView(server: server)
+                }
+            }
+        }
+        #else
+        .browseBar(server.name, titled: true)
         #endif
+    }
+
+    #if os(iOS)
+    /// Every library option as an icon in the bar, beside the title (John
+    /// 2026-11-29): Random and Sort & View always; the server's lists and
+    /// Choose Libraries too where they fit beside the whole name
+    /// (`showsListButtons`), otherwise in a "…" menu. A name too long even
+    /// beside three icons truncates instead of pushing icons out of the bar.
+    @ViewBuilder
+    private var barActions: some View {
+        if loaded, errorMessage == nil, let selected {
+            let options = model.resolvedLibraryOptions(server, selected)
+            let filters = options.activeFilter.limited(to: model.client(for: server).libraryFilterSupport).activeCount
+            Button {
+                model.reshuffle(server, selected)
+            } label: {
+                Label(options.sort == .random ? "Shuffle Again" : "Random Order", systemImage: "shuffle")
+            }
+            .help(options.sort == .random ? "Shuffle Again" : "Random Order")
+            .accessibilityIdentifier("library.random")
+            .accessibilityValue(options.sort == .random ? "on" : "")
+            Button {
+                showsOptions = true
+            } label: {
+                Label(filters == 0 ? "Sort & View" : "Sort & View, \(filters == 1 ? "1 filter" : "\(filters) filters")",
+                      systemImage: filters == 0 ? "line.3.horizontal.decrease"
+                                                : "line.3.horizontal.decrease.circle.fill")
+            }
+            .help("Sort & View")
+            .accessibilityIdentifier("library.options")
+            .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
+        }
+        if showsListButtons {
+            listButtons
+        } else {
+            Menu {
+                listButtons
+            } label: {
+                Label("More", systemImage: "ellipsis")
+            }
+            .accessibilityIdentifier("library.more")
+        }
+    }
+
+    /// How many list buttons (`listButtons`) there are.
+    private var listButtonCount: Int { model.client(for: server).collectionSupport.kinds.count + 1 }
+
+    /// The list buttons are icons in the bar on a regular-width window
+    /// whose row fits them beside the whole server name (13-inch iPad,
+    /// iPad mini landscape); otherwise they're in "…". The iPad top tab bar
+    /// shares the row, so beside it they're always in "…" (the title
+    /// truncated to "D…" on an iPad Pro in portrait with six icons).
+    private var showsListButtons: Bool {
+        guard sizeClass == .regular, !tabBarNamesScreen else { return false }
+        let room = BrowseBarMetrics.titleRoom(barWidth: barWidth, sizeClass: sizeClass,
+                                              actionCount: 2 + listButtonCount)
+        return room >= BrowseBarMetrics.textWidth(server.name)
+    }
+
+    /// The icons `barActions` puts in the bar.
+    private var barActionCount: Int {
+        let shared = loaded && errorMessage == nil && selected != nil ? 2 : 0
+        return shared + (showsListButtons ? listButtonCount : 1)
+    }
+
+    /// The server's reading lists, collections and smart filters, and the
+    /// library picker: icons in the bar, or the "…" menu's items.
+    @ViewBuilder
+    private var listButtons: some View {
+        ForEach(model.client(for: server).collectionSupport.kinds, id: \.self) { kind in
+            Button {
+                menuRoute = .collections(kind)
+            } label: {
+                Label(kind.title, systemImage: kind.symbolName)
+            }
+            .help(kind.title)
+            .accessibilityIdentifier("library.collections.\(kind.rawValue)")
+        }
+        Button {
+            menuRoute = .chooseCategories
+        } label: {
+            Label("Choose \(server.kind.categoryNoun)", systemImage: "checklist")
+        }
+        .help("Choose \(server.kind.categoryNoun)")
+        .accessibilityIdentifier("library.chooseCategories")
+    }
+    #endif
+
+    private func scrollContent(_ proxy: ScrollViewProxy) -> some View {
+        ScrollView(.vertical) {
+            VStack(alignment: .leading, spacing: platformValue(tv: 20, touch: Space.m)) {
+                #if os(tvOS)
+                // The server's options are icons on its name's row, at the
+                // trailing side, a row above the libraries, which get their
+                // row to themselves (John, 2026-11-29). A long name shortens
+                // with "…" before the icons move.
+                HStack(alignment: .center, spacing: Space.l) {
+                    serverHeading
+                    Spacer(minLength: 0)
+                    optionButtons
+                }
+                .tvFocusSection()
+                #endif
+                // Why Home left this server out (the "!" on the Library tab).
+                if errorMessage == nil, let issue = model.serverIssue(for: server) {
+                    // Try Again checks this server now and clears the note
+                    // when it answers (John 2026-12-01: it used to stay).
+                    ServerIssueNotice(issue: issue) {
+                        await model.retryServer(server)
+                        await load()
+                    }
+                }
+                if let errorMessage {
+                    BrowseMessage(title: "Couldn't reach \(server.name)", message: errorMessage,
+                                  systemImage: "wifi.exclamationmark") { Task { await load() } }
+                } else if !loaded {
+                    ProgressView().frame(maxWidth: .infinity).padding(80)
+                } else if categories.isEmpty {
+                    BrowseMessage(title: "Nothing to browse",
+                                  message: model.selectedCategories(for: server) == nil
+                                      ? "This server has no libraries or categories that your account can see."
+                                      : "None of the \(server.kind.categoryNoun.lowercased()) you picked are on this server anymore.")
+                    chooseLink.centeredFocusRow()
+                } else {
+                    categoryBar
+                    if let selected {
+                        let options = model.resolvedLibraryOptions(server, selected)
+                        let filter = options.activeFilter.limited(to: model.client(for: server).libraryFilterSupport)
+                        let sort = options.sort ?? .default
+                        let seed = sort == .random ? model.shuffleSeed(server, selected) : 0
+                        CategoryGridView(server: server, category: selected, options: options, filter: filter,
+                                         display: model.libraryDisplay(server, selected), seed: seed,
+                                         jump: jump, indexGroups: $indexGroups, proxy: proxy)
+                            // A new login, selection, sort, filter or shuffle
+                            // reloads the grid from page 1.
+                            .id("\(selected.id)|\(sort.rawValue)|\(seed)|\(filter.key)|\(loadedKey ?? "")")
+                    }
+                }
+            }
+            .padding(.bottom, 60)
+        }
     }
 
     /// The A–Z bar only makes sense when the grid is sorted by title.
     private var showsJumpBar: Bool {
-        guard loaded, errorMessage == nil, let selected else { return false }
+        guard loaded, errorMessage == nil, let selected, indexGroups != nil else { return false }
         return (model.resolvedLibraryOptions(server, selected).sort ?? .default).isTitleOrder
     }
 
     /// Opens the picker for which libraries/categories this profile imports.
     private var chooseLink: some View {
         NavigationLink {
-            PINGate(kind: .profile(model.activeProfile.id), reason: "Enter the PIN to change what this profile imports.") {
+            PINGate(reason: "Enter the parental PIN to change what this profile imports.") {
                 CategorySelectionView(server: server)
             }
         } label: {
@@ -154,40 +438,139 @@ struct ServerLibraryView: View {
 
     private var categoryBar: some View {
         ScrollView(.horizontal) {
-            HStack(spacing: 24) {
+            HStack(spacing: platformValue(tv: 24, touch: Space.s)) {
                 ForEach(categories) { category in
                     let isSelected = category.id == selected?.id
                     Button {
                         selected = category
                     } label: {
-                        Text(category.name)
-                            .fontWeight(isSelected ? .bold : .regular)
+                        CategoryButtonLabel(name: category.name,
+                                            count: model.libraryStats(for: server)?.seriesCount(in: category.id),
+                                            isSelected: isSelected)
                     }
                     .controlSelected(isSelected)
+                    .chipStyle(selected: isSelected)
                     .accessibilityIdentifier("category.\(category.id)")
                     .accessibilityValue(isSelected ? "selected" : "")
                 }
-                if let selected {
-                    let filters = model.resolvedLibraryOptions(server, selected).activeFilter
-                        .limited(to: model.client(for: server).libraryFilterSupport).activeCount
-                    NavigationLink {
-                        LibraryOptionsView(server: server, category: selected)
-                    } label: {
-                        Label(filters == 0 ? "Sort & View" : "Sort & View (\(filters == 1 ? "1 filter" : "\(filters) filters"))",
-                              systemImage: filters == 0 ? "slider.horizontal.3" : "line.3.horizontal.decrease.circle.fill")
-                    }
-                    .accessibilityIdentifier("library.options")
-                    .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
-                }
-                // Reading lists, collections and smart filters (Kavita).
-                ServerCollectionLinks(server: server)
-                chooseLink
             }
-            .padding(.vertical, 20)
+            .padding(.vertical, platformValue(tv: 20, touch: 0))
         }
         .scrollClipDisabled()
+        .edgeToEdgeStrip()
+        #if os(iOS)
+        .onGeometryChange(for: CGFloat.self) { proxy in
+            proxy.frame(in: .named(LibraryLayout.page)).maxY
+        } action: { bottom in
+            stripBottom = bottom
+        }
+        #endif
         .tvFocusSection()
     }
+
+    #if os(tvOS)
+    private var serverHeading: some View {
+        VStack(alignment: .leading, spacing: Space.xxs) {
+            Text(server.name)
+                .font(.title3.bold())
+                .lineLimit(1)
+            ServerStatsLine(server: server)
+        }
+        // The focused icon's name gives way first.
+        .layoutPriority(1)
+    }
+
+    /// Icon-only buttons (John, 2026-11-29: "use icon only to save
+    /// space"), with the focused one's name beside them so it's clear what
+    /// a click does. Shown once the libraries have loaded.
+    @ViewBuilder
+    private var optionButtons: some View {
+        if loaded, errorMessage == nil, !categories.isEmpty, let selected {
+            let options = model.resolvedLibraryOptions(server, selected)
+            let filters = options.activeFilter
+                .limited(to: model.client(for: server).libraryFilterSupport).activeCount
+            let kinds = model.client(for: server).collectionSupport.kinds
+            let isRandom = options.sort == .random
+            HStack(spacing: Space.l) {
+                Text(focusedOption.map { optionTitle($0, filters: filters, isRandom: isRandom) } ?? "")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("library.optionName")
+                HStack(spacing: Space.l) {
+                    // Its own button, first like on iPhone and iPad (John,
+                    // 2026-11-29): a click sorts the library in Random
+                    // order, another reshuffles. Focus stays here while the
+                    // grid reloads below.
+                    Button { model.reshuffle(server, selected) } label: {
+                        optionIcon("shuffle")
+                    }
+                    .focused($focusedOption, equals: .random)
+                    .accessibilityLabel(optionTitle(.random, filters: filters, isRandom: isRandom))
+                    .accessibilityIdentifier("library.random")
+                    .accessibilityValue(isRandom ? "on" : "")
+                    Button { showsOptions = true } label: {
+                        optionIcon(filters == 0 ? "slider.horizontal.3" : "line.3.horizontal.decrease.circle.fill")
+                    }
+                    .focused($focusedOption, equals: .sortAndView)
+                    .accessibilityLabel(optionTitle(.sortAndView, filters: filters, isRandom: isRandom))
+                    .accessibilityIdentifier("library.options")
+                    .accessibilityValue(filters == 0 ? "" : filters == 1 ? "1 filter" : "\(filters) filters")
+                    ForEach(kinds, id: \.self) { kind in
+                        NavigationLink {
+                            ServerCollectionsView(server: server, kind: kind)
+                        } label: {
+                            optionIcon(kind.symbolName)
+                        }
+                        .focused($focusedOption, equals: .collections(kind))
+                        .accessibilityLabel(kind.title)
+                        .accessibilityIdentifier("library.collections.\(kind.rawValue)")
+                    }
+                    NavigationLink {
+                        PINGate(reason: "Enter the parental PIN to change what this profile imports.") {
+                            CategorySelectionView(server: server)
+                        }
+                    } label: {
+                        optionIcon("checklist")
+                    }
+                    .focused($focusedOption, equals: .chooseLibraries)
+                    .accessibilityLabel(optionTitle(.chooseLibraries, filters: filters, isRandom: isRandom))
+                    .accessibilityIdentifier("library.chooseCategories")
+                }
+                .fixedSize()
+            }
+        }
+    }
+
+    /// Every icon in the same box, so the buttons share one size whatever
+    /// the symbol's own proportions (Collections' symbol is taller).
+    private func optionIcon(_ systemName: String) -> some View {
+        Image(systemName: systemName)
+            .font(.body.weight(.semibold))
+            .frame(width: LibraryLayout.optionIcon, height: LibraryLayout.optionIcon)
+    }
+
+    private func optionTitle(_ option: LibraryOption, filters: Int, isRandom: Bool) -> String {
+        switch option {
+        case .random:
+            return isRandom ? "Shuffle Again" : "Random Order"
+        case .sortAndView:
+            return filters == 0 ? "Sort & View" : "Sort & View (\(filters == 1 ? "1 filter" : "\(filters) filters"))"
+        case .collections(let kind):
+            return kind.title
+        case .chooseLibraries:
+            return "Choose \(server.kind.categoryNoun)"
+        }
+    }
+    #endif
+
+    #if os(tvOS)
+    /// Closes Sort & View and puts focus back on its button.
+    private func closeOptions() {
+        showsOptions = false
+        DispatchQueue.main.async { focusedOption = .sortAndView }
+    }
+    #endif
 
     private func load() async {
         let key = model.contentKey(for: server)
@@ -196,6 +579,7 @@ struct ServerLibraryView: View {
             guard !Task.isCancelled else { return }
             categories = list
             loadedKey = key
+            model.refreshLibraryStats(for: server, categories: list)
             if selected == nil || !list.contains(where: { $0.id == selected?.id }) { selected = list.first }
             errorMessage = nil
         } catch {
@@ -225,11 +609,23 @@ private struct CategoryGridView: View {
     let options: LibraryOptions
     /// Limited to what the server supports.
     let filter: LibraryFilter
+    /// List or grid size (`AppModel.libraryDisplay`).
+    let display: GridDensity
+    /// The Random order's seed (`AppModel.shuffleSeed`); unused otherwise.
+    let seed: UInt64
     let jump: LetterJump?
+    /// The index's scripts: what the server says the whole category has,
+    /// else both ends of the list, plus every page loaded so far.
+    @Binding var indexGroups: Set<AlphabetIndex.Group>?
     let proxy: ScrollViewProxy
 
     @State private var pager = LibraryPager<SeriesSummary>()
+    /// Random order: the whole category, shuffled, paged locally.
+    @State private var shuffled: [SeriesSummary]?
     @State private var isJumping = false
+    /// The jump in progress; a newer letter (sliding along the index)
+    /// cancels it.
+    @State private var jumpTask: Task<Void, Never>?
     @FocusState private var focused: SeriesRef?
 
     private var sort: LibrarySort { options.sort ?? .default }
@@ -252,7 +648,8 @@ private struct CategoryGridView: View {
             } else if pager.isEmpty {
                 BrowseMessage(title: "\(category.name) is empty", systemImage: "tray")
             } else {
-                SeriesGrid(series: pager.items, rightToLeft: options.gridIsRightToLeft, focus: $focused) { index in
+                SeriesGrid(series: pager.items, rightToLeft: options.gridIsRightToLeft, focus: $focused,
+                           display: display) { index in
                     if pager.shouldLoadMore(afterShowing: index) { Task { await loadMore() } }
                 }
             }
@@ -265,22 +662,75 @@ private struct CategoryGridView: View {
                 ProgressView().frame(maxWidth: .infinity).padding(40)
             }
         }
-        .task { await loadMore() }
+        .task {
+            indexGroups = nil
+            await loadMore()
+            await findIndexGroups()
+        }
+        .onChange(of: pager.items.count) { _, _ in
+            guard indexGroups != nil else { return }
+            let loaded = AlphabetIndex.groups(in: pager.items.lazy.map(\.title))
+            if !loaded.isSubset(of: indexGroups ?? []) { indexGroups = (indexGroups ?? []).union(loaded) }
+        }
         .onChange(of: jump) { _, request in
             guard let request else { return }
+            #if os(iOS)
+            jumpTask?.cancel()
+            jumpTask = Task { await perform(request) }
+            #else
             Task { await perform(request) }
+            #endif
         }
     }
 
     private func loadMore() async {
         guard let ticket = pager.beginLoad() else { return }
         do {
-            let page = try await model.client(for: server).series(in: category, page: ticket.page,
-                                                                  pageSize: pager.pageSize, sort: sort, filter: filter)
+            let client = model.client(for: server)
+            let page: Paged<SeriesSummary>
+            if sort == .random {
+                // No server shuffles with a seed: load the category in
+                // title order once, shuffle it, page through it here.
+                if shuffled == nil {
+                    shuffled = try await RandomOrder.load(seed: seed) { page, size in
+                        try await client.series(in: category, page: page, pageSize: size,
+                                                sort: .titleAscending, filter: filter)
+                    }.series
+                }
+                page = RandomOrder.page(ticket.page, of: shuffled ?? [], pageSize: pager.pageSize)
+            } else {
+                page = try await client.series(in: category, page: ticket.page,
+                                               pageSize: pager.pageSize, sort: sort, filter: filter)
+            }
             pager.finish(ticket, page)
         } catch {
             pager.fail(ticket, error)
         }
+    }
+
+    /// Which scripts the index shows. Servers that hold the whole category
+    /// (Suwayomi) answer exactly; others show what the first page and
+    /// the first page in the opposite title order hold (Korean and
+    /// Japanese sort after Latin, so a category with both ends shows
+    /// them), and grow as more pages load.
+    private func findIndexGroups() async {
+        var groups = AlphabetIndex.groups(in: pager.items.map(\.title))
+        guard sort.isTitleOrder else {
+            indexGroups = groups
+            return
+        }
+        let client = model.client(for: server)
+        if let known = try? await client.titleIndexGroups(in: category, filter: filter) {
+            groups.formUnion(known)
+        } else if pager.hasMore {
+            let opposite: LibrarySort = sort == .titleAscending ? .titleDescending : .titleAscending
+            if let page = try? await client.series(in: category, page: 1, pageSize: pager.pageSize,
+                                                   sort: opposite, filter: filter) {
+                groups.formUnion(AlphabetIndex.groups(in: page.items.map(\.title)))
+            }
+        }
+        guard !Task.isCancelled else { return }
+        indexGroups = groups.union(AlphabetIndex.groups(in: pager.items.map(\.title)))
     }
 
     /// Loads pages until the letter is reached, then scrolls there and
@@ -291,7 +741,9 @@ private struct CategoryGridView: View {
         defer { isJumping = false }
         var target: Int?
         var attempts = 0
+        var loadedMore = false
         while target == nil, attempts < 500 {
+            if Task.isCancelled { return }
             attempts += 1
             switch AlphabetIndex.jump(to: request.letter, in: pager.items.map(\.title),
                                       descending: sort == .titleDescending, hasMore: pager.hasMore) {
@@ -301,6 +753,7 @@ private struct CategoryGridView: View {
                 return
             case .needsMore:
                 if pager.errorMessage != nil { return }
+                loadedMore = true
                 if pager.isLoading {
                     try? await Task.sleep(for: .milliseconds(100))
                 } else {
@@ -308,8 +761,18 @@ private struct CategoryGridView: View {
                 }
             }
         }
-        guard let target, pager.items.indices.contains(target) else { return }
+        guard !Task.isCancelled, let target, pager.items.indices.contains(target) else { return }
         let ref = pager.items[target].ref
+        #if os(iOS)
+        // Like the system section index: straight there, no animation, as
+        // the finger slides. Items from a page that just arrived aren't
+        // laid out yet, so scroll again once they are.
+        proxy.scrollTo(ref, anchor: .top)
+        try? await Task.sleep(for: .milliseconds(loadedMore ? 300 : 80))
+        guard !Task.isCancelled else { return }
+        proxy.scrollTo(ref, anchor: .top)
+        #else
+        _ = loadedMore
         // Posters from a page that just arrived aren't laid out yet; give
         // the grid a moment, then scroll again once they are.
         try? await Task.sleep(for: .milliseconds(150))
@@ -318,5 +781,41 @@ private struct CategoryGridView: View {
         proxy.scrollTo(ref, anchor: .top)
         try? await Task.sleep(for: .milliseconds(150))
         focused = ref
+        #endif
     }
+}
+
+#if os(tvOS)
+/// The icon buttons on a server's library row (tvOS).
+enum LibraryOption: Hashable {
+    case random
+    case sortAndView
+    case collections(ServerCollectionKind)
+    case chooseLibraries
+}
+#endif
+
+#if os(iOS)
+/// Pages the server library's "…" menu opens.
+enum LibraryMenuRoute: Hashable, Identifiable {
+    case collections(ServerCollectionKind)
+    case chooseCategories
+
+    var id: Self { self }
+}
+#endif
+
+enum LibraryLayout {
+    /// The coordinate space of a server's library page (iPhone/iPad).
+    static let page = "library.page"
+    #if os(tvOS)
+    /// The box every option icon on the server's row is drawn in.
+    static let optionIcon: CGFloat = 36
+    /// The box the A–Z bar is centred in, from the grid's trailing edge
+    /// (x 1840) to past the screen's: 36 pt letters plus the bar's own
+    /// 10 pt trailing padding centred in 90 pt puts the letters' centre at
+    /// x 1880, the middle of the 80 pt margin, so a focused letter keeps
+    /// about 17 pt from the last poster column and from the screen edge.
+    static let jumpBarBox: CGFloat = Layout.safeSide + 10
+    #endif
 }

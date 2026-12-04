@@ -11,6 +11,9 @@ public enum ServerKind: String, Codable, CaseIterable, Sendable, Identifiable {
     /// The built-in Free Library (public-domain Internet Archive items and
     /// Pepper&Carrot). Always there; never typed in by the user.
     case freeLibrary
+    /// Plain folders of books: an SMB or WebDAV share, a folder picked in the
+    /// Files app, or the app's own files (docs/FOLDERS.md).
+    case folder
 
     public var id: String { rawValue }
 
@@ -22,11 +25,12 @@ public enum ServerKind: String, Codable, CaseIterable, Sendable, Identifiable {
         case .opds: return "OPDS"
         case .calibre: return "Calibre"
         case .freeLibrary: return "Free Library"
+        case .folder: return "Folder"
         }
     }
 
     /// The kinds offered when adding a server, in picker order.
-    public static var userAddable: [ServerKind] { [.kavita, .komga, .suwayomi, .calibre, .opds] }
+    public static var userAddable: [ServerKind] { [.kavita, .komga, .suwayomi, .calibre, .opds, .folder] }
 }
 
 /// A saved server connection, shared by every profile. Credentials are not
@@ -43,14 +47,26 @@ public struct ServerConfig: Codable, Hashable, Identifiable, Sendable {
     /// order after `baseURL` (see `ServerAddressRouter`). Saved only when
     /// there are some, so older builds and backups read the same JSON.
     public var alternateURLs: [URL]
+    /// Who can use the server. Nil (the default, and every server saved
+    /// before this existed) means every user: every in-app profile, and
+    /// every Apple TV user through `SharedServerDirectory`. A profile id
+    /// means only that profile: no other profile sees it, it never joins
+    /// the shared directory, and it goes when that profile is removed.
+    /// Saved only when set. See docs/SERVERS.md, "All users or just you".
+    public var onlyForProfileID: UUID?
 
-    public init(id: UUID = UUID(), kind: ServerKind, name: String, baseURL: URL, alternateURLs: [URL] = []) {
+    public init(id: UUID = UUID(), kind: ServerKind, name: String, baseURL: URL, alternateURLs: [URL] = [],
+                onlyForProfileID: UUID? = nil) {
         self.id = id
         self.kind = kind
         self.name = name
         self.baseURL = baseURL
         self.alternateURLs = alternateURLs
+        self.onlyForProfileID = onlyForProfileID
     }
+
+    /// True when every user can use the server (`onlyForProfileID` is nil).
+    public var isShared: Bool { onlyForProfileID == nil }
 
     /// Every address in the order they're tried, main address first,
     /// without repeats.
@@ -63,7 +79,7 @@ public struct ServerConfig: Codable, Hashable, Identifiable, Sendable {
     public var hasAlternateAddresses: Bool { addresses.count > 1 }
 
     enum CodingKeys: String, CodingKey {
-        case id, kind, name, baseURL, alternateURLs
+        case id, kind, name, baseURL, alternateURLs, onlyForProfileID
     }
 
     // Decoding is in "Saved data" below (tolerant of missing fields).
@@ -75,6 +91,7 @@ public struct ServerConfig: Codable, Hashable, Identifiable, Sendable {
         try c.encode(name, forKey: .name)
         try c.encode(baseURL, forKey: .baseURL)
         if !alternateURLs.isEmpty { try c.encode(alternateURLs, forKey: .alternateURLs) }
+        try c.encodeIfPresent(onlyForProfileID, forKey: .onlyForProfileID)
     }
 }
 
@@ -140,11 +157,21 @@ public struct ProfileServerSettings: Codable, Hashable, Sendable {
     /// including ones added to the server later; that is the default for
     /// servers saved before this setting existed.
     public var selectedCategoryIDs: Set<String>?
+    /// True when this profile turned the whole server off: it stays in
+    /// Settings (to turn it back on) but nothing from it shows anywhere
+    /// else for this profile. Nil (the default) means on. Each profile
+    /// decides for itself; other profiles aren't affected.
+    public var turnedOff: Bool?
 
-    public init(syncProgressToServer: Bool = true, selectedCategoryIDs: Set<String>? = nil) {
+    public init(syncProgressToServer: Bool = true, selectedCategoryIDs: Set<String>? = nil,
+                turnedOff: Bool? = nil) {
         self.syncProgressToServer = syncProgressToServer
         self.selectedCategoryIDs = selectedCategoryIDs
+        self.turnedOff = turnedOff
     }
+
+    /// Whether the profile turned this server off.
+    public var isTurnedOff: Bool { turnedOff == true }
 
     /// Whether a series in these categories is shown. A series whose
     /// categories aren't known (e.g. a favorite saved by an older version)
@@ -215,6 +242,17 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
     /// Updated). Set by feeds when the server says, so rows from several
     /// servers can be merged in one order (`HomeMerge`).
     public var feedDate: Date? = nil
+    /// Set by `ContentFilteredServer` on series the profile's filter blurs
+    /// (`ContentLevel.blurred`): the poster is blurred and opening the
+    /// series asks for the parental PIN. Never saved (not in `CodingKeys`),
+    /// so a favorite or Continue Reading entry can't keep a stale level;
+    /// local lists ask `AppModel.contentLevel(of:)` instead.
+    public var isBlurred: Bool = false
+
+    enum CodingKeys: String, CodingKey {
+        case ref, title, coverURL, unreadCount, libraryID, format, categoryIDs, pageCount, pagesRead,
+             chapterCount, countUnit, unreadChapters, feedDate
+    }
 
     public var id: SeriesRef { ref }
 
@@ -259,10 +297,21 @@ public struct Chapter: Codable, Hashable, Identifiable, Sendable {
     /// File format, when the server says. Nil means page images. For EPUB
     /// and text, `pageCount` and `lastPageRead` count sections, not pages.
     public var format: ContentFormat?
+    /// The scanlation team or translator that released this chapter, when
+    /// the server says (Suwayomi's `scanlator`, Kavita's translators,
+    /// ComicInfo `Translator`). See `ReleaseGroups`.
+    public var group: String?
+    /// The chapter's own number as the server gives it (1, 2, 10.5), not
+    /// the reading-order `number`. Two releases of the same chapter share
+    /// it. Nil when unknown, or for specials.
+    public var chapterNumber: Double?
 
     public init(id: String, seriesRef: SeriesRef, volumeID: String? = nil, title: String, number: Double,
                 pageCount: Int, lastPageRead: Int = 0, isRead: Bool = false, updatedAt: Date? = nil,
-                format: ContentFormat? = nil, lastReadAt: Date? = nil) {
+                format: ContentFormat? = nil, lastReadAt: Date? = nil,
+                group: String? = nil, chapterNumber: Double? = nil) {
+        self.group = group
+        self.chapterNumber = chapterNumber
         self.format = format
         self.id = id
         self.seriesRef = seriesRef
@@ -291,6 +340,9 @@ public struct SeriesDetail: Codable, Hashable, Sendable {
     /// Which libraries/categories of its server the series is in, when the
     /// client knows their names. See `SeriesPlacement`.
     public var placement: SeriesPlacement? = nil
+    /// Links the server keeps for the series (Kavita's web links, Komga's
+    /// links), e.g. its AniList or MyAnimeList page (`TrackerWebLinks`).
+    public var webLinks: [URL] = []
 
     public init(summary: SeriesSummary, synopsis: String?, authors: [String], genres: [String],
                 status: String?, chapters: [Chapter]) {
@@ -395,6 +447,8 @@ extension ServerConfig {
         // `tolerantArray`: JSONDecoder reads a URL from a string only when
         // asked for `URL` directly, not through `Lossy<URL>`.
         alternateURLs = c.tolerant(.alternateURLs, default: [])
+        // Older builds and backups have no scope: the server is everyone's.
+        onlyForProfileID = c.tolerant(.onlyForProfileID)
     }
 }
 
@@ -424,6 +478,7 @@ extension ProfileServerSettings {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         syncProgressToServer = c.tolerant(.syncProgressToServer, default: true)
         selectedCategoryIDs = c.tolerant(.selectedCategoryIDs)
+        turnedOff = c.tolerant(.turnedOff)
     }
 }
 

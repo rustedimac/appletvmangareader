@@ -49,6 +49,8 @@ public enum ConnectionErrorMessage {
                 return mangaError.errorDescription ?? notThisServer(name, host: host, example: example)
             case .unreachable:
                 return mangaError.errorDescription ?? "Couldn't reach \(name) at any of its addresses."
+            case .contentFilterUnsupported:
+                return mangaError.errorDescription ?? ""
             }
         }
 
@@ -65,6 +67,8 @@ public enum ConnectionErrorMessage {
             return "Komga rejected the login. Check the API key, or the email and password."
         case .suwayomi, .opds:
             return "The server rejected the username or password."
+        case .folder:
+            return "The share rejected the username or password. Use an account the NAS lets read this folder."
         case .calibre:
             return "Calibre rejected the username or password. Use a user from Calibre → Preferences → Sharing over the net → User accounts."
         case .freeLibrary:
@@ -83,6 +87,7 @@ public enum ConnectionErrorMessage {
         case .suwayomi: return "http://suwayomi.local:4567"
         case .opds: return "http://books.local:8083/opds"
         case .calibre: return "http://calibre.local:8080"
+        case .folder: return "https://nas.local:5006/manga"
         case .freeLibrary: return ""
         }
     }

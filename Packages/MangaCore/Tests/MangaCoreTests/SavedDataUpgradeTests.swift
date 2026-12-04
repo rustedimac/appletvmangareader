@@ -44,6 +44,87 @@ enum SavedFormats {
         "appstate-v1-2026-11-27-tapzones",
         // Adds `orientationLock` to reader settings (touch reader).
         "appstate-v1-2026-11-27-orientation",
+        // Adds a server's `onlyForProfileID` (a server for one profile
+        // only) and a profile's `turnedOff` per-server setting.
+        "appstate-v1-2026-11-28-scope",
+        // Adds `showsDirectionCue` to reader settings (opening arrow).
+        "appstate-v1-2026-11-29-direction-cue",
+        // Adds Blurred genres and tags and the age limit's level to a
+        // profile's `contentFilter` (Visible / Blurred / Hidden; Blurred
+        // names are also in the Hidden lists, as the app writes them), and
+        // the shared `contentRules` with library levels.
+        "appstate-v1-2026-11-29-levels",
+        // Adds a library's `display` (list or grid size, per library); the
+        // old "compact" poster size reads as the list (2026-11-29). Built on
+        // the levels fixture, so the newest covers both.
+        "appstate-v1-2026-11-29-display",
+        // A series set to the Automatic page layout (iPhone/iPad: one page
+        // upright, two when wide), a new value of `layout`. Built on the
+        // display fixture.
+        "appstate-v1-2026-11-29-layout-automatic",
+        // Adds `keepZoom` to reader settings (zoom kept across page turns). Built
+        // on the layout fixture.
+        "appstate-v1-2026-11-29-keep-zoom",
+        // Mihon-style tap zone layouts (`tapZones` gets new values) and
+        // adds `tapZoneInvert` to reader settings.
+        "appstate-v1-2026-11-29-tapzone-layouts",
+        // Adds `lookUp` to reader settings (Japanese Look Up on iPhone and iPad).
+        // Built on the tap zone layouts fixture.
+        "appstate-v1-2026-11-29-look-up",
+        // Adds old-scan clean-up to reader picture settings (`tone`,
+        // `denoise`). Built on the Look Up fixture.
+        "appstate-v1-2026-11-30-old-scans",
+        // Adds a profile's `activity` (Collection tab: reading log per day
+        // and device, History hides and clear date). Built on the old-scans
+        // fixture.
+        "appstate-v1-2026-11-30-activity",
+        // Adds a profile's `downloads` (Remove After Reading default and a
+        // per-series override, iPhone/iPad downloads). Built on the
+        // activity fixture.
+        "appstate-v1-2026-11-30-downloads",
+        // Adds Keep Next Unread Downloaded (`keepNextUnread`, and a
+        // per-series count) to a profile's `downloads`. Built on the
+        // downloads fixture.
+        "appstate-v1-2026-11-30-keep-next",
+        // Adds `pencilDraws` to reader settings (iPad: the Apple Pencil
+        // draws always or only while annotating). Built on the
+        // keep-next fixture.
+        "appstate-v1-2026-12-01-pencil-draws",
+        // Adds `lookUpLanguage` to reader settings (Look Up's target
+        // language; empty follows the device). Built on the pencil-draws fixture.
+        "appstate-v1-2026-11-30-look-up-language",
+        // Adds `brightnessSlide` to reader settings (slide up or down for
+        // the screen's brightness on iPhone and iPad).
+        // Built on the look-up-language fixture.
+        "appstate-v1-2026-11-29-brightness-slide",
+        // Adds `naturalScrolling` to reader settings (Apple TV swipe
+        // direction on a zoomed page). Built on the brightness-slide fixture.
+        "appstate-v1-2026-11-30-natural-scrolling",
+        // Adds `doubleTapZoom` to reader settings (where a double tap
+        // zooms on iPhone/iPad: off, center, everywhere). Built on the
+        // natural-scrolling fixture.
+        "appstate-v1-2026-11-30-double-tap-zoom",
+        // Saves the profile's library layout as `posterLayout` (Grid became
+        // every library's default, 2026-12-01; an older `gridDensity` reads
+        // as Grid unless Large Grid). Built on the double-tap-zoom fixture.
+        "appstate-v1-2026-12-01-poster-layout",
+        // Look Up opens on a hold at any time (John, 2026-12-01): reader
+        // settings save `holdLookUp` (on by default) and no longer read the
+        // old off-by-default `lookUp` switch. Built on the poster-layout
+        // fixture.
+        "appstate-v1-2026-12-01-hold-look-up",
+        // Adds a bookmark's `note`. Built on the poster-layout fixture.
+        "appstate-v1-2026-12-02-bookmark-notes",
+        // Hold Text to Look Up saved as `holdLookUp` on the newest data
+        // (bookmark notes included).
+        "appstate-v1-2026-12-02-hold-look-up",
+        // Adds `releases` to profile data (release group per series, Fill
+        // Gaps). Built on the hold-look-up fixture.
+        "appstate-v1-2026-12-02-releases",
+        // Adds Auto-Download New Chapters (`autoDownloadNew`, and a
+        // per-series On/Off) to a profile's `downloads`. Built on the
+        // releases fixture, so the newest covers everything.
+        "appstate-v1-2026-12-03-auto-download-new",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -82,6 +163,10 @@ enum SavedFormats {
         "profileData.*.browse.home.order[]", "profileData.*.browse.home.hidden[]",
         "profileData.*.browse.libraries.*.filter.statuses[]",
         "profileData.*.browse.libraryDefaults.filter.statuses[]",
+        // A Remove After Reading choice this build doesn't offer: the series
+        // follows the profile default instead (never deletes more than Off
+        // would, and the person can set it again).
+        "profileData.*.downloads.removeAfterReadingOverrides.*",
     ]
 
     /// A different unknown value for each string, so sets keep their size.
@@ -159,11 +244,25 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(data.bookmarks.map(\.page), [11])
         XCTAssertEqual(data.bookmarks.first?.volumeID, "vol-3")
         XCTAssertEqual(data.bookmarks.first?.needsUpload, true)
+        XCTAssertEqual(data.bookmarks.first?.note, "Reread the harbor chase\nbefore the next volume")
         XCTAssertEqual(data.bookSettings?.theme, .sepia)
         XCTAssertEqual(data.bookSettings?.columns, 1)
         XCTAssertEqual(data.favoritesSort, FavoritesSort(key: .latestChapter, ascending: true))
         XCTAssertEqual(data.webtoonAutoScrollLevel, 7)
+        XCTAssertEqual(s.removeAfterReadingDefault(profile: me), .oneDay)
+        XCTAssertEqual(s.removeAfterReading(for: lantern, profile: me).value, .afterFinishing)
+        XCTAssertEqual(s.removeAfterReading(for: tide, profile: me).value, .oneDay)
+        XCTAssertEqual(s.keepNextUnreadDefault(profile: me), 3)
+        XCTAssertEqual(s.keepNextUnread(for: lantern, profile: me).value, 5)
+        XCTAssertEqual(s.keepNextUnread(for: tide, profile: me), KeepNextUnreadChoice(value: 3, isOverride: false, profileDefault: 3))
         XCTAssertEqual(data.recentSeries?[tide.storageKey]?.title, "Tidewater Notes")
+        let activity = try XCTUnwrap(data.activity)
+        XCTAssertEqual(activity.deviceID, "7D2C1E4F-0000-4A7B-9C3D-0000000000D1")
+        XCTAssertEqual(activity.day("2026-11-30"), ReadingDay(seconds: 850, pages: 43, chapters: 1))
+        XCTAssertEqual(activity.total.pages, 127)
+        XCTAssertEqual(activity.total.chapters, 4)
+        XCTAssertEqual(activity.hiddenFromHistory[lantern.storageKey], Date(timeIntervalSinceReferenceDate: 786100000))
+        XCTAssertEqual(activity.historyClearedAt, Date(timeIntervalSinceReferenceDate: 786000000))
 
         let browse = try XCTUnwrap(data.browse)
         XCTAssertEqual(browse.home.serverRows, .perServer)
@@ -189,6 +288,65 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertTrue(reader.splitWidePages)
         XCTAssertEqual(reader.picture.color, .grayscale)
         XCTAssertEqual(reader.picture.upscaling, .lanczos)
+        XCTAssertEqual(reader.picture.tone, .restoreFaded)
+        XCTAssertEqual(reader.picture.denoise, .low)
+        XCTAssertEqual(reader.pencilDraws, .whileAnnotating)
+        XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.pencilDraws, .always)
+    }
+
+    /// Tap zones saved before the Mihon-style layouts keep what they did.
+    func testOldTapZonesMapToLayouts() throws {
+        let (s, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-27-orientation"))
+        let me = UUID(uuidString: F.meID)!
+        let lantern = SeriesRef(serverID: UUID(uuidString: F.kavitaID)!, seriesID: "12")
+        // "leftHanded" (both sides forward) is closest to Edge, "edges"
+        // (left and right) is what Default does in the paged reader.
+        XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.tapZones, .edge)
+        XCTAssertEqual(s.readerSettings(for: lantern, profile: me).tapZones, .default)
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-29-tapzone-layouts"))
+        XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.tapZones, .lShape)
+        XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.tapZoneInvert, .vertical)
+        XCTAssertEqual(new.readerSettings(for: lantern, profile: me).tapZones, .default)
+    }
+
+    /// Settings saved before Double Tap to Zoom keep the behaviour they had
+    /// (Center Only); saved choices load.
+    func testDoubleTapZoomLoads() throws {
+        let me = UUID(uuidString: F.meID)!
+        let lantern = SeriesRef(serverID: UUID(uuidString: F.kavitaID)!, seriesID: "12")
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-29-tapzone-layouts"))
+        XCTAssertEqual(old.profileData[me.uuidString]?.defaultReaderSettings.doubleTapZoom, .center)
+        XCTAssertEqual(old.readerSettings(for: lantern, profile: me).doubleTapZoom, .center)
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-30-double-tap-zoom"))
+        XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.doubleTapZoom, .everywhere)
+        XCTAssertEqual(new.readerSettings(for: lantern, profile: me).doubleTapZoom, .off)
+    }
+
+    /// Auto-Download New Chapters is off for state saved before it
+    /// existed; the saved default and a series' own choice load.
+    func testAutoDownloadNewLoads() throws {
+        let me = UUID(uuidString: F.meID)!
+        let lantern = SeriesRef(serverID: UUID(uuidString: F.kavitaID)!, seriesID: "12")
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-30-double-tap-zoom"))
+        XCTAssertFalse(old.autoDownloadNewDefault(profile: me))
+        XCTAssertEqual(old.autoDownloadNew(for: lantern, profile: me),
+                       AutoDownloadChoice(value: false, isOverride: false, profileDefault: false))
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-03-auto-download-new"))
+        XCTAssertTrue(new.autoDownloadNewDefault(profile: me))
+        XCTAssertEqual(new.autoDownloadNew(for: lantern, profile: me),
+                       AutoDownloadChoice(value: false, isOverride: true, profileDefault: true))
+        // The rest of the downloads settings are still there.
+        XCTAssertEqual(new.keepNextUnread(for: lantern, profile: me).value, 5)
+    }
+
+    /// Slide for Brightness is on for state saved before it existed, and
+    /// keeps what was saved after.
+    func testBrightnessSlideDefaultsOn() throws {
+        let me = UUID(uuidString: F.meID)!
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-29-tapzone-layouts"))
+        XCTAssertEqual(old.profileData[me.uuidString]?.defaultReaderSettings.brightnessSlide, true)
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-29-brightness-slide"))
+        XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.brightnessSlide, false)
     }
 
     /// A field added after this build saved its state is simply absent. Each
@@ -197,12 +355,18 @@ final class SavedDataUpgradeTests: XCTestCase {
     func testEveryFieldMayBeMissing() throws {
         for name in SavedFormats.appStateFixtures {
             let original = try SavedJSON.parse(SavedJSON.load(name))
-            let baseline = try reencoded(decodeState(SavedJSON.data(original)).0)
+            var baseline = try reencoded(decodeState(SavedJSON.data(original)).0)
+            // Saved before the shared levels: they're made from the
+            // profiles' filters on load, so they follow any field dropped
+            // from those. Compared apart from the rest.
+            let derived = !((original as? [String: Any])?.keys.contains("contentRules") ?? false)
+            if derived { baseline = SavedJSON.removing("contentRules", from: baseline) }
             for path in SavedJSON.fieldPaths(original).sorted() where !SavedFormats.requiredAppStateFields.contains(path) {
                 let dropped = SavedJSON.removing(path, from: original)
                 let (state, outcome) = try decodeState(SavedJSON.data(dropped))
                 XCTAssertEqual(outcome, .decoded, "\(name): without \(path) the state needs salvage")
-                let after = try reencoded(state)
+                var after = try reencoded(state)
+                if derived { after = SavedJSON.removing("contentRules", from: after) }
                 XCTAssertEqual(try SavedJSON.canonical(SavedJSON.removing(path, from: after)),
                                try SavedJSON.canonical(SavedJSON.removing(path, from: baseline)),
                                "\(name): dropping \(path) changed other saved data")
@@ -256,7 +420,10 @@ final class SavedDataUpgradeTests: XCTestCase {
     func testNewestFixtureCoversEveryField() throws {
         let data = try SavedJSON.load(SavedFormats.newestAppState)
         let (state, _) = try decodeState(data)
+        // A library's level reaches a filter from `ContentRules` for one
+        // server at a time; it's never saved in the filter itself.
         let unset = FieldPresence.unsetFields(in: state)
+            .subtracting(["ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs"])
         XCTAssertEqual(unset, [], "Fields \(unset.sorted()) aren't set anywhere in \(SavedFormats.newestAppState). "
                        + "Add a fixture of today's saved state that sets them (see SavedDataUpgradeTests).")
         let written = SavedJSON.fieldPaths(try reencoded(state))
@@ -271,16 +438,24 @@ final class SavedDataUpgradeTests: XCTestCase {
     /// If this can't be read, the next launch writes an empty directory
     /// over it, dropping every other user's servers and logins.
     func testSharedServerDirectory() throws {
-        // v2 adds a server's `alternateURLs` (#34). Only the newest has to
-        // cover every field.
-        for name in ["shared-servers-v1", "shared-servers-v2"] {
+        // v2 adds a server's `alternateURLs` (#34), v3 the levels every
+        // profile shares (`contentRules`). Only the newest has to cover
+        // every field.
+        for name in ["shared-servers-v1", "shared-servers-v2", "shared-servers-v3"] {
             try checkFormat(name, as: SharedServerDirectory.self,
                             required: ["servers[].id", "servers[].kind", "servers[].baseURL"],
-                            unknownLosses: ["servers[].kind"], coversEveryField: name == "shared-servers-v2")
+                            unknownLosses: ["servers[].kind"], coversEveryField: name == "shared-servers-v3",
+                            // Servers for one profile only never join the directory.
+                            neverWritten: ["ServerConfig.onlyForProfileID",
+                                           "ContentFilter.hiddenCategoryIDs", "ContentFilter.blurredCategoryIDs"])
             let dir = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load(name))
             XCTAssertEqual(dir.servers.map(\.kind), [.kavita, .suwayomi, .komga], name)
         }
+        let v3 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v3"))
+        XCTAssertEqual(v3.contentRules?.filter.level(ofGenre: "Romance"), .blurred)
+        XCTAssertEqual(v3.contentRules?.level(ofCategory: "2", server: UUID(uuidString: F.kavitaID)!), .hidden)
         let v2 = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v2"))
+        XCTAssertNil(v2.contentRules)
         XCTAssertEqual(v2.servers.first?.alternateURLs, [URL(string: "https://manga.example.com/kavita")!])
         let dir = try JSONDecoder().decode(SharedServerDirectory.self, from: SavedJSON.load("shared-servers-v1"))
         XCTAssertEqual(dir.removedServerIDs.count, 1)
@@ -325,6 +500,43 @@ final class SavedDataUpgradeTests: XCTestCase {
         object["junk"] = ["section": "not a number"]
         let positions = BookPositionStore.decode(try SavedJSON.data(object))
         XCTAssertEqual(positions.count, 2)
+    }
+
+    /// Tracker accounts (not the tokens: those are in the Keychain), links
+    /// from series to tracker entries, and queued tracker pushes.
+    func testTrackers() throws {
+        // A tracker this build doesn't know can't be shown or pushed to.
+        let services: Set<String> = ["*.accounts.anilist.service", "*.accounts.myanimelist.service",
+                                     "*.links.*.anilist.service", "*.links.*.myanimelist.service",
+                                     "*.pending[].service"]
+        try checkFormat("trackers-v1", as: [String: TrackerProfileData].self,
+                        required: services.union(["*.links.*.anilist.mediaID", "*.links.*.myanimelist.mediaID",
+                                                  "*.pending[].seriesKey", "*.pending[].mediaID", "*.pending[].target"]),
+                        unknownLosses: services, via: TrackerStore.decode)
+        let backing = InMemoryKeyValueStore()
+        backing.set(try SavedJSON.load("trackers-v1"), forKey: TrackerStore.key)
+        let data = TrackerStore(backing: backing).data(profile: UUID(uuidString: F.meID)!)
+        XCTAssertTrue(data.isActive(.aniList))
+        XCTAssertFalse(data.isActive(.myAnimeList))
+        XCTAssertFalse(data.updatesAutomatically)
+        let ref = SeriesRef(serverID: UUID(uuidString: "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A")!, seriesID: "12")
+        XCTAssertEqual(data.links(for: ref)[.aniList]?.mediaID, 30013)
+        XCTAssertEqual(data.pending.first?.target, TrackerProgress.Target(chapters: 14, volumes: 2))
+    }
+
+    func testOneBadTrackerLinkCostsOnlyThatLink() throws {
+        let original = try SavedJSON.parse(SavedJSON.load("trackers-v1"))
+        guard var all = original as? [String: Any], var me = all[F.meID] as? [String: Any],
+              var links = me["links"] as? [String: Any],
+              var series = links["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12"] as? [String: Any] else { return XCTFail("shape") }
+        series["anilist"] = ["service": "anilist", "mediaID": "not a number"]
+        links["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12"] = series
+        me["links"] = links
+        all[F.meID] = me
+        let decoded = TrackerStore.decode(try SavedJSON.data(all))
+        let kept = decoded[F.meID]?.links["5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12"]
+        XCTAssertEqual(kept?.keys.sorted(), ["myanimelist"])
+        XCTAssertEqual(decoded[F.meID]?.accounts.count, 2)
     }
 
     /// The iCloud offline queue: changes not yet uploaded.
@@ -373,6 +585,7 @@ final class SavedDataUpgradeTests: XCTestCase {
     private func checkFormat<T: Codable>(_ name: String, as type: T.Type, required: Set<String>,
                                          unknownLosses: Set<String>,
                                          coversEveryField: Bool = true,
+                                         neverWritten: Set<String> = [],
                                          via decode: ((Data) -> T?)? = nil,
                                          file: StaticString = #filePath, line: UInt = #line) throws {
         let decodeValue: (Data) -> T? = decode ?? { try? JSONDecoder().decode(T.self, from: $0) }
@@ -385,7 +598,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         let baseline = try reencode(value)
         XCTAssertEqual(SavedJSON.losses(before: original, after: baseline), [], name, file: file, line: line)
         if coversEveryField {
-            let unset = FieldPresence.unsetFields(in: value)
+            let unset = FieldPresence.unsetFields(in: value).subtracting(neverWritten)
             XCTAssertEqual(unset, [], "\(name) doesn't set \(unset.sorted()): add a newer fixture", file: file, line: line)
         }
 

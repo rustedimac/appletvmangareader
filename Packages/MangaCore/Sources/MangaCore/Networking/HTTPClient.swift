@@ -13,6 +13,9 @@ public enum MangaError: Error, LocalizedError, Equatable, Sendable {
     case notFound
     /// None of a server's addresses answered (`FailoverTransport`).
     case unreachable(server: String, addresses: Int)
+    /// Content filters are on and this kind of server can't tell which
+    /// series they hide, so it shows nothing (fails closed).
+    case contentFilterUnsupported
 
     public var errorDescription: String? {
         switch self {
@@ -27,6 +30,8 @@ public enum MangaError: Error, LocalizedError, Equatable, Sendable {
         case .notFound: return "Not found."
         case .unreachable(let server, let addresses):
             return "Couldn't reach \(server) at any of its \(addresses) addresses. Check that the server is running, and that the Apple TV is on the same network for a home address."
+        case .contentFilterUnsupported:
+            return "This kind of server can't apply this profile's content filters, so its series stay hidden while the filters are on."
         }
     }
 }
@@ -57,6 +62,8 @@ public struct URLSessionTransport: HTTPTransport {
             }
             return (data, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
+        // Files inside a Folder server (covers, pages on a share).
+        if request.url?.scheme == FolderURL.scheme { return await FolderRoutes.shared.respond(to: request) }
         let (data, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw MangaError.http(status: -1, body: "Not an HTTP response")
@@ -143,9 +150,15 @@ public struct HTTPClient: Sendable {
 
     @discardableResult
     public func send(_ request: URLRequest) async throws -> Data {
+        try await sendReturningResponse(request).0
+    }
+
+    /// `send`, also returning the response for its headers (Kavita's
+    /// `Pagination` header carries list totals).
+    public func sendReturningResponse(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         let (data, response) = try await transport.send(request)
         switch response.statusCode {
-        case 200..<300: return data
+        case 200..<300: return (data, response)
         case 401, 403: throw MangaError.unauthorized
         case 404: throw MangaError.notFound
         default: throw MangaError.http(status: response.statusCode, body: String(decoding: data, as: UTF8.self))
@@ -210,5 +223,24 @@ enum DateParsing {
             if let d = formatter.date(from: string) { return d }
         }
         return nil
+    }
+}
+
+/// Calls `onAnswer` whenever the server answers a request, whatever the
+/// status: proof that it can be reached, which clears a "Can't connect"
+/// (`ServerHealth`). Files read from disk don't count.
+public struct AnswerReportingTransport: HTTPTransport {
+    let inner: HTTPTransport
+    let onAnswer: @Sendable () -> Void
+
+    public init(inner: HTTPTransport, onAnswer: @escaping @Sendable () -> Void) {
+        self.inner = inner
+        self.onAnswer = onAnswer
+    }
+
+    public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        let result = try await inner.send(request)
+        if request.url?.isFileURL != true { onAnswer() }
+        return result
     }
 }

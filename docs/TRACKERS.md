@@ -1,0 +1,126 @@
+# Reading trackers (AniList and MyAnimeList)
+
+Opt-in: nothing talks to AniList or MyAnimeList until a profile signs in.
+Each profile signs in to its own tracker accounts, and the app pushes that
+profile's chapter progress to the entries it has linked.
+
+## What the services offer (checked 2026-11-30)
+
+| | AniList | MyAnimeList |
+| --- | --- | --- |
+| API | GraphQL, `https://graphql.anilist.co` | REST v2, `https://api.myanimelist.net/v2` |
+| Sign-in | OAuth implicit grant, `https://anilist.co/api/v2/oauth/authorize?client_id=…&response_type=token`; the token comes back in the URL fragment | OAuth code grant with PKCE, `https://myanimelist.net/v1/oauth2/authorize`; **only `plain`** PKCE, token at `https://myanimelist.net/v1/oauth2/token` |
+| Client secret | None needed for the implicit grant | None for an app registered without one (send `client_id` in the body) |
+| Token life | 1 year, no refresh token: sign in again | `expires_in` (docs say both 1 hour and ~1 month; trust the response), refresh token ~1 month, a refresh revokes the old one |
+| Redirect | One URL per client, set in the developer settings (custom schemes allowed; `https://anilist.co/api/v2/oauth/pin` shows the token) | Must exactly match a registered URL |
+| Progress | `SaveMediaListEntry(mediaId, status, progress, progressVolumes)` | `PATCH /manga/{id}/my_list_status` (`status`, `num_chapters_read`, `num_volumes_read`) |
+| Search | `Page { media(search:, type: MANGA) }` | `GET /manga?q=` |
+
+Neither has a device-code flow, so the Apple TV can't sign in on its own.
+
+## Sign-in
+
+One redirect for both platforms and both services: a static page,
+`web/oauth/index.html`, served by GitHub Pages from this public repo
+(`https://rustedimac.github.io/appletvmangareader/oauth/`). It only forwards
+what the service handed it and never stores anything.
+
+- **iPhone and iPad.** `ASWebAuthenticationSession` opens the service's
+  page. The bridge page forwards the result to `mangareader-tracker://…`,
+  which the session catches. (Universal links would skip the bridge but need
+  associated domains, which need the paid membership.)
+- **Apple TV.** Settings shows a QR code for the Apple TV's phone page (the
+  same local server as "Set Up from Your Phone", `PhoneSetupServer`, with
+  its one-time code). The phone opens the service from there; the bridge
+  page sends the phone back to the Apple TV's local address with the result.
+  `state` carries a random nonce plus the Apple TV's address; the bridge
+  only forwards to private-network addresses and the Apple TV only accepts a
+  result whose nonce it issued in the last 10 minutes.
+- **MyAnimeList's PKCE verifier stays on the device that started the
+  sign-in**, and that device exchanges the code. With `plain` PKCE the
+  challenge equals the verifier, so the code alone is not enough for anyone
+  watching the redirect, but the challenge is; the nonce check and the
+  10 minute window are what stop a replay.
+- **AniList's token passes through the phone** (it is in the fragment, so
+  it never reaches a web server, including GitHub's), then over the local
+  network to the Apple TV, like the server logins the phone page already
+  sends.
+
+Client ids are public by design (they are in every sign-in URL) and live in
+`project.yml` as the build settings `ANILIST_CLIENT_ID` / `MAL_CLIENT_ID`,
+copied into Info.plist and read by `TrackerConfiguration`. An empty one hides
+that tracker. There is no client secret anywhere.
+
+### Setting up the tracker apps (once)
+
+1. AniList: anilist.co/settings/developer → Create New Client, Redirect URL
+   `https://rustedimac.github.io/appletvmangareader/oauth/`. The Client ID is
+   a number.
+2. MyAnimeList: myanimelist.net/apiconfig → Create ID, App Type **iOS** (no
+   client secret), same App Redirect URL.
+3. GitHub: Settings → Pages → Source: **GitHub Actions**. The Pages workflow
+   (`.github/workflows/pages.yml`) publishes `web/` on every change to it on
+   main.
+4. Put both ids in `project.yml` and run `xcodegen generate`. (Done 2026-11-30:
+   AniList 58543, MyAnimeList client registered as an iOS app.)
+
+## Accounts, profiles, guests
+
+- Tokens are **per profile, per service, in the Keychain only**
+  (`TrackerTokenStore`, its own Keychain service). On a multi-user Apple TV
+  each Apple TV user is a profile and has its own Keychain, and tracker
+  tokens are never put in the shared (user-independent) Keychain the server
+  logins use. Never in `AppState`, never in iCloud sync or backups.
+- `AppState` keeps only what isn't secret: per profile, which services are
+  signed in (display name, user id) and the links from series to tracker
+  entries.
+- **A guest session never writes to a tracker** and doesn't see the tracker
+  settings, like it never writes to a server.
+- Removing a profile signs it out of its trackers (deletes the tokens).
+
+## Linking series to entries
+
+A link is per profile: `SeriesRef` → (service, media id, title, totals).
+
+1. **Automatic when the server knows it.** Kavita and Komga series metadata
+   carry web links; an `anilist.co/manga/<id>` or
+   `myanimelist.net/manga/<id>` link is used as is.
+2. **Otherwise, a search the person confirms.** "Track" on the series page
+   searches the service by title and lists matches (cover, title, year,
+   format); the first one is never linked silently.
+3. A link can be changed or removed from the same sheet.
+
+## Pushing progress
+
+When a chapter is finished (the same moment `recordProgress(completed:)`
+runs), each linked tracker gets the highest finished chapter number of the
+series (whole chapters; 10.5 counts as 10) and volume number when known.
+
+- **Never goes backwards.** The tracker's own value is read first and only
+  a higher number is written, so reading on another app is safe and an old
+  re-read never lowers it.
+- Status: Planning or none becomes Reading; Completed when the entry's total
+  chapter count is known and reached. Paused, Dropped and Completed are left
+  alone (re-reading a completed series doesn't change it).
+- A failed push is queued per profile (one per series and service, newest
+  number wins) and retried with the same backoff as server progress.
+- Marking chapters unread never lowers the tracker.
+- An expired or revoked token marks the account "Sign in again" and stops
+  pushes for it; nothing is lost from the queue.
+
+## Settings
+
+Settings → Sync and Backup → **Trackers**: one row per service (signed in as
+…, or Sign In), sign out, and "Update progress automatically" (on by
+default). Series pages get a Track button next to the other series actions
+when at least one service is signed in.
+
+## Plan
+
+1. Core (MangaCore): models, `AniListClient`, `MyAnimeListClient`, PKCE and
+   the redirect parsing, `TrackerTokenStore`, links in `ProfileData`, the
+   push rules, the queue. Tests with `MockTransport`.
+2. Sign-in: the bridge page and its Pages workflow, iOS sign-in, Apple TV
+   phone sign-in, the Trackers settings page.
+3. Linking and pushing: the Track sheet, automatic links from web links,
+   pushes from the reader.

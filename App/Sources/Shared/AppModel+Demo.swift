@@ -7,13 +7,16 @@ extension AppModel {
     /// `-uiTesting -demoServers`, so browsing screens have content.
     /// With `-demoProgress`, every series starts with chapters 1 and 2 read
     /// and chapter 3 at page 6. With `-demoSignedOut`, Demo Kavita answers
-    /// every call with "needs a login", so Home shows its "isn't signed in"
-    /// message above Demo Suwayomi's rows. `-demoLatency 4000` makes every
+    /// every call with "needs a login": Home shows only Demo Suwayomi's rows
+    /// and the Library tab gets its "!" badge (`ServerIssue`). `-demoLatency 4000` makes every
     /// demo call take that many milliseconds (a slow LAN server).
     func installDemoServers() {
         var demos: [UUID: SampleLibraryServer] = [:]
         let seedsProgress = ProcessInfo.processInfo.arguments.contains("-demoProgress")
         let signedOut = ProcessInfo.processInfo.arguments.contains("-demoSignedOut")
+        let manyCategories = ProcessInfo.processInfo.arguments.contains("-demoManyCategories")
+        // `-demoReleases`: Demo Suwayomi's series 1 has two release groups.
+        let releases = ProcessInfo.processInfo.arguments.contains("-demoReleases")
         let latency = UITestingSeed.value(after: "-demoLatency").flatMap { Int($0) }.map { Duration.milliseconds($0) }
         makeClient = { config, _, scope, _ in
             // Scoped copies of one instance per server share its progress.
@@ -21,6 +24,10 @@ extension AppModel {
                 let failure: MangaError? = signedOut && config.kind == .kavita ? .missingCredential : nil
                 let server = SampleLibraryServer(config: config, latency: latency ?? .milliseconds(150), failure: failure)
                 if seedsProgress { server.seedProgress(read: 2, inProgressPage: 5) }
+                // `-demoManyCategories` gives Demo Kavita more categories
+                // than fit on one row.
+                if manyCategories && config.kind == .kavita { server.extraCategories = 8 }
+                if releases && config.kind == .suwayomi { server.mixesReleases = true }
                 return server
             }()
             demos[config.id] = base
@@ -32,14 +39,23 @@ extension AppModel {
             return ServerCredential(apiKey: "demo-key", username: "reader")
         }
         let base = URL(string: "https://demo.invalid")!
-        for (kind, name) in [(ServerKind.kavita, "Demo Kavita"), (.suwayomi, "Demo Suwayomi")]
+        // `-demoKavitaName <name>` names the demo Kavita server (long-name
+        // layout tests).
+        let kavitaName = UITestingSeed.value(after: "-demoKavitaName") ?? "Demo Kavita"
+        // `-demoOneServer` adds Demo Kavita only, so the Library tab opens
+        // its library directly (no server list).
+        let oneServer = ProcessInfo.processInfo.arguments.contains("-demoOneServer")
+        let demoServers: [(ServerKind, String)] = oneServer
+            ? [(.kavita, kavitaName)]
+            : [(.kavita, kavitaName), (.suwayomi, "Demo Suwayomi")]
+        for (kind, name) in demoServers
         where !servers.contains(where: { $0.name == name }) {
             try? saveServer(ServerConfig(kind: kind, name: name, baseURL: base), credential: nil)
         }
         // `-demoFinished 1` marks Demo Kavita's series 1 fully read.
         let args = ProcessInfo.processInfo.arguments
         if let i = args.firstIndex(of: "-demoFinished"), i + 1 < args.count,
-           let server = servers.first(where: { $0.name == "Demo Kavita" }) {
+           let server = servers.first(where: { $0.name == kavitaName }) {
             (client(for: server).unfiltered as? SampleLibraryServer)?.markAllRead(seriesID: args[i + 1])
         }
     }

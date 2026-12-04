@@ -36,19 +36,23 @@ struct BookReaderView: View {
             if let session {
                 BookReaderContent(session: session)
                     #if os(iOS)
-                    .readerTapRegions { region in
+                    .readerTapRegions { location in
                         guard !session.isMenuPresented else { return }
                         // Books read left to right; the profile's reader
                         // Tap Zones apply.
-                        switch ReaderTouch.tap(region, zones: model.defaultReaderSettings.tapZones,
+                        let reader = model.defaultReaderSettings
+                        switch ReaderTouch.tap(location, zones: reader.tapZones, invert: reader.tapZoneInvert,
                                                mode: .paged, direction: .leftToRight) {
                         case .turn(let direction):
-                            chromeVisible = false
+                            // The bars stay as they are (docs/CONTROLS.md).
                             Task { await session.turn(forward: direction == .right) }
                         case .toggleChrome: chromeVisible.toggle()
                         case .scroll, .none: break
                         }
                     }
+                    // Swipe down closes the book, as it closes the page
+                    // reader (docs/CONTROLS.md, "Closing and going back").
+                    .swipeDownToClose(isEnabled: !session.isMenuPresented) { session.close(); dismiss() }
                     .ignoresSafeArea()
                     #endif
             } else if unsupported {
@@ -68,13 +72,15 @@ struct BookReaderView: View {
                                   optionsPresented: Binding(get: { session.isMenuPresented },
                                                             set: { session.isMenuPresented = $0 }),
                                   options: { BookReaderMenu(session: session).environment(model) },
-                                  bottom: { EmptyView() })
+                                  bottom: { _ in EmptyView() })
             }
             #endif
         }
         #if os(iOS)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .readerSystemOverlays(visible: chromeVisible)
+        .bookReaderKeyboardShortcuts(session: session, chromeVisible: $chromeVisible,
+                                     onClose: { session?.close(); dismiss() })
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
         #else
@@ -104,11 +110,18 @@ struct BookReaderView: View {
         }
         .task {
             guard session == nil, !unsupported else { return }
-            guard let books = (server ?? model.client(for: series.ref))?.unfiltered as? BookProviding else {
+            var client = server ?? model.client(for: series.ref)
+            #if os(iOS)
+            // A downloaded book reads from the device (docs/DOWNLOADS.md §7).
+            if let base = client, model.downloads?.isDownloaded(start) == true {
+                client = model.downloads?.offlineBookServer(base) ?? base
+            }
+            #endif
+            guard let books = client?.unfiltered as? BookProviding else {
                 unsupported = true
                 return
             }
-            if let onPictureBook, books is any DownloadsBookFiles,
+            if let onPictureBook, books is any DownloadsBookFiles || books is OfflineBookServer,
                let manifest = try? await books.bookManifest(for: start), manifest.isImageOnly {
                 onPictureBook()
                 return
@@ -127,6 +140,7 @@ struct BookReaderView: View {
 
 private struct BookReaderContent: View {
     let session: BookReaderSession
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -145,7 +159,7 @@ private struct BookReaderContent: View {
             #if os(tvOS)
             if session.isMenuPresented {
                 BookReaderMenu(session: session)
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
+                    .transition(.panelSlide(from: .trailing, reduceMotion: reduceMotion))
             }
             #endif
         }
@@ -243,7 +257,7 @@ private struct BookPositionLine: View {
             }
             Text(label).accessibilityIdentifier("book.position")
         }
-        .font(.caption)
+        .font(TextStyle.caption)
         .foregroundStyle(Color(uiColor: session.settings.theme.secondaryColor))
         .frame(maxWidth: 1400)
     }
@@ -294,7 +308,7 @@ private struct BookLoadStateView: View {
                 Button("Try Again") { Task { await session.retry() } }
             }
             .padding(60)
-            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.panel))
+            .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel))
             .accessibilityIdentifier("book.error")
         case .loaded:
             EmptyView()

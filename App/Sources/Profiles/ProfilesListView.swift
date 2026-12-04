@@ -10,14 +10,14 @@ struct ProfilesListView: View {
             Section {
                 ForEach(model.state.profiles) { profile in
                     NavigationLink {
-                        PINGate(kind: .profile(profile.id), reason: "Enter the PIN to edit this profile.") {
+                        PINGate(reason: "Enter the parental PIN to edit this profile.") {
                             ProfileEditorView(editing: profile)
                         }
                     } label: {
                         HStack(spacing: Space.m) {
                             ProfileAvatarView(profile: profile, size: Size.avatarRow)
-                            Text(profile.name)
-                            if model.hasPIN(profile.id) {
+                            Text(profile.name).lineLimit(1)
+                            if model.requiresPINToOpen(profile.id) && model.hasParentalPIN {
                                 Image(systemName: "lock.fill").foregroundStyle(.secondary)
                             }
                             Spacer()
@@ -29,12 +29,14 @@ struct ProfilesListView: View {
                     .accessibilityIdentifier("profiles.row.\(profile.name)")
                 }
             } footer: {
-                Text("Each profile has its own favorites, reading progress, reader settings and server logins.")
+                SettingsFooter("Each profile has its own favorites, reading progress, reader settings and server logins.")
             }
 
             Section {
                 NavigationLink {
-                    PINGate(kind: .anyProtected, reason: "A profile on this \(Platform.deviceName) has a PIN. Enter one to add a profile.") {
+                    // One parental PIN for everything, no admin profile
+                    // (docs/PIN_AND_AGE_GATING.md).
+                    PINGate(reason: "Enter the parental PIN to add a profile.") {
                         ProfileEditorView(editing: nil)
                     }
                 } label: {

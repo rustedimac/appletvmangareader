@@ -1,0 +1,512 @@
+import AVFoundation
+import CoreGraphics
+import Foundation
+import Observation
+import os
+import MangaCore
+
+/// Look Up for one open reader (docs/LOOKUP.md): the text found on the
+/// pages on screen, the bubble and word the person tapped, and the card.
+@MainActor
+@Observable
+final class LookupSession {
+    struct Selection: Equatable {
+        /// The page's identity (its image address).
+        var page: String
+        var bubble: PageTextBubble
+        var tokens: [LookupToken]
+        var furigana: [RubySpan]
+        /// Index into `tokens` of the word whose card shows.
+        var tokenIndex: Int?
+        /// Which of the word's candidate entries shows (0 = the best).
+        var candidate = 0
+
+        var token: LookupToken? { tokenIndex.map { tokens[$0] } }
+
+        /// The entries the selected word could be, best first.
+        var candidates: [WordMatch] {
+            guard let token, let match = token.match else { return [] }
+            return [match] + token.alternatives
+        }
+
+        var match: WordMatch? {
+            let all = candidates
+            return all.indices.contains(candidate) ? all[candidate] : all.first
+        }
+    }
+
+    enum Translation: Equatable {
+        case none
+        case working
+        case done(String)
+        case failed
+        /// The language isn't on the device and it couldn't be downloaded (no connection).
+        case offline
+    }
+
+    /// A bubble under a point on screen: what a hold on it would look up.
+    struct Hit: Equatable {
+        var page: String
+        var bubble: PageTextBubble
+        /// The point in page fractions (picks the word under the finger).
+        var x: Double
+        var y: Double
+        /// The bubble's frame on screen.
+        var frame: CGRect
+    }
+
+    /// How long a finger stays on text before Look Up opens (John,
+    /// 2026-11-30: "a second or two hold on text whenever I don't know").
+    /// Longer than the page hold (`ReaderTouch.holdDuration`, bookmark), so
+    /// a hold on text never bookmarks. Settings > Default Reader Settings >
+    /// Japanese Look Up > Hold Time (`LookupHold`).
+    static var holdDuration: Double { LookupHold.duration }
+
+    /// Whole pages read for VoiceOver, by page identity (the page image's
+    /// address). Without VoiceOver nothing is read ahead: a hold reads the
+    /// part of the page under the finger (`read(at:)`).
+    private(set) var texts: [String: PageText] = [:]
+    private(set) var selection: Selection?
+    private(set) var card: LookupCard?
+    /// The tapped bubble's frame on screen, so the page can move clear of the sheet.
+    var selectionFrame: CGRect?
+    /// The bubble a finger is holding, before the hold opens Look Up: the
+    /// page draws it filling in (`LookupPageOverlay`).
+    private(set) var pressing: Hit?
+    /// How long the held bubble takes to fill in.
+    private(set) var pressDuration = LookupHold.standard
+    /// The panel is open without a selection: the dictionary isn't on this device yet.
+    private(set) var needsDictionary = false
+    var translation: Translation = .none
+    /// Bumped to ask the panel's translation task to run.
+    private(set) var translationRequest = 0
+    /// The card's meanings machine-translated (languages JMdict has no meanings in).
+    var meaningTranslation: Translation = .none
+    private(set) var meaningTranslationRequest = 0
+    /// The series' Look Up language setting (`ReaderSettings.lookUpLanguage`; empty = device).
+    var languageSetting = LookupLanguage.device {
+        didSet {
+            guard languageSetting != oldValue else { return }
+            translation = .none
+            meaningTranslation = .none
+            refreshCard()
+        }
+    }
+
+    /// Saves a language picked in the panel (set by the reader, `ReaderSession.lookup`).
+    @ObservationIgnored var onChooseLanguage: ((String) -> Void)?
+
+    func chooseLanguage(_ language: String) {
+        languageSetting = language
+        onChooseLanguage?(language)
+    }
+
+    /// The language results are shown in (`LookupLanguage.resolve`).
+    var target: String { LookupLanguage.resolve(languageSetting) }
+    /// The panel's own words in `target`.
+    var text: LookupText { LookupText(target) }
+
+    @ObservationIgnored private let model: LookupModel
+    @ObservationIgnored private let isGuest: Bool
+    @ObservationIgnored private var speech: AVSpeechSynthesizer?
+    /// Where each page overlay sits on screen, for hit-testing a hold.
+    @ObservationIgnored private var placements: [String: Placement] = [:]
+
+    private struct Placement {
+        var page: String
+        var frame: CGRect
+        var size: CGSize
+        var crop: CropInsets
+        var half: PageHalf?
+    }
+
+    init(model: LookupModel? = nil, isGuest: Bool) {
+        self.model = model ?? .shared
+        self.isGuest = isGuest
+    }
+
+    var isPanelPresented: Bool { selection != nil || needsDictionary }
+
+    /// The selected word's character range in the bubble's text.
+    var selectedRange: Range<Int>? { selection?.token?.range }
+
+    // MARK: Pages
+
+    /// A page on screen whose picture Look Up may read when a finger holds
+    /// it. Nothing is read until then (John, 2026-12-02).
+    enum Source: @unchecked Sendable {
+        case image(CGImage)
+        /// A vertical-reader page, kept as tiles (`WebtoonPageImage`).
+        case strip(WebtoonPageImage)
+
+        var pixelSize: (width: Int, height: Int)? {
+            switch self {
+            case .image(let image): return (image.width, image.height)
+            case .strip(let image): return WebtoonLookup.pixelSize(of: image)
+            }
+        }
+
+        func render(_ rect: CGRect) -> CGImage? {
+            switch self {
+            case .image(let image):
+                return rect == CGRect(x: 0, y: 0, width: image.width, height: image.height) ? image : image.cropping(to: rect)
+            case .strip(let image): return WebtoonLookup.render(image, rect: rect)
+            }
+        }
+    }
+
+    /// A point a finger holds on a page: where it is on the page, and how
+    /// the page's boxes sit on screen.
+    struct Spot {
+        var page: String
+        /// The point in page fractions.
+        var x: Double
+        var y: Double
+        /// The point on screen.
+        var point: CGPoint
+        /// A box in page fractions as a rectangle on screen.
+        var toScreen: (TextBox) -> CGRect
+    }
+
+    /// What a hold read: the part of a page and the complete bubbles in it.
+    private struct ReadArea {
+        var box: TextBox
+        var bubbles: [PageTextBubble]
+    }
+
+    /// The pages' pictures, newest last (`maxSources` of them).
+    @ObservationIgnored private var sources: [(page: String, source: Source)] = []
+    /// The parts of each page holds have read, newest last.
+    @ObservationIgnored private var readAreas: [String: [ReadArea]] = [:]
+    private static let maxSources = 6
+    private static let log = Logger(subsystem: "com.rustedimac.MangaReader", category: "LookUp")
+    /// A hold reads at most this many times, the area growing each time a
+    /// bubble runs past its edge.
+    private static let maxReads = 4
+
+    /// A page came on screen: keep its picture for a hold, without reading it.
+    func register(page: String, source: Source) {
+        sources.removeAll { $0.page == page }
+        sources.append((page, source))
+        if sources.count > Self.maxSources { sources.removeFirst(sources.count - Self.maxSources) }
+    }
+
+    /// Reads a whole page that came on screen, for VoiceOver only: its
+    /// bubbles become elements that look up their words (`LookupPageOverlay`).
+    func recognizeForVoiceOver(page: String) async {
+        guard texts[page] == nil, let source = sources.last(where: { $0.page == page })?.source,
+              let size = source.pixelSize else { return }
+        let render: @Sendable (CGRect) -> CGImage? = { source.render($0) }
+        guard let text = try? await model.recognizer(guest: isGuest)
+            .text(identity: page, pixelWidth: size.width, pixelHeight: size.height, render: render),
+              !Task.isCancelled else { return }
+        texts[page] = text
+    }
+
+    /// The bubble under a held point that Look Up has already read, else
+    /// reads the part of the page around it and looks there. Nil when there
+    /// is no Japanese text under the finger.
+    func read(at spot: Spot) async -> Hit? {
+        if let hit = hit(at: spot) { return hit }
+        guard let source = sources.last(where: { $0.page == spot.page })?.source,
+              let size = source.pixelSize, size.width > 0, size.height > 0 else {
+            Self.log.debug("read: no picture for the held page (\(self.sources.count) kept)")
+            return nil
+        }
+        let recognizer = model.recognizer(guest: isGuest)
+        let render: @Sendable (CGRect) -> CGImage? = { source.render($0) }
+        let width = Double(size.width), height = Double(size.height)
+        var area = Self.area(around: spot, width: width, height: height)
+        for attempt in 0..<Self.maxReads {
+            let rect = CGRect(x: area.x * width, y: area.y * height, width: area.width * width, height: area.height * height)
+            let text: PageText
+            do {
+                text = try await recognizer.text(in: rect, pixelWidth: size.width, pixelHeight: size.height, render: render)
+            } catch {
+                Self.log.debug("read: recognition failed: \(String(describing: error), privacy: .public)")
+                return nil
+            }
+            Self.log.debug("read \(attempt + 1): \(text.bubbles.count) bubbles in \(Int(rect.width))x\(Int(rect.height)) px")
+            guard !Task.isCancelled else { return nil }
+            let complete = text.bubbles.filter { !Self.touchesInnerEdge($0.box, of: area, aspect: width / height) }
+            let found = text.bubbles.first { contains($0, spot) }
+            // A bubble cut off by the read area's edge: read again around all of it.
+            if let found, attempt < Self.maxReads - 1, !complete.contains(found) {
+                area = Self.grown(area, toHold: found.box, aspect: width / height)
+                continue
+            }
+            readAreas[spot.page, default: []].append(ReadArea(box: area, bubbles: found.map { complete.contains($0) ? complete : complete + [$0] } ?? complete))
+            return found.map { hit($0, spot) }
+        }
+        return nil
+    }
+
+    /// The part of a page read around a held point: half the page's width
+    /// across and 0.6 of it down (about a speech bubble or two on a
+    /// page; the same on a tall vertical-reader strip), kept on the page.
+    static func area(around spot: Spot, width: Double, height: Double) -> TextBox {
+        let w = 0.5, h = min(1, 0.6 * width / height)
+        let x = min(max(spot.x - w / 2, 0), 1 - w), y = min(max(spot.y - h / 2, 0), 1 - h)
+        return TextBox(x: x, y: y, width: w, height: h)
+    }
+
+    /// A bubble ends at the read area's edge where that edge isn't the
+    /// page's: it may go on beyond it.
+    static func touchesInnerEdge(_ box: TextBox, of area: TextBox, aspect: Double) -> Bool {
+        let mx = 0.01, my = 0.01 * aspect
+        return (area.x > 0 && box.x - area.x < mx) || (area.maxX < 1 && area.maxX - box.maxX < mx)
+            || (area.y > 0 && box.y - area.y < my) || (area.maxY < 1 && area.maxY - box.maxY < my)
+    }
+
+    /// The read area grown to hold a bubble: by half the page's width on
+    /// each side the bubble runs into (a speech line can cross most of the
+    /// page), so one more read usually holds all of it.
+    static func grown(_ area: TextBox, toHold box: TextBox, aspect: Double) -> TextBox {
+        let edge = { (cut: Bool) -> Double in cut ? 0.5 : 0 }
+        let m = 0.01, mY = 0.01 * aspect
+        let x0 = max(0, area.x - edge(area.x > 0 && box.x - area.x < m))
+        let x1 = min(1, area.maxX + edge(area.maxX < 1 && area.maxX - box.maxX < m))
+        let y0 = max(0, area.y - edge(area.y > 0 && box.y - area.y < mY) * aspect)
+        let y1 = min(1, area.maxY + edge(area.maxY < 1 && area.maxY - box.maxY < mY) * aspect)
+        return TextBox(x: x0, y: y0, width: x1 - x0, height: y1 - y0)
+    }
+
+    /// A bubble already read under the held point.
+    func hit(at spot: Spot) -> Hit? {
+        let known = (texts[spot.page]?.bubbles ?? []) + (readAreas[spot.page] ?? []).reversed().flatMap(\.bubbles)
+        return known.first { contains($0, spot) }.map { hit($0, spot) }
+    }
+
+    private func contains(_ bubble: PageTextBubble, _ spot: Spot) -> Bool {
+        spot.toScreen(bubble.box).insetBy(dx: -LookupPageOverlay.slop, dy: -LookupPageOverlay.slop).contains(spot.point)
+    }
+
+    private func hit(_ bubble: PageTextBubble, _ spot: Spot) -> Hit {
+        Hit(page: spot.page, bubble: bubble, x: spot.x, y: spot.y, frame: spot.toScreen(bubble.box))
+    }
+
+    /// A page overlay's place on screen (the paged reader; it moves with
+    /// page turns and zoom). `key` tells the halves of a split page apart.
+    func place(page: String, key: String, frame: CGRect, size: CGSize, crop: CropInsets, half: PageHalf?) {
+        placements[key] = Placement(page: page, frame: frame, size: size, crop: crop, half: half)
+    }
+
+    func unplace(key: String) { placements[key] = nil }
+
+    /// The page point under a point on screen in the paged reader.
+    func spot(atScreen point: CGPoint) -> Spot? {
+        for placement in placements.values where placement.frame.contains(point) {
+            let frame = placement.frame, size = placement.size
+            guard frame.width > 0, frame.height > 0, size.width > 0, size.height > 0 else { continue }
+            // The frame may be zoomed: back to the page's own points.
+            let local = CGPoint(x: (point.x - frame.minX) * size.width / frame.width,
+                                y: (point.y - frame.minY) * size.height / frame.height)
+            let ink = InkPlacement(frame: Extent(width: Double(size.width), height: Double(size.height)), crop: placement.crop, half: placement.half)
+            let x = (Double(local.x) - ink.originX) / ink.width, y = (Double(local.y) - ink.originY) / ink.height
+            guard (0...1).contains(x), (0...1).contains(y) else { continue }
+            return Spot(page: placement.page, x: x, y: y, point: point) { box in
+                LookupPageOverlay.onScreen(LookupPageOverlay.rect(box, ink), in: frame, size: size)
+            }
+        }
+        return nil
+    }
+
+    /// A finger came down on text: draw the hold filling in over `duration`
+    /// (what is left of the hold once the text under it was read).
+    func beginPress(_ hit: Hit, duration: Double) {
+        pressDuration = duration
+        pressing = hit
+    }
+
+    func endPress() { if pressing != nil { pressing = nil } }
+
+    /// The hold on text lasted: open Look Up on it.
+    func select(_ hit: Hit) {
+        pressing = nil
+        select(page: hit.page, bubble: hit.bubble, x: hit.x, y: hit.y, frame: hit.frame)
+    }
+
+    // MARK: Selection
+
+    /// A tap on a bubble, at a point in page fractions.
+    func select(page: String, bubble: PageTextBubble, x: Double, y: Double, frame: CGRect?) {
+        model.checkForUpdateIfDue()
+        guard let finder = model.finder else {
+            needsDictionary = true
+            return
+        }
+        needsDictionary = false
+        selectionFrame = frame
+        // Bubbles read by different holds can share an id: compare them whole.
+        if selection?.page == page, selection?.bubble == bubble, var current = selection {
+            // The same bubble again: move to the word under the finger.
+            if let index = Self.tokenIndex(in: current.tokens, bubble: bubble, x: x, y: y) {
+                current.tokenIndex = index
+                current.candidate = 0
+                apply(current)
+            }
+            return
+        }
+        stopSpeaking()
+        translation = .none
+        meaningTranslation = .none
+        let text = bubble.text
+        let tokens = finder.segment(text)
+        var next = Selection(page: page, bubble: bubble, tokens: tokens, furigana: WordFinder.furigana(tokens))
+        next.tokenIndex = Self.tokenIndex(in: tokens, bubble: bubble, x: x, y: y) ?? tokens.firstIndex(where: \.isWord)
+        apply(next)
+    }
+
+    /// The word token under a point; a tap on punctuation picks the nearest word.
+    private static func tokenIndex(in tokens: [LookupToken], bubble: PageTextBubble, x: Double, y: Double) -> Int? {
+        guard let character = bubble.characterIndex(atX: x, y: y) else { return nil }
+        if let exact = tokens.firstIndex(where: { $0.range.contains(character) && $0.isWord }) { return exact }
+        return tokens.indices.filter { tokens[$0].isWord }.min {
+            distance(tokens[$0].range, character) < distance(tokens[$1].range, character)
+        }
+    }
+
+    private static func distance(_ range: Range<Int>, _ index: Int) -> Int {
+        index < range.lowerBound ? range.lowerBound - index : max(0, index - range.upperBound + 1)
+    }
+
+    func selectToken(_ index: Int) {
+        guard var current = selection, current.tokens.indices.contains(index), current.tokens[index].isWord else { return }
+        current.tokenIndex = index
+        current.candidate = 0
+        apply(current)
+    }
+
+    func selectCandidate(_ index: Int) {
+        guard var current = selection, current.candidates.indices.contains(index) else { return }
+        current.candidate = index
+        apply(current)
+    }
+
+    private func apply(_ next: Selection) {
+        selection = next
+        meaningTranslation = .none
+        refreshCard()
+    }
+
+    /// The selected word's card, with meanings in the target language when
+    /// the dictionary has them (`LookupModel.glosses(for:)`).
+    func refreshCard() {
+        guard let match = selection?.match, let finder = model.finder else { card = nil; return }
+        let code = LookupLanguage.jmdictCode(for: target)
+        card = LookupCard(match: match, dictionary: finder.dictionary,
+                          meaningLanguage: code ?? "", glosses: code.flatMap { model.glosses(for: $0) })
+    }
+
+    /// The dictionary arrived while the panel was asking for it.
+    func dictionaryBecameReady() {
+        if needsDictionary, model.isReady { needsDictionary = false }
+    }
+
+    func dismiss() {
+        stopSpeaking()
+        selection = nil
+        card = nil
+        selectionFrame = nil
+        needsDictionary = false
+        pressing = nil
+        translation = .none
+        meaningTranslation = .none
+    }
+
+    // MARK: Translate and speak
+
+    func requestTranslation() {
+        guard selection != nil, translation != .working else { return }
+        translation = .working
+        translationRequest += 1
+    }
+
+    /// Machine-translates the card's English meanings into the target language.
+    func requestMeaningTranslation() {
+        guard card != nil, meaningTranslation != .working else { return }
+        meaningTranslation = .working
+        meaningTranslationRequest += 1
+    }
+
+    /// The card's English meanings, one numbered line each, for `requestMeaningTranslation`.
+    var meaningsToTranslate: String? {
+        guard let card else { return nil }
+        return card.senses.enumerated().map { "\($0.offset + 1). " + $0.element.glosses.joined(separator: "; ") }.joined(separator: "\n")
+    }
+
+    /// Reads text aloud: Japanese with the chosen Japanese voice, a
+    /// translation with the best voice for its language (`LookupVoices`).
+    /// What is being read aloud now (the `key` passed to `speak`), so its
+    /// button shows a filled speaker until the voice stops (John, 2026-12-03).
+    private(set) var speaking: String?
+    @ObservationIgnored private var spoken: AVSpeechUtterance?
+    @ObservationIgnored private lazy var speechEvents = LookupSpeechEvents { [weak self] utterance in
+        guard let self, utterance === self.spoken else { return }
+        Self.log.debug("speak: \(self.speaking ?? "-", privacy: .public) ended")
+        self.spoken = nil
+        self.speaking = nil
+    }
+
+    /// Reads `text` aloud. `key` names the button that asked (defaults to the
+    /// text); asking again while that button's text is playing stops it.
+    func speak(_ text: String, language: String = LookupVoices.japanese, key: String? = nil) {
+        let key = key ?? text
+        let synthesizer = speech ?? AVSpeechSynthesizer()
+        speech = synthesizer
+        synthesizer.delegate = speechEvents
+        let again = speaking == key
+        spoken = nil
+        speaking = nil
+        synthesizer.stopSpeaking(at: .immediate)
+        if again {
+            Self.log.debug("speak: \(key, privacy: .public) stopped by a second tap")
+            return
+        }
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = LookupVoices.voice(for: language)
+        utterance.rate = LookupVoices.rate
+        spoken = utterance
+        speaking = key
+        Self.log.debug("speak: \(key, privacy: .public) with \(utterance.voice?.identifier ?? "no voice", privacy: .public)")
+        synthesizer.speak(utterance)
+    }
+
+    func stopSpeaking() {
+        spoken = nil
+        speaking = nil
+        speech?.stopSpeaking(at: .immediate)
+    }
+
+    /// The speaker glyph for a button: filled while its text is read aloud.
+    func speakerSymbol(_ key: String) -> String { speaking == key ? "speaker.wave.2.fill" : "speaker.wave.2" }
+
+    /// A Japanese voice is installed (it is on every device by default; a person can remove it).
+    static var canSpeak: Bool { LookupVoices.voice(for: LookupVoices.japanese) != nil }
+}
+
+/// Tells the session when an utterance ends, finished or stopped.
+private final class LookupSpeechEvents: NSObject, AVSpeechSynthesizerDelegate, @unchecked Sendable {
+    private let ended: @MainActor (AVSpeechUtterance) -> Void
+
+    init(ended: @escaping @MainActor (AVSpeechUtterance) -> Void) {
+        self.ended = ended
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didStart utterance: AVSpeechUtterance) {
+        Logger(subsystem: "com.rustedimac.MangaReader", category: "LookUp").debug("speak: voice started")
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        end(utterance)
+    }
+
+    func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        end(utterance)
+    }
+
+    private func end(_ utterance: AVSpeechUtterance) {
+        nonisolated(unsafe) let utterance = utterance
+        Task { @MainActor in self.ended(utterance) }
+    }
+}

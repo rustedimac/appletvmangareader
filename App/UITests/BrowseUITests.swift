@@ -56,7 +56,7 @@ final class BrowseUITests: XCTestCase {
         let id = String(focusedPoster.identifier.dropFirst("poster.".count))
         XCTAssertFalse(id.isEmpty)
         remote.press(.select)
-        XCTAssertTrue(app.staticTexts["series.title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10))
         return id
     }
 
@@ -85,7 +85,7 @@ final class BrowseUITests: XCTestCase {
         remote.press(.menu)
         XCTAssertTrue(app.staticTexts["shelf.favorites"].waitForExistence(timeout: 10))
 
-        selectTab("Favorites")
+        selectTab("Collection")
         XCTAssertTrue(app.buttons["poster.\(id)"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts["No favorites yet"].exists)
     }

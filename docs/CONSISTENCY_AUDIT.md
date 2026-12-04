@@ -26,6 +26,11 @@ to-do list for after those merge.
 | `SyncCoverageTests` (MangaCore) | `swift test` | A new `AppState` or `ProfileData` field that nobody classified as synced, device-only, or a known sync gap. |
 | `tools/check_setting_scopes.py` | CI `ui-lint` | A `ReaderSettings` field (settable per series from the reader menu) with no row in Default Reader Settings. Book-specific fixes are exempt with a reason. |
 | `tools/check_pinned_headers.py` (existing) | CI `ui-lint` | `.navigationTitle`, and `.scrollClipDisabled()` on vertical scroll views. |
+| `tools/check_button_chrome.py` (2026-11-28) | CI `ui-lint` | Button chrome on things that aren't buttons: empty-action buttons, constant `.disabled(true)`, outlined/glass shapes outside a `ButtonStyle`, unexplained `.focusable()` (docs/HIG_AUDIT.md B3). |
+
+Every nightly run also reviews new or changed screens against Apple's HIG
+and the App Store Review Guidelines with the "Checks for every new screen"
+list in docs/HIG_AUDIT.md, and records findings there (John, 2026-11-28).
 
 ## 1. Reader controls
 
@@ -44,7 +49,7 @@ to-do list for after those merge.
 | # | Where | What differs | Standard | Severity | Status |
 | --- | --- | --- | --- | --- | --- |
 | W1 | `ReaderDefaultsView` vs `ReaderMenuItem.title` (MangaCore) | The same settings have different names and case: "Mode" / "Reading Mode", "Pages" / "Page Layout", "Column width" / "Column Width", "Show first page alone" / "First Page Alone", "Scroll per click" (no menu twin). | Default Reader Settings uses `ReaderMenuItem.title` for every row it shares with the menu, Title Case for the rest. | High | **Fixed** 2026-11-27: Default Reader Settings rows use `ReaderMenuItem.title` / `PictureMenuItem.title` |
-| W2 | `ReaderDefaultsView` "Reset to Defaults" vs `ReaderMenu` "Reset to Default" | Singular vs plural for the same idea. | "Reset to Default" in the menu (one default to go back to), "Reset to Defaults" on the settings page (all of them). Fine as is if intended; otherwise pick one. | Low | Open |
+| W2 | Reset buttons | The per-series reader menu said "Reset to Default" but a library's Sort & View page (also a narrower scope) said "Reset to Defaults". | DESIGN_GUIDE "Setting scopes": a narrower value offers "Reset to Default"; the profile-wide pages (Default Reader Settings, Library Defaults) keep "Reset to Defaults". | Low | **Fixed** 2026-11-29 (`LibraryOptionsView`) |
 | W3 | `BookReaderView` "isn't available for this source" | "source" appears nowhere else; the app says "server". | "server". | Low | **Fixed** 2026-11-28 |
 | W4 | `CategoryPickerView` loading/failed rows | "Couldn't load libraries. Try Again" is one button label with the action glued to the error. | Error as the row's title, "Try Again" as its own button, like `BrowseMessage`. | Low | **Fixed** 2026-11-26: error text row plus its own Try Again button |
 | W5 | Context menus (`BookmarksView`, `SeriesBookmarksSection`, `ReaderMenu`, `SeriesPoster`, `SeriesDetailView`) | Some items are `Label` with an SF Symbol ("Mark as Unread"), others plain text ("Remove Bookmark", "Go to Series"). | Every context-menu item is a `Label` with a symbol. | Low | Partly fixed 2026-11-26 (`SeriesBookmarksSection`); `BookmarksView`, `ReaderMenu` open |
@@ -113,12 +118,12 @@ doesn't say so:
 
 | # | Field | Severity | Status |
 | --- | --- | --- | --- |
-| Y1 | `ProfileData.bookmarks` (page bookmarks; Kavita/Suwayomi sync some server-side, the rest are device-only) | High | Open: needs a `bookmark` kind keyed by `Bookmark.id`. |
-| Y2 | `ProfileData.bookSettings` (EPUB text size, font, theme) | Medium | Open |
-| Y3 | `ProfileData.favoritesSort` | Low | Open |
-| Y4 | `ProfileData.webtoonAutoScrollLevel` | Low | Open (could join `readerDefaults`). |
+| Y1 | `ProfileData.bookmarks` (page bookmarks; Kavita/Suwayomi sync some server-side, the rest are device-only) | High | **Fixed** 2026-11-28: `bookmark` kind. |
+| Y2 | `ProfileData.bookSettings` (EPUB text size, font, theme) | Medium | **Fixed** 2026-11-28: `bookSettings` kind. |
+| Y3 | `ProfileData.favoritesSort` | Low | **Fixed** 2026-11-28: `favoritesSort` kind. |
+| Y4 | `ProfileData.webtoonAutoScrollLevel` | Low | **Fixed** 2026-11-28: `autoScroll` kind. |
 | Y5 | `BookPositionStore` (in-chapter book position, separate UserDefaults key) | Medium | Open |
-| Y6 | `AppState.freeLibraryRemoved` | Low | Open: removing the Free Library on one device brings it back on the next sync of another. |
+| Y6 | `AppState.freeLibraryRemoved` | Low | **Fixed** 2026-11-28: `freeLibrary` kind; a synced removal also sets the flag. |
 
 `SyncCoverageTests` lists these as known gaps; take a field off the list when
 its domain lands. `SyncMapper.swift` is being changed by #43, so the domains
@@ -133,10 +138,11 @@ should follow that merge.
 | D3 | README "Connecting servers" | Only Kavita and Suwayomi. | **Fixed** 2026-11-26: Komga, OPDS and Free Library bullets, link to docs/SERVERS.md |
 | D4 | DESIGN_GUIDE §7 Settings headers | Says "primary at 75 % opacity"; `SettingsHeader` uses 0.8. | **Fixed** 2026-11-26: guide says 80 %, matching the code |
 | D5 | DESIGN_GUIDE §7 Reader drawer | Says content is inset 80 pt from the trailing edge; both drawers use 60. | Open (see R4). |
-| D6 | docs/ICLOUD.md "What syncs" | Doesn't list bookmarks, book settings, Favorites sort, auto-scroll speed or book positions as not synced; Follow-ups still describe #14 bookmarks as "after this lands". | Open (#34, #35, #41, #43 edit it). |
+| D6 | docs/ICLOUD.md "What syncs" | Doesn't list bookmarks, book settings, Favorites sort, auto-scroll speed or book positions as not synced; Follow-ups still describe #14 bookmarks as "after this lands". | **Fixed** 2026-11-28. |
 | D7 | Project plan (`plan/work-breakdown.md`) | No status per workstream, and nothing on Komga/OPDS, Free Library, books, iCloud or Apple TV users, which were all added later. | Open (project file, not in the repo). |
 | D8 | `tools/check_design_tokens.py` | Scanned only `App/Sources`, so the iOS sources (#82, #85–#87) weren't checked. | **Fixed** 2026-11-28: it scans `App/Sources-iOS` too (text-style rule skipped there). |
 | D9 | docs/READER_CONTROLS.md | Still opened with "proposal, nothing implemented yet" after #67 implemented section 10. | **Fixed** 2026-11-28: marked as the design record, pointing to docs/CONTROLS.md. |
+| D10 | docs/ICLOUD.md "What syncs" | Bookmark notes (#200) sync with their bookmark, but the table didn't mention them (docs/COLLECTION.md did). | **Fixed** 2026-12-03. |
 
 ## Run log
 
@@ -145,6 +151,11 @@ should follow that merge.
 
 - 2026-11-27 (nightly): 33 PRs merged (#17, #19, #34, #35, #43, #45, #56, #57 and others); lint clean. New finding S5 (plain `Text` section headers in Content & PIN and iCloud) fixed and guarded; Default Reader Settings picture rows were system `Picker`s, now `SettingsPicker` (S6). Fixed W1, V2 (badge), V6, V7, V8. Next: sync domains (Y1–Y6), now that #43 is in.
 - 2026-11-28 (nightly): 9 PRs merged (#67, #80–#87, including the iOS app). Lint clean. Fixed R5 (radius), R6, W3 and V4 now that #67 is in, and #67 settled R7; the design-token `BASELINE` is empty. New: the token lint now also covers `App/Sources-iOS` (D8); docs/READER_CONTROLS.md still said "nothing implemented yet" after #67 (D9, fixed); a `.pyc` was committed in `tools/__pycache__` (C6, removed and ignored). Still open: R2 (book reader controller), R4 (one drawer view), Y1–Y6 sync domains.
+- 2026-11-29 (nightly): 17 PRs merged (#89–#104, #108). All `tools/check_*.py` clean. #104 closed Y1–Y4 and Y6; Y5 (in-chapter book position) stays a gap, as docs/ICLOUD.md says. #89 removed app themes and the docs follow. Fixed W2 (a library's Sort & View said "Reset to Defaults"). The HIG checklist and privacy manifests arrive with #109, which hasn't merged; findings for it were passed to that PR: the paged and webtoon page-failure cards draw a white "Try Again" pill that isn't a separate button (Select on the page retries), and `UserDefaults` (app and Top Shelf, app group) needs a required-reason entry.
+- 2026-11-30 (nightly): about 30 PRs merged (#107, #110–#138: iOS layouts, content levels, button PIN, annotations, reader page tools). All `tools/check_*.py` clean, including the new button-chrome lint. The vertical reader's Try Again pill is now a capsule like the paged one (HIG B5). Apple guideline findings now go in docs/HIG_AUDIT.md.
+- 2026-12-01 (nightly): 14 PRs merged (#139–#173). All `tools/check_*.py` clean, including the 19-field setting-scope check (Page Tone and Noise Reduction have global defaults). No new consistency findings; the privacy fix is HIG A15.
+- 2026-12-02 (nightly): about 35 PRs merged (#131–#215). All `tools/check_*.py` clean, including the new sheet and Apple TV text-size lints; 24 reader settings all have global defaults. Sync coverage: `downloads` settings are a declared gap until the downloads sync PR; Y5 (in-chapter book position) is still open. No new consistency findings; the privacy fix is HIG A16.
+- 2026-12-03 (nightly): 6 PRs merged (#200, #203, #211, #222, #230, #231). All `tools/check_*.py` clean. Bookmark notes (#200) travel inside the synced `bookmark` record, and an edited note is stamped as a new change; docs/ICLOUD.md's table now says so (D10, fixed). No other findings.
 
 ## Not checked
 

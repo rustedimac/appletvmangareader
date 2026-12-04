@@ -14,6 +14,10 @@ import SwiftUI
 ///     .settingsPage("Default Reader Settings", systemImage: "book")
 /// ```
 struct SettingsPage<Hero: View, Content: View>: View {
+    #if os(iOS)
+    /// This page is a tab's root (`tabRootTitle()`), not a pushed page.
+    @Environment(\.isTabRoot) private var isTabRoot
+    #endif
     private let title: String
     private let hero: Hero
     private let content: Content
@@ -29,12 +33,17 @@ struct SettingsPage<Hero: View, Content: View>: View {
         #if os(tvOS)
         tvBody
         #else
-        // iOS: a plain inset-grouped form under a large navigation title
-        // that collapses into the bar (docs/IOS.md §1). No hero column.
+        // iOS: a plain inset-grouped form; the Settings root under the
+        // browse bar's title like every tab, pushed pages under a small
+        // title (docs/IOS.md §1). No hero column.
         content
+            // Pages pushed from this one are never tab roots.
+            .environment(\.isTabRoot, false)
             .formStyle(.grouped)
+            .formRowTrailingLine()
+            .readableFormColumn()
             .navigationTitle(title)
-            .navigationBarTitleDisplayMode(.large)
+            .modifier(SettingsTitleMode(title: title, isTabRoot: isTabRoot))
             .accessibilityIdentifier("settingsPage.form")
             .settingsNavigation(navigator)
         #endif
@@ -165,6 +174,32 @@ struct SettingsHeader: View {
     }
 }
 
+/// A section footer in a settings form. On Apple TV it's body size
+/// (`TextStyle.detail`, 29 pt): the system footer style is caption size,
+/// too small to read from the couch (John, 2026-11-30). The color stays the
+/// system's footer color, so `.foregroundStyle(.red)` still works for an
+/// error. iPhone and iPad keep the system footer style.
+struct SettingsFooter: View {
+    private let text: Text
+
+    init(_ key: LocalizedStringKey) {
+        text = Text(key)
+    }
+
+    @_disfavoredOverload
+    init<S: StringProtocol>(_ string: S) {
+        text = Text(string)
+    }
+
+    var body: some View {
+        #if os(tvOS)
+        text.font(TextStyle.detail)
+        #else
+        text
+        #endif
+    }
+}
+
 extension Section where Parent == SettingsHeader, Footer == EmptyView, Content: View {
     /// `Section(settingsHeader: "Reading") { … }`
     init(settingsHeader title: String, @ViewBuilder content: () -> Content) {
@@ -182,10 +217,20 @@ extension View {
     /// with it, placeholder, typed text and password dots match Settings in
     /// every state; `.body` drew them about 0.76x Apple's size, and no font
     /// let typed text grow 1.7x past its own placeholder.
+    ///
+    /// iOS keeps the normal row (platter and insets): there a cleared,
+    /// zero-inset field sat on the page background at the screen edge while
+    /// headers, separators and footers kept the form inset (John,
+    /// 2026-11-28, Add Server).
+    @ViewBuilder
     func settingsTextFieldRow() -> some View {
+        #if os(tvOS)
         font(SettingsFieldFont.text)
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
+        #else
+        font(SettingsFieldFont.text)
+        #endif
     }
 
     /// A segmented picker row in a settings form. Like
@@ -193,13 +238,110 @@ extension View {
     /// draws the row's rounded platter behind the picker's own track, a third
     /// layer whose corners don't match the track or the selected segment.
     /// The track then spans the row, lined up with the text fields below.
-    func settingsSegmentedRow() -> some View {
+    /// iOS keeps the normal row, so the track sits inside the form inset
+    /// like every other row.
+    /// On iOS the track's own height (plus the form's row padding) made
+    /// segmented rows 61 pt beside 52 pt rows; the row's vertical inset is
+    /// trimmed so the row is as tall as every other form row
+    /// (`FormRowMetrics.segmentedTrim`).
+    ///
+    /// `ownSection`: the picker is its section's only row (Add Server's
+    /// Server Type). iOS then drops the platter too, like tvOS: a white
+    /// card behind the track was a layer under a layer (John, 2026-12-01,
+    /// iPad). The track spans the card width, so its edges line up with
+    /// the cards below. A picker sharing a card with other rows keeps the
+    /// platter, or the card would lose a row.
+    @ViewBuilder
+    func settingsSegmentedRow(ownSection: Bool = false) -> some View {
+        #if os(tvOS)
         listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
+        #else
+        if ownSection {
+            listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+                .listRowSeparator(.hidden)
+        } else {
+            padding(.vertical, -FormRowMetrics.segmentedTrim)
+        }
+        #endif
+    }
+
+    /// Text that only informs (what a source is, how much is in it) in a
+    /// settings form: no row platter and no focus, so it reads as text on
+    /// the page and not as a button. The default row insets stay, so it
+    /// lines up with the section header and the row text around it
+    /// (DESIGN_GUIDE "Information isn't focusable").
+    func settingsInfoText() -> some View {
+        fixedSize(horizontal: false, vertical: true)
+            .listRowBackground(Color.clear)
+            .focusable(false)
+    }
+
+    /// Like `settingsInfoText()`, for text below a page's last control
+    /// (credits, licenses). tvOS only scrolls a form by moving focus, so on
+    /// tvOS the text takes focus, with no platter or highlight, purely so
+    /// Down from the last control brings it into view. Select does nothing.
+    /// Nothing changes on iOS, where the form scrolls by touch.
+    func settingsTrailingInfoText() -> some View {
+        fixedSize(horizontal: false, vertical: true)
+            .listRowBackground(Color.clear)
+            .tvFocusable()
     }
 }
 
 /// The text style of every settings text field and secure field.
 enum SettingsFieldFont {
     static let text: Font = .headline.weight(.regular)
+}
+
+#if os(iOS)
+/// A settings page's title. The Settings tab's root has the browse bar
+/// of every other tab (`browseBar`): its large title on the bar's row, on
+/// the content line, or none where the iPad tab bar names the screen. A
+/// system `.large` title sat on a second row under the bar, about 50 pt
+/// lower than Home, Library and Collection (John 2026-12-02, iPhone).
+///
+/// Pushed pages never use a large title. Pushed from a root whose bar was
+/// inline (the iPad top tab bar), `.large` opened small, grew on the first
+/// scroll down and sprang back and forth on the way up (Customize Home and
+/// Add Server, John 2026-12-01). A small title never moves.
+private struct SettingsTitleMode: ViewModifier {
+    let title: String
+    let isTabRoot: Bool
+
+    func body(content: Content) -> some View {
+        if isTabRoot {
+            content.browseBar(title)
+        } else {
+            content.navigationBarTitleDisplayMode(.inline)
+        }
+    }
+}
+#endif
+
+/// The label of a settings row that does something (Add the Free Library,
+/// Read as Guest): the title in the primary label color, like every other
+/// row, with the tinted icon saying it's tappable. A `Form` button tints its
+/// whole label accent blue otherwise, so it read as link text on iOS.
+struct RowActionLabel: View {
+    let title: String
+    let systemImage: String
+
+    init(_ title: String, systemImage: String) {
+        self.title = title
+        self.systemImage = systemImage
+    }
+
+    var body: some View {
+        #if os(tvOS)
+        Label(title, systemImage: systemImage)
+        #else
+        Label {
+            Text(title).foregroundStyle(Color(uiColor: .label))
+        } icon: {
+            Image(systemName: systemImage).foregroundStyle(.tint)
+        }
+        #endif
+    }
 }

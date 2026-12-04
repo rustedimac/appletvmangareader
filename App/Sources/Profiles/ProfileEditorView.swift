@@ -19,6 +19,27 @@ struct ProfileEditorView: View {
     private var canDelete: Bool { editing != nil && model.state.profiles.count > 1 }
 
     var body: some View {
+        content
+        .settingsPage(editing == nil ? "New Profile" : "Edit Profile") {
+            ProfileAvatarView(symbol: symbol, colorIndex: colorIndex, size: Size.heroSymbol)
+        }
+        .onAppear(perform: load)
+        .onChange(of: name) { _, _ in applyEdit() }
+        .onChange(of: symbol) { _, _ in applyEdit() }
+        .onChange(of: colorIndex) { _, _ in applyEdit() }
+        .confirmationDialog("Delete \(editing?.name ?? "")?", isPresented: $confirmingDelete, titleVisibility: .visible) {
+            Button("Delete", role: .destructive) {
+                if let editing { model.removeProfile(editing.id) }
+                dismiss()
+            }
+            .accessibilityIdentifier("profileEditor.confirmDelete")
+        } message: {
+            Text("Their favorites, local reading progress and server logins on this \(Platform.deviceName) are removed.")
+        }
+    }
+
+    #if os(tvOS)
+    private var content: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.l) {
                 TextField("Name", text: $name)
@@ -26,6 +47,7 @@ struct ProfileEditorView: View {
                     .autocorrectionDisabled()
                     .accessibilityIdentifier("profileEditor.name")
                     .font(SettingsFieldFont.text)
+                    .characterLimit(.profileName, text: $name, identifier: "profileEditor.name")
 
                 VStack(alignment: .leading, spacing: Space.m) {
                 header("Avatar")
@@ -88,23 +110,72 @@ struct ProfileEditorView: View {
             // Room for focused tiles to grow without clipping.
             .padding(.vertical, Space.l)
         }
-        .settingsPage(editing == nil ? "New Profile" : "Edit Profile") {
-            ProfileAvatarView(symbol: symbol, colorIndex: colorIndex, size: Size.heroSymbol)
-        }
-        .onAppear(perform: load)
-        .onChange(of: name) { _, _ in applyEdit() }
-        .onChange(of: symbol) { _, _ in applyEdit() }
-        .onChange(of: colorIndex) { _, _ in applyEdit() }
-        .confirmationDialog("Delete \(editing?.name ?? "")?", isPresented: $confirmingDelete, titleVisibility: .visible) {
-            Button("Delete", role: .destructive) {
-                if let editing { model.removeProfile(editing.id) }
-                dismiss()
+    }
+    #else
+    /// iPhone and iPad: an inset-grouped form, like the other settings
+    /// pages, with grids sized for touch.
+    private var content: some View {
+        Form {
+            Section {
+                TextField("Name", text: $name)
+                    .textContentType(.name)
+                    .autocorrectionDisabled()
+                    .accessibilityIdentifier("profileEditor.name")
+                    .font(SettingsFieldFont.text)
+                    .characterLimit(.profileName, text: $name, identifier: "profileEditor.name")
             }
-            .accessibilityIdentifier("profileEditor.confirmDelete")
-        } message: {
-            Text("Their favorites, local reading progress and server logins on this \(Platform.deviceName) are removed.")
+            Section(settingsHeader: "Avatar") {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: Size.minTarget), spacing: Space.m)],
+                          spacing: Space.m) {
+                    ForEach(ProfileAvatars.symbols, id: \.self) { s in
+                        Button { symbol = s } label: {
+                            ProfileAvatarView(symbol: s, colorIndex: colorIndex, size: Size.minTarget)
+                                .opacity(s == symbol ? 1 : 0.5)
+                        }
+                        .buttonStyle(ProfileTileButtonStyle())
+                        .accessibilityLabel(s)
+                        .accessibilityAddTraits(s == symbol ? .isSelected : [])
+                    }
+                }
+                .padding(.vertical, Space.s)
+            }
+            Section(settingsHeader: "Color") {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: Size.minTarget), spacing: Space.m)],
+                          spacing: Space.m) {
+                    ForEach(0..<ProfileAvatars.colorCount, id: \.self) { i in
+                        Button { colorIndex = i } label: {
+                            Circle()
+                                .fill(ProfileColors.color(i))
+                                .frame(width: Size.minTarget, height: Size.minTarget)
+                                .overlay {
+                                    if i == colorIndex {
+                                        Image(systemName: "checkmark").font(.body.bold()).foregroundStyle(.white)
+                                    }
+                                }
+                        }
+                        .buttonStyle(ProfileTileButtonStyle())
+                        .accessibilityLabel("Color \(i + 1)")
+                        .accessibilityAddTraits(i == colorIndex ? .isSelected : [])
+                    }
+                }
+                .padding(.vertical, Space.s)
+            }
+            if editing == nil {
+                Section {
+                    Button("Add Profile") { add() }
+                        .disabled(trimmedName.isEmpty)
+                        .accessibilityIdentifier("profileEditor.add")
+                }
+            }
+            if canDelete {
+                Section {
+                    Button("Delete Profile", role: .destructive) { confirmingDelete = true }
+                        .accessibilityIdentifier("profileEditor.delete")
+                }
+            }
         }
     }
+    #endif
 
     private func header(_ title: String) -> some View {
         Text(title).sectionLabelStyle()

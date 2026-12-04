@@ -1,0 +1,265 @@
+import XCTest
+@testable import MangaCore
+
+/// Offline downloads (docs/DOWNLOADS.md): the index, the Download menu's
+/// choices, Remove After Reading, the space rule and the disk layout.
+final class DownloadTests: XCTestCase {
+    let server = UUID()
+    let alice = UUID()
+    let bob = UUID()
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+
+    func chapter(_ n: Int, read: Bool = false, lastPage: Int = 0, format: ContentFormat? = nil,
+                 series: String = "s1", pages: Int = 10) -> Chapter {
+        Chapter(id: "c\(n)", seriesRef: SeriesRef(serverID: server, seriesID: series), title: "Chapter \(n)",
+                number: Double(n), pageCount: pages, lastPageRead: lastPage, isRead: read, format: format)
+    }
+
+    func detail(_ chapters: [Chapter]) -> SeriesDetail {
+        SeriesDetail(summary: SeriesSummary(ref: SeriesRef(serverID: server, seriesID: "s1"), title: "Harbor Lights", coverURL: nil),
+                     synopsis: nil, authors: [], genres: ["Drama"], status: nil, chapters: chapters)
+    }
+
+    // MARK: Index
+
+    func testEnqueueTakesBooksTooAndSharesFilesBetweenProfiles() {
+        var index = DownloadIndex()
+        let added = index.enqueue([chapter(1), chapter(2, format: .epub), chapter(3, format: .pdf), chapter(4, format: .text)],
+                                  seriesTitle: "Harbor Lights", owner: alice, now: now)
+        // Books download as one file since PR 5 (docs/DOWNLOADS.md §7).
+        XCTAssertEqual(added.map(\.chapterID), ["c1", "c2", "c3", "c4"])
+        // Bob asking for the same chapter downloads nothing new.
+        XCTAssertEqual(index.enqueue([chapter(1)], seriesTitle: "Harbor Lights", owner: bob, now: now), [])
+        XCTAssertEqual(index[DownloadKey(chapter(1))]?.owners, [alice, bob])
+        XCTAssertEqual(index.entries(for: bob).map(\.key.chapterID), ["c1"])
+    }
+
+    func testFilesGoOnlyWithTheLastOwner() {
+        var index = DownloadIndex()
+        index.enqueue([chapter(1)], seriesTitle: "", owner: alice, now: now)
+        index.enqueue([chapter(1)], seriesTitle: "", owner: bob, now: now)
+        let key = DownloadKey(chapter(1))
+        XCTAssertEqual(index.remove([key], owner: alice), [])
+        XCTAssertTrue(index.entries(for: alice).isEmpty)
+        XCTAssertEqual(index.removeOwner(bob), [key])
+        XCTAssertNil(index[key])
+        XCTAssertTrue(index.order.isEmpty)
+    }
+
+    func testRemovingAServerDropsEveryOwnersDownloads() {
+        var index = DownloadIndex()
+        index.enqueue([chapter(1)], seriesTitle: "", owner: alice, now: now)
+        let other = Chapter(id: "x", seriesRef: SeriesRef(serverID: UUID(), seriesID: "s"), title: "", number: 1, pageCount: 1)
+        index.enqueue([other], seriesTitle: "", owner: bob, now: now)
+        XCTAssertEqual(index.removeServer(server).count, 1)
+        XCTAssertEqual(index.entries.count, 1)
+    }
+
+    func testQueueStartsInOrderUpToTheLimit() {
+        var index = DownloadIndex()
+        index.enqueue((1...4).map { chapter($0) }, seriesTitle: "", owner: alice, now: now)
+        XCTAssertEqual(index.nextToStart(concurrent: 2).map(\.chapterID), ["c1", "c2"])
+        index.setState(.downloading, for: DownloadKey(chapter(1)))
+        XCTAssertEqual(index.nextToStart(concurrent: 2).map(\.chapterID), ["c2"])
+        index.pause([DownloadKey(chapter(2))])
+        XCTAssertEqual(index.nextToStart(concurrent: 2).map(\.chapterID), ["c3"])
+        index.resume([DownloadKey(chapter(2))])
+        XCTAssertEqual(index.nextToStart(concurrent: 3).map(\.chapterID), ["c2", "c3"])
+    }
+
+    func testAskingAgainRetriesAFailedDownloadAtTheBack() {
+        var index = DownloadIndex()
+        index.enqueue([chapter(1), chapter(2)], seriesTitle: "", owner: alice, now: now)
+        index.setState(.failed, for: DownloadKey(chapter(1)), error: "Server unreachable")
+        XCTAssertEqual(index[DownloadKey(chapter(1))]?.lastError, "Server unreachable")
+        index.enqueue([chapter(1)], seriesTitle: "", owner: alice, now: now)
+        XCTAssertEqual(index[DownloadKey(chapter(1))]?.state, .queued)
+        XCTAssertNil(index[DownloadKey(chapter(1))]?.lastError)
+        XCTAssertEqual(index.order.map(\.chapterID), ["c2", "c1"])
+    }
+
+    func testWaitingAndInterruptedDownloadsAreLookedAtAgain() {
+        var index = DownloadIndex()
+        index.enqueue([chapter(1), chapter(2), chapter(3)], seriesTitle: "", owner: alice, now: now)
+        index.setState(.downloading, for: DownloadKey(chapter(1)))
+        index.setState(.waitingForSpace, for: DownloadKey(chapter(2)))
+        index.setState(.waitingForNetwork, for: DownloadKey(chapter(3)))
+        index.resetInterrupted()
+        XCTAssertEqual(index[DownloadKey(chapter(1))]?.state, .queued)
+        index.requeueWaiting()
+        XCTAssertEqual(index.pending.map(\.state), [.queued, .queued, .queued])
+    }
+
+    func testSeriesGroupingNewestFirstChaptersInReadingOrder() {
+        var index = DownloadIndex()
+        index.enqueue([chapter(2), chapter(1)], seriesTitle: "Harbor Lights", owner: alice, now: now)
+        index.enqueue([chapter(1, series: "s2")], seriesTitle: "Paper Moons", owner: alice, now: now.addingTimeInterval(60))
+        let series = index.series(for: alice)
+        XCTAssertEqual(series.map(\.title), ["Paper Moons", "Harbor Lights"])
+        XCTAssertEqual(series[1].chapters.map(\.key.chapterID), ["c1", "c2"])
+        XCTAssertEqual(index.series(for: alice, servers: []).count, 0)
+    }
+
+    func testCompleteOnlyForAnOwner() {
+        var index = DownloadIndex()
+        index.enqueue([chapter(1)], seriesTitle: "", owner: alice, now: now)
+        let key = DownloadKey(chapter(1))
+        XCTAssertFalse(index.isComplete(key, for: alice))
+        index.setState(.complete, for: key, now: now)
+        XCTAssertTrue(index.isComplete(key, for: alice))
+        XCTAssertFalse(index.isComplete(key, for: bob))
+        XCTAssertEqual(index[key]?.completedAt, now)
+    }
+
+    func testIndexSurvivesUnknownStatesAndLostOrder() throws {
+        let key = #"{"serverID":"\#(server.uuidString)","seriesID":"s1","chapterID":"c1"}"#
+        let json = #"{"entries":[{"key":\#(key),"state":"fromTheFuture","owners":["\#(alice.uuidString)"]},{"broken":true}],"order":[]}"#
+        let index = try JSONDecoder.downloads.decode(DownloadIndex.self, from: Data(json.utf8))
+        XCTAssertEqual(index.entries.count, 1)
+        XCTAssertEqual(index.entries.values.first?.state, .queued)
+        XCTAssertEqual(index.order.count, 1)
+    }
+
+    func testFraction() {
+        var e = DownloadEntry(key: DownloadKey(chapter(1)), seriesTitle: "", chapterTitle: "", chapterNumber: 1,
+                              owners: [alice], pagesDone: 3, pageCount: 12, bytes: 900, addedAt: now)
+        XCTAssertEqual(e.fraction, 0.25)
+        XCTAssertEqual(e.bytesPerPage, 300)
+        e.pageCount = 0
+        XCTAssertEqual(e.fraction, 0)
+    }
+
+    // MARK: Download menu
+
+    func testChoices() {
+        let d = detail([chapter(1, read: true), chapter(2, lastPage: 4), chapter(3), chapter(4, format: .epub),
+                        chapter(5), chapter(6, read: true), chapter(7)])
+        // Books (c4) are picked like any chapter.
+        XCTAssertEqual(DownloadChoice.all.chapters(in: d).map(\.id), ["c1", "c2", "c3", "c4", "c5", "c6", "c7"])
+        XCTAssertEqual(DownloadChoice.unread.chapters(in: d).map(\.id), ["c2", "c3", "c4", "c5", "c7"])
+        // From the half-read chapter on.
+        XCTAssertEqual(DownloadChoice.nextUnread(3).chapters(in: d).map(\.id), ["c2", "c3", "c4"])
+        XCTAssertEqual(DownloadChoice.nextUnread(0).chapters(in: d), [])
+        XCTAssertEqual(DownloadChoice.nextUnread(5).title, "Next 5 Unread")
+    }
+
+    // MARK: Remove After Reading
+
+    func testRemoveAfterReading() {
+        var e = DownloadEntry(key: DownloadKey(chapter(1)), seriesTitle: "", chapterTitle: "", chapterNumber: 1,
+                              owners: [alice], state: .complete, addedAt: now)
+        let finished = now
+        XCTAssertFalse(RemoveAfterReading.off.shouldRemove(e, finishedAt: finished, now: now.addingTimeInterval(1e7)))
+        XCTAssertTrue(RemoveAfterReading.afterFinishing.shouldRemove(e, finishedAt: finished, now: now))
+        XCTAssertFalse(RemoveAfterReading.oneDay.shouldRemove(e, finishedAt: finished, now: now.addingTimeInterval(3600)))
+        XCTAssertTrue(RemoveAfterReading.oneDay.shouldRemove(e, finishedAt: finished, now: now.addingTimeInterval(86_400)))
+        XCTAssertFalse(RemoveAfterReading.oneWeek.shouldRemove(e, finishedAt: nil, now: now))
+        e.state = .downloading
+        XCTAssertFalse(RemoveAfterReading.afterFinishing.shouldRemove(e, finishedAt: finished, now: now))
+    }
+
+    // MARK: Settings, space, network
+
+    func testSettingsDecodeTolerantly() throws {
+        let s = try JSONDecoder().decode(DownloadSettings.self, from: Data(#"{"limitMB":-5,"allowsCellular":"yes"}"#.utf8))
+        XCTAssertEqual(s, DownloadSettings())
+        XCTAssertNil(DownloadSettings(limitMB: 0).limitBytes)
+        XCTAssertEqual(DownloadSettings.label(forLimit: 0), "No Limit")
+        XCTAssertEqual(DownloadSettings.label(forLimit: 5000), "5 GB")
+    }
+
+    func testSpaceRule() {
+        XCTAssertEqual(DownloadSpace.estimate(pageCount: 10, averagePageBytes: nil), 4_000_000)
+        XCTAssertTrue(DownloadSpace.canStart(estimatedBytes: 10, usedBytes: 0, limitBytes: nil, freeBytes: nil))
+        XCTAssertFalse(DownloadSpace.canStart(estimatedBytes: 600, usedBytes: 500, limitBytes: 1000, freeBytes: nil))
+        XCTAssertFalse(DownloadSpace.canStart(estimatedBytes: 100_000_000, usedBytes: 0, limitBytes: nil, freeBytes: 550_000_000))
+        XCTAssertTrue(DownloadSpace.canStart(estimatedBytes: 10_000_000, usedBytes: 0, limitBytes: nil, freeBytes: 550_000_000))
+    }
+
+    func testNetworkRule() {
+        let wifi = DownloadNetwork(isOnline: true)
+        let cell = DownloadNetwork(isOnline: true, isCellular: true)
+        XCTAssertTrue(wifi.allowsDownloads(DownloadSettings()))
+        XCTAssertFalse(cell.allowsDownloads(DownloadSettings()))
+        XCTAssertTrue(cell.allowsDownloads(DownloadSettings(allowsCellular: true)))
+        XCTAssertFalse(DownloadNetwork(isOnline: true, isConstrained: true).allowsDownloads(DownloadSettings(allowsCellular: true)))
+        XCTAssertFalse(DownloadNetwork(isOnline: false).allowsDownloads(DownloadSettings()))
+    }
+
+    // MARK: Disk
+
+    func makeStore() -> (DownloadStore, URL) {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("downloads-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        return (DownloadStore(directory: dir), dir)
+    }
+
+    let jpeg = Data([0xFF, 0xD8, 0xFF, 0xE0, 1, 2, 3])
+    let png = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A])
+
+    func testStoreSavesPagesByIndexAndOpensOnlyCompleteChapters() throws {
+        let (store, dir) = makeStore()
+        let c = chapter(1, pages: 2)
+        let key = DownloadKey(c)
+        store.mutate { $0.enqueue([c], seriesTitle: "Harbor Lights", owner: alice, now: now) }
+        store.saveSeries(detail([c]))
+        let p0 = try store.writePage(jpeg, index: 0, size: PageSize(width: 800, height: 1200), for: key)
+        let p1 = try store.writePage(png, index: 1, size: nil, for: key)
+        XCTAssertEqual([p0.file, p1.file], ["0001.jpg", "0002.png"])
+        try store.saveManifest(DownloadedChapter(chapter: c, pages: [p1, p0]), for: key)
+        XCTAssertEqual(store.pagesOnDisk(key).count, 2)
+        XCTAssertEqual(store.bytesOnDisk(key) > jpeg.count + png.count, true) // + chapter.json
+        XCTAssertNil(store.offlinePages(key), "not complete yet")
+        store.mutate { $0.setState(.complete, for: key, now: now) }
+        let pages = try XCTUnwrap(store.offlinePages(key))
+        XCTAssertEqual(pages.map(\.index), [0, 1])
+        XCTAssertTrue(pages.allSatisfy(\.url.isFileURL))
+        XCTAssertEqual(pages[0].size, PageSize(width: 800, height: 1200))
+        // No server URL or API key is ever on disk.
+        XCTAssertEqual(store.series(SeriesRef(serverID: server, seriesID: "s1"))?.summary.title, "Harbor Lights")
+
+        // A file gone missing means it doesn't open offline.
+        try FileManager.default.removeItem(at: pages[1].url)
+        XCTAssertNil(store.offlinePages(key))
+
+        // The index survives a relaunch.
+        let reopened = DownloadStore(directory: dir)
+        XCTAssertEqual(reopened.index[key]?.state, .complete)
+    }
+
+    func testRelaunchRequeuesInterruptedDownloads() {
+        let (store, dir) = makeStore()
+        let key = DownloadKey(chapter(1))
+        store.mutate { index in
+            index.enqueue([chapter(1)], seriesTitle: "", owner: alice, now: now)
+            index.setState(.downloading, for: key)
+        }
+        XCTAssertEqual(DownloadStore(directory: dir).index[key]?.state, .queued)
+    }
+
+    func testDeletingTheLastChapterRemovesTheSeriesFolder() throws {
+        let (store, dir) = makeStore()
+        let c1 = chapter(1), c2 = chapter(2)
+        store.mutate { $0.enqueue([c1, c2], seriesTitle: "", owner: alice, now: now) }
+        store.saveSeries(detail([c1, c2]))
+        _ = try store.writePage(jpeg, index: 0, size: nil, for: DownloadKey(c1))
+        _ = try store.writePage(jpeg, index: 0, size: nil, for: DownloadKey(c2))
+        let gone = store.mutate { $0.remove([DownloadKey(c1)], owner: alice) }
+        store.deleteFiles(gone)
+        let fm = FileManager.default
+        XCTAssertFalse(fm.fileExists(atPath: store.chapterDirectory(DownloadKey(c1)).path))
+        XCTAssertNotNil(store.series(c1.seriesRef), "series stays while a chapter is left")
+        store.deleteFiles(store.mutate { $0.removeAll() })
+        XCTAssertFalse(fm.fileExists(atPath: store.seriesDirectory(c1.seriesRef).path))
+        XCTAssertFalse(fm.fileExists(atPath: dir.appendingPathComponent(server.uuidString).path))
+    }
+
+    func testImageExtensions() {
+        XCTAssertEqual(DownloadStore.imageExtension(jpeg), "jpg")
+        XCTAssertEqual(DownloadStore.imageExtension(png), "png")
+        XCTAssertEqual(DownloadStore.imageExtension(Data("GIF89a".utf8)), "gif")
+        XCTAssertEqual(DownloadStore.imageExtension(Data("RIFF\0\0\0\0WEBPVP8 ".utf8)), "webp")
+        XCTAssertEqual(DownloadStore.imageExtension(Data([0, 0, 0, 0x1C]) + Data("ftypavif".utf8)), "avif")
+        XCTAssertEqual(DownloadStore.imageExtension(Data()), "img")
+    }
+}

@@ -8,7 +8,7 @@ final class SmokeUITests: XCTestCase {
     }
 
     /// A tab's button: in the bottom tab bar (iPhone, compact iPad) or in
-    /// the iPad top tab bar / sidebar.
+    /// the iPad top tab bar.
     private func tabButton(_ title: String, in app: XCUIApplication) -> XCUIElement {
         let inBar = app.tabBars.buttons[title]
         if inBar.exists { return inBar }
@@ -21,10 +21,11 @@ final class SmokeUITests: XCTestCase {
         app.launch()
         let home = tabButton("Home", in: app)
         XCTAssertTrue(home.waitForExistence(timeout: 15), "No Home tab:\n\(app.debugDescription)")
-        // Bookmarks is in the bar only in regular width (IOSMainTabs).
+        // Five tabs, all visible on every device (iOS 27 hid Settings
+        // behind the iPad top bar's overflow arrow when Bookmarks was a
+        // sixth): Bookmarks is a Collection section.
         // Search goes last: on iPhone the bar collapses while it's open.
-        var titles = ["Library", "Favorites", "Settings", "Home", "Search"]
-        if UIDevice.current.userInterfaceIdiom == .pad { titles.insert("Bookmarks", at: 2) }
+        let titles = ["Library", "Collection", "Settings", "Home", "Search"]
         for title in titles {
             let tab = tabButton(title, in: app)
             XCTAssertTrue(tab.waitForExistence(timeout: 5), "No \(title) tab:\n\(app.debugDescription)")
@@ -33,38 +34,42 @@ final class SmokeUITests: XCTestCase {
         }
     }
 
-    /// iPhone has no Bookmarks tab; Favorites opens it. iPad has the tab.
+    /// Bookmarks is a section of Collection on every device, never a tab,
+    /// and switching sections there works.
     func testBookmarksReachableOnEveryDevice() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-uiTestingTab", "favorites"]
         app.launch()
-        if UIDevice.current.userInterfaceIdiom == .pad {
-            XCTAssertTrue(tabButton("Bookmarks", in: app).waitForExistence(timeout: 10))
-        } else {
-            let button = app.buttons["favorites.bookmarks"]
-            XCTAssertTrue(button.waitForExistence(timeout: 10), "No Bookmarks button in Favorites:\n\(app.debugDescription)")
-            button.tap()
-            XCTAssertTrue(app.staticTexts["No bookmarks yet"].waitForExistence(timeout: 5), "Bookmarks didn't open")
-        }
+        XCTAssertTrue(tabButton("Home", in: app).waitForExistence(timeout: 15))
+        XCTAssertFalse(app.tabBars.buttons["Bookmarks"].exists, "Bookmarks is back in the tab bar")
+        XCTAssertTrue(app.staticTexts["No favorites yet"].waitForExistence(timeout: 10),
+                      "Collection didn't open on Favorites:\n\(app.debugDescription)")
+        // Section tabs where they fit, a segmented control on narrow iPhones.
+        let pill = app.buttons["collection.section.bookmarks"]
+        let button = pill.waitForExistence(timeout: 10) ? pill : app.segmentedControls.buttons["Bookmarks"]
+        XCTAssertTrue(button.exists, "No Bookmarks section in Collection:\n\(app.debugDescription)")
+        button.tap()
+        XCTAssertTrue(app.staticTexts["No bookmarks yet"].waitForExistence(timeout: 5), "Bookmarks didn't open")
+        XCTAssertTrue(button.isSelected, "the Bookmarks section isn't marked open")
     }
 
-    /// iPad: the sidebar lists the servers and opens a server's library.
-    func testSidebarListsServers() throws {
-        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "The sidebar is iPad only")
+    /// iPad: no sidebar and no button for one (John, 2026-12-01); a
+    /// server's library opens from the Library tab, as on iPhone.
+    func testIPadHasNoSidebar() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "iPad only")
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers"]
         app.launch()
         XCTAssertTrue(tabButton("Home", in: app).waitForExistence(timeout: 15))
-        // The servers aren't in the tab bar, only in the sidebar.
-        XCTAssertFalse(app.buttons["Demo Kavita"].exists)
         let toggle = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).firstMatch
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "No sidebar button:\n\(app.debugDescription)")
-        toggle.tap()
-        let server = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Demo Kavita'")).firstMatch
-        XCTAssertTrue(server.waitForExistence(timeout: 5), "No server in the sidebar:\n\(app.debugDescription)")
+        XCTAssertFalse(toggle.exists, "A sidebar button is shown:\n\(app.debugDescription)")
+        XCTAssertFalse(app.cells.matching(NSPredicate(format: "label == 'Demo Kavita'")).firstMatch.exists,
+                       "A server is listed outside the Library tab")
+        tabButton("Library", in: app).tap()
+        let server = app.buttons["library.server.Demo Kavita"]
+        XCTAssertTrue(server.waitForExistence(timeout: 10), "No server list:\n\(app.debugDescription)")
         server.tap()
-        XCTAssertTrue(app.navigationBars["Demo Kavita"].waitForExistence(timeout: 10)
-                      || app.staticTexts["Demo Kavita"].waitForExistence(timeout: 2),
+        XCTAssertTrue(app.staticTexts["browseBar.title"].waitForExistence(timeout: 10),
                       "Server library didn't open")
     }
 

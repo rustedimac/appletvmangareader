@@ -1,0 +1,180 @@
+import SwiftUI
+import MangaCore
+
+/// The sections of the Collection tab (docs/COLLECTION.md): the reader's own
+/// things, never a server's.
+enum CollectionSection: String, CaseIterable, Identifiable {
+    case favorites
+    case bookmarks
+    case history
+    case stats
+
+    /// The tab's value in `RootView` / `IOSMainTabs`.
+    static let tab = "collection"
+
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .favorites: "Favorites"
+        case .bookmarks: "Bookmarks"
+        case .history: "History"
+        case .stats: "Stats"
+        }
+    }
+}
+
+/// The Collection tab: Favorites, Bookmarks, History and Stats as sections
+/// under one title,
+/// switched with the section tabs (`SectionTabBar`, as in the reader menu).
+/// The section bar sits at the content's leading edge, on the same line as
+/// the posters and rows below it.
+///
+/// The open section is remembered per profile on this device
+/// (`AppModel.collectionSection`).
+struct CollectionView: View {
+    @Environment(AppModel.self) private var model
+    @State private var path = NavigationPath()
+    @State private var section: CollectionSection = .favorites
+    @State private var restored = false
+    @FocusState private var focus: String?
+    #if os(iOS)
+    /// Offline downloads: a sheet from the bar (docs/DOWNLOADS.md).
+    @State private var showsDownloads = false
+    #endif
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            ScrollView(.vertical) {
+                VStack(alignment: .leading, spacing: 0) {
+                    if !sectionsInBar {
+                        sectionPicker
+                            // The whole width is one focus area, so Down from the
+                            // tab bar and Up from the sort chips (which reach far
+                            // past the pills) land on the pills.
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .tvFocusSection()
+                            .padding(.top, platformValue(tv: 20, touch: Space.s))
+                    }
+                    content
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .screenMargins()
+            .groupedPageBackground(section == .bookmarks || section == .history)
+            #if os(iOS)
+            .browseBar("Collection", center: sectionsInBar ? barSections : nil,
+                       showsActions: model.downloads?.canDownload == true) {
+                // Offline downloads (docs/DOWNLOADS.md). Guests can't
+                // download, so they don't see it.
+                if model.downloads?.canDownload == true {
+                    Button { showsDownloads = true } label: {
+                        Label("Downloads", systemImage: "arrow.down.circle")
+                    }
+                    .accessibilityIdentifier("collection.downloads")
+                }
+            }
+            .sheet(isPresented: $showsDownloads) {
+                DownloadsView().environment(\.tabBarNamesScreen, false)
+                    // Escape on a keyboard or the Mac (CloseGestures.swift).
+                    .closesOnEscape { showsDownloads = false }
+            }
+            #else
+            .browseBar("Collection")
+            #endif
+            .seriesNavigation()
+        }
+        .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
+        .resetsNavigationWhenLeft(path: $path)
+        .onAppear {
+            guard !restored else { return }
+            restored = true
+            section = UITestingSeed.initialCollectionSection ?? model.collectionSection
+        }
+        .onChange(of: section) { _, new in model.setCollectionSection(new) }
+    }
+
+    #if os(iOS)
+    @Environment(\.usesIPadTabMenu) private var usesIPadTabMenu
+    #endif
+
+    /// iPad with the floating tab menu: the sections are centered in the
+    /// top bar, where the top tab bar used to be, instead of a second row
+    /// under it (John, 2026-12-01).
+    private var sectionsInBar: Bool {
+        #if os(iOS)
+        usesIPadTabMenu
+        #else
+        false
+        #endif
+    }
+
+    #if os(iOS)
+    private var barSections: some View {
+        Picker("Section", selection: $section) {
+            ForEach(CollectionSection.allCases) { s in
+                Text(s.title).tag(s).accessibilityIdentifier("collection.section.\(s.rawValue)")
+            }
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        .accessibilityIdentifier("collection.sections")
+    }
+    #endif
+
+    private var tabs: some View {
+        SectionTabBar(tabs: CollectionSection.allCases, selection: $section, title: \.title,
+                      identifier: { "collection.section.\($0.rawValue)" }, focus: $focus,
+                      focusKey: { "section.\($0.rawValue)" }, trackIdentifier: "collection.sections")
+    }
+
+    /// The section tabs, or on an iPhone too narrow for all four pills
+    /// (they need about 395 pt), the system segmented control, which
+    /// always fits and never hides a section off the edge.
+    @ViewBuilder
+    private var sectionPicker: some View {
+        #if os(tvOS)
+        tabs
+        #else
+        ViewThatFits(in: .horizontal) {
+            tabs
+            Picker("Section", selection: $section) {
+                ForEach(CollectionSection.allCases) { s in
+                    Text(s.title).tag(s).accessibilityIdentifier("collection.section.\(s.rawValue)")
+                }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("collection.sections")
+        }
+        #endif
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch section {
+        case .favorites: FavoritesSection()
+        case .bookmarks: BookmarksSection(path: $path)
+        case .history: HistorySection(path: $path)
+        case .stats: StatsSection()
+        }
+    }
+}
+
+extension AppModel {
+    private var collectionSectionKey: String { "mangareader.collection.section.\(activeProfile.id.uuidString)" }
+
+    /// The Collection section this profile last opened on this device. UI
+    /// tests always start on Favorites (or the seeded section), whatever an
+    /// earlier test left.
+    var collectionSection: CollectionSection {
+        guard !UITestingSeed.isUITesting else { return .favorites }
+        return UserDefaults.standard.string(forKey: collectionSectionKey).flatMap(CollectionSection.init(rawValue:))
+            ?? .favorites
+    }
+
+    /// Remembers the open section. A guest's choice isn't kept.
+    func setCollectionSection(_ section: CollectionSection) {
+        guard !isGuest, !UITestingSeed.isUITesting else { return }
+        UserDefaults.standard.set(section.rawValue, forKey: collectionSectionKey)
+    }
+}

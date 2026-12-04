@@ -1,17 +1,18 @@
 import Foundation
 
-/// Which PIN-protected profiles are unlocked right now, and the wrong-PIN
-/// throttle. Lives in memory only: everything locks again when the app goes
-/// to the background or the profile changes.
+/// Which profiles were opened with the parental PIN this session, and the
+/// wrong-PIN throttle. Lives in memory only: everything locks again when
+/// the app goes to the background or the profile changes.
 ///
-/// A profile with a PIN asks for it to change its content settings, PIN,
-/// profile details, and servers, on every visit to those screens
-/// (`PINVisit`), whether or not the profile is unlocked. Opening it asks too when
-/// `AppState.requiresPINToOpen` is on, so a parent can lock a child's
-/// settings without locking the child out.
+/// There's one parental PIN (`ParentalPIN`) for every profile. Once it's
+/// set, changing content settings, libraries, servers, profiles or sync asks
+/// for it on every visit (`PINVisit`), on any profile. Opening a profile
+/// asks too when `AppState.requiresPINToOpen` is on for it, so a parent can
+/// lock settings without locking a child out of reading.
 public struct ProfileLocks: Sendable {
     public enum Result: Equatable, Sendable {
-        /// The PIN matched this profile, which is now unlocked.
+        /// The parental PIN matched. Carries the profile it opened, or
+        /// `ParentalPIN.id` for a settings screen.
         case unlocked(UUID)
         /// Wrong PIN. `triesLeft` before a lockout starts (0 when locked).
         case wrong(triesLeft: Int)
@@ -28,20 +29,21 @@ public struct ProfileLocks: Sendable {
 
     public init() {}
 
-    /// True when `profile` has no PIN or it was entered this session.
+    /// True when there's no parental PIN, or `profile` was opened with it
+    /// this session.
     public func isUnlocked(_ profile: UUID, store: PINStore) -> Bool {
-        unlocked.contains(profile) || !store.hasPIN(profile: profile)
+        unlocked.contains(profile) || !store.hasParentalPIN
     }
 
-    /// Checks `pin` against each of `candidates` (normally one profile; any
-    /// PIN-protected profile for adding a new profile).
-    public mutating func attempt(_ pin: String, candidates: [UUID], store: PINStore,
+    /// Checks `pin` against the parental PIN. On a match, `profile` (when
+    /// given) counts as opened for the rest of the session.
+    public mutating func attempt(_ pin: String, opening profile: UUID? = nil, store: PINStore,
                                  now: Date = Date()) -> Result {
         if let wait = limiter.lockoutRemaining(now: now) { return .lockedOut(seconds: Int(wait.rounded(.up))) }
-        if let match = candidates.first(where: { store.verify(pin, profile: $0) }) {
+        if store.verifyParental(pin) {
             limiter.recordSuccess()
-            unlocked.insert(match)
-            return .unlocked(match)
+            if let profile { unlocked.insert(profile) }
+            return .unlocked(profile ?? ParentalPIN.id)
         }
         limiter.recordFailure(now: now)
         if let wait = limiter.lockoutRemaining(now: now) { return .lockedOut(seconds: Int(wait.rounded(.up))) }

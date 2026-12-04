@@ -11,16 +11,18 @@ final class MockTransport: HTTPTransport, @unchecked Sendable {
         var match: (URLRequest, String) -> Bool
         var status: Int
         var body: String
+        var headers: [String: String]? = nil
     }
 
     private let lock = NSLock()
     private var routes: [Route] = []
     private(set) var requests: [URLRequest] = []
 
-    func on(_ method: String, _ pathContains: String, status: Int = 200, body: String) {
+    func on(_ method: String, _ pathContains: String, status: Int = 200, body: String,
+            headers: [String: String]? = nil) {
         routes.append(Route(match: { req, _ in
             req.httpMethod == method && (req.url?.absoluteString.contains(pathContains) ?? false)
-        }, status: status, body: body))
+        }, status: status, body: body, headers: headers))
     }
 
     /// GraphQL: match on a substring of the query text.
@@ -28,6 +30,16 @@ final class MockTransport: HTTPTransport, @unchecked Sendable {
         routes.append(Route(match: { req, bodyText in
             req.url?.path.hasSuffix("/api/graphql") == true && bodyText.contains(queryContains)
         }, status: status, body: body))
+    }
+
+    /// Matches a URL substring and a substring of the request body (APIs
+    /// with one GraphQL endpoint, such as AniList's).
+    func onBody(_ method: String, _ urlContains: String, bodyContains: String, status: Int = 200, body: String,
+                headers: [String: String]? = nil) {
+        routes.append(Route(match: { req, bodyText in
+            req.httpMethod == method && (req.url?.absoluteString.contains(urlContains) ?? false)
+                && bodyText.contains(bodyContains)
+        }, status: status, body: body, headers: headers))
     }
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
@@ -40,7 +52,7 @@ final class MockTransport: HTTPTransport, @unchecked Sendable {
             let r = HTTPURLResponse(url: request.url!, statusCode: 404, httpVersion: nil, headerFields: nil)!
             return (Data("no route for \(request.httpMethod ?? "") \(request.url!.absoluteString)".utf8), r)
         }
-        let response = HTTPURLResponse(url: request.url!, statusCode: route.status, httpVersion: nil, headerFields: nil)!
+        let response = HTTPURLResponse(url: request.url!, statusCode: route.status, httpVersion: nil, headerFields: route.headers)!
         return (Data(route.body.utf8), response)
     }
 

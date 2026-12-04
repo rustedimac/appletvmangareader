@@ -6,18 +6,139 @@ final class ReaderMenuOptionsTests: XCTestCase {
         let s = ReaderSettings(mode: .paged, layout: .double)
         XCTAssertEqual(ReaderMenuOptions.items(for: s),
                        [.mode, .layout, .direction, .firstPageAlone,
-                        .fit, .cropBorders, .zoom, .background])
+                        .fit, .cropBorders, .zoom, .keepZoom, .naturalScrolling, .background, .directionCue])
     }
 
     func testPagedSingleHidesPairingRows() {
         let s = ReaderSettings(mode: .paged, layout: .single)
         XCTAssertEqual(ReaderMenuOptions.items(for: s),
-                       [.mode, .layout, .direction, .fit, .cropBorders, .zoom, .splitWidePages, .background])
+                       [.mode, .layout, .direction, .fit, .cropBorders, .zoom, .keepZoom, .naturalScrolling,
+                        .splitWidePages,
+                        .background, .directionCue])
     }
 
     func testWebtoonShowsWidthAndHidesPagedRows() {
         let s = ReaderSettings(mode: .webtoon, layout: .double)
-        XCTAssertEqual(ReaderMenuOptions.items(for: s), [.mode, .webtoonWidth, .autoScroll, .background])
+        XCTAssertEqual(ReaderMenuOptions.items(for: s), [.mode, .webtoonWidth, .autoScroll, .background, .directionCue])
+    }
+
+    /// Keep Zoom follows Click to Zoom on Apple TV. Touch screens don't
+    /// offer it yet: a zoomed page doesn't turn there.
+    func testKeepZoomIsAnAppleTVPagedRow() {
+        let paged = ReaderMenuOptions.items(for: .default)
+        let zoom = paged.firstIndex(of: .zoom)
+        XCTAssertNotNil(zoom)
+        XCTAssertEqual(zoom.map { paged[$0 + 1] }, .keepZoom)
+        XCTAssertFalse(ReaderMenuOptions.items(for: .default, touch: true).contains(.keepZoom))
+        XCTAssertFalse(ReaderMenuOptions.items(for: .webtoonDefault).contains(.keepZoom))
+        XCTAssertEqual(ReaderMenuItem.keepZoom.title, "Keep Zoom")
+    }
+
+    /// On by default since 2026-11-30 (John): settings saved before the
+    /// field existed load with it on; a saved choice is kept.
+    func testKeepZoomIsOnByDefaultAndSurvivesOlderSaves() throws {
+        XCTAssertTrue(ReaderSettings.default.keepZoom)
+        let old = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"mode":"paged"}"#.utf8))
+        XCTAssertTrue(old.keepZoom)
+        let garbage = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"keepZoom":"yes please"}"#.utf8))
+        XCTAssertTrue(garbage.keepZoom)
+        let off = ReaderSettings.default.with(\.keepZoom, false)
+        let decoded = try JSONDecoder().decode(ReaderSettings.self, from: JSONEncoder().encode(off))
+        XCTAssertFalse(decoded.keepZoom)
+        XCTAssertEqual(decoded, off)
+        let savedOff = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"keepZoom":false}"#.utf8))
+        XCTAssertFalse(savedOff.keepZoom)
+    }
+
+    /// Natural Scrolling follows Keep Zoom on Apple TV, and isn't offered
+    /// on touch screens (the finger is on the page) or in the vertical reader.
+    func testNaturalScrollingIsAnAppleTVPagedRow() {
+        let paged = ReaderMenuOptions.items(for: .default)
+        let keep = paged.firstIndex(of: .keepZoom)
+        XCTAssertNotNil(keep)
+        XCTAssertEqual(keep.map { paged[$0 + 1] }, .naturalScrolling)
+        XCTAssertFalse(ReaderMenuOptions.items(for: .default, touch: true).contains(.naturalScrolling))
+        XCTAssertFalse(ReaderMenuOptions.items(for: .webtoonDefault).contains(.naturalScrolling))
+        XCTAssertEqual(ReaderMenuItem.naturalScrolling.title, "Natural Scrolling")
+    }
+
+    func testNaturalScrollingIsOffByDefaultAndSurvivesOlderSaves() throws {
+        XCTAssertFalse(ReaderSettings.default.naturalScrolling)
+        let old = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"mode":"paged","keepZoom":true}"#.utf8))
+        XCTAssertFalse(old.naturalScrolling)
+        let garbage = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"naturalScrolling":"sure"}"#.utf8))
+        XCTAssertFalse(garbage.naturalScrolling)
+        let on = ReaderSettings.default.with(\.naturalScrolling, true)
+        let decoded = try JSONDecoder().decode(ReaderSettings.self, from: JSONEncoder().encode(on))
+        XCTAssertTrue(decoded.naturalScrolling)
+        XCTAssertEqual(decoded, on)
+    }
+
+    /// Look Up is in Taps and Zoom (it changes what a tap does), in both
+    /// readers, and never on Apple TV.
+    func testLookUpIsATouchRow() {
+        for settings in [ReaderSettings.default, .webtoonDefault] {
+            let touch = ReaderMenuOptions.touchSections(for: settings).first { $0.section == .touch }
+            XCTAssertEqual(touch?.items.contains(.lookUp), true)
+        }
+        XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.lookUp))
+        XCTAssertFalse(ReaderMenuOptions.items(for: .webtoonDefault).contains(.lookUp))
+        XCTAssertEqual(ReaderMenuItem.lookUp.title, "Hold Text to Look Up")
+    }
+
+    /// On by default (John, 2026-12-01: a hold on text looks up with no mode
+    /// to turn on). The old off-by-default `lookUp` key is no longer read.
+    func testHoldToLookUpIsOnByDefaultAndIgnoresTheOldSwitch() throws {
+        XCTAssertTrue(ReaderSettings.default.lookUp)
+        let old = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"mode":"paged","keepZoom":true}"#.utf8))
+        XCTAssertTrue(old.lookUp)
+        let oldSwitch = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"lookUp":false}"#.utf8))
+        XCTAssertTrue(oldSwitch.lookUp)
+        let garbage = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"holdLookUp":3}"#.utf8))
+        XCTAssertTrue(garbage.lookUp)
+        let off = ReaderSettings.default.with(\.lookUp, false)
+        let data = try JSONEncoder().encode(off)
+        XCTAssertTrue(String(decoding: data, as: UTF8.self).contains(#""holdLookUp":false"#))
+        let decoded = try JSONDecoder().decode(ReaderSettings.self, from: data)
+        XCTAssertFalse(decoded.lookUp)
+        XCTAssertEqual(decoded, off)
+    }
+
+    /// Apple Pencil Draws (docs/ANNOTATIONS.md): Always by default (John,
+    /// 2026-11-29), and settings saved before it, or with a value this
+    /// build doesn't know, keep drawing the moment the Pencil touches.
+    func testPencilDrawsDefaultsToAlwaysAndSurvivesOlderSaves() throws {
+        XCTAssertEqual(ReaderSettings.default.pencilDraws, .always)
+        XCTAssertEqual(ReaderSettings.webtoonDefault.pencilDraws, .always)
+        let old = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"mode":"paged","lookUp":true}"#.utf8))
+        XCTAssertEqual(old.pencilDraws, .always)
+        XCTAssertTrue(old.lookUp)
+        let unknown = try JSONDecoder().decode(ReaderSettings.self,
+                                               from: Data(#"{"pencilDraws":"withTheEraserEnd","fit":"width"}"#.utf8))
+        XCTAssertEqual(unknown.pencilDraws, .always)
+        XCTAssertEqual(unknown.fit, .width, "an unknown Pencil value must not reset other settings")
+        let garbage = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"pencilDraws":7}"#.utf8))
+        XCTAssertEqual(garbage.pencilDraws, .always)
+        let saved = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"pencilDraws":"whileAnnotating"}"#.utf8))
+        XCTAssertEqual(saved.pencilDraws, .whileAnnotating)
+        let set = ReaderSettings.default.with(\.pencilDraws, .whileAnnotating)
+        let json = try XCTUnwrap(String(data: JSONEncoder().encode(set), encoding: .utf8))
+        XCTAssertTrue(json.contains(#""pencilDraws":"whileAnnotating""#), json)
+        XCTAssertEqual(try JSONDecoder().decode(ReaderSettings.self, from: Data(json.utf8)), set)
+    }
+
+    /// The row sits in the Annotations group of the iPad page reader only:
+    /// never with the rows above it, on iPhone, in webtoon or on Apple TV.
+    func testPencilDrawsIsAnIPadAnnotationsRow() {
+        XCTAssertEqual(ReaderMenuItem.pencilDraws.title, "Apple Pencil Draws")
+        XCTAssertEqual(ApplePencilDraws.allCases.map(\.title), ["Always", "While Annotating"])
+        XCTAssertEqual(ReaderMenuOptions.annotationItems(for: .default, pad: true), [.pencilDraws])
+        XCTAssertEqual(ReaderMenuOptions.annotationItems(for: .default, pad: false), [])
+        XCTAssertEqual(ReaderMenuOptions.annotationItems(for: .webtoonDefault, pad: true), [])
+        for settings in [ReaderSettings.default, .webtoonDefault] {
+            XCTAssertFalse(ReaderMenuOptions.items(for: settings, touch: true).contains(.pencilDraws))
+            XCTAssertFalse(ReaderMenuOptions.items(for: settings).contains(.pencilDraws))
+        }
     }
 
     func testZoomLabel() {
@@ -107,5 +228,32 @@ final class ReaderSettingsCodingTests: XCTestCase {
     func testZoomIsClamped() {
         XCTAssertEqual(ReaderSettings(zoomScale: 10).clampedZoomScale, 4)
         XCTAssertEqual(ReaderSettings(zoomScale: 0.5).clampedZoomScale, 1.25)
+    }
+
+    // MARK: "This Series" marks
+
+    /// A group is marked when the series has its own value for one of its
+    /// rows, and only that group.
+    func testOnlyTheChangedGroupDiffers() {
+        let defaults = ReaderSettings.default
+        let changed = defaults.with(\.tapZones, .kindle)
+        let marked = ReaderMenuOptions.touchSections(for: changed).filter {
+            ReaderMenuOptions.differs($0.items, settings: changed, defaults: defaults)
+        }
+        XCTAssertEqual(marked.map(\.section), [.touch])
+        XCTAssertTrue(ReaderMenuOptions.touchSections(for: defaults).allSatisfy {
+            !ReaderMenuOptions.differs($0.items, settings: defaults, defaults: defaults)
+        })
+    }
+
+    /// Every row compares its own value; Auto-Scroll's speed isn't per series.
+    func testEachRowComparesItsOwnValue() {
+        let d = ReaderSettings.default
+        XCTAssertTrue(ReaderMenuItem.directionCue.differs(d.with(\.showsDirectionCue, !d.showsDirectionCue), from: d))
+        XCTAssertTrue(ReaderMenuItem.zoom.differs(d.with(\.zoomScale, d.zoomScale + 1), from: d))
+        XCTAssertTrue(ReaderMenuItem.firstPageAlone.differs(d.withFirstPageAlone(!d.showsFirstPageAlone), from: d))
+        XCTAssertFalse(ReaderMenuItem.mode.differs(d.with(\.tapZones, .kindle), from: d))
+        XCTAssertFalse(ReaderMenuItem.autoScroll.differs(d.with(\.webtoonWidth, 1), from: d))
+        for item in ReaderMenuItem.allCases { XCTAssertFalse(item.differs(d, from: d), "\(item)") }
     }
 }
