@@ -123,6 +123,7 @@ private struct SeriesDetailContent: View {
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
         }
         .screenMargins()
+        .modifier(SeriesBackdrop(url: summary.coverURL, server: model.client(for: series.ref)))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif

@@ -596,6 +596,13 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   the trailing end of the Chapters line, its glyph over the rows' download
   marks. Shapes drawn by hand follow the one radius rule: buttons and tags
   are capsules or circles, cover art keeps `Radius.poster`.
+- **Series page backdrop** (`SeriesBackdrop`; John, 2026-12-04): the cover,
+  zoomed in and blurred past recognition, sits behind the top of the page
+  (560 pt from the top of the screen on iPhone and iPad, the whole screen on
+  Apple TV) under a tint of the page color (76 % in Dark, 84 % in Light, so
+  text keeps its contrast on a bright cover) and fades out before the
+  chapter list. It scrolls away with the page. Reduce Transparency, or no
+  cover, shows the plain page.
 - **Tags on the series page**: one line, as many as fit and three at most,
   then "+N" (tint text on iPhone and iPad, a chip on Apple TV) that brings
   in the rest with "Less" after them. On iPhone the line sits beside the

@@ -1,0 +1,105 @@
+import SwiftUI
+import MangaCore
+
+/// The series page's backdrop: the cover, zoomed in and blurred past
+/// recognition, behind the top of the page under a tint of the page
+/// color, fading out before the chapter list (John, 2026-12-04). It
+/// scrolls away with the page. Nothing with Reduce Transparency on, or
+/// for a series with no cover.
+///
+/// The tint keeps the title and the lines under it readable on a bright
+/// or busy cover: at least 76 % of the page color in Dark and 84 % in
+/// Light sits over the art (the values from the accent sample sheet).
+struct SeriesBackdrop: ViewModifier {
+    let url: URL?
+    let server: MangaServer?
+
+    @State private var scrolled: CGFloat = 0
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        if url == nil || reduceTransparency {
+            content
+        } else {
+            content
+                .modifier(ScrollDistance(distance: $scrolled))
+                .background(alignment: .top) {
+                    SeriesBackdropArt(url: url, server: server)
+                        // Pulling down past the top leaves it in place.
+                        .offset(y: -max(0, scrolled))
+                        .ignoresSafeArea()
+                        .accessibilityHidden(true)
+                }
+        }
+    }
+}
+
+/// How far a vertical scroll view has moved from its resting place.
+private struct ScrollDistance: ViewModifier {
+    @Binding var distance: CGFloat
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, tvOS 18.0, *) {
+            content.onScrollGeometryChange(for: CGFloat.self,
+                                           of: { ($0.contentOffset.y + $0.contentInsets.top).rounded() },
+                                           action: { _, new in distance = new })
+        } else {
+            // tvOS 17: the backdrop stays behind the top of the screen.
+            content
+        }
+    }
+}
+
+enum SeriesBackdropMetrics {
+    /// From the top of the screen (under the top bar).
+    static let height: CGFloat = platformValue(tv: 1080, touch: 560)
+    /// Where the fade to the page starts and ends, as parts of `height`.
+    static let fadeStart: CGFloat = platformValue(tv: 0.5, touch: 0.55)
+    static let fadeEnd: CGFloat = platformValue(tv: 0.8, touch: 1)
+    /// How much of the page color covers the art.
+    static let tintDark = 0.76
+    static let tintLight = 0.84
+    /// The cover is drawn small, blurred, then enlarged: a soft, zoomed-in
+    /// wash for a fraction of the cost of blurring it full size.
+    static let downscale: CGFloat = 6
+    static let blur: CGFloat = 6
+    static let zoom: CGFloat = 1.6
+}
+
+private struct SeriesBackdropArt: View {
+    let url: URL?
+    let server: MangaServer?
+    @Environment(\.colorScheme) private var scheme
+
+    private var tint: Color {
+        #if os(tvOS)
+        scheme == .dark ? Color.black : Color.white
+        #else
+        Color(uiColor: .systemBackground)
+        #endif
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let small = CGSize(width: geo.size.width / SeriesBackdropMetrics.downscale,
+                               height: geo.size.height / SeriesBackdropMetrics.downscale)
+            RemoteImage(url: url, server: server, contentMode: .fill)
+                .frame(width: small.width, height: small.height)
+                .clipped()
+                .blur(radius: SeriesBackdropMetrics.blur, opaque: true)
+                .saturation(1.15)
+                .scaleEffect(SeriesBackdropMetrics.downscale * SeriesBackdropMetrics.zoom)
+                .frame(width: geo.size.width, height: geo.size.height)
+                .clipped()
+                .overlay(tint.opacity(scheme == .dark ? SeriesBackdropMetrics.tintDark : SeriesBackdropMetrics.tintLight))
+                .mask {
+                    LinearGradient(stops: [.init(color: .black, location: 0),
+                                           .init(color: .black, location: SeriesBackdropMetrics.fadeStart),
+                                           .init(color: .clear, location: SeriesBackdropMetrics.fadeEnd)],
+                                   startPoint: .top, endPoint: .bottom)
+                }
+        }
+        .frame(height: SeriesBackdropMetrics.height)
+        .allowsHitTesting(false)
+    }
+}
