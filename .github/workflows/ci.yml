@@ -43,10 +43,18 @@ jobs:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Reads the other runs' jobs to share PR jobs between the Mac and
+    # GitHub's runners (tools/ci_route.py).
+    permissions:
+      actions: read
+      contents: read
     outputs:
       core: ${{ steps.pick.outputs.core }}
       tvos: ${{ steps.pick.outputs.tvos }}
       ios: ${{ steps.pick.outputs.ios }}
+      core_where: ${{ steps.route.outputs.core_where }}
+      tvos_where: ${{ steps.route.outputs.tvos_where }}
+      ios_where: ${{ steps.route.outputs.ios_where }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -67,6 +75,16 @@ jobs:
             printf 'core=true\ntvos=true\nios=true\n' >> "$GITHUB_OUTPUT"
           fi
           cat "$GITHUB_OUTPUT"
+      # Same-repository PRs while the Mac runner is on: the Mac first, then
+      # GitHub's runners when it's busy (John, 2026-12-04: "3~4 on mine and
+      # 2~3 on github simultaneously"). Merges stay on the Mac.
+      - id: route
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.MAC_RUNNER == 'on'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/ci_route.py --self-test
+          python3 tools/ci_route.py core=${{ steps.pick.outputs.core }} tvos=${{ steps.pick.outputs.tvos }} ios=${{ steps.pick.outputs.ios }} | tee -a "$GITHUB_OUTPUT"
 
   # Seconds on Linux: catches screen titles or headers that would stay pinned
   # over scrolling rows (see tools/check_pinned_headers.py).
@@ -99,7 +117,7 @@ jobs:
       - run: python3 tools/check_testing_guide.py
 
   core-tests:
-    name: MangaCore unit tests
+    name: MangaCore unit tests${{ needs.changes.outputs.core_where == 'hosted' && ' (GitHub)' || '' }}
     # Waits for the Linux checks (under a minute) so a PR with a lint error
     # doesn't hold a macOS runner for nothing.
     needs: [changes, ui-lint]
@@ -112,19 +130,25 @@ jobs:
     # Mac (label mangareader-mac) while MAC_RUNNER is "on": plain swift
     # test, no simulator. Forks, nightly and manual runs, and any run with
     # MAC_RUNNER off, use GitHub.
-    runs-on: ${{ (vars.MAC_RUNNER == 'on' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'macos-15' }}
+    runs-on: ${{ (vars.MAC_RUNNER == 'on' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.core_where == 'mac'))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || (needs.changes.outputs.core_where == 'hosted' && 'xcode-27' || 'macos-15') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
-        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+        # The xcode-27 image (PRs offloaded from the Mac): its newest released
+        # Xcode 27. macos-15 (nightly, forks): Xcode 16.
+        run: |
+          x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE "beta|release_candidate" | sort -V | tail -1)
+          [ -n "$x" ] || x=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          xcodebuild -version
       - name: swift test
         working-directory: Packages/MangaCore
         run: swift test
 
   app:
-    name: tvOS app build and UI tests
+    name: tvOS app build and UI tests${{ needs.changes.outputs.tvos_where == 'hosted' && ' (GitHub)' || '' }}
     # Waits for the Linux checks (under a minute) so a PR with a lint error
     # doesn't hold a macOS runner for nothing.
     needs: [changes, ui-lint]
@@ -143,7 +167,7 @@ jobs:
     # run there too (forks, nightly and manual runs stay on GitHub, so
     # nightly still checks main with GitHub's Xcode 16). Set MAC_RUNNER to
     # anything else to send everything back to GitHub. See docs/CI.md.
-    runs-on: ${{ (vars.MAC_RUNNER == 'on' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'macos-15' }}
+    runs-on: ${{ (vars.MAC_RUNNER == 'on' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.tvos_where == 'mac'))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || (needs.changes.outputs.tvos_where == 'hosted' && 'xcode-27' || 'macos-15') }}
     # The full UI suite took 52 minutes at 125 tests (run 372); the PR smoke
     # set about 18. Tests run one at a time on purpose: parallel simulator
     # clones made each test 2-5x slower on these 3-core runners (PR #42).
@@ -168,7 +192,13 @@ jobs:
           fi
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
-        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+        # The xcode-27 image (PRs offloaded from the Mac): its newest released
+        # Xcode 27. macos-15 (nightly, forks): Xcode 16.
+        run: |
+          x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE "beta|release_candidate" | sort -V | tail -1)
+          [ -n "$x" ] || x=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          xcodebuild -version
       # The Mac: its own Xcode; stop early on a full disk (docs/CI.md, disk
       # filled 2026-11-28), and use its one dedicated CI simulator.
       - name: Check the Mac
@@ -306,13 +336,13 @@ jobs:
   # plus the iOS UI tests (App/UITests-iOS) on an iPhone simulator, and the
   # large-screen layout tests on an iPad Pro 13-inch and an iPad mini.
   ios:
-    name: iOS app build and smoke tests
+    name: iOS app build and smoke tests${{ needs.changes.outputs.ios_where == 'hosted' && ' (GitHub)' || '' }}
     needs: [changes, ui-lint]
     if: needs.changes.outputs.ios == 'true'
     # PRs from this repository run on the maintainer's Mac while MAC_RUNNER
     # is "on" (forks stay on GitHub), with the tvOS job's guards: disk check,
     # dedicated "CI ..." simulators per runner, tools/mac_slot.py, cleanup.
-    runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on' && github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'macos-15' }}
+    runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.ios_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || (needs.changes.outputs.ios_where == 'hosted' && 'xcode-27' || 'macos-15') }}
     # The limit includes the wait in the Mac's simulator queue: on PR #223
     # (run 46814807689) the job waited 42 minutes for a slot, ran tests
     # for 17 with none failing, and hit the old 60. Same limit as tvOS.
@@ -337,7 +367,13 @@ jobs:
           fi
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
-        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+        # The xcode-27 image (PRs offloaded from the Mac): its newest released
+        # Xcode 27. macos-15 (nightly, forks): Xcode 16.
+        run: |
+          x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE "beta|release_candidate" | sort -V | tail -1)
+          [ -n "$x" ] || x=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          xcodebuild -version
       - name: Check the Mac
         if: runner.environment == 'self-hosted'
         run: |
@@ -381,8 +417,12 @@ jobs:
           # Xcode can run, to test the current OS look (Liquid Glass); made
           # again when a newer runtime is installed. Never the maintainer's own.
           SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          # Newest-runtime simulators on the Mac and on the xcode-27 image;
+          # the image's iOS 18 one on macos-15 with Xcode 16.
+          NEWEST="$MAC"
+          [ "${SDK%%.*}" -ge 27 ] && NEWEST=1
           pick_sim() {
-            python3 - "$RUNNER_TEMP/sims.json" "$1" "$MAC" "$N" "$SDK" <<'PY'
+            python3 - "$RUNNER_TEMP/sims.json" "$1" "$NEWEST" "$N" "$SDK" <<'PY'
           import json, re, subprocess, sys
           path, kind, mac, n, sdk = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
           devs = json.load(open(path))["devices"]

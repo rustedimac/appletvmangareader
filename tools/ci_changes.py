@@ -36,6 +36,7 @@ NONE = (
     "tools/make_brand_assets.py",
     "tools/make_ios_icon.py",
     "tools/ci_changes.py",
+    "tools/ci_route.py",
     "tools/mac_runner_setup.sh",
     "tools/mac_slot.py",
     ".github/pull_request_template.md",

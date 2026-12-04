@@ -15,6 +15,16 @@ runs in the UI lint job).
 | tvOS UI tests | **smoke set** (about 20 min with build), when the PR can affect the tvOS app | **full suite** (about 55 min at 125 tests) |
 | iOS build and UI tests | iPhone **smoke set** (about 12 min of tests) plus the iPad layout passes, when the PR can affect the iPhone/iPad app | **full iPhone suite** (about 70 min at 160 tests) plus the iPad layout passes |
 
+### Where a PR's macOS jobs run (the Mac or GitHub)
+
+Since 2026-12-04 (John: "offloading CI works on mine, so we could run 3~4 on mine and 2~3 on github simultaneously"), *Choose jobs* also runs `tools/ci_route.py` for same-repository PRs while `MAC_RUNNER` is `on`. It counts the macOS jobs other runs already have running or waiting, then:
+
+- **MangaCore unit tests** (plain `swift test`, no simulator) go to GitHub whenever fewer than 3 GitHub macOS jobs are running or waiting, so they never take a Mac runner.
+- **tvOS and iOS UI jobs** go to the Mac while fewer than 4 Mac jobs are running or waiting (one per runner). Otherwise they go to GitHub while fewer than 3 GitHub macOS jobs are, and failing that they queue on the Mac.
+- A job sent to GitHub shows "(GitHub)" after its name and runs on the `xcode-27` image (standard label, free for public repositories): newest released Xcode 27 and iOS/tvOS 27 simulators, so the same OS generation as the Mac (27.2 there; the image's runtime can trail by a point release). The Mac-only steps (queue, disk check, CI simulators, clean-up) don't run there.
+- Merges to main, nightly, manual and fork runs are unchanged. If the job count can't be read, everything stays on the Mac.
+- The caps are `CI_MAC_CAP` and `CI_HOSTED_CAP` in `tools/ci_route.py` (`--self-test` checks the rules). They're separate from the Mac's simulator slot limit (`_ci/slots`), which stays John's call.
+
 ### Which macOS jobs a PR runs
 
 The first job, *Choose jobs*, runs `tools/ci_changes.py` on Linux and skips the macOS jobs a PR's files can't affect. Since 2026-12-02 merges to main do the same, against the previous main, so a docs-only merge takes no macOS runner (a push whose previous main isn't in the shallow clone runs every job). Nightly and manual runs always run every job. A merge that ran no macOS job neither opens nor closes the "CI is red on main" issue.
