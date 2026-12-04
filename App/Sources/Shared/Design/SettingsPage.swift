@@ -15,9 +15,6 @@ import SwiftUI
 /// ```
 struct SettingsPage<Hero: View, Content: View>: View {
     #if os(iOS)
-    /// The tab's root under the iPad top tab bar, which already names it
-    /// (`tabRootTitle()`): no title of its own.
-    @Environment(\.hidesTabRootTitle) private var hidesTabRootTitle
     /// This page is a tab's root (`tabRootTitle()`), not a pushed page.
     @Environment(\.isTabRoot) private var isTabRoot
     #endif
@@ -36,18 +33,17 @@ struct SettingsPage<Hero: View, Content: View>: View {
         #if os(tvOS)
         tvBody
         #else
-        // iOS: a plain inset-grouped form; the Settings root under a large
-        // navigation title that collapses into the bar, pushed pages under
-        // a small one (docs/IOS.md §1). No hero column.
+        // iOS: a plain inset-grouped form; the Settings root under the
+        // browse bar's title like every tab, pushed pages under a small
+        // title (docs/IOS.md §1). No hero column.
         content
             // Pages pushed from this one are never tab roots.
             .environment(\.isTabRoot, false)
-            .environment(\.hidesTabRootTitle, false)
             .formStyle(.grouped)
             .formRowTrailingLine()
             .readableFormColumn()
             .navigationTitle(title)
-            .modifier(SettingsTitleMode(isTabRoot: isTabRoot, hidesTitle: isTabRoot && hidesTabRootTitle))
+            .modifier(SettingsTitleMode(title: title, isTabRoot: isTabRoot))
             .accessibilityIdentifier("settingsPage.form")
             .settingsNavigation(navigator)
         #endif
@@ -300,25 +296,23 @@ enum SettingsFieldFont {
 }
 
 #if os(iOS)
-/// A settings page's title: none on a tab root the iPad top tab bar
-/// already names, large on the Settings root otherwise, and small in the
-/// bar on every page pushed from it.
+/// A settings page's title. The Settings tab's root has the browse bar
+/// of every other tab (`browseBar`): its large title on the bar's row, on
+/// the content line, or none where the iPad tab bar names the screen. A
+/// system `.large` title sat on a second row under the bar, about 50 pt
+/// lower than Home, Library and Collection (John 2026-12-02, iPhone).
 ///
 /// Pushed pages never use a large title. Pushed from a root whose bar was
 /// inline (the iPad top tab bar), `.large` opened small, grew on the first
 /// scroll down and sprang back and forth on the way up (Customize Home and
 /// Add Server, John 2026-12-01). A small title never moves.
 private struct SettingsTitleMode: ViewModifier {
+    let title: String
     let isTabRoot: Bool
-    let hidesTitle: Bool
 
     func body(content: Content) -> some View {
-        if hidesTitle {
-            content
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar(removing: .title)
-        } else if isTabRoot {
-            content.navigationBarTitleDisplayMode(.large)
+        if isTabRoot {
+            content.browseBar(title)
         } else {
             content.navigationBarTitleDisplayMode(.inline)
         }

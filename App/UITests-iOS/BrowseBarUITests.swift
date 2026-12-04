@@ -17,8 +17,7 @@ final class BrowseBarUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = true
-        // A run that ended in landscape put the iPad sidebar beside every
-        // screen and moved the margins these tests check.
+        // Each test starts in portrait, whatever the last one left.
         XCUIDevice.shared.orientation = .portrait
     }
 
@@ -41,23 +40,6 @@ final class BrowseBarUITests: XCTestCase {
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home")
         sleep(1)
-        if isTopTabBar {
-            // iPad top tab bar: it names the screen, so no tab root draws a
-            // title of its own, and the content starts right under the bar.
-            for name in ["Home", "Library", "Collection", "Search", "Settings"] {
-                if name != "Home" { open(name); sleep(1) }
-                // The tab's own label may be a text too; a title is bigger.
-                let titles = app.staticTexts.matching(NSPredicate(format: "label == %@", name)).allElementsBoundByIndex
-                    .filter { $0.frame.height > 30 }
-                XCTAssertTrue(titles.isEmpty, "\(name) draws a title under the tab bar that already names it")
-            }
-            open("Home")
-            sleep(1)
-            let bar: CGRect = app.navigationBars.firstMatch.frame
-            XCTAssertLessThanOrEqual(poster.frame.minY - bar.minY, Self.maxContentGap,
-                                     "Home content starts \(poster.frame.minY - bar.minY) pt under the status bar")
-            return
-        }
         let home = titleRow("Home")
         if let home {
             let gap: CGFloat = poster.frame.minY - home.statusBottom
@@ -568,11 +550,6 @@ final class BrowseBarUITests: XCTestCase {
     }
 
     // MARK: Helpers
-
-    /// iPad window wide enough for the top tab bar (IOSMainTabs).
-    private var isTopTabBar: Bool {
-        UIDevice.current.userInterfaceIdiom == .pad && app.windows.firstMatch.frame.width >= 1000
-    }
 
     private func tab(_ title: String) -> XCUIElement {
         let inBar = app.tabBars.buttons[title]

@@ -4,13 +4,15 @@
 Usage:
   ci_changes.py <base-commit>     print core=…, tvos=…, ios=… lines for
                                   $GITHUB_OUTPUT (CI passes HEAD^1 of the
-                                  PR merge commit)
+                                  PR merge commit, or the previous main
+                                  for a merge)
   ci_changes.py --self-test       check the rules below
 
 The free plan has 5 macOS runners for every open PR, so a PR only takes
 the macOS jobs its files can affect. The rules are conservative: a file no
-rule knows runs every job. Merges to main, the nightly run and manual runs
-never call this and always run everything.
+rule knows runs every job. Merges to main use it too, against the previous
+main (a docs-only merge takes no macOS runner); the nightly run and manual
+runs never call this and always run everything.
 
 - Docs, Markdown and the Linux-only checks (tools/check_*.py,
   tools/features.py, docs/features/*.csv) need no macOS job. UI lint and the

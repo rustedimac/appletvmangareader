@@ -99,6 +99,21 @@ public extension AppState {
         }
     }
 
+    /// Whether a reader save should keep `chapterID` finished. Re-reading
+    /// a chapter that was already read and leaving early (on the first
+    /// page, or halfway) must not turn it back to unread or in progress,
+    /// here or on the server: once finished, it stays read until someone
+    /// marks it unread. `serverSaysRead` is the chapter's read state as
+    /// the series page showed it; a local Mark as Unread overrides it.
+    func keepsFinished(_ ref: SeriesRef, chapterID: String, completed: Bool,
+                       serverSaysRead: Bool, profile: UUID) -> Bool {
+        if completed || hasRead(ref, chapterID: chapterID, profile: profile) { return true }
+        guard serverSaysRead else { return false }
+        let p = progress(ref, profile: profile)
+        if p?.ignoresServerProgress == true || p?.unreadChapterIDs.contains(chapterID) == true { return false }
+        return true
+    }
+
     func pending(_ ref: SeriesRef, profile: UUID) -> [PendingProgress] {
         progress(ref, profile: profile)?.pending ?? []
     }
