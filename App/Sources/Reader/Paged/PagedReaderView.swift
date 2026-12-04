@@ -48,6 +48,12 @@ struct PagedReaderView: View {
     /// Left or right is held down and pages are flipping
     /// (`ArrowHoldCatcher`); move commands for that arrow are ignored.
     @State private var holdFlipping = false
+    /// Half Page zoom (`HalfPageZoom`): which half is on screen, in reading
+    /// order. Nil when not zoomed to a half, or after a drag moved off it.
+    @State private var halfIndex: Int?
+    /// Half Page zoom: the half the next spread opens on after Down or Up
+    /// turned the page (`.nextPage` = its first, `.previousPage` = its last).
+    @State private var pendingHalf: HalfPageZoom.Step?
     #endif
     #if os(iOS)
     /// How far the spread follows a finger swiping to turn.
@@ -94,7 +100,8 @@ struct PagedReaderView: View {
                 if session.loadState == .loaded, session.pageCount > 0,
                    ReaderHUDPolicy.showsPageNumber(session) || viewport.isZoomed {
                     PageIndicator(session: session, viewport: viewport,
-                                  showsPage: ReaderHUDPolicy.showsPageNumber(session))
+                                  showsPage: ReaderHUDPolicy.showsPageNumber(session),
+                                  half: halfCue)
                         .transition(.opacity)
                 }
                 #if os(iOS)
@@ -160,11 +167,27 @@ struct PagedReaderView: View {
         }
         .onChange(of: session.currentSpread) { _, _ in
             // Keep Zoom (Apple TV): the new page opens at the same zoom.
+            let wasZoomed = viewport.isZoomed
             viewport = .arriving(forward: arrivedForward, direction: settings.direction, from: viewport,
                                  keepZoom: settings.keepZoom && Platform.isTV)
+            #if os(tvOS)
+            arriveOnHalf(wasZoomed: wasZoomed)
+            #endif
         }
         .onChange(of: settings.fit) { _, _ in viewport = .start(settings.direction) }
-        .onChange(of: viewport.isZoomed) { _, zoomed in session.noteZoom(zoomed) }
+        .onChange(of: viewport.isZoomed) { _, zoomed in
+            session.noteZoom(zoomed)
+            #if os(tvOS)
+            if !zoomed { halfIndex = nil }
+            #endif
+        }
+        #if os(tvOS)
+        // An image size or crop arriving reshapes the spread: stay on the half.
+        .onChange(of: currentCanvas) { _, _ in
+            if let halfIndex { showHalf(halfIndex, animated: false) }
+        }
+        .onChange(of: settings.halfPageZoom) { _, _ in halfIndex = nil }
+        #endif
         .task(id: PreloadKey(chapterID: session.chapter.id, spread: session.currentSpread,
                              count: session.pageCount, loaded: session.loadState == .loaded,
                              target: targetPixels(container), crop: settings.cropBorders)) {
@@ -360,6 +383,10 @@ struct PagedReaderView: View {
         guard next != viewport else { return }
         viewport = next
         lastDragMove = Date()
+        #if os(tvOS)
+        // Moved off the half by hand: Down carries on from the nearest one.
+        halfIndex = nil
+        #endif
     }
 
     private func handleMove(_ direction: RemoteMoveDirection) {
@@ -392,10 +419,20 @@ struct PagedReaderView: View {
             if press == .left || press == .right { turn(press == .left ? .left : .right) }
             return
         }
+        #if os(tvOS)
+        // Half Page zoom: a press of Down or Up steps through the halves.
+        if halfPageZoomActive, viewport.isZoomed, !isSwipe, press == .up || press == .down {
+            stepHalf(down: press == .down)
+            return
+        }
+        #endif
         switch PagedRemote.action(for: press, viewport: viewport, canvas: currentCanvas,
                                   screen: screen, direction: settings.direction) {
         case .pan(let next):
             withAnimation(.easeInOut(duration: 0.25)) { viewport = next }
+            #if os(tvOS)
+            halfIndex = nil
+            #endif
         case .turn(let screenDirection):
             turn(screenDirection)
         case .openMenu:
@@ -426,10 +463,91 @@ struct PagedReaderView: View {
 
     private func zoomIn() {
         guard session.edge == nil, session.currentSpread != nil, !viewport.isZoomed else { return }
+        #if os(tvOS)
+        if halfPageZoomActive {
+            showHalf(0)
+            return
+        }
+        #endif
         setZoom(settings.clampedZoomScale)
     }
 
     #if os(tvOS)
+    // MARK: Half Page zoom (`HalfPageZoom`)
+
+    private var halfPageZoomActive: Bool { settings.halfPageZoom }
+
+    /// The current spread's halves, in reading order.
+    private var currentHalves: [ZoomRegion] {
+        guard let spread = session.currentSpread, container != .zero else { return [] }
+        let canvas = spreadLayout(spread, in: container).canvas
+        return HalfPageZoom.regions(frames: canvas.frames, origin: canvas.contentOrigin,
+                                    direction: settings.direction)
+    }
+
+    /// The zoom badge's map: the spread's halves and which one shows.
+    private var halfCue: HalfCue? {
+        guard halfPageZoomActive, viewport.isZoomed, let halfIndex else { return nil }
+        let halves = currentHalves
+        guard halves.indices.contains(halfIndex) else { return nil }
+        return HalfCue(regions: halves, index: halfIndex, content: currentCanvas)
+    }
+
+    private func showHalf(_ index: Int, animated: Bool = true) {
+        let halves = currentHalves
+        guard !halves.isEmpty else { return }
+        let i = min(halves.count - 1, max(0, index))
+        let next = HalfPageZoom.viewport(for: halves[i], canvas: currentCanvas, screen: screen)
+        halfIndex = i
+        if animated {
+            withAnimation(.easeInOut(duration: 0.3)) { viewport = next }
+        } else {
+            viewport = next
+        }
+    }
+
+    /// Down: the next half, or past the last one the next page's first.
+    /// Up: the previous half, or the previous page's last.
+    private func stepHalf(down: Bool) {
+        let halves = currentHalves
+        let from = halfIndex
+            ?? HalfPageZoom.nearestIndex(to: viewport, regions: halves, canvas: currentCanvas, screen: screen)
+        guard let from else { return }
+        switch HalfPageZoom.step(down: down, from: from, count: halves.count) {
+        case .region(let i):
+            showHalf(i)
+        case .nextPage:
+            pendingHalf = .nextPage
+            turn(settings.direction == .rightToLeft ? .left : .right)
+        case .previousPage:
+            pendingHalf = .previousPage
+            turn(settings.direction == .rightToLeft ? .right : .left)
+        }
+    }
+
+    /// After a page turn: a turn from Down or Up opens on the first or last
+    /// half; a Left or Right turn with Keep Zoom opens on the first half
+    /// reading forward and the last reading back.
+    private func arriveOnHalf(wasZoomed: Bool) {
+        let pending = pendingHalf
+        guard session.currentSpread != nil else { return }
+        pendingHalf = nil
+        guard halfPageZoomActive else { return }
+        let target: HalfPageZoom.Step?
+        if let pending {
+            target = pending
+        } else if settings.keepZoom, wasZoomed {
+            target = arrivedForward ? .nextPage : .previousPage
+        } else {
+            target = nil
+        }
+        guard let target else {
+            halfIndex = nil
+            return
+        }
+        showHalf(target == .nextPage ? 0 : max(0, currentHalves.count - 1), animated: false)
+    }
+
     /// Whether a Select hold starting now belongs to the page: the page has
     /// focus, and no options, scrubber or chapter card is showing.
     private var selectHoldZooms: Bool {
@@ -466,7 +584,14 @@ struct PagedReaderView: View {
     }
     #endif
 
+    #if !os(tvOS)
+    private var halfCue: HalfCue? { nil }
+    #endif
+
     private func setZoom(_ zoom: Double) {
+        #if os(tvOS)
+        halfIndex = nil
+        #endif
         let next = viewport.zoomed(to: zoom, canvas: currentCanvas, screen: screen)
         withAnimation(.easeInOut(duration: 0.25)) { viewport = next }
     }
@@ -1093,12 +1218,16 @@ private struct PageIndicator: View {
     /// The page number shows only with the HUD (a tap); the zoom badge
     /// shows whenever the page is zoomed.
     var showsPage = true
+    /// Half Page zoom: the map of halves that replaces the magnification.
+    var half: HalfCue? = nil
 
     var body: some View {
         VStack {
             Spacer()
             HStack(spacing: 12) {
-                if viewport.isZoomed {
+                if let half {
+                    HalfCueBadge(cue: half)
+                } else if viewport.isZoomed {
                     Label(ReaderMenuOptions.zoomLabel(viewport.zoom), systemImage: "plus.magnifyingglass")
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Zoomed \(ReaderMenuOptions.zoomLabel(viewport.zoom))")
@@ -1136,6 +1265,69 @@ private struct PageIndicator: View {
         }
         if let last = pages.last, last != first { return "\(first)–\(last) / \(total)" }
         return "\(first) / \(total)"
+    }
+}
+
+/// Half Page zoom: the spread's halves and the one on screen.
+struct HalfCue: Equatable {
+    var regions: [ZoomRegion]
+    var index: Int
+    /// The spread's content size, which the regions are laid out in.
+    var content: Extent
+}
+
+/// The zoom badge in Half Page zoom: a small map of the spread, one cell
+/// per half (top and bottom of each page), the one on screen filled, then
+/// "2 of 4". Drawn from the real page shapes, so a single page is a tall
+/// pair of cells and a two-page spread a 2 × 2 grid.
+private struct HalfCueBadge: View {
+    let cue: HalfCue
+    /// Map height: the caption's cap height, so it sits on the text's line.
+    @ScaledMetric(relativeTo: .caption) private var mapHeight: CGFloat = Platform.isTV ? 24 : 14
+
+    var body: some View {
+        HStack(spacing: Platform.isTV ? 10 : 6) {
+            HalfMap(cue: cue)
+                .frame(width: mapWidth, height: mapHeight)
+            Text("\(cue.index + 1) of \(cue.regions.count)")
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Zoomed to half a page, \(cue.index + 1) of \(cue.regions.count)")
+        .accessibilityValue("half \(cue.index + 1) of \(cue.regions.count)")
+        .accessibilityIdentifier("reader.zoom")
+    }
+
+    private var mapWidth: CGFloat {
+        guard cue.content.height > 0 else { return mapHeight }
+        return (mapHeight * CGFloat(cue.content.width / cue.content.height)).rounded()
+    }
+}
+
+private struct HalfMap: View {
+    let cue: HalfCue
+
+    var body: some View {
+        Canvas { context, size in
+            let sx = size.width / CGFloat(max(1, cue.content.width))
+            let sy = size.height / CGFloat(max(1, cue.content.height))
+            // Separate tiles with an even gap between them and at the
+            // edges, so every cell (filled or outlined) is the same size.
+            let line: CGFloat = Platform.isTV ? 2 : 1
+            let gap: CGFloat = Platform.isTV ? 3 : 2
+            for (i, r) in cue.regions.enumerated() {
+                let cell = CGRect(x: CGFloat(r.x) * sx, y: CGFloat(r.y) * sy,
+                                  width: CGFloat(r.width) * sx, height: CGFloat(r.height) * sy)
+                    .insetBy(dx: gap / 2, dy: gap / 2)
+                let shape = Path(roundedRect: cell, cornerRadius: line * 1.5)
+                if i == cue.index {
+                    context.fill(shape, with: .foreground)
+                } else {
+                    context.stroke(Path(roundedRect: cell.insetBy(dx: line / 2, dy: line / 2),
+                                        cornerRadius: line), with: .foreground, lineWidth: line)
+                }
+            }
+        }
+        .accessibilityHidden(true)
     }
 }
 
