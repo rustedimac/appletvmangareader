@@ -199,9 +199,10 @@ final class HomeServerRowsUITests: XCTestCase {
         XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 15), "no Continue Reading cards")
         XCTAssertTrue(app.staticTexts["shelf.continueReading"].exists)
         // Demo series 1: chapters 1 and 2 read, chapter 3 open at page 14 of 20.
-        let place = app.staticTexts["continueCard.place.1"].firstMatch
-        wait(place, "label == 'Chapter 3 · Page 14 of 20'")
-        XCTAssertEqual(app.staticTexts["continueCard.remaining.1"].firstMatch.label, "6 pages left")
+        // The card reads as one button: title and place, then what's left.
+        let card = app.buttons["continueCard.1"].firstMatch
+        wait(card, "label ENDSWITH 'Chapter 3 · Page 14 of 20'")
+        XCTAssertEqual(card.value as? String, "6 pages left")
 
         openCustomizeHome()
         choose("homeLayout.continueStyle", "Posters")
