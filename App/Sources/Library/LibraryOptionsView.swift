@@ -296,7 +296,7 @@ struct ChoiceRow: View {
     var body: some View {
         Button(action: action) {
             HStack {
-                Text(title)
+                Text(title).choiceTitleStyle()
                 Spacer()
                 if isSelected { Image(systemName: "checkmark") }
             }
