@@ -358,6 +358,15 @@ the bar disappeared on its dark track.
 
 Posters (`SeriesPoster`):
 
+- iPhone and iPad: the whole cell is the button (cover, title, the line
+  under it and the gap between, `contentShape(Rectangle())`), so a tap
+  anywhere on it opens the series (John, 2026-12-02: a tap on the title did
+  nothing). The long-press preview is shaped to the cover
+  (`.contentShape(.contextMenuPreview, TopRect(...))`). Apple TV keeps only
+  the cover as the card: the card style scales its whole label, and the
+  title stays outside it with the focus drop below. Server collection
+  posters (`CollectionPoster`) follow the same split.
+
 - The card button style scales a focused cover by about 1.1, so the cover
   grows over the space under it. The title block moves down by
   `PosterMetrics.focusedTitleDrop` while the poster has focus and comes back
