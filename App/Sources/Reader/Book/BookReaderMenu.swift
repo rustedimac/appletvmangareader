@@ -184,7 +184,10 @@ struct BookReaderMenu: View {
                     .accessibilityIdentifier("book.menu.font.hint")
             }
         } else {
-            PanelFootnote("For \(script.title) text. Each language keeps its own font.",
+            // One short line on an iPhone; each language keeps its own pick.
+            PanelFootnote(settings.language(for: session.series.ref) == nil
+                          ? "Found: \(script.title). Fonts are kept per language."
+                          : "Fonts are kept per language.",
                           leading: ReaderMenu.MenuMetrics.footnoteLeading)
                 .accessibilityIdentifier("book.menu.font.hint")
         }
@@ -241,8 +244,10 @@ struct BookReaderMenu: View {
     private func spec(for key: String) -> ChoiceSpec {
         switch key {
         case "language":
-            let auto = "Automatic (\(session.automaticScript.title))"
-            let options: [(String, String, String)] = [("auto", "auto", auto)]
+            // The value stays one short word: "Automatic (Traditional
+            // Chinese)" cut the row's title off on iPhone. The footnote under
+            // Font names the language found.
+            let options: [(String, String, String)] = [("auto", "auto", "Automatic")]
                 + BookScript.allCases.map { ($0.rawValue, $0.rawValue, $0.title) }
             return makeSpec(key, "Language", options, selected: settings.language(for: session.series.ref)?.rawValue ?? "auto") {
                 session.setLanguage(BookScript(rawValue: $0))

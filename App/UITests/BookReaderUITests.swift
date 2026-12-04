@@ -128,7 +128,7 @@ final class BookReaderUITests: XCTestCase {
         XCTAssertFalse(element("book.menu.color.cream").exists)
 
         // The demo book is English: Automatic picks Latin fonts.
-        menu.expectValue("language", "Automatic (English & European)")
+        menu.expectValue("language", "Automatic")
         menu.pick("font.georgia")
         menu.expectValue("font", "Georgia")
 

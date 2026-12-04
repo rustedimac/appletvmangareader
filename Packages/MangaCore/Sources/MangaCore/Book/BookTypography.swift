@@ -5,7 +5,8 @@ import Foundation
 /// Japanese book set in "Serif" used to fall back to the system's gothic
 /// (John, 2026-12-04: "serif, sans serif only works on english").
 public enum BookScript: String, Codable, CaseIterable, Sendable, Identifiable {
-    /// English and other alphabetic languages (Latin, Greek, Cyrillic).
+    /// English and other alphabetic languages (Latin, Greek, Cyrillic),
+    /// shown as "Western" like the system's font menus.
     case latin
     case japanese
     case korean
@@ -16,11 +17,11 @@ public enum BookScript: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public var title: String {
         switch self {
-        case .latin: return "English & European"
+        case .latin: return "Western"
         case .japanese: return "Japanese"
         case .korean: return "Korean"
-        case .chineseSimplified: return "Chinese (Simplified)"
-        case .chineseTraditional: return "Chinese (Traditional)"
+        case .chineseSimplified: return "Simplified Chinese"
+        case .chineseTraditional: return "Traditional Chinese"
         }
     }
 

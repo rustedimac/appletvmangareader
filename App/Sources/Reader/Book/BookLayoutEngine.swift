@@ -240,6 +240,10 @@ enum BookLayoutEngine {
             p.firstLineHeadIndent = firstIndent ?? indent
             p.tailIndent = -tail
             p.lineBreakMode = .byWordWrapping
+            // Chinese, Japanese and Korean: the system's line-breaking rules
+            // (no closing punctuation or small kana at a line's start where
+            // it can be pushed back). TextKit 1's default is none.
+            if script.isCJK { p.lineBreakStrategy = .standard }
             return p
         }
 

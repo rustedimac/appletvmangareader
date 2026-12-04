@@ -80,7 +80,7 @@ final class BookTypographyUITests: XCTestCase {
     /// kept per theme.
     func testLatinFontsAndTextColorPerTheme() {
         open()
-        expectValue("language", "Automatic (English & European)")
+        expectValue("language", "Automatic")
         expectValue("font", "Serif")
         pick("theme", "Sepia")
         pick("color", "Brown")
@@ -99,19 +99,23 @@ final class BookTypographyUITests: XCTestCase {
     /// row lists Japanese faces, and the Latin pick is kept apart.
     func testJapaneseBookGetsJapaneseFonts() {
         open(["-readerBookJapanese"])
-        expectValue("language", "Automatic (Japanese)")
+        expectValue("language", "Automatic")
         expectValue("font", "Mincho")
         pick("font", "Gothic")
         // Set by hand to English, the Latin font comes back.
-        pick("language", "English & European")
+        pick("language", "Western")
         expectValue("font", "Serif")
-        pick("language", "Automatic (Japanese)")
+        pick("language", "Automatic")
         expectValue("font", "Gothic")
         pick("font", "Mincho")
         pick("theme", "Sepia")
         eachOrientation { shot("book-japanese-sepia-options") }
-        // The page itself, without the panel.
-        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+        XCTAssertTrue(element("book.menu.font.hint").label.contains("Japanese"))
+        // The page itself, without the panel: a tap above the iPhone sheet
+        // and left of the iPad popover closes it.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.3)).tap()
+        let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element("book.menu"))
+        XCTAssertEqual(XCTWaiter().wait(for: [closed], timeout: 5), .completed, "Options didn't close")
         sleep(1)
         eachOrientation { shot("book-japanese-sepia-page") }
     }
