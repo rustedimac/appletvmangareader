@@ -194,6 +194,10 @@ struct PagedReaderView: View {
         .onChange(of: session.isMenuPresented) { _, presented in
             if !presented { focused = true }
         }
+        .onChange(of: session.loadState) { _, state in
+            // Back from the download card (the reader was disabled under it).
+            if state == .loaded { focused = true }
+        }
         .onChange(of: session.currentSpread) { _, _ in
             // Keep Zoom (Apple TV): the new page opens at the same zoom.
             let wasZoomed = viewport.isZoomed
