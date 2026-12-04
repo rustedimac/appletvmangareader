@@ -15,6 +15,8 @@ builds.
 | --- | --- | --- |
 | Image download | `ImagePipeline.fetch` | One page or poster download, one attempt |
 | Disk cache read | `DiskImageCache.data(for:)` | Reading a cached page from Caches |
+| Book download | `LocalArchiveCache.downloadFile` | A whole CBZ/CBR/EPUB/PDF saved to disk (OPDS, Calibre, Folder) |
+| Archive unpack | `LocalArchiveCache.pages(for:transport:)` | Writing a downloaded archive's pages to Caches |
 | Image decode | `ImageDecoder.decode` | ImageIO downsample plus the display-format copy |
 | Border crop | `PageCropCache.crop` | Finding a page's white or black margins |
 | Picture clean-up | `PictureProcessor.process` | Page Tone, Noise Reduction, upscale and sharpen on the GPU |

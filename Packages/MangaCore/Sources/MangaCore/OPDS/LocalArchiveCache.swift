@@ -18,7 +18,9 @@ public actor LocalArchiveCache {
 
     let directory: URL
     let byteLimit: Int
-    /// Archives bigger than this aren't downloaded (they'd sit in memory).
+    /// Archives bigger than this aren't opened. They're saved to disk and
+    /// read memory-mapped (`downloadFile`), so the limit is about Caches
+    /// space (the book plus its unpacked pages), not memory.
     public static let maxArchiveBytes = 600 * 1024 * 1024
 
     private var inFlight: [String: Task<[URL], Error>] = [:]
@@ -46,23 +48,50 @@ public actor LocalArchiveCache {
         }
         if let running = inFlight[key] { return try await running.value }
         let task = Task { () throws -> [URL] in
-            let (data, response) = try await transport.send(request)
-            switch response.statusCode {
-            case 200..<300: break
-            case 401, 403: throw MangaError.unauthorized
-            case 404: throw MangaError.notFound
-            default: throw MangaError.http(status: response.statusCode, body: "")
+            let file = try await Self.downloadFile(request, transport: transport)
+            defer { try? FileManager.default.removeItem(at: file) }
+            return try Signposts.interval("Archive unpack") {
+                try Self.unpack(Self.mapped(file), into: folder)
             }
-            guard data.count <= Self.maxArchiveBytes else {
-                throw MangaError.decoding("This book is too big to open on Apple TV.")
-            }
-            return try Self.unpack(data, into: folder)
         }
         inFlight[key] = task
         defer { inFlight[key] = nil }
         let pages = try await task.value
         trim(keeping: folder)
         return pages
+    }
+
+    /// Downloads `request` to a temporary file and checks the answer. The
+    /// caller removes the file. The body never sits in memory: a 600 MB
+    /// archive used to, and was unpacked from there too.
+    static func downloadFile(_ request: URLRequest, transport: HTTPTransport) async throws -> URL {
+        let file = FileManager.default.temporaryDirectory
+            .appendingPathComponent("book-\(UUID().uuidString).download")
+        do {
+            let response = try await Signposts.asyncInterval("Book download") {
+                try await transport.download(request, to: file)
+            }
+            switch response.statusCode {
+            case 200..<300: break
+            case 401, 403: throw MangaError.unauthorized
+            case 404: throw MangaError.notFound
+            default: throw MangaError.http(status: response.statusCode, body: "")
+            }
+            let size = (try? file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+            guard size <= maxArchiveBytes else {
+                throw MangaError.decoding("This book is too big to open here.")
+            }
+            return file
+        } catch {
+            try? FileManager.default.removeItem(at: file)
+            throw error
+        }
+    }
+
+    /// The file's bytes, mapped rather than read: the system pages them in
+    /// as the unpacking walks through and can drop them again at will.
+    static func mapped(_ file: URL) throws -> Data {
+        try Data(contentsOf: file, options: .alwaysMapped)
     }
 
     /// Writes every image in the archive to `folder` as 0000.ext, 0001.ext…

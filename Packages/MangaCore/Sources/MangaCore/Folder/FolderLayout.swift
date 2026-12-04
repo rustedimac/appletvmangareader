@@ -245,4 +245,9 @@ struct FolderTransport: HTTPTransport {
         let data = try await handler(url)
         return (data, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
     }
+
+    func download(_ request: URLRequest, to file: URL) async throws -> HTTPURLResponse {
+        guard let url = request.url, url.scheme == FolderURL.scheme else { return try await inner.download(request, to: file) }
+        return try await sendAndWrite(request, to: file)
+    }
 }

@@ -193,4 +193,23 @@ struct PasswordAuthTransport: HTTPTransport {
         r.setValue(auth.header(for: r), forHTTPHeaderField: "Authorization")
         return try await inner.send(r)
     }
+
+    /// Same login steps as `send`; the refused answers are small, and only
+    /// the last one's body is kept in `file`.
+    func download(_ request: URLRequest, to file: URL) async throws -> HTTPURLResponse {
+        guard let url = request.url, !url.isFileURL, url.host == host else { return try await inner.download(request, to: file) }
+        var r = request
+        let wasDigest = auth.usesDigest
+        r.setValue(auth.header(for: r), forHTTPHeaderField: "Authorization")
+        var response = try await inner.download(r, to: file)
+        if !wasDigest, response.statusCode == 400 {
+            var bare = request
+            bare.setValue(nil, forHTTPHeaderField: "Authorization")
+            response = try await inner.download(bare, to: file)
+            guard response.statusCode == 401 else { return response }
+        }
+        guard response.statusCode == 401, auth.learn(from: response) else { return response }
+        r.setValue(auth.header(for: r), forHTTPHeaderField: "Authorization")
+        return try await inner.download(r, to: file)
+    }
 }

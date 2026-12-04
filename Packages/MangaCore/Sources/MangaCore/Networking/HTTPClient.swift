@@ -44,6 +44,24 @@ extension MangaError {
 /// Abstracts the network so clients can be unit-tested with canned responses.
 public protocol HTTPTransport: Sendable {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse)
+    /// Saves the response body to `file` (replacing it) instead of holding
+    /// it in memory: whole comic archives and books can be hundreds of MB.
+    /// The default sends and writes; `URLSessionTransport` streams to disk,
+    /// and wrappers pass it through to their inner transport.
+    func download(_ request: URLRequest, to file: URL) async throws -> HTTPURLResponse
+}
+
+extension HTTPTransport {
+    public func download(_ request: URLRequest, to file: URL) async throws -> HTTPURLResponse {
+        try await sendAndWrite(request, to: file)
+    }
+
+    /// `download` by way of `send`, for transports that can't stream.
+    func sendAndWrite(_ request: URLRequest, to file: URL) async throws -> HTTPURLResponse {
+        let (data, response) = try await send(request)
+        try data.write(to: file, options: .atomic)
+        return response
+    }
 }
 
 public struct URLSessionTransport: HTTPTransport {
@@ -69,6 +87,26 @@ public struct URLSessionTransport: HTTPTransport {
             throw MangaError.http(status: -1, body: "Not an HTTP response")
         }
         return (data, http)
+    }
+
+    public func download(_ request: URLRequest, to file: URL) async throws -> HTTPURLResponse {
+        #if canImport(FoundationNetworking)
+        // Linux test runs: no async download there.
+        return try await sendAndWrite(request, to: file)
+        #else
+        guard let url = request.url, !url.isFileURL, url.scheme != FolderURL.scheme else {
+            return try await sendAndWrite(request, to: file)
+        }
+        let (temp, response) = try await session.download(for: request)
+        let fm = FileManager.default
+        defer { try? fm.removeItem(at: temp) }
+        guard let http = response as? HTTPURLResponse else {
+            throw MangaError.http(status: -1, body: "Not an HTTP response")
+        }
+        try? fm.removeItem(at: file)
+        try fm.moveItem(at: temp, to: file)
+        return http
+        #endif
     }
 }
 
@@ -242,5 +280,11 @@ public struct AnswerReportingTransport: HTTPTransport {
         let result = try await inner.send(request)
         if request.url?.isFileURL != true { onAnswer() }
         return result
+    }
+
+    public func download(_ request: URLRequest, to file: URL) async throws -> HTTPURLResponse {
+        let response = try await inner.download(request, to: file)
+        if request.url?.isFileURL != true { onAnswer() }
+        return response
     }
 }

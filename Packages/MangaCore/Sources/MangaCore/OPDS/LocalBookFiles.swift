@@ -71,16 +71,9 @@ extension LocalArchiveCache {
         }
         if let running = inFlightFolders[key] { return try await running.value }
         let task = Task { () throws -> URL in
-            let (data, response) = try await transport.send(request)
-            switch response.statusCode {
-            case 200..<300: break
-            case 401, 403: throw MangaError.unauthorized
-            case 404: throw MangaError.notFound
-            default: throw MangaError.http(status: response.statusCode, body: "")
-            }
-            guard data.count <= Self.maxArchiveBytes else {
-                throw MangaError.decoding("This book is too big to open here.")
-            }
+            let file = try await Self.downloadFile(request, transport: transport)
+            defer { try? FileManager.default.removeItem(at: file) }
+            let data = try Self.mapped(file)
             let fm = FileManager.default
             let staging = folder.deletingLastPathComponent()
                 .appendingPathComponent(folder.lastPathComponent + ".partial-\(UUID().uuidString)", isDirectory: true)

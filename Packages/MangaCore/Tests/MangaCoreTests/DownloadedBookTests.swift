@@ -119,6 +119,64 @@ final class DownloadedBookTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.appendingPathComponent("abs.txt").path))
     }
 
+    /// Whole archives go to disk through `download(_:to:)`, never `send`,
+    /// so a big CBZ doesn't sit in memory, and the temporary file is gone
+    /// once the pages are unpacked.
+    func testArchiveIsDownloadedToDiskNotMemory() async throws {
+        let disk = DiskOnlyTransport(body: loadFixtureData("pages-stored", ext: "cbz"))
+        let book = DownloadedBook(request: URLRequest(url: URL(string: "http://books.test/big.cbz")!),
+                                  kind: .comicArchive, archives: archives, transport: disk)
+        let pages = try await book.pages()
+        XCTAssertFalse(pages.isEmpty)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: pages[0].url.path))
+        XCTAssertEqual(disk.files.count, 1)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: disk.files[0].path), "the download is removed after unpacking")
+    }
+
+    func testBooksAreDownloadedToDiskToo() async throws {
+        let disk = DiskOnlyTransport(body: Data("Only part.".utf8))
+        let book = DownloadedBook(request: URLRequest(url: URL(string: "http://books.test/a.txt")!),
+                                  kind: .text, archives: archives, transport: disk)
+        let manifest = try await book.manifest(title: "A")
+        XCTAssertEqual(manifest.sectionCount, 1)
+    }
+
+    func testTooBigBookIsRefusedAndRemoved() async throws {
+        let disk = DiskOnlyTransport(body: Data(), fakeSize: LocalArchiveCache.maxArchiveBytes + 1)
+        let book = DownloadedBook(request: URLRequest(url: URL(string: "http://books.test/huge.cbz")!),
+                                  kind: .comicArchive, archives: archives, transport: disk)
+        do {
+            _ = try await book.pages()
+            XCTFail("expected too big")
+        } catch {
+            XCTAssertTrue("\(error)".contains("too big"), "\(error)")
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: disk.files[0].path))
+    }
+
+    /// Wrappers pass `download` through instead of falling back to `send`.
+    func testWrappersPassDownloadThrough() async throws {
+        let disk = DiskOnlyTransport(body: Data("x".utf8))
+        let answered = LockedFlag()
+        let wrapped = AnswerReportingTransport(inner: disk, onAnswer: { answered.set() })
+        let file = cacheDir.appendingPathComponent("w.bin")
+        try FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
+        let response = try await wrapped.download(URLRequest(url: URL(string: "http://books.test/w")!), to: file)
+        XCTAssertEqual(response.statusCode, 200)
+        XCTAssertEqual(FileManager.default.contents(atPath: file.path), Data("x".utf8))
+        XCTAssertTrue(answered.value)
+    }
+
+    func testURLSessionTransportDownloadsFileURLs() async throws {
+        try FileManager.default.createDirectory(at: cacheDir, withIntermediateDirectories: true)
+        let source = cacheDir.appendingPathComponent("src.bin")
+        try Data("local".utf8).write(to: source)
+        let target = cacheDir.appendingPathComponent("dst.bin")
+        let response = try await URLSessionTransport().download(URLRequest(url: source), to: target)
+        XCTAssertEqual(response.statusCode, 200)
+        XCTAssertEqual(FileManager.default.contents(atPath: target.path), Data("local".utf8))
+    }
+
     func testPDFPageURLs() {
         let folder = cacheDir.appendingPathComponent("x")
         let url = LocalPDFRenderer.pageURL(folder: folder, index: 12)
@@ -163,4 +221,43 @@ final class DownloadedBookTests: XCTestCase {
         u16(&out, 0)
         return out
     }
+}
+
+/// Answers only `download(_:to:)`; `send` fails the test. Records where
+/// each download went.
+final class DiskOnlyTransport: HTTPTransport, @unchecked Sendable {
+    let body: Data
+    /// When set, the file is made this many bytes long (sparse) instead.
+    let fakeSize: Int?
+    private let lock = NSLock()
+    private var _files: [URL] = []
+    var files: [URL] { lock.withLock { _files } }
+
+    init(body: Data, fakeSize: Int? = nil) {
+        self.body = body
+        self.fakeSize = fakeSize
+    }
+
+    func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        XCTFail("send used for \(request.url?.absoluteString ?? "")")
+        throw URLError(.badURL)
+    }
+
+    func download(_ request: URLRequest, to file: URL) async throws -> HTTPURLResponse {
+        lock.withLock { _files.append(file) }
+        try body.write(to: file)
+        if let fakeSize {
+            let handle = try FileHandle(forWritingTo: file)
+            try handle.truncate(atOffset: UInt64(fakeSize))
+            try handle.close()
+        }
+        return HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+    }
+}
+
+final class LockedFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var _value = false
+    var value: Bool { lock.withLock { _value } }
+    func set() { lock.withLock { _value = true } }
 }

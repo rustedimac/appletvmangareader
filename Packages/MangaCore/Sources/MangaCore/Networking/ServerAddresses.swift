@@ -224,6 +224,20 @@ public struct FailoverTransport: HTTPTransport {
         }
     }
 
+    public func download(_ request: URLRequest, to file: URL) async throws -> HTTPURLResponse {
+        guard config.hasAlternateAddresses, let url = request.url, !url.isFileURL else {
+            return try await inner.download(request, to: file)
+        }
+        guard let address = await router.resolve(config, transport: inner) else { throw unreachable }
+        do {
+            return try await inner.download(retarget(request, url: url, to: address), to: file)
+        } catch let error where ServerAddressRouter.isConnectivityError(error) {
+            router.markFailed(config, address: address)
+            guard let next = await router.resolve(config, transport: inner), next != address else { throw unreachable }
+            return try await inner.download(retarget(request, url: url, to: next), to: file)
+        }
+    }
+
     private var unreachable: MangaError {
         .unreachable(server: config.name, addresses: config.addresses.count)
     }
