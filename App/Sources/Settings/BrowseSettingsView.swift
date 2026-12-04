@@ -75,6 +75,36 @@ struct BrowseSettingsView: View {
             }
 
             Section {
+                Toggle("Fill Gaps from Other Releases", isOn: Binding(
+                    get: { model.fillsReleaseGapsDefault },
+                    set: { model.setFillsReleaseGapsDefault($0) }))
+                    .accessibilityIdentifier("browse.fillReleaseGaps")
+                let choices = model.seriesReleaseChoiceCount
+                Button("Reset Series Releases") {
+                    model.resetSeriesReleases()
+                }
+                .disabled(choices == 0)
+                .accessibilityIdentifier("browse.releases.reset")
+                .accessibilityValue(choices == 0 ? "" : "\(choices) series")
+                SettingsPicker("Bookmarks", selection: Binding(
+                    get: { model.browsePreferences.bookmarksSection },
+                    set: { value in model.updateBrowse { $0.setBookmarksSectionDefault(value) } }),
+                               options: SectionDisclosure.allCases, systemImage: "bookmark") { $0.title }
+                    .accessibilityIdentifier("browse.bookmarksSection")
+                let overrides = model.browsePreferences.seriesBookmarksSection.count
+                Button("Reset Series Bookmarks") {
+                    model.updateBrowse { $0.seriesBookmarksSection = [:] }
+                }
+                .disabled(overrides == 0)
+                .accessibilityIdentifier("browse.bookmarksSection.reset")
+                .accessibilityValue(overrides == 0 ? "" : "\(overrides) series")
+            } header: {
+                SettingsHeader("Series Pages")
+            } footer: {
+                SettingsFooter(Self.releasesFootnote + " Bookmarks sets whether a series page shows its bookmarks or only the Bookmarks header. Tap the header on a series page to change it for that series; Reset Series Bookmarks puts every series back on it.")
+            }
+
+            Section {
                 NavigationLink {
                     LibraryDefaultsView()
                 } label: {
@@ -91,8 +121,10 @@ struct BrowseSettingsView: View {
         .formStyle(.grouped)
         .formRowTrailingLine()
         .readableFormColumn()
-        .navigationTitle("Customize Home") // pinned-header-ok: iOS large title collapses into the bar
-        .navigationBarTitleDisplayMode(.large)
+        // Small, like every page pushed from Settings (`SettingsTitleMode`):
+        // a large title here opened small and jumped on scroll.
+        .navigationTitle("Customize Home") // pinned-header-ok: iOS title lives in the bar
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar { EditButton() }
         .accessibilityIdentifier("settingsPage.form")
     }
@@ -149,6 +181,20 @@ struct BrowseSettingsView: View {
                 .accessibilityIdentifier("browse.showsPercent")
                 PanelFootnote("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages.")
 
+                Text("Series Pages")
+                    .sectionLabelStyle()
+                    .padding(.top, Space.m)
+                PanelValueRow(title: "Fill Gaps from Other Releases", isOn: model.fillsReleaseGapsDefault) {
+                    model.setFillsReleaseGapsDefault(!model.fillsReleaseGapsDefault)
+                }
+                .accessibilityIdentifier("browse.fillReleaseGaps")
+                Button("Reset Series Releases") {
+                    model.resetSeriesReleases()
+                }
+                .disabled(model.seriesReleaseChoiceCount == 0)
+                .accessibilityIdentifier("browse.releases.reset")
+                PanelFootnote(Self.releasesFootnote)
+
                 Text("Libraries")
                     .sectionLabelStyle()
                     .padding(.top, Space.m)
@@ -169,6 +215,9 @@ struct BrowseSettingsView: View {
         .settingsRowsOutsideForm()
         .settingsPage("Customize Home", systemImage: "house")
     }
+
+    /// Under the Series Pages settings (docs/RELEASE_GROUPS.md).
+    static let releasesFootnote = "A series with chapters from more than one release group gets a Release menu on its page. With one group picked, Fill Gaps from Other Releases reads another group's chapter wherever that group skipped one; turn it off to read only that group's. Reset Series Releases puts every series back on All Releases and this setting."
 
     /// A binding to one browse preference; writes go through
     /// `updateBrowse`, so they're saved and synced like every other change.

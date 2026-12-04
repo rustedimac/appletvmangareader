@@ -213,82 +213,22 @@ public struct LibraryKey: Hashable, Sendable {
     public var storageKey: String { "\(serverID.uuidString)|\(categoryID)" }
 }
 
-/// The letter index beside a title-sorted grid.
-public enum AlphabetIndex {
-    /// "#" for digits, symbols and non-Latin titles, then A–Z.
-    public static let letters: [String] = ["#"] + (65...90).map { String(UnicodeScalar(UInt8($0))) }
-
-    /// The index letter for a title: its first letter or digit, with
-    /// accents removed, and leading quotes or brackets skipped.
-    public static func letter(for title: String) -> String {
-        let folded = title.folding(options: [.diacriticInsensitive, .caseInsensitive, .widthInsensitive], locale: Locale(identifier: "en_US_POSIX"))
-        guard let first = folded.unicodeScalars.first(where: { CharacterSet.alphanumerics.contains($0) }) else { return "#" }
-        let upper = String(first).uppercased()
-        if upper.count == 1, let scalar = upper.unicodeScalars.first, (65...90).contains(scalar.value) {
-            return upper
-        }
-        return "#"
-    }
-
-    static func rank(_ letter: String) -> Int { letters.firstIndex(of: letter) ?? 0 }
-
-    public enum Jump: Equatable, Sendable {
-        /// Scroll to this item.
-        case index(Int)
-        /// The letter may be on a page that isn't loaded yet.
-        case needsMore
-        /// Nothing is loaded.
-        case none
-    }
-
-    /// Where to jump for `letter` in `titles`, which are sorted by title
-    /// (`descending` for Z–A). The first A–Z title at or past the letter
-    /// wins, so a letter with no titles lands on the next one. "#" lands on
-    /// the first title outside A–Z.
-    ///
-    /// Servers put titles in other scripts (Korean, Japanese) before or
-    /// after the Latin ones (Kavita: after Z), so those never count as
-    /// "past" a letter: otherwise every letter after the last Latin title
-    /// fell through to the end of the list, and in Z–A order every letter
-    /// matched the non-Latin titles at the top. Once the Latin run is over
-    /// (a non-Latin title follows it), a missing letter lands just past
-    /// where it would be without loading more pages. When the loaded
-    /// titles end before the letter and more pages exist, returns
-    /// `.needsMore`; when everything is loaded, the last item.
-    public static func jump(to letter: String, in titles: [String], descending: Bool = false, hasMore: Bool) -> Jump {
-        let target = rank(letter)
-        let ranks = titles.map { rank(Self.letter(for: $0)) }
-        if target == 0 {
-            // Ascending: digits and symbols sort first, so the top.
-            if !descending, !ranks.isEmpty { return .index(0) }
-            if let found = ranks.firstIndex(of: 0) { return .index(found) }
-        } else {
-            let found = ranks.firstIndex { r in r > 0 && (descending ? r <= target : r >= target) }
-            if let found { return .index(found) }
-            // The Latin run is over when a non-Latin title follows it.
-            if let lastLatin = ranks.lastIndex(where: { $0 > 0 }), lastLatin < ranks.count - 1 {
-                return .index(lastLatin + 1)
-            }
-        }
-        if hasMore { return .needsMore }
-        return titles.isEmpty ? .none : .index(titles.count - 1)
-    }
-}
-
 public extension Array where Element == SeriesSummary {
     /// Sorted by `sort`, for servers that hand back a whole category.
     /// `dates` gives each series' added/updated/read date where known;
     /// series without one go last, by title.
     func sorted(by sort: LibrarySort, dates: [SeriesRef: Date] = [:]) -> [SeriesSummary] {
+        // Title order is the A–Z index's order (`AlphabetIndex`): Latin,
+        // then Korean, then Japanese, so the index and the list agree.
         func titleOrder(_ a: SeriesSummary, _ b: SeriesSummary) -> Bool {
-            a.title.localizedStandardCompare(b.title) == .orderedAscending
+            AlphabetIndex.areInIncreasingOrder(a.title, b.title)
         }
         switch sort {
         case .titleAscending, .random:
             // Random is shuffled from the title order (`RandomOrder`).
-            return self.sorted(by: titleOrder)
+            return AlphabetIndex.sortedByTitle(self, title: \.title)
         case .titleDescending:
-            return self.sorted { titleOrder($1, $0) }
+            return Array(AlphabetIndex.sortedByTitle(self, title: \.title).reversed())
         case .recentlyAdded, .recentlyUpdated, .recentlyRead:
             return self.sorted { a, b in
                 switch (dates[a.ref], dates[b.ref]) {

@@ -93,9 +93,20 @@ extension EnvironmentValues {
     /// iPad with the top tab bar (or sidebar): the bar already names the
     /// screen, so tab roots draw no title of their own (`browseBar`).
     @Entry var tabBarNamesScreen = false
+    /// iPad in a regular-width window: the tabs are a floating menu in the
+    /// bottom trailing corner (`IPadTabMenu`), so the top of the screen is
+    /// the screen's own (Collection puts its sections there).
+    @Entry var usesIPadTabMenu = false
+    /// How much of the bottom the iPad tab menu takes (0 without it).
+    /// Scroll views get it as a safe-area inset already; overlays pinned to
+    /// a screen edge (the library's A–Z index) stop above it themselves.
+    @Entry var ipadTabMenuClearance: CGFloat = 0
     /// Set by `tabRootTitle()` on a tab's root page only (pushed pages
     /// don't inherit it): `SettingsPage` then draws no title.
     @Entry var hidesTabRootTitle = false
+    /// Set by `tabRootTitle()` on a tab's root page: `SettingsPage` gives
+    /// it the large title, and every other page a small one.
+    @Entry var isTabRoot = false
 }
 
 #if os(iOS)
@@ -346,6 +357,12 @@ private struct CardRowModifier: ViewModifier {
 enum RowCardMetrics {
     /// Row content inset inside a card (the system's cell margin).
     static let inset: CGFloat = Space.l
+
+    /// iPhone and iPad: space between a row's text and the separators above
+    /// and below it, in card rows with a title over a detail line (servers,
+    /// series list, reading lists), so the text sits centered between the
+    /// lines. Chapter rows pad by `Space.m`.
+    static let verticalInset: CGFloat = Space.s
 
     /// iPhone and iPad: width of the touch target for a small trailing
     /// control in a row (a chapter's or reading-list entry's "…"), from the

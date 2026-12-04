@@ -320,10 +320,11 @@ final class DesignLayoutUITests: XCTestCase {
         audit(app, "reader-menu-choices")
         remote.press(.menu)
         XCTAssertTrue(app.element("reader.menu.mode").waitForExistence(timeout: 5))
-        // The full-width first row sits under the middle tab, so Up from it
-        // lands on Chapters.
+        // Up from the first row lands on the open tab (Settings), not the
+        // nearest one (#200, SectionTabBar); Right from there is Chapters.
+        XCTAssertTrue(focus(app.element("reader.menu.tab.settings"), .up, maxPresses: 2))
         let chapters = app.element("reader.menu.tab.chapters")
-        if focus(chapters, .up) {
+        if focus(chapters, .right, maxPresses: 2) {
             remote.press(.select)
             Thread.sleep(forTimeInterval: 0.8)
             audit(app, "reader-menu-chapters")

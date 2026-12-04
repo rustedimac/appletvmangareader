@@ -625,7 +625,7 @@ hold the accessors.
   Home appears whole (John 2026-12-01): `HomeLoader.each` loads every
   server in parallel, each with `HomeLoader.serverTimeout` (8 s; a server
   that misses it comes back with a connection `ServerIssue`, which puts the
-  "!" on the Library tab, the iPad sidebar and its Library row), and
+  "!" on the Library tab and its Library row), and
   `AppModel.reloadHome` puts them all in at once (`HomeSnapshot.apply`).
   Queued progress and content-filter lists get at most 2 s first
   (`Deadline.waitAtMost`). While a key has no rows yet, Home shows only a

@@ -18,7 +18,7 @@ people can move their data with **Back Up and Restore over Wi‑Fi**.
 | Default reader settings and per-series reader settings (picture controls and split pages included) | |
 | Home rows (order, hidden, merged or per-server rows, where posters name their server), poster size, poster caption, per-library sort, filters, reading direction and grid order; Library Defaults; Continue Reading removals; Caught Up | |
 | Whether the profile finished the first-run welcome (its Free Library picks travel as the library choice above) | Content filters (a parental control behind each device's PIN) |
-| Bookmarks (each page; whether this device's server has confirmed it stays local) | Where you are inside an EPUB/text chapter (the chapter itself syncs) |
+| Bookmarks (each page with its note; whether this device's server has confirmed it stays local) | Where you are inside an EPUB/text chapter (the chapter itself syncs) |
 | Book (EPUB/text) settings, Favorites sort, webtoon auto-scroll speed | |
 | Removing the built-in Free Library (so another device doesn't add it back) | |
 | Reading log (time, pages and chapters per day; one record per day and device, so devices add up), series removed from History, when History & Stats were cleared | This device's id in the reading log |

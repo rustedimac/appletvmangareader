@@ -188,20 +188,28 @@ struct RemotePressCatcher: UIViewRepresentable {
         override func didMoveToWindow() {
             super.didMoveToWindow()
             guard window != nil else { return }
-            // After SwiftUI has placed its own focus for the new screen.
-            DispatchQueue.main.async { [weak self] in self?.takeFocus() }
+            // After SwiftUI has placed its own focus for the new screen, and
+            // again until it lands: pushed from a tab's first page (Settings
+            // > Content & PIN), the screen is still sliding in on the first
+            // tries and can't take focus yet, and nothing tries again after,
+            // so focus fell back to the tab bar and the push stopped half
+            // faded in (2026-12-02).
+            for delay in Self.focusRetries {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.takeFocus() }
+            }
         }
 
+        /// Seconds after appearing at which focus is asked for, until it's here.
+        private static let focusRetries: [TimeInterval] = [0, 0.15, 0.35, 0.6, 1.0, 1.5, 2.5]
+
         private func takeFocus() {
-            guard window != nil, !isFocused else { return }
-            UIFocusSystem.focusSystem(for: self)?.requestFocusUpdate(to: self)
-            setNeedsFocusUpdate()
-            if let root = window?.rootViewController {
-                root.setNeedsFocusUpdate()
-                root.updateFocusIfNeeded()
-            } else {
-                updateFocusIfNeeded()
-            }
+            guard window != nil, !isFocused,
+                  let system = UIFocusSystem.focusSystem(for: self) else { return }
+            // Only this view is asked for. Asking the root view controller
+            // to update as well handed focus to its preferred item, the tab
+            // bar, whenever this view couldn't take it yet.
+            system.requestFocusUpdate(to: self)
+            system.updateFocusIfNeeded()
         }
 
         override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {
