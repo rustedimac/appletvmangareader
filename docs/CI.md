@@ -21,7 +21,7 @@ Since 2026-12-04 (John: "offloading CI works on mine, so we could run 3~4 on min
 
 - **MangaCore unit tests** (plain `swift test`, no simulator) go to GitHub whenever fewer than 3 GitHub macOS jobs are running or waiting, so they never take a Mac runner.
 - **tvOS and iOS UI jobs** go to the Mac while fewer than 4 Mac jobs are running or waiting (one per runner). Otherwise they go to GitHub while fewer than 3 GitHub macOS jobs are, and failing that they queue on the Mac.
-- A job sent to GitHub shows "(GitHub)" after its name and runs on the `xcode-27` image (standard label, free for public repositories): newest released Xcode 27 and iOS/tvOS 27 simulators, so the same OS generation as the Mac (27.2 there; the image's runtime can trail by a point release). The Mac-only steps (queue, disk check, CI simulators, clean-up) don't run there.
+- A job sent to GitHub says so in its job summary ("Ran on GitHub's … runner") and runs on the `xcode-27` image (standard label, free for public repositories): newest released Xcode 27 and iOS/tvOS 27 simulators, so the same OS generation as the Mac (Xcode 27.2 on the image on 2026-12-04; the first offloaded run, PR #244, ran the tvOS smoke set there in 31 minutes, all 52 passing, and MangaCore in 3). The Mac-only steps (queue, disk check, CI simulators, clean-up) don't run there.
 - Merges to main, nightly, manual and fork runs are unchanged. If the job count can't be read, everything stays on the Mac.
 - The caps are `CI_MAC_CAP` and `CI_HOSTED_CAP` in `tools/ci_route.py` (`--self-test` checks the rules). They're separate from the Mac's simulator slot limit (`_ci/slots`), which stays John's call.
 
