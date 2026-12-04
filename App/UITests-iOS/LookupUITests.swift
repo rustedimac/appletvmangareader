@@ -346,12 +346,13 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(senses.label.contains("rather"), "Picked: \(senses.label)")
         XCTAssertFalse(senses.label.contains("splendid"), "The other meanings start folded: \(senses.label)")
         attachScreenshot("in-this-sentence")
-        let others = element("lookup.card.otherMeanings")
-        XCTAssertTrue(others.exists)
-        others.buttons.firstMatch.exists ? others.buttons.firstMatch.tap() : others.tap()
-        let unfolded = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS 'splendid'"),
-                                                 object: app.descendants(matching: .any).matching(identifier: "lookup.card.senses").element(boundBy: 1))
-        XCTAssertEqual(XCTWaiter().wait(for: [unfolded], timeout: 3), .completed, "Other meanings didn't unfold")
+        // The fold's own button: the group's identifier can land on its parts,
+        // so find it by its label.
+        let others = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Other meanings'")).firstMatch
+        XCTAssertTrue(others.waitForExistence(timeout: 3), "No Other meanings:\n\(element("lookup.card").debugDescription)")
+        others.tap()
+        let unfolded = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'splendid'")).firstMatch
+        XCTAssertTrue(unfolded.waitForExistence(timeout: 3), "Other meanings didn't unfold:\n\(element("lookup.card").debugDescription)")
         attachScreenshot("other-meanings")
     }
 
