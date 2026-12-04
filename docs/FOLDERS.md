@@ -63,7 +63,9 @@ re-list the share on every screen.
 
 - Archives, PDFs, EPUBs and text files open the same way OPDS and Calibre
   downloads do (`DownloadedBook`): the file is read whole into
-  `LocalArchiveCache` and unpacked or drawn there. The 600 MB limit applies.
+  `LocalArchiveCache` and unpacked or drawn there. Files on a share are
+  read into memory, so the 600 MB limit (`maxArchiveBytes`) applies here;
+  web servers' downloads go to disk and have none.
 - A folder of pictures reads page by page; on this device the page URLs
   are the files themselves.
 - Files on a share are addressed as `mangafolder://<server id>/file?p=<path>&v=<size-mtime>`.
