@@ -133,6 +133,11 @@ enum SavedFormats {
         // choices to browse. Built on the half-page-zoom fixture, so the
         // newest covers everything.
         "appstate-v1-2026-12-04-bookmarks-section",
+        // Adds `genreLevels` and `tagLevels` to a content filter (Not on Home
+        // and Blurred names, by genre and tag) and `offHome` / `coverBlurred`
+        // to `categoryLevels`. Built on the bookmarks-section fixture, so the
+        // newest covers everything.
+        "appstate-v1-2026-12-04-content-levels",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

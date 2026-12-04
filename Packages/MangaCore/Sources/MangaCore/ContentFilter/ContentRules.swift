@@ -105,9 +105,11 @@ public struct ContentRules: Codable, Hashable, Sendable {
         guard filter.isActive || !libraries.isEmpty else { return "Everything is shown" }
         var parts = filter.isActive ? [filter.summary] : []
         func count(_ n: Int, _ noun: String) -> String { "\(n) \(n == 1 ? noun : "libraries")" }
-        let hidden = libraries.filter { $0 == .hidden }.count, blurred = libraries.filter { $0 == .blurred }.count
+        let hidden = libraries.filter { $0 == .hidden }.count, blurred = libraries.filter(\.blursCover).count
+        let offHome = libraries.filter { $0 == .offHome }.count
         if hidden > 0 { parts.append("Hides " + count(hidden, "library")) }
         if blurred > 0 { parts.append("Blurs " + count(blurred, "library")) }
+        if offHome > 0 { parts.append(count(offHome, "library") + " not on Home") }
         return parts.joined(separator: " · ")
     }
 }
