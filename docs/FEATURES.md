@@ -260,8 +260,8 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | --- | --- | --- | --- | --- | --- | --- |
 | EPUB and text books: font, size, line spacing, Dark/Sepia/Light, one or two columns, contents | Yes | Yes | Yes | Shipped | #22 #93 | Settings per profile, like a Kindle |
 | EPUB chapter navigation: previous / next chapter and jump from Contents, on top of page turning | Yes | Yes | Yes | Open PR | #245 | iPhone/iPad bottom bar; Apple TV Down opens Contents; controller L1/R1 |
-| PDF read as pages in the page and vertical readers | Yes | Yes | Yes | Shipped | #22 #95 |  |
-| PDF chapters from the PDF's own outline: In This Book list, previous / next chapter | Yes | Yes | Yes | Open PR | #245 | Kavita/Komga fetch the file once in the background to read it; kept per book |
+| PDF read as pages in the page and vertical readers | Yes | Yes | Yes | Shipped | #22 #95 #248 | Kavita PDFs open after the first page's few hundred KB while the rest downloads behind (whole download with a progress bar and Cancel when a server has no ranges), then open at once; pages drawn sharp on the device |
+| PDF chapters from the PDF's own outline: In This Book list, previous / next chapter | Yes | Yes | Yes | Open PR | #245 | Read from the PDF the device draws (Kavita, OPDS, Calibre, folders), even while it downloads; Komga fetches the file once in the background; kept per book |
 | Picture-only EPUBs open in the image readers | Yes | Yes | Yes | Shipped | #93 |  |
 | Footnote pop-ups, paragraph-exact Kavita resume | No | No | No | Planned | docs/BOOKS-AND-PDF.md |  |
 

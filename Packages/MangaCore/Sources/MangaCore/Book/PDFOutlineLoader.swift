@@ -7,22 +7,12 @@ import CryptoKit
 #endif
 
 /// A server that can hand out a PDF chapter's original file, for reading
-/// its outline (`PDFOutlineEntry`). Kavita and Komga only serve PDF pages
-/// as pictures, so the chapter list needs the file itself (John,
-/// 2026-12-03: fetch it once in the background).
+/// its outline (`PDFOutlineEntry`). Komga only serves PDF pages as
+/// pictures, so the chapter list needs the file itself (John, 2026-12-03:
+/// fetch it once in the background). Kavita PDFs are drawn on the device
+/// from their own file (`LocalPDFRenderer`), so they don't need this.
 public protocol PDFFileSource: MangaServer {
     func pdfFileRequest(for chapter: Chapter) async throws -> URLRequest
-}
-
-extension KavitaClient: PDFFileSource {
-    public func pdfFileRequest(for chapter: Chapter) async throws -> URLRequest {
-        try await withAuth { client in
-            var r = try client.request("GET", "api/Reader/pdf", query: ["chapterId": chapter.id, "apiKey": apiKey])
-            r.setValue("application/pdf", forHTTPHeaderField: "Accept")
-            r.timeoutInterval = 300
-            return r
-        }
-    }
 }
 
 extension KomgaClient: PDFFileSource {
@@ -33,8 +23,11 @@ extension KomgaClient: PDFFileSource {
 
 /// Finds a PDF chapter's outline, once, and remembers it.
 ///
-/// - A PDF the app already holds whole (OPDS, Calibre and folders: their
-///   page URLs are `p0000.jpg` files beside `book.pdf`) is read in place.
+/// - A PDF the app draws on the device (Kavita, OPDS, Calibre and folders:
+///   their page URLs are `p0000.jpg` files beside `book.pdf`, or beside the
+///   file still downloading) is read in place through
+///   `LocalPDFRenderer.pdfDocument(forPageAt:)`. Only the outline's own
+///   pieces are fetched when the file is still arriving.
 /// - Otherwise a `PDFFileSource` server's file is downloaded to a temporary
 ///   file (streamed to disk, never held in memory), read, and deleted. Files
 ///   over `maxDownloadBytes` are skipped.
@@ -65,11 +58,10 @@ public actor PDFOutlineLoader {
         let key = Self.key(server: server.config.id, chapter: chapter.id)
         if let saved = saved(key) { return saved }
         if let running = inFlight[key] { return await running.value ?? [] }
-        let local = Self.localPDF(pages: pages)
+        let local = pages.first?.url
         let source = server.unfiltered as? PDFFileSource
-        guard local != nil || source != nil else { return [] }
         let task = Task<[PDFOutlineEntry]?, Never> {
-            if let local { return Self.read(local) }
+            if let local, local.isFileURL, let outline = await Self.readOnDevice(pageAt: local) { return outline }
             guard let source, let request = try? await source.pdfFileRequest(for: chapter) else { return nil }
             // A file on the device (the demo reader): read in place.
             if let url = request.url, url.isFileURL { return Self.read(url) }
@@ -96,12 +88,25 @@ public actor PDFOutlineLoader {
         #endif
     }
 
-    /// `book.pdf` beside the first page, when the pages were drawn from a
-    /// whole PDF the app holds (`LocalPDFRenderer`).
-    static func localPDF(pages: [PageDescriptor]) -> URL? {
-        guard let first = pages.first?.url, first.isFileURL else { return nil }
-        let pdf = first.deletingLastPathComponent().appendingPathComponent(LocalPDFRenderer.fileName)
-        return FileManager.default.fileExists(atPath: pdf.path) ? pdf : nil
+    /// The outline of the PDF behind a page drawn on the device, finished
+    /// or still downloading. Nil when the page isn't one of those. Reading
+    /// a PDF that's still arriving waits on the network, so it runs on a
+    /// dispatch queue, never on Swift concurrency's threads.
+    static func readOnDevice(pageAt url: URL) async -> [PDFOutlineEntry]? {
+        #if canImport(CoreGraphics) && canImport(ImageIO)
+        return await withCheckedContinuation { done in
+            DispatchQueue.global(qos: .utility).async {
+                guard let doc = LocalPDFRenderer.pdfDocument(forPageAt: url) else { return done.resume(returning: nil) }
+                let outline = PDFOutlineEntry.outline(of: doc)
+                // "No outline" from a file still arriving may only mean a
+                // piece didn't come: don't remember it, try again next time.
+                let whole = url.deletingLastPathComponent().appendingPathComponent(LocalPDFRenderer.fileName)
+                done.resume(returning: outline.isEmpty && !FileManager.default.fileExists(atPath: whole.path) ? nil : outline)
+            }
+        }
+        #else
+        return nil
+        #endif
     }
 
     static func read(_ file: URL) -> [PDFOutlineEntry] {

@@ -92,15 +92,19 @@ final class PDFOutlineTests: XCTestCase {
         XCTAssertEqual(PDFOutlineEntry.outline(ofPDFAt: url.appendingPathExtension("missing")), [])
     }
 
-    func testLocalPDFIsFoundBesideItsPages() throws {
+    func testOutlineOfAPDFDrawnOnTheDevice() async throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
-        let page = PageDescriptor(index: 0, url: folder.appendingPathComponent("p0000.jpg"))
-        XCTAssertNil(PDFOutlineLoader.localPDF(pages: [page]))
-        try Data("%PDF".utf8).write(to: folder.appendingPathComponent("book.pdf"))
-        XCTAssertEqual(PDFOutlineLoader.localPDF(pages: [page])?.lastPathComponent, "book.pdf")
-        XCTAssertNil(PDFOutlineLoader.localPDF(pages: [PageDescriptor(index: 0, url: URL(string: "http://x/p")!)]))
+        let page = folder.appendingPathComponent("p0000.jpg")
+        let none = await PDFOutlineLoader.readOnDevice(pageAt: page)
+        XCTAssertNil(none, "No book.pdf beside the page")
+        let pdf = try makePDF()
+        try FileManager.default.moveItem(at: pdf, to: folder.appendingPathComponent(LocalPDFRenderer.fileName))
+        let outline = await PDFOutlineLoader.readOnDevice(pageAt: page)
+        XCTAssertEqual(outline?.map(\.title), ["Opening", "Middle"])
+        let remote = await PDFOutlineLoader.readOnDevice(pageAt: URL(string: "http://x/p0000.jpg")!)
+        XCTAssertNil(remote)
     }
     #endif
 }

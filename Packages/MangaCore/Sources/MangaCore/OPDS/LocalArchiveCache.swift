@@ -18,7 +18,9 @@ public actor LocalArchiveCache {
 
     let directory: URL
     let byteLimit: Int
-    /// Archives bigger than this aren't downloaded (they'd sit in memory).
+    /// Books that have to be read into memory (files on a Folder source,
+    /// a page inside an archive) stop at this size. Downloads from a web
+    /// server go to disk (`download(_:transport:)`) and have no cap.
     public static let maxArchiveBytes = 600 * 1024 * 1024
 
     private var inFlight: [String: Task<[URL], Error>] = [:]
@@ -27,12 +29,25 @@ public actor LocalArchiveCache {
     /// Parsed EPUBs by folder path, so turning sections doesn't re-read
     /// the package each time.
     var packages: [String: EPUBPackage] = [:]
+    /// Page lists of PDFs being read while they download (`RangedPDF`).
+    var streamingPages: [String: [PageDescriptor]] = [:]
+    var openingStreams: [String: Task<[PageDescriptor], Error>] = [:]
+    /// Progress of each running download, shared by everyone waiting for it.
+    var progressFanOuts: [String: DownloadProgress] = [:]
+    /// How many tasks wait for each running download (`wait(for:key:)`).
+    var waiters: [String: Int] = [:]
+    /// Stops each running download.
+    var cancellers: [String: @Sendable () -> Void] = [:]
+    /// How long a download nobody waits for any more keeps going, so a
+    /// retry (after a timeout) picks it up where it was.
+    let abandonGrace: Duration
 
-    public init(directory: URL? = nil, byteLimit: Int = 1_500 * 1024 * 1024) {
+    public init(directory: URL? = nil, byteLimit: Int = 1_500 * 1024 * 1024, abandonGrace: Duration = .seconds(8)) {
         let base = directory ?? FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("LocalArchives", isDirectory: true)
         self.directory = base
         self.byteLimit = byteLimit
+        self.abandonGrace = abandonGrace
     }
 
     /// Page files for the archive at `url`, downloading it if needed.
@@ -44,25 +59,44 @@ public actor LocalArchiveCache {
             touch(folder)
             return cached
         }
-        if let running = inFlight[key] { return try await running.value }
+        if let running = inFlight[key] { return try await wait(for: running, key: key) }
+        let progress = startProgress(key)
+        let directory = directory
         let task = Task { () throws -> [URL] in
-            let (data, response) = try await transport.send(request)
-            switch response.statusCode {
-            case 200..<300: break
-            case 401, 403: throw MangaError.unauthorized
-            case 404: throw MangaError.notFound
-            default: throw MangaError.http(status: response.statusCode, body: "")
+            let file = try await DownloadProgress.$current.withValue(progress) {
+                try await Self.download(request, transport: transport, into: directory)
             }
-            guard data.count <= Self.maxArchiveBytes else {
-                throw MangaError.decoding("This book is too big to open on Apple TV.")
-            }
-            return try Self.unpack(data, into: folder)
+            defer { try? FileManager.default.removeItem(at: file) }
+            // Mapped, not read: the archive stays on disk while it's unpacked.
+            return try Self.unpack(Data(contentsOf: file, options: .alwaysMapped), into: folder)
         }
         inFlight[key] = task
-        defer { inFlight[key] = nil }
-        let pages = try await task.value
+        track(task, key: key)
+        let pages = try await wait(for: task, key: key)
         trim(keeping: folder)
         return pages
+    }
+
+    /// Downloads `request` to a new file in `directory` (streamed to disk,
+    /// so a book of any size fits) and returns it, or throws for a status
+    /// that isn't success. The caller moves or deletes the file.
+    static func download(_ request: URLRequest, transport: HTTPTransport, into directory: URL) async throws -> URL {
+        let fm = FileManager.default
+        try fm.createDirectory(at: directory, withIntermediateDirectories: true)
+        let file = directory.appendingPathComponent(".download-\(UUID().uuidString)")
+        let response: HTTPURLResponse
+        do {
+            response = try await transport.download(request, to: file)
+        } catch {
+            try? fm.removeItem(at: file)
+            throw error
+        }
+        switch response.statusCode {
+        case 200..<300: return file
+        case 401, 403: try? fm.removeItem(at: file); throw MangaError.unauthorized
+        case 404: try? fm.removeItem(at: file); throw MangaError.notFound
+        default: try? fm.removeItem(at: file); throw MangaError.http(status: response.statusCode, body: "")
+        }
     }
 
     /// Writes every image in the archive to `folder` as 0000.ext, 0001.ext…
@@ -111,6 +145,69 @@ public actor LocalArchiveCache {
             .sorted { $0.lastPathComponent < $1.lastPathComponent }
     }
 
+    // MARK: Shared downloads
+
+    /// The progress of a new download of `key`, which every task waiting
+    /// for it hears about (its own `DownloadProgress.current`).
+    func startProgress(_ key: String) -> DownloadProgress {
+        let fan = DownloadProgress()
+        progressFanOuts[key] = fan
+        return fan
+    }
+
+    /// Keeps `task` as the running download of `key` until it ends.
+    func track<T: Sendable>(_ task: Task<T, Error>, key: String) {
+        cancellers[key] = { task.cancel() }
+        Task {
+            _ = try? await task.value
+            await self.finish(key)
+        }
+    }
+
+    private func finish(_ key: String) {
+        inFlight[key] = nil
+        inFlightFolders[key] = nil
+        cancellers[key] = nil
+        progressFanOuts[key] = nil
+    }
+
+    /// Waits for the running download of `key`, returning at once if this
+    /// task is cancelled (the reader closed, or a retry's time ran out).
+    /// When nobody has waited for the download for `abandonGrace`, it
+    /// stops instead of going on unseen.
+    func wait<T: Sendable>(for task: Task<T, Error>, key: String) async throws -> T {
+        if let mine = DownloadProgress.current { progressFanOuts[key]?.add(mine) }
+        waiters[key, default: 0] += 1
+        defer { leave(key) }
+        let result = ResumeOnce<T>()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                result.set(continuation)
+                Task {
+                    do { result.resume(.success(try await task.value)) } catch { result.resume(.failure(error)) }
+                }
+            }
+        } onCancel: {
+            result.resume(.failure(CancellationError()))
+        }
+    }
+
+    private func leave(_ key: String) {
+        let left = waiters[key, default: 1] - 1
+        waiters[key] = left > 0 ? left : nil
+        guard left <= 0, cancellers[key] != nil else { return }
+        let grace = abandonGrace
+        Task {
+            try? await Task.sleep(for: grace)
+            await self.cancelIfAbandoned(key)
+        }
+    }
+
+    private func cancelIfAbandoned(_ key: String) {
+        guard waiters[key] == nil else { return }
+        cancellers[key]?()
+    }
+
     func touch(_ folder: URL) {
         try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: folder.path)
     }
@@ -128,7 +225,8 @@ public actor LocalArchiveCache {
             }
             return total
         }
-        var entries = books.map { book -> (URL, Date, Int) in
+        // Downloads still running (".download-…") aren't books yet.
+        var entries = books.filter { !$0.lastPathComponent.hasPrefix(".download-") }.map { book -> (URL, Date, Int) in
             let date = (try? book.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
             return (book, date, size(book))
         }.sorted { $0.1 < $1.1 }
@@ -152,5 +250,41 @@ public actor LocalArchiveCache {
         for byte in text.utf8 { hash = (hash ^ UInt64(byte)) &* 0x100000001b3 }
         return String(hash, radix: 16)
         #endif
+    }
+}
+
+/// Resumes a continuation once, with whichever result comes first (the
+/// download's, or cancellation), even if that comes before the
+/// continuation is set.
+private final class ResumeOnce<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<T, Error>?
+    private var pending: Result<T, Error>?
+    private var done = false
+
+    func set(_ continuation: CheckedContinuation<T, Error>) {
+        lock.lock()
+        if let pending, !done {
+            done = true
+            lock.unlock()
+            continuation.resume(with: pending)
+            return
+        }
+        self.continuation = continuation
+        lock.unlock()
+    }
+
+    func resume(_ result: Result<T, Error>) {
+        lock.lock()
+        guard !done else { lock.unlock(); return }
+        guard let continuation else {
+            pending = result
+            lock.unlock()
+            return
+        }
+        done = true
+        self.continuation = nil
+        lock.unlock()
+        continuation.resume(with: result)
     }
 }
