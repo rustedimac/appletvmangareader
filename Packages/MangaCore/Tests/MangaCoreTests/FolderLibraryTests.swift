@@ -99,7 +99,7 @@ final class FolderLibraryTests: XCTestCase {
         XCTAssertEqual(rootSeries, ["Root Series"], "hidden folders are skipped")
 
         let alpha = try await c.seriesDetail("d:Manga/Alpha")
-        XCTAssertEqual(alpha.chapters.map(\.title), ["Vol 1", "Vol 2", "Vol 10"], "natural order, cover isn't a chapter")
+        XCTAssertEqual(alpha.chapters.map(\.title), ["Volume 1", "Volume 2", "Volume 10"], "natural order, cover isn't a chapter")
         XCTAssertEqual(alpha.chapters.map(\.id), ["f:Manga/Alpha/Vol 1.cbz", "f:Manga/Alpha/Vol 2.cbz", "f:Manga/Alpha/Vol 10.cbz"])
         XCTAssertEqual(alpha.summary.libraryID, "Manga")
         XCTAssertEqual(alpha.synopsis, "A lighthouse keeper's notes.")
@@ -135,7 +135,7 @@ final class FolderLibraryTests: XCTestCase {
         try write("Lib/Delta/Vol 1/Ch 2.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
         try write("Lib/Delta/Vol 1/Ch 1.cbz", DownloadedBookTests.storedZip([("1.jpg", "1")]))
         let detail = try await client().seriesDetail("d:Lib/Delta")
-        XCTAssertEqual(detail.chapters.map(\.title), ["Vol 1 · Ch 1", "Vol 1 · Ch 2", "Vol 2 · Ch 3"])
+        XCTAssertEqual(detail.chapters.map(\.title), ["Volume 1 · Chapter 1", "Volume 1 · Chapter 2", "Volume 2 · Chapter 3"])
         XCTAssertEqual(detail.chapters.map(\.number), [1, 2, 3])
     }
 
@@ -151,7 +151,7 @@ final class FolderLibraryTests: XCTestCase {
         let series = try await titles(c, "Manga")
         XCTAssertEqual(series, ["Aaa", "Bbb", "Ccc"])
         let ccc = try await c.seriesDetail("d:Manga/Ccc")
-        XCTAssertEqual(ccc.chapters.map(\.title), ["Ch 1"])
+        XCTAssertEqual(ccc.chapters.map(\.title), ["Chapter 1"])
     }
 
     /// Volume folders inside a top-level series folder become chapters of one series, not separate series.
@@ -166,7 +166,7 @@ final class FolderLibraryTests: XCTestCase {
         let series = try await titles(c, "/")
         XCTAssertEqual(series, ["Delta", "Epsilon"])
         let delta = try await c.seriesDetail("d:Delta")
-        XCTAssertEqual(delta.chapters.map(\.title), ["Vol 01 · Ch 001", "Vol 01 · Ch 002", "Vol 02 · Ch 003"])
+        XCTAssertEqual(delta.chapters.map(\.title), ["Volume 1 · Chapter 1", "Volume 1 · Chapter 2", "Volume 2 · Chapter 3"])
     }
 
     /// Volume chapters come first, then loose chapters, then specials, all in one numbered order.
@@ -178,7 +178,7 @@ final class FolderLibraryTests: XCTestCase {
         try write("Lib/Zeta/Chapter 5/001.jpg", text: "p")
         try write("Lib/Zeta/Specials/SP/001.jpg", text: "p")
         let zeta = try await client().seriesDetail("d:Lib/Zeta")
-        XCTAssertEqual(zeta.chapters.map(\.title), ["Vol 1 · Chapter 1", "Vol 1 · Chapter 2", "Vol 2 · Ch 3", "Ch 4", "Chapter 5", "Specials · SP"])
+        XCTAssertEqual(zeta.chapters.map(\.title), ["Volume 1 · Chapter 1", "Volume 1 · Chapter 2", "Volume 2 · Chapter 3", "Chapter 4", "Chapter 5", "Specials · SP"])
         XCTAssertEqual(zeta.chapters.map(\.number), [1, 2, 3, 4, 5, 6])
         XCTAssertEqual(zeta.chapters.map(\.id).first, "d:Lib/Zeta/Vol 1/Chapter 1")
     }

@@ -63,6 +63,45 @@ parental PIN, guest sessions and content filters.
 - A picture chapter's `Extra` folder holds more of its pages, read after
   the main ones (mdownloader's layout, which its CBZs keep too).
 - A book file lying directly in a library is a series of one.
+
+### Chapter numbers
+
+`FolderChapterName` reads volume and chapter numbers from each chapter's
+file or folder name (the series title taken off the front first), with
+Kavita's markers and the Korean rules of mdownloader, which writes the
+folders of John's library:
+
+| Name | Volume | Chapter | Title shown |
+| --- | --- | --- | --- |
+| `Alpha v01.cbz` | 1 | | Volume 1 |
+| `Beta c010.5.cbz` | | 10.5 | Chapter 10.5 |
+| `[Grp] Xi - c002 (v01) [Digital].cbz` | 1 | 2 | Volume 1 · Chapter 2 |
+| `Gamma 002.cbz` (a number alone at the end) | | 2 | Chapter 2 |
+| `Chapter 12 - The Storm.cbz` | | 12 | Chapter 12 - The Storm |
+| `Vol 1/Ch 3.cbz` (volume from the folder) | 1 | 3 | Volume 1 · Chapter 3 |
+| `01화`, `제5화`, `第12話`, `第三話` | | 1, 5, 12, 3 | as named |
+| `01.1화`, `1-2화`, `1화 중편` (parts) | | 1.1, 1.2, 1.2 | as named |
+| `08-09화`, `01,02화` (ranges) | | 8 (to 9), 1 (to 2) | as named |
+| `6권 04화` | 6 | 4 | as named |
+| `07화 번외편`, `Omake 1`, `SP01` (specials) | | none | as named |
+| `02화 (중복 2)` (mdownloader's second copy) | | 2 | as named |
+
+- A title is tidied to "Volume 1 · Chapter 3" only when the name holds
+  nothing but Latin markers and numbers; anything with words, and every
+  Korean or Japanese name, keeps its own text.
+- Four-digit years in brackets, tags without digits and the series
+  title's own digits ("Tower 99") never give numbers.
+- The chapter number becomes `Chapter.chapterNumber`, which release groups
+  match on and trackers fall back to when a title has no number. A special
+  has none, so it's never taken for another release of a chapter.
+- Order inside each group (volumes, loose chapters, extras): chapters with
+  a volume number first (a loose `Vol 1.cbz` reads with the volume
+  folders), then by volume and chapter number, a special right after the
+  chapter it's numbered with, unnumbered chapters last, then natural name
+  order. A subfolder that isn't a volume keeps its chapters together.
+- ComicInfo.xml `Number`/`Volume` inside each archive aren't read for this
+  (one ranged read per chapter); the names already carry them in
+  mdownloader's CBZ library (`01화.cbz`).
 - For mdownloader's future CBZ library (`<library>/<profile>/<series>/<chapter>.cbz`),
   add the server at the CBZ library folder itself, so each profile tree is
   a library.
