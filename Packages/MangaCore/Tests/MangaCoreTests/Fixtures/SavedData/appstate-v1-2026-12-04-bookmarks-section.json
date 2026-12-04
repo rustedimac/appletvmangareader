@@ -187,6 +187,7 @@
         "naturalScrolling": false,
         "orientationLock": "landscape",
         "pencilDraws": "always",
+        "halfPageZoom": true,
         "picture": {
           "brightness": 0,
           "color": "normal",
@@ -330,6 +331,7 @@
           "naturalScrolling": true,
           "orientationLock": "auto",
           "pencilDraws": "whileAnnotating",
+          "halfPageZoom": true,
           "picture": {
             "brightness": -0.2,
             "color": "grayscale",
@@ -437,6 +439,7 @@
         "naturalScrolling": false,
         "orientationLock": "auto",
         "pencilDraws": "always",
+        "halfPageZoom": true,
         "picture": {
           "brightness": 0,
           "color": "normal",

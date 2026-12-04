@@ -84,7 +84,7 @@ public extension ReaderMenuItem {
         case .firstPageAlone: return settings.showsFirstPageAlone != defaults.showsFirstPageAlone
         case .fit: return settings.fit != defaults.fit
         case .cropBorders: return settings.cropBorders != defaults.cropBorders
-        case .zoom: return settings.zoomScale != defaults.zoomScale
+        case .zoom: return settings.zoomScale != defaults.zoomScale || settings.halfPageZoom != defaults.halfPageZoom
         case .keepZoom: return settings.keepZoom != defaults.keepZoom
         case .naturalScrolling: return settings.naturalScrolling != defaults.naturalScrolling
         case .splitWidePages: return settings.splitWidePages != defaults.splitWidePages
@@ -248,6 +248,16 @@ public enum ReaderMenuOptions {
 
     /// Magnifications offered for click-to-zoom in the paged reader.
     public static let zoomScales: [Double] = [1.5, 2, 3]
+
+    /// The zoom row's choices: the magnifications, then Half Page on Apple
+    /// TV (`HalfPageZoom`; touch screens zoom with a double tap or a pinch).
+    public static func zoomChoices(tv: Bool) -> [ZoomChoice] {
+        zoomScales.map(ZoomChoice.scale) + (tv ? [.halfPage] : [])
+    }
+
+    /// Under the zoom row while Half Page is picked.
+    public static let halfPageFootnote =
+        "Half Page zooms to half a page. Press down for the next half and up to go back: top then bottom of each page, in reading order."
 
     /// "2×", "1.5×".
     public static func zoomLabel(_ scale: Double) -> String {
