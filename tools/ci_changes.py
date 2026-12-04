@@ -36,6 +36,7 @@ NONE = (
     "tools/make_brand_assets.py",
     "tools/make_ios_icon.py",
     "tools/ci_changes.py",
+    "tools/ci_route.py",
     "tools/mac_runner_setup.sh",
     "tools/mac_slot.py",
     ".github/pull_request_template.md",
@@ -56,7 +57,6 @@ TVOS_ONLY = (
     "App/TopShelf-Info.plist",
     "App/MangaReader.entitlements",
     "App/TopShelf.entitlements",
-    "tools/select_ui_tests.py",
     "tools/ui_smoke_tests.txt",
     "tools/tvos_device_install.sh",
 )
@@ -65,6 +65,7 @@ IOS_ONLY = (
     "App/UITests-iOS/",
     "App/iOS-Info.plist",
     "tools/ios_device_install.sh",
+    "tools/ios_ui_smoke_tests.txt",
 )
 BOTH = (
     "App/Sources/",
@@ -73,6 +74,8 @@ BOTH = (
     "project-paid.yml",
     "tools/paid_project.sh",
     "tools/testflight_upload.sh",
+    # Picks the PR's UI tests for both apps.
+    "tools/select_ui_tests.py",
 )
 
 
@@ -109,6 +112,8 @@ def self_test():
         (["App/UITests/HomeUITests.swift"], (False, True, False)),
         (["TopShelf/ContentProvider.swift"], (False, True, False)),
         (["tools/ui_smoke_tests.txt"], (False, True, False)),
+        (["tools/ios_ui_smoke_tests.txt"], (False, False, True)),
+        (["tools/select_ui_tests.py"], (False, True, True)),
         (["tools/learner-dict/build.py"], (True, False, False)),
         ([".github/workflows/learner-dict.yml"], (False, False, False)),
         (["App/Sources/RootView.swift"], (False, True, True)),
