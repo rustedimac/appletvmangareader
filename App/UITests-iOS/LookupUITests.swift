@@ -371,6 +371,10 @@ final class LookupUITests: XCTestCase {
         let word = element("lookup.card.word")
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '猫'"), object: word)],
                                         timeout: 3), .completed, "Card shows \(word.label) after the drag")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "hold-then-drag"
+        shot.lifetime = .keepAlways
+        add(shot)
         closePanel()
         XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
 
