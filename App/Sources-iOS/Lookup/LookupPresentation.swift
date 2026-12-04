@@ -61,15 +61,31 @@ private struct ReaderLookupPresentation: ViewModifier {
     /// sheet as a small form sheet over the middle of the page, so the
     /// reader draws its own panel along the bottom instead.
     private var bottom: Bool { !side && sizeClass == .regular }
+    /// The panel opened under a finger that's still down (hold then drag).
+    private var floating: Bool { lookup?.openedUnderFinger ?? false }
 
     func body(content: Content) -> some View {
         HStack(spacing: 0) {
             content
                 .offset(y: side ? 0 : -shift)
+            // The side panel's room beside the page. The panel itself is
+            // drawn over this space (below), so it stays put when the room
+            // comes and goes. Opened by a hold that is still down (hold then
+            // drag), the room waits for the finger to lift: the panel floats
+            // over the page's trailing edge meanwhile, so the page doesn't
+            // slide out from under the finger.
+            if side, presented, !floating {
+                Color.clear
+                    .frame(width: LookupPanelMetrics.sideWidth)
+                    .transition(.move(edge: .trailing))
+            }
+        }
+        .overlay(alignment: .trailing) {
             if side, presented, let lookup {
                 LookupPanel(lookup: lookup, onClose: { lookup.dismiss() })
                     .frame(width: LookupPanelMetrics.sideWidth)
                     .background(Color(.systemGroupedBackground).ignoresSafeArea())
+                    .shadow(color: .black.opacity(floating ? 0.18 : 0), radius: 12, x: -2)
                     .transition(.move(edge: .trailing))
             }
         }
@@ -81,6 +97,7 @@ private struct ReaderLookupPresentation: ViewModifier {
         }
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { size = $0 }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: presented)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: floating)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: shift)
         .sheet(isPresented: Binding(get: { presented && !side && !bottom }, set: { if !$0 { lookup?.dismiss() } })) {
             if let lookup {

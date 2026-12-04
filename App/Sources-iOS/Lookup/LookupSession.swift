@@ -336,6 +336,10 @@ final class LookupSession {
     /// cleared a moment after the finger lifts, so the readers' own drag
     /// endings still see it.
     private(set) var holdsTouch = false
+    /// Look Up opened under a finger that is still down: the side panel
+    /// floats over the page until it lifts, so the page doesn't slide out
+    /// from under the finger (`LookupPresentation`).
+    private(set) var openedUnderFinger = false
     /// The held word's characters, where a drag starts from.
     @ObservationIgnored private var dragAnchor: Range<Int>?
 
@@ -349,6 +353,7 @@ final class LookupSession {
             selection = current
         }
         if holdsTouch { holdsTouch = false }
+        if openedUnderFinger { openedUnderFinger = false }
     }
 
     /// The held finger moved to `spot`: the selection runs from the held
@@ -393,6 +398,7 @@ final class LookupSession {
     /// A tap on a bubble, at a point in page fractions.
     func select(page: String, bubble: PageTextBubble, x: Double, y: Double, frame: CGRect?) {
         model.checkForUpdateIfDue()
+        if holdsTouch, !isPanelPresented { openedUnderFinger = true }
         guard let finder = model.finder else {
             needsDictionary = true
             return
@@ -485,6 +491,7 @@ final class LookupSession {
         needsDictionary = false
         pressing = nil
         dragAnchor = nil
+        openedUnderFinger = false
         translation = .none
         meaningTranslation = .none
     }

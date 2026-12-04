@@ -58,7 +58,10 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
   held bubble. A light tick each time the card changes. Meanwhile the
   page doesn't swipe, the strip doesn't scroll and the reader doesn't
   close (`PagedReaderView.touchDrag`, `WebtoonStripController`'s pan
-  delegate); the page moves clear of the sheet when the finger lifts. A
+  delegate). Nothing moves under the finger: the page moves clear of the
+  sheet when the finger lifts, and a side panel opened by the hold floats
+  over the page's trailing edge until then, taking its place beside the
+  page on lift (`LookupSession.openedUnderFinger`). A
   move before the page hold passes is a swipe or scroll, as before.
 - **The panel:**
   - iPhone upright and narrow windows: a sheet at 45 % of the height that

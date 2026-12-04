@@ -394,7 +394,7 @@ final class LookupUITests: XCTestCase {
         closePanel()
         XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
 
-        fish.press(forDuration: Self.hold, thenDragTo: fish.withOffset(CGVector(dx: 0, dy: 0.5 * page.height)),
+        fish.press(forDuration: Self.hold, thenDragTo: fish.withOffset(CGVector(dx: 0, dy: 0.2 * page.height)),
                    withVelocity: .fast, thenHoldForDuration: 0.2)
         waitForPanel()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '魚'"), object: word)],
