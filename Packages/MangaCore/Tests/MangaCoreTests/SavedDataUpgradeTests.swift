@@ -125,6 +125,10 @@ enum SavedFormats {
         // per-series On/Off) to a profile's `downloads`. Built on the
         // releases fixture, so the newest covers everything.
         "appstate-v1-2026-12-03-auto-download-new",
+        // Adds `halfPageZoom` to reader settings (Apple TV: zoom to half a
+        // page at a time, Down for the next half). Built on the
+        // auto-download-new fixture, so the newest covers everything.
+        "appstate-v1-2026-12-03-half-page-zoom",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -292,6 +296,8 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(reader.picture.denoise, .low)
         XCTAssertEqual(reader.pencilDraws, .whileAnnotating)
         XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.pencilDraws, .always)
+        XCTAssertTrue(reader.halfPageZoom)
+        XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.halfPageZoom, true)
     }
 
     /// Tap zones saved before the Mihon-style layouts keep what they did.
