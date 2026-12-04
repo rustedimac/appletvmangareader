@@ -124,7 +124,7 @@ private struct ServerListView: View {
                     .foregroundStyle(.secondary)
                 if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
             }
-            .padding(.vertical, Space.s)
+            .padding(.vertical, RowCardMetrics.verticalInset)
         }
         .rowChevron()
         #endif
