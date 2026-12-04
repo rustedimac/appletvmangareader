@@ -169,6 +169,12 @@ struct LibraryFilterSections<Genres: View>: View {
 
         if support.contains(.status) {
             Section {
+                // "Any Status" is checked while no status is picked, so "showing
+                // everything" reads as a choice instead of four unchecked rows.
+                ChoiceRow(title: "Any Status", isSelected: filter.statuses.isEmpty,
+                          identifier: "libraryFilter.status.any") {
+                    change { $0.statuses.removeAll() }
+                }
                 ForEach(PublicationStatus.allCases) { status in
                     ChoiceRow(title: status.title, isSelected: filter.statuses.contains(status),
                               identifier: "libraryFilter.status.\(status.rawValue)") {
@@ -181,7 +187,7 @@ struct LibraryFilterSections<Genres: View>: View {
                 SettingsHeader("Status")
             } footer: {
                 SettingsFooter(filter.statuses.isEmpty
-                     ? "Showing every status. Pick one or more to show only those."
+                     ? "Pick one or more to show only those."
                      : "Showing series that are \(PublicationStatus.allCases.filter(filter.statuses.contains).map(\.title).joined(separator: " or ")). Series without a status are hidden.")
             }
         }
