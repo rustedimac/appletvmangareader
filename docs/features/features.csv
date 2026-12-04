@@ -30,6 +30,7 @@ lib.sort,Library and browsing,"Sort and View: sort options, poster size, per-lib
 lib.az,Library and browsing,"A to Z jump index for big libraries, with Korean (ㄱ–ㅎ) and Japanese (kana rows, kanji by reading) in one index",Y,Y,Y,shipped,#27 #116,Y,"Korean/Japanese titles sorted before or after the Latin ones don't throw off the letters"
 lib.list,Library and browsing,List layout as well as poster grid,Y,Y,Y,shipped,#123 #141,N,"Every library starts in Grid; List per library or as the profile default"
 lib.shuffle,Library and browsing,Shuffle button for a random order,Y,Y,Y,shipped,#123 #141,N,
+lib.author,Library and browsing,"Sort by author, and the author under poster titles in Library and Collection (Show Author, on by default)",Y,Y,Y,shipped,#228,Y,"Kavita, Suwayomi, Komga, OPDS, Calibre and Free Library authors; series without one sort last"
 lib.rtlgrid,Library and browsing,Reading direction default per library; right-to-left grids for manga,Y,Y,Y,shipped,#27,N,
 lib.badges,Library and browsing,"Poster badges: unread count, finished check, percent read, PDF/EPUB tags",Y,Y,Y,shipped,#41 #49 #55 #74,N,"Only the title under a poster (Home adds Server · Library); progress is the bar on the cover with an optional % badge in its corner, off by default"
 lib.cover,Library and browsing,Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad),Y,Y,Y,shipped,#115 #116,N,
@@ -42,7 +43,7 @@ ser.mark,Series page,"Mark chapters read or unread, chapter options button",Y,Y,
 ser.progress,Series page,Series progress: chapters read and percent read,Y,Y,Y,shipped,#74 #115,N,
 ser.releases,Series page,"Release groups: each chapter names its scanlation team; series with several teams get a Release menu (All or one team, with chapter counts); reading follows the picked team, other teams fill its gaps, and the reader says when the next chapter is from another team",Y,Y,Y,open-pr,#229,Y,"Suwayomi scanlator, Kavita/Komga ComicInfo Translator, Suwayomi download names in folders; per-series choice, Fill Gaps default in Customize Home"
 ser.unreadbadge,Series page,Kavita unread-chapter badge on posters,Y,Y,Y,shipped,#74,N,
-fav.favorites,"Search, favorites and bookmarks","Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server)",Y,Y,Y,shipped,#27,Y,Never written to servers by design
+fav.favorites,"Search, favorites and bookmarks","Favorites across all servers, app-only, sortable (title, author, date, latest chapter, last read, unread, server)",Y,Y,Y,shipped,#27 #228,Y,Never written to servers by design
 fav.search,"Search, favorites and bookmarks","Search across all servers by title, author or genre, best title match first, grouped by server",Y,Y,Y,shipped,#5,Y,
 fav.voice,"Search, favorites and bookmarks","Search by voice: one tap on the microphone in the Search bar and what you say fills the field (on device where the language allows)",-,Y,Y,shipped,#208,Y,Apple TV uses the Siri Remote microphone
 fav.bookmarks,"Search, favorites and bookmarks","Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters)",Y,Y,Y,shipped,#8 #15,Y,
