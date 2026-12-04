@@ -231,6 +231,11 @@ final class ReaderTouchUITests: XCTestCase {
             shot.name = "pinch-4x-\(name)"
             shot.lifetime = .keepAlways
             add(shot)
+            // Pinch back out with the controls hidden: the fingers start at
+            // the page's corners, under the edge-to-edge bars on iOS 18.
+            sleep(1)
+            if element("reader.chrome").exists { point(0.5, 0.5).tap() }
+            _ = element("reader.chrome").waitForNonExistence(timeout: 3)
             reader.pinch(withScale: 0.1, velocity: -4)
             XCTAssertTrue(zoom.waitForNonExistence(timeout: 5), "Pinched closed didn't settle at fit (\(name))")
             expectPageStays("1 / 6")
