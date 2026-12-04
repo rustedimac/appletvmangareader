@@ -20,8 +20,15 @@ final class LookupSession {
         var tokenIndex: Int?
         /// Which of the word's candidate entries shows (0 = the best).
         var candidate = 0
+        /// A run a hold-then-drag covered that the dictionary knows whole but
+        /// the bubble's words split (`LookupDrag`); its card shows instead of
+        /// a token's.
+        var run: LookupToken?
+        /// The characters a hold-then-drag covers now, while the finger is
+        /// down: the page tints them (`LookupPageOverlay`).
+        var dragged: Range<Int>?
 
-        var token: LookupToken? { tokenIndex.map { tokens[$0] } }
+        var token: LookupToken? { run ?? tokenIndex.map { tokens[$0] } }
 
         /// The entries the selected word could be, best first.
         var candidates: [WordMatch] {
@@ -320,6 +327,61 @@ final class LookupSession {
 
     func endPress() { if pressing != nil { pressing = nil } }
 
+    // MARK: Hold then drag
+
+    /// A finger has held text long enough that its moves belong to Look Up:
+    /// they extend the selection (`drag(to:)`) instead of swiping the page,
+    /// scrolling the strip or closing the reader. Set by `ReaderPageMenu`
+    /// once the page hold (`ReaderTouch.holdDuration`) passed on text, and
+    /// cleared a moment after the finger lifts, so the readers' own drag
+    /// endings still see it.
+    private(set) var holdsTouch = false
+    /// The held word's characters, where a drag starts from.
+    @ObservationIgnored private var dragAnchor: Range<Int>?
+
+    func holdTouch() { if !holdsTouch { holdsTouch = true } }
+
+    /// The finger lifted: the selection stays where the drag left it.
+    func releaseTouch() {
+        dragAnchor = nil
+        if var current = selection, current.dragged != nil {
+            current.dragged = nil
+            selection = current
+        }
+        if holdsTouch { holdsTouch = false }
+    }
+
+    /// The held finger moved to `spot`: the selection runs from the held
+    /// word to the character under the finger, and the card shows that run
+    /// when the dictionary knows it whole, else the word under the finger
+    /// (`LookupDrag.target`). Stays in the held bubble: past its edge the
+    /// nearest character counts. True when the card changed.
+    @discardableResult
+    func drag(to spot: Spot) -> Bool {
+        guard var current = selection, current.page == spot.page, let finder = model.finder,
+              let finger = current.bubble.characterIndex(atX: spot.x, y: spot.y) else { return false }
+        let anchor = dragAnchor ?? current.token?.range ?? finger..<(finger + 1)
+        dragAnchor = anchor
+        let range = LookupDrag.range(anchor: anchor, to: finger)
+        guard let target = LookupDrag.target(range: range, finger: finger, text: current.bubble.text,
+                                             tokens: current.tokens, finder: finder) else { return false }
+        let before = current.token?.range
+        current.dragged = range
+        switch target {
+        case .token(let index):
+            current.run = nil
+            current.tokenIndex = index
+        case .run(let run):
+            current.run = run
+            current.tokenIndex = nil
+        }
+        let changed = current.token?.range != before
+        if changed { current.candidate = 0 }
+        guard current != selection else { return false }
+        if changed { apply(current) } else { selection = current }
+        return changed
+    }
+
     /// The hold on text lasted: open Look Up on it.
     func select(_ hit: Hit) {
         pressing = nil
@@ -342,6 +404,8 @@ final class LookupSession {
             // The same bubble again: move to the word under the finger.
             if let index = Self.tokenIndex(in: current.tokens, bubble: bubble, x: x, y: y) {
                 current.tokenIndex = index
+                current.run = nil
+                current.dragged = nil
                 current.candidate = 0
                 apply(current)
             }
@@ -373,6 +437,16 @@ final class LookupSession {
     func selectToken(_ index: Int) {
         guard var current = selection, current.tokens.indices.contains(index), current.tokens[index].isWord else { return }
         current.tokenIndex = index
+        current.run = nil
+        current.dragged = nil
+        current.candidate = 0
+        apply(current)
+    }
+
+    /// The dragged run's chip: back to its own card (after another entry
+    /// of it was picked under Could Also Be).
+    func selectRun() {
+        guard var current = selection, current.run != nil, current.candidate != 0 else { return }
         current.candidate = 0
         apply(current)
     }
@@ -410,6 +484,7 @@ final class LookupSession {
         selectionFrame = nil
         needsDictionary = false
         pressing = nil
+        dragAnchor = nil
         translation = .none
         meaningTranslation = .none
     }
