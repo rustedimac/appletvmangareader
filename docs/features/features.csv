@@ -51,6 +51,7 @@ fav.collection,"Search, favorites and bookmarks","Collection tab: Favorites, Boo
 fav.history,"Search, favorites and bookmarks","Reading history: every series read, newest first, with chapters read; remove from History without losing progress",Y,Y,Y,shipped,#194,Y,Built from saved progress
 fav.stats,"Search, favorites and bookmarks","Reading stats: time read, pages, chapters, series read and caught up, streak, last 30 days chart",Y,Y,Y,shipped,#194,Y,"App-only, per profile; time and pages counted from this update on, merged across devices by day"
 me.hub,"Search, favorites and bookmarks","One personal tab: Favorites and Bookmarks merged, with reading history and stats",Y,Y,Y,shipped,#178 #194,N,John 2026-11-30; built as the Collection tab (fav.collection); per-profile privacy rules needed (profiles share one Apple TV)
+fav.bookmarkscollapse,"Search, favorites and bookmarks","Series page Bookmarks section collapses to its header with the count; default in Settings, remembered per series, with reset",-,P,P,open-pr,#169,N,"iPhone and iPad (Apple TV keeps the strip open); collapsed by default (John 2026-11-30)"
 pg.spreads,Page reader,"Two-page spreads drawn edge to edge, no seam",Y,Y,Y,shipped,#6,Y,Two Pages default on Apple TV
 pg.pairing,Page reader,"Automatic spread pairing: wide pages alone, First Page Alone fixes offset pairs",Y,Y,Y,shipped,#58,Y,
 pg.layout,Page reader,"Page Layout: Single Page, Two Pages, Automatic (follows rotation)",P,Y,Y,shipped,#130,N,Automatic is touch only

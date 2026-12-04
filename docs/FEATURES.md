@@ -11,7 +11,7 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 113 |
-| Open PR | 3 |
+| Open PR | 4 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
 | Planned | 3 |
@@ -215,6 +215,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Reading history: every series read, newest first, with chapters read; remove from History without losing progress | Yes | Yes | Yes | Shipped | #194 | Built from saved progress |
 | Reading stats: time read, pages, chapters, series read and caught up, streak, last 30 days chart | Yes | Yes | Yes | Shipped | #194 | App-only, per profile; time and pages counted from this update on, merged across devices by day |
 | One personal tab: Favorites and Bookmarks merged, with reading history and stats | Yes | Yes | Yes | Shipped | #178 #194 | John 2026-11-30; built as the Collection tab (fav.collection); per-profile privacy rules needed (profiles share one Apple TV) |
+| Series page Bookmarks section collapses to its header with the count; default in Settings, remembered per series, with reset | n/a | Partly | Partly | Open PR | #169 | iPhone and iPad (Apple TV keeps the strip open); collapsed by default (John 2026-11-30) |
 
 ### Page reader
 
