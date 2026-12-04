@@ -5,6 +5,11 @@ import MangaCore
 /// of Lewis Carroll's "Alice's Adventures in Wonderland" (1865) as two
 /// EPUB-style chapters (volumes), the first split into three sections with
 /// a table of contents. Launch with `-uiTesting -readerDemo -readerBook`.
+///
+/// `-readerBookJapanese` swaps Part One's text for the opening of Natsume
+/// Sōseki's "I Am a Cat" (吾輩は猫である, 1905, public domain; text as on
+/// Aozora Bunko), with no declared language, for the fonts-per-language
+/// checks (the reader tells it's Japanese from the text).
 struct DemoBookServer: MangaServer, BookProviding {
     let config = ServerConfig(id: UUID(uuidString: "00000000-0000-0000-0000-00000000B00C")!,
                               kind: .kavita, name: "Demo Books", baseURL: URL(string: "demo://books")!)
@@ -47,6 +52,16 @@ struct DemoBookServer: MangaServer, BookProviding {
         """,
     ]
 
+    static var japanese: Bool { ProcessInfo.processInfo.arguments.contains("-readerBookJapanese") }
+
+    static let japaneseSection = """
+    <div class="body"><h1 id="ch1">一</h1>
+    <p>吾輩は猫である。名前はまだ無い。</p>
+    <p>どこで生れたかとんと見当がつかぬ。何でも薄暗いじめじめした所でニャーニャー泣いていた事だけは記憶している。吾輩はここで始めて人間というものを見た。しかもあとで聞くとそれは書生という人間中で一番獰悪な種族であったそうだ。この書生というのは時々我々を捕えて煮て食うという話である。しかしその当時は何という考もなかったから別段恐しいとも思わなかった。</p>
+    <p>ただ彼の掌に載せられてスーと持ち上げられた時何だかフワフワした感じがあったばかりである。掌の上で少し落ちついて書生の顔を見たのがいわゆる人間というものの見始であろう。この時妙なものだと思った感じが今でも残っている。第一毛をもって装飾されべきはずの顔がつるつるしてまるで薬缶だ。その後猫にもだいぶ逢ったがこんな片輪には一度も出会わした事がない。</p>
+    </div>
+    """
+
     static let partTwo = """
     CHAPTER IV. THE RABBIT SENDS IN A LITTLE BILL
 
@@ -82,6 +97,7 @@ struct DemoBookServer: MangaServer, BookProviding {
     func bookSection(_ index: Int, of chapter: Chapter) async throws -> BookSection {
         if chapter.id == "alice-2" { return PlainTextBookParser.parse(Self.partTwo, section: 0) }
         guard Self.sections.indices.contains(index) else { throw MangaError.notFound }
+        if Self.japanese { return HTMLBookParser().parse(Self.japaneseSection, section: index) }
         return HTMLBookParser().parse(Self.sections[index], section: index)
     }
 }

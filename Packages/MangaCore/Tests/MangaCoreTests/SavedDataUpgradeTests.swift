@@ -125,6 +125,10 @@ enum SavedFormats {
         // per-series On/Off) to a profile's `downloads`. Built on the
         // releases fixture, so the newest covers everything.
         "appstate-v1-2026-12-03-auto-download-new",
+        // Adds book reader fonts per language, text colors per theme and
+        // per-series language to bookSettings. Built on the auto-download-new
+        // fixture.
+        "appstate-v1-2026-12-04-book-fonts",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 

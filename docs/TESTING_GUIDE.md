@@ -198,7 +198,7 @@ server behaviour is worth a look.
 | --- | --- | --- | --- | --- |
 | BOK-01 | A | Turning pages | Forward and back; crosses sections and chapters | `BookReaderUITests`, `BookCursorTests`, `HTMLBookParserTests` |
 | BOK-02 | A | Settings and contents | Settings apply live; Contents jumps to an entry; place in the book is kept | `BookReaderUITests`, `BookSettingsTests` |
-| BOK-03 | A | Fonts per language, text color | Language Automatic follows the book (dc:language, else its text); Font picks for that language and each language keeps its own; Apple TV lists only its fonts; Text Color offers only colors at 7:1 on the theme and is kept per theme; Reader Options readable over Light and Sepia | `BookReaderUITests`, `BookTypographyTests` |
+| BOK-03 | A | Fonts per language, text color | Language Automatic follows the book (dc:language, else its text); Font picks for that language and each language keeps its own; Apple TV lists only its fonts; Text Color offers only colors at 7:1 on the theme and is kept per theme; Reader Options readable over Light and Sepia | `BookReaderUITests`, `BookTypographyUITests`, `BookTypographyTests` |
 
 ### 3.8 Reader options, controls, picture
 
