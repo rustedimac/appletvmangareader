@@ -78,8 +78,8 @@ web.auto,Vertical (webtoon) reader,Auto-scroll with named speed steps,Y,Y,Y,ship
 web.next,Vertical (webtoon) reader,Next chapter joins the strip seamlessly,Y,Y,Y,shipped,#10,N,
 web.zoom,Vertical (webtoon) reader,Pinch zoom on the strip,-,Y,Y,shipped,#85,N,
 book.epub,Book reader,"EPUB and text books: font, size, line spacing, Dark/Sepia/Light, one or two columns, contents",Y,Y,Y,shipped,#22 #93,Y,"Settings per profile, like a Kindle"
-book.fonts,Book reader,"Fonts per language: Mincho/Gothic for Japanese, Myeongjo/Gothic for Korean, Song/Hei/Kai for Chinese, six Latin faces; language from the book or its text, set by hand per series",Y,Y,Y,open-pr,TBD,Y,"Apple TV offers only the fonts it has (no Mincho or Korean serif); iPhone/iPad download Apple's extra system fonts on request"
-book.textcolor,Book reader,"Text color per theme (Black, Brown, Navy, Cream, Amber …), only colors that read at 7:1 on that page",Y,Y,Y,open-pr,TBD,Y,"Theme = the theme's own color"
+book.fonts,Book reader,"Fonts per language: Mincho/Gothic for Japanese, Myeongjo/Gothic for Korean, Song/Hei/Kai for Chinese, six Latin faces; language from the book or its text, set by hand per series",Y,Y,Y,open-pr,#267,Y,"Apple TV offers only the fonts it has (no Mincho or Korean serif); iPhone/iPad download Apple's extra system fonts on request"
+book.textcolor,Book reader,"Text color per theme (Black, Brown, Navy, Cream, Amber …), only colors that read at 7:1 on that page",Y,Y,Y,open-pr,#267,Y,"Theme = the theme's own color"
 book.pdf,Book reader,PDF read as pages in the page and vertical readers,Y,Y,Y,shipped,#22 #95,Y,
 book.imageepub,Book reader,Picture-only EPUBs open in the image readers,Y,Y,Y,shipped,#93,N,
 book.footnotes,Book reader,"Footnote pop-ups, paragraph-exact Kavita resume",N,N,N,planned,docs/BOOKS-AND-PDF.md,N,
