@@ -329,4 +329,30 @@ final class ReaderMenuUITests: XCTestCase {
         XCTAssertFalse(menuItem("tab.settings").isSelected)
         XCTAssertFalse(menuItem("mode").exists)
     }
+
+    /// A new install shows the everyday rows and Brightness; Page Display,
+    /// Zoom and Picture are closed until their title row is clicked, and
+    /// open in place.
+    func testGroupsStartClosedAndOpenInPlace() {
+        launch(["-readerMenuGroups"])
+        openMenu()
+        for id in ["mode", "layout", "direction", "fit", "picture.brightness.value",
+                   "section.display", "section.touch", "picture"] {
+            XCTAssertTrue(menuItem(id).exists, "No \(id) on the first screen")
+        }
+        for id in ["cropBorders", "zoom", "picture.color"] {
+            XCTAssertFalse(menuItem(id).exists, "\(id) shows before its group is opened")
+        }
+        menu.expectValue("section.display", "Closed")
+        choose("section.display")
+        XCTAssertTrue(menuItem("cropBorders").waitForExistence(timeout: 5), "Page Display didn't open")
+        menu.expectValue("section.display", "Open")
+        wait(menuItem("section.display"), "hasFocus == true")
+        XCTAssertFalse(menuItem("zoom").exists, "Opening Page Display opened Zoom")
+        // A row inside the group works as before.
+        menu.setToggle("cropBorders", on: true)
+        choose("section.display")
+        wait(menuItem("cropBorders"), "exists == false")
+        menu.expectValue("section.display", "Closed, changed for this series")
+    }
 }
