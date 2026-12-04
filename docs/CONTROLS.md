@@ -392,6 +392,22 @@ Only when the parental PIN was set as **Remote Buttons**
 | Menu / Back | Leave |
 | Swipes, taps | Nothing |
 
+## Undo and confirmations (every screen)
+
+A feature you didn't ask for should never act on you (audit 2026-12-04).
+One rule for actions that change many things at once:
+
+| The action | iPhone and iPad | Apple TV |
+| --- | --- | --- |
+| Can be put back exactly: Mark Series as Read / Unread and Mark Previous as Read on the series page, Reset to Defaults (Default Reader Settings, Library Defaults) | Happens at once; a notice with **Undo** shows at the bottom, above the tab bar or the iPad menu, for about 6 seconds. A swipe down puts it away; it never blocks a tap elsewhere (`UndoCenter`, `UndoBar`) | Asks first, with Cancel |
+| Set as Default in the reader options | Happens at once; "Now the default for every series" with Undo shows in place of the buttons. Set as Default and Reset to Default are greyed while the series already uses the default | Asks first, with Cancel |
+| Can't be put back: Remove Server, Remove Free Library, Clear History & Stats, Delete (n) downloads, Delete All Downloads, Mark Series as Unread from a poster or list row | Asks first: an alert that names what is lost, with Cancel (`confirmDestructive`) | The system dialog, with Cancel |
+
+Undo of a read-state change restores this device's read marks and resume
+page exactly; on a server the profile syncs to, each changed chapter gets
+its earlier read mark back. Downloads that Remove After Reading already
+deleted, and tracker updates, are not put back.
+
 ## Simulator
 
 In the tvOS Simulator, Return is a click and the arrow keys are the remote's
