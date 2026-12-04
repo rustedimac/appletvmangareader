@@ -404,7 +404,7 @@ struct LookupCardView: View {
                     .accessibilityIdentifier("lookup.card.pickReason")
                 if !others.isEmpty {
                     DisclosureGroup(isExpanded: $showsOtherMeanings) {
-                        senseList(others)
+                        senseList(others, id: "lookup.card.otherSenses")
                             .padding(.top, Space.s)
                     } label: {
                         Text(text(.otherMeanings, String(others.count)))
@@ -424,7 +424,7 @@ struct LookupCardView: View {
 
     /// Senses by index, with their dictionary numbers; the part-of-speech
     /// line shows when it differs from the sense above it in this list.
-    private func senseList(_ indices: [Int]) -> some View {
+    private func senseList(_ indices: [Int], id: String = "lookup.card.senses") -> some View {
         VStack(alignment: .leading, spacing: Space.s) {
             ForEach(Array(indices.enumerated()), id: \.element) { position, index in
                 let sense = card.senses[index]
@@ -444,7 +444,7 @@ struct LookupCardView: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("lookup.card.senses")
+        .accessibilityIdentifier(id)
     }
 
     private var kanji: some View {
