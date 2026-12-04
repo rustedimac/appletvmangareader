@@ -246,7 +246,7 @@ struct LibraryOptionsSheet: View {
                          identifier: "sort") { $0.sort = nil }
         case .display:
             return Scope(isOwn: options.display != nil || options.gridOrder != nil || options.readingStyle != nil,
-                         usingDefaults: "Using your defaults for layout, grid order and reading direction.",
+                         usingDefaults: "Using your defaults for layout, shelf direction and reading direction.",
                          own: "\(category.name) has its own layout settings.",
                          identifier: "display") { o in
                 o.display = nil
