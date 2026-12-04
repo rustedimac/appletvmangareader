@@ -64,7 +64,8 @@ final class LookupLanguageTests: XCTestCase {
         XCTAssertEqual(de.term("godan verb (行く)"), "Godan-Verb (行く)")
         XCTAssertEqual(de.term("godan verb (irregular)"), "Godan-Verb (unregelmäßig)")
         XCTAssertEqual(de.term("something new"), "something new")
-        XCTAssertEqual(de(.jlpt, "4"), "JLPT N4 (inoffiziell)")
+        XCTAssertEqual(de(.jlpt, "4"), "JLPT N4")
+        XCTAssertTrue(de(.jlptNote).contains("2010"))
         XCTAssertEqual(LookupText("fr")(.translateSentence), "Traduire la phrase")
         XCTAssertEqual(LookupText("zh-TW")(.speak), "朗讀")
     }
