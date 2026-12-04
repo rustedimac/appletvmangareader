@@ -80,6 +80,15 @@ struct ExpandableText: View {
         .onTapGesture { if truncates { toggle() } }
     }
 
+    /// The text as measured collapsed: as shown on each platform.
+    private var collapsedText: String {
+        #if os(tvOS)
+        text
+        #else
+        Self.oneParagraph(text)
+        #endif
+    }
+
     /// Collapsed, paragraph breaks become spaces, so the last line runs to
     /// the end with "more" and never stops short at a paragraph's end with
     /// the system's "…" far from "more".
@@ -140,13 +149,8 @@ struct ExpandableText: View {
             Text(text)
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { fullHeight = $0 }
-            #if os(tvOS)
-            Text(text)
+            Text(collapsedText)
                 .lineLimit(collapsedLines)
-            #else
-            Text(Self.oneParagraph(text))
-                .lineLimit(collapsedLines)
-            #endif
                 .fixedSize(horizontal: false, vertical: true)
                 .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { collapsedHeight = $0 }
         }
