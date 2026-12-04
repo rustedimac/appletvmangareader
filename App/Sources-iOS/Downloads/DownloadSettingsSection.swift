@@ -1,11 +1,49 @@
 import SwiftUI
 import MangaCore
 
-/// Settings > Downloads (docs/DOWNLOADS.md §2), right under the profile's
-/// reading settings. Download over Cellular, Storage Limit, the storage
-/// line and Delete All Downloads belong to this device (the storage is
-/// the device's); Remove After Reading, Keep Next Unread and Auto-Download
-/// New Chapters are the profile's defaults, which a series can change from its Download menu. Guests don't see it.
+/// Settings > Downloads (docs/DOWNLOADS.md §2): its own page, opened from
+/// the row in the profile's reading settings, so the Settings root stays a
+/// short list of pages and Servers isn't pushed below the fold. "This
+/// Device": Download over Cellular, Storage Limit, the storage line and
+/// Delete All Downloads (the storage is the device's). "For New Downloads":
+/// Remove After Reading, Keep Next Unread and Auto-Download New Chapters,
+/// the profile's defaults, which a series can change from its Download
+/// menu. Guests don't see it.
+struct DownloadSettingsPage: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        Form {
+            DownloadSettingsSection()
+        }
+        .settingsPage("Downloads", systemImage: "arrow.down.circle")
+    }
+}
+
+/// The Settings root's row for the Downloads page, with the space the
+/// downloads use as its value.
+struct DownloadSettingsRow: View {
+    @Environment(AppModel.self) private var model
+
+    var body: some View {
+        if let downloads = model.downloads {
+            NavigationLink {
+                DownloadSettingsPage()
+            } label: {
+                HStack {
+                    Label("Downloads", systemImage: "arrow.down.circle")
+                    Spacer()
+                    Text(DownloadSize.label(downloads.downloadedBytes))
+                        .font(TextStyle.detail)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityIdentifier("settings.downloads")
+        }
+    }
+}
+
+/// The two groups of the Downloads page.
 struct DownloadSettingsSection: View {
     @Environment(AppModel.self) private var model
     @State private var confirmsDeleteAll = false
@@ -25,6 +63,28 @@ struct DownloadSettingsSection: View {
                     DownloadSettings.label(forLimit: $0)
                 }
                 .accessibilityIdentifier("settings.downloads.limit")
+                LabeledContent("Storage") {
+                    Text(storageText(downloads.downloadedBytes))
+                }
+                .accessibilityIdentifier("settings.downloads.storage")
+                Button("Delete All Downloads", role: .destructive) { confirmsDeleteAll = true }
+                    .disabled(downloads.index.entries.isEmpty)
+                    .accessibilityIdentifier("settings.downloads.deleteAll")
+            } header: {
+                SettingsHeader("This Device")
+            } footer: {
+                SettingsFooter("Downloads wait on cellular unless Download over Cellular is on, in Low Data Mode, and when one would pass the limit or leave under 500 MB free.")
+            }
+            .onAppear { free = DownloadManager.freeBytes() }
+            .confirmationDialog("Delete all downloads on this device?", isPresented: $confirmsDeleteAll,
+                                titleVisibility: .visible) {
+                Button("Delete All Downloads", role: .destructive) { downloads.deleteEverything() }
+                    .accessibilityIdentifier("settings.downloads.deleteAllConfirm")
+            } message: {
+                Text("This removes every profile's downloads (\(DownloadSize.label(downloads.downloadedBytes))). They can be downloaded again.")
+            }
+
+            Section {
                 SettingsPicker("Remove After Reading", selection: Binding(get: { model.removeAfterReadingDefault },
                                                                           set: { model.setRemoveAfterReadingDefault($0) }),
                                options: RemoveAfterReading.allCases, systemImage: "trash") { $0.title }
@@ -40,25 +100,10 @@ struct DownloadSettingsSection: View {
                     Text("Auto-Download New Chapters")
                 }
                 .accessibilityIdentifier("settings.downloads.autoNew")
-                LabeledContent("Storage") {
-                    Text(storageText(downloads.downloadedBytes))
-                }
-                .accessibilityIdentifier("settings.downloads.storage")
-                Button("Delete All Downloads", role: .destructive) { confirmsDeleteAll = true }
-                    .disabled(downloads.index.entries.isEmpty)
-                    .accessibilityIdentifier("settings.downloads.deleteAll")
             } header: {
-                SettingsHeader("Downloads")
+                SettingsHeader("For New Downloads")
             } footer: {
-                Text("Downloads pause on cellular unless Download over Cellular is on, and in Low Data Mode. A download that would go over the limit or leave less than 500 MB free waits. Remove After Reading, Keep Next Unread and Auto-Download New Chapters are this profile's defaults; a series can have its own in its Download menu. Keep Next Unread tops up series you've downloaded from. Auto-Download New Chapters downloads chapters added to your favorites from now on, when the app opens and in the background.")
-            }
-            .onAppear { free = DownloadManager.freeBytes() }
-            .confirmationDialog("Delete all downloads on this device?", isPresented: $confirmsDeleteAll,
-                                titleVisibility: .visible) {
-                Button("Delete All Downloads", role: .destructive) { downloads.deleteEverything() }
-                    .accessibilityIdentifier("settings.downloads.deleteAllConfirm")
-            } message: {
-                Text("This removes every profile's downloads (\(DownloadSize.label(downloads.downloadedBytes))). They can be downloaded again.")
+                SettingsFooter("This profile's defaults; a series can set its own in its Download menu. Keep Next Unread keeps that many unread chapters downloaded for series you've downloaded from. Auto-Download gets new chapters of your favorites.")
             }
         }
     }
