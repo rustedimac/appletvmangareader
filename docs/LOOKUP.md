@@ -82,13 +82,29 @@ series' setting, so every series opens with it. It is a reader setting
 | Part | In the target language? |
 | --- | --- |
 | Translate Sentence | Any language Apple's Translation framework translates Japanese into on the device. The first time, the system offers its language download; offline before that, the panel says so. When the device can't translate into the language at all, the panel says that instead of showing the button. |
-| Meanings | JMdict has meanings in **Dutch, French, German, Hungarian, Russian, Slovenian, Spanish and Swedish** besides English, for fewer words than English. Each is a separate optional download (a few MB, below), offered on the card the first time. A word with no meaning in that language shows English and says so. |
-| Meanings, other languages | English, with a note that the dictionary has none in that language, and **Translate Meanings**: Apple's on-device translation from English, marked "Machine translation". |
+| Meanings | JMdict has meanings in **Dutch, French, German, Hungarian, Russian, Slovenian, Spanish and Swedish** besides English, for fewer words than English. Each is a separate optional download (a few MB, below). Picking one of these with the panel's language button starts its download right away, and the card switches to it when it lands (John, 2026-12-04: changing language should bring up that language's dictionary); the card also offers it. A word with no meaning in that language shows English and says so. |
+| Meanings, other languages | No open Japanese dictionary exists in these (Korean, Chinese, Italian, Portuguese and the rest; checked 2026-12-04). When Apple's on-device translation from English is installed, the card translates its meanings at once, shows them first, marked "Machine translation", says there is no dictionary in that language, and folds the English meanings under **English meanings**. Before the translation model is downloaded, the card shows English with **Translate Meanings** (the system asks before downloading). |
 | Part-of-speech names, usage notes, Common word, JLPT, kanji details, Speak, Translate Sentence and the panel's other words | Translated for English, German, French, Spanish, Dutch, Swedish, Russian, Hungarian, Slovenian, Italian, Portuguese, Korean and Chinese (simplified and traditional) (`LookupText`). Other languages show these words in English. |
 | Kanji meanings (KANJIDIC2) and the "集めてる = 集める + て-form" line | English, with a note on the card. |
 
 A translation has a speaker button that reads it with the best installed
 voice for its language.
+
+## Words the dictionary doesn't know
+
+Every Japanese word of the sentence is a chip in the panel (John,
+2026-12-04: one kanji pair was plain text). A word the dictionary doesn't
+know (a name, a rare word, a sound effect, or a misread) has a dashed
+outline; its card says so and lists its kanji, so a misread shows itself
+(潤 "wet" where the page has 猥).
+
+**Furigana mends misreads.** The furigana recognition finds is kept out of
+the sentence but stays with the bubble (`PageTextBubble.furigana`, page
+text version 6), on the characters it sits beside. Where the printed
+reading isn't a reading of what was read, but is the reading of a word of
+the same length that shares the other kanji (at most one kanji in two
+differs), the word is mended: 卑潤 beside ひわい reads as 卑猥. The card
+says what was read and which furigana mended it (`WordFinder.mend`).
 
 ## Voices
 

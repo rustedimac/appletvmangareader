@@ -20,6 +20,44 @@ final class WordFinderTests: XCTestCase {
 
     // MARK: Segmentation
 
+    /// John's page (2026-12-04): recognition read 卑猥 as 卑潤, which no
+    /// dictionary has, so it was plain text. The furigana printed beside it
+    /// (ひわい) is the reading of 卑猥, which shares 卑: the word is mended.
+    func testFuriganaMendsAMisreadKanji() {
+        let tokens = finder.segment("この卑潤な", hints: .none, furigana: [PageTextRuby(range: 2..<4, reading: "ひわい")])
+        let word = tokens.first { $0.range.contains(2) }
+        XCTAssertEqual(word?.surface, "卑猥")
+        XCTAssertEqual(word?.misread, "卑潤")
+        XCTAssertEqual(word?.match?.entry.id, 1482840)
+        XCTAssertNil(tokens.first { $0.range.contains(0) }?.misread)
+    }
+
+    /// Furigana that is a reading of what was read changes nothing.
+    func testFuriganaThatFitsChangesNothing() {
+        let tokens = finder.segment("この卑猥な", hints: .none, furigana: [PageTextRuby(range: 2..<4, reading: "ひわい")])
+        XCTAssertEqual(tokens.first { $0.range.contains(2) }?.surface, "卑猥")
+        XCTAssertTrue(tokens.allSatisfy { $0.misread == nil })
+    }
+
+    /// No word of that reading shares a kanji: the text stays as read.
+    func testFuriganaWithNoFittingWordLeavesTheText() {
+        let mended = finder.mend("この卑潤な", furigana: [PageTextRuby(range: 2..<4, reading: "あいう")])
+        XCTAssertEqual(mended.text, "この卑潤な")
+        XCTAssertTrue(mended.fixes.isEmpty)
+        // Out-of-range notes are ignored.
+        XCTAssertEqual(finder.mend("この", furigana: [PageTextRuby(range: 1..<5, reading: "ひわい")]).text, "この")
+    }
+
+    /// Japanese the dictionary doesn't know is still a word to the panel (a
+    /// dashed chip with its kanji); punctuation is not.
+    func testUnknownJapaneseIsMarkedAndPunctuationIsNot() {
+        let tokens = finder.segment("卑潤！？", hints: .none)
+        XCTAssertEqual(tokens.map(\.surface), ["卑潤", "！？"])
+        XCTAssertTrue(tokens[0].isUnknownJapanese)
+        XCTAssertFalse(tokens[0].isWord)
+        XCTAssertFalse(tokens[1].isUnknownJapanese)
+    }
+
     func testPepperAndCarrotGreeting() {
         let tokens = finder.segment("ごめんなさい4個だけでいいです", hints: hints([3, 6, 7, 8, 10, 11, 13, 15]))
         XCTAssertEqual(summary(tokens), ["ごめんなさい=ごめんなさい", "‹4›", "個=個", "だけ=だけ", "で=で", "いい=いい", "です=です"])

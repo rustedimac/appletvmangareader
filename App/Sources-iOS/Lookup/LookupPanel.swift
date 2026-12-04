@@ -29,7 +29,10 @@ struct LookupPanel: View {
                     words(selection)
                     if let card = lookup.card {
                         LookupCardView(card: card, lookup: lookup, candidates: selection.candidates, candidate: selection.candidate,
-                                   canTranslateMeanings: !LookupTranslation.isSimulator)
+                                       misread: selection.token?.misread, furigana: selection.bubble.furigana ?? [],
+                                       range: selection.token?.range, canTranslateMeanings: !LookupTranslation.isSimulator)
+                    } else if let token = selection.token, token.isUnknownJapanese {
+                        LookupUnknownCard(surface: token.surface, kanji: lookup.kanji(in: token.surface), text: lookup.text)
                     }
                 }
             }
@@ -152,22 +155,18 @@ struct LookupPanel: View {
 
     // MARK: Words
 
-    /// The sentence's words in order. Words open their card; anything the
-    /// dictionary doesn't know (sound effects, names) is plain text.
+    /// The sentence's words in order, every one a chip (John, 2026-12-04:
+    /// one kanji pair showed as plain text). Words the dictionary doesn't
+    /// know (names, sound effects, misreads) get a dashed outline and open
+    /// their kanji. Punctuation stays out.
     private func words(_ selection: LookupSession.Selection) -> some View {
         LookupFlowLayout(spacing: Space.s, lineSpacing: Space.s) {
             ForEach(Array(selection.tokens.enumerated()), id: \.offset) { index, token in
-                if token.isWord {
+                if token.isWord || token.isUnknownJapanese {
                     Button(token.surface) { lookup.selectToken(index) }
-                        .chipStyle(selected: selection.tokenIndex == index)
-                        .accessibilityIdentifier("lookup.word.\(index)")
+                        .chipStyle(selected: selection.tokenIndex == index, tentative: !token.isWord)
+                        .accessibilityIdentifier(token.isWord ? "lookup.word.\(index)" : "lookup.unknown.\(index)")
                         .accessibilityAddTraits(selection.tokenIndex == index ? .isSelected : [])
-                } else if JapaneseText.hasJapanese(token.surface) {
-                    Text(token.surface)
-                        .font(.body)
-                        .foregroundStyle(.secondary)
-                        .frame(minHeight: ChipMetrics.height)
-                        .accessibilityIdentifier("lookup.plain.\(index)")
                 }
             }
         }
@@ -303,6 +302,11 @@ struct LookupCardView: View {
     let lookup: LookupSession
     let candidates: [WordMatch]
     let candidate: Int
+    /// What recognition read before the page's furigana mended it (`LookupToken.misread`).
+    var misread: String?
+    var furigana: [PageTextRuby] = []
+    /// The word's characters in the bubble, to find its furigana.
+    var range: Range<Int>?
     var canTranslateMeanings = true
     /// The ⓘ beside the JLPT level is showing where the levels come from.
     @State private var showsLevelNote = false
@@ -318,9 +322,20 @@ struct LookupCardView: View {
                     .foregroundStyle(.secondary)
                     .accessibilityIdentifier("lookup.card.form")
             }
-            senses
+            if let mended {
+                Label(mended, systemImage: "text.viewfinder")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("lookup.card.mended")
+            }
             if card.meaningSource.isFallback {
-                LookupMeaningNote(lookup: lookup, card: card, canTranslate: canTranslateMeanings)
+                // Why the meanings aren't in the chosen language, and its
+                // own dictionary or a translation, before the English (John,
+                // 2026-12-04: changing language should bring that dictionary up).
+                LookupMeaningNote(lookup: lookup, card: card, canTranslate: canTranslateMeanings) { senses }
+            } else {
+                senses
             }
             if !card.kanji.isEmpty { kanji }
             if candidates.count > 1 { others }
@@ -330,6 +345,13 @@ struct LookupCardView: View {
         .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Radius.card))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lookup.card")
+    }
+
+    /// "The page was read as 卑潤; its furigana ひわい shows this word."
+    private var mended: String? {
+        guard let misread, let range else { return nil }
+        let reading = furigana.filter { $0.range.overlaps(range) }.map(\.reading).joined()
+        return reading.isEmpty ? nil : text(.misreadMended, misread, reading)
     }
 
     private var header: some View {
@@ -433,34 +455,7 @@ struct LookupCardView: View {
     }
 
     private var kanji: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            Divider()
-            ForEach(card.kanji, id: \.literal) { info in
-                HStack(alignment: .firstTextBaseline, spacing: Space.m) {
-                    Text(info.literal)
-                        .font(.title2)
-                    VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(info.meanings.prefix(4).joined(separator: ", "))
-                            .font(.subheadline)
-                        Text(Self.readings(info))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        if let detail = Self.detail(info, text) {
-                            Text(detail)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
-                }
-                .accessibilityElement(children: .combine)
-            }
-            if text.language != "en" {
-                Text(text(.kanjiInEnglish))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-        }
-        .accessibilityIdentifier("lookup.card.kanji")
+        LookupKanjiList(kanji: card.kanji, text: text)
     }
 
     static func readings(_ info: KanjiInfo) -> String {
@@ -593,5 +588,72 @@ struct LookupDictionaryStatus: View {
             return "Download Dictionary (\(LookupDictionaryFiles.sizeLabel(bytes: size)))"
         }
         return "Download Dictionary"
+    }
+}
+
+/// The card for Japanese the dictionary doesn't know: what it may be, and
+/// its kanji, so a misread shows itself (潤 "wet" where the page has 猥).
+struct LookupUnknownCard: View {
+    let surface: String
+    let kanji: [KanjiInfo]
+    let text: LookupText
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            Text(surface)
+                .font(.largeTitle)
+                .textSelection(.enabled)
+                .accessibilityIdentifier("lookup.card.word")
+            Text(text(.notInDictionary))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("lookup.card.unknown")
+            if !kanji.isEmpty {
+                LookupKanjiList(kanji: kanji, text: text)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(Space.l)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: Radius.card))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("lookup.card")
+    }
+}
+
+/// A word's kanji: meanings, readings, strokes and grade, under a divider.
+struct LookupKanjiList: View {
+    let kanji: [KanjiInfo]
+    let text: LookupText
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Divider()
+            ForEach(kanji, id: \.literal) { info in
+                HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+                    Text(info.literal)
+                        .font(.title2)
+                    VStack(alignment: .leading, spacing: Space.xxs) {
+                        Text(info.meanings.prefix(4).joined(separator: ", "))
+                            .font(.subheadline)
+                        Text(LookupCardView.readings(info))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                        if let detail = LookupCardView.detail(info, text) {
+                            Text(detail)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+            if text.language != "en" {
+                Text(text(.kanjiInEnglish))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityIdentifier("lookup.card.kanji")
     }
 }

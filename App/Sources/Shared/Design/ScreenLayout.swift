@@ -516,6 +516,9 @@ extension View {
 /// the secondary fill. 36 pt tall on screen, 44 pt to touch.
 struct ChipButtonStyle: ButtonStyle {
     let isSelected: Bool
+    /// A dashed outline: a chip for something uncertain (Look Up's words
+    /// the dictionary doesn't know).
+    var isTentative = false
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -526,6 +529,11 @@ struct ChipButtonStyle: ButtonStyle {
             .frame(minHeight: ChipMetrics.height)
             .background(Capsule().fill(isSelected ? AnyShapeStyle(Color.accentColor)
                                                   : AnyShapeStyle(Color(uiColor: .secondarySystemFill))))
+            .overlay {
+                if isTentative, !isSelected {
+                    Capsule().strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                }
+            }
             .padding(.vertical, (Size.minTarget - ChipMetrics.height) / 2)
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.6 : 1)
@@ -540,11 +548,11 @@ enum ChipMetrics {
 extension View {
     /// `ChipButtonStyle` on iPhone and iPad; nothing on tvOS (the TV keeps
     /// its focus buttons).
-    @ViewBuilder func chipStyle(selected: Bool = false) -> some View {
+    @ViewBuilder func chipStyle(selected: Bool = false, tentative: Bool = false) -> some View {
         #if os(tvOS)
         self
         #else
-        buttonStyle(ChipButtonStyle(isSelected: selected))
+        buttonStyle(ChipButtonStyle(isSelected: selected, isTentative: tentative))
         #endif
     }
 }

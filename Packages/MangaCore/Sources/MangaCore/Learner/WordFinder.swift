@@ -29,9 +29,16 @@ public struct LookupToken: Sendable, Equatable, Identifiable {
     /// Reading of the printed (inflected) form, in hiragana.
     public var surfaceReading: String?
 
+    /// What recognition read here when the page's furigana showed it was
+    /// misread and `surface` is the mended text (卑潤 for 卑猥); nil otherwise.
+    public var misread: String?
+
     public var id: Int { range.lowerBound }
     /// A word the reader can look up (not punctuation or an unknown run).
     public var isWord: Bool { match != nil }
+    /// Japanese the dictionary doesn't know (a name, a rare word, a
+    /// misread): still a badge in the panel, with its kanji.
+    public var isUnknownJapanese: Bool { match == nil && JapaneseText.hasJapanese(surface) }
 }
 
 public struct RubySpan: Sendable, Equatable {
@@ -205,7 +212,18 @@ public struct WordFinder: Sendable {
 
     /// The words of a bubble, in order. Everything between words (punctuation,
     /// sound effects, unknown runs) comes back as tokens without a match.
-    public func segment(_ text: String, hints: TokenizerHints? = nil) -> [LookupToken] {
+    public func segment(_ text: String, hints: TokenizerHints? = nil, furigana: [PageTextRuby] = []) -> [LookupToken] {
+        let mended = mend(text, furigana: furigana)
+        guard mended.fixes.isEmpty else {
+            // Same length, so every offset (and the page's character boxes) still holds.
+            let original = Array(text)
+            return segment(mended.text, hints: hints).map { token in
+                var token = token
+                let printed = String(original[token.range])
+                if printed != token.surface { token.misread = printed }
+                return token
+            }
+        }
         let hints = hints ?? .system(for: text)
         let chars = Array(text)
         var out: [LookupToken] = []
@@ -248,6 +266,57 @@ public struct WordFinder: Sendable {
             i += l
         }
         return out
+    }
+
+    /// The text with kanji that the page's furigana shows were misread put
+    /// right: where the printed reading isn't a reading of what recognition
+    /// read, but is the reading of a word of the same length that shares
+    /// the other kanji (卑潤 beside ひわい is 卑猥). Nothing changes where the
+    /// reading fits, or where no single word fits it.
+    public func mend(_ text: String, furigana: [PageTextRuby]) -> (text: String, fixes: [Range<Int>]) {
+        var chars = Array(text)
+        var fixes: [Range<Int>] = []
+        var index = 0
+        let notes = furigana.filter { $0.range.lowerBound >= 0 && $0.range.upperBound <= chars.count && !$0.reading.isEmpty }
+            .sorted { $0.range.lowerBound < $1.range.lowerBound }
+        while index < notes.count {
+            // Notes side by side (one per kanji, or split by recognition) read as one.
+            var range = notes[index].range
+            var reading = notes[index].reading
+            var next = index + 1
+            while next < notes.count, notes[next].range.lowerBound == range.upperBound {
+                range = range.lowerBound..<notes[next].range.upperBound
+                reading += notes[next].reading
+                next += 1
+            }
+            index = next
+            let span = Array(chars[range])
+            guard span.count >= 2, span.allSatisfy(JapaneseText.isKanji) else { continue }
+            let printed = String(span)
+            // The reading fits what was read: nothing to mend.
+            if lookup(printed).contains(where: { m in m.entry.readings.contains { JapaneseText.toHiragana($0.text) == reading } }) {
+                continue
+            }
+            var best: (form: [Character], shared: Int, common: Bool)?
+            for hit in dictionary.hits(reading) where hit.isKana {
+                guard let entry = dictionary.entry(hit.entry) else { continue }
+                for form in entry.kanji {
+                    let candidate = Array(form.text)
+                    guard candidate.count == span.count, candidate.allSatisfy(JapaneseText.isKanji) else { continue }
+                    let shared = zip(candidate, span).filter { $0 == $1 }.count
+                    // At most one kanji in two misread.
+                    guard shared >= 1, shared * 2 >= span.count, shared < span.count else { continue }
+                    let common = entry.isCommon || form.common
+                    if best == nil || (shared, common ? 1 : 0) > (best!.shared, best!.common ? 1 : 0) {
+                        best = (candidate, shared, common)
+                    }
+                }
+            }
+            guard let best else { continue }
+            chars.replaceSubrange(range, with: best.form)
+            fixes.append(range)
+        }
+        return (String(chars), fixes)
     }
 
     private func makeToken(_ chars: [Character], _ i: Int, _ l: Int, _ matches: [WordMatch], _ hints: TokenizerHints) -> LookupToken {

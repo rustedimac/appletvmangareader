@@ -100,18 +100,29 @@ struct LookupTranslationResult: View {
     }
 }
 
-/// Under a card whose meanings are English though another language was
-/// asked for: why, and what can be done (download that language's
-/// meanings, or translate these on the device, marked as machine translation).
-struct LookupMeaningNote: View {
+/// A card whose meanings are English though another language was asked
+/// for (John, 2026-12-04: "shouldn't changing language also bring up that
+/// language's dictionary?"). Before the English meanings: why, and that
+/// language's own meanings (downloading, started by the pick) or, for a
+/// language JMdict has none in (Korean, Chinese, Italian, Portuguese…), the
+/// meanings translated on this device as soon as its translation model is
+/// there, marked as machine translation. The English then folds away.
+struct LookupMeaningNote<English: View>: View {
     let lookup: LookupSession
     let card: LookupCard
     /// False in the simulator, which has no translation models.
     let canTranslate: Bool
+    @ViewBuilder let english: () -> English
     @State private var model = LookupModel.shared
     @State private var availability: LookupTranslation.Availability = .unsupported
+    @State private var showsEnglish = false
 
     private var code: String? { LookupLanguage.jmdictCode(for: lookup.target) }
+
+    private var translated: Bool {
+        if case .done = lookup.meaningTranslation { return true }
+        return false
+    }
 
     var body: some View {
         let text = lookup.text
@@ -123,7 +134,8 @@ struct LookupMeaningNote: View {
                 .accessibilityIdentifier("lookup.card.meaningNote")
             if card.meaningSource == .englishNotDownloaded, let code {
                 download(code, text)
-            } else if canTranslate, availability != .unsupported, lookup.meaningTranslation == .none {
+            } else if canTranslate, availability == .needsDownload, lookup.meaningTranslation == .none {
+                // The system asks before downloading a translation model: only on a tap.
                 Button {
                     lookup.requestMeaningTranslation()
                 } label: {
@@ -134,9 +146,26 @@ struct LookupMeaningNote: View {
                 .accessibilityIdentifier("lookup.card.translateMeanings")
             }
             LookupTranslationResult(lookup: lookup, result: lookup.meaningTranslation, id: "lookup.card.meaningTranslation")
+            if translated {
+                DisclosureGroup(isExpanded: $showsEnglish) {
+                    english()
+                        .padding(.top, Space.xs)
+                } label: {
+                    Text(text(.englishMeanings))
+                        .font(.subheadline)
+                }
+                .accessibilityIdentifier("lookup.card.englishMeanings")
+            } else {
+                english()
+            }
         }
-        .task(id: lookup.target) {
+        .task(id: "\(lookup.target)|\(card.word)|\(card.senses.first?.glosses.first ?? "")") {
             availability = await LookupTranslation.availability(from: LookupTranslation.english, to: lookup.target)
+            // Installed: translate right away, nothing to ask.
+            if canTranslate, availability == .installed, card.meaningSource != .englishNotDownloaded,
+               lookup.meaningTranslation == .none {
+                lookup.requestMeaningTranslation()
+            }
         }
         .onChange(of: code.map { model.glossState($0) }) { _, state in
             if state?.isInstalled == true { lookup.refreshCard() }
@@ -147,8 +176,20 @@ struct LookupMeaningNote: View {
         switch card.meaningSource {
         case .englishNotDownloaded: return text(.meaningsNotDownloaded)
         case .englishMissingForWord: return text(.meaningsMissingForWord)
-        default: return text(.meaningsEnglishOnly)
+        default:
+            // Translating, or translated: say where the meanings come from.
+            guard canTranslate, availability == .installed || translated else { return text(.meaningsEnglishOnly) }
+            return text(.noDictionaryInLanguage, Self.languageName(lookup.target, text))
         }
+    }
+
+    /// The language's name to go in a sentence of the panel's language:
+    /// its own name when the panel is in it ("한국어"), else the English name.
+    static func languageName(_ language: String, _ text: LookupText) -> String {
+        guard text.language != "en" else { return LookupLanguage.name(language, in: Locale(identifier: "en")) }
+        let own = LookupLanguage.autonym(language)
+        // Italian and Portuguese write language names in lower case.
+        return ["it", "pt"].contains(text.language) ? own.lowercased() : own
     }
 
     @ViewBuilder

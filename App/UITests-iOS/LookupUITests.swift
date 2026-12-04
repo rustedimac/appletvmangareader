@@ -367,6 +367,38 @@ final class LookupUITests: XCTestCase {
         expectPage("1 / 6")
     }
 
+    /// Every Japanese word is a chip (John, 2026-12-04: one kanji pair was
+    /// plain text). The demo's second page prints 材科 (no such word) with
+    /// the furigana ざいりょう: Look Up mends it to 材料 and says so; a
+    /// made-up name gets a dashed chip whose card says it isn't in the dictionary.
+    func testFuriganaMendsAWordAndUnknownWordsAreChips() {
+        launchReader(["-readerLookUp", "1"])
+        waitForPage()
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+        expectPage("2 / 6")
+        let page = element("reader.page.1")
+        XCTAssertTrue(page.waitForExistence(timeout: 5), "No second page:\n\(app.debugDescription)")
+        let aspect = page.frame.height > 0 ? page.frame.width / page.frame.height : 0.7
+        let cell = 0.062 * 1.25, padding = 0.062 * 0.7
+        // 材科を買う: its first two characters.
+        open(page.coordinate(withNormalizedOffset: CGVector(dx: 0.10 + padding + cell, dy: 0.40 + (cell / 2 + padding) * aspect)))
+        let mended = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '材料'")).firstMatch
+        XCTAssertTrue(mended.waitForExistence(timeout: 3), "材科 wasn't mended to 材料:\n\(app.debugDescription)")
+        mended.tap()
+        let note = element("lookup.card.mended")
+        XCTAssertTrue(note.waitForExistence(timeout: 3), "No note on the mended word")
+        XCTAssertTrue(note.label.contains("材科") && note.label.contains("ざいりょう"), "Note: \(note.label)")
+        closePanel()
+        XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
+        // ピョンタ！: a name no dictionary has.
+        open(page.coordinate(withNormalizedOffset: CGVector(dx: 0.10 + padding + 1.5 * cell, dy: 0.20 + (cell / 2 + padding) * aspect)))
+        let unknown = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.unknown.'")).firstMatch
+        XCTAssertTrue(unknown.waitForExistence(timeout: 3), "No dashed chip for the name:\n\(app.debugDescription)")
+        unknown.tap()
+        XCTAssertTrue(element("lookup.card.unknown").waitForExistence(timeout: 3), "No card for the unknown word")
+        closePanel()
+    }
+
     /// Without the dictionary, a hold on text asks for it, and a release
     /// that isn't out yet says so.
     func testWithoutTheDictionaryThePanelAsksForIt() {
