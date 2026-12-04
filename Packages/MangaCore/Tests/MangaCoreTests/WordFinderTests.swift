@@ -171,6 +171,15 @@ final class WordFinderTests: XCTestCase {
         XCTAssertNil(spans.first { $0.text == "の" }?.ruby)
     }
 
+    func testSpokenTextUsesTheReadingsShown() {
+        let spans = [RubySpan(text: "三次元", ruby: "さんじげん"), RubySpan(text: "の"), RubySpan(text: "断面", ruby: "だんめん"),
+                     RubySpan(text: "に"), RubySpan(text: "過", ruby: "す"), RubySpan(text: "ぎず")]
+        XCTAssertEqual(WordFinder.spokenText(spans), "さんじげんのだんめんにすぎず")
+        XCTAssertEqual(WordFinder.spokenText([RubySpan(text: "コンテスト")]), "コンテスト")
+        let tokens = finder.segment("全部の材料を集めてる", hints: hints([2, 3, 5, 6, 8, 10]))
+        XCTAssertEqual(WordFinder.spokenText(WordFinder.furigana(tokens)), "ぜんぶのざいりょうをあつめてる")
+    }
+
     // MARK: Card
 
     private func card(_ surface: String) -> LookupCard {

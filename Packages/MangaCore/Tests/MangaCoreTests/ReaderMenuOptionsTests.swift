@@ -83,19 +83,25 @@ final class ReaderMenuOptionsTests: XCTestCase {
         }
         XCTAssertFalse(ReaderMenuOptions.items(for: .default).contains(.lookUp))
         XCTAssertFalse(ReaderMenuOptions.items(for: .webtoonDefault).contains(.lookUp))
-        XCTAssertEqual(ReaderMenuItem.lookUp.title, "Look Up")
+        XCTAssertEqual(ReaderMenuItem.lookUp.title, "Hold Text to Look Up")
     }
 
-    func testLookUpIsOffByDefaultAndSurvivesOlderSaves() throws {
-        XCTAssertFalse(ReaderSettings.default.lookUp)
+    /// On by default (John, 2026-12-01: a hold on text looks up with no mode
+    /// to turn on). The old off-by-default `lookUp` key is no longer read.
+    func testHoldToLookUpIsOnByDefaultAndIgnoresTheOldSwitch() throws {
+        XCTAssertTrue(ReaderSettings.default.lookUp)
         let old = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"mode":"paged","keepZoom":true}"#.utf8))
-        XCTAssertFalse(old.lookUp)
-        let garbage = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"lookUp":3}"#.utf8))
-        XCTAssertFalse(garbage.lookUp)
-        let on = ReaderSettings.default.with(\.lookUp, true)
-        let decoded = try JSONDecoder().decode(ReaderSettings.self, from: JSONEncoder().encode(on))
-        XCTAssertTrue(decoded.lookUp)
-        XCTAssertEqual(decoded, on)
+        XCTAssertTrue(old.lookUp)
+        let oldSwitch = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"lookUp":false}"#.utf8))
+        XCTAssertTrue(oldSwitch.lookUp)
+        let garbage = try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"holdLookUp":3}"#.utf8))
+        XCTAssertTrue(garbage.lookUp)
+        let off = ReaderSettings.default.with(\.lookUp, false)
+        let data = try JSONEncoder().encode(off)
+        XCTAssertTrue(String(decoding: data, as: UTF8.self).contains(#""holdLookUp":false"#))
+        let decoded = try JSONDecoder().decode(ReaderSettings.self, from: data)
+        XCTAssertFalse(decoded.lookUp)
+        XCTAssertEqual(decoded, off)
     }
 
     /// Apple Pencil Draws (docs/ANNOTATIONS.md): Always by default (John,

@@ -3,7 +3,8 @@ import XCTest
 /// Japanese Look Up on iPhone and iPad (LKP-06 to LKP-09, docs/LOOKUP.md).
 /// The demo reader's first two pages carry Japanese drawn in code
 /// (`-readerDemoJapanese 1`, `DemoJapanesePage`), read by the system's
-/// text recognition like any page. Words come from the small fixture
+/// text recognition like any page, and only where a finger holds it
+/// (nothing is read ahead), so the tests hold where the page draws it. Words come from the small fixture
 /// dictionary in MangaCore's tests (CC BY-SA 4.0), which the simulator
 /// reads straight from the Mac's checkout; nothing is downloaded.
 final class LookupUITests: XCTestCase {
@@ -14,8 +15,8 @@ final class LookupUITests: XCTestCase {
         .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
         .appendingPathComponent("Packages/MangaCore/Tests/MangaCoreTests/Fixtures/LookupDictionary/fixture.json").path
 
-    /// Text recognition runs once a page is on screen; the first scan in a
-    /// fresh simulator loads the models and can take a while.
+    /// Text recognition runs when a finger holds the page; the first read in
+    /// a fresh simulator loads the models and can take a while.
     private static let scanTimeout: TimeInterval = 40
 
     override func setUp() {
@@ -33,11 +34,39 @@ final class LookupUITests: XCTestCase {
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
     private var window: XCUIElement { app.windows.firstMatch }
 
-    /// The tap target over the recognised bubble whose text contains `text`.
-    private func bubble(containing text: String) -> XCUIElement {
-        app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier BEGINSWITH 'reader.lookup.bubble.' AND label CONTAINS %@", text))
-            .firstMatch
+    /// Where the demo's first page draws its text (`DemoJapanesePage.pages`):
+    /// the bubbles' corners in page fractions, glyphs 0.062 of the page's
+    /// width in cells of 1.25 glyphs, padding 0.7 glyphs.
+    private enum Text {
+        /// 猫が魚を食べている, read by every supported iOS. Its left part.
+        case horizontal
+        /// 明日の材料 / を集めてる, below its middle: a system banner can come
+        /// down over the page's top at launch.
+        case vertical
+        /// HELLO, which isn't Japanese.
+        case english
+    }
+
+    /// A point on the first page over `text`. The page's own aspect turns
+    /// sizes in page widths into fractions of its height.
+    private func spot(_ text: Text) -> XCUICoordinate {
+        let page = element("reader.page.0")
+        let frame = page.frame
+        let aspect = frame.height > 0 ? frame.width / frame.height : 0.7
+        let cell = 0.062 * 1.25, padding = 0.062 * 0.7
+        let point: CGVector
+        switch text {
+        case .horizontal: point = CGVector(dx: 0.30, dy: 0.62 + (cell / 2 + padding) * aspect)
+        case .vertical: point = CGVector(dx: 0.62 + padding + cell, dy: 0.08 + 0.8 * (5 * cell + 2 * padding) * aspect)
+        case .english: point = CGVector(dx: 0.08 + padding + 2.5 * cell, dy: 0.40 + (cell / 2 + padding) * aspect)
+        }
+        return page.coordinate(withNormalizedOffset: point)
+    }
+
+    /// The reader's first page is on screen.
+    private func waitForPage(file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element("reader.page.0").waitForExistence(timeout: 15),
+                      "No first page:\n\(app.debugDescription)", file: file, line: line)
     }
 
     private func expectPage(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -63,16 +92,95 @@ final class LookupUITests: XCTestCase {
 
     // MARK: Paged reader
 
-    /// The reader option turns Look Up on; a hold on a bubble then opens the
-    /// panel with its card, and doesn't turn the page.
-    func testReaderOptionTurnsLookUpOnAndAHoldOpensTheCard() {
+    /// Nothing to turn on (John, 2026-12-01): a hold on a bubble opens the
+    /// panel with its card straight away, and doesn't turn or bookmark the page.
+    func testAHoldOpensTheCardWithNothingToTurnOn() {
         launchReader([])
         XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 15), "Reader did not appear")
-        // Off by default: the page's text isn't read and there's no Look Up cue.
-        sleep(2)
-        XCTAssertFalse(bubble(containing: "魚").exists, "Look Up was on before it was turned on")
-        XCTAssertFalse(element("reader.lookupBadge").exists, "Look Up cue showed while off")
+        waitForPage()
+        open(spot(.horizontal))
+        XCTAssertTrue(element("lookup.sentence").label.contains("猫"), "Sentence: \(element("lookup.sentence").label)")
+        XCTAssertTrue(element("lookup.card.word").exists, "No card")
 
+        // A hold on text never turned the page or bookmarked it.
+        closePanel()
+        expectPage("1 / 6")
+        XCTAssertFalse(isBookmarked, "A hold on text bookmarked the page")
+        XCTAssertFalse(element("reader.bookmarked").exists, "A hold on text bookmarked the page")
+        assertNoPageMenu()
+    }
+
+    /// Nothing on the page is read or drawn ahead (John, 2026-12-02: "isn't
+    /// supposed to be a look up layer on at all times"): without VoiceOver
+    /// the page has no Look Up elements until a hold reads the text under it.
+    func testNothingIsReadBeforeAHold() {
+        launchReader([])
+        waitForPage()
+        sleep(4)
+        let bubbles = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'reader.lookup.bubble.'"))
+        XCTAssertEqual(bubbles.count, 0, "The page was read before any hold:\n\(app.debugDescription)")
+        open(spot(.horizontal))
+        XCTAssertTrue(element("lookup.sentence").label.contains("猫"), "Sentence: \(element("lookup.sentence").label)")
+    }
+
+    /// Scrolls the reader options up. iOS 27.2's iPad popover reports an
+    /// empty frame for its scroll view, so `swipeUp()` on it fails: drag
+    /// from one of its rows on screen instead.
+    private func scrollOptionsUp() {
+        let menu = element("reader.menu")
+        guard UIDevice.current.userInterfaceIdiom == .pad else {
+            menu.swipeUp()
+            return
+        }
+        let rows = menu.buttons.allElementsBoundByIndex + menu.switches.allElementsBoundByIndex
+        guard let anchor = rows.first(where: { !$0.frame.isEmpty && $0.isHittable }) else {
+            menu.swipeUp()
+            return
+        }
+        let start = anchor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -250)))
+    }
+
+    /// The page is bookmarked: the top bar's button says so while the bars
+    /// show, or the ribbon shows while they're hidden. (Reading the label of
+    /// a button that isn't there fails the test, so check it's there first.)
+    private var isBookmarked: Bool {
+        let button = element("reader.chrome.bookmark")
+        return (button.exists && button.label == "Remove Bookmark") || element("reader.bookmarked").exists
+    }
+
+    /// The old hold menu (Bookmark This Page / Look Up / Share Page) is gone
+    /// (John, 2026-12-01): no hold, on text or off it, opens it. Checked by
+    /// its buttons' identifiers: the top bar's own bookmark button is also
+    /// labelled "Bookmark This Page".
+    private func assertNoPageMenu(file: StaticString = #filePath, line: UInt = #line) {
+        for id in ["reader.pageMenu.bookmark", "reader.pageMenu.lookUp", "reader.pageMenu.share"] {
+            XCTAssertFalse(app.buttons[id].firstMatch.exists, "A hold opened the old page menu (\(id))", file: file, line: line)
+        }
+        XCTAssertFalse(app.otherElements["ActivityListView"].exists, "A hold opened the share sheet", file: file, line: line)
+    }
+
+    /// Text that isn't Japanese (John, 2026-12-01): Look Up never reads it,
+    /// a tap on it opens nothing, and a hold on it does nothing at all: no
+    /// panel, no menu and, like a hold anywhere, no bookmark (2026-12-02).
+    func testNonJapaneseTextNeverLooksUp() {
+        launchReader(["-readerTapZones", "disabled"])
+        waitForPage()
+        let english = spot(.english)
+        english.tap()
+        XCTAssertFalse(element("lookup.panel").waitForExistence(timeout: 2), "A tap on English text opened Look Up")
+        english.press(forDuration: 1.5)
+        XCTAssertFalse(element("lookup.panel").waitForExistence(timeout: 2), "A hold on English text opened Look Up")
+        assertNoPageMenu()
+        XCTAssertFalse(isBookmarked, "A hold on English text bookmarked the page:\n\(app.debugDescription)")
+        expectPage("1 / 6")
+    }
+
+    /// Hold Text to Look Up, the reader options' last row, turns it off for
+    /// the series: a hold on text then does nothing, like a hold anywhere.
+    func testTheOptionTurnsHoldToLookUpOff() {
+        launchReader([])
+        waitForPage()
         // The first touch after launch can go to putting away the
         // reading-direction arrow: try again until the options are up.
         for _ in 0..<3 where !element("reader.menu").exists {
@@ -82,81 +190,53 @@ final class LookupUITests: XCTestCase {
         }
         XCTAssertTrue(element("reader.menu").exists, "Options didn't open:\n\(app.debugDescription)")
         let row = element("reader.menu.lookUp")
-        for _ in 0..<8 where !(row.exists && row.isHittable) { element("reader.menu").swipeUp() }
-        XCTAssertTrue(row.isHittable, "No Look Up row:\n\(app.debugDescription)")
+        for _ in 0..<8 where !(row.exists && row.isHittable) { scrollOptionsUp() }
+        XCTAssertTrue(row.isHittable, "No Hold Text to Look Up row:\n\(app.debugDescription)")
         row.tap()
         closeOptions()
-
-        // The horizontal bubble: every supported iOS reads it.
-        let target = bubble(containing: "魚")
-        XCTAssertTrue(target.waitForExistence(timeout: Self.scanTimeout), "The horizontal bubble wasn't read:\n\(app.debugDescription)")
-        open(target)
-        XCTAssertTrue(element("lookup.sentence").label.contains("猫"), "Sentence: \(element("lookup.sentence").label)")
-        XCTAssertTrue(element("lookup.card.word").exists, "No card")
-        XCTAssertTrue(element("reader.lookupBadge").exists, "No Look Up cue while on")
-
-        // A hold on text never turned the page or bookmarked it.
-        closePanel()
-        expectPage("1 / 6")
-        let notice = element("reader.notice")
-        XCTAssertFalse(notice.exists && notice.label.contains("Bookmarked"), "A hold on text bookmarked the page")
+        spot(.horizontal).press(forDuration: Self.hold)
+        XCTAssertFalse(element("lookup.panel").waitForExistence(timeout: 3), "Look Up opened with the option off")
+        XCTAssertFalse(isBookmarked, "With the option off, a hold on text bookmarked the page")
     }
 
     /// Look Up off (John, 2026-11-30): a hold on text does nothing of Look
-    /// Up's (no reading of the page, no panel, no cue), and, like a hold
-    /// anywhere, doesn't bookmark the page either (John, 2026-12-02).
+    /// Up's (no reading of the page, no panel), and, like a hold anywhere,
+    /// doesn't bookmark the page either (John, 2026-12-02).
     func testLookUpOffHoldOnTextDoesNothing() {
         launchReader(["-readerLookUp", "0"])
-        let page = element("reader.page.0")
-        XCTAssertTrue(page.waitForExistence(timeout: 15), "No first page:\n\(app.debugDescription)")
+        waitForPage()
         sleep(3)
-        // Where the demo page draws its horizontal bubble (`DemoJapanesePage`).
-        page.coordinate(withNormalizedOffset: CGVector(dx: 0.30, dy: 0.67)).press(forDuration: 1.5)
+        spot(.horizontal).press(forDuration: 1.5)
         sleep(1)
-        XCTAssertFalse(element("reader.chrome.bookmark").label == "Remove Bookmark" || element("reader.bookmarked").exists,
-                       "The hold bookmarked the page:\n\(app.debugDescription)")
+        XCTAssertFalse(isBookmarked, "The hold bookmarked the page:\n\(app.debugDescription)")
         XCTAssertFalse(element("lookup.panel").exists, "Look Up opened while off")
-        XCTAssertFalse(bubble(containing: "魚").exists, "The page was read while Look Up was off")
-        XCTAssertFalse(element("reader.lookupBadge").exists, "Look Up cue showed while off")
+        assertNoPageMenu()
+        let bubbles = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'reader.lookup.bubble.'"))
+        XCTAssertEqual(bubbles.count, 0, "The page was read while Look Up was off")
     }
 
-    /// With Look Up on, a tap on text is a tap: it never opens Look Up.
+    /// A tap on text is a tap: it never opens Look Up, before a hold has
+    /// read the text or after.
     func testATapOnTextDoesNotLookUp() {
-        launchReader(["-readerLookUp", "1", "-readerTapZones", "disabled"])
-        let target = bubble(containing: "魚")
-        XCTAssertTrue(target.waitForExistence(timeout: Self.scanTimeout), "The horizontal bubble wasn't read:\n\(app.debugDescription)")
-        target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).tap()
+        launchReader(["-readerTapZones", "disabled"])
+        waitForPage()
+        spot(.horizontal).tap()
         XCTAssertFalse(element("lookup.panel").waitForExistence(timeout: 2), "A tap on text opened Look Up")
-    }
-
-    /// The cue's menu turns Look Up off for the series: the outlines and the cue go.
-    func testTheCueTurnsLookUpOff() {
-        launchReader(["-readerLookUp", "1"])
-        let target = bubble(containing: "魚")
-        XCTAssertTrue(target.waitForExistence(timeout: Self.scanTimeout), "The horizontal bubble wasn't read")
-        let badge = element("reader.lookupBadge")
-        XCTAssertTrue(badge.waitForExistence(timeout: 5), "No Look Up cue:\n\(app.debugDescription)")
-        // The first touch after launch can go to putting away the
-        // reading-direction arrow or the tap zones: try again.
-        // iPad shows the dialog as a popover whose button can appear twice.
-        let off = app.buttons["reader.lookupBadge.turnOff"].firstMatch
-        for _ in 0..<3 where !off.exists {
-            badge.tap()
-            _ = off.waitForExistence(timeout: 3)
-        }
-        XCTAssertTrue(off.exists, "No Turn Off in the cue's menu:\n\(app.debugDescription)")
-        off.tap()
-        XCTAssertTrue(badge.waitForNonExistence(timeout: 5), "The cue stayed after turning Look Up off")
-        XCTAssertTrue(target.waitForNonExistence(timeout: 5), "The page kept its Look Up layer")
+        assertNoPageMenu()
+        open(spot(.horizontal))
+        closePanel()
+        XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
+        spot(.horizontal).tap()
+        XCTAssertFalse(element("lookup.panel").waitForExistence(timeout: 2), "A tap on text it had read opened Look Up")
+        assertNoPageMenu()
     }
 
     /// Another target language: the panel's words follow it, and a card says
     /// its meanings are English until that language's meanings are downloaded.
     func testTargetLanguageChangesThePanel() {
         launchReader(["-readerLookUp", "1", "-readerLookUpLanguage", "de", "-lookupDictionaryRelease", "unpublished"])
-        let target = bubble(containing: "魚")
-        XCTAssertTrue(target.waitForExistence(timeout: Self.scanTimeout), "The horizontal bubble wasn't read")
-        open(target)
+        waitForPage()
+        open(spot(.horizontal))
         let language = element("lookup.language")
         XCTAssertTrue(language.waitForExistence(timeout: 3), "No language button:\n\(app.debugDescription)")
         XCTAssertEqual(language.value as? String, "Deutsch")
@@ -172,6 +252,51 @@ final class LookupUITests: XCTestCase {
         }
     }
 
+    /// A language picked in the panel stays picked (John, 2026-12-03: it went
+    /// back to English every time). The reader saves it as the default too.
+    func testAPickedLanguageStaysPicked() {
+        launchReader(["-readerLookUp", "1"])
+        waitForPage()
+        open(spot(.horizontal))
+        let language = element("lookup.language")
+        XCTAssertTrue(language.waitForExistence(timeout: 3), "No language button:\n\(app.debugDescription)")
+        language.tap()
+        let german = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Deutsch'")).firstMatch
+        XCTAssertTrue(german.waitForExistence(timeout: 3), "No Deutsch in the menu:\n\(app.debugDescription)")
+        german.tap()
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Deutsch'"), object: language)],
+                                        timeout: 3), .completed, "Language: \(String(describing: language.value))")
+        closePanel()
+        XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
+        open(spot(.horizontal))
+        XCTAssertTrue(language.waitForExistence(timeout: 3))
+        XCTAssertEqual(language.value as? String, "Deutsch", "The pick didn't stay")
+    }
+
+    /// While Speak reads aloud its speaker is filled (selected); a second
+    /// tap stops it (John, 2026-12-03).
+    func testSpeakShowsWhileItPlays() throws {
+        launchReader(["-readerLookUp", "1"])
+        waitForPage()
+        open(spot(.horizontal))
+        let speak = app.buttons["lookup.speakSentence"]
+        XCTAssertTrue(speak.waitForExistence(timeout: 3), "No Speak button")
+        XCTAssertFalse(speak.isSelected)
+        speak.tap()
+        // Checked at once: the demo sentence takes only ~2.5 s to say, and a
+        // wait for the Voice page first let it finish before the check (iPad).
+        let deadline = Date().addingTimeInterval(3)
+        while !speak.isSelected, Date() < deadline {
+            if element("lookupVoice.tip").exists {
+                throw XCTSkip("No Japanese voice on this simulator: Speak opened the Voice page")
+            }
+        }
+        XCTAssertTrue(speak.isSelected, "Speak isn't shown as playing")
+        speak.tap()
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == false"), object: speak)],
+                                        timeout: 3), .completed, "Speak still shown as playing after a second tap")
+    }
+
     /// Vertical Japanese and a conjugated verb: the card shows the
     /// dictionary form, how the printed form is built and a hiragana reading.
     /// The system's text recognition reads vertical lines from iOS 26; on
@@ -181,9 +306,8 @@ final class LookupUITests: XCTestCase {
             throw XCTSkip("iOS 18's text recognition doesn't read vertical Japanese; Look Up reads it from iOS 26")
         }
         launchReader(["-readerLookUp", "1"])
-        let target = bubble(containing: "集め")
-        XCTAssertTrue(target.waitForExistence(timeout: Self.scanTimeout), "The vertical bubble wasn't read:\n\(app.debugDescription)")
-        open(target)
+        waitForPage()
+        open(spot(.vertical))
         XCTAssertTrue(element("lookup.sentence").label.contains("材料"), "Sentence: \(element("lookup.sentence").label)")
 
         // The word chip for the conjugated verb: its card shows the dictionary form.
@@ -208,9 +332,8 @@ final class LookupUITests: XCTestCase {
     /// page where it was.
     func testHorizontalBubbleAndReadings() {
         launchReader(["-readerLookUp", "1"])
-        let target = bubble(containing: "魚")
-        XCTAssertTrue(target.waitForExistence(timeout: Self.scanTimeout), "The horizontal bubble wasn't read:\n\(app.debugDescription)")
-        open(target)
+        waitForPage()
+        open(spot(.horizontal))
         XCTAssertTrue(element("lookup.sentence").label.contains("猫"), "Sentence: \(element("lookup.sentence").label)")
         let cat = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
         XCTAssertTrue(cat.waitForExistence(timeout: 3), "No 猫 word")
@@ -230,9 +353,8 @@ final class LookupUITests: XCTestCase {
     /// that isn't out yet says so.
     func testWithoutTheDictionaryThePanelAsksForIt() {
         launchReader(["-readerLookUp", "1"], dictionary: false)
-        let target = bubble(containing: "魚")
-        XCTAssertTrue(target.waitForExistence(timeout: Self.scanTimeout), "The bubble wasn't read:\n\(app.debugDescription)")
-        open(target)
+        waitForPage()
+        open(spot(.horizontal))
         XCTAssertTrue(element("lookup.needsDictionary").exists, "No dictionary prompt:\n\(app.debugDescription)")
         let download = app.buttons["lookup.dictionary.download"]
         XCTAssertTrue(download.waitForExistence(timeout: 3), "No Download button")
@@ -311,14 +433,14 @@ final class LookupUITests: XCTestCase {
     /// Longer than Look Up's hold (`LookupHold.standard`, 0.8 s).
     private static let hold: TimeInterval = 1.3
 
-    /// Holds a bubble until the panel opens. Below its middle: the vertical
-    /// bubble sits at the top of the page, where a system banner can come
-    /// down over it at launch. Again after a moment: right after launch the
-    /// page text can come from the cache before the reader has settled, and
-    /// the first touch only puts away the reading-direction arrow.
-    private func open(_ bubble: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
-        for _ in 0..<3 {
-            bubble.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8)).press(forDuration: Self.hold)
+    /// Holds text until the panel opens. Again after a moment: the first
+    /// read in a fresh simulator loads the text recognition models and can
+    /// outlast the hold, and the first touch after launch can only put away
+    /// the reading-direction arrow.
+    private func open(_ spot: XCUICoordinate, file: StaticString = #filePath, line: UInt = #line) {
+        let deadline = Date().addingTimeInterval(Self.scanTimeout)
+        while Date() < deadline {
+            spot.press(forDuration: Self.hold)
             if element("lookup.panel").waitForExistence(timeout: 3) { return }
         }
         waitForPanel(file: file, line: line)
