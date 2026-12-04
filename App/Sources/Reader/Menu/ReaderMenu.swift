@@ -1125,7 +1125,11 @@ private struct OutlineListPane: View {
         .padding(.top, ReaderMenu.MenuMetrics.paneTop)
         .onAppear {
             guard let current else { return }
-            proxy.scrollTo("outline.\(current)", anchor: .center)
+            // The first chapter is already in view: centring it would scroll
+            // the menu's title row away in a short landscape popover.
+            if current != stops.first?.index {
+                proxy.scrollTo("outline.\(current)", anchor: .center)
+            }
             DispatchQueue.main.async { focus.wrappedValue = "outline.\(current)" }
         }
     }
