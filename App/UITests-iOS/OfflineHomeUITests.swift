@@ -79,8 +79,10 @@ final class OfflineHomeUITests: XCTestCase {
         // The caption counts what's on the device, not the series' chapters.
         let seriesID = String(posters.firstMatch.identifier.dropFirst("poster.".count))
         // With several servers the caption adds the server name ("1 downloaded · Demo Kavita").
-        let caption = element("poster.caption.\(seriesID)").label
-        XCTAssertTrue(caption.hasPrefix("1 downloaded"), caption)
+        // The caption is inside the poster's button (the whole cell opens
+        // the series), so VoiceOver reads it after the title.
+        let caption = app.buttons["poster.\(seriesID)"].label
+        XCTAssertTrue(caption.contains(", 1 downloaded"), caption)
 
         posters.firstMatch.tap()
         expect(element("series.downloads"), label: "Offline")
@@ -101,9 +103,10 @@ final class OfflineHomeUITests: XCTestCase {
         XCTAssertLessThan(three.frame.minX, two.frame.minX, "Newest first")
         // Captions count each series' complete downloads (series 5 has two
         // done of five queued).
-        XCTAssertTrue(element("poster.caption.3").label.hasPrefix("1 downloaded"), element("poster.caption.3").label)
-        XCTAssertTrue(element("poster.caption.2").label.hasPrefix("3 downloaded"), element("poster.caption.2").label)
-        XCTAssertTrue(element("poster.caption.5").label.hasPrefix("2 downloaded"), element("poster.caption.5").label)
+        // (The caption is part of the poster button's label.)
+        XCTAssertTrue(three.label.contains(", 1 downloaded"), three.label)
+        XCTAssertTrue(two.label.contains(", 3 downloaded"), two.label)
+        XCTAssertTrue(app.buttons["poster.5"].label.contains(", 2 downloaded"), app.buttons["poster.5"].label)
     }
 
     /// No network at all: the Downloaded row and the offline note.
