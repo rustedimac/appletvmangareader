@@ -52,6 +52,8 @@ struct SeriesPoster: View {
     /// (Home's Downloaded row: "3 downloaded").
     var captionOverride: String? = nil
     @State private var markError: String?
+    /// Asks for a new list's name (Add to List > New List).
+    @State private var listPrompt: ListNamePrompt?
     /// Whether this poster's button has focus (moves the title down).
     @FocusState private var isPosterFocused: Bool
 
@@ -64,6 +66,7 @@ struct SeriesPoster: View {
             } message: {
                 Text(markError ?? "")
             }
+            .listNamePrompt($listPrompt)
             // Grids that fill right to left flip only the layout, not the text.
             .environment(\.layoutDirection, .leftToRight)
             .onAppear {
@@ -271,6 +274,7 @@ struct SeriesPoster: View {
                     }
                     .accessibilityIdentifier("poster.menu.removeFromContinueReading")
                 }
+                CollectionMenuItems(series: series, prompt: $listPrompt)
                 Button {
                     Task {
                         do {

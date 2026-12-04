@@ -46,4 +46,29 @@ extension AppModel {
                                    page: 0, createdAt: base.addingTimeInterval(60)), true, profile: profile)
         }
     }
+
+    /// With `-demoServers -demoLists`, makes two lists from "Demo Kavita"
+    /// series for UI tests and screenshots: "Weekend Reads" (series 2, 5
+    /// and 1, in that order; 5 is not a favorite) and "Try Next" (series 6).
+    func installDemoLists() {
+        guard let server = servers.first(where: { $0.name == "Demo Kavita" }) else { return }
+        let profile = activeProfile.id
+        let base = Date(timeIntervalSince1970: 1_750_000_000)
+        func summary(_ n: Int) -> SeriesSummary {
+            SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: String(n)),
+                          title: SampleLibraryServer.title(for: n), coverURL: nil, libraryID: "all")
+        }
+        update { s in
+            guard let weekend = s.createReadingList(named: "Weekend Reads", profile: profile, now: base),
+                  let next = s.createReadingList(named: "Try Next", profile: profile, now: base.addingTimeInterval(60))
+            else { return }
+            for (i, n) in [2, 5, 1].enumerated() {
+                s.setSeries(summary(n), inReadingList: weekend.id, true, profile: profile,
+                            now: base.addingTimeInterval(Double(i + 1) * 3600))
+            }
+            s.setSeries(summary(6), inReadingList: next.id, true, profile: profile, now: base.addingTimeInterval(7200))
+            // List Order, so tests see the order the series were added in.
+            s.setReadingListSort(ReadingListSort(key: .listOrder, ascending: true), list: weekend.id, profile: profile)
+        }
+    }
 }
