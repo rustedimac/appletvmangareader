@@ -959,7 +959,11 @@ of the device, not of a profile. The Apple TV app was locked to Dark from
   `.preferredColorScheme(.dark)` on their own presentation.
 - **Check both**: every screen in Light and in Dark, on Apple TV, iPhone,
   iPad 13-inch and iPad mini. UI tests pin one with `-uiTestingAppearance
-  light|dark`; unpinned Apple TV tests run Dark.
+  light|dark`; unpinned tests follow the simulator (an Apple TV simulator
+  is Dark and can't be switched).
+- **Apple TV draws the page ground itself**, from the Apple TV's own
+  setting. A pinned Light or Dark draws its own flat ground behind the app
+  (`PinnedPageGround`); don't assume the system's gradient is there.
 
 Custom app themes (Settings > Theme, from Theme Lab) were removed on
 2026-11-28: they couldn't restyle Apple's own controls, so screens mixed the

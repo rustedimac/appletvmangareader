@@ -37,22 +37,19 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     static let standard = AppAppearance.automatic
 
     /// UI tests pin a choice with `-uiTestingAppearance
-    /// light|dark|automatic`. Without it each launch starts over (the
-    /// setting is kept on the simulator, and one test's choice would leak
-    /// into the next launch): Automatic on iPhone and iPad, and Dark on
-    /// Apple TV, where every test written before 2026-12-04 measured a dark
-    /// screen and the simulator's own setting varies. Runs once, before
+    /// light|dark|automatic`. Without it each launch starts over on
+    /// Automatic (the setting is kept on the simulator, and one test's
+    /// choice would leak into the next launch), so it follows the
+    /// simulator: Dark on an Apple TV simulator, which can't be switched
+    /// (`simctl ui appearance` isn't supported there), so Apple TV tests
+    /// see what they saw while the app was dark only. Runs once, before
     /// the first read.
     static let prepareForUITesting: Void = {
         guard UITestingSeed.isUITesting else { return }
         if let raw = UITestingSeed.value(after: "-uiTestingAppearance"), let pinned = AppAppearance(rawValue: raw) {
             UserDefaults.standard.set(pinned.rawValue, forKey: storageKey)
         } else {
-            #if os(tvOS)
-            UserDefaults.standard.set(AppAppearance.dark.rawValue, forKey: storageKey)
-            #else
             UserDefaults.standard.removeObject(forKey: storageKey)
-            #endif
         }
     }()
 }
@@ -68,12 +65,13 @@ extension Color {
 }
 
 /// What stands in for a cover that is missing or still loading: a soft
-/// grey card, lighter than the page in Dark and darker than it in Light,
+/// grey card, lighter than the page in Dark and clearly darker than it in
+/// Light (Apple TV's light page is about 0.90 white),
 /// with the title in the middle. Symbols drawn on it use `text` too.
 enum PosterPlaceholder {
-    static let top = Color(light: UIColor(white: 0.90, alpha: 1), dark: UIColor(white: 0.28, alpha: 1))
-    static let bottom = Color(light: UIColor(white: 0.82, alpha: 1), dark: UIColor(white: 0.16, alpha: 1))
-    /// At least 6.9:1 on the light card and 5.5:1 on the dark one.
+    static let top = Color(light: UIColor(white: 0.84, alpha: 1), dark: UIColor(white: 0.28, alpha: 1))
+    static let bottom = Color(light: UIColor(white: 0.78, alpha: 1), dark: UIColor(white: 0.16, alpha: 1))
+    /// At least 6.5:1 on the light card and 5.5:1 on the dark one.
     static let text = Color(light: UIColor(white: 0.0, alpha: 0.7), dark: UIColor(white: 1.0, alpha: 0.7))
 }
 
@@ -115,14 +113,20 @@ private struct AppAppearanceModifier: ViewModifier {
 /// the Apple TV's own setting, and a window's style doesn't change it: with
 /// Light picked on a Dark Apple TV the page stayed dark under black text
 /// (seen 2026-12-04). So a pinned Light or Dark draws its own ground behind
-/// the whole app; Automatic keeps the system's.
+/// the whole app; Automatic keeps the system's. Light is a little darker
+/// than the system's row plates (0.94 white) and lighter than the app's
+/// own cards (0.85), so both keep an edge; the launch color matches it.
+private extension Color {
+    static let pinnedLightGround = Color(white: 0.90)
+}
+
 private struct PinnedPageGround: View {
     let appearance: AppAppearance
 
     var body: some View {
         switch appearance {
         case .automatic: EmptyView()
-        case .light: Color(white: 0.92).ignoresSafeArea()
+        case .light: Color.pinnedLightGround.ignoresSafeArea()
         case .dark: Color(white: 0.11).ignoresSafeArea()
         }
     }
