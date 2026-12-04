@@ -890,7 +890,7 @@ back up.
 
 ## Top Shelf
 
-`MangaReaderTopShelf` (a `tv-app-extension` target, sources in `TopShelf/`)
+`MangaReaderTopShelf` (an `app-extension` target, never XcodeGen's `tv-app-extension`, whose old TVML entry point exits before loading the content provider; sources in `TopShelf/`)
 shows two sections for the active profile: Continue Reading (the same series
 as Home's Continue Reading row: local progress merged by date with the
 syncing servers' Continue Reading feeds, minus series removed from the row
