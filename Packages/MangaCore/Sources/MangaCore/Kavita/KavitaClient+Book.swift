@@ -6,8 +6,9 @@ import FoundationNetworking
 /// EPUB reading through Kavita's book API (`BookController`). Kavita
 /// serves an EPUB one spine item at a time as scoped HTML; the app parses
 /// that into blocks and lays it out itself, because tvOS has no WebKit.
-/// PDFs don't come through here: Kavita renders their pages to images
-/// (`extractPdf=true`) and they open in the image readers.
+/// PDFs don't come through here: the app downloads the file and draws
+/// its pages itself (`KavitaClient.pdfPages(for:)`), and they open in the
+/// image readers.
 extension KavitaClient: BookProviding {
     public func bookManifest(for chapter: Chapter) async throws -> BookManifest {
         try await withAuth { client in

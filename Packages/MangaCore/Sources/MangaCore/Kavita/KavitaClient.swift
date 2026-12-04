@@ -19,6 +19,8 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     /// Library ids to show; nil shows every library.
     public let categoryScope: Set<String>?
     private let tokenCache = TokenCache()
+    /// Where PDF chapters are downloaded and drawn (`pdfPages(for:)`).
+    var archives: LocalArchiveCache = .shared
 
     public static let pluginName = "AppleTVMangaReader"
     /// Name of the auth key the app creates on a user's account at sign-in.
@@ -294,6 +296,7 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
     }
 
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
+        if chapter.format == .pdf { return try await pdfPages(for: chapter) }
         let dimensions: [KavitaFileDimensionDTO]? = try? await withAuth {
             try await $0.get("api/Reader/file-dimensions", query: ["chapterId": chapter.id, "extractPdf": "true"])
         }
@@ -303,6 +306,34 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
         return try (0..<count).map { index in
             PageDescriptor(index: index, url: try pageURL(chapterID: chapter.id, page: index), size: sizes[index])
         }
+    }
+
+    /// A PDF chapter's pages, drawn on the device from the file.
+    ///
+    /// Not `api/Reader/image?extractPdf=true`: for that, Kavita draws every
+    /// page of the PDF to a PNG before it answers anything (BookService
+    /// `ExtractPdfImages`), so a long PDF's first page takes minutes, the
+    /// requests time out, and pages asked for while it works fail (its
+    /// cache folder exists before the pages do). `api/Reader/pdf` sends the
+    /// original file and answers range requests, so the first page shows
+    /// after the few hundred KB it needs while the rest downloads behind it
+    /// (`streamingPDFPages`, `RangedPDF`); `LocalPDFRenderer` draws each
+    /// page as it's read, sharper than Kavita's 1080x1920 renders. Without
+    /// ranges it's one download with a progress bar (`DownloadProgress`).
+    /// See docs/BOOKS-AND-PDF.md.
+    func pdfPages(for chapter: Chapter) async throws -> [PageDescriptor] {
+        try await withAuth { client in
+            try await archives.streamingPDFPages(for: try pdfDownloadRequest(chapter, client: client), transport: transport)
+        }
+    }
+
+    /// `api/Reader/pdf` for `chapter`: the original file, byte ranges allowed.
+    func pdfDownloadRequest(_ chapter: Chapter, client: HTTPClient) throws -> URLRequest {
+        var request = try client.request("GET", "api/Reader/pdf", query: ["chapterId": chapter.id, "apiKey": apiKey])
+        request.setValue("application/pdf", forHTTPHeaderField: "Accept")
+        // Kavita copies the file into its cache before sending it.
+        request.timeoutInterval = 120
+        return request
     }
 
     /// Kavita works out the volume, series and library from the chapter, so
