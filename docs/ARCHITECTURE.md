@@ -902,6 +902,15 @@ on Home) and Favorites (favorites with new chapters first, labelled
   profiles' reading never shows, the profile's content filter and library
   choices apply (failing closed while hidden ids aren't loaded), and a guest
   never publishes. `TopShelfTests` covers each rule.
+- **Never adult or NSFW, whatever the settings** (John, 2026-12-04).
+  `TopShelfSafety.filter` makes each server's filter stricter for the Top
+  Shelf only: adult genre/tag names (`TopShelfSafety.adultTerms`: Adult,
+  Hentai, Ecchi, Smut, Mature, 18+ and similar) hidden, age ratings above
+  Teen hidden (Suwayomi NSFW sources count as X18+), Blurred treated as
+  Hidden. The publisher asks every server for that gate
+  (`AppModel.topShelfGates`, cached 10 min per content key); a server that
+  can't answer (offline, or no genre data such as plain OPDS) puts nothing
+  on the Top Shelf.
 - **Storage (tvOS writes only to Caches).** tvOS lets an app write only to
   `Library/Caches` and UserDefaults, in the App Group container too. The
   snapshot is JSON in the App Group's UserDefaults (suite
