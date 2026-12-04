@@ -53,17 +53,21 @@ struct ReaderPageStrip: View {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: Space.s) {
+                        // Thumbnails line up with the header's text at rest
+                        // and scroll out to the panel's edge. The margins are
+                        // part of the scroll target layout, not padding or
+                        // content margins around it: centering the first or
+                        // last page with `scrollPosition` stopped at the
+                        // layout's own edge and left that page on the glass
+                        // edge (the current page of a right-to-left chapter
+                        // on an iPad mini, its corner clipped, 2026-12-04).
+                        edgeMargin
                         ForEach(pages, id: \.self) { page in
                             cell(page, bookmarked: bookmarked.contains(page), annotated: annotated.contains(page)).id(page)
                         }
+                        edgeMargin
                     }
                     .scrollTargetLayout()
-                    // Thumbnails line up with the header's text at rest and
-                    // scroll out to the panel's edge. Padding, not content
-                    // margins: centering the first or last page with
-                    // `scrollPosition` ignored the margins and left it on
-                    // the glass edge.
-                    .padding(.horizontal, Space.l)
                 }
                 .scrollPosition(id: $position, anchor: .center)
                 .frame(height: thumbnailHeight + ReaderPageStripMetrics.captionHeight + Space.xs)
@@ -81,6 +85,14 @@ struct ReaderPageStrip: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("reader.scrubber")
+    }
+
+    /// The strip's end margin: `Space.l` from the panel's edge to the first
+    /// or last thumbnail, with the row's own spacing.
+    private var edgeMargin: some View {
+        Color.clear
+            .frame(width: Space.l - Space.s, height: 1)
+            .accessibilityHidden(true)
     }
 
     /// The strip is lazy, and the panel is still sliding in when it
