@@ -17,7 +17,10 @@ final class ShortcutsUITests: XCTestCase {
         let app = launch(shortcut: "open:stats")
         let stats = app.element("collection.section.stats")
         XCTAssertTrue(stats.waitForExistence(timeout: 15), "open:stats didn't open Collection")
-        XCTAssertTrue(stats.isSelected, "the Stats section isn't marked open")
+        // The section's selected state can land a moment after the row
+        // appears (the request is picked up once Collection shows).
+        let selected = expectation(for: NSPredicate(format: "isSelected == true"), evaluatedWith: stats)
+        XCTAssertEqual(XCTWaiter().wait(for: [selected], timeout: 10), .completed, "the Stats section isn't marked open")
     }
 
     /// Library's content (the server rows) stands in for the tab's selected state.
