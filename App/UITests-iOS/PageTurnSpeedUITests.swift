@@ -89,6 +89,12 @@ final class PageTurnSpeedUITests: XCTestCase {
         run("quick", turns: 15, gap: 0.15)
     }
 
+    /// With a heavy reader's saved state: every turn records the page,
+    /// which saves the whole state.
+    func testSteadyTurnsHeavyState() {
+        run("steady-heavy", turns: 15, gap: 0.8, extra: ["-uiTestingSeed", "heavyReader"])
+    }
+
     func testSteadyTurnsCropBorders() {
         run("steady-crop", turns: 15, gap: 0.8, extra: ["-readerCrop", "1"])
     }
