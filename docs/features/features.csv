@@ -22,6 +22,7 @@ srv.harden,Servers and sources,Kavita and Suwayomi clients hardened against live
 home.rows,Home,"Home rows: Continue Reading, Recently Updated, Newly Added, Favorites",Y,Y,Y,shipped,#5 #27,Y,
 home.merged,Home,Merged rows across servers (default) or one row set per server,Y,Y,Y,shipped,#44,N,
 home.custom,Home,"Customize Home: reorder and hide rows, remove from Continue Reading, Caught Up shelf",Y,Y,Y,shipped,#27,Y,
+home.continuestyle,Home,"Continue Reading style: posters, or wide cards with the chapter and page you're on, what's left and Resume",Y,Y,Y,open-pr,,Y,"Customize Home > Continue Reading; Posters by default; on Apple TV a card resumes reading when clicked"
 home.live,Home,"Home updates while you read, after closing a book and on return, no relaunch",Y,Y,Y,shipped,#125,N,
 home.splash,Home,"Launch splash; Home appears whole once every server has loaded, 8 s limit per server, unreachable ones flagged with ""!"" in Library",Y,Y,Y,shipped,#184,N,"Splash at launch and after picking a profile; config changes reload behind the old rows and swap them in at once"
 lib.grid,Library and browsing,"Library: server, then libraries/categories, then poster grid with infinite paging",Y,Y,Y,shipped,#5,N,"iPhone/iPad: posters grow to fill each row, gaps stay small and even"

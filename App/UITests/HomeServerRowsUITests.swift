@@ -183,6 +183,33 @@ final class HomeServerRowsUITests: XCTestCase {
         XCTAssertFalse(kavita.exists)
     }
 
+    /// Customize Home > Continue Reading: posters by default; Card draws the
+    /// row as wide cards that say the chapter and page, and Posters puts the
+    /// covers back. The row keeps its place and title either way.
+    func testContinueReadingCardOption() {
+        launch(["-demoContinueReading"])
+        XCTAssertTrue(app.staticTexts["shelf.continueReading"].waitForExistence(timeout: 15))
+        let cards = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'continueCard.'"))
+        XCTAssertFalse(cards.firstMatch.exists, "posters are the default")
+
+        openCustomizeHome()
+        XCTAssertEqual(app.buttons["homeLayout.continueStyle"].value as? String, "Posters", "posters are the default")
+        choose("homeLayout.continueStyle", "Card")
+        selectTab("Home")
+        XCTAssertTrue(cards.firstMatch.waitForExistence(timeout: 15), "no Continue Reading cards")
+        XCTAssertTrue(app.staticTexts["shelf.continueReading"].exists)
+        // Demo series 1: chapters 1 and 2 read, chapter 3 open at page 14 of 20.
+        let place = app.staticTexts["continueCard.place.1"].firstMatch
+        wait(place, "label == 'Chapter 3 · Page 14 of 20'")
+        XCTAssertEqual(app.staticTexts["continueCard.remaining.1"].firstMatch.label, "6 pages left")
+
+        openCustomizeHome()
+        choose("homeLayout.continueStyle", "Posters")
+        selectTab("Home")
+        XCTAssertTrue(app.staticTexts["shelf.continueReading"].waitForExistence(timeout: 15))
+        XCTAssertFalse(cards.firstMatch.exists, "the cards stayed after picking Posters")
+    }
+
     func testServerNameOnCoverThenOff() {
         launch(["-posterServerLabel", "onCover"])
         XCTAssertTrue(app.staticTexts["shelf.recentlyUpdated"].waitForExistence(timeout: 15))
