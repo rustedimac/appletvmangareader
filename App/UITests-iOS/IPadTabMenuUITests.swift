@@ -43,7 +43,11 @@ final class IPadTabMenuUITests: XCTestCase {
         XCTAssertGreaterThan(search.minX, tabs.maxX - Self.tolerance, "Search isn't after the tabs", file: file, line: line)
         XCTAssertEqual(search.midY, tabs.midY, accuracy: Self.tolerance, "Search and the tabs aren't on one line",
                        file: file, line: line)
-        XCTAssertEqual(search.height, tabs.height, accuracy: Self.tolerance, "Search isn't as tall as the tabs",
+        // The tabs' element is the union of the buttons, without the
+        // group's 4 pt rim: Search is a button plus both rims.
+        let tab: CGRect = tabButton("home").frame
+        XCTAssertEqual(search.height, tab.height + 8, accuracy: Self.tolerance,
+                       "Search (\(search.height) pt) isn't as tall as the tab group (\(tab.height) + 8 pt)",
                        file: file, line: line)
         XCTAssertGreaterThan(search.maxY, window.maxY - 60, "The menu isn't at the bottom: \(search)", file: file, line: line)
         let bars = app.tabBars.allElementsBoundByIndex.filter { $0.isHittable }
