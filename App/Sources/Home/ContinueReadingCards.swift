@@ -14,8 +14,10 @@ enum ContinueCardMetrics {
     static var coverHeight: CGFloat { coverWidth * 1.5 }
     /// Cover to the text column.
     static let gap: CGFloat = Space.m
-    /// Apple TV: every card this wide (two and a bit across the screen).
-    static let tvWidth: CGFloat = 760
+    /// Apple TV: two cards across, and the third card's cover peeking in
+    /// up to the start of its text (760 cut the third card through its
+    /// title: the row runs on past the 80 pt margin to the screen edge).
+    static let tvWidth: CGFloat = 784
     /// iPhone and iPad: a card is never narrower than this (the text column
     /// needs it) nor wider than `maxWidth`.
     static let minWidth: CGFloat = 320
