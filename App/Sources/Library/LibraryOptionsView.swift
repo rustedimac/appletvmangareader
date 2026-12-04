@@ -79,7 +79,7 @@ struct LibraryOptionsView: View {
                     }
                 }
             } header: {
-                SettingsHeader("Grid Order")
+                SettingsHeader("Shelf Direction")
             } footer: {
                 SettingsFooter("Right to left puts the first series at the top right, the way manga shelves read.")
             }

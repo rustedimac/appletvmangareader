@@ -115,7 +115,7 @@ struct BrowseSettingsView: View {
             } header: {
                 SettingsHeader("Libraries")
             } footer: {
-                SettingsFooter("The sort, filters and grid order for libraries that don't set their own in Sort & View.")
+                SettingsFooter("The sort, filters and shelf direction for libraries that don't set their own in Sort & View.")
             }
         }
         .formStyle(.grouped)
@@ -207,7 +207,7 @@ struct BrowseSettingsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .accessibilityIdentifier("browse.libraryDefaults")
-                PanelFootnote("The sort, filters and grid order for libraries that don't set their own in Sort & View.")
+                PanelFootnote("The sort, filters and shelf direction for libraries that don't set their own in Sort & View.")
             }
             .padding(.vertical, 40)
             .frame(maxWidth: .infinity, alignment: .leading)

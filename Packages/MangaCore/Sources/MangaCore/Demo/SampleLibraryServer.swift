@@ -102,7 +102,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     }
 
     /// Marks every chapter of a series read, as if the user had finished
-    /// it (UI tests for the Caught Up row).
+    /// it (UI tests for the Up to Date row).
     public func markAllRead(seriesID: String) {
         guard let n = Int(seriesID), (1...seriesCount).contains(n) else { return }
         store.lock.withLock {

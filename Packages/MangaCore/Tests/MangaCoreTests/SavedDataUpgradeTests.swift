@@ -82,7 +82,7 @@ enum SavedFormats {
         // per-series override, iPhone/iPad downloads). Built on the
         // activity fixture.
         "appstate-v1-2026-11-30-downloads",
-        // Adds Keep Next Unread Downloaded (`keepNextUnread`, and a
+        // Adds Keep Next Chapters Downloaded (`keepNextUnread`, and a
         // per-series count) to a profile's `downloads`. Built on the
         // downloads fixture.
         "appstate-v1-2026-11-30-keep-next",

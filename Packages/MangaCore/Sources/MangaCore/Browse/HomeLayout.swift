@@ -1,6 +1,6 @@
 import Foundation
 
-/// A kind of row on the Home screen. Favorites and Caught Up are one row
+/// A kind of row on the Home screen. Favorites and Up to Date are one row
 /// each; the server feeds get one row per server.
 public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
     case continueReading
@@ -17,7 +17,7 @@ public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
         case .favorites: return "Favorites"
         case .recentlyUpdated: return HomeFeed.recentlyUpdated.title
         case .newlyAdded: return HomeFeed.newlyAdded.title
-        case .caughtUp: return "Caught Up"
+        case .caughtUp: return "Up to Date"
         }
     }
 
@@ -170,7 +170,7 @@ public struct HomeLayout: Codable, Hashable, Sendable {
     public var isDefault: Bool { rowsAreDefault && serverRows == .merged && serverLabel == .underTitle }
 }
 
-/// A series the profile has read to the end, for the Caught Up row.
+/// A series the profile has read to the end, for the Up to Date row.
 public struct CaughtUpEntry: Codable, Hashable, Identifiable, Sendable {
     public var series: SeriesSummary
     public var chapterCount: Int
@@ -371,9 +371,9 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         }
     }
 
-    // MARK: Caught Up
+    // MARK: Up to Date
 
-    /// Updates the Caught Up row from a freshly loaded series: in it when
+    /// Updates the Up to Date row from a freshly loaded series: in it when
     /// every chapter is read, out of it otherwise.
     public mutating func noteCaughtUp(_ detail: SeriesDetail, summary: SeriesSummary? = nil, now: Date) {
         let ref = detail.summary.ref
@@ -393,7 +393,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         if caughtUp.count > Self.caughtUpLimit { caughtUp.removeLast(caughtUp.count - Self.caughtUpLimit) }
     }
 
-    /// Drops Caught Up series that a server feed shows with unread
+    /// Drops Up to Date series that a server feed shows with unread
     /// chapters again. Returns true if anything changed.
     @discardableResult
     public mutating func pruneCaughtUp(seenIn feeds: [SeriesSummary]) -> Bool {

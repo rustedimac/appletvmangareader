@@ -886,7 +886,7 @@ then the drawer, and focus goes back to Sort & View.
 - Use the same row names on both screens (`ReaderMenuItem.title`).
 - Exempt only fixes that make no sense for every book. Before adding one,
   check it isn't the per-series value of an existing setting (the old "Shift
-  by one" was just First Page Alone flipped).
+  by one" was just Cover on Its Own Page flipped).
   `tools/check_setting_scopes.py` checks every `ReaderSettings` field has a
   row in Default Reader Settings.
 
