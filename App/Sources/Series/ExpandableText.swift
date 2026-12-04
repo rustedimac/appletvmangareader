@@ -1,9 +1,8 @@
 import SwiftUI
 
-/// Long text (a series synopsis) cut to a few lines, the last one fading
-/// out, with a chevron under it that opens the rest, like Suwayomi's web
-/// UI (John, 2026-11-29). Tapping the text does the same. Text that fits
-/// shows whole, with no chevron.
+/// Long text (a series synopsis) cut to a few lines, with "more" at the
+/// end of the last one that opens the rest (a "More" line under it on
+/// Apple TV). Tapping the text does the same. Text that fits shows whole.
 struct ExpandableText: View {
     let text: String
     var collapsedLines = 2
@@ -12,6 +11,8 @@ struct ExpandableText: View {
     @State private var expanded = false
     @State private var fullHeight: CGFloat = 0
     @State private var collapsedHeight: CGFloat = 0
+    /// Width of the "more" at the end of the last line (iPhone and iPad).
+    @State private var moreWidth: CGFloat = 0
 
     private var truncates: Bool { fullHeight > collapsedHeight + 1 }
 
@@ -56,45 +57,70 @@ struct ExpandableText: View {
     }
     #endif
 
+    /// iPhone and iPad: "more" in the tint at the end of the last line,
+    /// the words under it fading out, like the App Store's descriptions
+    /// (John, 2026-12-04: the chevron row under the text pushed the
+    /// chapters down). Opened, "less" sits under the text. The whole block
+    /// takes the tap.
     private var touchBody: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .trailing, spacing: Space.xs) {
             Text(text)
                 .lineLimit(expanded ? nil : collapsedLines)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .mask { fade }
                 .background { measurements }
-                .accessibilityIdentifier(identifier)
-            if truncates {
-                Button(action: toggle) {
-                    Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                        .font(.callout.weight(.semibold))
-                        .frame(maxWidth: .infinity, minHeight: Size.minTarget)
-                        .contentShape(Rectangle())
+                .overlay(alignment: .bottomTrailing) {
+                    if truncates, !expanded { moreWord("more") }
                 }
-                .buttonStyle(.plain)
-                .foregroundStyle(.secondary)
-                .accessibilityLabel(expanded ? "Show Less" : "Show More")
-                .accessibilityIdentifier("\(identifier).more")
-            }
+                .accessibilityIdentifier(identifier)
+            if truncates, expanded { moreWord("less") }
         }
         .contentShape(Rectangle())
         .onTapGesture { if truncates { toggle() } }
+    }
+
+    private func moreWord(_ word: String) -> some View {
+        Button(action: toggle) {
+            Text(word)
+                .fontWeight(.semibold)
+                .foregroundStyle(.tint)
+                .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { moreWidth = $0 }
+                // The word is a line high; the target reaches past it.
+                .contentShape(Rectangle().inset(by: -Space.m))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(expanded ? "Show Less" : "Show More")
+        .accessibilityIdentifier("\(identifier).more")
     }
 
     private func toggle() {
         withAnimation(.easeInOut(duration: 0.25)) { expanded.toggle() }
     }
 
-    /// The last collapsed line fades out, so it reads as "there's more"
-    /// rather than an ellipsis cut mid-word.
+    /// tvOS: the last collapsed line fades out, so it reads as "there's
+    /// more" rather than an ellipsis cut mid-word. iPhone and iPad: only
+    /// the end of the last line clears, for "more" to sit there.
     @ViewBuilder
     private var fade: some View {
         if truncates, !expanded {
+            #if os(tvOS)
             let solid = 1 - 1 / Double(max(1, collapsedLines))
             LinearGradient(stops: [.init(color: .black, location: 0),
                                    .init(color: .black, location: solid),
                                    .init(color: .black.opacity(0.15), location: 1)],
                            startPoint: .top, endPoint: .bottom)
+            #else
+            VStack(spacing: 0) {
+                Rectangle()
+                HStack(spacing: 0) {
+                    Rectangle()
+                    LinearGradient(colors: [.black, .clear], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: Space.xxl)
+                    Color.clear.frame(width: moreWidth + Space.xs)
+                }
+                .frame(height: collapsedHeight / CGFloat(max(1, collapsedLines)))
+            }
+            #endif
         } else {
             Rectangle()
         }

@@ -82,3 +82,57 @@ public enum DownloadSize {
         return bytes > 0 ? "1 KB" : "0 KB"
     }
 }
+
+/// What the series page's round download button shows and does
+/// (docs/DOWNLOADS.md §1). A tap downloads `tapChoice` while there is
+/// something of it to fetch; otherwise a tap opens the choices.
+public enum SeriesDownloadState: Equatable, Sendable {
+    /// A tap downloads the next unread chapters: a download arrow.
+    case ready
+    /// Chapters of the series are coming in or about to: a spinner.
+    case downloading
+    /// Everything a tap would fetch is on the device: a check mark.
+    case downloaded
+    /// Nothing for a tap to fetch (all read, offline, or a download that
+    /// needs attention in the rows below): the arrow, and a tap opens the
+    /// choices.
+    case idle
+
+    /// What a tap downloads.
+    public static let tapChoice = DownloadChoice.nextUnread(5)
+
+    /// - Parameters:
+    ///   - offline: the page shows the saved copy, so nothing can download.
+    ///   - downloadable: false for chapters this server can't hand out as
+    ///     files (books on some servers).
+    public init(detail: SeriesDetail, offline: Bool,
+                downloadable: (Chapter) -> Bool = { _ in true },
+                rowState: (Chapter) -> DownloadRowState) {
+        let states = detail.chapters.map(rowState)
+        let isActive: (DownloadRowState) -> Bool = {
+            switch $0 {
+            case .queued(waitingFor: nil), .downloading: return true
+            default: return false
+            }
+        }
+        if states.contains(where: isActive) {
+            self = .downloading
+        } else if !offline, Self.tapChoice.chapters(in: detail).contains(where: { downloadable($0) && rowState($0) == .none }) {
+            self = .ready
+        } else if states.contains(.downloaded), states.allSatisfy({ $0 == .downloaded || $0 == .none }) {
+            self = .downloaded
+        } else {
+            self = .idle
+        }
+    }
+
+    /// For VoiceOver and UI tests.
+    public var accessibilityValue: String {
+        switch self {
+        case .ready: return Self.tapChoice.title
+        case .downloading: return "downloading"
+        case .downloaded: return "downloaded"
+        case .idle: return "nothing to download"
+        }
+    }
+}

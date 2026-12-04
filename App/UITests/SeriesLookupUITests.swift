@@ -1,10 +1,10 @@
 import XCTest
 
 /// TV-SERIES-LOOKUP: on Apple TV the series page's title, authors and tags
-/// take focus and look things up, and the description shows two lines with
-/// More (John, 2026-11-29: the iPhone features on Apple TV too). Demo
+/// take focus and look things up, and the description shows three lines
+/// with More (John, 2026-11-29: the iPhone features on Apple TV too). Demo
 /// servers: every series is by "Demo Author", tagged "Demo", and has a
-/// description longer than two lines.
+/// description longer than three lines.
 final class SeriesLookupUITests: XCTestCase {
     private var app: XCUIApplication!
     private let remote = XCUIRemote.shared
@@ -119,6 +119,28 @@ final class SeriesLookupUITests: XCTestCase {
         // focused, Menu left the app instead of going back.
         waitFor(resultPosters.firstMatch, "hasFocus == true")
         assertBackReturnsToSeries(focusing: app.buttons["series.tag.Demo"])
+    }
+
+    /// Past three tags a "+N" chip brings in the rest, focus moves to the
+    /// first of them, and the chip turns into "Less" (John, 2026-12-04).
+    func testTagsPastThreeSitBehindAMoreChip() {
+        app.terminate()
+        app = XCUIApplication.launched(extra: ["-demoServers", "-demoManyTags"])
+        XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+            .firstMatch.waitForExistence(timeout: 15), "No posters on Home")
+        openFocusedPoster(app)
+        XCTAssertTrue(app.buttons["series.continue"].waitForExistence(timeout: 10))
+        let tags = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'"))
+        let more = app.buttons["series.tags.more"]
+        XCTAssertTrue(more.waitForExistence(timeout: 10), "No +N chip after the tags")
+        XCTAssertEqual(tags.count, 3, "Three tags show before +N")
+        XCTAssertTrue(app.buttons["series.author.Demo Author"].exists, "The author chip always shows")
+        XCTAssertEqual(more.frame.midY, tags.element(boundBy: 0).frame.midY, accuracy: 1, "+N isn't on the tags' line")
+        select(more, .up)
+        let less = app.buttons["series.tags.less"]
+        XCTAssertTrue(less.waitForExistence(timeout: 5), "+N didn't show the rest")
+        XCTAssertGreaterThan(tags.count, 3)
+        waitFor(tags.element(boundBy: 3), "hasFocus == true")
     }
 
     func testDescriptionShowsTwoLinesAndMoreOpensTheRest() {
