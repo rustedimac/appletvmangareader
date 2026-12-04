@@ -23,14 +23,17 @@ final class AppearanceUITests: XCTestCase {
 
     /// Scrolls Settings until the Appearance row is on screen.
     private func showRow(_ app: XCUIApplication) -> XCUIElement {
+        XCTAssertTrue(app.descendants(matching: .any).matching(identifier: "settings.readerDefaults").firstMatch
+            .waitForExistence(timeout: 15), "Settings never showed:\n\(app.debugDescription)")
+        // The row is below the first screen, and a list builds its rows
+        // as they scroll in: scroll until it exists and can be tapped.
         let row = row(app)
-        XCTAssertTrue(row.waitForExistence(timeout: 15), "No Appearance row in Settings:\n\(app.debugDescription)")
         var swipes = 0
-        while !row.isHittable, swipes < 8 {
+        while !(row.exists && row.isHittable), swipes < 10 {
             app.swipeUp()
             swipes += 1
         }
-        XCTAssertTrue(row.isHittable, "The Appearance row never scrolled into view")
+        XCTAssertTrue(row.exists && row.isHittable, "No Appearance row in Settings:\n\(app.debugDescription)")
         return row
     }
 

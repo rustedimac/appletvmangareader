@@ -102,9 +102,32 @@ private struct AppAppearanceModifier: ViewModifier {
     }
 
     func body(content: Content) -> some View {
-        content.background(WindowStyleSetter(style: appearance.interfaceStyle))
+        content
+            #if os(tvOS)
+            .background { PinnedPageGround(appearance: appearance) }
+            #endif
+            .background(WindowStyleSetter(style: appearance.interfaceStyle))
     }
 }
+
+#if os(tvOS)
+/// Apple TV draws the ground behind every app itself, light or dark with
+/// the Apple TV's own setting, and a window's style doesn't change it: with
+/// Light picked on a Dark Apple TV the page stayed dark under black text
+/// (seen 2026-12-04). So a pinned Light or Dark draws its own ground behind
+/// the whole app; Automatic keeps the system's.
+private struct PinnedPageGround: View {
+    let appearance: AppAppearance
+
+    var body: some View {
+        switch appearance {
+        case .automatic: EmptyView()
+        case .light: Color(white: 0.92).ignoresSafeArea()
+        case .dark: Color(white: 0.11).ignoresSafeArea()
+        }
+    }
+}
+#endif
 
 /// A zero-size view that sets its window's interface style: as soon as it
 /// joins the window (before the first frame, so a Light choice never
