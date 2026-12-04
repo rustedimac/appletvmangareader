@@ -138,6 +138,13 @@ struct PagedReaderView: View {
             .frame(width: geo.size.width, height: geo.size.height)
             .clipped()
             .background {
+                #if os(iOS)
+                // On the window, so the double-tap zones and the other
+                // layers over the page never keep a pinch from starting.
+                WindowPinch(isEnabled: annotations?.blocksReaderGestures != true && !session.isMenuPresented
+                                && !session.lookup.isPanelPresented,
+                            began: pinchBegan, changed: pinchChanged, ended: pinchEnded)
+                #endif
                 #if os(tvOS)
                 TouchSurfacePan(isEnabled: canDrag, activity: touchActivity, onChanged: drag, onEnded: { dragStart = nil })
                 // Holding Select zooms in as soon as the hold time passes,
@@ -171,7 +178,6 @@ struct PagedReaderView: View {
         .onRemoteMove(perform: handleMove)
         #if os(iOS)
         .gesture(touchDrag, including: readerGestures)
-        .gesture(pinch)
         #endif
         // tvOS: holding Select zooms in and a click zooms out (or retries
         // failed pages), both in `SelectHoldCatcher` in the background.
@@ -784,14 +790,10 @@ struct PagedReaderView: View {
     /// page's edges and settling back when they lift (MangaCore
     /// `PinchZoom`, John, 2026-12-02: "as robust and flexible as they are
     /// on photos app"). A pinch stops any swipe under way.
-    private var pinch: PinchRecognizer {
-        PinchRecognizer(isEnabled: annotations?.blocksReaderGestures != true,
-                        began: pinchBegan, changed: pinchChanged, ended: pinchEnded)
-    }
-
     private func pinchBegan(_ value: PinchRecognizer.Value) {
         guard session.edge == nil, session.currentSpread != nil, !session.isMenuPresented, !settling,
-              annotations?.inkTouchIsRecent != true, container != .zero else { return }
+              !session.lookup.isPanelPresented, annotations?.inkTouchIsRecent != true,
+              container != .zero else { return }
         // The finger that started a drag is one of the pinch's: drop the
         // swipe, the swipe down to close and the brightness slide.
         if slidingBrightness {
