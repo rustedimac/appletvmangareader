@@ -26,6 +26,11 @@ struct ReaderMenu: View {
     @Environment(AppModel.self) private var model
     @State private var tab: Tab = .settings
     @FocusState private var focus: String?
+    /// iPhone and iPad: the default that Set as Default replaced, while its
+    /// Undo shows in place of the buttons.
+    @State private var replacedDefault: ReaderSettings?
+    /// Apple TV: Set as Default waits for OK.
+    @State private var confirmsMakeDefault = false
     #if os(iOS)
     /// The open chapter's ink (docs/ANNOTATIONS.md). Nil in the book reader;
     /// its session is nil in the tutorial and the vertical reader.
@@ -373,6 +378,14 @@ struct ReaderMenu: View {
             if !session.isTutorial {
                 Divider().padding(.vertical, Space.s)
                 defaultsSection
+                    // Apple TV only (iPhone and iPad offer Undo instead).
+                    .alert("Use these settings for every series?", isPresented: $confirmsMakeDefault) {
+                        Button("Set as Default") { model.setMenuDefaultReaderSettings(settings) }
+                            .accessibilityIdentifier("reader.menu.makeDefault.confirm")
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Series you changed yourself keep their own settings.")
+                    }
             }
             // The remote and controller legend is for the TV. Touch
             // screens show their controls on screen (and the iOS
@@ -792,6 +805,22 @@ struct ReaderMenu: View {
         }
     }
 
+    /// Set as Default: iPhone and iPad save it and offer Undo in place;
+    /// Apple TV asks first.
+    private func makeDefault() {
+        if Platform.isTV {
+            confirmsMakeDefault = true
+            return
+        }
+        let previous = model.menuDefaultReaderSettings
+        model.setMenuDefaultReaderSettings(settings)
+        replacedDefault = previous
+        Task { @MainActor in
+            try? await Task.sleep(for: UndoCenter.duration)
+            if replacedDefault == previous { replacedDefault = nil }
+        }
+    }
+
     private var defaultsSection: some View {
         let profileDefault = model.libraryDefaultReaderSettings(for: session.series)
         return VStack(alignment: .leading, spacing: 18) {
@@ -801,17 +830,43 @@ struct ReaderMenu: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.horizontal, MenuMetrics.captionLeading)
                 .accessibilityIdentifier("reader.menu.defaults.hint")
-            HStack(spacing: 20) {
-                Button { model.setMenuDefaultReaderSettings(settings) } label: {
-                    Text("Set as Default").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+            if let replaced = replacedDefault {
+                // Set as Default changes every series that has no settings
+                // of its own, so it can be taken back right here, where the
+                // finger already is (audit 2026-12-04).
+                HStack(spacing: Space.s) {
+                    Text("Now the default for every series")
+                        .font(TextStyle.detail)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    Button("Undo") {
+                        model.setMenuDefaultReaderSettings(replaced)
+                        replacedDefault = nil
+                    }
+                        .frame(minHeight: Size.minTarget)
+                        .accessibilityIdentifier("reader.menu.undoDefault")
                 }
-                    .focused($focus, equals: "makeDefault")
-                    .accessibilityIdentifier("reader.menu.makeDefault")
-                Button { session.updateSettings(profileDefault) } label: {
-                    Text("Reset to Default").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+                .padding(.leading, MenuMetrics.captionLeading)
+                .accessibilityIdentifier("reader.menu.defaultSaved")
+            } else {
+                HStack(spacing: 20) {
+                    Button { makeDefault() } label: {
+                        Text("Set as Default").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+                            .frame(minHeight: Platform.isTV ? nil : Size.minTarget)
+                    }
+                        .focused($focus, equals: "makeDefault")
+                        .accessibilityIdentifier("reader.menu.makeDefault")
+                    Button { session.updateSettings(profileDefault) } label: {
+                        Text("Reset to Default").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+                            .frame(minHeight: Platform.isTV ? nil : Size.minTarget)
+                    }
+                        .focused($focus, equals: "resetToDefault")
+                        .accessibilityIdentifier("reader.menu.resetToDefault")
                 }
-                    .focused($focus, equals: "resetToDefault")
-                    .accessibilityIdentifier("reader.menu.resetToDefault")
+                // Nothing to set or reset when this series already uses the
+                // default; greyed out rather than a tap that does nothing.
+                // (Apple TV keeps them focusable so focus never jumps.)
+                .disabled(!Platform.isTV && profileDefault == settings)
             }
             .font(.callout)
             if profileDefault == settings {

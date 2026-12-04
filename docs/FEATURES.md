@@ -11,7 +11,7 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 113 |
-| Open PR | 4 |
+| Open PR | 5 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
 | Planned | 3 |
@@ -198,6 +198,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Series page: cover, synopsis (2 lines, expand), genres and tags, chapter list with read state, Continue/Start | Yes | Yes | Yes | Shipped | #5 #115 #116 |  |
 | Tap title, author or tag to search in the app or on the web; Search in App runs in the Search tab (iPhone, iPad) or opens over the series page so Back returns to it (Apple TV) | Yes | Yes | Yes | Shipped | #115 #116 |  |
 | Mark chapters read or unread, chapter options button | Yes | Yes | Yes | Shipped | #11 #45 |  |
+| Undo instead of surprises: marking a whole series read or unread, Reset to Defaults and Set as Default happen at once with a short Undo notice (iPhone, iPad) or ask first (Apple TV); removing a server, clearing history and deleting downloads always ask with Cancel | Yes | Yes | Yes | Open PR | #287 | Undo restores read marks and the resume page; on a synced server each changed chapter gets its earlier read mark back |
 | Series progress: chapters read and percent read | Yes | Yes | Yes | Shipped | #74 #115 |  |
 | Release groups: each chapter names its scanlation team; series with several teams get a Release menu (All or one team, with chapter counts); reading follows the picked team, other teams fill its gaps, and the reader says when the next chapter is from another team | Yes | Yes | Yes | Open PR | #229 | Suwayomi scanlator, Kavita/Komga ComicInfo Translator, Suwayomi download names in folders; per-series choice, Fill Gaps default in Customize Home |
 | Kavita unread-chapter badge on posters | Yes | Yes | Yes | Shipped | #74 |  |
