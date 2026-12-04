@@ -100,6 +100,14 @@ struct SettingsView: View {
                     }
                     .accessibilityIdentifier("settings.libraryDefaults")
 
+                    #if os(iOS)
+                    // Offline downloads (iPhone and iPad), on their own page;
+                    // guests can't download.
+                    if !model.isGuest {
+                        DownloadSettingsRow()
+                    }
+                    #endif
+
                     // The remote's help page; touch controls are on screen.
                     #if os(tvOS)
                     NavigationLink {
@@ -110,13 +118,6 @@ struct SettingsView: View {
                     .accessibilityIdentifier("settings.controls")
                     #endif
                 }
-
-                #if os(iOS)
-                // Offline downloads (iPhone and iPad); guests can't download.
-                if !model.isGuest {
-                    DownloadSettingsSection()
-                }
-                #endif
 
                 // A guest can't change servers, logins, sync or backups.
                 if !model.isGuest {
