@@ -349,8 +349,15 @@ final class LookupUITests: XCTestCase {
             app.buttons["lookup.card.jlptInfo"].tap()
             XCTAssertTrue(element("lookup.card.jlptNote").waitForExistence(timeout: 3), "No JLPT note")
             XCTAssertTrue(element("lookup.card.jlptNote").label.contains("2010"))
-            // A tap outside the note puts it away.
-            element("lookup.card.word").tap()
+            // A tap outside the note puts it away. The note opens over the
+            // headword, so tap the system's outside-the-popover region (or,
+            // where there is none, a spot well away from the card).
+            let outside = app.otherElements["PopoverDismissRegion"]
+            if outside.exists {
+                outside.tap()
+            } else {
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap()
+            }
             XCTAssertTrue(element("lookup.card.jlptNote").waitForNonExistence(timeout: 3), "The JLPT note stayed")
         }
         // A sound effect is not a dictionary word: no chip for it.
