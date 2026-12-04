@@ -407,8 +407,12 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertTrue(tabs.waitForExistence(timeout: 5), "Sort & View didn't open:\n\(app.debugDescription)")
         sleep(1)
         let window: CGRect = app.windows.firstMatch.frame
-        // Half height: the grid is still on screen above the sheet.
-        XCTAssertGreaterThan(tabs.frame.minY, window.height * 0.3, "The sheet opened full height: \(tabs.frame)")
+        // Not full height: the grid is still on screen above the sheet. An
+        // iPhone opens it at half height; an iPad opens a 600 pt card centred
+        // in the window (all six sort options, no scrolling), so on an iPad
+        // mini's 1133 pt window its tabs sit a little higher.
+        let floor: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 0.2 : 0.3
+        XCTAssertGreaterThan(tabs.frame.minY, window.height * floor, "The sheet opened full height: \(tabs.frame)")
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.exists && poster.frame.minY < tabs.frame.minY, "No grid visible above the sheet")
 

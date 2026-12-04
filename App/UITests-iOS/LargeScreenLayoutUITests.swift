@@ -240,11 +240,13 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertEqual(strip.minX - window.minX, window.maxX - strip.maxX, accuracy: 1,
                        "Pages isn't centered (\(orientation)): \(strip) in \(window)")
         XCTAssertGreaterThanOrEqual(strip.minX - window.minX, 16, "Pages runs into the edge (\(orientation)): \(strip)")
-        // No wider than the bars' column: at most 700 pt on iPad, between
-        // the safe areas on a sideways iPhone (710 pt on a 17 Pro, so the
-        // iPad cap doesn't apply there). The top bar's element frame
-        // is its buttons, a few points inside its glass, hence the slack.
-        let column: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? min(top.width + 12, 701) : top.width + 12
+        // No wider than the bars' column: at most 700 pt on iPad (820 pt on
+        // a window at least 1000 pt wide), between the safe areas on a
+        // sideways iPhone (710 pt on a 17 Pro, so the iPad cap doesn't apply
+        // there). The top bar's element frame is its buttons, a few points
+        // inside its glass, hence the slack.
+        let iPadCap: CGFloat = window.width >= 1000 ? 821 : 701
+        let column: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? min(top.width + 12, iPadCap) : top.width + 12
         XCTAssertLessThanOrEqual(strip.width, column,
                                  "Pages is wider than the bars' column (\(orientation)): \(strip) \(top)")
         // The current page's thumbnail is whole and inside the panel (half a
