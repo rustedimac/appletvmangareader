@@ -117,6 +117,18 @@ the system row inset inside the card.
   title, a secondary subtitle, an accent-tinted icon in the `Size.icon`
   column and a trailing chevron (`rowChevron()`; forms draw their own). Row
   buttons use `listRowButtonStyle()`: primary label, full width, 44 pt tall.
+- A row with a title over a detail line pads its text above and below so
+  it sits centered between the separators: `RowCardMetrics.verticalInset`
+  (8 pt) for servers, the series list and reading lists; chapter rows use
+  12 pt. Never none: chapter rows had no padding and their titles touched
+  the line above (John, 2026-11-30).
+- A collapsible section (the series page's Bookmarks on iPhone and iPad)
+  keeps the section header's look on the row text line, with the count
+  when collapsed and a chevron after the text (right when collapsed, down
+  when open). The whole header is the button, 44 pt tall, reaching into the
+  space around the text so the page's gaps don't change. Its default lives
+  in Settings with a per-series choice and a reset, like every per-series
+  setting.
   Only buttons that act (Start Reading, Add Another Address) use the accent
   color, on their label. Destructive actions are red (`role: .destructive`).
 - Never give something that isn't a button a button's look. Information
@@ -346,6 +358,15 @@ keep their "42 chapters" detail line. Don't add lines under a poster. Every prog
 the bar disappeared on its dark track.
 
 Posters (`SeriesPoster`):
+
+- iPhone and iPad: the whole cell is the button (cover, title, the line
+  under it and the gap between, `contentShape(Rectangle())`), so a tap
+  anywhere on it opens the series (John, 2026-12-02: a tap on the title did
+  nothing). The long-press preview is shaped to the cover
+  (`.contentShape(.contextMenuPreview, TopRect(...))`). Apple TV keeps only
+  the cover as the card: the card style scales its whole label, and the
+  title stays outside it with the focus drop below. Server collection
+  posters (`CollectionPoster`) follow the same split.
 
 - The card button style scales a focused cover by about 1.1, so the cover
   grows over the space under it. The title block moves down by
