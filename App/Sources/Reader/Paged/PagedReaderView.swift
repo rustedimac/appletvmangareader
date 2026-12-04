@@ -74,6 +74,10 @@ struct PagedReaderView: View {
     @State private var dragRebase = false
     /// Translation subtracted from the drag's own after a rebase.
     @State private var dragOrigin: CGSize = .zero
+    /// A one-finger drag is under way (resets itself if SwiftUI cancels it).
+    @GestureState private var dragActive = false
+    /// When the last pinch ended: a drag ending just after can't turn.
+    @State private var pinchEndedAt: Date = .distantPast
     /// A one-finger drag is panning a zoomed (or bigger than the screen)
     /// spread rather than swiping to turn.
     @State private var touchPanning = false
@@ -638,6 +642,7 @@ struct PagedReaderView: View {
     /// decided once, when it starts.
     private var touchDrag: some Gesture {
         DragGesture(minimumDistance: 12)
+            .updating($dragActive) { _, active, _ in active = true }
             .onChanged { value in
                 guard !session.isMenuPresented, pinchZoom == nil, !settling else { return }
                 // A Pencil stroke (or a finger drawing) isn't a swipe.
@@ -659,6 +664,12 @@ struct PagedReaderView: View {
                         brightness: settings.brightnessSlide)
                     touchPanning = kind == .pan
                     slidingBrightness = kind == .brightness && !viewport.isZoomed
+                }
+                // A finger left down after a pinch only pans a zoomed page;
+                // it never starts a swipe, a close or a brightness slide.
+                if dragSawPinch, !touchPanning {
+                    slidingBrightness = false
+                    return
                 }
                 if slidingBrightness {
                     ReaderScreenBrightness.shared.slide(dy: Double(translation.height),
@@ -683,7 +694,7 @@ struct PagedReaderView: View {
             .onEnded { value in
                 let translation = dragTranslation(value)
                 let sawPinch = dragSawPinch
-                let rebased = dragRebase
+                let recentPinch = Date().timeIntervalSince(pinchEndedAt) < 0.6
                 dragSawPinch = false
                 dragRebase = false
                 dragOrigin = .zero
@@ -698,10 +709,11 @@ struct PagedReaderView: View {
                     return
                 }
                 guard !settling, pinchZoom == nil else { return }
-                // A drag that was part of a pinch only turns or closes if
-                // the finger left down then moved on its own.
-                let ownMove = !rebased && hypot(translation.width, translation.height) >= 12
-                if sawPinch, !ownMove {
+                // A drag that was part of a pinch never turns the page or
+                // closes the reader: the fingers converging, then lifting,
+                // read as a fast swipe (CI, 2026-12-04: a pinch out of 4x
+                // turned to page 2).
+                if sawPinch || recentPinch {
                     withAnimation(Self.slide) { swipeOffset = 0; closeOffset = 0 }
                     return
                 }
@@ -844,8 +856,11 @@ struct PagedReaderView: View {
     private func pinchEnded(_ value: PinchRecognizer.Value) {
         guard let pinch = pinchZoom else { return }
         pinchZoom = nil
-        // A finger left down pans (or swipes) on from here, without a jump.
-        dragRebase = true
+        pinchEndedAt = Date()
+        // A finger left down pans on from here, without a jump. With no
+        // drag under way, the next drag is a fresh one.
+        dragRebase = dragActive
+        if !dragActive { dragSawPinch = false }
         dragStart = nil
         touchPanning = false
         // A quick pinch can end with no update since it began: draw its
