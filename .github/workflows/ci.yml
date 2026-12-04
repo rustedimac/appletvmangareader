@@ -402,14 +402,28 @@ jobs:
           print(subprocess.check_output(["xcrun", "simctl", "create", name, want, rt["identifier"]], text=True).strip())
           PY
           }
-          # One test pass. On the Mac it waits for a slot in the shared
-          # simulator queue (tools/mac_slot.py) before booting.
+          # The simulators: an iPhone for the UI tests, and a 13-inch iPad
+          # Pro and an iPad mini for the large-screen layout checks
+          # (docs/IOS.md "As built (large iPads)").
+          UDID=$(pick_sim "iPhone")
+          [ -n "$UDID" ] || { echo "::error::No iPhone simulator found"; exit 1; }
+          echo "Simulator: $UDID"
+          IPADS=""
+          for kind in "iPad Pro 13" "iPad mini"; do
+            IPAD=$(pick_sim "$kind")
+            if [ -z "$IPAD" ]; then echo "::warning::No $kind simulator on this runner"; continue; fi
+            echo "Simulator ($kind): $IPAD"
+            IPADS="$IPADS $(echo "$kind" | tr ' ' '-')=$IPAD"
+          done
+          # The three passes, one after the other, one simulator booted at a
+          # time; the first failure stops the rest, as before.
+          cat > "$RUNNER_TEMP/ios-passes.sh" <<'SH'
+          set -e
           run_tests() {
             local sim=$1 res=$2 log=$3; shift 3
-            local slot=""
-            [ -n "$MAC" ] && slot="python3 tools/mac_slot.py run --sim $sim --"
             set +e
-            $slot bash -c 'sim=$1; shift; xcrun simctl bootstatus "$sim" -b && exec xcodebuild test-without-building "$@"' _ "$sim" \
+            xcrun simctl bootstatus "$sim" -b > /dev/null
+            xcodebuild test-without-building \
               -project MangaReader.xcodeproj -scheme MangaReaderiOS \
               -destination "id=$sim" -derivedDataPath "$DD" \
               -resultBundlePath "$res" "$@" CODE_SIGNING_ALLOWED=NO \
@@ -421,23 +435,31 @@ jobs:
             if [ $status -ne 0 ]; then tail -80 "$log"; fi
             return $status
           }
-          UDID=$(pick_sim "iPhone")
-          [ -n "$UDID" ] || { echo "::error::No iPhone simulator found"; exit 1; }
-          echo "Simulator: $UDID"
           run_tests "$UDID" build/iOSResults.xcresult build/ios-test.log
-          # The large-screen layout checks on a 13-inch iPad Pro and an iPad
-          # mini (docs/IOS.md "As built (large iPads)").
-          for kind in "iPad Pro 13" "iPad mini"; do
-            IPAD=$(pick_sim "$kind")
-            if [ -z "$IPAD" ]; then echo "::warning::No $kind simulator on this runner"; continue; fi
-            echo "Simulator ($kind): $IPAD"
-            tag=$(echo "$kind" | tr ' ' '-')
+          for pair in $IPADS; do
+            tag=${pair%%=*}; IPAD=${pair#*=}
+            echo "Large-screen checks on $tag"
             run_tests "$IPAD" "build/iOSResults-$tag.xcresult" "build/ios-test-$tag.log" \
               -only-testing:MangaReaderiOSUITests/LargeScreenLayoutUITests \
               -only-testing:MangaReaderiOSUITests/WelcomeLayoutUITests \
               -only-testing:MangaReaderiOSUITests/ScrollIndicatorUITests \
               -only-testing:MangaReaderiOSUITests/SharedDeviceUITests
           done
+          SH
+          export UDID IPADS DD
+          if [ -n "$MAC" ]; then
+            # One slot in the shared simulator queue (tools/mac_slot.py) for
+            # all three passes. Queuing each pass on its own paid the queue
+            # wait three times: PR #246's job (run 47186058562) waited 54
+            # minutes for the iPhone pass and an hour for the iPad one, and
+            # hit the 180-minute limit. Queue messages (why it waits) show in
+            # the log.
+            sims="--sim $UDID"
+            for pair in $IPADS; do sims="$sims --sim ${pair#*=}"; done
+            python3 tools/mac_slot.py run $sims --lock "$DD" -- bash "$RUNNER_TEMP/ios-passes.sh"
+            exit $?
+          fi
+          bash "$RUNNER_TEMP/ios-passes.sh"
       # Screenshots the iOS UI tests keep (XCTAttachment .keepAlways), from
       # the iPhone and both iPads, for checking layout by eye.
       - name: Export screenshots
