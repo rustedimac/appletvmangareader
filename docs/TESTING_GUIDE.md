@@ -197,6 +197,7 @@ server behaviour is worth a look.
 
 | ID | Lvl | Check | Pass when | Covered by |
 | --- | --- | --- | --- | --- |
+| BOK-10 | A | EPUB 3 book facts | From the book file the app reads page direction, fixed layout (per-page overrides, spreads, page sides, page size), pages outside the reading order, landmarks, print page numbers, narration clips and times, fonts, obfuscated fonts vs. DRM and accessibility notes; a foreign spine item uses its fallback; every W3C EPUB 3 test book opens (docs/EPUB3.md) | `EPUBDetailsTests` |
 | BOK-01 | A | Turning pages | Forward and back; crosses sections and chapters | `BookReaderUITests`, `BookCursorTests`, `HTMLBookParserTests` |
 | BOK-02 | A | Settings and contents | Settings apply live; Contents jumps to an entry; place in the book is kept | `BookReaderUITests`, `BookSettingsTests` |
 
