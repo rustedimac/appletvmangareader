@@ -1,4 +1,5 @@
 import SwiftUI
+import QuartzCore
 import MangaCore
 
 /// Full-screen reader. Present it from series detail:
@@ -38,6 +39,8 @@ struct ReaderView: View {
     @Environment(\.imagePipeline) private var pipeline
     @Environment(\.displayScale) private var displayScale
     @State private var session: ReaderSession?
+    /// When this reader was asked for (the tap): "Chapter open" times from here.
+    @State private var requestedAt = CACurrentMediaTime()
     /// The first-open "Learn the controls?" question is showing.
     @State private var offeringTutorial = false
     /// The tutorial is open over this reader.
@@ -229,6 +232,7 @@ struct ReaderView: View {
                                   start: start, startPage: startPage, tutorial: tutorial,
                                   pipeline: pipeline,
                                   thumbnailSize: ChapterPreloader.thumbnailSize(displayScale: displayScale))
+            s.openTiming.begin(at: requestedAt)
             session = s
             if tutorial == nil, TutorialRecord.shouldOffer {
                 TutorialRecord.markOffered()
