@@ -255,7 +255,9 @@ final class LookupUITests: XCTestCase {
     /// A language picked in the panel stays picked (John, 2026-12-03: it went
     /// back to English every time). The reader saves it as the default too.
     func testAPickedLanguageStaysPicked() {
-        launchReader(["-readerLookUp", "1"])
+        // The release is "unpublished": the pick's download of German
+        // meanings starts (and fails) without reaching the internet.
+        launchReader(["-readerLookUp", "1", "-lookupDictionaryRelease", "unpublished"])
         waitForPage()
         open(spot(.horizontal))
         let language = element("lookup.language")
@@ -266,6 +268,9 @@ final class LookupUITests: XCTestCase {
         german.tap()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Deutsch'"), object: language)],
                                         timeout: 3), .completed, "Language: \(String(describing: language.value))")
+        // Picking German brings up German meanings: their download starts at once (John, 2026-12-04).
+        XCTAssertTrue(element("lookup.card.downloadFailed").waitForExistence(timeout: 5),
+                      "Picking German didn't start its meanings' download:\n\(app.debugDescription)")
         closePanel()
         XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
         open(spot(.horizontal))

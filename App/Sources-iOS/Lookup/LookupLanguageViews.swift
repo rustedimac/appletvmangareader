@@ -207,6 +207,7 @@ struct LookupMeaningNote<English: View>: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("lookup.card.downloadFailed")
             }
         case .downloading(let fraction):
             ProgressView(value: fraction) {
