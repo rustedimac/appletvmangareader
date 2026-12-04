@@ -356,8 +356,24 @@ final class LookupUITests: XCTestCase {
     /// straight down off the bubble, the nearest character (魚) stays and the
     /// reader stays open on the same page.
     func testHoldThenDragMovesTheSelection() {
+        holdThenDrag(shot: "hold-then-drag")
+    }
+
+    /// The same sideways (side panel on iPad, a sideways iPhone's side panel
+    /// or sheet): the drag still carries the card and nothing turns.
+    func testHoldThenDragSideways() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        holdThenDrag(shot: "hold-then-drag-landscape")
+    }
+
+    private func holdThenDrag(shot name: String) {
         launchReader(["-readerLookUp", "1"])
         waitForPage()
+        // A spread when sideways on iPad: whatever shows first must still show at the end.
+        let pageNumber = element("reader.chrome.pageNumber")
+        if !pageNumber.exists { window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        let firstPage = pageNumber.waitForExistence(timeout: 5) ? pageNumber.label : "1 / 6"
         // The first hold reads the bubble (slow in a fresh simulator).
         open(spot(.horizontal))
         closePanel()
@@ -372,7 +388,7 @@ final class LookupUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '猫'"), object: word)],
                                         timeout: 3), .completed, "Card shows \(word.label) after the drag")
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = "hold-then-drag"
+        shot.name = name
         shot.lifetime = .keepAlways
         add(shot)
         closePanel()
@@ -385,7 +401,7 @@ final class LookupUITests: XCTestCase {
                                         timeout: 3), .completed, "Card shows \(word.label) after a drag off the bubble")
         XCTAssertTrue(element("reader.paged").exists, "A drag after a hold on text closed the reader")
         closePanel()
-        expectPage("1 / 6")
+        expectPage(firstPage)
     }
 
     /// Without the dictionary, a hold on text asks for it, and a release
