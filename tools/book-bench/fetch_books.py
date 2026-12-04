@@ -10,7 +10,9 @@ LocalArchiveCache leaves them), with the source and licence in
 local test material only (docs/BOOK_ENGINE_BENCH.md).
 
 Every book is a published, human-made work that is in the public domain or
-under a Creative Commons licence. No commercial and no AI-made books.
+under a Creative Commons licence. No commercial and no AI-made books. Links,
+licences and credit lines follow John's list "EPUB3 test books and licenses"
+(2026-12-04); CC BY-SA books need their credit line wherever they are shown.
 """
 import io
 import os
@@ -24,25 +26,34 @@ IDPF = "https://github.com/IDPF/epub3-samples/releases/download/20230704/"
 BOOKS = [
     ("1-novel-moby-dick", "Plain novel, many chapters",
      IDPF + "moby-dick.epub",
-     "Herman Melville, Moby-Dick (public domain text); IDPF epub3-samples packaging, CC BY-SA 3.0", True),
+     '"Moby-Dick" by Herman Melville, EPUB edition by Dave Cramer, CC BY-SA 3.0', True),
     ("2-illustrated-alice", "Illustrated novel (a picture every few pages)",
      "https://www.gutenberg.org/ebooks/28885.epub3.images",
      "Lewis Carroll, Alice's Adventures in Wonderland, illustrated by Arthur Rackham; Project Gutenberg #28885, public domain in the USA", False),
     ("3-css-heavy-wasteland", "Publisher CSS and embedded fonts",
      IDPF + "wasteland-otf.epub",
-     "T. S. Eliot, The Waste Land (public domain text); IDPF epub3-samples, CC BY-SA 3.0", True),
+     "T. S. Eliot, The Waste Land; EPUB 3 Samples Project (licence as listed on its samples page; local testing only until checked)", True),
     ("4-long-chapter-ulysses", "Very long chapters",
      "https://www.gutenberg.org/ebooks/4300.epub3.images",
      "James Joyce, Ulysses; Project Gutenberg #4300, public domain in the USA", False),
     ("4b-long-technical-accessible-epub3", "Long technical chapters with tables and code",
      IDPF + "accessible_epub_3.epub",
-     "Matt Garrish, Accessible EPUB 3 (O'Reilly); IDPF epub3-samples, CC BY-NC-SA 3.0, local testing only", True),
-    ("5-japanese-ruby-kusamakura", "Japanese, vertical writing, ruby (furigana)",
+     "Matt Garrish, Accessible EPUB 3; EPUB 3 Samples Project (licence as listed on its samples page; local testing only until checked)", True),
+    ("5-japanese-ruby-kusamakura", "Japanese, vertical writing, ruby (furigana), synced audio",
      IDPF + "kusamakura-japanese-vertical-writing.epub",
-     "Natsume Soseki, Kusamakura (public domain text); IDPF epub3-samples, CC BY-SA 3.0", True),
-    ("6-fixed-layout-voyage-of-life", "Fixed layout (pre-paginated)",
+     '"Kusamakura" by Natsume Soseki, EPUB 3 Samples Project, CC BY-SA 3.0. Audio: Assistive Technology Development Organization', True),
+    ("5b-japanese-vertical-rtl-gariban", "Japanese, vertical and horizontal styles, right-to-left pages",
+     IDPF + "mymedia_lite.epub",
+     '"Gariban no hanashi" by Kaitaro Tsuno, Voyager Japan, EPUB 3 Samples Project, CC BY-SA 3.0', True),
+    ("5c-hebrew-rtl-israel-sailing", "Hebrew, right-to-left pages",
+     IDPF + "israelsailing.epub",
+     "By Uri Idan, Helicon Books, CC BY-SA 2.5", True),
+    ("6-fixed-layout-voyage-of-life", "Mixed fixed and flowing layout",
      IDPF + "cole-voyage-of-life.epub",
-     "Thomas Cole, The Voyage of Life (public domain paintings); IDPF epub3-samples, CC BY-SA 3.0", True),
+     '"Thomas Cole: The Voyage of Life" by Jesse Dylan, CC BY-SA 3.0', True),
+    ("6b-fixed-layout-comic-page-blanche", "Fixed-layout comic, pictures in pages",
+     IDPF + "page-blanche.epub",
+     '"Page Blanche" by Boulet and Penelope Bagieu, editions Delcourt, CC BY-SA 3.0', True),
 ]
 
 
