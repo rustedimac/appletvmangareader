@@ -13,7 +13,7 @@ PIN for the whole Apple TV**, not one per profile or account, and **no
 admin, owner or parent profile**. Once it's set it applies to every profile
 and every Apple TV user. Whoever knows it (the guardian) decides
 what's age gated and how: age limit, library and category levels, genre
-and tag levels (Visible, Blurred, Hidden), one set for every profile (a
+and tag levels (Visible, Not on Home, Blurred, Blurred and Locked, Hidden), one set for every profile (a
 server added for one profile only has that profile's own genres, tags and
 age limit), and per profile whether it asks for the PIN to open.
 A child can still read on their own profile; they just can't change
@@ -168,7 +168,7 @@ Three tools, all per profile:
    Calibre, OPDS catalogs) or category (Suwayomi). Strongest and works on
    every server type.
 2. **Age limit**: "Up to <rating>", optionally also hiding unrated series.
-3. **Genres and tags**: each one is Visible, Blurred or Hidden (below).
+3. **Genres and tags**: each one is Visible, Not on Home, Blurred, Blurred and Locked or Hidden (below).
 
 | Server | Libraries / categories | Age limit | Genres | Tags | Notes |
 | --- | --- | --- | --- | --- | --- |

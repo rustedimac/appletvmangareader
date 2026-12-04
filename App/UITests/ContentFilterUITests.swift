@@ -329,7 +329,7 @@ final class ContentFilterUITests: XCTestCase {
     /// genres of ticked libraries. Demo "Every Third" (short) has only
     /// Adventure series, so unticking "All Series" on both demo servers
     /// takes Comedy and Mystery off the list.
-    /// A whole library or category is Visible, Blurred or Hidden too, for
+    /// A whole library or category has a level too, for
     /// every profile; a Hidden one's genres leave the genre list.
     func testHidingALibraryDropsItsGenres() {
         let app = launch(["-demoServers", "-uiTestingTab", "settings"])
