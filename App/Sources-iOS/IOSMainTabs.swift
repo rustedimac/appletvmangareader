@@ -46,6 +46,8 @@ struct IOSMainTabs: View {
         tabs
             .environment(\.horizontalSizeClass, .compact)
             .environment(\.usesIPadTabMenu, usesMenu)
+            // ⌘F and ⌘, with a hardware keyboard.
+            .tabKeyboardShortcuts($tab)
             .overlay {
                 if usesMenu {
                     // A full-size layer that ignores the keyboard, so the

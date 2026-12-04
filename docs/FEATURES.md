@@ -282,7 +282,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Tap shows the page number, title and clock; stays up through page turns until the next tap | Yes | n/a | n/a | Shipped | #164 | No auto-hide (John, 2026-11-30); iPhone/iPad in another thread |
 | Controls tutorial and in-app Remote and Controller page | Yes | n/a | n/a | Shipped | #67 #84 |  |
 | Game controllers (Xbox, PlayStation, MFi): shoulders turn pages, triggers change chapters, sticks scroll | Yes | Yes | Yes | Shipped | #16 |  |
-| Bluetooth page turners, keyboards and controller keys | n/a | Yes | Yes | Shipped | #137 |  |
+| Bluetooth page turners, keyboards and controller keys | n/a | Yes | Yes | Shipped | #137 | With a keyboard, ⌘F opens Search and ⌘, opens Settings from any tab |
 | Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom | n/a | Yes | Yes | Shipped | #85 #115 |  |
 | Reader options change live while reading, per series with global defaults and reset | Yes | Yes | Yes | Shipped | #8 #45 #59 | Every per-series setting has a global default; changed groups say This Series |
 | iPhone/iPad reader options and Default Reader Settings grouped the same way: Reading, Pages, Display, Taps and Zoom, Picture | n/a | Yes | Yes | Shipped | #160 | New touch settings join their group instead of the end of the list |

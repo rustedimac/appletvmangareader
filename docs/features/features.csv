@@ -93,7 +93,7 @@ in.remote,Controls and input,"Siri Remote: one input per action, hold Play/Pause
 in.overlay,Controls and input,"Tap shows the page number, title and clock; stays up through page turns until the next tap",Y,-,-,shipped,#164,N,"No auto-hide (John, 2026-11-30); iPhone/iPad in another thread"
 in.tutorial,Controls and input,Controls tutorial and in-app Remote and Controller page,Y,-,-,shipped,#67 #84,N,
 in.gamepad,Controls and input,"Game controllers (Xbox, PlayStation, MFi): shoulders turn pages, triggers change chapters, sticks scroll",Y,Y,Y,shipped,#16,Y,
-in.keys,Controls and input,"Bluetooth page turners, keyboards and controller keys",-,Y,Y,shipped,#137,Y,
+in.keys,Controls and input,"Bluetooth page turners, keyboards and controller keys",-,Y,Y,shipped,#137,Y,"With a keyboard, ⌘F opens Search and ⌘, opens Settings from any tab"
 in.touch,Controls and input,"Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom",-,Y,Y,shipped,#85 #115,N,
 in.livemenu,Controls and input,"Reader options change live while reading, per series with global defaults and reset",Y,Y,Y,shipped,#8 #45 #59,Y,Every per-series setting has a global default; changed groups say This Series
 in.optgroups,Controls and input,"iPhone/iPad reader options and Default Reader Settings grouped the same way: Reading, Pages, Display, Taps and Zoom, Picture",-,Y,Y,shipped,#160,N,New touch settings join their group instead of the end of the list
