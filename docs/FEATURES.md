@@ -11,7 +11,7 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 113 |
-| Open PR | 4 |
+| Open PR | 5 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
 | Planned | 3 |
@@ -171,6 +171,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Home rows: Continue Reading, Recently Updated, Newly Added, Favorites | Yes | Yes | Yes | Shipped | #5 #27 |  |
 | Merged rows across servers (default) or one row set per server | Yes | Yes | Yes | Shipped | #44 |  |
 | Customize Home: reorder and hide rows, remove from Continue Reading, Caught Up shelf | Yes | Yes | Yes | Shipped | #27 |  |
+| Continue Reading style: posters, or wide cards with the chapter and page you're on, what's left and Resume | Yes | Yes | Yes | Open PR | #281 | Customize Home > Continue Reading; Posters by default; on Apple TV a card resumes reading when clicked |
 | Home updates while you read, after closing a book and on return, no relaunch | Yes | Yes | Yes | Shipped | #125 |  |
 | Launch splash; Home appears whole once every server has loaded, 8 s limit per server, unreachable ones flagged with "!" in Library | Yes | Yes | Yes | Shipped | #184 | Splash at launch and after picking a profile; config changes reload behind the old rows and swap them in at once |
 

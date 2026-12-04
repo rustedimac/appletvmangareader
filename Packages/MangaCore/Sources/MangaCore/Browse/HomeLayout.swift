@@ -70,8 +70,28 @@ public enum PosterServerLabel: String, Codable, CaseIterable, Sendable, Identifi
     }
 }
 
-/// The order of Home rows, which are hidden, and how servers are shown,
-/// per profile.
+/// How Home draws the Continue Reading row (John, 2026-12-04: "I like
+/// that iteration of continue reading, but I also prefer the original way.
+/// Should be something a user can decide").
+public enum ContinueReadingStyle: String, Codable, CaseIterable, Sendable, Identifiable {
+    /// Covers, like every other Home row. The default.
+    case posters
+    /// Wide cards: a small cover, the chapter and page the profile is on,
+    /// how much of the chapter is left, and Resume (`ContinueCard`).
+    case card
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .posters: return "Posters"
+        case .card: return "Card"
+        }
+    }
+}
+
+/// The order of Home rows, which are hidden, how Continue Reading is drawn
+/// and how servers are shown, per profile.
 public struct HomeLayout: Codable, Hashable, Sendable {
     /// Rows in display order. Kinds missing here (added in a later
     /// version) are put back in their default place by `rows`.
@@ -81,19 +101,23 @@ public struct HomeLayout: Codable, Hashable, Sendable {
     public var serverRows: HomeServerRows
     /// Where posters name their server when a row or grid mixes servers.
     public var serverLabel: PosterServerLabel
+    /// Posters (default) or cards for the Continue Reading row.
+    public var continueReadingStyle: ContinueReadingStyle
 
     public static let defaultOrder: [HomeRowKind] = [.continueReading, .favorites, .recentlyUpdated, .newlyAdded, .caughtUp]
     public static let `default` = HomeLayout()
 
     public init(order: [HomeRowKind] = HomeLayout.defaultOrder, hidden: Set<HomeRowKind> = [],
-                serverRows: HomeServerRows = .merged, serverLabel: PosterServerLabel = .underTitle) {
+                serverRows: HomeServerRows = .merged, serverLabel: PosterServerLabel = .underTitle,
+                continueReadingStyle: ContinueReadingStyle = .posters) {
         self.order = order
         self.hidden = hidden
         self.serverRows = serverRows
         self.serverLabel = serverLabel
+        self.continueReadingStyle = continueReadingStyle
     }
 
-    private enum CodingKeys: String, CodingKey { case order, hidden, serverRows, serverLabel }
+    private enum CodingKeys: String, CodingKey { case order, hidden, serverRows, serverLabel, continueReadingStyle }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -108,6 +132,9 @@ public struct HomeLayout: Codable, Hashable, Sendable {
             .flatMap(HomeServerRows.init(rawValue:)) ?? .merged
         serverLabel = ((try? c.decodeIfPresent(String.self, forKey: .serverLabel)) ?? nil)
             .flatMap(PosterServerLabel.init(rawValue:)) ?? .underTitle
+        // Posters for older layouts, and for a style a newer version added.
+        continueReadingStyle = ((try? c.decodeIfPresent(String.self, forKey: .continueReadingStyle)) ?? nil)
+            .flatMap(ContinueReadingStyle.init(rawValue:)) ?? .posters
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -116,10 +143,13 @@ public struct HomeLayout: Codable, Hashable, Sendable {
         try c.encode(hidden.map(\.rawValue).sorted(), forKey: .hidden)
         if serverRows != .merged { try c.encode(serverRows.rawValue, forKey: .serverRows) }
         if serverLabel != .underTitle { try c.encode(serverLabel.rawValue, forKey: .serverLabel) }
+        if continueReadingStyle != .posters {
+            try c.encode(continueReadingStyle.rawValue, forKey: .continueReadingStyle)
+        }
     }
 
     /// Puts the rows back in the default order, all shown. Keeps the
-    /// server options.
+    /// server options and the Continue Reading style.
     public mutating func resetRows() {
         order = HomeLayout.defaultOrder
         hidden = []
@@ -167,7 +197,9 @@ public struct HomeLayout: Codable, Hashable, Sendable {
         order = current
     }
 
-    public var isDefault: Bool { rowsAreDefault && serverRows == .merged && serverLabel == .underTitle }
+    public var isDefault: Bool {
+        rowsAreDefault && serverRows == .merged && serverLabel == .underTitle && continueReadingStyle == .posters
+    }
 }
 
 /// A series the profile has read to the end, for the Caught Up row.
