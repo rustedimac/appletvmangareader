@@ -9,7 +9,12 @@ running or waiting, and fills the Mac first, then GitHub's hosted runners:
     whenever it has room, so they never take a Mac runner.
   - The tvOS and iOS UI jobs go to the Mac while fewer than MAC_CAP Mac jobs
     are running or waiting, else to GitHub while fewer than HOSTED_CAP
-    hosted macOS jobs are, else back to the Mac's queue.
+    hosted macOS jobs are.
+  - When both are full, a job joins the shorter line: the side with fewer
+    jobs per runner (waiting + running, divided by its cap), the Mac on a
+    tie. GitHub queues jobs over its limit itself, so a long Mac line spills
+    over to GitHub instead of growing (2026-12-04: 89 jobs waited for the
+    Mac while GitHub sat idle).
 
 GitHub's jobs use the `xcode-27` image (Xcode 27, iOS/tvOS 27 simulators),
 so they test the same OS generation as the Mac. See docs/CI.md.
@@ -26,8 +31,14 @@ import sys
 import urllib.request
 
 MAC_CAP = int(os.environ.get("CI_MAC_CAP", "4"))        # four Mac runners
-HOSTED_CAP = int(os.environ.get("CI_HOSTED_CAP", "3"))  # John: 2-3 on GitHub
+# GitHub's free plan runs at most 5 macOS jobs at once per account.
+HOSTED_CAP = int(os.environ.get("CI_HOSTED_CAP", "5"))
 MAC_LABEL = "mangareader-mac"
+
+
+def _shorter(mac, hosted):
+    """Both sides full: the line with fewer jobs per runner (Mac on a tie)."""
+    return "hosted" if (hosted + 1) * MAC_CAP < (mac + 1) * HOSTED_CAP else "mac"
 
 
 def assign(need, mac, hosted):
@@ -36,7 +47,7 @@ def assign(need, mac, hosted):
     where = {}
     # Unit tests: GitHub when it has room (no simulator, about 5 minutes).
     if need.get("core"):
-        if hosted < HOSTED_CAP:
+        if hosted < HOSTED_CAP or mac >= MAC_CAP and _shorter(mac, hosted) == "hosted":
             where["core"], hosted = "hosted", hosted + 1
         else:
             where["core"], mac = "mac", mac + 1
@@ -45,7 +56,7 @@ def assign(need, mac, hosted):
             continue
         if mac < MAC_CAP:
             where[job], mac = "mac", mac + 1
-        elif hosted < HOSTED_CAP:
+        elif hosted < HOSTED_CAP or _shorter(mac, hosted) == "hosted":
             where[job], hosted = "hosted", hosted + 1
         else:
             where[job], mac = "mac", mac + 1
@@ -90,9 +101,19 @@ def self_test():
         (dict(core=True, tvos=True, ios=True), 0, 0, dict(core="hosted", tvos="mac", ios="mac")),
         (dict(core=False, tvos=True, ios=True), 3, 0, dict(core="mac", tvos="mac", ios="hosted")),
         (dict(core=True, tvos=True, ios=True), 6, 0, dict(core="hosted", tvos="hosted", ios="hosted")),
-        (dict(core=True, tvos=True, ios=True), 6, 2, dict(core="hosted", tvos="mac", ios="mac")),
-        (dict(core=True, tvos=False, ios=False), 0, 3, dict(core="mac", tvos="mac", ios="mac")),
+        # Mac full (6 for 4 runners), GitHub 1 free slot: core takes it,
+        # then GitHub's line (5-7 per 5 runners) stays the shorter one.
+        (dict(core=True, tvos=True, ios=True), 6, 4, dict(core="hosted", tvos="hosted", ios="hosted")),
+        # Both just full: the jobs alternate between the two lines.
+        (dict(core=False, tvos=True, ios=True), 4, 5, dict(core="mac", tvos="hosted", ios="mac")),
+        (dict(core=True, tvos=False, ios=False), 0, 5, dict(core="mac", tvos="mac", ios="mac")),
         (dict(core=False, tvos=False, ios=True), 10, 1, dict(core="mac", tvos="mac", ios="hosted")),
+        # Both full: 89 waiting for the Mac vs 5 on GitHub -> GitHub.
+        (dict(core=True, tvos=True, ios=True), 89, 5, dict(core="hosted", tvos="hosted", ios="hosted")),
+        # Both full, equal lines per runner (8/4 vs 10/5): the Mac on a tie.
+        (dict(core=False, tvos=True, ios=False), 7, 9, dict(core="mac", tvos="mac", ios="mac")),
+        # Core with the Mac free and GitHub full: the Mac.
+        (dict(core=True, tvos=False, ios=False), 2, 5, dict(core="mac", tvos="mac", ios="mac")),
     ]
     bad = 0
     for need, mac, hosted, want in cases:

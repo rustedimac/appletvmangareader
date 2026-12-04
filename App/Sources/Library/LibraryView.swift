@@ -511,7 +511,7 @@ struct ServerLibraryView: View {
                     .accessibilityIdentifier("library.random")
                     .accessibilityValue(isRandom ? "on" : "")
                     Button { showsOptions = true } label: {
-                        optionIcon(filters == 0 ? "slider.horizontal.3" : "line.3.horizontal.decrease.circle.fill")
+                        optionIcon(filters == 0 ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
                     }
                     .focused($focusedOption, equals: .sortAndView)
                     .accessibilityLabel(optionTitle(.sortAndView, filters: filters, isRandom: isRandom))
