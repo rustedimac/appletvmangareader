@@ -1,0 +1,210 @@
+import XCTest
+
+/// The book reader's bottom bar on iPhone and iPad (App/Sources-iOS/BookPageBar.swift):
+/// the image readers' bar with Chapters where they have Pages, plus Images,
+/// the position slider, the percent and Reader Options. Chapters and Images
+/// slide a panel up above the bar. Also the Pages panel's chapter buttons
+/// on a PDF with an outline.
+final class BookPageBarUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        // A test that failed sideways must not leave the next one sideways.
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() {
+        XCUIDevice.shared.orientation = .portrait
+        super.tearDown()
+    }
+
+    private func launch(_ extra: [String] = []) {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"] + extra
+        app.launch()
+        XCTAssertTrue(element("book.bar").waitForExistence(timeout: 15), "No book bar:\n\(app.debugDescription)")
+        XCTAssertTrue(element("book.page").waitForExistence(timeout: 15), "The book didn't load")
+    }
+
+    /// The PDF demo chapter (`-readerDemoPDF 1`) in the image reader, as
+    /// ReaderTouchUITests launches it.
+    private func launchPDF() {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoPDF", "1"]
+        app.launch()
+        XCTAssertTrue(element("reader.chrome.pageNumber").waitForExistence(timeout: 15),
+                      "Reader did not appear:\n\(app.debugDescription)")
+    }
+
+    private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+    private var page: XCUIElement { element("book.page") }
+
+    private func wait(_ element: XCUIElement, _ format: String, timeout: TimeInterval = 8,
+                      file: StaticString = #filePath, line: UInt = #line) {
+        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+                       "\(element) never matched \(format)", file: file, line: line)
+    }
+
+    // MARK: Tests
+
+    /// Chapters: Previous Chapter is off on the first chapter, Next Chapter
+    /// moves on and the panel stays open to step again.
+    func testChaptersPanelPreviousAndNext() {
+        launch()
+        element("book.bar.chapters").tap()
+        let previous = element("book.chapter.previous")
+        XCTAssertTrue(previous.waitForExistence(timeout: 5), "No Previous Chapter button in the Chapters panel")
+        XCTAssertFalse(previous.isEnabled, "Previous Chapter is enabled on the first chapter")
+        element("book.chapter.next").tap()
+        wait(page, "value BEGINSWITH '2.'")
+        XCTAssertTrue(element("book.chaptersPanel").exists, "Next Chapter closed the panel")
+        XCTAssertTrue(previous.isEnabled, "Previous Chapter is disabled on section 2")
+        previous.tap()
+        wait(page, "value == '1.1'")
+    }
+
+    /// The list opens on the current chapter; a row opens its chapter and
+    /// the panel slides away. The Chapters button closes the panel too.
+    func testChaptersPanelOpensAChapter() {
+        launch()
+        element("book.bar.chapters").tap()
+        let row = element("book.toc.0")
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "Chapters didn't open")
+        wait(row, "isSelected == true", timeout: 5)
+        wait(element("book.chapters.label"), "label BEGINSWITH '1 of '")
+        element("book.toc.3").tap()
+        wait(page, "value BEGINSWITH '3.'")
+        wait(element("book.chaptersPanel"), "exists == false")
+        element("book.bar.chapters").tap()
+        XCTAssertTrue(element("book.chaptersPanel").waitForExistence(timeout: 5))
+        element("book.bar.chapters").tap()
+        wait(element("book.chaptersPanel"), "exists == false")
+    }
+
+    /// The chapter list is not in the options any more: they are the
+    /// settings alone, and Options sits at the bar's right end.
+    func testOptionsHaveNoContentsTab() {
+        launch()
+        let options = element("reader.chrome.options")
+        let bar = element("book.bar")
+        XCTAssertTrue(bar.frame.contains(options.frame), "Reader Options \(options.frame) is not in the bottom bar \(bar.frame)")
+        options.tap()
+        XCTAssertTrue(element("book.menu.size.larger").waitForExistence(timeout: 5), "The options didn't open")
+        XCTAssertFalse(element("book.menu.tabs").exists, "The options still have tabs")
+        XCTAssertFalse(element("book.toc.0").exists, "The options still list chapters")
+    }
+
+    /// Images: the book's pictures in reading order without its ornament;
+    /// a picture opens its page and the panel slides away.
+    func testImagesPanelOpensThePicturesPage() {
+        launch(["-readerBookImages"])
+        element("book.bar.images").tap()
+        XCTAssertTrue(element("book.images.picture.2").waitForExistence(timeout: 15),
+                      "The gallery didn't list both plates:\n\(app.debugDescription)")
+        wait(element("book.images.label"), "label == '2 pictures'", timeout: 15)
+        XCTAssertFalse(element("book.images.picture.3").exists, "The ornament is in the gallery")
+        element("book.images.picture.2").tap()
+        wait(page, "value BEGINSWITH '3.'")
+        wait(element("book.imagesPanel"), "exists == false")
+    }
+
+    func testImagesPanelSaysWhenABookHasNoPictures() {
+        launch()
+        element("book.bar.images").tap()
+        XCTAssertTrue(element("book.images.empty").waitForExistence(timeout: 15), "No empty message:\n\(app.debugDescription)")
+        // A tap outside closes the panel and doesn't turn the page.
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.3)).tap()
+        wait(element("book.imagesPanel"), "exists == false")
+        XCTAssertEqual(page.value as? String, "1.1", "The tap outside turned the page")
+        XCTAssertTrue(element("book.bar").exists, "The tap outside hid the bars")
+    }
+
+    /// The slider runs over the whole book: its far end is the last
+    /// section, its start the first page.
+    func testSliderMovesThroughTheBook() {
+        launch()
+        let slider = element("book.bar.slider")
+        XCTAssertTrue(slider.waitForExistence(timeout: 5), "No slider")
+        XCTAssertEqual(element("book.bar.percent").label, "0 percent")
+        slider.adjust(toNormalizedSliderPosition: 1)
+        wait(page, "value BEGINSWITH '3.'")
+        slider.adjust(toNormalizedSliderPosition: 0)
+        wait(page, "value == '1.1'")
+    }
+
+    /// The Pages panel's header on a PDF with an outline: Previous Chapter
+    /// is off on the first chapter, Next Chapter moves on, and the Contents
+    /// button opens the options on Contents with the open page's row marked.
+    func testPDFPagesPanelChapterButtons() {
+        launchPDF()
+        sleep(2)
+        element("reader.chrome.pages").tap()
+        let next = element("reader.scrubber.nextChapter")
+        XCTAssertTrue(next.waitForExistence(timeout: 10), "No Next Chapter button in the Pages panel:\n\(app.debugDescription)")
+        XCTAssertFalse(element("reader.scrubber.previousChapter").isEnabled, "Previous Chapter is enabled on the first chapter")
+        next.tap()
+        wait(element("reader.chrome.pageNumber"), "label == '3 / 6'")
+        // Jumping closes the panel, as picking a thumbnail does.
+        element("reader.chrome.pages").tap()
+        XCTAssertTrue(element("reader.scrubber.contents").waitForExistence(timeout: 5))
+        element("reader.scrubber.contents").tap()
+        let row = element("reader.menu.outline.1")
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "Contents didn't open")
+        wait(row, "isSelected == true", timeout: 5)
+    }
+
+    func testBarFitsInEveryOrientation() {
+        launch(["-readerBookImages"])
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            sleep(1)  // let the bar lay out in the new orientation
+            let bar = element("book.bar")
+            let chapters = element("book.bar.chapters")
+            let images = element("book.bar.images")
+            let options = element("reader.chrome.options")
+            let close = element("reader.chrome.close")
+            XCTAssertTrue(bar.exists && chapters.exists && images.exists && options.exists,
+                          "Book bar is missing a control (\(orientation.rawValue))")
+            let window: CGRect = app.windows.firstMatch.frame
+            let barFrame: CGRect = bar.frame
+            XCTAssertTrue(window.contains(barFrame), "Bar \(barFrame) is outside the window \(window) (\(orientation.rawValue))")
+            XCTAssertGreaterThanOrEqual(chapters.frame.minX, barFrame.minX,
+                                        "Chapters is past the bar's leading edge (\(orientation.rawValue))")
+            XCTAssertLessThanOrEqual(options.frame.maxX, barFrame.maxX,
+                                     "Reader Options is past the bar's trailing edge (\(orientation.rawValue))")
+            for control in [images, options, element("book.bar.slider"), element("book.bar.percent")] {
+                XCTAssertLessThan(abs(control.frame.midY - chapters.frame.midY), 1,
+                                  "\(control) is not on the bar's line (\(orientation.rawValue))")
+            }
+            // Chapters touches Images, and the slider keeps a usable length.
+            XCTAssertLessThan(abs(images.frame.minX - chapters.frame.maxX), 1,
+                              "Chapters and Images are apart (\(orientation.rawValue))")
+            XCTAssertGreaterThan(element("book.bar.slider").frame.width, 120,
+                                 "The slider is squeezed (\(orientation.rawValue))")
+            // The bar's first glyph starts on the same line as Close above.
+            XCTAssertLessThan(abs(chapters.frame.midX - close.frame.midX), 6,
+                              "Chapters \(chapters.frame) isn't under Close \(close.frame) (\(orientation.rawValue))")
+            // Each panel fits between the bars.
+            for (button, panel) in [("book.bar.chapters", "book.chaptersPanel"), ("book.bar.images", "book.imagesPanel")] {
+                element(button).tap()
+                let frame = element(panel)
+                XCTAssertTrue(frame.waitForExistence(timeout: 5), "\(panel) didn't open (\(orientation.rawValue))")
+                sleep(1)  // slide-in
+                XCTAssertLessThanOrEqual(frame.frame.maxY, bar.frame.minY + 1,
+                                         "\(panel) overlaps the bar (\(orientation.rawValue))")
+                XCTAssertGreaterThanOrEqual(frame.frame.minY, element("reader.chrome").frame.maxY - 1,
+                                            "\(panel) runs under the top bar (\(orientation.rawValue))")
+                XCTAssertLessThan(abs(frame.frame.minX - barFrame.minX), 1, "\(panel) isn't as wide as the bar")
+                XCTAssertLessThan(abs(frame.frame.maxX - barFrame.maxX), 1, "\(panel) isn't as wide as the bar")
+                let shot = XCTAttachment(screenshot: app.screenshot())
+                shot.name = "\(panel)-\(orientation.isLandscape ? "landscape" : "portrait")"
+                shot.lifetime = .keepAlways
+                add(shot)
+                element(button).tap()
+                wait(frame, "exists == false")
+            }
+        }
+    }
+}
