@@ -58,13 +58,39 @@ struct SeriesPoster: View {
     var body: some View {
         let badges = PosterBadges(series: badgeSeries, caption: .off)
         let showsPercent = model.browsePreferences.showsProgressPercent
-        VStack(alignment: .leading, spacing: platformValue(tv: 14, touch: Space.xs)) {
-            link(badges, showsPercent: showsPercent)
-                .alert("Couldn't mark as unread", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
-                    Button("OK", role: .cancel) {}
-                } message: {
-                    Text(markError ?? "")
-                }
+        cell(badges, showsPercent: showsPercent)
+            .alert("Couldn't mark as unread", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(markError ?? "")
+            }
+            // Grids that fill right to left flip only the layout, not the text.
+            .environment(\.layoutDirection, .leftToRight)
+            .onAppear {
+                requestCountIfNeeded()
+                requestLibraryNameIfNeeded()
+            }
+            .onDisappear { model.seriesCounts.cancel(series.ref) }
+    }
+
+    private var cellSpacing: CGFloat { platformValue(tv: 14, touch: Space.xs) }
+
+    /// The cover and the lines under it.
+    ///
+    /// iPhone and iPad: the whole cell is the button, so a tap on the
+    /// title, the line under it or the gap between opens the series, not
+    /// only a tap on the cover (John, 2026-12-02).
+    ///
+    /// Apple TV: only the cover is the focusable card. The card style lifts
+    /// and scales its whole label, and a title scaled with the cover reads
+    /// badly from the couch, so the title stays outside and moves down out
+    /// of the lifted cover's way (like the TV app). The remote selects the
+    /// focused card wherever it is, so there's no hit area to widen.
+    @ViewBuilder
+    private func cell(_ badges: PosterBadges, showsPercent: Bool) -> some View {
+        #if os(tvOS)
+        VStack(alignment: .leading, spacing: cellSpacing) {
+            link(badges) { cover(badges, showsPercent: showsPercent) }
             captionBlock
                 .frame(width: width, alignment: .leading)
                 // The focused cover grows over the space under it; move the
@@ -72,13 +98,21 @@ struct SeriesPoster: View {
                 .offset(y: isPosterFocused ? PosterMetrics.focusedTitleDrop(forWidth: width) : 0)
                 .animation(.easeOut(duration: 0.2), value: isPosterFocused)
         }
-        // Grids that fill right to left flip only the layout, not the text.
-        .environment(\.layoutDirection, .leftToRight)
-        .onAppear {
-            requestCountIfNeeded()
-            requestLibraryNameIfNeeded()
+        #else
+        link(badges) {
+            VStack(alignment: .leading, spacing: cellSpacing) {
+                cover(badges, showsPercent: showsPercent)
+                captionBlock
+                    .frame(width: width, alignment: .leading)
+            }
+            // The gap under the cover and an unused second title line
+            // count as the cell too.
+            .contentShape(Rectangle())
+            // Long-press lifts only the cover into the menu's preview, as
+            // it did before the title joined the button.
+            .contentShape(.contextMenuPreview, TopRect(height: width * 1.5))
         }
-        .onDisappear { model.seriesCounts.cancel(series.ref) }
+        #endif
     }
 
     /// Under the cover: only the title, always two lines tall, plus the
@@ -93,6 +127,8 @@ struct SeriesPoster: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(series.title)
                 .font(width < PosterMetrics.width ? .caption2 : .caption)
+                // Plain text color even inside the button (iPhone, iPad).
+                .foregroundStyle(.primary)
                 .lineLimit(2, reservesSpace: true)
                 // Take the height two lines need; without it a shelf can
                 // squeeze a long title onto one truncated line.
@@ -167,63 +203,87 @@ struct SeriesPoster: View {
         return model.withCurrentProgress(model.isGuest ? GuestSession.withoutServerProgress(counted) : counted)
     }
 
+    /// The cover with its badges.
+    private func cover(_ badges: PosterBadges, showsPercent: Bool) -> some View {
+        PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title,
+                    blurred: model.isBlurred(series))
+            .frame(width: width, height: width * 1.5)
+            .clipped()
+            .overlay(alignment: .bottomLeading) {
+                if let badge = series.format?.badge {
+                    // Above the progress bar.
+                    FormatBadge(text: badge).padding(10).padding(.bottom, badges.progress == nil ? 0 : 8)
+                }
+            }
+            .overlay(alignment: .topTrailing) { corner(badges.corner) }
+            .overlay(alignment: .topLeading) {
+                if serverLabel == .onCover, let serverName { ServerTag(name: serverName, maxWidth: width * 0.62) }
+            }
+            .overlay(alignment: .bottom) {
+                if let progress = badges.progress { ProgressBadge(fraction: progress) }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if showsPercent, let progress = badges.progress {
+                    CoverPercentBadge(fraction: progress)
+                        .padding(10)
+                        .padding(.bottom, 8)
+                        .accessibilityIdentifier("poster.coverPercent.\(series.ref.seriesID)")
+                }
+            }
+    }
+
+    /// What VoiceOver reads for the poster: the title, then the line under
+    /// it where the poster shows one (on iPhone and iPad that line is
+    /// inside the button, so it can't be read on its own), else the server
+    /// wherever the poster shows it.
+    private var accessibilityTitle: String {
+        #if os(tvOS)
+        let extra = serverName
+        #else
+        let extra = secondaryText ?? serverName
+        #endif
+        guard let extra, !extra.isEmpty else { return series.title }
+        return "\(series.title), \(extra)"
+    }
+
+    /// The text of the line under the title, if this poster has one.
+    private var secondaryText: String? {
+        if let captionOverride { return captionOverride }
+        if showsPlace { return placeText }
+        if showsServer && serverLabel == .underTitle { return serverName }
+        return nil
+    }
+
     @ViewBuilder
-    private func link(_ badges: PosterBadges, showsPercent: Bool) -> some View {
+    private func link<Content: View>(_ badges: PosterBadges, @ViewBuilder label: () -> Content) -> some View {
         let blurred = model.isBlurred(series)
-        let base = NavigationLink(value: series) {
-            PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: series.title,
-                        blurred: blurred)
-                .frame(width: width, height: width * 1.5)
-                .clipped()
-                .overlay(alignment: .bottomLeading) {
-                    if let badge = series.format?.badge {
-                        // Above the progress bar.
-                        FormatBadge(text: badge).padding(10).padding(.bottom, badges.progress == nil ? 0 : 8)
+        let base = NavigationLink(value: series, label: label)
+            .posterButtonStyle()
+            .focused($isPosterFocused)
+            .accessibilityLabel(accessibilityTitle)
+            .accessibilityValue(blurred ? ["blurred, needs the parental PIN", badges.accessibilityValue]
+                .filter { !$0.isEmpty }.joined(separator: ", ") : badges.accessibilityValue)
+            .accessibilityIdentifier("poster.\(series.ref.seriesID)")
+            .contextMenu {
+                if let onRemoveFromContinueReading {
+                    Button(role: .destructive, action: onRemoveFromContinueReading) {
+                        Label("Remove from Continue Reading", systemImage: "minus.circle")
                     }
+                    .accessibilityIdentifier("poster.menu.removeFromContinueReading")
                 }
-                .overlay(alignment: .topTrailing) { corner(badges.corner) }
-                .overlay(alignment: .topLeading) {
-                    if serverLabel == .onCover, let serverName { ServerTag(name: serverName, maxWidth: width * 0.62) }
-                }
-                .overlay(alignment: .bottom) {
-                    if let progress = badges.progress { ProgressBadge(fraction: progress) }
-                }
-                .overlay(alignment: .bottomTrailing) {
-                    if showsPercent, let progress = badges.progress {
-                        CoverPercentBadge(fraction: progress)
-                            .padding(10)
-                            .padding(.bottom, 8)
-                            .accessibilityIdentifier("poster.coverPercent.\(series.ref.seriesID)")
+                Button {
+                    Task {
+                        do {
+                            try await model.markSeriesUnread(series.ref)
+                        } catch {
+                            markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                        }
                     }
+                } label: {
+                    Label("Mark Series as Unread", systemImage: "circle")
                 }
-        }
-        .posterButtonStyle()
-        .focused($isPosterFocused)
-        // VoiceOver hears the server wherever the poster shows it.
-        .accessibilityLabel(serverName.map { "\(series.title), \($0)" } ?? series.title)
-        .accessibilityValue(blurred ? ["blurred, needs the parental PIN", badges.accessibilityValue]
-            .filter { !$0.isEmpty }.joined(separator: ", ") : badges.accessibilityValue)
-        .accessibilityIdentifier("poster.\(series.ref.seriesID)")
-        .contextMenu {
-            if let onRemoveFromContinueReading {
-                Button(role: .destructive, action: onRemoveFromContinueReading) {
-                    Label("Remove from Continue Reading", systemImage: "minus.circle")
-                }
-                .accessibilityIdentifier("poster.menu.removeFromContinueReading")
+                .accessibilityIdentifier("poster.menu.seriesUnread")
             }
-            Button {
-                Task {
-                    do {
-                        try await model.markSeriesUnread(series.ref)
-                    } catch {
-                        markError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-                    }
-                }
-            } label: {
-                Label("Mark Series as Unread", systemImage: "circle")
-            }
-            .accessibilityIdentifier("poster.menu.seriesUnread")
-        }
         if let focus {
             base.focused(focus, equals: series.ref)
         } else {
@@ -248,6 +308,16 @@ struct SeriesPoster: View {
         case .none:
             EmptyView()
         }
+    }
+}
+
+/// The top `height` points of a view: the cover inside a poster cell, for
+/// the long-press preview.
+struct TopRect: Shape {
+    let height: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        Path(CGRect(x: rect.minX, y: rect.minY, width: rect.width, height: min(height, rect.height)))
     }
 }
 

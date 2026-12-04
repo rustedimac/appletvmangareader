@@ -40,6 +40,7 @@ public enum ReaderControls {
                 Entry("Hold left or right", "Flip through pages, faster the longer it's held"),
                 Entry("Click up", "Bookmark the page, or remove the bookmark"),
                 Entry("Click down", "Page thumbnails"),
+                Entry("Click down / up, Half Page zoom", "Next / previous half page; past the last half, the next page"),
                 Entry("Swipe while zoomed", "Move the view the way your finger goes (Natural Scrolling reverses it)"),
                 Entry("Hold Select", "Zoom in (no need to let go)"),
                 Entry("Click", "Zoom out, or retry a page that didn't load"),
