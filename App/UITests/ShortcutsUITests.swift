@@ -43,4 +43,16 @@ final class ShortcutsUITests: XCTestCase {
         let app = launch(shortcut: "open:stats", extra: ["-uiTestingSeed", "profiles"])
         XCTAssertTrue(app.staticTexts["Who's reading?"].waitForExistence(timeout: 15), "the picker didn't show first")
     }
+
+    /// `profile:<name>` switches as "Switch to <name>" does: the named profile
+    /// becomes active and the picker that "profiles" shows at launch goes away.
+    func testSwitchToNamedProfile() {
+        let app = launch(shortcut: "profile:Kid", extra: ["-uiTestingSeed", "profiles"])
+        XCTAssertTrue(app.tabBars.buttons["Home"].waitForExistence(timeout: 15), "Home didn't show after the switch")
+        XCTAssertFalse(app.staticTexts["Who's reading?"].exists, "the picker is still showing")
+        // Home's avatar button names the active profile.
+        let avatar = app.element("home.switchProfile")
+        XCTAssertTrue(avatar.waitForExistence(timeout: 10), "the Home profile button didn't show")
+        XCTAssertEqual(avatar.label, "Switch Profile, Kid")
+    }
 }
