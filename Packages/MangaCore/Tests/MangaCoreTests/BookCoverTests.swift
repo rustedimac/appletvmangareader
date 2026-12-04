@@ -214,17 +214,21 @@ final class BookCoverTests: XCTestCase {
         return data as Data
     }
 
-    /// Size and centre colour (0-255 RGB) of an encoded picture.
-    static func decode(_ data: Data) throws -> (width: Int, height: Int, rgb: [Int]) {
+    /// Size and centre colour (0-255 RGB) of an encoded picture, plus the
+    /// colour 5 pixels in from its bottom-left corner.
+    static func decode(_ data: Data) throws -> (width: Int, height: Int, rgb: [Int], corner: [Int]) {
         let source = try XCTUnwrap(CGImageSourceCreateWithData(data as CFData, nil))
         let image = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
-        var pixel = [UInt8](repeating: 0, count: 4)
-        let ctx = try XCTUnwrap(CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
-                                          space: CGColorSpaceCreateDeviceRGB(),
-                                          bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
         let w = image.width, h = image.height
-        ctx.draw(image, in: CGRect(x: -w / 2, y: -h / 2, width: w, height: h))
-        return (w, h, [Int(pixel[0]), Int(pixel[1]), Int(pixel[2])])
+        func pixel(_ x: Int, _ y: Int) throws -> [Int] {
+            var pixel = [UInt8](repeating: 0, count: 4)
+            let ctx = try XCTUnwrap(CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                              space: CGColorSpaceCreateDeviceRGB(),
+                                              bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue))
+            ctx.draw(image, in: CGRect(x: -x, y: -y, width: w, height: h))
+            return [Int(pixel[0]), Int(pixel[1]), Int(pixel[2])]
+        }
+        return (w, h, try pixel(w / 2, h / 2), try pixel(5, 5))
     }
 
     func testPDFCoverIsPageOneDrawn() async throws {
@@ -236,6 +240,10 @@ final class BookCoverTests: XCTestCase {
         XCTAssertGreaterThan(decoded.rgb[0], 200)
         XCTAssertLessThan(decoded.rgb[1], 60)
         XCTAssertLessThan(decoded.rgb[2], 60)
+        // The 200×300-point page is enlarged to fill the picture, not
+        // drawn at its own size in the middle of a white one.
+        XCTAssertGreaterThan(decoded.corner[0], 200, "page reaches the corner")
+        XCTAssertLessThan(decoded.corner[1], 60, "page reaches the corner")
     }
 
     func testPDFCoverReadsOnlyWhatPageOneNeeds() async throws {

@@ -196,7 +196,13 @@ public enum LocalPDFRenderer {
         ctx.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
         ctx.fill(rect)
         ctx.interpolationQuality = .high
-        ctx.concatenate(page.getDrawingTransform(.cropBox, rect: rect, rotate: 0, preserveAspectRatio: true))
+        // `getDrawingTransform` only ever shrinks a page, never enlarges it,
+        // so a 595-point page asked for at 1000 pixels would sit small in
+        // the middle of a white canvas. Scale first, then let it place the
+        // page (crop box origin, rotation) at its own size.
+        ctx.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
+        let natural = CGRect(x: 0, y: 0, width: w, height: h)
+        ctx.concatenate(page.getDrawingTransform(.cropBox, rect: natural, rotate: 0, preserveAspectRatio: true))
         ctx.drawPDFPage(page)
         return ctx.makeImage()
     }
