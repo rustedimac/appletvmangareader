@@ -119,6 +119,9 @@ struct RootView: View {
             guard !(model.showsWelcome || model.isBusyInWelcome) else { return }
             shortcuts.pending = nil
             link = model.route(for: deepLink)
+        case .pickProfile:
+            shortcuts.pending = nil
+            model.isPickingProfile = true
         }
     }
 
