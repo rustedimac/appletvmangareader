@@ -18,7 +18,7 @@ Settings > History and Stats > Clear History & Stats.
   narrow for all four pills, about 395 pt, gets the system segmented control
   instead, so no section hides off the edge), their track on
   the screen margin line that the posters and row cards below start on.
-  Favorites keeps its sort bar under them; Bookmarks its grouped row cards
+  Favorites keeps its sort bar under them (a row of options on Apple TV, one "Sort: …" menu on iPhone and iPad); Bookmarks its grouped row cards
   (iPhone/iPad: grouped background while Bookmarks is open).
 - The open section is remembered per profile on this device (UserDefaults
   `mangareader.collection.section.<profile>`; not for a guest, not in UI
