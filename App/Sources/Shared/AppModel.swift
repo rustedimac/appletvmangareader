@@ -183,7 +183,8 @@ final class AppModel {
         // A guest's state lives in memory only: never saved, synced to
         // iCloud, shared with other Apple TV users or put on the Top Shelf.
         guard guestSession == nil else { return }
-        stateStore.save(state)
+        // Off the main thread: a page turn saves the whole state.
+        stateStore.saveInBackground(state)
         for observer in stateObservers { observer(old, state) }
         onStateChange?()
     }
