@@ -16,7 +16,14 @@ enum SeriesQuery: Hashable, Identifiable {
 
     var title: String {
         switch self {
-        case .genre(let text, _), .search(let text): return text
+        case .genre(let text, _): return text
+        #if os(iOS)
+        // In quotes, so a title search's bar doesn't read as the series
+        // page itself (the series name alone did, 2026-12-04).
+        case .search(let text): return "“\(text)”"
+        #else
+        case .search(let text): return text
+        #endif
         }
     }
 }
