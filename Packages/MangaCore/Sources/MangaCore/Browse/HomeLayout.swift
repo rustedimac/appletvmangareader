@@ -236,15 +236,28 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     public var dismissedContinueReading: [String: Date]
     /// Newest first, at most `caughtUpLimit`.
     public var caughtUp: [CaughtUpEntry]
+    /// The series page's Bookmarks section for series without their own
+    /// choice: collapsed to its header by default, out of the way until
+    /// needed (John, 2026-11-30).
+    public var bookmarksSection: SectionDisclosure
+    /// Series whose Bookmarks section differs from `bookmarksSection`
+    /// (the header was tapped there), keyed by `SeriesRef.storageKey`.
+    /// Only differences are kept, at most `seriesSectionLimit`.
+    public var seriesBookmarksSection: [String: SectionDisclosure]
 
     /// Keeps AppState small (tvOS UserDefaults is about 1 MB).
     public static let caughtUpLimit = 30
     public static let dismissedLimit = 100
+    public static let seriesSectionLimit = 200
 
     public init(home: HomeLayout = .default, gridDensity: GridDensity = .default,
                 posterCaption: PosterCaption = .default, showsProgressPercent: Bool = false, showsAuthor: Bool = true, libraries: [String: LibraryOptions] = [:], dismissedContinueReading: [String: Date] = [:],
-                caughtUp: [CaughtUpEntry] = [], libraryDefaults: LibraryDefaults = .default) {
+                caughtUp: [CaughtUpEntry] = [], libraryDefaults: LibraryDefaults = .default,
+                bookmarksSection: SectionDisclosure = .collapsed,
+                seriesBookmarksSection: [String: SectionDisclosure] = [:]) {
         self.home = home
+        self.bookmarksSection = bookmarksSection
+        self.seriesBookmarksSection = seriesBookmarksSection
         self.libraryDefaults = libraryDefaults
         self.gridDensity = gridDensity
         self.posterCaption = posterCaption
@@ -257,7 +270,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
 
     // No `theme` key: Settings > Theme was removed (2026-11-28). A stored
     // "theme" value from an older version is ignored, and dropped on save.
-    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterLayout, posterCaption, showsProgressPercent, showsAuthor, libraries, dismissedContinueReading, caughtUp, libraryDefaults }
+    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterLayout, posterCaption, showsProgressPercent, showsAuthor, libraries, dismissedContinueReading, caughtUp, libraryDefaults, bookmarksSection, seriesBookmarksSection }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -277,6 +290,8 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         dismissedContinueReading = c.tolerantDictionary(.dismissedContinueReading)
         caughtUp = c.tolerantArray(.caughtUp)
         libraryDefaults = (try? c.decodeIfPresent(LibraryDefaults.self, forKey: .libraryDefaults)) ?? .default
+        bookmarksSection = (try? c.decodeIfPresent(SectionDisclosure.self, forKey: .bookmarksSection)) ?? .collapsed
+        seriesBookmarksSection = c.tolerantDictionary(.seriesBookmarksSection)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -292,6 +307,31 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         if !dismissedContinueReading.isEmpty { try c.encode(dismissedContinueReading, forKey: .dismissedContinueReading) }
         if !caughtUp.isEmpty { try c.encode(caughtUp, forKey: .caughtUp) }
         if !libraryDefaults.isDefault { try c.encode(libraryDefaults, forKey: .libraryDefaults) }
+        if bookmarksSection != .collapsed { try c.encode(bookmarksSection, forKey: .bookmarksSection) }
+        if !seriesBookmarksSection.isEmpty { try c.encode(seriesBookmarksSection, forKey: .seriesBookmarksSection) }
+    }
+
+    /// The series page's Bookmarks section for `series`: its own choice,
+    /// else `bookmarksSection`.
+    public func bookmarksSection(for series: SeriesRef) -> SectionDisclosure {
+        seriesBookmarksSection[series.storageKey] ?? bookmarksSection
+    }
+
+    /// Remembers `series`' choice; one that matches the default is not an
+    /// override and is dropped.
+    public mutating func setBookmarksSection(_ value: SectionDisclosure, for series: SeriesRef) {
+        let key = series.storageKey
+        seriesBookmarksSection[key] = value == bookmarksSection ? nil : value
+        while seriesBookmarksSection.count > Self.seriesSectionLimit,
+              let drop = seriesBookmarksSection.keys.filter({ $0 != key }).min() {
+            seriesBookmarksSection[drop] = nil
+        }
+    }
+
+    /// Changes the default; series choices that now match it are dropped.
+    public mutating func setBookmarksSectionDefault(_ value: SectionDisclosure) {
+        bookmarksSection = value
+        seriesBookmarksSection = seriesBookmarksSection.filter { $0.value != value }
     }
 
     public func options(for key: LibraryKey) -> LibraryOptions {

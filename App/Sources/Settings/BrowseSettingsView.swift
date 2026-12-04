@@ -88,10 +88,22 @@ struct BrowseSettingsView: View {
                 .disabled(choices == 0)
                 .accessibilityIdentifier("browse.releases.reset")
                 .accessibilityValue(choices == 0 ? "" : "\(choices) series")
+                SettingsPicker("Bookmarks", selection: Binding(
+                    get: { model.browsePreferences.bookmarksSection },
+                    set: { value in model.updateBrowse { $0.setBookmarksSectionDefault(value) } }),
+                               options: SectionDisclosure.allCases, systemImage: "bookmark") { $0.title }
+                    .accessibilityIdentifier("browse.bookmarksSection")
+                let overrides = model.browsePreferences.seriesBookmarksSection.count
+                Button("Reset Series Bookmarks") {
+                    model.updateBrowse { $0.seriesBookmarksSection = [:] }
+                }
+                .disabled(overrides == 0)
+                .accessibilityIdentifier("browse.bookmarksSection.reset")
+                .accessibilityValue(overrides == 0 ? "" : "\(overrides) series")
             } header: {
                 SettingsHeader("Series Pages")
             } footer: {
-                SettingsFooter(Self.releasesFootnote)
+                SettingsFooter(Self.releasesFootnote + " Bookmarks sets whether a series page shows its bookmarks or only the Bookmarks header. Tap the header on a series page to change it for that series; Reset Series Bookmarks puts every series back on it.")
             }
 
             Section {

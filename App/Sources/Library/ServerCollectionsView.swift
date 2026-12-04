@@ -353,7 +353,7 @@ struct ReadingListView: View {
                     }
                 }
                 #if os(iOS)
-                .padding(.vertical, Space.s)
+                .padding(.vertical, RowCardMetrics.verticalInset)
                 #endif
             }
             .listRowButtonStyle()

@@ -117,6 +117,18 @@ the system row inset inside the card.
   title, a secondary subtitle, an accent-tinted icon in the `Size.icon`
   column and a trailing chevron (`rowChevron()`; forms draw their own). Row
   buttons use `listRowButtonStyle()`: primary label, full width, 44 pt tall.
+- A row with a title over a detail line pads its text above and below so
+  it sits centered between the separators: `RowCardMetrics.verticalInset`
+  (8 pt) for servers, the series list and reading lists; chapter rows use
+  12 pt. Never none: chapter rows had no padding and their titles touched
+  the line above (John, 2026-11-30).
+- A collapsible section (the series page's Bookmarks on iPhone and iPad)
+  keeps the section header's look on the row text line, with the count
+  when collapsed and a chevron after the text (right when collapsed, down
+  when open). The whole header is the button, 44 pt tall, reaching into the
+  space around the text so the page's gaps don't change. Its default lives
+  in Settings with a per-series choice and a reset, like every per-series
+  setting.
   Only buttons that act (Start Reading, Add Another Address) use the accent
   color, on their label. Destructive actions are red (`role: .destructive`).
 - Never give something that isn't a button a button's look. Information
