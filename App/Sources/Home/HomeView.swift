@@ -200,7 +200,7 @@ struct HomeView: View {
     }
 
     private func continueCards(title: String, series: [SeriesSummary], identifier: String) -> some View {
-        ContinueReadingCards(title: title, series: series, identifier: identifier,
+        ContinueReadingCards(title: title, series: series, identifier: identifier, showsServer: isMultiServer && mergesServers,
                              onRemove: removeFromContinueReading,
                              onOpenSeries: { path.append($0) },
                              onResume: { route in

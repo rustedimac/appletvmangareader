@@ -14,11 +14,14 @@ enum ContinueCardMetrics {
     static var coverHeight: CGFloat { coverWidth * 1.5 }
     /// Cover to the text column.
     static let gap: CGFloat = Space.m
-    /// The widest a card gets: about two lines of a phone's width, so an
-    /// iPad shows several side by side.
-    static let maxWidth: CGFloat = platformValue(tv: 760, touch: 400)
-    /// How much of the next card shows at the row's end, when a card would
-    /// otherwise fill the row (iPhone in portrait).
+    /// Apple TV: every card this wide (two and a bit across the screen).
+    static let tvWidth: CGFloat = 760
+    /// iPhone and iPad: a card is never narrower than this (the text column
+    /// needs it) nor wider than `maxWidth`.
+    static let minWidth: CGFloat = 320
+    static let maxWidth: CGFloat = 480
+    /// How much of the next card shows at the row's end, so the row reads
+    /// as scrollable without cutting a card through its Resume button.
     static let peek: CGFloat = Space.xl
     /// Cards side by side.
     static let spacing: CGFloat = platformValue(tv: Space.l, touch: Space.m)
@@ -26,13 +29,19 @@ enum ContinueCardMetrics {
     /// `Size.minTarget`.
     static let actionHeight: CGFloat = platformValue(tv: 50, touch: 32)
 
-    /// A card's width in a row `available` points wide holding `count`
-    /// cards: the whole row for a single card, else enough less that the
-    /// next card peeks in, and never wider than `maxWidth`.
-    static func width(available: CGFloat, count: Int) -> CGFloat {
-        guard available > 0 else { return maxWidth }
-        let fitted = count > 1 ? available - spacing - peek : available
-        return min(maxWidth, max(coverWidth * 3, fitted)).rounded(.down)
+    /// A card's width in a row `available` points wide. iPhone and iPad:
+    /// as many whole cards as fit at `minWidth` or wider, sized so that
+    /// after them and their gaps exactly `peek` points of the next card
+    /// show; a card is never cut through the middle (iPad mini cut the
+    /// second card through its Resume button). Every card in the row is the
+    /// same width, also when there are only one or two.
+    static func width(available: CGFloat) -> CGFloat {
+        guard !Platform.isTV else { return tvWidth }
+        guard available > 0 else { return minWidth }
+        let room = available - peek
+        let count = max(1, Int((room) / (minWidth + spacing)))
+        let width = (room - CGFloat(count) * spacing) / CGFloat(count)
+        return min(maxWidth, max(coverWidth * 3, width)).rounded(.down)
     }
 }
 
@@ -44,6 +53,8 @@ struct ContinueReadingCards: View {
     let title: String
     let series: [SeriesSummary]
     var identifier: String? = nil
+    /// The row mixes servers: each card names its series' server.
+    var showsServer = false
     var onRemove: (SeriesSummary) -> Void
     /// Opens the series page (the card itself).
     var onOpenSeries: (SeriesSummary) -> Void
@@ -53,7 +64,7 @@ struct ContinueReadingCards: View {
     @State private var available: CGFloat = 0
 
     var body: some View {
-        let width = ContinueCardMetrics.width(available: available, count: series.count)
+        let width = ContinueCardMetrics.width(available: available)
         VStack(alignment: .leading, spacing: 8) {
             Text(title)
                 .font(.headline).foregroundStyle(.secondary)
@@ -61,7 +72,8 @@ struct ContinueReadingCards: View {
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: ContinueCardMetrics.spacing) {
                     ForEach(series) { item in
-                        ContinueReadingCard(series: item, width: width, onRemove: { onRemove(item) },
+                        ContinueReadingCard(series: item, width: width, showsServer: showsServer,
+                                            onRemove: { onRemove(item) },
                                             onOpenSeries: { onOpenSeries(item) }, onResume: onResume)
                     }
                 }
@@ -95,6 +107,9 @@ struct ContinueReadingCard: View {
     @Environment(AppModel.self) private var model
     let series: SeriesSummary
     let width: CGFloat
+    /// Names the server under the chapter line, so the same series on two
+    /// servers can be told apart (a poster says it under its title).
+    var showsServer = false
     var onRemove: () -> Void
     var onOpenSeries: () -> Void
     var onResume: (ReaderRoute) -> Void
@@ -223,6 +238,15 @@ struct ContinueReadingCard: View {
                     .lineLimit(1)
                     .padding(.top, Space.xxs)
                     .accessibilityIdentifier("continueCard.place.\(series.ref.seriesID)")
+                // Before the chapter is known the place line names it.
+                if card != nil, let server = serverName {
+                    Text(server)
+                        .font(Self.serverFont)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .padding(.top, Space.xxs)
+                        .accessibilityIdentifier("continueCard.server.\(series.ref.seriesID)")
+                }
                 Spacer(minLength: Space.s)
                 TitleProgressBar(fraction: card?.fraction ?? 0)
                     .padding(.bottom, Space.s)
@@ -231,6 +255,8 @@ struct ContinueReadingCard: View {
                         .font(Self.remainingFont)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
+                        // "12 chapters left" beside Read Again on a narrow card.
+                        .minimumScaleFactor(platformValue(tv: 1, touch: 0.85))
                         .accessibilityIdentifier("continueCard.remaining.\(series.ref.seriesID)")
                     Spacer(minLength: 0)
                     if let action {
@@ -251,8 +277,13 @@ struct ContinueReadingCard: View {
         .frame(height: max(ContinueCardMetrics.coverHeight, platformValue(tv: 0, touch: textHeight)), alignment: .top)
         .padding(ContinueCardMetrics.padding)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Self.surface, in: RoundedRectangle(cornerRadius: ContinueCardMetrics.radius))
+        #if os(iOS)
+        .background(Color(uiColor: .secondarySystemBackground),
+                    in: RoundedRectangle(cornerRadius: ContinueCardMetrics.radius))
         .contentShape(RoundedRectangle(cornerRadius: ContinueCardMetrics.radius))
+        #endif
+        // Apple TV: the card button's own platter is the surface; a second
+        // rounded fill under it showed a darker crescent in each corner.
         // Rows that fill right to left flip only the layout, not the text.
         .environment(\.layoutDirection, .leftToRight)
     }
@@ -276,7 +307,7 @@ struct ContinueReadingCard: View {
 
     private func accessibilityTitle(_ card: ContinueCard?) -> String {
         guard let card else { return series.title }
-        return "\(series.title), \(card.place)"
+        return [series.title, card.place, serverName].compactMap { $0 }.joined(separator: ", ")
     }
 
     private func accessibilityValue(_ card: ContinueCard?) -> String {
@@ -330,14 +361,19 @@ struct ContinueReadingCard: View {
         #endif
     }
 
-    /// The card's fill: the system's raised surface on iPhone and iPad, a
-    /// quiet platter on Apple TV. Follows Light and Dark.
-    private static var surface: AnyShapeStyle {
+    private static var serverFont: Font {
         #if os(tvOS)
-        AnyShapeStyle(.quaternary)
+        TextStyle.detail
         #else
-        AnyShapeStyle(Color(uiColor: .secondarySystemBackground))
+        .caption
         #endif
+    }
+
+    /// The series' server, when the row mixes servers and Customize Home
+    /// doesn't turn server names off.
+    private var serverName: String? {
+        guard showsServer, model.posterServerLabel != .off else { return nil }
+        return model.state.server(series.ref.serverID)?.name
     }
 }
 

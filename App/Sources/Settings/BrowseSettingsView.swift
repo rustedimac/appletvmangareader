@@ -241,7 +241,7 @@ struct BrowseSettingsView: View {
     /// Under Continue Reading (`ContinueReadingStyle`).
     static var continueStyleFootnote: String {
         Platform.isTV
-            ? "Posters shows covers, like the other rows. Card shows each series on a wide card with the chapter and page you're on and how much is left; clicking a card goes straight back to reading, and holding it offers Open Series."
+            ? "Card shows the chapter and page you're on and how much is left. Click a card to keep reading; hold it for Open Series."
             : "Posters shows covers, like the other rows. Card shows each series on a wide card with the chapter and page you're on, how much is left and a Resume button."
     }
 
