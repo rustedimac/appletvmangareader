@@ -29,8 +29,9 @@ final class ReaderTimeLeftTouchUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(text.minX, bar.minX)
         XCTAssertLessThanOrEqual(text.maxX, bar.maxX, "the time left stays inside the bar")
         let close = element("reader.chrome.close").frame
-        let options = element("reader.chrome.options").frame
+        // Options sits in the bottom bar; bookmark starts the top bar's right end.
+        let buttons = element("reader.chrome.bookmark").frame
         XCTAssertGreaterThanOrEqual(text.minX, close.maxX, "clear of Close")
-        XCTAssertLessThanOrEqual(text.maxX, options.minX, "clear of the buttons on the right")
+        XCTAssertLessThanOrEqual(text.maxX, buttons.minX, "clear of the buttons on the right")
     }
 }

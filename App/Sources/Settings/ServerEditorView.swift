@@ -439,7 +439,7 @@ struct ServerEditorView: View {
         }
         .pickerStyle(.segmented)
         .accessibilityIdentifier("serverEditor.kind")
-        .settingsSegmentedRow()
+        .settingsSegmentedRow(ownSection: true)
     }
 
     private var addressHeader: String {

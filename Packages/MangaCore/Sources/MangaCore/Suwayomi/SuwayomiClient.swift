@@ -524,7 +524,10 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
                 lastPageRead: max(0, c.lastPageRead ?? 0),
                 isRead: c.isRead ?? false,
                 updatedAt: (c.uploadDate?.value).flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0 > 1e11 ? $0 / 1000 : $0) : nil },
-                lastReadAt: (c.lastReadAt?.value).flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0 > 1e11 ? $0 / 1000 : $0) : nil }
+                lastReadAt: (c.lastReadAt?.value).flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0 > 1e11 ? $0 / 1000 : $0) : nil },
+                group: c.scanlator,
+                // Suwayomi sends -1 for "no number".
+                chapterNumber: c.chapterNumber.flatMap { $0 >= 0 ? $0 : nil }
             )
         }
     }
@@ -542,10 +545,13 @@ struct SuwayomiMangaDTO: Decodable {
 }
 
 struct SuwayomiChapterDTO: Decodable {
-    static let fields = "id name chapterNumber sourceOrder isRead lastPageRead lastReadAt pageCount uploadDate"
+    static let fields = "id name chapterNumber scanlator sourceOrder isRead lastPageRead lastReadAt pageCount uploadDate"
     var id: Int
     var name: String?
     var chapterNumber: Double?
+    /// The release group (MangaDex: the scanlation team, or "Uploaded by
+    /// <user>" when none is credited).
+    var scanlator: String?
     var sourceOrder: Int?
     var isRead: Bool?
     var lastPageRead: Int?

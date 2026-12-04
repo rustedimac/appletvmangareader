@@ -99,9 +99,9 @@ final class WebtoonPageView: UIView {
     private var pageLabel = ""
     static let placeholderColor = UIColor(white: 0.5, alpha: 0.12)
     #if os(iOS)
-    /// Look Up (docs/LOOKUP.md): reads this page's text and draws the
-    /// selection over it while Look Up is on. A hold finds its text through the
-    /// reader's hold on text (`WebtoonStripController.lookupHit(atWindowPoint:)`).
+    /// Look Up (docs/LOOKUP.md): keeps this page's picture for a hold and
+    /// draws the held bubble and the selection over it while Look Up is on.
+    /// A hold reads the page through `WebtoonStripController.lookupSpot(atWindowPoint:)`.
     weak var lookupSession: ReaderSession?
     private var lookupHost: UIHostingController<WebtoonLookupLayer>?
     #endif
@@ -345,6 +345,8 @@ final class PaddedLabel: UILabel {
 final class WebtoonBreakView: UIView {
     private let finishedLabel = UILabel()
     private let nextLabel = UILabel()
+    /// "Next chapter is from <group>" (`ReleaseHandoff`), under Next.
+    private let releaseLabel = UILabel()
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -353,7 +355,10 @@ final class WebtoonBreakView: UIView {
         finishedLabel.textColor = .secondaryLabel
         nextLabel.font = .preferredFont(forTextStyle: .title3)
         nextLabel.textColor = .label
-        for label in [finishedLabel, nextLabel] {
+        releaseLabel.font = .preferredFont(forTextStyle: .callout)
+        releaseLabel.textColor = .tintColor
+        releaseLabel.accessibilityIdentifier = "reader.webtoon.break.release"
+        for label in [finishedLabel, nextLabel, releaseLabel] {
             label.textAlignment = .center
             label.translatesAutoresizingMaskIntoConstraints = false
             addSubview(label)
@@ -363,6 +368,8 @@ final class WebtoonBreakView: UIView {
             finishedLabel.bottomAnchor.constraint(equalTo: centerYAnchor, constant: -6),
             nextLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
             nextLabel.topAnchor.constraint(equalTo: centerYAnchor, constant: 6),
+            releaseLabel.centerXAnchor.constraint(equalTo: centerXAnchor),
+            releaseLabel.topAnchor.constraint(equalTo: nextLabel.bottomAnchor, constant: 8),
         ])
         isAccessibilityElement = true
         accessibilityIdentifier = "reader.webtoon.break"
@@ -370,10 +377,12 @@ final class WebtoonBreakView: UIView {
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
 
-    func configure(finished finishedTitle: String?, next nextTitle: String) {
+    func configure(finished finishedTitle: String?, next nextTitle: String, releaseNote: String? = nil) {
         finishedLabel.text = finishedTitle.map { "Finished \($0)" }
         nextLabel.text = "Next: \(nextTitle)"
-        accessibilityLabel = nextTitle
+        releaseLabel.text = releaseNote
+        releaseLabel.isHidden = releaseNote == nil
+        accessibilityLabel = [nextTitle, releaseNote].compactMap { $0 }.joined(separator: ", ")
     }
 }
 

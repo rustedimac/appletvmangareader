@@ -1,7 +1,7 @@
 import XCTest
 
 /// Settings text on iPhone and iPad is readable (docs/DESIGN_GUIDE.md "Text
-/// sizes", TESTING_GUIDE IOS-52). John (2026-12-01): a server row's
+/// sizes", TESTING_GUIDE IOS-55). John (2026-12-01): a server row's
 /// subtitle and username, and the footers, were caption size (12 pt).
 ///
 /// Every one-line text drawn in the Settings form is at least footnote

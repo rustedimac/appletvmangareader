@@ -111,6 +111,12 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
         return try await base.filterGenres(in: category).filter { !filter.isGenreHidden($0) }
     }
 
+    /// The base server's groups. A group holding only hidden series still
+    /// shows; its letters land on the next series.
+    public func titleIndexGroups(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<AlphabetIndex.Group>? {
+        try await base.titleIndexGroups(in: category, filter: filter)
+    }
+
     /// One page with hidden series left out. An empty page would end
     /// paging, so this keeps going until something shows. The pager skips
     /// repeats if it asks for these pages again.

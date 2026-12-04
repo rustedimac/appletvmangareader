@@ -48,10 +48,11 @@ struct ReaderDefaultsView: View {
                     .accessibilityIdentifier("readerDefaults.fit")
                 Toggle(ReaderMenuItem.cropBorders.title, isOn: settings.cropBorders)
                     .accessibilityIdentifier("readerDefaults.cropBorders")
-                SettingsPicker(ReaderMenu.title(.zoom), selection: settings.zoomScale,
-                               options: Self.options(ReaderMenuOptions.zoomScales,
-                                                     current: model.defaultReaderSettings.zoomScale),
-                               systemImage: "plus.magnifyingglass") { ReaderMenuOptions.zoomLabel($0) }
+                // Half Page (`HalfPageZoom`) follows the magnifications.
+                SettingsPicker(ReaderMenu.title(.zoom), selection: zoomChoice,
+                               options: Self.zoomOptions(current: model.defaultReaderSettings),
+                               systemImage: "plus.magnifyingglass",
+                               footnote: ReaderMenuOptions.halfPageFootnote) { $0.title }
                     .accessibilityIdentifier("readerDefaults.zoomScale")
                 // Apple TV for now: on touch screens a zoomed page doesn't turn.
                 if Platform.isTV {
@@ -175,13 +176,31 @@ struct ReaderDefaultsView: View {
             }
 
             Section {
-                SettingsPicker(ReaderMenuItem.tapZones.title, selection: settings.tapZones, options: TapZones.allCases,
-                               systemImage: "hand.tap") { $0.title }
+                // No "Default" (John, 2026-12-02); a saved one shows as the
+                // layout it stands for.
+                SettingsPicker(ReaderMenuItem.tapZones.title,
+                               selection: Binding(get: { settings.tapZones.wrappedValue.resolved(for: model.defaultReaderSettings.mode) },
+                                                  set: { settings.tapZones.wrappedValue = $0 }),
+                               options: TapZones.choices, systemImage: "hand.tap") { $0.title }
                     .accessibilityIdentifier("readerDefaults.tapZones")
+                    // A direction the new layout can't mirror leaves
+                    // Invert Tap Zones, so no greyed-out choice stays picked.
+                    .onChange(of: model.defaultReaderSettings.tapZones) { _, zones in
+                        let limited = zones.resolved(for: model.defaultReaderSettings.mode)
+                            .limiting(model.defaultReaderSettings.tapZoneInvert)
+                        if limited != model.defaultReaderSettings.tapZoneInvert { settings.tapZoneInvert.wrappedValue = limited }
+                    }
                 // Nothing to mirror when every tap only shows the controls.
                 if model.defaultReaderSettings.tapZones != .disabled {
-                    SettingsPicker(ReaderMenuItem.tapZoneInvert.title, selection: settings.tapZoneInvert,
-                                   options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right") { $0.title }
+                    // Greyed out where it would change nothing: Vertical
+                    // with Right and Left, Horizontal with Edge (John,
+                    // 2026-12-02).
+                    let zones = model.defaultReaderSettings.tapZones.resolved(for: model.defaultReaderSettings.mode)
+                    SettingsPicker(ReaderMenuItem.tapZoneInvert.title,
+                                   selection: Binding(get: { zones.limiting(settings.tapZoneInvert.wrappedValue) },
+                                                      set: { settings.tapZoneInvert.wrappedValue = $0 }),
+                                   options: TapZoneInvert.allCases, systemImage: "arrow.left.and.right",
+                                   isEnabled: { zones.allows($0) }) { $0.title }
                         .accessibilityIdentifier("readerDefaults.tapZoneInvert")
                 }
                 Toggle(ReaderMenuItem.brightnessSlide.title, isOn: settings.brightnessSlide)
@@ -212,7 +231,7 @@ struct ReaderDefaultsView: View {
                     $0.isEmpty ? "Device Language (\(LookupLanguage.name(LookupLanguage.resolve($0))))" : LookupLanguage.name($0)
                 }
                 .accessibilityIdentifier("readerDefaults.lookUpLanguage")
-                SettingsPicker("Hold to Look Up", selection: $lookupHold, options: LookupHold.options,
+                SettingsPicker("Hold Time", selection: $lookupHold, options: LookupHold.options,
                                systemImage: "hand.tap") { LookupHold.label($0) }
                     .accessibilityIdentifier("readerDefaults.lookUpHold")
                 NavigationLink {
@@ -230,7 +249,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                SettingsFooter("With Look Up on, hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings. Taps still turn pages, and a hold anywhere else bookmarks the page. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once.")
+                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once.")
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for
@@ -310,6 +329,19 @@ struct ReaderDefaultsView: View {
 
     /// Preset values, plus the current one if it isn't a preset, so the
     /// picker always has a matching row.
+    #if os(tvOS)
+    /// The zoom row on Apple TV: magnification or Half Page. One row sets
+    /// both `settings.zoomScale` and `settings.halfPageZoom`.
+    private var zoomChoice: Binding<ZoomChoice> {
+        Binding(get: { model.defaultReaderSettings.zoomChoice(halfPageAvailable: true) },
+                set: { model.setDefaultReaderSettings(model.defaultReaderSettings.with(zoomChoice: $0)) })
+    }
+
+    private static func zoomOptions(current: ReaderSettings) -> [ZoomChoice] {
+        options(ReaderMenuOptions.zoomScales, current: current.zoomScale).map(ZoomChoice.scale) + [.halfPage]
+    }
+    #endif
+
     private static func options(_ presets: [Double], current: Double) -> [Double] {
         presets.contains(current) ? presets : (presets + [current]).sorted()
     }

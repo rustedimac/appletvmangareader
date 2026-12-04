@@ -40,6 +40,10 @@ final class SyncCoverageTests: XCTestCase {
         // profile to its other iPhones and iPads; its SyncMapper domain
         // comes with the downloads sync PR. Until then it stays on this device.
         "downloads",
+        // Release group per series and Fill Gaps are meant to follow the profile
+        // to its other iPhones, iPads and Apple TVs; its SyncMapper domain comes
+        // with the release choices sync PR. Until then it stays on this device.
+        "releases",
     ]
 
     /// `AppState` top-level fields.
@@ -121,6 +125,24 @@ final class SyncCoverageTests: XCTestCase {
         XCTAssertEqual(target.profileData[p.uuidString]?.defaultReaderSettings.pencilDraws, .whileAnnotating)
     }
 
+    /// Half Page Zoom (Apple TV) is classified with `ReaderSettings` as
+    /// synced, like the other reader preferences: it is set per series with
+    /// a default, and iPhones and iPads that receive it ignore it.
+    func testHalfPageZoomSyncsWithReaderSettings() {
+        var source = SyncFixtures.populated()
+        let p = source.activeProfile!.id
+        let ref = SeriesRef(serverID: source.servers[0].id, seriesID: "1")
+        source.setReaderSettings(ReaderSettings(halfPageZoom: true), for: ref, profile: p)
+        source.setDefaultReaderSettings(ReaderSettings(halfPageZoom: true), profile: p)
+        let records = SyncMapper.payloads(from: source).map { key, item in
+            SyncRecord(key: key, kind: item.kind, payload: item.payload, modifiedAt: Date(), deviceID: "t")
+        }
+        var target = AppState()
+        SyncMapper.apply(SyncPatch(records: records), to: &target)
+        XCTAssertTrue(target.readerSettings(for: ref, profile: p).halfPageZoom)
+        XCTAssertEqual(target.profileData[p.uuidString]?.defaultReaderSettings.halfPageZoom, true)
+    }
+
     /// Saved data kept outside `AppState`, field by field. All of it stays
     /// on this Apple TV; each format also has an upgrade fixture in
     /// `Fixtures/SavedData` (see `SavedDataUpgradeTests`).
@@ -190,7 +212,10 @@ final class SyncCoverageTests: XCTestCase {
         data.webtoonAutoScrollLevel = 4
         data.downloads = DownloadPreferences(removeAfterReading: .oneWeek,
                                              removeAfterReadingOverrides: [ref.storageKey: .afterFinishing],
-                                             keepNextUnread: 3, keepNextUnreadOverrides: [ref.storageKey: 5])
+                                             keepNextUnread: 3, keepNextUnreadOverrides: [ref.storageKey: 5],
+                                             autoDownloadNew: true, autoDownloadNewOverrides: [ref.storageKey: false])
+        data.releases = ReleasePreferences(fillsGaps: false, groups: [ref.storageKey: "Fixture Scans"],
+                                           fillsGapsOverrides: [ref.storageKey: true])
         data.activity = ReadingActivity(deviceID: "device-a",
                                         days: ["2026-11-30": ["device-a": ReadingDay(seconds: 600, pages: 40, chapters: 2)]],
                                         hiddenFromHistory: [ref.storageKey: Date(timeIntervalSince1970: 1_700_000_100)],

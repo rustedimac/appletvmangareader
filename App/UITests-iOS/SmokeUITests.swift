@@ -8,19 +8,11 @@ final class SmokeUITests: XCTestCase {
     }
 
     /// A tab's button: in the bottom tab bar (iPhone, compact iPad) or in
-    /// the iPad top tab bar / sidebar.
+    /// the iPad top tab bar.
     private func tabButton(_ title: String, in app: XCUIApplication) -> XCUIElement {
         let inBar = app.tabBars.buttons[title]
         if inBar.exists { return inBar }
         return app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
-    }
-
-    /// The window is wide enough for the iPad top tab bar with all six
-    /// tabs (`IOSTabMetrics.topBarMinWidth`).
-    /// A window wide enough for the iPad top tab bar and sidebar.
-    private static func isWideIPad(_ app: XCUIApplication) -> Bool {
-        let width: CGFloat = app.windows.firstMatch.frame.width
-        return UIDevice.current.userInterfaceIdiom == .pad && width >= 1000
     }
 
     func testLaunchOpensEveryTab() {
@@ -61,24 +53,23 @@ final class SmokeUITests: XCTestCase {
         XCTAssertTrue(button.isSelected, "the Bookmarks section isn't marked open")
     }
 
-    /// iPad: the sidebar lists the servers and opens a server's library.
-    func testSidebarListsServers() throws {
-        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "The sidebar is iPad only")
+    /// iPad: no sidebar and no button for one (John, 2026-12-01); a
+    /// server's library opens from the Library tab, as on iPhone.
+    func testIPadHasNoSidebar() throws {
+        try XCTSkipIf(UIDevice.current.userInterfaceIdiom != .pad, "iPad only")
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers"]
         app.launch()
         XCTAssertTrue(tabButton("Home", in: app).waitForExistence(timeout: 15))
-        try XCTSkipUnless(Self.isWideIPad(app), "Narrow iPad windows use the bottom tab bar, without the sidebar")
-        // The servers aren't in the tab bar, only in the sidebar.
-        XCTAssertFalse(app.buttons["Demo Kavita"].exists)
         let toggle = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'sidebar'")).firstMatch
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "No sidebar button:\n\(app.debugDescription)")
-        toggle.tap()
-        let server = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Demo Kavita'")).firstMatch
-        XCTAssertTrue(server.waitForExistence(timeout: 5), "No server in the sidebar:\n\(app.debugDescription)")
+        XCTAssertFalse(toggle.exists, "A sidebar button is shown:\n\(app.debugDescription)")
+        XCTAssertFalse(app.cells.matching(NSPredicate(format: "label == 'Demo Kavita'")).firstMatch.exists,
+                       "A server is listed outside the Library tab")
+        tabButton("Library", in: app).tap()
+        let server = app.buttons["library.server.Demo Kavita"]
+        XCTAssertTrue(server.waitForExistence(timeout: 10), "No server list:\n\(app.debugDescription)")
         server.tap()
-        XCTAssertTrue(app.navigationBars["Demo Kavita"].waitForExistence(timeout: 10)
-                      || app.staticTexts["Demo Kavita"].waitForExistence(timeout: 2),
+        XCTAssertTrue(app.staticTexts["browseBar.title"].waitForExistence(timeout: 10),
                       "Server library didn't open")
     }
 

@@ -310,8 +310,13 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         }
         let ordered = items.sorted { NaturalSort.areInIncreasingOrder($0.sortKey, $1.sortKey, options: .fileName) }
         return ordered.enumerated().map { index, item in
-            Chapter(id: item.id.rawValue, seriesRef: ref, title: item.title, number: Double(index + 1),
-                    pageCount: 0, updatedAt: item.modified, format: item.format)
+            // Suwayomi/Mihon downloads: "<group>_<chapter name>", right in
+            // the series folder (not "Folder · file" from a subfolder).
+            let name = item.sortKey.contains("/") ? DownloadedChapterName(group: nil, title: item.title)
+                : DownloadedChapterName(item.title)
+            return Chapter(id: item.id.rawValue, seriesRef: ref, title: name.title, number: Double(index + 1),
+                           pageCount: 0, updatedAt: item.modified, format: item.format,
+                           group: name.group, chapterNumber: name.group == nil ? nil : name.chapterNumber)
         }
     }
 
@@ -337,7 +342,9 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
 
     static func sorted(_ list: [FolderSeries], by sort: LibrarySort) -> [FolderSeries] {
         func byTitle(_ a: FolderSeries, _ b: FolderSeries) -> Bool {
-            NaturalSort.areInIncreasingOrder(a.title, b.title, options: .ignoringBracketedTags)
+            AlphabetIndex.areInIncreasingOrder(a.title, b.title) {
+                NaturalSort.areInIncreasingOrder($0, $1, options: .ignoringBracketedTags)
+            }
         }
         switch sort {
         case .titleAscending, .recentlyRead, .random: return list.sorted(by: byTitle)
