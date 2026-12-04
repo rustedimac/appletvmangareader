@@ -19,8 +19,10 @@ extension AppModel {
         let profile = activeProfile.id
         let base = Date(timeIntervalSince1970: 1_750_000_000)
         func summary(_ n: Int) -> SeriesSummary {
-            SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: String(n)),
-                          title: SampleLibraryServer.title(for: n), coverURL: nil, libraryID: "all")
+            var s = SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: String(n)),
+                                  title: SampleLibraryServer.title(for: n), coverURL: nil, libraryID: "all")
+            s.authors = SampleLibraryServer.authors(for: n)
+            return s
         }
         let favorited: [Int: Double] = [1: 2, 2: 4, 3: 1, 4: 3]
         let updated: [Int: Double] = [1: 1, 2: 3, 3: 2, 4: 4]
@@ -28,7 +30,7 @@ extension AppModel {
         update { s in
             for n in 1...4 {
                 s.setFavorite(summary(n), true, profile: profile, now: base.addingTimeInterval(favorited[n]! * 3600))
-                let detail = SeriesDetail(summary: summary(n), synopsis: nil, authors: [], genres: [], status: nil,
+                let detail = SeriesDetail(summary: summary(n), synopsis: nil, authors: SampleLibraryServer.authors(for: n), genres: [], status: nil,
                                           chapters: (0..<unread[n]!).map {
                                               Chapter(id: "\(n)-\($0 + 1)", seriesRef: summary(n).ref,
                                                       title: "Chapter \($0 + 1)", number: Double($0 + 1), pageCount: 20,

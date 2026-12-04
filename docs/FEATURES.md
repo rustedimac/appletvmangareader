@@ -10,7 +10,7 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 113 |
+| Shipped | 114 |
 | Open PR | 4 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
@@ -56,12 +56,13 @@ library.
 - Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults
 - Sort and View: sort options, poster size, per-library defaults with Reset
 - A to Z jump index for big libraries, with Korean (ㄱ–ㅎ) and Japanese (kana rows, kanji by reading) in one index
+- Sort by author, and the author under poster titles in Library and Collection (Show Author, on by default)
 - Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online (iPhone, iPad)
 - Auto-download new chapters of favorites: on for all favorites in Settings, or per series in its Download menu (with reset to the default); checks when the app opens and in the background (iPhone, iPad)
 
 **Search, favorites and bookmarks**
 
-- Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server)
+- Favorites across all servers, app-only, sortable (title, author, date, latest chapter, last read, unread, server)
 - Search across all servers by title, author or genre, best title match first, grouped by server
 - Search by voice: one tap on the microphone in the Search bar and what you say fills the field (on device where the language allows) (iPhone, iPad)
 - Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters)
@@ -184,6 +185,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | A to Z jump index for big libraries, with Korean (ㄱ–ㅎ) and Japanese (kana rows, kanji by reading) in one index | Yes | Yes | Yes | Shipped | #27 #116 | Korean/Japanese titles sorted before or after the Latin ones don't throw off the letters |
 | List layout as well as poster grid | Yes | Yes | Yes | Shipped | #123 #141 | Every library starts in Grid; List per library or as the profile default |
 | Shuffle button for a random order | Yes | Yes | Yes | Shipped | #123 #141 |  |
+| Sort by author, and the author under poster titles in Library and Collection (Show Author, on by default) | Yes | Yes | Yes | Shipped | #228 | Kavita, Suwayomi, Komga, OPDS, Calibre and Free Library authors; series without one sort last |
 | Reading direction default per library; right-to-left grids for manga | Yes | Yes | Yes | Shipped | #27 |  |
 | Poster badges: unread count, finished check, percent read, PDF/EPUB tags | Yes | Yes | Yes | Shipped | #41 #49 #55 #74 | Only the title under a poster (Home adds Server · Library); progress is the bar on the cover with an optional % badge in its corner, off by default |
 | Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad) | Yes | Yes | Yes | Shipped | #115 #116 |  |
@@ -206,7 +208,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Favorites across all servers, app-only, sortable (title, date, latest chapter, last read, unread, server) | Yes | Yes | Yes | Shipped | #27 | Never written to servers by design |
+| Favorites across all servers, app-only, sortable (title, author, date, latest chapter, last read, unread, server) | Yes | Yes | Yes | Shipped | #27 #228 | Never written to servers by design |
 | Search across all servers by title, author or genre, best title match first, grouped by server | Yes | Yes | Yes | Shipped | #5 |  |
 | Search by voice: one tap on the microphone in the Search bar and what you say fills the field (on device where the language allows) | n/a | Yes | Yes | Shipped | #208 | Apple TV uses the Siri Remote microphone |
 | Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | Shipped | #8 #15 |  |
@@ -259,7 +261,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | EPUB and text books: font, size, line spacing, Dark/Sepia/Light, one or two columns, contents | Yes | Yes | Yes | Shipped | #22 #93 | Settings per profile, like a Kindle |
-| PDF read as pages in the page and vertical readers | Yes | Yes | Yes | Shipped | #22 #95 |  |
+| PDF read as pages in the page and vertical readers | Yes | Yes | Yes | Shipped | #22 #95 #248 | Kavita PDFs open after the first page's few hundred KB while the rest downloads behind (whole download with a progress bar and Cancel when a server has no ranges), then open at once; pages drawn sharp on the device |
 | Picture-only EPUBs open in the image readers | Yes | Yes | Yes | Shipped | #93 |  |
 | Footnote pop-ups, paragraph-exact Kavita resume | No | No | No | Planned | docs/BOOKS-AND-PDF.md |  |
 

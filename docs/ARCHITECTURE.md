@@ -701,8 +701,10 @@ See [BOOKS-AND-PDF.md](BOOKS-AND-PDF.md) for what each backend serves.
 - `ContentFormat` (`images`, `pdf`, `epub`, `text`) is on `SeriesSummary`
   and `Chapter` (nil means images). Kavita maps its `MangaFormat`. Posters
   and chapter rows show a `FormatBadge` for PDF/EPUB/TXT only.
-- PDFs read in the image readers: Kavita renders their pages
-  (`extractPdf=true`).
+- PDFs read in the image readers. Kavita PDFs are downloaded once
+  (`api/Reader/pdf`) and drawn on the device like OPDS ones
+  (`KavitaClient.pdfPages(for:)`, `LocalPDFRenderer`), with a progress bar
+  (`DownloadProgress`); see BOOKS-AND-PDF.md for why not `extractPdf=true`.
 - `ReaderView` hands chapters whose format `isText` to
   `Reader/Book/BookReaderView`. The backend must conform to `BookProviding`
   (`bookManifest(for:)`, `bookSection(_:of:)`); `KavitaClient` does, through

@@ -92,6 +92,12 @@ public protocol MangaServer: Sendable {
     /// override it.
     func chapterCount(seriesID: String) async throws -> SeriesCount
 
+    /// `series` (all from `category`) with `SeriesSummary.authors` filled
+    /// in where the listing left them out, for the Author sort
+    /// (`AuthorOrder`). The default returns them as they are: every
+    /// listing but Kavita's already says. Wrapper servers must forward it.
+    func withAuthors(_ series: [SeriesSummary], in category: MangaCategory) async throws -> [SeriesSummary]
+
     /// Page URLs (and sizes, when the server knows them) for a chapter.
     func pages(for chapter: Chapter) async throws -> [PageDescriptor]
 
@@ -158,12 +164,16 @@ public extension MangaServer {
 
     func chapterCount(seriesID: String) async throws -> SeriesCount {
         let detail = try await seriesDetail(seriesID)
-        return SeriesCount(chapters: detail.chapters, seriesFormat: detail.summary.format)
+        var count = SeriesCount(chapters: detail.chapters, seriesFormat: detail.summary.format)
+        count.authors = detail.authors
+        return count
     }
 
     func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort) async throws -> Paged<SeriesSummary> {
         try await series(in: category, page: page, pageSize: pageSize)
     }
+
+    func withAuthors(_ series: [SeriesSummary], in category: MangaCategory) async throws -> [SeriesSummary] { series }
 
     var libraryFilterSupport: LibraryFilterSupport { [] }
 

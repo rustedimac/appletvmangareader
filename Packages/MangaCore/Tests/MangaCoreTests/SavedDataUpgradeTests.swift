@@ -133,6 +133,10 @@ enum SavedFormats {
         // choices to browse. Built on the half-page-zoom fixture, so the
         // newest covers everything.
         "appstate-v1-2026-12-04-bookmarks-section",
+        // Adds `authors` to series summaries (author line under poster
+        // titles, Author sort) and `showsAuthor` to browse. Built on the
+        // bookmarks-section fixture, so the newest covers everything.
+        "appstate-v1-2026-12-02-authors",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
