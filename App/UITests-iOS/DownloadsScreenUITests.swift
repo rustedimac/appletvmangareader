@@ -158,17 +158,20 @@ final class DownloadsScreenUITests: XCTestCase {
         XCTAssertFalse(app.buttons["downloads.edit"].exists)
     }
 
-    /// Settings > Downloads: the group sits right after the profile's
-    /// reading settings; Remove After Reading's default shows on a series'
+    /// Settings > Downloads: a row with the reading settings opens the
+    /// Downloads page; Remove After Reading's default shows on a series'
     /// Download menu; Delete All Downloads empties the screen.
     func testSettingsDownloadsGroup() {
         tab("Settings")
+        let row = app.buttons["settings.downloads"]
+        XCTAssertTrue(row.waitForExistence(timeout: 5), "No Downloads row in Settings")
+        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].exists,
+                      "Downloads isn't with the reading settings")
+        XCTAssertFalse(app.switches["settings.downloads.cellular"].exists,
+                       "Download settings are still inline on the Settings root")
+        row.tap()
         let cellular = app.switches["settings.downloads.cellular"]
-        let servers = app.descendants(matching: .any)["settings.addServer"]
-        for _ in 0..<4 where !cellular.exists { app.swipeUp() }
-        XCTAssertTrue(cellular.waitForExistence(timeout: 5), "No Downloads group in Settings")
-        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].exists
-                      || cellular.frame.minY < servers.frame.minY, "Downloads isn't with the reading settings")
+        XCTAssertTrue(cellular.waitForExistence(timeout: 5), "No Downloads page")
         XCTAssertEqual(cellular.value as? String, "0")
 
         let remove = app.buttons["settings.downloads.removeAfterReading"]
