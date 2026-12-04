@@ -1,0 +1,61 @@
+# Website
+
+The marketing page for the app: one static page, no build step, no
+dependencies, no requests to anyone else's servers.
+
+```
+website/
+  index.html        the page (all copy lives here)
+  css/tokens.css    brand tokens: the only file to change for a new look
+  css/site.css      layout and components, written against the tokens
+  js/site.js        light/dark toggle and the reader demo (optional)
+  tools/bundle.py   joins everything into one file for previews
+```
+
+Preview it: `python3 -m http.server -d website 8000`, then open
+http://localhost:8000. One-file copy: `python3 website/tools/bundle.py out.html`.
+
+**It is not published anywhere yet.** The Pages workflow publishes `web/`
+only (the tracker sign-in page). Where this goes (address, domain) is
+John's call.
+
+## Changing the look
+
+The design is expected to change once the logo is final, so everything
+visual is a token in `css/tokens.css`:
+
+1. **Brand**: the four palette colors, the font stacks, radii and widths.
+2. **Roles**: ground, text, rules, accent, button, gradient, glow, and the
+   colors of the drawn devices and pages. Dark is the default; the two light
+   blocks (system setting and the page's own toggle) must stay identical.
+
+`site.css` names roles only, never a brand color or a literal color. To
+re-skin: edit the brand values, then check each role still passes contrast
+(body text 4.5:1, large text and control borders 3:1) in dark and light.
+Soft Violet on Deep Midnight is 4.3:1, so it is used for graphics and large
+gradient text, not for body-size text.
+
+The mark beside the name (`.logo-mark`) and the name "Manga Reader" are
+placeholders. The name appears in `index.html` only; replace all of them
+together.
+
+## Content rules
+
+- Feature claims come from `docs/features/features.csv`. Only shipped
+  features are stated as present; open, planned and not-planned rows go in
+  the Roadmap section. Update the page when a feature PR changes the story.
+- Every device and page on the site is drawn in CSS. No screenshots until
+  John says "release ready", no real manga covers or titles, and nothing
+  AI-generated, ever.
+- The one Japanese sample line is the opening of 吾輩は猫である (Natsume
+  Sōseki, 1905), public domain.
+- No real logos of other products; server names appear as text.
+- No analytics, cookies, web fonts or third-party scripts. The only thing
+  stored is the reader's light/dark choice, in their own browser.
+
+## Checks before changing it
+
+Phone (390 px) and desktop (1280 px), dark and light, no sideways scroll;
+keyboard: Tab reaches every control with a visible focus ring, arrow keys
+turn pages while the demo controls have focus; the page reads fully with
+JavaScript off (the demo controls and theme button only appear with it).

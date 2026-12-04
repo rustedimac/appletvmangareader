@@ -1,0 +1,107 @@
+/* Brand tokens. This is the only file to change when the look changes.
+   Layout concept: a dark room with one lit screen; editorial text on the
+   left edge, a ruled index for the feature list, devices drawn in code.
+
+   1. Brand: the raw palette and type from the brand sheet.
+   2. Roles: what the site's CSS actually uses (ground, text, accent ...).
+      site.css never names a brand color or a literal color, only roles.
+   Dark is the default; light values follow in two blocks (system setting,
+   and the page's own toggle). Keep the two light blocks identical. */
+
+:root {
+  /* 1. Brand */
+  --brand-midnight: #191023; /* Deep Midnight Violet: icon background */
+  --brand-violet: #9566C9;   /* Soft Violet: primary gradient accent */
+  --brand-orange: #FEA765;   /* Warm Orange: secondary gradient accent */
+  --brand-ivory: #FFF1E1;    /* Warm Ivory: primary lettering */
+
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "Noto Serif", Georgia, serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-jp: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
+  --display-weight: 600;
+  --display-tracking: -0.015em;
+
+  --radius-s: 6px;
+  --radius-m: 12px;
+  --radius-pill: 999px;
+  --rule: 1px;
+  --page-max: 1120px;
+  --gutter: 20px;
+
+  /* 2. Roles (dark) */
+  color-scheme: dark;
+  --bg: var(--brand-midnight);
+  --bg-band: #20152D;        /* alternate section ground */
+  --surface: #2A1C3B;        /* raised controls */
+  --line: #3D2D52;           /* rules and borders */
+  --line-strong: #6B5A80;    /* control borders (3:1 on --bg) */
+  --fg: var(--brand-ivory);
+  --fg-muted: #C4B5CC;
+  --accent-text: var(--brand-orange); /* links, eyebrows: text-safe on --bg */
+  --accent-mark: var(--brand-violet); /* dots, bars: graphics only */
+  --grad-a: #B48BE4;         /* gradient start (large text and graphics) */
+  --grad-b: var(--brand-orange);
+  --btn-bg: var(--brand-ivory);
+  --btn-fg: var(--brand-midnight);
+  --focus: var(--brand-orange);
+  --glow-a: rgb(149 102 201 / 0.42);  /* light the screen throws on the wall */
+  --glow-b: rgb(254 167 101 / 0.20);
+
+  /* Drawn devices and pages: the same in both themes */
+  --device-bezel: #0C0711;
+  --device-edge: #45355A;
+  --device-screen: #0F0916;
+  --paper: #F6EFE6;
+  --ink: #1B1420;
+  --ink-soft: #5D5364;
+  --panel-a: var(--brand-violet);
+  --panel-b: var(--brand-orange);
+  --panel-c: #3A2456;
+  --panel-d: #F3D9C2;
+  --sheet-bg: #241831;
+  --sheet-fg: var(--brand-ivory);
+  --sheet-muted: #C4B5CC;
+  --sheet-line: #45355A;
+  --sheet-accent: var(--brand-orange);
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --bg: #FFF9F2;
+    --bg-band: var(--brand-ivory);
+    --surface: #FFFFFF;
+    --line: #E6D5C3;
+    --line-strong: #8F7F96;
+    --fg: var(--brand-midnight);
+    --fg-muted: #5A4A66;
+    --accent-text: #6A3FA6;
+    --accent-mark: var(--brand-violet);
+    --grad-a: #6A3FA6;
+    --grad-b: #B5521B;
+    --btn-bg: var(--brand-midnight);
+    --btn-fg: var(--brand-ivory);
+    --focus: #6A3FA6;
+    --glow-a: rgb(149 102 201 / 0.30);
+    --glow-b: rgb(254 167 101 / 0.34);
+  }
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #FFF9F2;
+  --bg-band: var(--brand-ivory);
+  --surface: #FFFFFF;
+  --line: #E6D5C3;
+  --line-strong: #8F7F96;
+  --fg: var(--brand-midnight);
+  --fg-muted: #5A4A66;
+  --accent-text: #6A3FA6;
+  --accent-mark: var(--brand-violet);
+  --grad-a: #6A3FA6;
+  --grad-b: #B5521B;
+  --btn-bg: var(--brand-midnight);
+  --btn-fg: var(--brand-ivory);
+  --focus: #6A3FA6;
+  --glow-a: rgb(149 102 201 / 0.30);
+  --glow-b: rgb(254 167 101 / 0.34);
+}
