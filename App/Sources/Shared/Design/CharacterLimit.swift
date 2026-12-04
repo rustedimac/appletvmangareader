@@ -20,7 +20,7 @@ extension View {
                 if let counter = limit.counter(for: text.wrappedValue) {
                     Text(counter)
                         .font(TextStyle.detail.monospacedDigit())
-                        .foregroundStyle(text.wrappedValue.count >= limit.max ? Color.orange : Color.secondary)
+                        .foregroundStyle(text.wrappedValue.count >= limit.max ? StatusColor.warning : Color.secondary)
                         .accessibilityLabel("\(text.wrappedValue.count) of \(limit.max) characters")
                         .accessibilityIdentifier("\(identifier ?? "field").count")
                 }

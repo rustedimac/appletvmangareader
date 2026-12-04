@@ -2,9 +2,9 @@ import SwiftUI
 import MangaCore
 
 extension ServerIssue {
-    /// Orange for something to fix; a filter hiding a server on purpose
-    /// isn't an error, so it stays secondary.
-    var tint: Color { kind == .hiddenByFilters ? .secondary : .orange }
+    /// The warning color for something to fix; a filter hiding a server on
+    /// purpose isn't an error, so it stays secondary.
+    var tint: Color { kind == .hiddenByFilters ? .secondary : StatusColor.warning }
 }
 
 /// The short note on a server's row in Library and Settings:

@@ -276,10 +276,10 @@ struct ServerEditorView: View {
                 if let message = draft.validationMessage, !draft.address.isEmpty {
                     SettingsFooter(message)
                 } else if let saveError {
-                    SettingsFooter(saveError).foregroundStyle(.red)
+                    SettingsFooter(saveError).foregroundStyle(StatusColor.error)
                         .accessibilityIdentifier("serverEditor.error")
                 } else if case .failure(let message) = test {
-                    SettingsFooter(message).foregroundStyle(.red)
+                    SettingsFooter(message).foregroundStyle(StatusColor.error)
                 } else if case .success(let message) = test {
                     SettingsFooter(message)
                 }
@@ -322,8 +322,8 @@ struct ServerEditorView: View {
         switch test {
         case .idle: EmptyView()
         case .running: ProgressView()
-        case .success: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-        case .failure: Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+        case .success: Image(systemName: "checkmark.circle.fill").foregroundStyle(StatusColor.success)
+        case .failure: Image(systemName: "xmark.octagon.fill").foregroundStyle(StatusColor.error)
         }
     }
 

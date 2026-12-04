@@ -1028,8 +1028,10 @@ Menu simply goes back.
   showing "Can't connect" on iPhone), move the status under the subtitle
   (`ViewThatFits`) instead of truncating the title.
 - Status words ("No API key") use `TextStyle.value` on the trailing line
-  (`detail` under a label) and a semantic color (`.orange` for attention,
-  `.red` only for errors).
+  (`detail` under a label) and a `StatusColor` (`warning` for attention,
+  `error` only for errors, `success` for a check that passed). Never the
+  system `.orange`, `.red` or `.green` for text or a status symbol: they
+  are about 2:1 to 3.4:1 on a light page (`Shared/Design/StatusColors.swift`).
 
 ### Empty, loading and error states
 
@@ -1237,6 +1239,8 @@ of the device, not of a profile. The Apple TV app was locked to Dark from
   once with a name (`PosterPlaceholder`), or a color set with a Dark
   variant (`LaunchBackground`). Give the contrast against its ground in
   the comment: 4.5:1 for text, 3:1 for large text and for shapes.
+- **Status text** uses `StatusColor` (darker in Light), never the system
+  orange, red or green, which are made for a dark ground.
 - **Tint on a light page**: system blue text on white is 4.0:1, which is
   enough only at 17 pt semibold or larger. Smaller tinted text (a caption
   link, a status word) uses `.primary` or `.secondary`, or sits on a filled

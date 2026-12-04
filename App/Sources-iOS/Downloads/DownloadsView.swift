@@ -229,8 +229,8 @@ private struct DownloadQueueRow: View {
             VStack(alignment: .leading, spacing: Space.xxs) {
                 Text(entry.chapterTitle.isEmpty ? "Chapter" : entry.chapterTitle)
                     .lineLimit(1)
-                // The series in grey, a failure in orange.
-                Text("\(Text(entry.seriesTitle.isEmpty ? "" : entry.seriesTitle + " · ").foregroundColor(.secondary))\(Text(status).foregroundColor(entry.state == .failed ? .orange : .secondary))")
+                // The series in grey, a failure in the warning color.
+                Text("\(Text(entry.seriesTitle.isEmpty ? "" : entry.seriesTitle + " · ").foregroundColor(.secondary))\(Text(status).foregroundColor(entry.state == .failed ? StatusColor.warning : .secondary))")
                     .font(.caption)
                     .lineLimit(2)
             }

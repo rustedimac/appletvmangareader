@@ -349,7 +349,7 @@ struct ReadingListView: View {
                         ProgressView()
                     } else if entry.isRead {
                         Image(systemName: "checkmark.circle.fill")
-                            .foregroundStyle(.green)
+                            .foregroundStyle(StatusColor.success)
                             .accessibilityHidden(true)
                     }
                 }

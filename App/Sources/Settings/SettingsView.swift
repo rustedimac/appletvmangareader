@@ -432,7 +432,7 @@ private struct ServerRow: View {
             if let issue {
                 ServerIssueLabel(issue: issue, font: TextStyle.value)
             } else if server.kind.requiresLogin && credential == nil {
-                Text(server.kind == .kavita ? "Not signed in" : "No login").font(TextStyle.value).foregroundStyle(.orange)
+                Text(server.kind == .kavita ? "Not signed in" : "No login").font(TextStyle.value).foregroundStyle(StatusColor.warning)
             } else if let user = credential?.username {
                 Text(user).font(TextStyle.value).foregroundStyle(.secondary)
             }
