@@ -105,7 +105,12 @@ final class ReaderTouchUITests: XCTestCase {
     func testQuickSideTapsTurnTwiceAndDontZoom() {
         launch()
         expectPage("1 / 6")
-        point(0.1, 0.5).doubleTap()
+        // Two taps, not doubleTap(): on iOS 27.2 XCUITest's doubleTap()
+        // sends the second touch at the very instant the first lifts, and
+        // SwiftUI's gestures never see it (UIKit gets it, tapCount 2).
+        let side = point(0.1, 0.5)
+        side.tap()
+        side.tap()
         XCTAssertFalse(element("reader.zoom").waitForExistence(timeout: 1), "A side double-tap zoomed")
         // Turns leave the controls up, so the page number is still there.
         expectPage("3 / 6")

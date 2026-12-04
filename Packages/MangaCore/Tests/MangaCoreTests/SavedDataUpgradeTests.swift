@@ -102,12 +102,11 @@ enum SavedFormats {
         "appstate-v1-2026-11-30-natural-scrolling",
         // Adds `doubleTapZoom` to reader settings (where a double tap
         // zooms on iPhone/iPad: off, center, everywhere). Built on the
-        // natural-scrolling fixture, so the newest covers everything.
+        // natural-scrolling fixture.
         "appstate-v1-2026-11-30-double-tap-zoom",
         // Saves the profile's library layout as `posterLayout` (Grid became
         // every library's default, 2026-12-01; an older `gridDensity` reads
-        // as Grid unless Large Grid). Built on the double-tap-zoom fixture,
-        // so the newest covers everything.
+        // as Grid unless Large Grid). Built on the double-tap-zoom fixture.
         "appstate-v1-2026-12-01-poster-layout",
         // Look Up opens on a hold at any time (John, 2026-12-01): reader
         // settings save `holdLookUp` (on by default) and no longer read the
@@ -117,12 +116,27 @@ enum SavedFormats {
         // Adds a bookmark's `note`. Built on the poster-layout fixture.
         "appstate-v1-2026-12-02-bookmark-notes",
         // Hold Text to Look Up saved as `holdLookUp` on the newest data
-        // (bookmark notes included), so the newest covers everything.
+        // (bookmark notes included).
         "appstate-v1-2026-12-02-hold-look-up",
+        // Adds `releases` to profile data (release group per series, Fill
+        // Gaps). Built on the hold-look-up fixture.
+        "appstate-v1-2026-12-02-releases",
+        // Adds Auto-Download New Chapters (`autoDownloadNew`, and a
+        // per-series On/Off) to a profile's `downloads`. Built on the
+        // releases fixture, so the newest covers everything.
+        "appstate-v1-2026-12-03-auto-download-new",
+        // Adds `halfPageZoom` to reader settings (Apple TV: zoom to half a
+        // page at a time, Down for the next half). Built on the
+        // auto-download-new fixture, so the newest covers everything.
+        "appstate-v1-2026-12-03-half-page-zoom",
+        // Adds the series page Bookmarks section's default and per-series
+        // choices to browse. Built on the half-page-zoom fixture, so the
+        // newest covers everything.
+        "appstate-v1-2026-12-04-bookmarks-section",
         // Adds `tint` to reader settings' picture (Page Tone: warm or
-        // sepia over every page). Built on the 2026-12-02 hold-look-up fixture, so
-        // the newest covers everything.
-        "appstate-v1-2026-12-02-page-tint",
+        // sepia over every page). Built on the bookmarks-section fixture,
+        // so the newest covers everything.
+        "appstate-v1-2026-12-04-page-tint",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -165,6 +179,10 @@ enum SavedFormats {
         // follows the profile default instead (never deletes more than Off
         // would, and the person can set it again).
         "profileData.*.downloads.removeAfterReadingOverrides.*",
+        // A series' Bookmarks section choice this build doesn't know is
+        // dropped: the series follows the default again (a view choice,
+        // not data).
+        "profileData.*.browse.seriesBookmarksSection.*",
     ]
 
     /// A different unknown value for each string, so sets keep their size.
@@ -291,6 +309,8 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(reader.picture.denoise, .low)
         XCTAssertEqual(reader.pencilDraws, .whileAnnotating)
         XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.pencilDraws, .always)
+        XCTAssertTrue(reader.halfPageZoom)
+        XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.halfPageZoom, true)
     }
 
     /// Tap zones saved before the Mihon-style layouts keep what they did.
@@ -319,6 +339,23 @@ final class SavedDataUpgradeTests: XCTestCase {
         let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-30-double-tap-zoom"))
         XCTAssertEqual(new.profileData[me.uuidString]?.defaultReaderSettings.doubleTapZoom, .everywhere)
         XCTAssertEqual(new.readerSettings(for: lantern, profile: me).doubleTapZoom, .off)
+    }
+
+    /// Auto-Download New Chapters is off for state saved before it
+    /// existed; the saved default and a series' own choice load.
+    func testAutoDownloadNewLoads() throws {
+        let me = UUID(uuidString: F.meID)!
+        let lantern = SeriesRef(serverID: UUID(uuidString: F.kavitaID)!, seriesID: "12")
+        let (old, _) = try decodeState(SavedJSON.load("appstate-v1-2026-11-30-double-tap-zoom"))
+        XCTAssertFalse(old.autoDownloadNewDefault(profile: me))
+        XCTAssertEqual(old.autoDownloadNew(for: lantern, profile: me),
+                       AutoDownloadChoice(value: false, isOverride: false, profileDefault: false))
+        let (new, _) = try decodeState(SavedJSON.load("appstate-v1-2026-12-03-auto-download-new"))
+        XCTAssertTrue(new.autoDownloadNewDefault(profile: me))
+        XCTAssertEqual(new.autoDownloadNew(for: lantern, profile: me),
+                       AutoDownloadChoice(value: false, isOverride: true, profileDefault: true))
+        // The rest of the downloads settings are still there.
+        XCTAssertEqual(new.keepNextUnread(for: lantern, profile: me).value, 5)
     }
 
     /// Slide for Brightness is on for state saved before it existed, and

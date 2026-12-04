@@ -183,13 +183,13 @@
                 "naturalScrolling": false,
                 "orientationLock": "landscape",
                 "pencilDraws": "always",
+                "halfPageZoom": true,
                 "picture": {
                     "brightness": 0,
                     "color": "normal",
                     "contrast": 1,
                     "denoise": "off",
                     "sharpen": "off",
-                    "tint": "warm",
                     "tone": "original",
                     "upscaling": "standard"
                 },
@@ -204,6 +204,10 @@
                 "doubleTapZoom": "everywhere"
             },
             "downloads": {
+                "autoDownloadNew": true,
+                "autoDownloadNewOverrides": {
+                    "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": false
+                },
                 "keepNextUnread": 3,
                 "keepNextUnreadOverrides": {
                     "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": 5
@@ -323,13 +327,13 @@
                     "naturalScrolling": true,
                     "orientationLock": "auto",
                     "pencilDraws": "whileAnnotating",
+                    "halfPageZoom": true,
                     "picture": {
                         "brightness": -0.2,
                         "color": "grayscale",
                         "contrast": 1.2,
                         "denoise": "low",
                         "sharpen": "low",
-                        "tint": "sepia",
                         "tone": "restoreFaded",
                         "upscaling": "lanczos"
                     },
@@ -361,6 +365,15 @@
                     "title": "Tidewater Notes",
                     "unreadChapters": 3,
                     "unreadCount": 2
+                }
+            },
+            "releases": {
+                "fillsGaps": false,
+                "fillsGapsOverrides": {
+                    "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": true
+                },
+                "groups": {
+                    "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": "Fixture Scans"
                 }
             },
             "serverSettings": {
@@ -422,13 +435,13 @@
                 "naturalScrolling": false,
                 "orientationLock": "auto",
                 "pencilDraws": "always",
+                "halfPageZoom": true,
                 "picture": {
                     "brightness": 0,
                     "color": "normal",
                     "contrast": 1,
                     "denoise": "off",
                     "sharpen": "off",
-                    "tint": "original",
                     "tone": "whitenPaper",
                     "upscaling": "standard"
                 },

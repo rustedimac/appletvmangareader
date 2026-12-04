@@ -73,9 +73,32 @@ actor PageTextRecognizer {
         guard width > 0, height > 0, !rect.isEmpty, let piece = render(rect) else { return PageText(bubbles: []) }
         let pieceBox = TextBox(x: Double(rect.minX) / Double(width), y: Double(rect.minY) / Double(height),
                                width: Double(rect.width) / Double(width), height: Double(rect.height) / Double(height))
-        let lines = try await Self.cleanLines(in: piece).map { PageTextTiling.onPage($0, tile: pieceBox) }
+        let read = try await Self.cleanLines(in: Self.enlarged(piece))
+        let lines = Self.inBalloons(read, of: piece).map { PageTextTiling.onPage($0, tile: pieceBox) }
         try Task.checkCancellation()
         return PageText(bubbles: PageTextGrouping.bubbles(from: lines, aspect: Double(width) / Double(height)))
+    }
+
+    /// The largest side a held area is enlarged to.
+    static let enlargedMaxSide = 2048
+
+    /// The held area drawn at twice its size (smoothly), up to
+    /// `enlargedMaxSide`. Raw manga pages are often narrower than the
+    /// screen, so a column of text is ~28 px wide with its furigana pressed
+    /// against it; read at that size the recognizer dropped whole columns
+    /// and misread kanji (変えられる lost; 見た目 as 見た助). Over 122 bubbles
+    /// from 9 series this cut the character error rate from 4.9% to 4.2%
+    /// and fixed John's lost column (2026-12-03, docs/LOOKUP.md).
+    static func enlarged(_ image: CGImage) -> CGImage {
+        let scale = min(2, Double(enlargedMaxSide) / Double(max(image.width, image.height)))
+        guard scale > 1.05 else { return image }
+        let width = Int((Double(image.width) * scale).rounded()), height = Int((Double(image.height) * scale).rounded())
+        guard let context = CGContext(data: nil, width: width, height: height, bitsPerComponent: 8, bytesPerRow: 0,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return image }
+        context.interpolationQuality = .high
+        context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+        return context.makeImage() ?? image
     }
 
     // MARK: Recognition
@@ -87,7 +110,7 @@ actor PageTextRecognizer {
         let tiles = PageTextTiling.tiles(pixelWidth: width, pixelHeight: height)
         let whole = CGRect(x: 0, y: 0, width: width, height: height)
         var perTile: [[PageTextLine]] = []
-        for tile in tiles {
+        for (index, tile) in tiles.enumerated() {
             try Task.checkCancellation()
             let rect = tiles.count == 1 ? whole
                 : CGRect(x: 0, y: (tile.y * Double(height)).rounded(.down),
@@ -95,12 +118,44 @@ actor PageTextRecognizer {
             guard let piece = render(rect) else { continue }
             let pieceBox = TextBox(x: 0, y: Double(rect.minY) / Double(height), width: 1,
                                    height: Double(rect.height) / Double(height))
-            let lines = try await cleanLines(in: piece)
+            // Balloon ids are per tile: keep each tile's apart.
+            let lines = inBalloons(try await cleanLines(in: piece), of: piece, idBase: index * 1_000_000)
             perTile.append(tiles.count == 1 ? lines : lines.map { PageTextTiling.onPage($0, tile: pieceBox) })
         }
         let lines = tiles.count == 1 ? (perTile.first ?? []) : PageTextTiling.merged(perTile)
         let aspect = Double(width) / Double(height)
         return PageText(bubbles: PageTextGrouping.bubbles(from: lines, aspect: aspect))
+    }
+
+    /// The lines with the drawn balloon each sits in (`BalloonFinder`), so
+    /// a bubble whose columns start at different heights reads whole and
+    /// neighbouring bubbles stay apart. `image` is the picture the lines'
+    /// boxes are fractions of.
+    static func inBalloons(_ lines: [PageTextLine], of image: CGImage, idBase: Int = 0) -> [PageTextLine] {
+        guard !lines.isEmpty, let map = inkMap(image) else { return lines }
+        let ids = BalloonFinder.balloons(for: lines.map(\.box), in: map.thickened())
+        return zip(lines, ids).map { line, id in
+            var line = line
+            line.balloon = id.map { $0 + idBase }
+            return line
+        }
+    }
+
+    /// The picture in grey, at most 1000 px on its longest side, as ink and paper.
+    static func inkMap(_ image: CGImage) -> InkMap? {
+        let scale = min(1, 1000 / Double(max(image.width, image.height)))
+        let width = max(1, Int((Double(image.width) * scale).rounded()))
+        let height = max(1, Int((Double(image.height) * scale).rounded()))
+        var gray = [UInt8](repeating: 255, count: width * height)
+        let drawn = gray.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: width, height: height, bitsPerComponent: 8,
+                                          bytesPerRow: width, space: CGColorSpaceCreateDeviceGray(),
+                                          bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            context.interpolationQuality = .medium
+            context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
+            return true
+        }
+        return drawn ? InkMap(width: width, height: height, gray: gray) : nil
     }
 
     /// The text lines in an image, read without its furigana: when the first

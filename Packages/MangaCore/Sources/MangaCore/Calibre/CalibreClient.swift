@@ -333,7 +333,7 @@ public final class CalibreClient: MangaServer, @unchecked Sendable {
 
     static func sorted(_ groups: [CalibreGroup], by sort: LibrarySort) -> [CalibreGroup] {
         func byTitle(_ a: CalibreGroup, _ b: CalibreGroup) -> Bool {
-            a.sortTitle.localizedStandardCompare(b.sortTitle) == .orderedAscending
+            AlphabetIndex.areInIncreasingOrder(a.sortTitle, b.sortTitle)
         }
         switch sort {
         case .titleAscending, .recentlyRead, .random: return groups.sorted(by: byTitle)

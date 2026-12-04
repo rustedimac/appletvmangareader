@@ -48,10 +48,11 @@ struct ReaderDefaultsView: View {
                     .accessibilityIdentifier("readerDefaults.fit")
                 Toggle(ReaderMenuItem.cropBorders.title, isOn: settings.cropBorders)
                     .accessibilityIdentifier("readerDefaults.cropBorders")
-                SettingsPicker(ReaderMenu.title(.zoom), selection: settings.zoomScale,
-                               options: Self.options(ReaderMenuOptions.zoomScales,
-                                                     current: model.defaultReaderSettings.zoomScale),
-                               systemImage: "plus.magnifyingglass") { ReaderMenuOptions.zoomLabel($0) }
+                // Half Page (`HalfPageZoom`) follows the magnifications.
+                SettingsPicker(ReaderMenu.title(.zoom), selection: zoomChoice,
+                               options: Self.zoomOptions(current: model.defaultReaderSettings),
+                               systemImage: "plus.magnifyingglass",
+                               footnote: ReaderMenuOptions.halfPageFootnote) { $0.title }
                     .accessibilityIdentifier("readerDefaults.zoomScale")
                 // Apple TV for now: on touch screens a zoomed page doesn't turn.
                 if Platform.isTV {
@@ -336,6 +337,19 @@ struct ReaderDefaultsView: View {
 
     /// Preset values, plus the current one if it isn't a preset, so the
     /// picker always has a matching row.
+    #if os(tvOS)
+    /// The zoom row on Apple TV: magnification or Half Page. One row sets
+    /// both `settings.zoomScale` and `settings.halfPageZoom`.
+    private var zoomChoice: Binding<ZoomChoice> {
+        Binding(get: { model.defaultReaderSettings.zoomChoice(halfPageAvailable: true) },
+                set: { model.setDefaultReaderSettings(model.defaultReaderSettings.with(zoomChoice: $0)) })
+    }
+
+    private static func zoomOptions(current: ReaderSettings) -> [ZoomChoice] {
+        options(ReaderMenuOptions.zoomScales, current: current.zoomScale).map(ZoomChoice.scale) + [.halfPage]
+    }
+    #endif
+
     private static func options(_ presets: [Double], current: Double) -> [Double] {
         presets.contains(current) ? presets : (presets + [current]).sorted()
     }
