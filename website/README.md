@@ -25,7 +25,7 @@ The design is expected to change once the logo is final, so everything
 visual is a token in `css/tokens.css`:
 
 1. **Brand**: the four palette colors, the font stacks, radii and widths.
-2. **Roles**: ground, text, rules, accent, button, gradient, glow, and the
+2. **Roles**: ground, text, rules, accent, button, headline emphasis, and the
    colors of the drawn devices and pages. Dark is the default; the two light
    blocks (system setting and the page's own toggle) must stay identical.
 
@@ -36,8 +36,12 @@ change together: violet marks what you can tap, orange is the accent.
 `site.css` names roles only, never a brand color or a literal color. To
 re-skin: edit the brand values, then check each role still passes contrast
 (body text 4.5:1, large text and control borders 3:1) in dark and light.
-Soft Violet on Deep Midnight is 4.3:1, so it is used for graphics and large
-gradient text, not for body-size text.
+Soft Violet on Deep Midnight is 4.3:1, so it is used for graphics, not for
+body-size text.
+
+No gradients (John, 2026-12-04: they read as "gamer-y"). Flat brand colors
+only: violet for things you can tap, orange for reading progress and small
+accents.
 
 The mark beside the name (`.logo-mark`) and the name "Manga Reader" are
 placeholders. The name appears in `index.html` only; replace all of them

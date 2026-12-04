@@ -1,9 +1,10 @@
 /* Brand tokens. This is the only file to change when the look changes.
-   Layout concept: a dark room with one lit screen; editorial text on the
+   Layout concept: a dark room with one screen; editorial text on the
    left edge, a ruled index for the feature list, devices drawn in code.
 
    1. Brand: the raw palette and type from the brand sheet.
    2. Roles: what the site's CSS actually uses (ground, text, accent ...).
+      Flat colors only: no gradients (John, 2026-12-04).
       site.css never names a brand color or a literal color, only roles.
    Values match the app's color tokens (project files design/colors/tokens.json,
    brandSurfaces set): violet means something you can tap, orange is an accent.
@@ -13,10 +14,9 @@
 :root {
   /* 1. Brand */
   --brand-midnight: #191023; /* Deep Midnight Violet: icon background */
-  --brand-violet: #9566C9;   /* Soft Violet: primary gradient accent */
-  --brand-orange: #FEA765;   /* Warm Orange: secondary gradient accent */
+  --brand-violet: #9566C9;   /* Soft Violet: primary accent */
+  --brand-orange: #FEA765;   /* Warm Orange: secondary accent */
   --brand-ivory: #FFF1E1;    /* Warm Ivory: primary lettering */
-  --brand-rose: #E4769B;     /* middle stop of the brand gradient (violet, rose, orange) */
 
   --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", "Noto Serif", Georgia, serif;
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -43,14 +43,10 @@
   --accent-text: var(--brand-orange); /* eyebrows and small accents: text-safe on --bg */
   --link: #D1B5F6;           /* links and yes-marks: violet means tappable */
   --accent-mark: var(--brand-violet); /* dots, bars: graphics only */
-  --grad-a: #BB97E8;         /* gradient for large text: violet, rose, orange */
-  --grad-mid: #F596B4;
-  --grad-b: #FEB077;
+  --emphasis: #D1B5F6;       /* the highlighted words in the headline */
   --btn-bg: var(--brand-ivory);
   --btn-fg: var(--brand-midnight);
   --focus: #D1B5F6;
-  --glow-a: rgb(149 102 201 / 0.42);  /* light the screen throws on the wall */
-  --glow-b: rgb(254 167 101 / 0.20);
 
   /* Drawn devices and pages: the same in both themes */
   --device-bezel: #0C0711;
@@ -83,14 +79,10 @@
     --accent-text: #693603;
     --link: #6F459C;
     --accent-mark: var(--brand-violet);
-    --grad-a: #6F459C;
-    --grad-mid: #A8456F;
-    --grad-b: #AA6328;
+    --emphasis: #6F459C;
     --btn-bg: var(--brand-midnight);
     --btn-fg: var(--brand-ivory);
     --focus: #8B5DBD;
-    --glow-a: rgb(149 102 201 / 0.30);
-    --glow-b: rgb(254 167 101 / 0.34);
   }
 }
 :root[data-theme="light"] {
@@ -105,12 +97,8 @@
   --accent-text: #693603;
   --link: #6F459C;
   --accent-mark: var(--brand-violet);
-  --grad-a: #6F459C;
-  --grad-mid: #A8456F;
-  --grad-b: #AA6328;
+  --emphasis: #6F459C;
   --btn-bg: var(--brand-midnight);
   --btn-fg: var(--brand-ivory);
   --focus: #8B5DBD;
-  --glow-a: rgb(149 102 201 / 0.30);
-  --glow-b: rgb(254 167 101 / 0.34);
 }
