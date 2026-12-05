@@ -120,6 +120,9 @@ struct PagedReaderView: View {
                 if let annotations, annotations.session != nil, session.edge == nil,
                    let spread = session.currentSpread, geo.size != .zero {
                     inkOverlay(annotations, spread: spread, size: geo.size)
+                        // The ink rides the swipe-down-to-close with its
+                        // page (John, 2026-12-05: it stayed put).
+                        .modifier(CloseDragEffect(offset: closeOffset, height: geo.size.height))
                 }
                 #endif
             }

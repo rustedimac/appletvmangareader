@@ -146,6 +146,13 @@ stroke.
   with its eye, then "Layers…", which opens the options on the layers page
   (`layersPageRequested`). Collapse and expand animate (the glass morphs on
   iOS 26 and later; a fade with Reduce Motion).
+- One canvas per page and layer, whether or not it takes strokes: the
+  active layer keeps its canvas when Annotate or the reader options turn
+  input on or off, so its ink never blinks while a new canvas draws it.
+  The overlay places its canvases again when it is first laid out (a
+  reopened chapter's first update comes before layout), and it rides the
+  swipe-down-to-close with its page (John, 2026-12-05). The lasso's menu
+  has no Insert Space (`InkCanvasView`).
 - The ink overlay is always drawn in the light appearance: in the dark
   reader PencilKit otherwise shows black ink as white and white as black
   (John, 2026-12-05). Exports already render light.
