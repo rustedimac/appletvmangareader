@@ -63,7 +63,7 @@ struct ReaderMenu: View {
                 .navigationTitle("Options")
                 .toolbar(.hidden, for: .navigationBar)
                 .containerBackground(.clear, for: .navigation)
-                // The palette's "Layers…" opens the options on the layers page.
+                // The top bar Layers panel's "Layers…" opens the options on the layers page.
                 .onAppear { openRequestedLayers() }
                 .onChange(of: annotations?.layersPageRequested) { _, _ in openRequestedLayers() }
                 .navigationDestination(for: ReaderMenuPage.self) { page in
