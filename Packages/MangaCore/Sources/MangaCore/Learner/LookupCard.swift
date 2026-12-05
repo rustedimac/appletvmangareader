@@ -35,6 +35,20 @@ public struct LookupCard: Sendable, Equatable {
     public var kanji: [KanjiInfo]
     /// Which language the meanings are in, and why (docs/LOOKUP.md, "Target language").
     public var meaningSource: MeaningSource = .english
+    /// The meanings that likely fit the sentence, shown first under "In
+    /// this sentence" with the others folded below (never hidden).
+    public var pick: SensePick? = nil
+
+    public struct SensePick: Sendable, Equatable {
+        public enum Source: Sendable, Equatable {
+            /// How the word is used (noun, adverb, with する…): SenseFit.
+            case grammar
+        }
+        /// Indices into `senses`, best first.
+        public var senses: [Int]
+        public var source: Source
+        public init(senses: [Int], source: Source) { self.senses = senses; self.source = source }
+    }
 
     public enum MeaningSource: Sendable, Equatable {
         /// English was asked for.
@@ -73,7 +87,9 @@ public extension LookupCard {
     ///   - meaningLanguage: the target's JMdict code ("ger"); "eng" for
     ///     English; empty when JMdict has no meanings in the target language.
     ///   - glosses: that language's meanings, when downloaded.
-    init(match: WordMatch, dictionary: LookupDictionary, meaningLanguage: String = "eng", glosses: LookupGlossDictionary? = nil) {
+    ///   - usage: how the word is used in its sentence (LookupToken.usage).
+    init(match: WordMatch, dictionary: LookupDictionary, meaningLanguage: String = "eng", glosses: LookupGlossDictionary? = nil,
+         usage: WordUsage? = nil) {
         let entry = match.entry
         let word: String
         if entry.kanji.contains(where: { $0.text == match.lemma }) { word = match.lemma }
@@ -97,6 +113,10 @@ public extension LookupCard {
             },
             kanji: word.filter(JapaneseText.isKanji).compactMap { dictionary.kanji($0) }
         )
+        var shownSenses = entry.senses
+        defer {
+            pick = SenseFit.fittingSenses(shownSenses, usage: usage).map { SensePick(senses: $0, source: .grammar) }
+        }
         switch meaningLanguage {
         case "eng":
             meaningSource = .english
@@ -106,6 +126,7 @@ public extension LookupCard {
             if let glosses {
                 if let own = glosses.senses(entry.id), !own.isEmpty {
                     senses = Self.senses(own)
+                    shownSenses = own
                     meaningSource = .target
                 } else {
                     meaningSource = .englishMissingForWord
