@@ -14,7 +14,7 @@ it; see the end of this page).
 | Open PR | 1 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
-| Planned | 4 |
+| Planned | 5 |
 | Not planned | 4 |
 
 ## App Store summary
