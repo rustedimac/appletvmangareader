@@ -403,6 +403,61 @@ final class LookupUITests: XCTestCase {
         expectPage("1 / 6")
     }
 
+    /// Hold then drag (John, 2026-12-04): a finger that held text and moves
+    /// carries the selection with it, and the page neither turns nor closes.
+    /// Held on 魚 of 猫が魚を食べている and dragged back to 猫: the run 猫が魚
+    /// is no dictionary word, so the card follows the finger to 猫. Dragged
+    /// straight down off the bubble, the nearest character (魚) stays and the
+    /// reader stays open on the same page.
+    func testHoldThenDragMovesTheSelection() {
+        holdThenDrag(shot: "hold-then-drag")
+    }
+
+    /// The same sideways (side panel on iPad, a sideways iPhone's side panel
+    /// or sheet): the drag still carries the card and nothing turns.
+    func testHoldThenDragSideways() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        holdThenDrag(shot: "hold-then-drag-landscape")
+    }
+
+    private func holdThenDrag(shot name: String) {
+        launchReader(["-readerLookUp", "1"])
+        waitForPage()
+        // A spread when sideways on iPad: whatever shows first must still show at the end.
+        let pageNumber = element("reader.chrome.pageNumber")
+        if !pageNumber.exists { window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        let firstPage = pageNumber.waitForExistence(timeout: 5) ? pageNumber.label : "1 / 6"
+        // The first hold reads the bubble (slow in a fresh simulator).
+        open(spot(.horizontal))
+        closePanel()
+        XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
+
+        let fish = spot(.horizontal)
+        let page = element("reader.page.0").frame
+        let cat = fish.withOffset(CGVector(dx: -0.14 * page.width, dy: 0))
+        fish.press(forDuration: Self.hold, thenDragTo: cat, withVelocity: .slow, thenHoldForDuration: 0.3)
+        waitForPanel()
+        let word = element("lookup.card.word")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '猫'"), object: word)],
+                                        timeout: 3), .completed, "Card shows \(word.label) after the drag")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+        closePanel()
+        XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
+
+        fish.press(forDuration: Self.hold, thenDragTo: fish.withOffset(CGVector(dx: 0, dy: 0.2 * page.height)),
+                   withVelocity: .fast, thenHoldForDuration: 0.2)
+        waitForPanel()
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '魚'"), object: word)],
+                                        timeout: 3), .completed, "Card shows \(word.label) after a drag off the bubble")
+        XCTAssertTrue(element("reader.paged").exists, "A drag after a hold on text closed the reader")
+        closePanel()
+        expectPage(firstPage)
+    }
+
     /// Without the dictionary, a hold on text asks for it, and a release
     /// that isn't out yet says so.
     func testWithoutTheDictionaryThePanelAsksForIt() {

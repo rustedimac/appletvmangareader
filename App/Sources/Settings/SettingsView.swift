@@ -4,6 +4,9 @@ import MangaCore
 /// Settings tab: who's reading, their servers, and their reader defaults.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
+    #if os(iOS)
+    @AppStorage(FrameMeter.defaultsKey) private var showsFrameMeter = false
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -108,6 +111,12 @@ struct SettingsView: View {
                     }
                     #endif
 
+                    #if os(iOS)
+                    // The annotation gesture demo again (the remote's help
+                    // page below is Apple TV only).
+                    AnnotationGesturesRow()
+                    #endif
+
                     // The remote's help page; touch controls are on screen.
                     #if os(tvOS)
                     NavigationLink {
@@ -130,6 +139,15 @@ struct SettingsView: View {
                 }
                 if !model.isGuest {
                     advancedSection
+                }
+                // Measures scrolling smoothness on the device (docs/PERFORMANCE.md).
+                Section {
+                    Toggle("Frame Rate Meter", isOn: $showsFrameMeter)
+                        .accessibilityIdentifier("settings.frameMeter")
+                } header: {
+                    SettingsHeader("Diagnostics")
+                } footer: {
+                    SettingsFooter("Shows the frame rate and any stutter at the top of the vertical reader while it scrolls.")
                 }
                 #endif
 
@@ -378,6 +396,27 @@ private struct IPadMenuSection: View {
             SettingsHeader("iPad")
         } footer: {
             SettingsFooter("Where the tabs sit in the bottom right corner: Horizontal in a row, Stacked in a column.")
+        }
+    }
+}
+#endif
+
+#if os(iOS)
+/// Settings > Annotation Gestures: replays the demo shown on the first
+/// Annotate (`AnnotationGestureDemo`).
+private struct AnnotationGesturesRow: View {
+    @State private var showing = false
+
+    var body: some View {
+        Button {
+            showing = true
+        } label: {
+            Label("Annotation Gestures", systemImage: "pencil.tip.crop.circle")
+        }
+        .accessibilityIdentifier("settings.annotationGestures")
+        .fullScreenCover(isPresented: $showing) {
+            AnnotationGestureDemo { showing = false }
+                .presentationBackground(.clear)
         }
     }
 }

@@ -88,6 +88,10 @@ struct ReaderDefaultsView: View {
                 SettingsPicker(PictureMenuItem.color.title, selection: settings.picture.color,
                                options: PictureColorMode.allCases, systemImage: "paintpalette") { $0.title }
                     .accessibilityIdentifier("readerDefaults.color")
+                SettingsPicker(PictureMenuItem.tint.title, selection: settings.picture.tint,
+                               options: PageTint.allCases, systemImage: "drop.halffull",
+                               footnote: PictureFootnotes.tint) { $0.title }
+                    .accessibilityIdentifier("readerDefaults.tint")
                 SettingsPicker(PictureMenuItem.tone.title, selection: settings.picture.tone,
                                options: PictureTone.allCases, systemImage: "doc.plaintext",
                                footnote: PictureFootnotes.tone) { $0.title }
@@ -107,8 +111,8 @@ struct ReaderDefaultsView: View {
                 SettingsHeader("Picture")
             } footer: {
                 SettingsFooter(Platform.isTV
-                     ? "Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen."
-                     : "Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill the screen.")
+                     ? "Page Tone tints every page in both readers. Scan Clean-Up, Noise Reduction, Sharpen and Upscaling apply in the paged reader and work on this device; Scan Clean-Up only changes old scans with yellowed or gray paper. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen."
+                     : "Page Tone tints every page in both readers. Scan Clean-Up, Noise Reduction, Sharpen and Upscaling apply in the paged reader and work on this device; Scan Clean-Up only changes old scans with yellowed or gray paper. Sharp (Lanczos) enlarges low-resolution scans to fill the screen.")
             }
 
             Section(settingsHeader: "Vertical Scroll") {
@@ -298,6 +302,10 @@ struct ReaderDefaultsView: View {
                 SettingsPicker(PictureMenuItem.color.title, selection: settings.picture.color,
                                options: PictureColorMode.allCases, systemImage: "paintpalette") { $0.title }
                     .accessibilityIdentifier("readerDefaults.color")
+                SettingsPicker(PictureMenuItem.tint.title, selection: settings.picture.tint,
+                               options: PageTint.allCases, systemImage: "drop.halffull",
+                               footnote: PictureFootnotes.tint) { $0.title }
+                    .accessibilityIdentifier("readerDefaults.tint")
                 SettingsPicker(PictureMenuItem.tone.title, selection: settings.picture.tone,
                                options: PictureTone.allCases, systemImage: "doc.plaintext",
                                footnote: PictureFootnotes.tone) { $0.title }
@@ -316,7 +324,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Picture")
             } footer: {
-                SettingsFooter("Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
+                SettingsFooter("Page Tone tints every page in both readers. Scan Clean-Up, Noise Reduction, Sharpen and Upscaling apply in the paged reader and work on this device; Scan Clean-Up only changes old scans with yellowed or gray paper. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
             }
             #endif
 
