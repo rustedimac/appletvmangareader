@@ -415,8 +415,21 @@ final class BookReaderSession {
         // The view closes it on Menu and again on disappear.
         if !refreshedOnClose {
             refreshedOnClose = true
+            noteOnDeck()
             model.refreshSeriesProgress(series.ref)
         }
         for task in fetches.values { task.cancel() }
+    }
+
+    /// Leaves the book On Deck (iPhone and iPad) unless it closed at the end
+    /// of its last chapter. The label is the book's section title when it
+    /// has one, else how far in it is.
+    private func noteOnDeck() {
+        guard loadState == .loaded, sectionCount > 0 else { return }
+        let isLast = chapterIndex.map { $0 + 1 >= chapters.count } ?? true
+        model.noteReaderClosed(series: series, chapter: chapter, chapterCount: chapters.count,
+                               isLastChapter: isLast, chapterFinished: isAtEnd || edge == .end,
+                               page: cursor.section, pageCount: sectionCount, percent: percent,
+                               sectionTitle: currentTOCEntry?.title)
     }
 }

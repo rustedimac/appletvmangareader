@@ -1,0 +1,225 @@
+import SwiftUI
+import MangaCore
+
+/// On Deck (John 2026-12-05, after the Apple Music mini player): the reader,
+/// closed before the end, shrunk to a glass capsule just above the tab bar
+/// (iPhone) or on the floating menu's row (iPad). Cover, title, then the
+/// author and where the reader stopped; nothing else. A tap opens the reader
+/// there again; a sideways swipe puts it away. An EPUB adds Read Aloud's
+/// controls once Read Aloud exists (`ReadAloudSlot`). See docs/ON_DECK.md.
+struct OnDeckBar: View {
+    let entry: OnDeckEntry
+    /// The bar's height: `OnDeckMetrics.phoneHeight` or `.padHeight`.
+    let height: CGFloat
+    let onOpen: () -> Void
+    let onDismiss: () -> Void
+
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var offset: CGFloat = 0
+    @State private var width: CGFloat = 0
+    private var readAloud: ReadAloudSlot { .shared }
+
+    var body: some View {
+        HStack(spacing: OnDeckMetrics.gap) {
+            details
+            if let player = readAloud.player, entry.isEPUB, player.canReadAloud(entry) {
+                OnDeckTransport(entry: entry, player: player)
+            }
+        }
+        .padding(.leading, coverInset)
+        .padding(.trailing, OnDeckMetrics.trailingInset)
+        .frame(height: height)
+        .frame(maxWidth: .infinity)
+        .contentShape(Capsule())
+        .glassChrome(in: Capsule())
+        .shadow(color: .black.opacity(Glass.isAvailable ? 0 : 0.15), radius: 8, y: 2)
+        .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
+        .offset(x: offset)
+        .opacity(1 - min(abs(offset) / max(width, 1), 1) * 0.7)
+        // Sideways only: a vertical drag is left to the page under it.
+        .simultaneousGesture(swipe)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("onDeck")
+    }
+
+    /// The cover sits as far in from the capsule's end as from its top and
+    /// bottom, plus what the curve takes, so its corners stay inside.
+    private var coverInset: CGFloat { (height - coverHeight) / 2 + OnDeckMetrics.curveAllowance }
+    private var coverHeight: CGFloat { height - 2 * OnDeckMetrics.coverMargin }
+
+    /// Cover, title and the author · place line: one button.
+    private var details: some View {
+        HStack(spacing: OnDeckMetrics.gap) {
+            PosterImage(url: entry.coverURL, server: model.client(for: entry.series), title: "",
+                        blurred: model.onDeckCoverIsBlurred(entry))
+                .frame(width: coverHeight * OnDeckMetrics.coverAspect, height: coverHeight)
+                .clipShape(RoundedRectangle(cornerRadius: OnDeckMetrics.coverRadius, style: .continuous))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(entry.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.primary)
+                    .lineLimit(1)
+                Text(detailLine)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .onTapGesture { if offset == 0 { onOpen() } }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("On Deck: \(entry.title)")
+        .accessibilityValue(detailLine)
+        .accessibilityHint("Opens the reader where you stopped.")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityAction { onOpen() }
+        .accessibilityAction(named: "Remove from On Deck") { onDismiss() }
+        .accessibilityIdentifier("onDeck.open")
+    }
+
+    /// "Author · Chapter 12", or the place alone.
+    private var detailLine: String {
+        [entry.author, entry.label].compactMap { $0 }.joined(separator: " · ")
+    }
+
+    private var swipe: some Gesture {
+        DragGesture(minimumDistance: 12)
+            .onChanged { value in
+                guard abs(value.translation.width) > abs(value.translation.height) else { return }
+                offset = value.translation.width
+            }
+            .onEnded { value in
+                let distance = value.translation.width
+                let flung = abs(value.predictedEndTranslation.width) > max(width, 1) * 0.6
+                if offset != 0, abs(distance) > max(width, 1) * OnDeckMetrics.dismissShare || flung {
+                    let away = (distance < 0 ? -1 : 1) * (max(width, 1) + 40)
+                    withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { offset = away }
+                    Task {
+                        try? await Task.sleep(for: .milliseconds(reduceMotion ? 0 : 200))
+                        onDismiss()
+                        offset = 0
+                    }
+                } else {
+                    withAnimation(reduceMotion ? nil : .spring(duration: 0.3)) { offset = 0 }
+                }
+            }
+    }
+}
+
+/// Read Aloud's back, play or pause, and forward, for an EPUB on deck. Play
+/// starts reading from where the reader stopped, also when nothing played
+/// before.
+private struct OnDeckTransport: View {
+    let entry: OnDeckEntry
+    let player: any ReadAloudPlaying
+
+    var body: some View {
+        let playing = player.isPlaying(entry)
+        HStack(spacing: 0) {
+            button("Back", systemImage: "gobackward", id: "onDeck.readAloud.back") { player.skipBack() }
+            button(playing ? "Pause" : "Read Aloud", systemImage: playing ? "pause.fill" : "play.fill",
+                   id: "onDeck.readAloud.play", large: true) {
+                if playing { player.pause() } else { player.play(entry) }
+            }
+            button("Forward", systemImage: "goforward", id: "onDeck.readAloud.forward") { player.skipForward() }
+        }
+    }
+
+    private func button(_ title: String, systemImage: String, id: String, large: Bool = false,
+                        action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: large ? 20 : 17, weight: .semibold))
+                .frame(width: OnDeckMetrics.transportButton, height: OnDeckMetrics.transportButton)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.primary)
+        .accessibilityLabel(title)
+        .accessibilityIdentifier(id)
+    }
+}
+
+/// What the On Deck bar's Read Aloud controls drive. EPUB Read Aloud
+/// (plan/epub-pdf-readers.md §6) isn't built yet; when it lands it sets
+/// `ReadAloudSlot.shared.player`, and EPUBs on deck get the controls. Make
+/// the conforming type `@Observable` so the play button follows it.
+@MainActor
+protocol ReadAloudPlaying: AnyObject {
+    /// Whether this book can be read aloud (a voice for its language, a
+    /// section to start from).
+    func canReadAloud(_ entry: OnDeckEntry) -> Bool
+    func isPlaying(_ entry: OnDeckEntry) -> Bool
+    /// Starts (or resumes) reading the book from where its reader stopped.
+    func play(_ entry: OnDeckEntry)
+    func pause()
+    /// Back and forward one sentence (or the player's own step).
+    func skipBack()
+    func skipForward()
+}
+
+/// Where Read Aloud plugs into On Deck. Nil until Read Aloud exists, so the
+/// bar shows no controls.
+@MainActor
+@Observable
+final class ReadAloudSlot {
+    static let shared = ReadAloudSlot()
+    var player: (any ReadAloudPlaying)?
+}
+
+enum OnDeckMetrics {
+    /// iPhone: as tall as a compact bar row.
+    static let phoneHeight: CGFloat = 56
+    /// iPad: as tall as the floating menu (`IPadTabMenuMetrics.searchSize`),
+    /// so the two sit on one line.
+    static var padHeight: CGFloat { IPadTabMenuMetrics.searchSize }
+    /// Above and below the cover, inside the capsule.
+    static let coverMargin: CGFloat = 6
+    /// Extra room at the capsule's end so the cover's corners clear its curve.
+    static let curveAllowance: CGFloat = 6
+    /// Manga covers are about 2:3.
+    static let coverAspect: CGFloat = 0.7
+    /// Cover art keeps its own small radius (John's radius rule, 2026-12-04).
+    static let coverRadius: CGFloat = 5
+    static let gap: CGFloat = 10
+    static let trailingInset: CGFloat = 18
+    static let transportButton: CGFloat = 40
+    /// A swipe past this share of the bar's width puts it away.
+    static let dismissShare: CGFloat = 0.35
+    /// iPhone: from the screen's sides, lined up with the tab bar's ends.
+    static let phoneSideInset: CGFloat = 16
+    /// iPhone in landscape: no wider than this, centered like the tab bar.
+    static let phoneMaximumWidth: CGFloat = 560
+    /// iPhone: from the bar to the tab bar under it.
+    static let phoneGapAboveTabBar: CGFloat = 8
+    /// iPad: the narrowest bar that still sits beside the menu; narrower
+    /// (iPad mini portrait with the horizontal menu) and it moves up a row.
+    static let padMinimumBesideMenu: CGFloat = 340
+    static let padMaximumWidth: CGFloat = 520
+}
+
+/// UI tests and screenshots only (`-uiTesting -demoReadAloud`): a stand-in
+/// Read Aloud that just flips between playing and paused, so the bar's
+/// controls can be seen before EPUB Read Aloud exists.
+@MainActor
+@Observable
+final class DemoReadAloudPlayer: ReadAloudPlaying {
+    private var playing: OnDeckEntry?
+
+    static func installIfAsked() {
+        guard UITestingSeed.isUITesting, UITestingSeed.arguments.contains("-demoReadAloud"),
+              ReadAloudSlot.shared.player == nil else { return }
+        ReadAloudSlot.shared.player = DemoReadAloudPlayer()
+    }
+
+    func canReadAloud(_ entry: OnDeckEntry) -> Bool { true }
+    func isPlaying(_ entry: OnDeckEntry) -> Bool { playing?.series == entry.series }
+    func play(_ entry: OnDeckEntry) { playing = entry }
+    func pause() { playing = nil }
+    func skipBack() {}
+    func skipForward() {}
+}
