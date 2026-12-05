@@ -95,7 +95,10 @@ final class ReaderAnnotationsUITests: XCTestCase {
         let start = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let origin = window.coordinate(withNormalizedOffset: .zero)
         let end = origin.withOffset(CGVector(dx: target.x - window.frame.minX, dy: target.y - window.frame.minY))
-        start.press(forDuration: 0.3, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        start.press(forDuration: 0.6, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+        // The release that ends a move doesn't tap the button under it.
+        sleep(1)
+        XCTAssertFalse(element("reader.annotations.width").exists, "Dropping the palette opened the ink choices")
     }
 
     /// A screenshot kept in the result bundle, for checking margins by eye.
@@ -153,8 +156,10 @@ final class ReaderAnnotationsUITests: XCTestCase {
 
         // Up to about a third of the way down: the handle lands under the
         // finger (sideways only as far as the room allows).
-        let grip = element("reader.annotations.grip")
-        XCTAssertTrue(grip.exists, "No drag handle:\n\(app.debugDescription)")
+        // No handle (John, 2026-12-05): hold a tool, then drag.
+        XCTAssertFalse(element("reader.annotations.grip").exists, "The palette has no handle")
+        let grip = element("reader.annotations.tool.pen")
+        XCTAssertTrue(grip.exists, "No pen:\n\(app.debugDescription)")
         let target = CGPoint(x: grip.frame.midX - 40, y: bounds.minY + bounds.height * 0.35)
         dragPalette(by: grip, to: target)
         let dropped = waitForStill(palette)
@@ -328,10 +333,19 @@ final class ReaderAnnotationsUITests: XCTestCase {
         // Delete it with the swipe action; it asks first. (In an iPad
         // popover on iOS 27 the row can sit outside the visible list.)
         reveal(layerRow(1))
-        layerRow(1).swipeLeft()
-        let delete = app.buttons["reader.layers.delete.1"]
-        XCTAssertTrue(delete.waitForExistence(timeout: 3), "No swipe actions:\n\(app.debugDescription)")
-        delete.tap()
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            // In an iOS 27 iPad popover XCUI can't swipe a list row ("visible
+            // frame is empty"); the context menu deletes the same way.
+            layerRow(1).press(forDuration: 1.2)
+            let delete = app.buttons["Delete"].firstMatch
+            XCTAssertTrue(delete.waitForExistence(timeout: 3), "No context menu:\n\(app.debugDescription)")
+            delete.tap()
+        } else {
+            layerRow(1).swipeLeft()
+            let delete = app.buttons["reader.layers.delete.1"]
+            XCTAssertTrue(delete.waitForExistence(timeout: 3), "No swipe actions:\n\(app.debugDescription)")
+            delete.tap()
+        }
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 3), "Delete didn't ask first")
         XCTAssertTrue(alert.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "can't be undone")).firstMatch.exists,
@@ -458,11 +472,12 @@ final class ReaderAnnotationsUITests: XCTestCase {
         // sheet has finished sliding in.
         // The PDF's name, from the Export button (the share sheet's own
         // header isn't readable from XCUI on every device).
+        // Read once the share sheet is gone: it hides the page behind it.
+        dismissShareSheet()
         let exportName = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value ENDSWITH %@", " annotations.pdf"),
                                                    object: app.buttons["reader.layers.export"])
         XCTAssertEqual(XCTWaiter().wait(for: [exportName], timeout: 5), .completed,
                        "Export should name the PDF: \(app.buttons["reader.layers.export"].value as? String ?? "nil")")
-        dismissShareSheet()
 
         // Hide the only layer: nothing left to export or mark.
         let eye = element("reader.layers.visibility.0")
