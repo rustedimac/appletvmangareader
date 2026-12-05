@@ -6,7 +6,7 @@ import MangaCore
 /// short list of pages and Servers isn't pushed below the fold. "This
 /// Device": Download over Cellular, Storage Limit, the storage line and
 /// Delete All Downloads (the storage is the device's). "For New Downloads":
-/// Remove After Reading, Keep Next Unread and Auto-Download New Chapters,
+/// Remove After Reading, Keep Next Chapters Downloaded and Auto-Download New Chapters,
 /// the profile's defaults, which a series can change from its Download
 /// menu. Guests don't see it.
 struct DownloadSettingsPage: View {
@@ -89,7 +89,7 @@ struct DownloadSettingsSection: View {
                                                                           set: { model.setRemoveAfterReadingDefault($0) }),
                                options: RemoveAfterReading.allCases, systemImage: "trash") { $0.title }
                     .accessibilityIdentifier("settings.downloads.removeAfterReading")
-                SettingsPicker("Keep Next Unread", selection: Binding(get: { model.keepNextUnreadDefault },
+                SettingsPicker("Keep Next Chapters Downloaded", selection: Binding(get: { model.keepNextUnreadDefault },
                                                                       set: { model.setKeepNextUnreadDefault($0) }),
                                options: KeepNextUnread.choices, systemImage: "arrow.down.circle") {
                     KeepNextUnread.title($0)
@@ -103,7 +103,7 @@ struct DownloadSettingsSection: View {
             } header: {
                 SettingsHeader("For New Downloads")
             } footer: {
-                SettingsFooter("This profile's defaults; a series can set its own in its Download menu. Keep Next Unread keeps that many unread chapters downloaded for series you've downloaded from. Auto-Download gets new chapters of your favorites.")
+                SettingsFooter("This profile's defaults; a series can set its own in its Download menu. Keep Next Chapters Downloaded keeps that many unread chapters downloaded for series you've downloaded from. Auto-Download gets new chapters of your favorites.")
             }
         }
     }

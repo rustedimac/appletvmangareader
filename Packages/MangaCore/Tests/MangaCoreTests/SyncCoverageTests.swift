@@ -35,7 +35,7 @@ final class SyncCoverageTests: XCTestCase {
     /// `ProfileData` fields that should sync but have no domain yet.
     /// Remove a field from here when its domain lands.
     static let profileSyncGaps: Set<String> = [
-        // Remove After Reading and Keep Next Unread Downloaded
+        // Remove After Reading and Keep Next Chapters Downloaded
         // (docs/DOWNLOADS.md §2) are meant to follow the
         // profile to its other iPhones and iPads; its SyncMapper domain
         // comes with the downloads sync PR. Until then it stays on this device.

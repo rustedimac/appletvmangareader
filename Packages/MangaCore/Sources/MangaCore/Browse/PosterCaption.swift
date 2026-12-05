@@ -57,11 +57,16 @@ public struct SeriesCount: Codable, Hashable, Sendable {
     /// How many of them are unread, when the server said (for the unread
     /// badge on posters whose listing reports pages).
     public var unread: Int?
+    /// The series' writers, when the same call reports them (Kavita
+    /// chapters list their writers). Fills `SeriesSummary.authors` for
+    /// listings that leave them out. Nil when the call doesn't say.
+    public var authors: [String]?
 
-    public init(count: Int, unit: SeriesCountUnit = .chapter, unread: Int? = nil) {
+    public init(count: Int, unit: SeriesCountUnit = .chapter, unread: Int? = nil, authors: [String]? = nil) {
         self.count = count
         self.unit = unit
         self.unread = unread
+        self.authors = authors
     }
 
     /// Counts a chapter list: books when every entry opens in the book
@@ -88,6 +93,7 @@ public extension SeriesSummary {
         guard let count else { return self }
         var s = self
         if s.unreadChapters == nil, pageCount != nil { s.unreadChapters = count.unread }
+        if s.authors == nil { s.authors = count.authors }
         guard chapterCount == nil else { return s }
         s.chapterCount = count.count
         s.countUnit = count.unit
