@@ -52,6 +52,13 @@ focus is a 2 px outline in the link colour. Favicons are resized from the
 package's `AppIcon_1024.png`. Ship `brand/FONT_LICENSE_Zen_Kaku_Gothic_New_OFL.txt`
 with the logo files.
 
+Icons are Panel glyphs, our own set (project files `design/icons/panel-v2-violet/`):
+24 px grid, 2 px square-ended strokes, mitred joins, drawn inline at 22 px in
+the link violet. The theme switch uses `panel-brightness`. Panel keeps
+chevrons as system marks in the app, so the page-turn chevrons are drawn here
+with Panel's arrowhead construction (45° arms, as in `panel-undo`). Never use
+SF Symbols or a third-party icon set on the site.
+
 Type: DM Serif Display for headings, Zen Kaku Gothic New for text, both
 SIL OFL 1.1, self-hosted in `fonts/` as subsets (Latin plus the few Japanese
 characters on the page). If new non-Latin characters are added to the page,
