@@ -65,6 +65,19 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     /// What the current one-finger drag turned out to be.
     private enum PanKind { case undecided, scroll, close }
     private var panKind: PanKind = .undecided
+    /// Pinch zoom, like Photos (MangaCore `PinchZoom`, docs/CONTROLS.md):
+    /// the strip is scaled by `zoom` with a transform on the scroll view,
+    /// and `zoomX` is where the screen's left edge falls in the zoomed
+    /// column (`ZoomTransform.x`). Vertical position stays the scroll
+    /// view's own offset, so loading, the reading position and the driver
+    /// work as before; at 1x the transform is the identity.
+    private var zoom: CGFloat = 1
+    private var zoomX: CGFloat = 0
+    private var pinch: PinchZoom?
+    private var pinchLast: (scale: CGFloat, location: CGPoint, touches: Int) = (1, .zero, 0)
+    /// The one-finger drag restarts from where it is (after a pinch).
+    private var panRebase = false
+    private var panStartZoomX: CGFloat = 0
     #endif
     /// Remote touch-surface travel to content travel.
     #if os(tvOS)
@@ -118,6 +131,15 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         #endif
         pan.allowedPressTypes = []
         sv.addGestureRecognizer(pan)
+        #if os(iOS)
+        let pinchRecognizer = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
+        pinchRecognizer.delegate = self
+        sv.addGestureRecognizer(pinchRecognizer)
+        sv.zoomReport = { [weak self] in
+            guard let self, self.isZoomed else { return nil }
+            return String(format: "zoom=%.2f", self.zoom)
+        }
+        #endif
         #if os(tvOS)
         sv.onPress = { [weak self] type, began in self?.handlePress(type, began: began) ?? false }
         #else
@@ -223,6 +245,10 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         let size = container.bounds.size
         let newScale = max(1, container.window?.screen.scale ?? container.traitCollection.displayScale)
         guard size != viewport || newScale != scale else { return }
+        #if os(iOS)
+        // A new window size (rotation) starts at fit.
+        if size != viewport { resetZoom() }
+        #endif
         viewport = size
         scale = newScale
         relayout(preserve: true)
@@ -235,7 +261,26 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     private var offsetPixels: Int { Int((scrollView.contentOffset.y * scale).rounded()) }
 
     private var maxOffsetPoints: CGFloat {
-        CGFloat(layout.maxOffset(viewport: viewportPixels.height)) / scale
+        CGFloat(layout.maxOffset(viewport: visibleHeightPixels)) / scale
+    }
+
+    /// The strip's height on screen in pixels: the screen's, or less of the
+    /// strip while zoomed in.
+    private var visibleHeightPixels: Int {
+        #if os(iOS)
+        Int((viewport.height / max(1, zoom) * scale).rounded())
+        #else
+        viewportPixels.height
+        #endif
+    }
+
+    /// The screen height in strip points (less while zoomed in).
+    private var visibleHeight: CGFloat {
+        #if os(iOS)
+        viewport.height / max(1, zoom)
+        #else
+        viewport.height
+        #endif
     }
 
     private func points(_ px: Int) -> CGFloat { CGFloat(px) / scale }
@@ -282,6 +327,10 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         let delta = scrollView.contentOffset.y - oldOffset
         driver.shift(by: delta)
         panStartOffset += delta
+        #if os(iOS)
+        // The column can move (width setting): keep the zoom inside it.
+        if isZoomed, pinch == nil { apply(settledTransform(currentTransform())) }
+        #endif
         updateVisible()
     }
 
@@ -296,8 +345,8 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         let key = VisibleKey(visible: range, prefetch: prefetchRange, generation: layoutGeneration)
         guard key != lastVisibleKey else {
             // Same pages as last frame: only the reading position can change.
-            reportPosition(top: top, viewport: vp.height)
-            loadNeighborsIfNeeded(top: top, viewport: vp.height)
+            reportPosition(top: top, viewport: visibleHeightPixels)
+            loadNeighborsIfNeeded(top: top, viewport: visibleHeightPixels)
             return
         }
         lastVisibleKey = key
@@ -367,8 +416,8 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         }
 
         prefetchSizes(in: prefetchRange)
-        reportPosition(top: top, viewport: vp.height)
-        loadNeighborsIfNeeded(top: top, viewport: vp.height)
+        reportPosition(top: top, viewport: visibleHeightPixels)
+        loadNeighborsIfNeeded(top: top, viewport: visibleHeightPixels)
     }
 
     private func dequeuePageView() -> WebtoonPageView {
@@ -532,7 +581,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                 session.note(.scroll)
                 let from = driver.target ?? scrollView.contentOffset.y
                 let target = WebtoonScrolling.stepTarget(from: Double(from), forward: forward,
-                                                         viewport: Double(viewport.height),
+                                                         viewport: Double(visibleHeight),
                                                          step: settings.webtoonScrollStep,
                                                          maxOffset: Double(maxOffsetPoints))
                 driver.glide(to: CGFloat(target))
@@ -621,7 +670,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     // MARK: Game controller stick
 
     func stickMoved(y: Double) {
-        let speed = GamepadStick.scrollSpeed(y: y, viewport: Double(viewport.height))
+        let speed = GamepadStick.scrollSpeed(y: y, viewport: Double(visibleHeight))
         if speed != 0 { userHasScrolled = true }
         driver.stickVelocity = CGFloat(speed)
     }
@@ -633,7 +682,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         session.note(.scroll)
         let from = driver.target ?? scrollView.contentOffset.y
         let target = WebtoonScrolling.stepTarget(from: Double(from), forward: forward,
-                                                 viewport: Double(viewport.height),
+                                                 viewport: Double(visibleHeight),
                                                  step: settings.webtoonScrollStep,
                                                  maxOffset: Double(maxOffsetPoints))
         driver.glide(to: CGFloat(target))
@@ -667,6 +716,18 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             return
         }
         #if os(iOS)
+        // Two fingers belong to the pinch; a finger left down afterwards
+        // carries on from where it is, without a jump.
+        if pinch != nil { return }
+        if panRebase, pan.state == .changed {
+            panRebase = false
+            pan.setTranslation(.zero, in: sv)
+            pan.setTranslation(.zero, in: container)
+            panStartOffset = sv.contentOffset.y
+            panStartZoomX = zoomX
+            panKind = .scroll
+            driver.beginInteraction()
+        }
         if handleClosePan(pan) {
             // The drag began as a scroll (`beginInteraction` below), so end
             // it or the display link keeps running after a swipe to close.
@@ -681,11 +742,37 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             driver.beginInteraction()
             userHasScrolled = true
             panStartOffset = sv.contentOffset.y
+            #if os(iOS)
+            panStartZoomX = zoomX
+            #endif
         case .changed:
+            // In the scroll view's own (zoomed) points, so the strip
+            // follows the finger at any zoom.
             let dy = pan.translation(in: sv).y * swipeGain
             let y = min(max(0, panStartOffset - dy), maxOffsetPoints)
             sv.contentOffset.y = (y * scale).rounded() / scale
+            #if os(iOS)
+            if isZoomed {
+                // Sideways over the zoomed column, with a rubber band at its edges.
+                let x = panStartZoomX - pan.translation(in: container).x
+                zoomX = CGFloat(PinchZoom.bandedOffset(Double(x), canvasLen: columnCanvas.width,
+                                                       screenLen: Double(viewport.width), zoom: Double(zoom)))
+                applyTransform()
+            }
+            #endif
         case .ended:
+            #if os(iOS)
+            panRebase = false
+            if isZoomed {
+                let settled = settledTransform(currentTransform())
+                if abs(CGFloat(settled.x) - zoomX) > 0.5 {
+                    UIView.animate(withDuration: 0.3, delay: 0, options: [.curveEaseOut, .allowUserInteraction]) {
+                        self.zoomX = CGFloat(settled.x)
+                        self.applyTransform()
+                    }
+                }
+            }
+            #endif
             driver.fling(velocity: -pan.velocity(in: sv).y * swipeGain)
             driver.endInteraction()
             session.note(.scroll)
@@ -716,7 +803,8 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             return false
         case .changed:
             if panKind == .undecided, hypot(t.x, t.y) > 12 {
-                let allowed = !session.isMenuPresented && !session.lookup.isPanelPresented
+                // Zoomed in, a sideways drag pans instead.
+                let allowed = !session.isMenuPresented && !session.lookup.isPanelPresented && !isZoomed
                 panKind = allowed && ReaderTouch.isSideCloseDrag(dx: Double(t.x), dy: Double(t.y)) ? .close : .scroll
             }
             guard panKind == .close else { return false }
@@ -746,6 +834,122 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     #endif
 
     #if os(iOS)
+    // MARK: Pinch zoom (docs/CONTROLS.md)
+
+    private var isZoomed: Bool { zoom > 1.001 }
+
+    /// The column as `PinchZoom` sees it: its width and the strip's height, in points.
+    private var columnCanvas: Extent {
+        Extent(width: Double(points(layout.columnPixels)), height: Double(points(layout.totalHeight)))
+    }
+
+    private var screenExtent: Extent { Extent(width: Double(viewport.width), height: Double(viewport.height)) }
+
+    private func currentTransform() -> ZoomTransform {
+        let z = isZoomed ? zoom : 1
+        let x = isZoomed ? zoomX : -points(columnX)
+        return ZoomTransform(zoom: Double(z), x: Double(x), y: Double(scrollView.contentOffset.y * z))
+    }
+
+    /// Zoom held to 1...4x, inside the column's sides and the strip's ends.
+    private func settledTransform(_ t: ZoomTransform) -> ZoomTransform {
+        PagedViewport(t, canvas: columnCanvas, screen: screenExtent).transform(canvas: columnCanvas, screen: screenExtent)
+    }
+
+    private func apply(_ t: ZoomTransform) {
+        zoom = CGFloat(t.zoom)
+        zoomX = CGFloat(t.x)
+        let y = CGFloat(t.y) / max(0.01, zoom)
+        scrollView.contentOffset.y = (y * scale).rounded() / scale
+        applyTransform()
+    }
+
+    /// Draws `zoom` and `zoomX`: the screen's top-left shows the strip
+    /// point (column left + zoomX / zoom, contentOffset.y).
+    private func applyTransform() {
+        let sv = scrollView
+        guard abs(zoom - 1) > 0.0001 else {
+            if sv.transform != .identity { sv.transform = .identity }
+            return
+        }
+        let c = CGPoint(x: viewport.width / 2, y: viewport.height / 2)
+        let left = points(columnX) + zoomX / zoom
+        sv.transform = CGAffineTransform(translationX: (c.x - left) * zoom - c.x, y: c.y * (zoom - 1))
+            .scaledBy(x: zoom, y: zoom)
+    }
+
+    private func resetZoom() {
+        pinch = nil
+        zoom = 1
+        zoomX = 0
+        scrollView.transform = .identity
+    }
+
+    /// Two fingers zoom into the spot between them and pan with them, up to
+    /// `ReaderTouch.maxZoom`, with a rubber band past the limits, the
+    /// column's sides and the strip's ends, settling when they lift.
+    @objc private func handlePinch(_ recognizer: UIPinchGestureRecognizer) {
+        let location = recognizer.location(in: container)
+        let touches = recognizer.numberOfTouches
+        switch recognizer.state {
+        case .began:
+            guard !session.isMenuPresented, driver.autoLevel == nil, viewport.width > 0,
+                  !layout.items.isEmpty else { return }
+            driver.stop()
+            // Full refresh rate while the fingers move.
+            driver.beginInteraction()
+            userHasScrolled = true
+            // A swipe to close the pinch interrupted slides back.
+            if panKind == .close {
+                panKind = .scroll
+                scrollView.transform = .identity
+                scrollView.alpha = 1
+            }
+            // Scale from the fingers' first spread, so a quick pinch isn't cut short.
+            let p = PinchZoom(start: currentTransform(), anchorX: Double(location.x), anchorY: Double(location.y))
+            pinch = p
+            pinchLast = (recognizer.scale, location, touches)
+            pinchDraw(p, scale: recognizer.scale, location: location)
+        case .changed:
+            guard var p = pinch, touches >= 2 else { return }
+            if touches != pinchLast.touches {
+                p = p.rebased(oldScale: Double(pinchLast.scale), oldX: Double(pinchLast.location.x),
+                              oldY: Double(pinchLast.location.y), newScale: Double(recognizer.scale),
+                              newX: Double(location.x), newY: Double(location.y))
+                pinch = p
+            }
+            pinchLast = (recognizer.scale, location, touches)
+            pinchDraw(p, scale: recognizer.scale, location: location)
+        case .ended, .cancelled, .failed:
+            guard let p = pinch else { return }
+            pinch = nil
+            panRebase = true
+            // A quick pinch can end with no update since it began.
+            if recognizer.scale != pinchLast.scale {
+                pinchDraw(p, scale: recognizer.scale, location: pinchLast.location)
+            }
+            let settled = p.settled(currentTransform(), x: Double(pinchLast.location.x),
+                                    y: Double(pinchLast.location.y), canvas: columnCanvas, screen: screenExtent)
+                .transform(canvas: columnCanvas, screen: screenExtent)
+            UIView.animate(withDuration: 0.35, delay: 0, usingSpringWithDamping: 1, initialSpringVelocity: 0,
+                           options: [.allowUserInteraction]) {
+                self.apply(settled)
+            } completion: { _ in
+                self.updateVisible()
+            }
+            driver.endInteraction()
+            session.note(.scroll)
+        default:
+            break
+        }
+    }
+
+    private func pinchDraw(_ p: PinchZoom, scale: CGFloat, location: CGPoint) {
+        let x = Double(location.x), y = Double(location.y)
+        apply(p.banded(p.raw(scale: Double(scale), x: x, y: y), x: x, y: y,
+                       canvas: columnCanvas, screen: screenExtent))
+    }
+
     // MARK: Look Up (docs/LOOKUP.md)
 
     /// The page point under a point in window coordinates, when Look Up is
@@ -777,6 +981,13 @@ extension WebtoonStripController: UIGestureRecognizerDelegate {
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
         !session.lookup.holdsTouch
     }
+
+    /// The pinch and the one-finger drag both see the touches; `handlePan`
+    /// stands aside while a pinch is under way.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        true
+    }
 }
 #endif
 
@@ -785,3 +996,4 @@ fileprivate extension Array {
         indices.contains(index) ? self[index] : nil
     }
 }
+
