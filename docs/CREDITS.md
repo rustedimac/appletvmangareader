@@ -1,0 +1,56 @@
+# Credits register
+
+Lives in the repo so every PR can update it (copy started in project files plan/credits.md, 2026-12-05).
+
+Every third-party piece the app uses that needs credit, and where that credit must appear. Started 2026-12-05 (John: "credit everything that needs to be credited, not just the dictionary... keep track of them now"). Checked against `main` at 23d54a19. Not legal advice.
+
+**Rule for every PR:** anything new that comes from someone else (code, data, dictionary, font, icon set, image, sample book, API) gets a row here in the same PR that adds it, with its licence and where the credit goes. Never add GPL/AGPL/LGPL code or anything whose licence isn't clear.
+
+## Where credit can go
+
+| Place | What it is | Exists? |
+|---|---|---|
+| **A. Acknowledgements screen** | One Settings page listing everything below, with licence texts or links | **No. To build** (see To do) |
+| B. Dictionary Sources | Settings > Default Reader Settings > Japanese Look Up > Dictionary Sources (`LookupSourcesView`) | Yes |
+| C. Free Library credits | Settings > Free Library > Credits (`FreeLibrarySettingsView`) | Yes |
+| D. Dictionary NOTICE | `NOTICE.md` published with every dictionary release | Yes |
+| E. App Store description | Fed by `docs/features/store-intro.md` | **Credits missing** |
+| F. Marketing website | Built in thread "Build marketing website for the app" | Check |
+| G. Repo docs | `docs/LOOKUP.md`, `docs/FOLDERS.md`, licence files next to vendored code | Yes |
+
+## Register
+
+| Item | Used for | Licence | What it asks | Credit at | Status |
+|---|---|---|---|---|---|
+| JMdict, KANJIDIC2 (EDRDG), via jmdict-simplified | Look Up dictionary (+ 8 meaning languages) | CC BY-SA 4.0 + EDRDG licence | Separate credit screen in the app; links to licence and project pages; credit in docs **and publicity material**; monthly updates; derived data stays CC BY-SA | B, D, G; **E missing** | Partly done |
+| Kanjium pitch accents (Uros O.) | Pitch pattern on word cards | CC BY-SA 4.0 | Its exact credit sentence on an About page **and in the App Store description** | B, D; **E missing** | Partly done |
+| JLPT lists (Jonathan Waller; prepared by stephenmk) | JLPT levels, future level estimate | CC BY / CC BY-SA 4.0 | Credit both | B, D | Done |
+| libarchive 3.7.7 (Tim Kientzle and others) | CBR/RAR, CB7 | BSD 2-clause | Copyright notice and licence text shipped with the app | G (`Sources/CArchive/COPYING`); **A missing** | Missing in app |
+| liblzma, XZ Utils 5.8.5 | LZMA in CB7/7z | 0BSD | Nothing required; credit is good manners | G; A nice to have | OK |
+| zlib (system library) | Archives | Apple system library | Nothing | — | OK |
+| Pepper&Carrot (David Revoy) | Free Library series, reader tutorial pages (`App/Resources/Tutorial`) | CC BY 4.0 | Author, title, licence, link; note changes. Author also says no AI derivation (don't feed it to the on-device model) | C, tutorial's last step | Done; add to A |
+| Internet Archive public-domain comics (13 in `FreeLibrary/catalog.json`) | Free Library | Public domain (US) | Nothing legally; credit the Internet Archive as source | C | Done |
+| AniList API | Tracker sync | AniList API terms | No implied endorsement; name the service | Trackers settings | Check terms |
+| MyAnimeList API | Tracker sync | MAL API licence agreement | Check its attribution clause before release | Trackers settings | **Check terms** |
+| Kavita, Suwayomi, Calibre, OPDS (names) | Server types | Trademarks of their projects | Name them only to describe compatibility; say "not affiliated" in store text | E | To add at release |
+| Apple: SF Symbols, Vision, Translation, AVSpeech voices, Foundation Models | Icons, OCR, translation, speech, meaning pick | Apple SDK terms | No credit. SF Symbols can't be used in the app icon or logos, or outside Apple-platform UI (e.g. not on the website) | — | OK; watch website and icon |
+| Icon set (if picked) | App icons | Depends | Depends | A | Waiting on the icon-sample thread's pick |
+| DM Serif Display (Colophon Foundry) | Website headings, self-hosted subset in `website/fonts/` | SIL OFL 1.1 | Keep the licence with the font files; don't sell the font alone. No Reserved Font Name on DM Serif (only Adobe's "Source") | F (site footer "Type" line), G (`website/fonts/OFL-DM-Serif-Display.txt`) | Done |
+| Zen Kaku Gothic New (Yoshimichi Ohira) | Website text, self-hosted subset; READER in the Ato logo (outlined) | SIL OFL 1.1 | Same as above; the logo package ships `FONT_LICENSE_Zen_Kaku_Gothic_New_OFL.txt` with files that contain READER | F, G (`website/fonts/`, `website/brand/`); A when the app shows the logo with READER | Done for the site |
+| Black Jack ni Yoroshiku and other samples in `samples/LICENSES.md` | Local testing only | Various | Never shipped or in repo (project rule) | — | Not shipped |
+
+Not used and not cleared (don't add without a new check): Jitendex data, BCCWJ, Wadoku, Tatoeba, Kanji alive audio, JPDB, MaruReader/Yomitan/mokuro code (GPL).
+
+## To do
+
+1. **Acknowledgements screen (A)** in Settings > About (iPhone, iPad, Apple TV): one row per item above, with licence text for libarchive (BSD needs the text) and links for the rest. Dictionary Sources and Free Library credits stay where they are and are linked from it. One small PR.
+2. **App Store credit lines (E)** in `docs/features/store-intro.md`, closing section "Credits":
+   - "Japanese dictionary data: JMdict and KANJIDIC2, property of the Electronic Dictionary Research and Development Group, used under the Group's licence (CC BY-SA 4.0)."
+   - "The pitch accent notation, verb particle data, phonetics, homonyms and other additions or modifications to EDICT, KANJIDIC or KRADFILE were provided by Uros O. through his free database."
+   - "Includes Pepper&Carrot by David Revoy (CC BY 4.0)."
+   - "Not affiliated with Kavita, Suwayomi or Calibre."
+3. Check the MyAnimeList and AniList API terms for attribution wording before release.
+4. Website (F): same credits as the store text; no SF Symbols as page graphics.
+5. A check script (later, optional): flag a new vendored folder or bundled asset that has no row here.
+
+Adding a dictionary later: add its row first (licence, required wording, update rules), then the credit in B and D, then E if it asks for publicity credit. Fold extra dictionaries' meanings behind the best one (see marureader-differentiation.md).

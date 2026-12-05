@@ -46,6 +46,7 @@ struct SeriesQueryView: View {
                 content
             }
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
+            .backScrollsToTop()
         }
         .screenMargins()
         .browseBar(query.title, titled: true)

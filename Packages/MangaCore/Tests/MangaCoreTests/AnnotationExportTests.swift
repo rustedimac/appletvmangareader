@@ -73,6 +73,13 @@ final class AnnotationExportTests: XCTestCase {
         XCTAssertTrue(long.hasSuffix(" annotations.pdf"))
     }
 
+    func testTracingFileName() {
+        XCTAssertEqual(AnnotationExport.tracingFileName(seriesTitle: "Lantern Harbor", chapterTitle: "Chapter 3", page: 4),
+                       "Lantern Harbor – Chapter 3 p5 tracing.png")
+        XCTAssertEqual(AnnotationExport.tracingFileName(seriesTitle: "a/b", chapterTitle: "", page: 0), "a b p1 tracing.png")
+        XCTAssertEqual(AnnotationExport.tracingFileName(seriesTitle: "", chapterTitle: "", page: 1), "Page p2 tracing.png")
+    }
+
     func testPDFPagesKeepThePageShape() {
         XCTAssertEqual(AnnotationExport.pdfPageSize(for: PageSize(width: 1448, height: 2048)),
                        Extent(width: 595, height: 842))

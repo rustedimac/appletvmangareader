@@ -9,9 +9,15 @@ Sources (edit these, never the generated file):
   docs/features/recent-listings.csv  newer App Store readers for self-hosted servers
   docs/features/summary.json         findings, gaps and method shown on the page
   docs/features/page-template.html   the comparison page (data injected at build)
+  docs/features/kmreader.csv         head-to-head with KMReader, one row per feature (only
+                                     what KMReader states; "?" = not stated). Our side is
+                                     read from features.csv, so only its own facts live here
+  docs/features/kmreader.json        headline, finding, method and sources for that page
+  docs/features/kmreader-template.html  the head-to-head page
 
 Generated:
   docs/FEATURES.md                   python3 tools/features.py --write
+  docs/KMREADER.md                   python3 tools/features.py --write
 
 Usage:
   python3 tools/features.py --write          regenerate docs/FEATURES.md
@@ -21,6 +27,7 @@ Usage:
                                              says "Features: none" on its own line
                                              in the PR description (PR_BODY)
   python3 tools/features.py --html OUT       the comparison page (published artifact)
+  python3 tools/features.py --kmreader-html OUT   the KMReader head-to-head page
   python3 tools/features.py --xlsx OUT       spreadsheet (needs openpyxl)
   python3 tools/features.py --csv OUT        one flat CSV (features + matrix)
 """
@@ -36,6 +43,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DIR = ROOT / "docs" / "features"
 FEATURES_MD = ROOT / "docs" / "FEATURES.md"
+KMREADER_MD = ROOT / "docs" / "KMREADER.md"
 
 FEATURE_COLS = ["id", "category", "feature", "tvos", "iphone", "ipad",
                 "status", "refs", "store", "notes"]
@@ -243,6 +251,147 @@ def check(features, apps, matrix, recent):
     return errors
 
 
+# ------------------------------------------------------------ KMReader head-to-head
+
+KM_COLS = ["key", "feature_ids", "area", "feature", "ours", "kmreader", "kmr_tvos",
+           "take", "source", "notes"]
+KM_VALUES = {"Y": "Yes", "P": "Partly", "N": "No", "?": "Not stated", "-": "n/a"}
+KM_TAKE = {"copy": "Copy", "consider": "Consider", "skip": "Skip", "-": ""}
+KM_EDGE = {"ours": "We lead", "theirs": "They lead", "even": "Even", "mixed": "Mixed",
+           "unknown": "They don't say", "n/a": "n/a"}
+KM_OURS = {"Y": "Yes", "P": "Partly", "N": "No", "PR": "Open PR", "WIP": "In progress",
+           "Paid": "Built, off until paid", "Planned": "Planned"}
+# Rows where both sides have the feature but each is better at part of it.
+KM_MIXED = {"book.epub", "book.pdf", "pic.cleanup", "pic.learner"}
+
+
+def km_ours(f):
+    """Our side of a features.csv row, as (value, platforms text)."""
+    s = f["status"]
+    if s == "shipped":
+        v = "Y" if any(f[k] == "Y" for k in ("tvos", "iphone", "ipad")) else "P"
+    else:
+        v = {"open-pr": "PR", "in-progress": "WIP", "paid": "Paid",
+             "planned": "Planned", "not-planned": "N"}[s]
+    return v, platforms_text(f)
+
+
+def km_edge(key, ours, k):
+    if k == "-":
+        return "n/a"
+    have = ours in ("Y", "P")
+    if k == "?":
+        return "unknown"
+    if have:
+        if key in KM_MIXED:
+            return "mixed"
+        return "even" if k == "Y" else "ours"
+    # we do not have it (yet)
+    if k in ("Y", "P"):
+        return "theirs"
+    return "ours" if ours in ("PR", "WIP", "Paid") else "even"
+
+
+def km_table(features, km):
+    """Join kmreader.csv with features.csv: one dict per row, ours and edge filled in."""
+    by_id = {f["id"]: f for f in features}
+    rows = []
+    for r in km:
+        row = dict(r)
+        f = by_id.get(r["feature_ids"]) if r["feature_ids"] else None
+        if f:
+            row["area"] = f["category"]
+            row["feature"] = f["feature"]
+            row["ours"], row["ours_platforms"] = km_ours(f)
+            row["ours_status"] = f["status"]
+        else:
+            row["ours_platforms"] = ""
+            row["ours_status"] = ""
+        row["edge"] = km_edge(r["key"], row["ours"], r["kmreader"])
+        rows.append(row)
+    return rows
+
+
+def check_km(features, km):
+    errors = []
+    if b"\r" in (DIR / "kmreader.csv").read_bytes():
+        errors.append("kmreader.csv: use LF line endings")
+    seen = set()
+    ids = {f["id"] for f in features}
+    for i, r in enumerate(km, start=2):
+        where = f"kmreader.csv line {i}"
+        if list(r.keys()) != KM_COLS:
+            errors.append(f"{where}: columns must be {KM_COLS}")
+            break
+        if r["key"] in seen:
+            errors.append(f"{where}: duplicate key {r['key']}")
+        seen.add(r["key"])
+        if r["feature_ids"]:
+            if r["feature_ids"] not in ids:
+                errors.append(f"{where}: feature id {r['feature_ids']} is not in features.csv")
+            if r["key"] != r["feature_ids"]:
+                errors.append(f"{where}: a row for a features.csv id uses that id as its key")
+            if r["area"] or r["feature"] or r["ours"]:
+                errors.append(f"{where}: area, feature and ours come from features.csv; leave them empty")
+        else:
+            if not r["key"].startswith("km."):
+                errors.append(f"{where}: rows that are not in features.csv use a km. key")
+            if not (r["area"] and r["feature"]) or r["ours"] not in ("Y", "P", "N"):
+                errors.append(f"{where}: needs area, feature and ours (Y, P or N)")
+        for k in ("kmreader", "kmr_tvos"):
+            if r[k] not in KM_VALUES:
+                errors.append(f"{where}: {k} must be one of {list(KM_VALUES)}")
+        if r["take"] not in KM_TAKE:
+            errors.append(f"{where}: take must be one of {list(KM_TAKE)}")
+        if r["kmreader"] in ("Y", "P") and r["source"] in ("", "-"):
+            errors.append(f"{where}: a KMReader yes needs a source (R README, L listing, G user guide)")
+    return errors
+
+
+def render_km_md(features, km, info):
+    rows = km_table(features, km)
+    n = {e: sum(1 for r in rows if r["edge"] == e) for e in KM_EDGE}
+    out = ["# KMReader head to head", "",
+           "<!-- Generated by tools/features.py from docs/features/kmreader.csv and features.csv."
+           " Do not edit by hand: edit the CSV or kmreader.json, then run python3 tools/features.py --write -->",
+           "", f"Checked {info['checked']} against {info['version']}. " + info["method"], "",
+           f"**{info['headline']}**", "", info["finding"], "",
+           "| | Rows |", "|---|---|"]
+    for e in ("ours", "even", "mixed", "theirs", "unknown"):
+        out.append(f"| {KM_EDGE[e]} | {n[e]} |")
+    unseen = [f for f in features if f["id"] not in {r["key"] for r in km}]
+    if unseen:
+        out += ["", f"{len(unseen)} features are not compared yet: "
+                + ", ".join(f["id"] for f in unseen) + "."]
+
+    def table(title, edge, extra=None):
+        sel = [r for r in rows if r["edge"] == edge and (extra is None or extra(r))]
+        if not sel:
+            return
+        out.extend(["", f"## {title}", "", "| Feature | Ours | KMReader | Take | Notes |", "|---|---|---|---|---|"])
+        for r in sel:
+            ours = KM_OURS.get(r["ours"], r["ours"]) + (f" ({r['ours_platforms']})" if r["ours_platforms"] and r["ours"] in ("Y", "P") else "")
+            k = KM_VALUES[r["kmreader"]] + (" (Apple TV: " + KM_VALUES[r["kmr_tvos"]].lower() + ")" if r["kmr_tvos"] not in ("-",) and r["kmreader"] in ("Y", "P") else "")
+            out.append(f"| {r['feature']} | {ours} | {k} | {KM_TAKE[r['take']]} | {r['notes'].replace('|', '/')} |")
+
+    table("Where they lead", "theirs")
+    table("Where each is ahead of the other", "mixed")
+    table("Where we lead (they state no, or less)", "ours")
+    table("Even", "even")
+    out += ["", "## Not stated", "",
+            "KMReader's listing, README and user guide do not say either way for "
+            f"{n['unknown']} rows. They are not counted as \"no\"; see the CSV for the list.", ""]
+    return "\n".join(out)
+
+
+def write_km_html(path, features, km, info):
+    template = (DIR / "kmreader-template.html").read_text(encoding="utf-8")
+    data = {"rows": km_table(features, km), "info": info, "edge": KM_EDGE, "values": KM_VALUES,
+            "take": KM_TAKE, "oursValues": KM_OURS}
+    blob = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+    Path(path).write_text(template.replace("/*__DATA__*/null", blob), encoding="utf-8")
+
+
 def check_pr(base):
     """A PR that touches app code updates features.csv or says it changes no feature."""
     try:
@@ -357,15 +506,23 @@ def write_html(path, features, apps, matrix, recent, intro):
 
 def main(argv):
     features, apps, matrix, recent, intro = load()
+    km = read_csv("kmreader.csv")
+    km_info = json.loads((DIR / "kmreader.json").read_text(encoding="utf-8"))
     if "--write" in argv:
         FEATURES_MD.write_text(render_md(features, apps, matrix, intro), encoding="utf-8")
         print(f"wrote {FEATURES_MD.relative_to(ROOT)}")
+        KMREADER_MD.write_text(render_km_md(features, km, km_info), encoding="utf-8")
+        print(f"wrote {KMREADER_MD.relative_to(ROOT)}")
     if "--check" in argv:
-        errors = check(features, apps, matrix, recent)
+        errors = check(features, apps, matrix, recent) + check_km(features, km)
         want = render_md(features, apps, matrix, intro)
         have = FEATURES_MD.read_text(encoding="utf-8") if FEATURES_MD.exists() else ""
         if want != have:
             errors.append("docs/FEATURES.md is out of date: run python3 tools/features.py --write")
+        want = render_km_md(features, km, km_info)
+        have = KMREADER_MD.read_text(encoding="utf-8") if KMREADER_MD.exists() else ""
+        if want != have:
+            errors.append("docs/KMREADER.md is out of date: run python3 tools/features.py --write")
         base = os.environ.get("FEATURES_DIFF_BASE")
         if base:
             errors += check_pr(base)
@@ -375,7 +532,8 @@ def main(argv):
                 print("  - " + e)
             return 1
         print(f"features: {len(features)} features, {len(matrix)} comparison rows, OK")
-    for flag, fn in (("--html", lambda p: write_html(p, features, apps, matrix, recent, intro)),
+    for flag, fn in (("--kmreader-html", lambda p: write_km_html(p, features, km, km_info)),
+                     ("--html", lambda p: write_html(p, features, apps, matrix, recent, intro)),
                      ("--xlsx", lambda p: write_xlsx(p, features, apps, matrix, recent)),
                      ("--csv", lambda p: csv.writer(open(p, "w", newline="", encoding="utf-8"))
                       .writerows(flat_rows(features, apps, matrix)))):
@@ -383,7 +541,7 @@ def main(argv):
             out = argv[argv.index(flag) + 1]
             fn(out)
             print(f"wrote {out}")
-    if not any(a in argv for a in ("--write", "--check", "--html", "--xlsx", "--csv")):
+    if not any(a in argv for a in ("--write", "--check", "--html", "--kmreader-html", "--xlsx", "--csv")):
         print(__doc__)
     return 0
 

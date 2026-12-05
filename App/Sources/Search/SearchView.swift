@@ -26,6 +26,9 @@ struct SearchView: View {
                     content
                 }
                 .padding(.bottom, 60)
+                // Apple TV: Back scrolls the results up before it goes
+                // back to the search field.
+                .backScrollsToTop()
             }
             #if os(iOS)
             // Always shown under the title: the default drawer stays hidden
