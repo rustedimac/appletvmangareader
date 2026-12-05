@@ -45,6 +45,8 @@ final class LookupUITests: XCTestCase {
         case vertical
         /// HELLO, which isn't Japanese.
         case english
+        /// 結構おいしい, its 構.
+        case quite
     }
 
     /// A point on the first page over `text`. The page's own aspect turns
@@ -59,6 +61,7 @@ final class LookupUITests: XCTestCase {
         case .horizontal: point = CGVector(dx: 0.30, dy: 0.62 + (cell / 2 + padding) * aspect)
         case .vertical: point = CGVector(dx: 0.62 + padding + cell, dy: 0.08 + 0.8 * (5 * cell + 2 * padding) * aspect)
         case .english: point = CGVector(dx: 0.08 + padding + 2.5 * cell, dy: 0.40 + (cell / 2 + padding) * aspect)
+        case .quite: point = CGVector(dx: 0.04 + padding + 1.5 * cell, dy: 0.15 + (cell / 2 + padding) * aspect)
         }
         return page.coordinate(withNormalizedOffset: point)
     }
@@ -327,6 +330,39 @@ final class LookupUITests: XCTestCase {
         expectPage("1 / 6")
     }
 
+    /// Meaning in context, grammar layer: 結構 straight before an adjective
+    /// is the adverb, so "rather, quite" leads under "In this sentence
+    /// (likely)" and the other meanings are folded, one tap away.
+    func testMeaningThatFitsTheSentenceLeads() {
+        launchReader(["-readerLookUp", "1"])
+        waitForPage()
+        open(spot(.quite))
+        XCTAssertTrue(element("lookup.sentence").label.contains("結構"), "Sentence: \(element("lookup.sentence").label)")
+        let word = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '結構'")).firstMatch
+        XCTAssertTrue(word.waitForExistence(timeout: 3), "No 結構 word:\n\(element("lookup.words").debugDescription)")
+        word.tap()
+        XCTAssertTrue(element("lookup.card.inThisSentence").waitForExistence(timeout: 3), "No In this sentence:\n\(element("lookup.card").debugDescription)")
+        let senses = element("lookup.card.senses")
+        XCTAssertTrue(senses.label.contains("rather"), "Picked: \(senses.label)")
+        XCTAssertFalse(senses.label.contains("splendid"), "The other meanings start folded: \(senses.label)")
+        attachScreenshot("in-this-sentence")
+        // The fold's own button: the group's identifier can land on its parts,
+        // so find it by its label.
+        let others = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Other meanings'")).firstMatch
+        XCTAssertTrue(others.waitForExistence(timeout: 3), "No Other meanings:\n\(element("lookup.card").debugDescription)")
+        others.tap()
+        let unfolded = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'splendid'")).firstMatch
+        XCTAssertTrue(unfolded.waitForExistence(timeout: 3), "Other meanings didn't unfold:\n\(element("lookup.card").debugDescription)")
+        attachScreenshot("other-meanings")
+    }
+
+    private func attachScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     /// The other bubble of the page: a word moves the highlight, the second
     /// tap picks the word under the finger, and closing the panel leaves the
     /// page where it was.
@@ -365,6 +401,61 @@ final class LookupUITests: XCTestCase {
         closePanel()
         XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
         expectPage("1 / 6")
+    }
+
+    /// Hold then drag (John, 2026-12-04): a finger that held text and moves
+    /// carries the selection with it, and the page neither turns nor closes.
+    /// Held on 魚 of 猫が魚を食べている and dragged back to 猫: the run 猫が魚
+    /// is no dictionary word, so the card follows the finger to 猫. Dragged
+    /// straight down off the bubble, the nearest character (魚) stays and the
+    /// reader stays open on the same page.
+    func testHoldThenDragMovesTheSelection() {
+        holdThenDrag(shot: "hold-then-drag")
+    }
+
+    /// The same sideways (side panel on iPad, a sideways iPhone's side panel
+    /// or sheet): the drag still carries the card and nothing turns.
+    func testHoldThenDragSideways() {
+        XCUIDevice.shared.orientation = .landscapeLeft
+        defer { XCUIDevice.shared.orientation = .portrait }
+        holdThenDrag(shot: "hold-then-drag-landscape")
+    }
+
+    private func holdThenDrag(shot name: String) {
+        launchReader(["-readerLookUp", "1"])
+        waitForPage()
+        // A spread when sideways on iPad: whatever shows first must still show at the end.
+        let pageNumber = element("reader.chrome.pageNumber")
+        if !pageNumber.exists { window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
+        let firstPage = pageNumber.waitForExistence(timeout: 5) ? pageNumber.label : "1 / 6"
+        // The first hold reads the bubble (slow in a fresh simulator).
+        open(spot(.horizontal))
+        closePanel()
+        XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
+
+        let fish = spot(.horizontal)
+        let page = element("reader.page.0").frame
+        let cat = fish.withOffset(CGVector(dx: -0.14 * page.width, dy: 0))
+        fish.press(forDuration: Self.hold, thenDragTo: cat, withVelocity: .slow, thenHoldForDuration: 0.3)
+        waitForPanel()
+        let word = element("lookup.card.word")
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '猫'"), object: word)],
+                                        timeout: 3), .completed, "Card shows \(word.label) after the drag")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+        closePanel()
+        XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
+
+        fish.press(forDuration: Self.hold, thenDragTo: fish.withOffset(CGVector(dx: 0, dy: 0.2 * page.height)),
+                   withVelocity: .fast, thenHoldForDuration: 0.2)
+        waitForPanel()
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '魚'"), object: word)],
+                                        timeout: 3), .completed, "Card shows \(word.label) after a drag off the bubble")
+        XCTAssertTrue(element("reader.paged").exists, "A drag after a hold on text closed the reader")
+        closePanel()
+        expectPage(firstPage)
     }
 
     /// Without the dictionary, a hold on text asks for it, and a release
