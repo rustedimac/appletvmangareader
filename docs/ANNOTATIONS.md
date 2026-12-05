@@ -176,8 +176,9 @@ stroke.
 - Undo gestures while annotating (`InkUndoGestures`, on the window): a
   two-finger tap is Undo and a three-finger tap Redo, through the same
   history as the top bar's buttons (`ReaderAnnotations.undo()` /
-  `redo()`). Every other gesture waits for them to fail, so the tap never
-  draws a dot, turns the page or zooms. Clear This Page registers its own
+  `redo()`). The canvases' drawing waits for them to fail, so the tap never
+  draws a dot; they wait for the window pinch, so moving fingers zoom
+  (see above). Clear This Page registers its own
   step on that history, so it can be undone while annotating.
 - The gesture demo (`AnnotationGestureDemo`, steps in MangaCore
   `AnnotationDemo`): the first time a profile turns Annotate on, one step
