@@ -206,6 +206,18 @@ usual SMB libraries are LGPL, which doesn't suit an App Store app:
   up to 1 MB at a time with SMB 2.1's large reads), its size.
 - `SMBSource` keeps the connection and opens a new one once when it drops.
   `NWSMBStream` is the TCP side (Network.framework, 20 s timeouts).
+- Operations take turns request by request (one request on the wire at a
+  time), so covers and folder listings keep coming while a book
+  downloads, instead of waiting for the whole file.
+- A connection unused for 30 s is checked with an SMB ECHO (4 s) before
+  the next request. After the device sleeps or the network changes, an
+  old connection can look open and never answer; this replaces it in a
+  few seconds instead of after the 20 s read timeout.
+- Messages: a wrong password says so; a login the server quietly treats
+  as Guest (Samba's "map to guest = bad user") says "Signed in as Guest"
+  in the connection test; Local Network access turned off for the app
+  points to the setting (iPhone/iPad: Settings → Privacy & Security →
+  Local Network; Apple TV: Settings → General → Privacy & Security).
 - `SMBCrypto`: MD4 and RC4 (NTLM's own algorithms, missing from CryptoKit)
   and the HMACs.
 
