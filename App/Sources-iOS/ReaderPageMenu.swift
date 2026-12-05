@@ -10,6 +10,13 @@ import MangaCore
 // 2026-12-02: "lose hold to bookmark"; only text scan holds). Bookmark is
 // the top bar's button. Share Page is in the reader options' header
 // (`ReaderShareButton`).
+//
+// Hold then drag (John, 2026-12-04): once a hold on text has lasted the
+// page hold (the bubble fills in), the finger's moves belong to Look Up. A
+// move opens it at once if it isn't open yet, and the selection runs from
+// the held word to the character under the finger (`LookupSession.drag`);
+// the page doesn't swipe, scroll or close meanwhile. A move before that is a
+// swipe or scroll, as always.
 
 extension View {
     /// Adds the page hold to an image reader.
@@ -36,6 +43,10 @@ private struct ReaderPageMenu: ViewModifier {
         let start = ContinuousClock.now
         var reading = true
         var lifted = false
+        /// The hold on text passed the page hold: moves extend the selection.
+        var owns = false
+        /// The text under the finger, once read.
+        var hit: LookupSession.Hit?
         var elapsed: Double { start.duration(to: .now) / .seconds(1) }
     }
 
@@ -63,12 +74,30 @@ private struct ReaderPageMenu: ViewModifier {
                     if touch == nil {
                         touch = value.startLocation
                         pressBegan(at: value.startLocation)
+                    } else if let press, press.owns {
+                        dragSelection(press, to: value.location)
                     } else if hypot(value.translation.width, value.translation.height) > Self.holdSlop {
                         cancelPress()
                     }
                 }
                 .onEnded { _ in
                     touch = nil
+                    if press?.owns == true {
+                        // Held then dragged (or just held): Look Up is open
+                        // on what the finger chose; the release does nothing.
+                        session.holdConsumesRelease = true
+                        holdTask?.cancel()
+                        holdTask = nil
+                        press = nil
+                        session.lookup.endPress()
+                        // A beat later, so the readers' own drag endings
+                        // still see that the drag was Look Up's.
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            session.lookup.releaseTouch()
+                            session.holdConsumesRelease = false
+                        }
+                        return
+                    }
                     // A finger lifted after a hold (past the page hold's
                     // 0.4 s) while the text under it is still being read:
                     // the read goes on and Look Up opens when it's done
@@ -122,14 +151,40 @@ private struct ReaderPageMenu: ViewModifier {
                 session.lookup.select(hit)
                 return
             }
+            current.hit = hit
             let remaining = max(0.25, LookupSession.holdDuration - current.elapsed)
             session.lookup.beginPress(hit, duration: remaining)
-            try? await Task.sleep(for: .seconds(remaining))
+            // Past the page hold, the finger's moves are Look Up's (hold then drag).
+            let untilOwned = max(0, ReaderTouch.holdDuration - current.elapsed)
+            if untilOwned > 0 { try? await Task.sleep(for: .seconds(untilOwned)) }
             guard !Task.isCancelled, session.lookup.pressing == hit else { return }
-            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-            session.holdConsumesRelease = true
-            session.lookup.select(hit)
+            current.owns = true
+            session.lookup.holdTouch()
+            try? await Task.sleep(for: .seconds(max(0, remaining - untilOwned)))
+            guard !Task.isCancelled, session.lookup.pressing == hit else { return }
+            open(hit)
         }
+    }
+
+    /// The hold on text opens Look Up: a tap of feedback, and its release
+    /// doesn't count as a tap on the page.
+    private func open(_ hit: LookupSession.Hit) {
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        session.holdConsumesRelease = true
+        session.lookup.select(hit)
+    }
+
+    /// The held finger moved: Look Up opens now if the bubble was still
+    /// filling in, and the selection follows the finger (a light tick each
+    /// time the card changes).
+    private func dragSelection(_ press: Press, to point: CGPoint) {
+        if session.lookup.pressing != nil, let hit = press.hit {
+            holdTask?.cancel()
+            holdTask = nil
+            open(hit)
+        }
+        guard session.lookup.selection != nil, let spot = lookupSpot(at: point) else { return }
+        if session.lookup.drag(to: spot) { UISelectionFeedbackGenerator().selectionChanged() }
     }
 
     /// The finger moved or lifted: the read stops and Look Up doesn't open.
@@ -138,6 +193,7 @@ private struct ReaderPageMenu: ViewModifier {
         holdTask = nil
         press = nil
         session.lookup.endPress()
+        session.lookup.releaseTouch()
     }
 
     /// The page point under the finger: the vertical reader asks its strip
@@ -181,7 +237,7 @@ struct ReaderShareButton: View {
         .accessibilityLabel("Share Page")
         .accessibilityIdentifier("reader.menu.share")
         .sheet(item: $sharing) { page in
-            ActivitySheet(items: [page.image])
+            ActivitySheet(items: page.items)
                 .presentationDetents([.medium, .large]) // sheet-ok: the share sheet draws its own header; a tap outside still closes it
         }
     }
@@ -198,13 +254,29 @@ struct ReaderShareButton: View {
             return
         }
         let drawings = annotations?.visibleDrawings(page: index) ?? []
-        sharing = SharedPage(image: AnnotatedPageRenderer.image(page: loaded.cgImage, drawings: drawings))
+        // The page hidden under the ink (layers page): the tracing alone,
+        // on white at the page's size, as a named PNG file.
+        if annotations?.hidesPage == true {
+            let image = AnnotatedPageRenderer.image(page: loaded.cgImage, drawings: drawings, paperOnly: true)
+            let name = AnnotationExport.tracingFileName(seriesTitle: session.series.title,
+                                                        chapterTitle: session.chapter.title, page: index)
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("TracingShare", isDirectory: true)
+            try? FileManager.default.removeItem(at: folder)
+            let file = folder.appendingPathComponent(name)
+            if (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil,
+               let data = image.pngData(), (try? data.write(to: file)) != nil {
+                sharing = SharedPage(items: [file])
+                return
+            }
+        }
+        sharing = SharedPage(items: [AnnotatedPageRenderer.image(page: loaded.cgImage, drawings: drawings)])
     }
 }
 
 private struct SharedPage: Identifiable {
     let id = UUID()
-    let image: UIImage
+    /// The picture, or the tracing's PNG file.
+    let items: [Any]
 }
 
 /// The system share sheet.

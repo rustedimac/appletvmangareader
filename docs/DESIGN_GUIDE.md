@@ -221,6 +221,11 @@ strips use `edgeToEdgeStrip()`: the strip scrolls from window edge to window
 edge, its first item starts at the content margin and the last ones run off
 the edge (that cut-off chip is the sign it scrolls), with no scroll
 indicator. Tabs inside a panel (the reader menu) stay `SectionTabBar`.
+On Apple TV the chips stay system buttons and the open one is tinted with
+the accent; a tinted button keeps a white label when focus turns its platter
+white, so the label draws black while focused (`CategoryButtonLabel`).
+Any tinted focusable needs the same: never white text on the white focus
+platter (`LibraryChipFocusUITests` measures it).
 
 `ScreenMarginsUITests` (App/UITests-iOS) checks that content starts at the
 title, in portrait and in landscape (where on an iPhone the title, the
@@ -279,8 +284,9 @@ at least body size (29 pt); only artwork labels and badges go smaller.
 
 | Token (`TextStyle`, DesignTokens.swift) | Apple TV | iPhone/iPad | Use |
 | --- | --- | --- | --- |
-| `TextStyle.detail` | 29 pt (body) | caption | Row subtitles, values and status lines, footers, help lines, hints, counters |
-| `TextStyle.fineDetail` | 29 pt (body) | caption2 | The same, where touch uses its smallest style |
+| `TextStyle.detail` | 29 pt (body) | subheadline (15 pt) | Row subtitles, status lines under a label, footers, help lines, hints, counters |
+| `TextStyle.fineDetail` | 29 pt (body) | footnote (13 pt) | The same, where touch needs a slightly smaller line; the touch minimum for anything read |
+| `TextStyle.value` | 29 pt (body) | body (17 pt) | A row's trailing value or status on the label's line ("john", "Can't connect") |
 | `TextStyle.caption` | 25 pt | caption | Poster titles, page numbers, the reader's info pills |
 | `TextStyle.badge` | 23 pt (HIG minimum) | caption2 | Badges, the lines under a poster title |
 
@@ -288,7 +294,14 @@ at least body size (29 pt); only artwork labels and badges go smaller.
   options drawer and Sort & View use `detail` or larger, never `caption`
   or `badge`.
 - Form section footers are `SettingsFooter("…")`, never `Text`: the system
-  footer style is caption size on Apple TV.
+  footer style is caption size on Apple TV and footnote (13 pt) on iPhone
+  and iPad; `SettingsFooter` uses `detail` on both.
+- iPhone and iPad (John, 2026-12-01: server-row subtitles, the username
+  and footers read too small): settings never use raw `.caption`,
+  `.caption2` or `.footnote` (`check_tv_text_size.py` rule
+  `touch-settings`); a row's subtitle is `detail`, its trailing value
+  `value`. Everything is a Dynamic Type style, so it grows with the
+  person's text size.
 - Never shrink Apple TV text: `minimumScaleFactor` is 1 there
   (`platformValue(tv: 1, touch: x)`).
 - Text fields keep `SettingsFieldFont.text` (38 pt, see below).
@@ -347,8 +360,17 @@ Under each poster: only the title (`.caption`, two lines, always reserving
 both). Home rows add one `.caption2` line saying where the series lives,
 "Server · Library" (`showsPlace`; the server part follows Customize Home's
 Server Name setting, the library name comes from `LibraryNameStore` and
-fills in once loaded). Library grids have no second line, except the
-server's name in a grid that mixes servers (Favorites). No count, page count or progress line (John,
+fills in once loaded). Library and Collection grids (`SeriesGrid`) add the
+author instead, on the same `.caption2` secondary line in the spot the old
+caption line had (John, 2026-12-02: "in thinner typeface"; smaller and grey,
+regular weight, since Light/Thin weights are out, see Typography), one line,
+truncated, blank but kept when a series has none. The author sits right
+under the title, so a one-line title has its author on the next line, not
+after an empty one; a hidden copy of the caption with the two title lines
+reserved keeps the poster's height the same as its neighbours'. Settings › Posters → Show
+Author (on by default) turns it off. Home doesn't show it (John's pick,
+2026-12-02: Home keeps "Server · Library"). The server's name in a grid that
+mixes servers (Favorites) goes on a line under the author. No count, page count or progress line (John,
 2026-11-30: the corner badge already has the unread count, the bar along
 the cover's bottom edge the progress, and the posters get the room). The
 saved `PosterCaption` is kept for old data but nothing reads it; List rows
@@ -377,9 +399,10 @@ Posters (`SeriesPoster`):
   to one truncated line).
 - Every poster in a row is the same height. The title always reserves two
   lines (`.lineLimit(2, reservesSpace: true)`), and each line the row's
-  settings call for (the server name) is drawn even while its value is
-  missing (an empty line). So titles and server names line up across the row
-  whatever the title's length, as in the TV app and Infuse.
+  settings call for (the author, the server name) is drawn even while its value is
+  missing (an empty line). So titles line up across the row whatever the
+  title's length (the author follows its own title, so it lines up only
+  between titles of the same length), as in the TV app and Infuse.
   `PosterLayoutUITests.testCaptionLinesLineUpAcrossARow` checks it.
 - The unread badge counts chapters on every server. Kavita listings report
   pages, so its posters fetch the unread chapter count with the chapter count
@@ -775,10 +798,15 @@ Menu simply goes back.
 ### Rows
 
 - Leading icon in a `Size.icon` frame, title in `.body`, optional subtitle in
-  `.caption` `.secondary` `Space.xxs` below, trailing value in `.secondary`.
-- One line each; truncate the middle part, never the value.
-- Status words ("No API key") use `.caption` and a semantic color (`.orange`
-  for attention, `.red` only for errors).
+  `TextStyle.detail` `.secondary` `Space.xxs` below, trailing value in
+  `TextStyle.value` `.secondary`.
+- One line each; truncate the middle part, never the value. When the title,
+  subtitle and a trailing status can't all fit on one line (a server row
+  showing "Can't connect" on iPhone), move the status under the subtitle
+  (`ViewThatFits`) instead of truncating the title.
+- Status words ("No API key") use `TextStyle.value` on the trailing line
+  (`detail` under a label) and a semantic color (`.orange` for attention,
+  `.red` only for errors).
 
 ### Empty, loading and error states
 
@@ -886,7 +914,7 @@ then the drawer, and focus goes back to Sort & View.
 - Use the same row names on both screens (`ReaderMenuItem.title`).
 - Exempt only fixes that make no sense for every book. Before adding one,
   check it isn't the per-series value of an existing setting (the old "Shift
-  by one" was just First Page Alone flipped).
+  by one" was just Cover on Its Own Page flipped).
   `tools/check_setting_scopes.py` checks every `ReaderSettings` field has a
   row in Default Reader Settings.
 

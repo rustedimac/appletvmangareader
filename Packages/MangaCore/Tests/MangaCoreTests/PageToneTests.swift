@@ -37,6 +37,8 @@ final class PageToneTests: XCTestCase {
         l.apply([Double(c.0) / 255, Double(c.1) / 255, Double(c.2) / 255])
     }
 
+    func unit(_ c: RGB) -> [Double] { [Double(c.0) / 255, Double(c.1) / 255, Double(c.2) / 255] }
+
     /// Largest difference between two channels, in 8-bit steps.
     func spread(_ c: [Double]) -> Double { (c.max()! - c.min()!) * 255 }
 
@@ -135,16 +137,42 @@ final class PageToneTests: XCTestCase {
     }
 
     func testRestoreFadedOnAColorPageDoesNotTintIt() {
-        // A color page whose darkest pixels are a dark red area: the black
-        // point is one neutral level, so grays stay gray.
+        // A page whose darkest pixels are a small dark red area (under
+        // the color-page share): the black point is one neutral level,
+        // so grays stay gray.
         var px = page(paper: yellowed, ink: fadedInk, inkShare: 0.05)
-        for i in stride(from: 0, to: px.count / 8, by: 4) {
+        for i in stride(from: 0, to: px.count / 16, by: 4) {
             px[i] = 120; px[i + 1] = 20; px[i + 2] = 20
         }
         let levels = PageToneAnalysis.levels(for: .restoreFaded, rgba: px, width: 120, height: 160)
         XCTAssertGreaterThan(levels.black, 0)
         let gray = apply(levels, (170, 170, 170))
         XCTAssertLessThanOrEqual(spread(gray), 3, "gray: \(gray)")
+    }
+
+    /// Color art (here a quarter of the page in reds and blues) is not a
+    /// faded scan: Restore Faded Scan leaves its darkest tones where they
+    /// are instead of pulling them to black, and only whitens the paper.
+    func testRestoreFadedLeavesColorArtInkAlone() {
+        var px = page(paper: yellowed, ink: (150, 140, 120), inkShare: 0.05)
+        for i in stride(from: 0, to: px.count / 4, by: 4) {
+            let red = (i / 4) % 2 == 0
+            px[i] = red ? 190 : 60; px[i + 1] = red ? 70 : 90; px[i + 2] = red ? 60 : 170
+        }
+        XCTAssertGreaterThan(PageToneAnalysis.colorfulShare(rgba: px, width: 120, height: 160, stride: 480,
+                                                            paper: unit(yellowed)), PageToneAnalysis.colorfulPageShare)
+        let levels = PageToneAnalysis.levels(for: .restoreFaded, rgba: px, width: 120, height: 160)
+        XCTAssertEqual(levels.black, 0)
+        XCTAssertEqual(levels.gamma, 1)
+        XCTAssertTrue(apply(levels, yellowed).allSatisfy { $0 >= 0.999 }, "paper still whitened")
+    }
+
+    /// Paper, gray ink and screentone on yellowed paper count as neutral,
+    /// so an old black-and-white scan is never mistaken for color art.
+    func testYellowedBlackAndWhiteScanIsNotColorful() {
+        let px = page(paper: yellowed, ink: fadedInk, inkShare: 0.3)
+        XCTAssertLessThan(PageToneAnalysis.colorfulShare(rgba: px, width: 120, height: 160, stride: 480,
+                                                         paper: unit(yellowed)), 0.01)
     }
 
     func testRestoreFadedLeavesBlackInkGammaAlone() {
@@ -208,9 +236,74 @@ final class PageToneTests: XCTestCase {
 
     func testMenuOffersCleanUpInThePagedReaderOnly() {
         let paged = ReaderMenuOptions.pictureItems(for: ReaderSettings(mode: .paged))
-        XCTAssertEqual(paged, [.brightness, .contrast, .color, .tone, .denoise, .sharpen, .upscaling])
+        XCTAssertEqual(paged, [.brightness, .contrast, .color, .tint, .tone, .denoise, .sharpen, .upscaling])
         let webtoon = ReaderMenuOptions.pictureItems(for: ReaderSettings(mode: .webtoon))
         XCTAssertFalse(webtoon.contains(.tone))
         XCTAssertFalse(webtoon.contains(.denoise))
+        // Page Tone is a live tint, so the vertical reader has it too.
+        XCTAssertTrue(webtoon.contains(.tint))
+        XCTAssertEqual(PictureMenuItem.tint.title, "Page Tone")
+        XCTAssertEqual(PictureMenuItem.tone.title, "Scan Clean-Up")
+    }
+
+    // MARK: Page Tone (reading tint)
+
+    /// The tint shows on every page, including clean digital pages with
+    /// pure white paper, where Scan Clean-Up has nothing to do.
+    func testWarmTintsWhitePaperCreamAndKeepsBlack() {
+        XCTAssertEqual(PageToneAnalysis.levels(for: .whitenPaper, rgba: page(paper: (255, 255, 255), ink: (0, 0, 0), grain: 0),
+                                               width: 120, height: 160), .identity,
+                       "clean-up leaves a white page alone")
+        let paper = PageTint.warm.apply([1, 1, 1])
+        XCTAssertEqual(paper[0], 1, accuracy: 1e-9)
+        XCTAssertLessThan(paper[2], 0.9, "visibly warmer: \(paper)")
+        XCTAssertLessThan(paper[2], paper[1])
+        XCTAssertEqual(PageTint.warm.apply([0, 0, 0]), [0, 0, 0])
+        // Colors keep their hue: a blue sky stays bluer than it is red.
+        let sky = PageTint.warm.apply([0.4, 0.6, 0.9])
+        XCTAssertGreaterThan(sky[2], sky[0])
+    }
+
+    func testSepiaTurnsColorBrownAndCream() {
+        let paper = PageTint.sepia.apply([1, 1, 1])
+        XCTAssertGreaterThan(paper[0], paper[1])
+        XCTAssertGreaterThan(paper[1], paper[2])
+        // Red and green of the same brightness come out the same brown.
+        let red = PageTint.sepia.apply([0.9, 0.3, 0.3])
+        let l = PageToneAnalysis.luma([0.9, 0.3, 0.3])
+        let green = PageTint.sepia.apply([l, l, l])
+        XCTAssertEqual(red, green)
+        XCTAssertTrue(PageTint.sepia.desaturates)
+        XCTAssertFalse(PageTint.warm.desaturates)
+    }
+
+    func testOriginalTintChangesNothing() {
+        XCTAssertEqual(PageTint.original.apply([0.2, 0.5, 0.9]), [0.2, 0.5, 0.9])
+        XCTAssertEqual(PageTint.original.multiplier, [1, 1, 1])
+    }
+
+    /// A tint is a live view effect: no page is re-rendered for it, and it
+    /// counts as a picture change (Reset Picture, "adjusted").
+    func testTintIsALiveEffectAndAPictureChange() {
+        let warm = PictureSettings(tint: .warm)
+        XCTAssertFalse(warm.needsProcessing)
+        XCTAssertFalse(warm.isDefault)
+        XCTAssertFalse(warm.withoutBrightness.isDefault)
+    }
+
+    /// Saved settings from before Page Tone load with no tint; a newer
+    /// build's tint this build doesn't know costs only that field; the
+    /// series and default settings keep it through a save.
+    func testTintDecodesTolerantlyAndRoundTrips() throws {
+        let old = try JSONDecoder().decode(PictureSettings.self, from: Data(#"{"tone":"whitenPaper","contrast":1.1}"#.utf8))
+        XCTAssertEqual(old.tint, .original)
+        XCTAssertEqual(old.tone, .whitenPaper)
+        let newer = try JSONDecoder().decode(PictureSettings.self, from: Data(#"{"tint":"neon","denoise":"low"}"#.utf8))
+        XCTAssertEqual(newer.tint, .original)
+        XCTAssertEqual(newer.denoise, .low)
+        var settings = ReaderSettings()
+        settings.picture.tint = .sepia
+        let back = try JSONDecoder().decode(ReaderSettings.self, from: JSONEncoder().encode(settings))
+        XCTAssertEqual(back.picture.tint, .sepia)
     }
 }

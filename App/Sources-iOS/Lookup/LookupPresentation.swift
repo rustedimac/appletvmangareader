@@ -50,6 +50,9 @@ private struct ReaderLookupPresentation: ViewModifier {
     @State private var detent: PresentationDetent = .fraction(LookupPanelMetrics.sheetFraction)
     /// The shift applied when the bubble was tapped; later taps on the moved page keep it.
     @State private var shift: CGFloat = 0
+    /// A bubble picked while the finger still holds the page: the page
+    /// moves when it lifts (true when it was already shifted then).
+    @State private var pendingShift: Bool?
 
     private var lookup: LookupSession? { session?.lookup }
     private var presented: Bool { lookup?.isPanelPresented ?? false }
@@ -58,15 +61,31 @@ private struct ReaderLookupPresentation: ViewModifier {
     /// sheet as a small form sheet over the middle of the page, so the
     /// reader draws its own panel along the bottom instead.
     private var bottom: Bool { !side && sizeClass == .regular }
+    /// The panel opened under a finger that's still down (hold then drag).
+    private var floating: Bool { lookup?.openedUnderFinger ?? false }
 
     func body(content: Content) -> some View {
         HStack(spacing: 0) {
             content
                 .offset(y: side ? 0 : -shift)
+            // The side panel's room beside the page. The panel itself is
+            // drawn over this space (below), so it stays put when the room
+            // comes and goes. Opened by a hold that is still down (hold then
+            // drag), the room waits for the finger to lift: the panel floats
+            // over the page's trailing edge meanwhile, so the page doesn't
+            // slide out from under the finger.
+            if side, presented, !floating {
+                Color.clear
+                    .frame(width: LookupPanelMetrics.sideWidth)
+                    .transition(.move(edge: .trailing))
+            }
+        }
+        .overlay(alignment: .trailing) {
             if side, presented, let lookup {
                 LookupPanel(lookup: lookup, onClose: { lookup.dismiss() })
                     .frame(width: LookupPanelMetrics.sideWidth)
                     .background(Color(.systemGroupedBackground).ignoresSafeArea())
+                    .shadow(color: .black.opacity(floating ? 0.18 : 0), radius: 12, x: -2)
                     .transition(.move(edge: .trailing))
             }
         }
@@ -78,6 +97,7 @@ private struct ReaderLookupPresentation: ViewModifier {
         }
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { size = $0 }
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: presented)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: floating)
         .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: shift)
         .sheet(isPresented: Binding(get: { presented && !side && !bottom }, set: { if !$0 { lookup?.dismiss() } })) {
             if let lookup {
@@ -93,9 +113,15 @@ private struct ReaderLookupPresentation: ViewModifier {
         }
         .onChange(of: lookup?.selection?.bubble) { old, new in
             guard new != nil else { shift = 0; return }
-            // The frame was measured on the page as shifted at the time of the tap.
-            let frame = lookup?.selectionFrame.map { $0.offsetBy(dx: 0, dy: old == nil ? 0 : shift) }
-            shift = side ? 0 : LookupPanelMetrics.shift(bubble: frame, screenHeight: size.height)
+            // A finger still holds the page (hold then drag): the page moves
+            // clear of the sheet once it lifts, not under the finger.
+            if lookup?.holdsTouch == true { pendingShift = old != nil; return }
+            moveClear(pageWasShifted: old != nil)
+        }
+        .onChange(of: lookup?.holdsTouch) { _, holds in
+            guard holds == false, let shifted = pendingShift else { return }
+            pendingShift = nil
+            if lookup?.selection != nil { moveClear(pageWasShifted: shifted) }
         }
         .onChange(of: presented) { _, shown in
             if !shown { shift = 0; detent = .fraction(LookupPanelMetrics.sheetFraction) }
@@ -125,6 +151,13 @@ private struct ReaderLookupPresentation: ViewModifier {
                     .shadow(color: .black.opacity(0.18), radius: 12, y: -2)
                     .ignoresSafeArea(edges: .bottom)
             }
+    }
+
+    /// Moves the page up so the selected bubble clears the sheet. The frame
+    /// was measured on the page as shifted at the time of the hold.
+    private func moveClear(pageWasShifted: Bool) {
+        let frame = lookup?.selectionFrame.map { $0.offsetBy(dx: 0, dy: pageWasShifted ? shift : 0) }
+        shift = side ? 0 : LookupPanelMetrics.shift(bubble: frame, screenHeight: size.height)
     }
 
     /// The reader moved on: the panel for a page no longer on screen closes.

@@ -6,8 +6,10 @@ import MangaCore
 /// only"). Tap outside the cover to close; on tvOS, Menu or Select closes
 /// it. On iPhone/iPad a swipe down on the cover closes it too (the cover
 /// follows the finger and the page behind brightens, like Photos), and
-/// Escape on a keyboard or the Mac; the cover pinches up to 4x, pans while
-/// zoomed, and a double-tap zooms to 2x and back; closing resets the zoom. Presented
+/// Escape on a keyboard or the Mac; the cover pinches up to 4x into the
+/// spot between the fingers and pans with them, like Photos (MangaCore
+/// `PinchZoom`), pans while zoomed with a rubber band at its edges, and a
+/// double-tap zooms to 2x and back; closing resets the zoom. Presented
 /// without the system's slide (`CoverViewer.present`), it fades and grows
 /// in itself; Reduce Motion fades only.
 struct CoverViewer: View {
@@ -19,7 +21,14 @@ struct CoverViewer: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var shown = false
     @State private var zoom: CGFloat = 1
-    @State private var pinchStart: CGFloat?
+    #if os(iOS)
+    /// The pinch under way, and its last midpoint, scale and finger count.
+    @State private var pinchZoom: PinchZoom?
+    @State private var pinchLast = PinchRecognizer.Value(scale: 1, location: .zero, touches: 0)
+    #endif
+    /// The cover's size at 1x and the space it's centered in.
+    @State private var coverSize: CGSize = .zero
+    @State private var areaSize: CGSize = .zero
     @State private var offset: CGSize = .zero
     @State private var dragStart: CGSize?
     /// How far a swipe down at 1x has pulled the cover (`pan`).
@@ -52,7 +61,6 @@ struct CoverViewer: View {
                     .offset(y: pull)
                     .scaleEffect(pullScale(geo.size.height))
                     .gesture(pan)
-                    .simultaneousGesture(pinch)
                     .onTapGesture(count: 2) { setZoom(zoom > 1.01 ? 1 : 2) }
                     #endif
                     .scaleEffect(shown || reduceMotion ? 1 : 0.85)
@@ -72,8 +80,17 @@ struct CoverViewer: View {
                     #endif
             }
             .frame(width: geo.size.width, height: geo.size.height)
-            .onAppear { screenHeight = geo.size.height }
-            .onChange(of: geo.size.height) { _, h in screenHeight = h }
+            #if os(iOS)
+            // On the whole area, so the fingers' midpoint is in its coordinates.
+            .gesture(PinchRecognizer(began: pinchBegan, changed: pinchChanged, ended: pinchEnded))
+            #endif
+            .onChange(of: geo.size, initial: true) { _, size in
+                screenHeight = size.height
+                areaSize = size
+                // The 2:3 box inside the limits, as laid out above.
+                let width = min(maxWidth, maxHeight * 2 / 3)
+                coverSize = CGSize(width: width, height: width * 3 / 2)
+            }
         }
         .accessibilityAction(.escape, close)
         // A container, so its id doesn't replace the image's own.
@@ -108,18 +125,76 @@ struct CoverViewer: View {
     }
 
     #if os(iOS)
-    private var pinch: some Gesture {
-        MagnifyGesture()
-            .onChanged { value in
-                let start = pinchStart ?? zoom
-                if pinchStart == nil { pinchStart = start }
-                pull = 0
-                zoom = min(Self.maxZoom, max(1, start * value.magnification))
-            }
-            .onEnded { _ in
-                pinchStart = nil
-                if zoom <= 1.01 { setZoom(1) }
-            }
+    private var canvas: Extent { Extent(width: Double(coverSize.width), height: Double(coverSize.height)) }
+    private var area: Extent { Extent(width: Double(areaSize.width), height: Double(areaSize.height)) }
+
+    /// The zoom and pan as a `ZoomTransform`: the cover is drawn centered,
+    /// scaled about its center, then moved by `offset`.
+    private func transform(zoom: CGFloat, offset: CGSize) -> ZoomTransform {
+        ZoomTransform(zoom: Double(zoom),
+                      x: Double(coverSize.width * zoom / 2 - areaSize.width / 2 - offset.width),
+                      y: Double(coverSize.height * zoom / 2 - areaSize.height / 2 - offset.height))
+    }
+
+    private func apply(_ t: ZoomTransform) {
+        let z = CGFloat(t.zoom)
+        zoom = z
+        offset = CGSize(width: coverSize.width * z / 2 - areaSize.width / 2 - CGFloat(t.x),
+                        height: coverSize.height * z / 2 - areaSize.height / 2 - CGFloat(t.y))
+    }
+
+    /// Inside the zoom limits and the cover's edges.
+    private func settle(_ t: ZoomTransform) {
+        let settled = PagedViewport(t, canvas: canvas, screen: area, maxZoom: Double(Self.maxZoom))
+            .transform(canvas: canvas, screen: area)
+        let change = { apply(settled) }
+        if reduceMotion { change() } else { withAnimation(.spring(duration: 0.35, bounce: 0), change) }
+    }
+
+    private func pinchBegan(_ value: PinchRecognizer.Value) {
+        guard coverSize != .zero, areaSize != .zero else { return }
+        if pull != 0 { withAnimation(.spring(duration: 0.25)) { pull = 0 } }
+        dragStart = nil
+        // Scale from the fingers' first spread, so a quick pinch isn't cut short.
+        let pinch = PinchZoom(start: transform(zoom: zoom, offset: offset),
+                              anchorX: Double(value.location.x), anchorY: Double(value.location.y),
+                              maxZoom: Double(Self.maxZoom))
+        pinchZoom = pinch
+        pinchLast = value
+        pinchDraw(pinch, scale: value.scale, location: value.location)
+    }
+
+    private func pinchDraw(_ pinch: PinchZoom, scale: CGFloat, location: CGPoint) {
+        let x = Double(location.x), y = Double(location.y)
+        apply(pinch.banded(pinch.raw(scale: Double(scale), x: x, y: y), x: x, y: y,
+                           canvas: canvas, screen: area))
+    }
+
+    private func pinchChanged(_ value: PinchRecognizer.Value) {
+        guard var pinch = pinchZoom, value.touches >= 2 else { return }
+        if value.touches != pinchLast.touches {
+            pinch = pinch.rebased(oldScale: Double(pinchLast.scale), oldX: Double(pinchLast.location.x),
+                                  oldY: Double(pinchLast.location.y), newScale: Double(value.scale),
+                                  newX: Double(value.location.x), newY: Double(value.location.y))
+            pinchZoom = pinch
+        }
+        pinchLast = value
+        pinchDraw(pinch, scale: value.scale, location: value.location)
+    }
+
+    private func pinchEnded(_ value: PinchRecognizer.Value) {
+        guard let pinch = pinchZoom else { return }
+        pinchZoom = nil
+        dragStart = nil
+        // A quick pinch can end with no update since it began.
+        if value.scale != pinchLast.scale { pinchDraw(pinch, scale: value.scale, location: pinchLast.location) }
+        // Back to fit just past it, back to the most zoom past that (around
+        // the fingers' last midpoint), and inside the cover's edges.
+        let settled = pinch.settled(transform(zoom: zoom, offset: offset),
+                                    x: Double(pinchLast.location.x), y: Double(pinchLast.location.y),
+                                    canvas: canvas, screen: area)
+        let change = { apply(settled.transform(canvas: canvas, screen: area)) }
+        if reduceMotion { change() } else { withAnimation(.spring(duration: 0.35, bounce: 0), change) }
     }
 
     /// Moves a zoomed cover. At 1x a swipe down pulls the cover down and
@@ -128,18 +203,29 @@ struct CoverViewer: View {
     private var pan: some Gesture {
         DragGesture(minimumDistance: 4)
             .onChanged { value in
+                guard pinchZoom == nil else { return }
                 guard zoom > 1.01 else {
                     let dx = Double(value.translation.width), dy = Double(value.translation.height)
-                    pull = pinchStart == nil && ReaderTouch.isCloseDrag(dx: dx, dy: dy) ? value.translation.height : 0
+                    pull = ReaderTouch.isCloseDrag(dx: dx, dy: dy) ? value.translation.height : 0
                     return
                 }
                 let start = dragStart ?? offset
                 if dragStart == nil { dragStart = start }
-                offset = CGSize(width: start.width + value.translation.width,
-                                height: start.height + value.translation.height)
+                // Follows the finger, with a rubber band past the cover's edges.
+                var t = transform(zoom: zoom, offset: CGSize(width: start.width + value.translation.width,
+                                                             height: start.height + value.translation.height))
+                t.x = PinchZoom.bandedOffset(t.x, canvasLen: canvas.width, screenLen: area.width, zoom: t.zoom)
+                t.y = PinchZoom.bandedOffset(t.y, canvasLen: canvas.height, screenLen: area.height, zoom: t.zoom)
+                apply(t)
             }
             .onEnded { value in
+                let panned = dragStart != nil
                 dragStart = nil
+                guard pinchZoom == nil else { return }
+                if panned, zoom > 1.01 {
+                    settle(transform(zoom: zoom, offset: offset))
+                    return
+                }
                 guard zoom <= 1.01, pull > 0 else { return }
                 if ReaderTouch.swipeDownCloses(dx: Double(value.translation.width),
                                                dy: Double(value.translation.height),
