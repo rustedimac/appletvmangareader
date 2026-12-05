@@ -21,6 +21,7 @@ Since 2026-12-04 (John: "offloading CI works on mine, so we could run 3~4 on min
 
 - **MangaCore unit tests** (plain `swift test`, no simulator) go to GitHub whenever fewer than 5 GitHub macOS jobs are running or waiting, so they never take a Mac runner.
 - **tvOS and iOS UI jobs** go to the Mac while fewer than 4 Mac jobs are running or waiting (one per runner). Otherwise they go to GitHub while fewer than 5 GitHub macOS jobs are (GitHub's free plan runs 5 macOS jobs at once).
+- **A full UI suite stays on the Mac.** When the PR changes `project.yml` or the UI test helpers (`tools/select_ui_tests.py` picks the full suite), that job always queues for the Mac: on GitHub's VMs the full tvOS suite ran past the 3-hour job limit (PR #270, 2026-12-04: 247 tests passed in 3 hours, then the job was cancelled), and it takes about 25 minutes on the Mac.
 - **When both are full**, a job joins the shorter line: the side with fewer jobs per runner (running plus waiting, divided by 4 for the Mac or 5 for GitHub), the Mac on a tie. GitHub queues jobs over its limit itself. (John, 2026-12-04, "yes please": 89 jobs were waiting for the Mac while GitHub's runners sat idle, because the first version sent overflow back to the Mac.) Jobs already waiting don't move; only new runs are routed.
 - A job sent to GitHub says so in its job summary ("Ran on GitHub's … runner") and runs on the `xcode-27` image (standard label, free for public repositories): newest released Xcode 27 and iOS/tvOS 27 simulators, so the same OS generation as the Mac (Xcode 27.2 on the image on 2026-12-04; the first offloaded run, PR #244, ran the tvOS smoke set there in 31 minutes, all 52 passing, and MangaCore in 3). The Mac-only steps (queue, disk check, CI simulators, clean-up) don't run there.
 - Merges to main keep tvOS and MangaCore on the Mac; their iOS job runs on GitHub's `xcode-27` image (since 2026-12-04; before, it ran on `macos-15` with Xcode 16 and iOS 18, where the iPad layout tests fail). Nightly, manual and fork runs are unchanged. If the job count can't be read, everything stays on the Mac.
@@ -157,11 +158,118 @@ them ran three simulators at once. On the Mac:
   `xcrun simctl delete` directly: it keeps any simulator a queued or running
   job names (`--sim`, its UDID or its name), any booted one, and the
   protected ones (the maintainer's own, GameScanner's, the CI and standing
-  UI-test simulators). On 2026-12-01 a cleanup deleted another thread's
+  UI-test simulators). **Never run `xcrun simctl delete unavailable`** (or
+  `delete all`): when CoreSimulator briefly can't mount a runtime's disk
+  image ("Unable to discover any Simulator runtimes" in
+  `~/Library/Logs/CoreSimulator/CoreSimulator.log`), every simulator on it
+  shows as unavailable and gets deleted, protected ones included. On
+  2026-12-05 every simulator on iOS 26.2 and tvOS 26.5 vanished this way,
+  among them the maintainer's iPhone 17 Pro, iPad Pro 13 and Apple TV 4K,
+  although both runtimes were still installed. On 2026-12-01 a cleanup deleted another thread's
   three simulators while its jobs waited in the queue, and they failed with
   "Unable to find a device". Delete only your own thread's simulators, even
   when asked to "delete the <x> sims". `mac_slot.py in-use <udid>` shows
   who needs one.
 - Check free space first (`df -h /System/Volumes/Data`); don't start a
   simulator run with less than 5 GB free.
+- **When your PR merges or closes, empty your `_threads/<name>` folder** of
+  everything a rebuild can recreate: its `dd*` DerivedData, `.xcresult`
+  bundles, `results/` and `products-*` folders, and its simulators (through
+  `delete-sim`). Keep the clone only while you still have an open PR. On
+  2026-12-01 the queue stopped for over an hour at 10 GB free (under the
+  20 GB floor) with about 20 jobs waiting, because merged PRs' threads had
+  left 37 GB in `_threads` and 42 GB of simulators behind.
+- **A cleanup may not show up in `df` right away.** Time Machine keeps a
+  local APFS snapshot from the start of each backup, and files deleted after
+  that snapshot keep using space until it is thinned. On 2026-12-01 about
+  19 GB of deletions freed nothing until the running backup finished and
+  `tmutil thinlocalsnapshots / 40000000000 4` released them (free space
+  went from 5 GB to 66 GB). Check with `tmutil listlocalsnapshots /` and
+  `tmutil status`; thin only after the backup has finished (`Running = 0`
+  and the latest backup on the server is newer than the snapshot), never
+  while one is copying.
 
+### Automatic cleanup (hourly, no approval needed)
+
+John, 2026-12-05: "can this not be done automatically? why do i have to juggle
+around". An agent session on the Mac may not delete anything without his typed
+OK, so the cleanup is a plain script that the Mac runs itself:
+`mac_slot.py auto-clean`, started by a launchd job. No agent and no approval
+are involved once it's installed.
+
+**Install, once, in Terminal on the Mac:**
+
+```
+curl -fsSL https://raw.githubusercontent.com/rustedimac/appletvmangareader/main/tools/mac_slot.py -o /tmp/mac_slot.py && python3 /tmp/mac_slot.py auto-clean --install
+```
+
+It copies the script to `~/Developer/Agentic/_ci/auto-clean/`, registers the
+launchd job `com.mangareader.mac-autoclean`, and prints a **dry run**: the
+list of what it would delete, with nothing deleted. From the next hourly pass
+it deletes for real. Run the same command again to update it.
+
+**When it runs:** launchd wakes it every 5 minutes. Each time it checks the
+free disk and looks for hung jobs. It does a cleaning pass once an hour, and
+right away (at most every 15 minutes) while the Mac has under 30 GB free.
+
+**What it deletes.** Only things it can tie to a pull request that is MERGED
+or CLOSED (it asks `gh`), and only when all of these hold:
+
+- no queued or running job names it (`mac_slot.py in-use`), no running
+  process names it or works inside it;
+- nothing in it changed in the last hour (a simulator: shut down, and not
+  booted in the last hour);
+- for a thread folder, nobody committed or switched branches in its checkout
+  in the last 6 hours, and every pull request from its branch is merged or
+  closed.
+
+What counts:
+
+- **Build output** in the thread work folders (`_threads/<name>`, `_wt/<name>`,
+  `_dd/<name>`, `_tmp/<name>`, `_pr<N>-ci`, and the non-shared folders in
+  `_derived`): DerivedData folders (`dd*`, `DerivedData`) and `.xcresult`
+  bundles. Never a checkout, a log or a screenshot.
+- **Simulators** that belong to such a folder or pull request.
+
+How it finds the pull request: a `pr123` in the folder or simulator name
+(`_wt/pr292`, "PR292v3 Apple TV"); the branch of the checkout inside a thread
+folder; a simulator whose name starts with the thread folder's name
+("switch-rows iPhone" for `_threads/switch-rows`) or whose UDID is written in
+the folder's `sims.txt` / `sims.env` / `*.udid` file. When a name says
+nothing, claim it:
+`python3 ~/Developer/Agentic/_ci/mac_slot.py auto-clean --claim <PR number> <simulator UDID or folder>...`.
+**So name your simulators and folders after your thread folder or PR number**,
+or they stay until someone removes them by hand.
+
+**What it never touches:** anything for an OPEN pull request; anything it
+can't tie to a pull request (it lists those in the log and leaves them);
+anything whose state it couldn't read from GitHub; the maintainer's own
+simulators (07BBADF0, 4EBA8AC3, 05B57BD2, A53651BB), GameScanner's simulators
+and folders, the runners' "CI ..." simulators, the stock simulators Xcode
+creates, and the shared `_derived/MangaReader*` folders. The protected list
+is `KEEP_UDIDS` / `KEEP_NAMES` in `tools/mac_slot.py`, the same one
+`delete-sim` uses.
+
+**Hung jobs.** A job that holds a slot is stopped when its `xcodebuild` has
+done nothing for 15 minutes: the job and its simulator used under 5 seconds
+of CPU, and nothing was written to its DerivedData or result bundle. The
+script ends that `xcodebuild`; the queue's wrapper then frees the slot and
+shuts the simulator down, and the half-written `.xcresult` is removed. The
+job fails, so its owner sees it. Time the Mac spent asleep doesn't count.
+
+**Log:** `~/Developer/Agentic/_ci/auto-clean/auto-clean.log`. One line per
+action: what was deleted and for which pull request, what was kept and why,
+what is waiting for its pull request, and what has no owner. It also notes
+any simulator that disappeared between two passes without this script
+deleting it, so a missing simulator can be dated.
+
+**Controls:**
+
+- Dry run only, until removed: `touch ~/Developer/Agentic/_ci/auto-clean/dry-run`
+- One pass by hand: `python3 ~/Developer/Agentic/_ci/auto-clean/mac_slot.py auto-clean [--dry-run]`
+- State: `... auto-clean --status`. Remove: `... auto-clean --uninstall`
+- The script's own checks: `python3 tools/mac_slot.py auto-clean --self-test`
+  (runs on Linux too; run it after changing the cleanup).
+
+Threads still clean up after themselves as above. This is the net for what
+they leave behind.

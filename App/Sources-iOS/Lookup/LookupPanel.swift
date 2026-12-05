@@ -29,6 +29,7 @@ struct LookupPanel: View {
                     words(selection)
                     if let card = lookup.card {
                         LookupCardView(card: card, lookup: lookup, candidates: selection.candidates, candidate: selection.candidate,
+                                   sameReading: lookup.sameReading,
                                    canTranslateMeanings: !LookupTranslation.isSimulator)
                     }
                 }
@@ -311,6 +312,8 @@ struct LookupCardView: View {
     let lookup: LookupSession
     let candidates: [WordMatch]
     let candidate: Int
+    /// Entries the sentence can't choose between, listed first.
+    var sameReading: [LookupSession.SameReading] = []
     var canTranslateMeanings = true
     /// The ⓘ beside the JLPT level is showing where the levels come from.
     @State private var showsLevelNote = false
@@ -319,6 +322,7 @@ struct LookupCardView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.m) {
+            if sameReading.count > 1 { anyOfThese }
             header
             if let form = card.formDescription {
                 Text(form)
@@ -331,7 +335,7 @@ struct LookupCardView: View {
                 LookupMeaningNote(lookup: lookup, card: card, canTranslate: canTranslateMeanings)
             }
             if !card.kanji.isEmpty { kanji }
-            if candidates.count > 1 { others }
+            if candidates.count > sameReading.count, candidates.count > 1 { others }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Space.l)
@@ -419,12 +423,63 @@ struct LookupCardView: View {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
+    /// The meanings. With a pick (`LookupCard.pick`), the ones that likely
+    /// fit the sentence come first under "In this sentence (likely)", and
+    /// the rest are folded under "Other meanings", never hidden. Senses keep
+    /// their dictionary numbers either way.
+    @ViewBuilder
     private var senses: some View {
+        if let pick = card.pick {
+            let others = card.senses.indices.filter { !pick.senses.contains($0) }
+            VStack(alignment: .leading, spacing: Space.s) {
+                Text(text(.inThisSentence))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("lookup.card.inThisSentence")
+                senseList(pick.senses)
+                Text(text(Self.reason(pick.source)))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .accessibilityIdentifier("lookup.card.pickReason")
+                if !others.isEmpty {
+                    DisclosureGroup(isExpanded: $showsOtherMeanings) {
+                        senseList(others, id: "lookup.card.otherSenses")
+                            .padding(.top, Space.s)
+                    } label: {
+                        Text(text(.otherMeanings, String(others.count)))
+                            .font(.subheadline)
+                    }
+                    .accessibilityIdentifier("lookup.card.otherMeanings")
+                }
+            }
+            // A new word starts folded again.
+            .onChange(of: card) { showsOtherMeanings = false }
+        } else {
+            senseList(Array(card.senses.indices))
+        }
+    }
+
+    @State private var showsOtherMeanings = false
+
+    /// The line under the pick: which layer chose it.
+    static func reason(_ source: LookupCard.SensePick.Source) -> LookupText.Key {
+        switch source {
+        case .grammar: return .pickedByGrammar
+        case .translation: return .pickedByTranslation
+        case .model: return .pickedByModel
+        }
+    }
+
+    /// Senses by index, with their dictionary numbers; the part-of-speech
+    /// line shows when it differs from the sense above it in this list.
+    private func senseList(_ indices: [Int], id: String = "lookup.card.senses") -> some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            ForEach(Array(card.senses.enumerated()), id: \.offset) { index, sense in
+            ForEach(Array(indices.enumerated()), id: \.element) { position, index in
+                let sense = card.senses[index]
                 VStack(alignment: .leading, spacing: Space.xxs) {
                     let labels = sense.partsOfSpeech + sense.notes
-                    if !labels.isEmpty, index == 0 || labels != card.senses[index - 1].partsOfSpeech + card.senses[index - 1].notes {
+                    let above = position > 0 ? card.senses[indices[position - 1]] : nil
+                    if !labels.isEmpty, labels != above.map({ $0.partsOfSpeech + $0.notes }) {
                         Text(labels.map { text.term($0) }.joined(separator: ", "))
                             .font(.caption)
                             .foregroundStyle(.secondary)
@@ -437,7 +492,7 @@ struct LookupCardView: View {
             }
         }
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("lookup.card.senses")
+        .accessibilityIdentifier(id)
     }
 
     private var kanji: some View {
@@ -483,6 +538,44 @@ struct LookupCardView: View {
     }
 
     /// 分かって could be 分かる or 分かつ: the other candidates, one tap away.
+    /// Same reading, and the sentence can't tell which (あつい: 暑い, 熱い,
+    /// 厚い): each with its first meaning; the card below is the one ticked,
+    /// and a tap on another shows its card.
+    private var anyOfThese: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Text(text(.anyOfThese))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+            ForEach(sameReading, id: \.candidate) { row in
+                Button {
+                    lookup.selectCandidate(row.candidate)
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+                        Text(row.word)
+                            .font(.title3.weight(.semibold))
+                            .foregroundStyle(.primary)
+                        Text(row.meaning)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        Image(systemName: "checkmark")
+                            .font(.subheadline.weight(.semibold))
+                            .opacity(row.candidate == candidate ? 1 : 0)
+                    }
+                    .frame(minHeight: Size.minTarget)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(row.candidate == candidate ? .isSelected : [])
+                .accessibilityIdentifier("lookup.card.same.\(row.candidate)")
+            }
+            Divider()
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("lookup.card.anyOfThese")
+    }
+
     private var others: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             Divider()
@@ -490,7 +583,8 @@ struct LookupCardView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
             LookupFlowLayout(spacing: Space.s, lineSpacing: Space.s) {
-                ForEach(Array(candidates.enumerated()), id: \.offset) { index, match in
+                ForEach(Array(candidates.enumerated()).filter { item in !sameReading.contains { $0.candidate == item.offset } },
+                        id: \.offset) { index, match in
                     Button(match.entry.kanji.contains { $0.text == match.lemma } ? match.lemma : match.entry.headword) {
                         lookup.selectCandidate(index)
                     }
