@@ -51,7 +51,7 @@ h3 { font-size: 1.0625rem; line-height: 1.35; font-weight: 650; }
 .nav a { color: var(--fg-muted); text-decoration: none; padding-block: 6px; }
 .nav a:hover { color: var(--fg); }
 .theme { margin-left: 2px; width: 40px; height: 40px; display: grid; place-items: center; background: none; border: var(--rule) solid var(--line-strong); border-radius: var(--radius-pill); cursor: pointer; }
-.theme svg { width: 18px; height: 18px; }
+.theme svg { width: 22px; height: 22px; }
 @media (max-width: 860px) { .nav { display: none; } .theme { margin-left: auto; } }
 
 /* Hero */
@@ -113,7 +113,9 @@ h3 { font-size: 1.0625rem; line-height: 1.35; font-weight: 650; }
 .seg button[aria-pressed="true"] { background: var(--btn-bg); color: var(--btn-fg); font-weight: 650; }
 .turn { display: inline-flex; align-items: center; gap: 10px; }
 .turn button { width: 44px; height: 44px; display: grid; place-items: center; border: var(--rule) solid var(--line-strong); border-radius: 50%; background: var(--bg); cursor: pointer; }
-.turn button svg { width: 16px; height: 16px; }
+.turn button svg { width: 22px; height: 22px; }
+/* Panel glyphs (our own icon set, design/icons): 24-grid, 2 pt square-ended strokes, violet = tappable */
+svg.panel { color: var(--link); flex: none; }
 .turn button.wide-btn { width: auto; padding: 0 18px; border-radius: var(--radius-pill); font-size: 0.9375rem; }
 .count { min-width: 8.5em; text-align: center; font-size: 0.9375rem; font-variant-numeric: tabular-nums; color: var(--fg-muted); }
 .caption { font-size: 0.8125rem; color: var(--fg-muted); text-align: center; }
