@@ -106,7 +106,10 @@ final class BookBenchWebKitEngine: NSObject, BookBenchEngine, WKNavigationDelega
         host.addSubview(webView)
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             loaded = continuation
-            webView.loadFileURL(item.url, allowingReadAccessTo: folder)
+            // On a device the two paths must agree on /private/var vs /var, or WebKit
+            // refuses the file as outside the sandbox. The one web view reads every book.
+            webView.loadFileURL(item.url.resolvingSymlinksInPath(),
+                                allowingReadAccessTo: BookBench.folder.resolvingSymlinksInPath())
         }
         let t1 = BookBenchClock.now()
         let width = await apply(css(settings, viewport: host.bounds.size))
