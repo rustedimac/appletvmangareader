@@ -40,6 +40,14 @@ public enum AnnotationExport {
         return "\(String(base.prefix(180))) annotations.pdf"
     }
 
+    /// "<series> – <chapter> p3 tracing.png": Share Page while the page is
+    /// hidden (the ink alone on white, John 2026-12-02: for tracing).
+    public static func tracingFileName(seriesTitle: String, chapterTitle: String, page: Int) -> String {
+        let parts = [seriesTitle, chapterTitle].map(clean).filter { !$0.isEmpty }
+        let base = parts.isEmpty ? "Page" : parts.joined(separator: " – ")
+        return "\(String(base.prefix(180))) p\(page + 1) tracing.png"
+    }
+
     /// The longest side of an exported PDF page, in PDF points (an A4
     /// page's long side is 842): the picture keeps its full resolution
     /// inside, at about 175 dpi for a 2048-pixel page.

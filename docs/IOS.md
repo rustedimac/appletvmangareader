@@ -24,7 +24,7 @@ instead of the Siri Remote. Status of each step is in section 9.
 | Game controllers | Shared: `GameControllerHub` works on iOS too (MFi / Xbox / PlayStation pads, same mapping). | Free feature, same code. |
 | Reader input | Touch-first (section 3). Remote-only code (`ReaderRemoteCatcher`, `TouchSurfacePan`, `onMoveCommand`) stays tvOS only. | |
 | Orientation | Every orientation on iPad and iPhone. The reader can lock orientation from its options (per series, with a global default, like every per-series setting). | |
-| Look | System light/dark on iOS (the tvOS app is dark only). The reader is always dark-backed (its own background setting). No custom app themes (removed 2026-11-28). | |
+| Look | System light/dark on iOS (the tvOS app is dark only). The reader is always dark-backed (its own background setting). No user-selectable app themes (removed 2026-11-28); the app's own look (Panel icons, App Color System) is in DESIGN_GUIDE "Look: the Ato design language". | |
 
 ## 2. Navigation
 
@@ -44,7 +44,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 | Tap left / right third | previous / next page (direction follows reading direction; right-to-left manga flips them) | scroll one screen up / down | previous / next page |
 | Swipe left / right | turn page (interactive, follows the finger) | — | turn page |
 | Slide up / down | on the left or right quarter of the page: screen brightness, up brighter, down dimmer, with a level pill in the middle of the screen; in the middle half a swipe down closes the reader (pans instead while zoomed or in Fit Width) | scroll | — |
-| Pinch | zoom 1x to 4x, page pans while zoomed, turns disabled until back at 1x | zoom the strip (columns stay joined) | text size |
+| Pinch | zoom 1x to 4x into the spot between the fingers, panning with them, rubber band past the limits and edges (`PinchZoom`, docs/CONTROLS.md); page pans while zoomed, turns disabled until back at 1x | not yet (see below) | text size |
 | Double tap (by Double Tap to Zoom: Center Only, the default, = the Menu zones and anywhere while zoomed; Everywhere; Off) | zoom to Zoom Level (2x) / back to fit | — | — |
 | Long-press a page | Look Up on Japanese text under the finger, read only then ([LOOKUP.md](LOOKUP.md)); elsewhere nothing (no hold to bookmark, John 2026-12-02: the top bar's bookmark button does that) | same | — |
 | Hold Japanese text (0.5 s) | Look Up panel for that bubble, at any time ([LOOKUP.md](LOOKUP.md)); a tap on text is still a tap | same | — |

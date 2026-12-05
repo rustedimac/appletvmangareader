@@ -30,6 +30,23 @@ enum LookupHold {
     }
 }
 
+/// Apple Intelligence picks the meaning that fits the sentence (docs/LOOKUP.md,
+/// "Meaning in context"). One setting for the whole app, on by default; only
+/// shown and used on a device with Apple Intelligence (iOS 26). Nothing
+/// leaves the device.
+enum LookupModelPick {
+    static let key = "lookup.modelPick"
+    static let standard = true
+
+    static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? standard }
+
+    /// The device has Apple Intelligence (it may be off in Settings or still downloading).
+    static var isEligibleDevice: Bool {
+        if #available(iOS 26, *) { return OnDeviceSensePicker.isEligibleDevice }
+        return false
+    }
+}
+
 /// The voices Look Up speaks with (docs/LOOKUP.md, "Voices").
 ///
 /// Apps can use the voices `AVSpeechSynthesisVoice.speechVoices()` lists:
