@@ -190,7 +190,7 @@ final class ReaderMenuOptionsTests: XCTestCase {
     }
 
     func testNoSeparateShiftRow() {
-        // "Shift by one" did exactly what First Page Alone does, so the menu
+        // "Shift by one" did exactly what Cover on Its Own Page does, so the menu
         // has one pairing row.
         XCTAssertNil(ReaderMenuItem(rawValue: "shiftPairing"))
         XCTAssertEqual(ReaderMenuOptions.items(for: .default).filter { $0 == .firstPageAlone }.count, 1)

@@ -175,22 +175,32 @@ struct PasswordAuthTransport: HTTPTransport {
     let host: String?
 
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
-        guard let url = request.url, !url.isFileURL, url.host == host else { return try await inner.send(request) }
+        try await authorized(request, response: { (result: (Data, HTTPURLResponse)) in result.1 }) { try await inner.send($0) }
+    }
+
+    func download(_ request: URLRequest, to file: URL) async throws -> HTTPURLResponse {
+        // A 401's body lands in `file` too; the retry overwrites it.
+        try await authorized(request, response: { (response: HTTPURLResponse) in response }) { try await inner.download($0, to: file) }
+    }
+
+    private func authorized<T>(_ request: URLRequest, response: (T) -> HTTPURLResponse,
+                               _ perform: (URLRequest) async throws -> T) async throws -> T {
+        guard let url = request.url, !url.isFileURL, url.host == host else { return try await perform(request) }
         var r = request
         let wasDigest = auth.usesDigest
         r.setValue(auth.header(for: r), forHTTPHeaderField: "Authorization")
-        var (data, response) = try await inner.send(r)
-        if !wasDigest, response.statusCode == 400 {
+        var result = try await perform(r)
+        if !wasDigest, response(result).statusCode == 400 {
             // Calibre in Digest mode answers a Basic header with 400
             // ("Unsupported authentication method"); ask without one to
             // get its challenge.
             var bare = request
             bare.setValue(nil, forHTTPHeaderField: "Authorization")
-            (data, response) = try await inner.send(bare)
-            guard response.statusCode == 401 else { return (data, response) }
+            result = try await perform(bare)
+            guard response(result).statusCode == 401 else { return result }
         }
-        guard response.statusCode == 401, auth.learn(from: response) else { return (data, response) }
+        guard response(result).statusCode == 401, auth.learn(from: response(result)) else { return result }
         r.setValue(auth.header(for: r), forHTTPHeaderField: "Authorization")
-        return try await inner.send(r)
+        return try await perform(r)
     }
 }

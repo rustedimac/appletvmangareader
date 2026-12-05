@@ -1,6 +1,6 @@
 import XCTest
 
-/// IOS-42: Home's offline mode and Keep Next Unread Downloaded
+/// IOS-42: Home's offline mode and Keep Next Chapters Downloaded
 /// (docs/DOWNLOADS.md §1-2, §5) on the demo servers. `-downloadsDemo`
 /// downloads draw pages on the device; `-downloadsDemoOfflineAfter 1`
 /// makes the demo servers unreachable after one download;
@@ -133,7 +133,7 @@ final class OfflineHomeUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 15), .completed, "The servers' rows stayed")
     }
 
-    /// The series' Keep Next Unread: picking 3 downloads the next three
+    /// The series' Keep Next Chapters Downloaded: picking 3 downloads the next three
     /// unread chapters; Reset goes back to the profile default (Off).
     func testKeepNextUnreadDownloadsTheNextChapters() {
         launch(["-downloadsDemo"])
@@ -141,12 +141,12 @@ final class OfflineHomeUITests: XCTestCase {
         posters.firstMatch.tap()
         XCTAssertTrue(app.buttons["series.download"].waitForExistence(timeout: 10))
         openDownloadMenu()
-        let keep = menuItem("series.download.keepNextUnread", "Keep Next Unread")
-        XCTAssertTrue(keep.waitForExistence(timeout: 5), "No Keep Next Unread:\n\(app.debugDescription)")
+        let keep = menuItem("series.download.keepNextUnread", "Keep Next Chapters Downloaded")
+        XCTAssertTrue(keep.waitForExistence(timeout: 5), "No Keep Next Chapters Downloaded:\n\(app.debugDescription)")
         XCTAssertTrue(shown(keep).contains("Default (Off)"), shown(keep))
         keep.tap()
         let pickThree = app.descendants(matching: .any).matching(NSPredicate(format: "label == '3'")).firstMatch
-        XCTAssertTrue(pickThree.waitForExistence(timeout: 5), "No 3 in Keep Next Unread:\n\(app.debugDescription)")
+        XCTAssertTrue(pickThree.waitForExistence(timeout: 5), "No 3 in Keep Next Chapters Downloaded:\n\(app.debugDescription)")
         pickThree.tap()
 
         let controls = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'chapterDownload.'"))
@@ -161,13 +161,13 @@ final class OfflineHomeUITests: XCTestCase {
         XCTAssertTrue(first3.allSatisfy { ($0.value as? String) == "downloaded" })
 
         openDownloadMenu()
-        let kept = menuItem("series.download.keepNextUnread", "Keep Next Unread")
-        XCTAssertTrue(kept.waitForExistence(timeout: 5), "No Keep Next Unread:\n\(app.debugDescription)")
+        let kept = menuItem("series.download.keepNextUnread", "Keep Next Chapters Downloaded")
+        XCTAssertTrue(kept.waitForExistence(timeout: 5), "No Keep Next Chapters Downloaded:\n\(app.debugDescription)")
         XCTAssertTrue(shown(kept).contains("3"), shown(kept))
-        menuItem("series.download.keepNextUnread.reset", "Reset Keep Next Unread").tap()
+        menuItem("series.download.keepNextUnread.reset", "Reset Keep Next Chapters Downloaded").tap()
         openDownloadMenu()
-        let reset = menuItem("series.download.keepNextUnread", "Keep Next Unread")
-        XCTAssertTrue(reset.waitForExistence(timeout: 5), "No Keep Next Unread:\n\(app.debugDescription)")
+        let reset = menuItem("series.download.keepNextUnread", "Keep Next Chapters Downloaded")
+        XCTAssertTrue(reset.waitForExistence(timeout: 5), "No Keep Next Chapters Downloaded:\n\(app.debugDescription)")
         XCTAssertTrue(shown(reset).contains("Default (Off)"), shown(reset))
     }
 }

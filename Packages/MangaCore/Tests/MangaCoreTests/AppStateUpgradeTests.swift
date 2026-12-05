@@ -105,8 +105,8 @@ final class AppStateUpgradeTests: XCTestCase {
             XCTAssertEqual(override.mode, .webtoon, name)
             XCTAssertEqual(override.direction, .leftToRight, name)
             XCTAssertEqual(override.webtoonWidth, 0.8, name)
-            // Saved as First Page Alone off + Shift by one: read back as one
-            // First Page Alone value with the same layout.
+            // Saved as Cover on Its Own Page off + Shift by one: read back as one
+            // Cover on Its Own Page value with the same layout.
             XCTAssertTrue(override.firstPageAlone, name)
             XCTAssertFalse(override.shiftPairing, name)
         }

@@ -214,7 +214,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let last: CGRect = tabs.buttons.element(boundBy: tabs.buttons.count - 1).frame
         // The sheet's own frame: on iOS 26 the header is a safe-area bar
         // with no background, so its frame is only the tabs.
-        let sheet: CGRect = app.descendants(matching: .any)["libraryOptions.sheet"].firstMatch.frame
+        let sheet: CGRect = app.drawnFrame("libraryOptions.sheet")
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = "Sort & View sheet"
         shot.lifetime = .keepAlways
@@ -248,7 +248,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         if UIDevice.current.userInterfaceIdiom == .pad {
             origin.withOffset(CGVector(dx: 12, dy: window.frame.midY)).tap()
         } else {
-            let sheet: CGRect = app.descendants(matching: .any)["libraryOptions.sheet"].firstMatch.frame
+            let sheet: CGRect = app.drawnFrame("libraryOptions.sheet")
             origin.withOffset(CGVector(dx: sheet.midX, dy: sheet.minY + 6))
                 .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: sheet.midX, dy: window.frame.maxY - 10)))
         }
@@ -387,7 +387,11 @@ final class LargeScreenLayoutUITests: XCTestCase {
         server.tap()
         let link = app.descendants(matching: .any)["library.collections.readingList"].firstMatch
         let more = app.descendants(matching: .any)["library.more"].firstMatch
-        if !link.waitForExistence(timeout: 3), more.exists { more.tap() }
+        // By coordinate: iOS 18 can't bring the bar's "…" menu button into
+        // view for a tap ("failed to scroll to visible"), though it is.
+        if !link.waitForExistence(timeout: 3), more.exists {
+            more.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
         XCTAssertTrue(link.waitForExistence(timeout: 5), "No Reading Lists link:\n\(app.debugDescription)")
         link.tap()
         let list = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'collection.'")).firstMatch
