@@ -247,8 +247,8 @@ private struct TabScreen<Content: View>: View {
     private func phoneBar(_ entry: OnDeckEntry) -> some View {
         let bar = bottom.tabBar
         let measured = bar.width > 0 && insetFrame.width > 0
-        let width = measured ? bar.width : min(insetFrame.width - 2 * OnDeckMetrics.phoneSideInset,
-                                               OnDeckMetrics.phoneMaximumWidth)
+        let fallback = min(insetFrame.width - 2 * OnDeckMetrics.phoneSideInset, OnDeckMetrics.phoneMaximumWidth)
+        let width = measured ? min(bar.width, insetFrame.width - 2 * OnDeckMetrics.phoneSideInset) : fallback
         let dx = measured ? bar.midX - insetFrame.midX : 0
         let lift = measured ? bar.minY - insetFrame.maxY : 0
         return OnDeckBar(entry: entry, height: OnDeckMetrics.phoneHeight, onOpen: { onOpen(entry) },
@@ -286,14 +286,26 @@ private struct TabBarProbe: UIViewRepresentable {
 
         override func layoutSubviews() {
             super.layoutSubviews()
-            measure()
-            // The tab bar settles after a rotation.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in self?.measure() }
+            remeasure()
         }
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            DispatchQueue.main.async { [weak self] in self?.measure() }
+            NotificationCenter.default.removeObserver(self)
+            guard window != nil else { return }
+            NotificationCenter.default.addObserver(self, selector: #selector(remeasure),
+                                                   name: UIDevice.orientationDidChangeNotification, object: nil)
+            remeasure()
+        }
+
+        /// Now, and again while the tab bar settles: after a rotation its
+        /// glass animates to its new width (measured mid-way on iPhone
+        /// landscape, the bar came out 160 pt too wide).
+        @objc private func remeasure() {
+            measure()
+            for delay in [0.1, 0.35, 0.7, 1.2, 2.0] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in self?.measure() }
+            }
         }
 
         private func measure() {
