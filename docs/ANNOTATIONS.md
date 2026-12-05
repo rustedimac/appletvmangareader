@@ -133,9 +133,14 @@ stroke.
   system's `PKToolPicker`: on iPhone the system palette only docks at the
   bottom (iOS 27 morphs it between a pill, a circle and the full bar while
   it's dragged) and on iPad it only snaps to edges. Ours is a glass capsule
-  as tall as the reader's bars: a drag handle, Pen, Marker, Eraser, Lasso,
-  Color and Width, Undo, Redo, and Collapse (to a round button showing the
-  tool). Drag it by the handle or the capsule; it stays where it is
+  as tall as the reader's bars: a drag handle, Pen, Marker, Eraser (touch
+  and hold for Lasso: a small corner tick marks the hold, and the button
+  shows the lasso while it is the tool), Color and Width, Layers, Undo,
+  Redo, and Collapse (to a round button showing the tool). Lasso moved
+  under the eraser so Layers fits a 361 pt iPhone. Layers opens a menu:
+  the layers top first, the active one checked, each with its eye, then
+  "Layers…", which opens the options on the layers page
+  (`layersPageRequested`). Drag it by the handle or the capsule; it stays where it is
   dropped. The place is kept per orientation as fractions of the room
   between the top bar (8 pt below it) and the bottom bar's line, inside the
   bars' side margins, so it never leaves the screen and an edge stays an
@@ -143,6 +148,21 @@ stroke.
   place and collapsed are saved in UserDefaults (reset at launch in UI tests
   unless `-annotationPaletteKeep`). The input canvas is first responder
   while annotating, so Undo/Redo and ⌘Z reach its strokes.
+- Undo gestures while annotating (`InkUndoGestures`, on the window): a
+  two-finger tap is Undo and a three-finger tap Redo, through the same
+  history as the palette's buttons (`ReaderAnnotations.undo()` /
+  `redo()`). Every other gesture waits for them to fail, so the tap never
+  draws a dot, turns the page or zooms. Clear This Page registers its own
+  step on that history, so it can be undone while annotating.
+- The gesture demo (`AnnotationGestureDemo`, steps in MangaCore
+  `AnnotationDemo`): the first time a profile turns Annotate on, one step
+  per input animated over a drawn sample page, with the reader tutorial's
+  caption card, Next, Back and Skip; Reduce Motion holds the pictures
+  still. Shown again from the options' "Show Annotation Gestures", the
+  layers page and Settings > Annotation Gestures (the remote's controls
+  help page is Apple TV only). UI tests skip it unless `-annotationDemo`.
+- Opening the options while annotating scrolls straight to the
+  Annotations group.
 - Removing a profile removes its ink folder.
 - A hidden active layer (or every layer, with Show Annotations off) gets a
   blank input canvas, so its ink stays off the page. A stroke there shows
@@ -196,6 +216,29 @@ double-tap or squeeze still turns Annotate on.
 
 Needs a real iPad: Pencil pressure and tilt, palm rejection, double-tap
 and squeeze. The simulator and UI tests draw with a finger.
+
+## Corner show/hide and hiding the page (iPhone and iPad)
+
+- **Corner button** (`ReaderAnnotationsToggle`, John 2026-12-02): when a
+  page on screen has ink on any layer (shown or hidden) and nothing else is
+  up (bars, options, Pages panel, palette), a small see-through round
+  button sits in the bottom trailing corner: "pencil.tip.crop.circle"
+  while ink shows, "pencil.slash" while hidden. A tap flips Show
+  Annotations for the book. A 36 pt dark glass circle in a 44 pt target,
+  its edges on the bars' side margin. Never while annotating (the palette
+  is up and the page pill steps aside then) or while the page is hidden.
+  The vertical reader has no ink yet, so it never shows there.
+- **Page row** (John, 2026-12-02, for tracing): the layers page lists
+  "Page" under the bottom layer with the same eye. Off, plain white paper
+  covers each page's frame (same zoom, pan, crop and split as the ink), so
+  only the ink shows; white because ink is mostly dark. Trace a scene onto
+  a layer, hide the page, then take a screenshot (nothing else is on screen
+  with the bars down) or use Share Page, which then shares the ink on white
+  at the page's size as "<series> – <chapter> p3 tracing.png"
+  (`AnnotationExport.tracingFileName`). Never saved or synced
+  (`ReaderAnnotations.hidesPage`): it comes back at the next page or
+  spread, a chapter change, closing and backgrounding.
+- The probe adds "page hidden" / "page shown".
 
 ## Share and export (iPhone and iPad)
 

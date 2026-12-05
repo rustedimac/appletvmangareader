@@ -132,6 +132,10 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
     private var canvases: [CanvasKey: Canvas] = [:]
     private weak var container: InkOverlayView?
     private let pencil = UIPencilInteraction()
+    /// Two- and three-finger taps while annotating (`InkUndoGestures`).
+    private lazy var undoGestures = InkUndoGestures(
+        onUndo: { [weak self] in self?.gestureUndo(redo: false) },
+        onRedo: { [weak self] in self?.gestureUndo(redo: true) })
     /// Set while the overlay itself changes a drawing, so that isn't saved.
     private var loading = false
     private var firstResponder: PKCanvasView?
@@ -200,6 +204,7 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
             view.bringSubviewToFront(canvas.view)
         }
         pencil.isEnabled = current && annotations.session != nil
+        undoGestures.update(window: view.window, active: current && isAnnotating && annotations.session != nil)
         activate(isAnnotating && input ? inputCanvas : nil)
         reportInk()
     }
@@ -287,12 +292,20 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
 
     func tearDown() {
         activate(nil)
+        undoGestures.update(window: nil, active: false)
         for canvas in canvases.values {
             annotations.unregisterInputCanvas(canvas.view)
             canvas.view.delegate = nil
         }
         canvases = [:]
         annotations.flush()
+    }
+
+    /// A two- or three-finger tap. The touch counts as ink, so the reader's
+    /// tap zones leave it alone.
+    private func gestureUndo(redo: Bool) {
+        annotations.inkTouchChanged(down: false)
+        if redo { annotations.redo() } else { annotations.undo() }
     }
 
     // MARK: PKCanvasViewDelegate
