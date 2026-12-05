@@ -279,6 +279,10 @@ final class BrowseBarUITests: XCTestCase {
         let index = app.descendants(matching: .any)["library.jump"].firstMatch
         XCTAssertTrue(index.waitForExistence(timeout: 5), "No A–Z index:\n\(app.debugDescription)")
         let m: CGRect = app.descendants(matching: .any)["library.jump.M"].firstMatch.frame
+        // The letters keep clear of the screen edge (flush, they looked
+        // cut off on an iPad mini).
+        let width = app.windows.firstMatch.frame.width
+        XCTAssertLessThanOrEqual(m.maxX, width - 2, "Letters touch the screen edge: \(m) in \(width)")
         let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
         origin.withOffset(CGVector(dx: m.midX - 20, dy: m.midY)).tap()
         checkTopRow(startsWith: "Meadow", "grid, tap beside M")

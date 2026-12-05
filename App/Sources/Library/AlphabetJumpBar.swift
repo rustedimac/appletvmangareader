@@ -22,9 +22,13 @@ struct AlphabetJumpBar: View {
     #if os(iOS)
     /// The letter under the finger while it's on the index.
     @State private var touched: String?
+    /// How much the letters (caption 2) grow with the text size; the
+    /// column and rows grow with them so larger letters neither run past
+    /// the screen edge nor overlap (the call site caps the text size).
+    @ScaledMetric(relativeTo: .caption2) private var textScale: CGFloat = 1
 
     private var layout: AlphabetJumpLayout {
-        AlphabetJumpLayout(letters: letters, height: available - 2 * Space.xs)
+        AlphabetJumpLayout(letters: letters, height: available - 2 * Space.xs, scale: textScale)
     }
     #endif
 
@@ -89,7 +93,7 @@ struct AlphabetJumpBar: View {
                         .font(TextStyle.badge.weight(AlphabetIndex.group(of: letter) == .hangul ? .heavy : .semibold))
                         .scaleEffect(AlphabetJumpBar.glyphScale(letter))
                         .foregroundStyle(.secondary)
-                        .frame(width: AlphabetJumpMetrics.letterWidth, height: layout.rowHeight)
+                        .frame(width: AlphabetJumpMetrics.letterWidth * textScale, height: layout.rowHeight)
                         .accessibilityElement()
                         .accessibilityLabel(AlphabetIndex.spokenName(letter))
                         .accessibilityAddTraits(.isButton)
@@ -100,13 +104,18 @@ struct AlphabetJumpBar: View {
                     Circle()
                         .fill(.secondary)
                         .frame(width: AlphabetJumpMetrics.dot, height: AlphabetJumpMetrics.dot)
-                        .frame(width: AlphabetJumpMetrics.letterWidth, height: layout.rowHeight)
+                        .frame(width: AlphabetJumpMetrics.letterWidth * textScale, height: layout.rowHeight)
                         .accessibilityHidden(true)
                 }
             }
         }
         .padding(.vertical, Space.xs)
-        .frame(width: AlphabetJumpMetrics.touchWidth, alignment: .trailing)
+        // Clear of the screen edge like the system section index: flush,
+        // the letters looked cut off on the iPad mini's flat edge.
+        .padding(.trailing, AlphabetJumpMetrics.edgeInset)
+        .frame(width: max(AlphabetJumpMetrics.touchWidth,
+                          AlphabetJumpMetrics.letterWidth * textScale + AlphabetJumpMetrics.edgeInset),
+               alignment: .trailing)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0)
             .onChanged { touch(at: $0.location.y) }
@@ -182,10 +191,12 @@ struct AlphabetJumpLayout: Equatable {
     let rows: [String?]
     let rowHeight: CGFloat
 
-    init(letters: [String], height: CGFloat) {
+    /// `scale`: the text size's growth over the default (rows grow with it).
+    init(letters: [String], height: CGFloat, scale: CGFloat = 1) {
         self.letters = letters
         let n = letters.count
-        let fits = max(3, Int((height / Self.minRow).rounded(.down)))
+        let minRow = Self.minRow * scale, maxRow = Self.maxRow * scale
+        let fits = max(3, Int((height / minRow).rounded(.down)))
         if n <= fits {
             rows = letters
         } else {
@@ -209,8 +220,8 @@ struct AlphabetJumpLayout: Equatable {
             }
             rows = out
         }
-        let fit = rows.isEmpty ? Self.maxRow : (height / CGFloat(rows.count)).rounded(.down)
-        rowHeight = min(Self.maxRow, max(Self.minRow, fit))
+        let fit = rows.isEmpty ? maxRow : (height / CGFloat(rows.count)).rounded(.down)
+        rowHeight = min(maxRow, max(minRow, fit))
     }
 
     /// The letter at `y` from the top of the first row: the row's letter,
@@ -231,6 +242,8 @@ enum AlphabetJumpMetrics {
     /// The letters' column: narrower than the 16 pt screen margin, so a
     /// gap stays between them and the grid's trailing edge.
     static let letterWidth: CGFloat = Space.m
+    /// Between the letters' column and the screen edge.
+    static let edgeInset: CGFloat = Space.xxs
     /// The touch area: the minimum target, from the screen edge into the
     /// content's edge (the letters alone were too narrow to hit, John
     /// 2026-11-30).

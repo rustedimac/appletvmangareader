@@ -212,6 +212,9 @@ struct ServerLibraryView: View {
                             let bottom: CGFloat = menuClearance > 0 ? space.safeAreaInsets.bottom : 0
                             AlphabetJumpBar(letters: indexLetters ?? AlphabetIndex.letters,
                                             available: space.size.height - bottom) { jump = LetterJump(letter: $0) }
+                                // Past this the letters crowd the grid;
+                                // VoiceOver reads each one instead.
+                                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                                 .padding(.bottom, bottom)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                         }
