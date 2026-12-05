@@ -48,7 +48,7 @@ started. **Out** = not supported on purpose.
 | Audio and video with posters and caption tracks | Read | `BookBlock.media`. A label marks the spot; players are next |
 | Language per passage (`xml:lang`), right-to-left sections (`dir`) | Read | `TextRun.language`, `BookSection.language`, `.isRightToLeft` |
 | MathML | Read | The formula's spoken text (`alttext`) or its symbols as text; drawn formulas are planned |
-| The book's stylesheets | Read, not applied yet | `BookStylesheet`, `BookTextStyle`: a small CSS reader (selectors, specificity, `@font-face`). Wiring it into the parser and the reader is next |
+| The book's stylesheets | Shown, first form | `BookStylesheet` reads linked and `<style>` CSS (selectors, specificity, `@import`, shorthands). Applied: bold, italic, small caps, underline, raised and lowered text (on and off), alignment, hidden parts, list markers, first-line indents, margins, block sizes (`BookSection.blockStyles`), page direction and writing mode. Not yet: colours, line heights, inline sizes, page breaks in the layout, `text-transform` |
 | Embedded fonts applied | Planned | |
 | Vertical writing | Planned | |
 | Inline SVG drawings (and narration over SVG text) | Planned | |
@@ -78,3 +78,11 @@ started. **Out** = not supported on purpose.
   that piece. `Clip.isSkippable` marks page numbers, notes and sidebars.
 - Obfuscated fonts (`EPUBDetails.fontObfuscation`) are not DRM; anything
   else in `encrypted` is.
+- Book styles are clamped in `BookLayoutEngine`: indents -3 to 4 em,
+  side margins up to 8 em and a quarter of the column, spacing up to 4 em,
+  sizes 0.75 to 2.5 times the reader's. Margins and indents in `%` are
+  ignored (they mean a share of the page). The page's own `html` and
+  `body` margins are ignored too: the reader sets page margins. Headings
+  keep the reader's sizes. Kavita pages have no stylesheet; their
+  `style` attributes still apply, and class-name guesses (`center`,
+  `italic`) are used only there.

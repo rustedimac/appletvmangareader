@@ -25,6 +25,13 @@ public struct HTMLBookParser {
     /// them as pop-ups (`BookSection.notes`). Off until the reader does, so
     /// no note becomes unreachable.
     public var popUpNotes = false
+    /// The book's stylesheets for this page. When set, they decide bold,
+    /// italic, alignment, indents, margins, sizes and hidden parts; the
+    /// class-name guesses used for Kavita pages are turned off.
+    public var stylesheet: BookStylesheet?
+    /// The elements around `<body>` (usually just `<html>` with its
+    /// attributes), so selectors like `html.vertical p` and `:root` match.
+    public var rootPath: [BookStylesheet.Element] = []
 
     public init(resolveURL: @escaping (String) -> URL? = { URL(string: $0) },
                 resolveLink: @escaping (String) -> BookLink.Target? = { _ in nil }) {
@@ -33,7 +40,8 @@ public struct HTMLBookParser {
     }
 
     public func parse(_ html: String, section: Int = 0) -> BookSection {
-        var builder = BlockBuilder(resolveURL: resolveURL, resolveLink: resolveLink, popUpNotes: popUpNotes)
+        var builder = BlockBuilder(resolveURL: resolveURL, resolveLink: resolveLink, popUpNotes: popUpNotes,
+                                   stylesheet: stylesheet.flatMap { $0.isEmpty ? nil : $0 }, rootPath: rootPath)
         for token in HTMLTokenizer(html) {
             builder.handle(token)
         }
@@ -43,6 +51,8 @@ public struct HTMLBookParser {
         result.notes = builder.notes
         result.language = builder.sectionLanguage
         result.isRightToLeft = builder.sectionIsRightToLeft
+        result.writingMode = builder.sectionWritingMode
+        result.blockStyles = builder.blockStyles
         return result
     }
 }
@@ -345,31 +355,60 @@ private struct BlockBuilder {
     private(set) var notes: [String: [BookBlock]] = [:]
     private(set) var sectionLanguage: String?
     private(set) var sectionIsRightToLeft = false
+    private(set) var sectionWritingMode: EPUBDetails.WritingMode?
+    private(set) var blockStyles: [Int: BookBlockStyle] = [:]
+
+    // The book's styles.
+    let stylesheet: BookStylesheet?
+    /// Open elements, root first, for matching selectors.
+    private var path: [BookStylesheet.Element] = []
+    /// The computed style of the element being started, while `start` runs.
+    private var current: BookTextStyle?
+    /// A styled box: the element's depth in `path`, its style, and the
+    /// first block made inside it.
+    private struct Box { var depth: Int; var style: BookTextStyle; var isBlock: Bool; var isPage = false; var startBlock: Int }
+    private var boxes: [Box] = []
+    /// Path depth of a hidden element (`display: none`) being skipped.
+    private var hiddenDepth: Int?
+    /// Blocks that start a new page because of `page-break-after` on the
+    /// box before them.
+    private var breaksBefore = Set<Int>()
 
     private var runs: [TextRun] = []
     private var lastWasSpace = true
     private var pendingAnchor: String?
 
-    private struct InlineEntry { var name: String; var style: TextRun.Style; var link: BookLink? }
+    /// An element's effect on the text style. Tags add (`<b>`); the book's
+    /// styles can also take away (`font-style: normal`). Entries from
+    /// styles carry their `path` depth and close with it.
+    private struct InlineEntry {
+        var name: String
+        var style: TextRun.Style
+        var link: BookLink?
+        var removes: TextRun.Style = []
+        var depth: Int?
+    }
     private var inline: [InlineEntry] = []
-    private var style: TextRun.Style { inline.reduce([]) { $0.union($1.style) } }
+    private var style: TextRun.Style { inline.reduce([]) { $0.union($1.style).subtracting($1.removes) } }
     private var link: BookLink? { inline.last(where: { $0.link != nil })?.link }
 
     private struct LanguageEntry { var name: String; var language: String }
     private var languages: [LanguageEntry] = []
     private var language: String? { languages.last?.language }
 
-    private struct AlignEntry { var name: String; var alignment: BlockAlignment }
+    /// Nil alignment inherits; `.natural` set by a style undoes a centred
+    /// parent.
+    private struct AlignEntry { var name: String; var alignment: BlockAlignment? }
     private var alignStack: [AlignEntry] = []
     private var alignment: BlockAlignment {
-        alignStack.last(where: { $0.alignment != .natural })?.alignment ?? .natural
+        alignStack.last(where: { $0.alignment != nil })?.alignment ?? .natural
     }
 
     private var heading: Int?
     private var quoteDepth = 0
     private var preDepth = 0
     private var preText = ""
-    private struct ListEntry { var ordered: Bool; var counter: Int }
+    private struct ListEntry { var ordered: Bool; var counter: Int; var hidesMarker = false }
     private var lists: [ListEntry] = []
     private var pendingMarker: String?
     private var svgDepth = 0
@@ -404,10 +443,22 @@ private struct BlockBuilder {
     private struct NoteCapture { var id: String; var name: String; var nested: Int; var start: Int; var hide: Bool }
     private var note: NoteCapture?
 
-    init(resolveURL: @escaping (String) -> URL?, resolveLink: @escaping (String) -> BookLink.Target?, popUpNotes: Bool) {
+    init(resolveURL: @escaping (String) -> URL?, resolveLink: @escaping (String) -> BookLink.Target?, popUpNotes: Bool,
+         stylesheet: BookStylesheet? = nil, rootPath: [BookStylesheet.Element] = []) {
         self.resolveURL = resolveURL
         self.resolveLink = resolveLink
         self.popUpNotes = popUpNotes
+        self.stylesheet = stylesheet
+        rootCount = rootPath.count
+        // The root elements' styles: direction and writing mode, and text
+        // styles everything inherits.
+        for element in rootPath {
+            path.append(element)
+            guard let sheet = stylesheet else { continue }
+            let computed = BookTextStyle(sheet.declarations(for: path))
+            applySectionStyle(computed)
+            pushTextStyle(computed)
+        }
     }
 
     static let blockTags: Set<String> = [
@@ -428,7 +479,7 @@ private struct BlockBuilder {
         ((attributes["epub:type"] ?? "") + " " + (attributes["role"] ?? "")).lowercased().split(whereSeparator: \.isWhitespace)
     }
 
-    static func inlineStyle(for name: String, attributes: [String: String]) -> TextRun.Style? {
+    static func inlineStyle(for name: String, attributes: [String: String], classHints: Bool = true) -> TextRun.Style? {
         var style: TextRun.Style
         switch name {
         case "b", "strong": style = .bold
@@ -442,14 +493,8 @@ private struct BlockBuilder {
             style = []
         default: return nil
         }
-        let css = (attributes["style"] ?? "").lowercased().replacingOccurrences(of: " ", with: "")
-        if css.contains("font-weight:bold") || css.contains("font-weight:700") || css.contains("font-weight:600")
-            || css.contains("font-weight:800") || css.contains("font-weight:900") {
-            style.insert(.bold)
-        }
-        if css.contains("font-style:italic") || css.contains("font-style:oblique") { style.insert(.italic) }
-        if css.contains("font-variant:small-caps") { style.insert(.smallCaps) }
-        if css.contains("text-decoration:underline") { style.insert(.underline) }
+        // The `style` attribute is applied separately (`pushTextStyle`).
+        guard classHints else { return style }
         let cls = (attributes["class"] ?? "").lowercased()
         if cls.split(separator: " ").contains(where: { $0 == "italic" || $0 == "ital" || $0 == "em" }) { style.insert(.italic) }
         if cls.split(separator: " ").contains(where: { $0 == "bold" || $0 == "strong" }) { style.insert(.bold) }
@@ -457,7 +502,9 @@ private struct BlockBuilder {
         return style
     }
 
-    static func alignment(_ attributes: [String: String]) -> BlockAlignment {
+    /// Alignment guessed from `align` and class names, for pages without
+    /// stylesheets (Kavita). Nil when there's no sign of one.
+    static func alignment(_ attributes: [String: String]) -> BlockAlignment? {
         let align = (attributes["align"] ?? "").lowercased()
         let css = (attributes["style"] ?? "").lowercased().replacingOccurrences(of: " ", with: "")
         let classes = (attributes["class"] ?? "").lowercased().split(separator: " ")
@@ -465,7 +512,7 @@ private struct BlockBuilder {
         let rightClass = classes.contains { ["right", "align-right", "right-align", "text-right", "rtext"].contains(String($0)) }
         if align == "center" || css.contains("text-align:center") || centeredClass { return .center }
         if align == "right" || css.contains("text-align:right") || rightClass { return .right }
-        return .natural
+        return nil
     }
 
     /// Where an `<a>` goes: Kavita's rewritten links, a place in this
@@ -491,13 +538,174 @@ private struct BlockBuilder {
     mutating func handle(_ token: HTMLToken) {
         switch token {
         case .text(let text):
-            guard skipDepth == 0, svgDepth == 0, mathSkipDepth == 0, media == nil else { return }
+            guard hiddenDepth == nil, skipDepth == 0, svgDepth == 0, mathSkipDepth == 0, media == nil else { return }
             appendText(text)
         case .start(let name, let attributes, let selfClosing):
+            // Tags without an end in the token stream don't join the path.
+            let opens = !selfClosing && !Self.voidTags.contains(name) && name != "script" && name != "style" && name != "title"
+            if hiddenDepth != nil {
+                if opens { path.append(BookStylesheet.Element(name: name, attributes: attributes)) }
+                return
+            }
+            // A new paragraph or list item ends an unclosed one.
+            if opens, name == "p" || name == "li", path.last?.name == name, path.count > rootCount {
+                end(name)
+                closePath(to: path.count - 1)
+            }
+            let element = BookStylesheet.Element(name: name, attributes: attributes)
+            let computed = computedStyle(element, attributes)
+            if computed?.hidden == true, name != "body", name != "html" {
+                if opens {
+                    path.append(element)
+                    hiddenDepth = path.count
+                }
+                return
+            }
+            if opens { path.append(element) }
+            current = computed
             start(name, attributes, selfClosing: selfClosing)
+            current = nil
+            if opens, let computed {
+                if name == "body" { applySectionStyle(computed) }
+                pushTextStyle(computed)
+                boxes.append(Box(depth: path.count, style: computed, isBlock: Self.isBlockBox(name, computed),
+                                 isPage: name == "body" || name == "html", startBlock: blocks.count))
+            }
+            if opens, name == "ul" || name == "ol" || name == "li", stylesheet != nil {
+                // Markers hidden by a list's style, or by the item's own.
+                if name != "li", computed?.hidesListMarker == true, !lists.isEmpty { lists[lists.count - 1].hidesMarker = true }
+                if name == "li", let hides = computed?.hidesListMarker {
+                    pendingMarker = hides ? "" : pendingMarker
+                }
+            }
         case .end(let name):
+            if let hidden = hiddenDepth {
+                guard let i = path.lastIndex(where: { $0.name == name }), i >= rootCount else { return }
+                path.removeSubrange(i...)
+                if path.count < hidden { hiddenDepth = nil }
+                return
+            }
             end(name)
+            if let i = path.lastIndex(where: { $0.name == name }), i >= rootCount { closePath(to: i) }
         }
+    }
+
+    // MARK: Book styles
+
+    /// The elements before `<body>` that the page was given (`rootPath`).
+    private var rootCount = 0
+
+    /// The style of `element` from the book's stylesheets, with its own
+    /// `style` attribute on top. Nil when neither says anything.
+    private func computedStyle(_ element: BookStylesheet.Element, _ attributes: [String: String]) -> BookTextStyle? {
+        var declarations = stylesheet?.declarations(for: path + [element]) ?? [:]
+        if let inline = attributes["style"], !inline.isEmpty {
+            for d in BookStylesheet.declarations(inline) {
+                for longhand in BookStylesheet.longhands[d.name] ?? [] { declarations[longhand] = nil }
+                declarations[d.name] = d.value
+            }
+        }
+        return declarations.isEmpty ? nil : BookTextStyle(declarations)
+    }
+
+    static let blockBoxTags: Set<String> = blockTags.union(["h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "ul", "ol", "li", "pre"])
+
+    static func isBlockBox(_ name: String, _ style: BookTextStyle) -> Bool {
+        style.isBlock ?? blockBoxTags.contains(name)
+    }
+
+    /// Direction and writing mode given to the whole page.
+    private mutating func applySectionStyle(_ style: BookTextStyle) {
+        if let mode = style.writingMode { sectionWritingMode = mode }
+        if let rtl = style.rightToLeft { sectionIsRightToLeft = rtl }
+    }
+
+    /// Adds what a style turns on or off in the text (bold, italic, …) for
+    /// the element at the top of `path`.
+    private mutating func pushTextStyle(_ s: BookTextStyle) {
+        var adds: TextRun.Style = []
+        var removes: TextRun.Style = []
+        func set(_ value: Bool?, _ bit: TextRun.Style) {
+            guard let value else { return }
+            if value { adds.insert(bit) } else { removes.insert(bit) }
+        }
+        set(s.bold, .bold)
+        set(s.italic, .italic)
+        set(s.smallCaps, .smallCaps)
+        set(s.underline, .underline)
+        set(s.strikethrough, .strikethrough)
+        set(s.monospace, .monospace)
+        if let baseline = s.baseline {
+            if baseline > 0 {
+                adds.insert(.raised); removes.insert(.lowered)
+            } else if baseline < 0 {
+                adds.insert(.lowered); removes.insert(.raised)
+            } else {
+                removes.formUnion([.raised, .lowered])
+            }
+        }
+        guard !adds.isEmpty || !removes.isEmpty else { return }
+        inline.append(InlineEntry(name: path.last?.name ?? "", style: adds, removes: removes, depth: path.count))
+    }
+
+    /// Closes the elements of `path` from index `i` on: their text styles
+    /// end, and their boxes give their first and last blocks their top and
+    /// bottom margins.
+    private mutating func closePath(to i: Int) {
+        guard i < path.count else { return }
+        path.removeSubrange(i...)
+        inline.removeAll { ($0.depth ?? 0) > path.count }
+        while let box = boxes.last, box.depth > path.count {
+            boxes.removeLast()
+            // The page's own html and body margins are the reader's to set.
+            let isPage = box.isPage
+            guard box.isBlock, !isPage, box.startBlock < blocks.count else {
+                if box.style.pageBreakAfter == true { breaksBefore.insert(blocks.count) }
+                continue
+            }
+            let s = box.style
+            if let top = s.marginTop {
+                blockStyles[box.startBlock, default: BookBlockStyle()].marginTop =
+                    max(blockStyles[box.startBlock]?.marginTop ?? top, top)
+            }
+            if s.pageBreakBefore == true { blockStyles[box.startBlock, default: BookBlockStyle()].pageBreakBefore = true }
+            let last = blocks.count - 1
+            if let bottom = s.marginBottom {
+                blockStyles[last, default: BookBlockStyle()].marginBottom = max(blockStyles[last]?.marginBottom ?? bottom, bottom)
+            }
+            if s.pageBreakAfter == true { breaksBefore.insert(blocks.count) }
+        }
+    }
+
+    /// The indents, side margins and size the open boxes give a block made
+    /// now. The page's own `html` and `body` margins are the reader's to
+    /// set, so they don't count.
+    private func blockStyleNow() -> BookBlockStyle {
+        var out = BookBlockStyle()
+        for box in boxes where box.isBlock {
+            let s = box.style
+            if let indent = s.textIndent { out.textIndent = indent }
+            if let scale = s.fontScale { out.fontScale = (out.fontScale ?? 1) * scale }
+            guard !box.isPage else { continue }
+            if let left = s.marginLeft, left > 0 { out.marginLeft = (out.marginLeft ?? 0) + left }
+            if let right = s.marginRight, right > 0 { out.marginRight = (out.marginRight ?? 0) + right }
+        }
+        if out.fontScale == 1 { out.fontScale = nil }
+        return out
+    }
+
+    /// Records the open boxes' style for the block just added.
+    private mutating func styleLastBlock() {
+        guard !boxes.isEmpty, !blocks.isEmpty else { return }
+        let style = blockStyleNow()
+        guard !style.isEmpty else { return }
+        let index = blocks.count - 1
+        var merged = blockStyles[index] ?? BookBlockStyle()
+        merged.textIndent = style.textIndent
+        merged.fontScale = style.fontScale
+        merged.marginLeft = style.marginLeft
+        merged.marginRight = style.marginRight
+        blockStyles[index] = merged
     }
 
     private mutating func start(_ name: String, _ attributes: [String: String], selfClosing: Bool) {
@@ -592,7 +800,7 @@ private struct BlockBuilder {
             flush()
             if lists.isEmpty { lists.append(ListEntry(ordered: false, counter: 1)) }
             let top = lists[lists.count - 1]
-            pendingMarker = top.ordered ? "\(top.counter)." : "•"
+            pendingMarker = top.hidesMarker ? "" : top.ordered ? "\(top.counter)." : "•"
             lists[lists.count - 1].counter += 1
         case "table":
             flush()
@@ -621,7 +829,8 @@ private struct BlockBuilder {
             } else if !runs.isEmpty {
                 appendText(" ")
             }
-            if let s = Self.inlineStyle(for: name == "th" && tableDepth != 1 ? "b" : "span", attributes: attributes), !selfClosing {
+            if let s = Self.inlineStyle(for: name == "th" && tableDepth != 1 ? "b" : "span", attributes: attributes,
+                                           classHints: stylesheet == nil), !selfClosing {
                 inline.append(InlineEntry(name: name, style: s))
             }
         case "ruby":
@@ -657,7 +866,7 @@ private struct BlockBuilder {
             if Self.blockTags.contains(name) {
                 flush()
                 if !selfClosing { pushAlign(name, attributes) }
-            } else if let s = Self.inlineStyle(for: name, attributes: attributes), !selfClosing {
+            } else if let s = Self.inlineStyle(for: name, attributes: attributes, classHints: stylesheet == nil), !selfClosing {
                 var target: BookLink?
                 if name == "a", let t = linkTarget(attributes) {
                     let isNote = Self.types(attributes).contains { Self.noteRefTypes.contains(String($0)) }
@@ -736,7 +945,7 @@ private struct BlockBuilder {
                     var text = preText
                     if text.hasPrefix("\n") { text.removeFirst() }
                     while text.hasSuffix("\n") { text.removeLast() }
-                    if !text.isEmpty { blocks.append(.preformatted(text)) }
+                    if !text.isEmpty { blocks.append(.preformatted(text)); styleLastBlock() }
                     preText = ""
                 }
             }
@@ -789,6 +998,7 @@ private struct BlockBuilder {
                 notes[open.id] = Array(blocks[start...])
                 if open.hide {
                     blocks.removeSubrange(start...)
+                    blockStyles = blockStyles.filter { $0.key < start }
                     anchors = anchors.filter { $0.value.block < start }
                     openAnchors.removeAll { $0.block >= start && $0.name != name }
                 }
@@ -884,7 +1094,15 @@ private struct BlockBuilder {
     // MARK: Text
 
     private mutating func pushAlign(_ name: String, _ attributes: [String: String]) {
-        alignStack.append(AlignEntry(name: name, alignment: Self.alignment(attributes)))
+        let a: BlockAlignment?
+        if let current, current.setsAlignment {
+            a = current.alignment
+        } else if stylesheet != nil {
+            a = attributes["align"].flatMap { Self.alignment(["align": $0]) }
+        } else {
+            a = Self.alignment(attributes)
+        }
+        alignStack.append(AlignEntry(name: name, alignment: a))
     }
 
     private mutating func popAlign(_ name: String) {
@@ -892,7 +1110,7 @@ private struct BlockBuilder {
     }
 
     private mutating func popInline(_ name: String) {
-        if let i = inline.lastIndex(where: { $0.name == name }) { inline.remove(at: i) }
+        if let i = inline.lastIndex(where: { $0.name == name && $0.depth == nil }) { inline.remove(at: i) }
     }
 
     private mutating func appendText(_ text: String) {
@@ -997,6 +1215,7 @@ private struct BlockBuilder {
         } else {
             blocks.append(.paragraph(runs: runs, alignment: alignment, anchor: anchor))
         }
+        styleLastBlock()
     }
 
     mutating func finish() {
@@ -1007,6 +1226,10 @@ private struct BlockBuilder {
         if let open = note {
             note = nil
             notes[open.id] = Array(blocks[min(open.start, blocks.count)...])
+        }
+        closePath(to: rootCount)
+        for index in breaksBefore where index > 0 && index < blocks.count {
+            blockStyles[index, default: BookBlockStyle()].pageBreakBefore = true
         }
         // An id at the very end points at the last block.
         let last = max(0, blocks.count - 1)

@@ -107,12 +107,26 @@ public struct BookStylesheet: Sendable {
         for (rule, _) in matched {
             for d in rule.declarations {
                 if important.contains(d.name), !d.important { continue }
+                // A later shorthand resets the longhands set before it.
+                for longhand in Self.longhands[d.name] ?? [] where !important.contains(longhand) {
+                    out[longhand] = nil
+                }
                 out[d.name] = d.value
                 if d.important { important.insert(d.name) }
             }
         }
         return out
     }
+
+    /// Shorthand properties and the longhands they set.
+    static let longhands: [String: [String]] = [
+        "margin": ["margin-top", "margin-bottom", "margin-left", "margin-right", "margin-block-start",
+                   "margin-block-end", "margin-inline-start", "margin-inline-end"],
+        "font": ["font-weight", "font-style", "font-variant", "font-size", "font-family", "line-height"],
+        "text-decoration": ["text-decoration-line"],
+        "list-style": ["list-style-type"],
+        "text-emphasis": ["text-emphasis-style"],
+    ]
 
     // MARK: Reading
 
@@ -451,7 +465,10 @@ public struct BookTextStyle: Hashable, Sendable {
     public init() {}
 
     public init(_ declarations: [String: String]) {
-        for (name, raw) in declarations { apply(name, raw) }
+        // Shorthands first, so the longhands that survived the cascade win.
+        let shorthands = declarations.filter { BookStylesheet.longhands[$0.key] != nil }
+        for (name, raw) in shorthands { apply(name, raw) }
+        for (name, raw) in declarations where BookStylesheet.longhands[name] == nil { apply(name, raw) }
     }
 
     /// A `style` attribute.
@@ -522,9 +539,9 @@ public struct BookTextStyle: Hashable, Sendable {
                 if word == "small-caps" { smallCaps = true }
             }
         case "text-indent":
-            textIndent = Self.ems(v) ?? textIndent
+            textIndent = Self.ems(v, percent: false) ?? textIndent
         case "margin":
-            let parts = v.split(whereSeparator: \.isWhitespace).map { Self.ems(String($0)) }
+            let parts = v.split(whereSeparator: \.isWhitespace).map { Self.ems(String($0), percent: false) }
             guard !parts.isEmpty else { return }
             let top = parts[0]
             let right = parts.count > 1 ? parts[1] : top
@@ -534,10 +551,10 @@ public struct BookTextStyle: Hashable, Sendable {
             marginRight = right ?? marginRight
             marginBottom = bottom ?? marginBottom
             marginLeft = left ?? marginLeft
-        case "margin-top", "margin-block-start": marginTop = Self.ems(v) ?? marginTop
-        case "margin-bottom", "margin-block-end": marginBottom = Self.ems(v) ?? marginBottom
-        case "margin-left", "margin-inline-start": marginLeft = Self.ems(v) ?? marginLeft
-        case "margin-right", "margin-inline-end": marginRight = Self.ems(v) ?? marginRight
+        case "margin-top", "margin-block-start": marginTop = Self.ems(v, percent: false) ?? marginTop
+        case "margin-bottom", "margin-block-end": marginBottom = Self.ems(v, percent: false) ?? marginBottom
+        case "margin-left", "margin-inline-start": marginLeft = Self.ems(v, percent: false) ?? marginLeft
+        case "margin-right", "margin-inline-end": marginRight = Self.ems(v, percent: false) ?? marginRight
         case "line-height":
             if let n = Double(v) { lineHeight = n } else if v != "normal", let e = Self.ems(v) { lineHeight = e }
         case "page-break-before", "break-before":
@@ -561,8 +578,11 @@ public struct BookTextStyle: Hashable, Sendable {
     }
 
     /// A length in ems: `1.5em`, `150%`, `12pt`, `16px`, `1rem`, `0`.
-    static func ems(_ v: String) -> Double? {
+    /// Without `percent`, `%` is refused: on margins and indents it means a
+    /// share of the page width, which ems can't express.
+    static func ems(_ v: String, percent: Bool = true) -> Double? {
         if v == "0" || v == "auto" { return v == "0" ? 0 : nil }
+        if !percent, v.hasSuffix("%") { return nil }
         for (suffix, scale) in [("rem", 1.0), ("em", 1.0), ("%", 0.01), ("px", 1.0 / 16), ("pt", 1.0 / 12), ("ex", 0.5),
                                 ("ch", 0.5), ("mm", 0.236), ("cm", 2.36), ("in", 6.0), ("pc", 1.0)] where v.hasSuffix(suffix) {
             guard let n = Double(v.dropLast(suffix.count)) else { return nil }

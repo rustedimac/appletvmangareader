@@ -221,6 +221,38 @@ public enum BlockAlignment: String, Hashable, Sendable {
     case right
 }
 
+/// What the book's stylesheets say about one block's box. Lengths are in
+/// ems of the reader's text size; nil means the book doesn't say, and the
+/// reader uses its own default.
+public struct BookBlockStyle: Hashable, Sendable {
+    /// First-line indent (`text-indent`); negative hangs the first line.
+    public var textIndent: Double?
+    public var marginTop: Double?
+    public var marginBottom: Double?
+    /// Left and right margins of the block and the boxes around it, added up.
+    public var marginLeft: Double?
+    public var marginRight: Double?
+    /// Text size relative to the reader's (1 = same).
+    public var fontScale: Double?
+    /// The block starts a new page (`page-break-before`, or
+    /// `page-break-after` on what came before).
+    public var pageBreakBefore = false
+
+    public init(textIndent: Double? = nil, marginTop: Double? = nil, marginBottom: Double? = nil,
+                marginLeft: Double? = nil, marginRight: Double? = nil, fontScale: Double? = nil,
+                pageBreakBefore: Bool = false) {
+        self.textIndent = textIndent
+        self.marginTop = marginTop
+        self.marginBottom = marginBottom
+        self.marginLeft = marginLeft
+        self.marginRight = marginRight
+        self.fontScale = fontScale
+        self.pageBreakBefore = pageBreakBefore
+    }
+
+    public var isEmpty: Bool { self == BookBlockStyle() }
+}
+
 /// One block of reflowable content.
 public enum BookBlock: Hashable, Sendable {
     /// `level` 1...6.
@@ -276,6 +308,12 @@ public struct BookSection: Hashable, Sendable {
     public var language: String?
     /// The section's text runs right to left (`dir="rtl"`: Arabic, Hebrew).
     public var isRightToLeft = false
+    /// The writing mode the book's styles give the page (`writing-mode` on
+    /// its `html` or `body`), if any.
+    public var writingMode: EPUBDetails.WritingMode?
+    /// Spacing, indents and sizes the book's styles give each block, by
+    /// block index. Blocks without an entry use the reader's defaults.
+    public var blockStyles: [Int: BookBlockStyle] = [:]
 
     public init(index: Int, blocks: [BookBlock]) {
         self.index = index
