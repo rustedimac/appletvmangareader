@@ -96,6 +96,12 @@ final class InkOverlayView: UIView {
 /// room in a notes page, which a manga page doesn't have (John,
 /// 2026-12-05). Moving, copying and deleting the selection stay.
 final class InkCanvasView: PKCanvasView {
+    /// No system three-finger editing gestures here: the app's own
+    /// three-finger tap is Redo (`InkUndoGestures`), and the system's tap
+    /// puts its undo/copy/paste bar over the reader's top bar, where it
+    /// takes the next tap.
+    override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
+
     override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
         if NSStringFromSelector(action).lowercased().contains("insertspace") { return false }
         return super.canPerformAction(action, withSender: sender)
