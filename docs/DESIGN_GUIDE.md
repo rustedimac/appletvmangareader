@@ -610,9 +610,11 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   it doesn't fit, shorten it or make it a row; never let it wrap.
 - On iPhone and iPad everything a finger presses takes a **44 pt** touch.
   A control that can't be 44 pt tall without changing the design (a tag
-  chip, a sort option) keeps its look and gets
-  `.contentShape(MinTargetShape())`: a hit area at least 44 pt, centred on
-  it, with no change to layout. Exceptions: the reader bar's grouped
+  chip) keeps its look and gets `.contentShape(MinTargetShape())`: a hit
+  area at least 44 pt, centred on it, with no change to layout. A plain
+  text button or menu (Collection's Sort menu and direction) takes
+  `.frame(minHeight: Size.minTarget)` inside its label: an outer frame or
+  content shape on the button doesn't widen its touch. Exceptions: the reader bar's grouped
   buttons (36 pt wide by design, #202) and a single system bar button
   (UIKit gives those their own larger touch area).
 - Text keeps `RowMetrics.textInset` (8 pt) of headroom above and below

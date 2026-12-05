@@ -419,15 +419,17 @@ final class LargeScreenLayoutUITests: XCTestCase {
         }
     }
 
-    /// Small controls take a 44 pt tall touch: Collection's sort options
-    /// (27.5 pt before) and a series' tag chips (34 pt).
+    /// Small controls take a 44 pt tall touch: Collection's Sort menu and
+    /// direction button, and a series' tag chips (34 pt).
     func testSmallControlsAreFullTargets() {
         XCUIDevice.shared.orientation = .portrait
         launch(["-demoServers", "-demoFavorites"])
         tab("Collection").tap()
-        let option = app.buttons["favorites.sort.title"]
-        XCTAssertTrue(option.waitForExistence(timeout: 10), "No Collection sort options:\n\(app.debugDescription)")
-        XCTAssertGreaterThanOrEqual(option.frame.height, 44, "Collection's sort option is short: \(option.frame)")
+        for id in ["favorites.sort.menu", "favorites.sort.direction"] {
+            let control = app.buttons[id]
+            XCTAssertTrue(control.waitForExistence(timeout: 10), "No \(id):\n\(app.debugDescription)")
+            XCTAssertGreaterThanOrEqual(control.frame.height, 44, "\(id) is a short target: \(control.frame)")
+        }
         app.terminate()
         openSeries()
         let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'")).firstMatch

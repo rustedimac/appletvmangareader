@@ -67,16 +67,14 @@ struct FavoritesSortBar: View {
                     .font(.callout.weight(.semibold))
                     .foregroundStyle(.secondary)
                 ForEach(FavoritesSortKey.allCases) { key in
-                    OptionButton(title: key.title, isSelected: sort.key == key, fullHeightTarget: true) {
+                    OptionButton(title: key.title, isSelected: sort.key == key) {
                         changeSort { $0.selecting(key) }
                     }
                     .accessibilityIdentifier("favorites.sort.\(key.rawValue)")
                 }
                 directionButton(sort)
             }
-            // 44 pt options (27.5 pt before) in the same strip height: the
-            // padding gives up what the options gained.
-            .padding(.vertical, platformValue(tv: 20, touch: Space.m))
+            .padding(.vertical, 20)
         }
         .scrollClipDisabled()
         .tvFocusSection()
@@ -93,6 +91,9 @@ struct FavoritesSortBar: View {
                 Label("Sort: \(sort.key.title)", systemImage: "chevron.up.chevron.down")
                     .font(.callout)
                     .lineLimit(1)
+                    // A 44 pt tall touch; the look is unchanged.
+                    .frame(minHeight: Size.minTarget)
+                    .contentShape(Rectangle())
             }
             .accessibilityIdentifier("favorites.sort.menu")
             .accessibilityValue(sort.key.rawValue)
@@ -111,6 +112,10 @@ struct FavoritesSortBar: View {
             Label(sort.directionLabel, systemImage: sort.ascending ? "arrow.up" : "arrow.down")
                 .font(.callout)
                 .lineLimit(1)
+                #if os(iOS)
+                .frame(minHeight: Size.minTarget)
+                .contentShape(Rectangle())
+                #endif
         }
         .accessibilityIdentifier("favorites.sort.direction")
         .accessibilityValue(sort.ascending ? "ascending" : "descending")
