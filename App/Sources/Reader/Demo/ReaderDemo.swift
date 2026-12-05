@@ -32,6 +32,7 @@ import MangaCore
 ///   sets its target language
 /// - `-readerDemoPageFiles "<path>,<path>"`: chapter 1 shows these image
 ///   files instead (simulator screenshots of real, freely licensed pages)
+/// - `-readerDemoLatency <ms>`: page lists and pages arrive after this delay
 /// - `-readerDemoCover` presents the reader in a full-screen cover, as the
 ///   app does, over an "Open Reader" button
 /// - `-readerDemoDownload <seconds>`: chapter 1 is a PDF whose 120 MB file
@@ -47,6 +48,13 @@ enum ReaderDemo {
     }()
 
     static let server = DemoMangaServer()
+
+    /// `-readerDemoLatency <ms>`: each page list and page request waits this
+    /// long, like a LAN server (ChapterOpenSpeedUITests).
+    static func networkDelay() async throws {
+        let ms = UserDefaults.standard.integer(forKey: "readerDemoLatency")
+        if ms > 0 { try await Task.sleep(for: .milliseconds(ms)) }
+    }
 
     /// The shared pipeline's code with a transport that draws demo pages,
     /// and no disk cache, so the demo exercises the real image path.
@@ -219,6 +227,7 @@ struct DemoMangaServer: MangaServer {
 
     func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         guard let i = Self.chapters.firstIndex(where: { $0.id == chapter.id }) else { throw MangaError.notFound }
+        try await ReaderDemo.networkDelay()
         if chapter.format == .pdf { try await Self.fakeDownload() }
         let layout = Self.layouts[i]
         return layout.sizes.enumerated().map { p, size in
@@ -246,6 +255,7 @@ struct DemoImageTransport: HTTPTransport {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         guard let url = request.url, url.scheme == DemoPageRenderer.scheme else { throw MangaError.notFound }
         try await DemoPageFaults.shared.apply(to: url)
+        try await ReaderDemo.networkDelay()
         let data = DemoPageRenderer.pngData(for: url)
         return (data, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
     }
