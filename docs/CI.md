@@ -182,3 +182,87 @@ them ran three simulators at once. On the Mac:
   and the latest backup on the server is newer than the snapshot), never
   while one is copying.
 
+### Automatic cleanup (hourly, no approval needed)
+
+John, 2026-12-05: "can this not be done automatically? why do i have to juggle
+around". An agent session on the Mac may not delete anything without his typed
+OK, so the cleanup is a plain script that the Mac runs itself:
+`mac_slot.py auto-clean`, started by a launchd job. No agent and no approval
+are involved once it's installed.
+
+**Install, once, in Terminal on the Mac:**
+
+```
+curl -fsSL https://raw.githubusercontent.com/rustedimac/appletvmangareader/main/tools/mac_slot.py -o /tmp/mac_slot.py && python3 /tmp/mac_slot.py auto-clean --install
+```
+
+It copies the script to `~/Developer/Agentic/_ci/auto-clean/`, registers the
+launchd job `com.mangareader.mac-autoclean`, and prints a **dry run**: the
+list of what it would delete, with nothing deleted. From the next hourly pass
+it deletes for real. Run the same command again to update it.
+
+**When it runs:** launchd wakes it every 5 minutes. Each time it checks the
+free disk and looks for hung jobs. It does a cleaning pass once an hour, and
+right away (at most every 15 minutes) while the Mac has under 30 GB free.
+
+**What it deletes.** Only things it can tie to a pull request that is MERGED
+or CLOSED (it asks `gh`), and only when all of these hold:
+
+- no queued or running job names it (`mac_slot.py in-use`), no running
+  process names it or works inside it;
+- nothing in it changed in the last hour (a simulator: shut down, and not
+  booted in the last hour);
+- for a thread folder, nobody committed or switched branches in its checkout
+  in the last 6 hours, and every pull request from its branch is merged or
+  closed.
+
+What counts:
+
+- **Build output** in the thread work folders (`_threads/<name>`, `_wt/<name>`,
+  `_dd/<name>`, `_tmp/<name>`, `_pr<N>-ci`, and the non-shared folders in
+  `_derived`): DerivedData folders (`dd*`, `DerivedData`) and `.xcresult`
+  bundles. Never a checkout, a log or a screenshot.
+- **Simulators** that belong to such a folder or pull request.
+
+How it finds the pull request: a `pr123` in the folder or simulator name
+(`_wt/pr292`, "PR292v3 Apple TV"); the branch of the checkout inside a thread
+folder; a simulator whose name starts with the thread folder's name
+("switch-rows iPhone" for `_threads/switch-rows`) or whose UDID is written in
+the folder's `sims.txt` / `sims.env` / `*.udid` file. When a name says
+nothing, claim it:
+`python3 ~/Developer/Agentic/_ci/mac_slot.py auto-clean --claim <PR number> <simulator UDID or folder>...`.
+**So name your simulators and folders after your thread folder or PR number**,
+or they stay until someone removes them by hand.
+
+**What it never touches:** anything for an OPEN pull request; anything it
+can't tie to a pull request (it lists those in the log and leaves them);
+anything whose state it couldn't read from GitHub; the maintainer's own
+simulators (07BBADF0, 4EBA8AC3, 05B57BD2, A53651BB), GameScanner's simulators
+and folders, the runners' "CI ..." simulators, the stock simulators Xcode
+creates, and the shared `_derived/MangaReader*` folders. The protected list
+is `KEEP_UDIDS` / `KEEP_NAMES` in `tools/mac_slot.py`, the same one
+`delete-sim` uses.
+
+**Hung jobs.** A job that holds a slot is stopped when its `xcodebuild` has
+done nothing for 15 minutes: the job and its simulator used under 5 seconds
+of CPU, and nothing was written to its DerivedData or result bundle. The
+script ends that `xcodebuild`; the queue's wrapper then frees the slot and
+shuts the simulator down, and the half-written `.xcresult` is removed. The
+job fails, so its owner sees it. Time the Mac spent asleep doesn't count.
+
+**Log:** `~/Developer/Agentic/_ci/auto-clean/auto-clean.log`. One line per
+action: what was deleted and for which pull request, what was kept and why,
+what is waiting for its pull request, and what has no owner. It also notes
+any simulator that disappeared between two passes without this script
+deleting it, so a missing simulator can be dated.
+
+**Controls:**
+
+- Dry run only, until removed: `touch ~/Developer/Agentic/_ci/auto-clean/dry-run`
+- One pass by hand: `python3 ~/Developer/Agentic/_ci/auto-clean/mac_slot.py auto-clean [--dry-run]`
+- State: `... auto-clean --status`. Remove: `... auto-clean --uninstall`
+- The script's own checks: `python3 tools/mac_slot.py auto-clean --self-test`
+  (runs on Linux too; run it after changing the cleanup).
+
+Threads still clean up after themselves as above. This is the net for what
+they leave behind.
