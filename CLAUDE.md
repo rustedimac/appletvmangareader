@@ -5,6 +5,10 @@ your own rows on merge or decision (rules: `docs/TRACKER_RULES.md` in
 `rustedimac/project-tracker`). Ship through PRs, never push to `main`. App PRs
 edit `docs/features/features.csv` (then `python3 tools/features.py --write`) or
 say `Features: none`. Mac simulator jobs go through the queue in `docs/CI.md`.
+A switch or picker shows or hides rows only below itself, never above it, so
+the page never jumps (`docs/DESIGN_GUIDE.md`, "Switches add rows below
+themselves"; `tools/check_switch_rows.py` and `SettingsSwitchStabilityUITests`
+check it).
 
 ## Haiku subagents for mechanical work
 

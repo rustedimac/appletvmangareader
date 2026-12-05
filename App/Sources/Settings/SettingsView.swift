@@ -14,35 +14,9 @@ struct SettingsView: View {
                     AppleTVUserSection()
                 }
 
-                Section(settingsHeader: model.perAppleTVUser || model.isGuest || !model.showsProfiles ? "Reading" : "Profile") {
-                    if showsInAppProfiles {
-                        Button {
-                            model.isPickingProfile = true
-                        } label: {
-                            HStack(spacing: Space.m) {
-                                ProfileAvatarView(profile: model.activeProfile, size: Size.avatarRow)
-                                // A row that opens a picker, not a link: primary
-                                // name, secondary subtitle (a Form button tints
-                                // its whole label accent blue otherwise).
-                                VStack(alignment: .leading, spacing: Space.xxs) {
-                                    #if os(tvOS)
-                                    Text(model.activeProfile.name).lineLimit(1)
-                                    Text("Switch Profile").font(TextStyle.detail).foregroundStyle(.secondary)
-                                    #else
-                                    Text(model.activeProfile.name).lineLimit(1).foregroundStyle(Color(uiColor: .label))
-                                    Text("Switch Profile").font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
-                                    #endif
-                                }
-                            }
-                        }
-                        .accessibilityIdentifier("settings.switchProfile")
-
-                        NavigationLink {
-                            ProfilesListView()
-                        } label: {
-                            Label("Manage Profiles", systemImage: "person.2")
-                        }
-                        .accessibilityIdentifier("settings.manageProfiles")
+                Section(settingsHeader: showsProfileRowsFirst ? "Profile" : "Reading") { // rows-above-ok: tvOS only; iPhone and iPad show them under Shared Device
+                    if showsProfileRowsFirst { // rows-above-ok: tvOS only; iPhone and iPad show them under Shared Device
+                        profileRows
                     }
 
                     NavigationLink {
@@ -181,26 +155,74 @@ struct SettingsView: View {
         }
 
         // A visitor on a device that's one person's can just be handed it.
-        if model.showsProfiles {
+        // iPhone, iPad and Mac show it under Shared Device instead, so
+        // turning that on adds nothing above the switch.
+        #if os(tvOS)
+        if model.showsProfiles { // rows-above-ok: tvOS only; iPhone and iPad show them under Shared Device
             GuestStartSection()
         }
+        #endif
+    }
+
+    /// The active profile (opens the picker) and Manage Profiles. On tvOS
+    /// the first rows of the page; on iPhone, iPad and Mac under the Shared
+    /// Device switch, the only thing that brings them.
+    @ViewBuilder
+    private var profileRows: some View {
+        Button {
+            model.isPickingProfile = true
+        } label: {
+            HStack(spacing: Space.m) {
+                ProfileAvatarView(profile: model.activeProfile, size: Size.avatarRow)
+                // A row that opens a picker, not a link: primary
+                // name, secondary subtitle (a Form button tints
+                // its whole label accent blue otherwise).
+                VStack(alignment: .leading, spacing: Space.xxs) {
+                    #if os(tvOS)
+                    Text(model.activeProfile.name).lineLimit(1)
+                    Text("Switch Profile").font(TextStyle.detail).foregroundStyle(.secondary)
+                    #else
+                    Text(model.activeProfile.name).lineLimit(1).foregroundStyle(Color(uiColor: .label))
+                    Text("Switch Profile").font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
+                    #endif
+                }
+            }
+        }
+        .accessibilityIdentifier("settings.switchProfile")
+
+        NavigationLink {
+            ProfilesListView()
+        } label: {
+            Label("Manage Profiles", systemImage: "person.2")
+        }
+        .accessibilityIdentifier("settings.manageProfiles")
     }
 
     #if os(iOS)
     /// iPhone, iPad and Mac: profiles are for a device several people share,
-    /// so they're off until this is on (docs/IOS.md, "Profiles").
+    /// so they're off until this is on (docs/IOS.md, "Profiles"). What it
+    /// brings comes in under the switch, never above it, so the page
+    /// doesn't jump (docs/DESIGN_GUIDE.md, "Switches add rows below
+    /// themselves").
+    @ViewBuilder
     private var advancedSection: some View {
         Section {
             Toggle(isOn: Binding(get: { model.sharedDevice }, set: { model.setSharedDevice($0) })) {
                 Label("Shared Device", systemImage: "person.2")
             }
             .accessibilityIdentifier("settings.sharedDevice")
+            if showsInAppProfiles {
+                profileRows
+            }
         } header: {
             SettingsHeader("Advanced")
         } footer: {
             Text(model.sharedDevice
-                 ? "Profiles and Read as Guest are on, for a \(Platform.deviceName) several people use. Turning this off keeps every profile; the app stays on \(model.activeProfile.name)."
-                 : "Turn on if several people read on this \(Platform.deviceName): each gets a profile with their own progress, favorites and settings, and visitors can read as a guest. Profiles you already have come back.")
+                 ? "Profiles and Read as Guest are on, for a \(Platform.deviceName) several people use. Each profile keeps its own server logins. Turning this off keeps every profile; the app stays on \(model.activeProfile.name)."
+                 : "Turn on if several people read on this \(Platform.deviceName): each gets a profile with their own progress, favorites, settings and server logins, and visitors can read as a guest. Profiles you already have come back.")
+        }
+        if model.showsProfiles {
+            GuestStartSection()
         }
     }
     #endif
@@ -212,6 +234,17 @@ struct SettingsView: View {
     private var showsInAppProfiles: Bool {
         !model.isGuest && model.showsProfiles && (!model.perAppleTVUser || model.state.profiles.count > 1)
     }
+
+    /// tvOS opens the page with the profile. iPhone, iPad and Mac show it
+    /// under the Shared Device switch instead, so the first section keeps
+    /// its "Reading" header and rows whatever the switch says.
+    private var showsProfileRowsFirst: Bool {
+        #if os(tvOS)
+        showsInAppProfiles
+        #else
+        false
+        #endif
+    }
 }
 
 /// Settings' "Servers" section: every server this profile can use (each
@@ -220,6 +253,18 @@ struct SettingsView: View {
 /// (`ServersPage`), so both stay one list.
 struct ServersSection: View {
     @Environment(AppModel.self) private var model
+
+    /// tvOS: with profiles. iPhone, iPad and Mac say it under Shared Device,
+    /// which sits below this section: a footer that came and went here would
+    /// move the switch (docs/DESIGN_GUIDE.md, "Switches add rows below
+    /// themselves").
+    private var showsLoginsFooter: Bool {
+        #if os(tvOS)
+        model.showsProfiles
+        #else
+        false
+        #endif
+    }
 
     var body: some View {
         Section {
@@ -262,7 +307,7 @@ struct ServersSection: View {
         } footer: {
             if model.settingsServers.isEmpty {
                 SettingsFooter("Add a Kavita or Suwayomi server to start reading.")
-            } else if model.showsProfiles {
+            } else if showsLoginsFooter {
                 SettingsFooter("Logins are saved separately for each profile.")
             }
         }
@@ -310,7 +355,7 @@ private struct ServerRow: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: Space.s) {
                     Text(server.name).lineLimit(1)
-                    ServerScopeBadge(server: server)
+                    ServerScopeBadge(server: server, evenWithoutProfiles: true)
                     if turnedOff { ServerTurnedOffBadge() }
                 }
                 Text(subtitle)
