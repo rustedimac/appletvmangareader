@@ -439,7 +439,7 @@ private struct SeriesDetailContent: View {
     /// (John, 2026-12-04: not a chip, and no web search). Each part is its
     /// own piece with the dots `Space.xs` either side (a word space, as on
     /// the server line below), so every gap matches and a focused name's
-    /// platter (`Space.xxs` past it) stays clear of the dot after it.
+    /// platter (`Space.xs` past it) stays clear of the dot after it.
     @ViewBuilder
     private func metaLine(_ detail: SeriesDetail) -> some View {
         let authors = detail.authors.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
