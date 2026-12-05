@@ -29,8 +29,9 @@ struct LookupPanel: View {
                     words(selection)
                     if let card = lookup.card {
                         LookupCardView(card: card, lookup: lookup, candidates: selection.candidates, candidate: selection.candidate,
+                                       sameReading: lookup.sameReading,
                                        misread: selection.token?.misread, furigana: selection.bubble.furigana ?? [],
-                                       range: selection.token?.range, sameReading: lookup.sameReading,
+                                       range: selection.token?.range,
                                        canTranslateMeanings: !LookupTranslation.isSimulator)
                     } else if let token = selection.token, token.isUnknownJapanese {
                         LookupUnknownCard(surface: token.surface, kanji: lookup.kanji(in: token.surface), text: lookup.text)
