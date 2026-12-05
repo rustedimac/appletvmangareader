@@ -136,12 +136,18 @@ private struct MarginRule: ViewModifier {
 
     let kind: Kind
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.ipadTabMenuClearance) private var menuClearance
     @State private var room = Room()
 
     func body(content: Content) -> some View {
         let margin = Layout.contentMargin(width: room.available, sizeClass: sizeClass,
                                           sideSafeArea: room.sideSafeArea)
         ruled(content, margin: margin)
+            // The iPad tab menu floats over the bottom trailing corner: the
+            // page itself ends above it. A safe-area inset on the tab, outside
+            // its NavigationStack, didn't reach the scroll views (Settings
+            // ended at the window's bottom, under the menu).
+            .safeAreaPadding(.bottom, menuClearance)
             .environment(\.contentMargin, margin)
             .onGeometryChange(for: Room.self) { proxy in
                 // The proxy's size is already inside the safe area (beside
@@ -190,6 +196,13 @@ private struct MarginRule: ViewModifier {
 #endif
 
 extension View {
+    /// For a sheet's content: the iPad tab menu isn't over a sheet, so its
+    /// pages leave no room at the end for it (the room comes down the
+    /// environment from the tab otherwise).
+    func outsideTabMenu() -> some View {
+        environment(\.ipadTabMenuClearance, 0)
+    }
+
     /// The screen's side margins (iPhone and iPad): content starts where the
     /// large title starts. Safe-area padding, so scroll views and shelves
     /// still scroll under the margin to the window edge. Something that

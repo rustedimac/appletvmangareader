@@ -163,6 +163,7 @@ private struct SeriesDetailContent: View {
         }
         .sheet(isPresented: $showsTracking) {
             SeriesTrackingView(series: summary)
+                .outsideTabMenu()
         }
         .alert(markError?.title ?? "", isPresented: Binding(get: { markError != nil }, set: { if !$0 { markError = nil } })) {
             Button("OK", role: .cancel) {}

@@ -134,9 +134,6 @@ struct SettingsView: View {
                 }
 
                 #if os(iOS)
-                if UIDevice.current.userInterfaceIdiom == .pad {
-                    IPadMenuSection()
-                }
                 if !model.isGuest {
                     advancedSection
                 }
@@ -425,27 +422,6 @@ private struct HistorySettingsSection: View {
         }
     }
 }
-
-#if os(iOS)
-/// Settings > iPad > Menu: how the floating tab menu in the bottom
-/// trailing corner is laid out (John tries both, 2026-12-01). This iPad
-/// only; guests may change it too, it's about the device.
-private struct IPadMenuSection: View {
-    @AppStorage(IPadMenuLayout.storageKey) private var layout: IPadMenuLayout = .horizontal
-
-    var body: some View {
-        Section {
-            SettingsPicker("Menu", selection: $layout, options: IPadMenuLayout.allCases,
-                           systemImage: "dock.rectangle") { $0.title }
-                .accessibilityIdentifier("settings.ipadMenu")
-        } header: {
-            SettingsHeader("iPad")
-        } footer: {
-            SettingsFooter("Where the tabs sit in the bottom right corner: Horizontal in a row, Stacked in a column.")
-        }
-    }
-}
-#endif
 
 #if os(iOS)
 /// Settings > Annotation Gestures: replays the demo shown on the first
