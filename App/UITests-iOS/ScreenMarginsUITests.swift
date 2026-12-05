@@ -152,13 +152,16 @@ final class ScreenMarginsUITests: XCTestCase {
         // the edge is measured on its first segment, which sits on the
         // track. The track has no card behind it (#211, like Apple TV): it
         // starts at the side margin, on the cards' edge.
-        // On an iPhone in portrait the type is a menu row: its value
-        // button ends inside the card on the trailing side.
+        // On an iPhone in portrait the type is a menu row. The whole row
+        // is the menu's button (a tap on its name opens it too), so the
+        // button is as wide as its card: inside the side margins.
         let menu = app.buttons["serverEditor.kind"]
         if menu.exists {
             let menuFrame: CGRect = menu.frame
-            XCTAssertLessThanOrEqual(menuFrame.maxX, window.maxX - 28 + Self.tolerance,
-                                     "Server type menu isn't inset in its card: \(menuFrame)")
+            XCTAssertGreaterThanOrEqual(menuFrame.minX - window.minX, 16 - Self.tolerance,
+                                        "Server type menu row at the screen edge: \(menuFrame)")
+            XCTAssertLessThanOrEqual(menuFrame.maxX, window.maxX - 16 + Self.tolerance,
+                                     "Server type menu row runs to the trailing edge: \(menuFrame)")
             return
         }
         let segments = app.segmentedControls["serverEditor.kind"].buttons

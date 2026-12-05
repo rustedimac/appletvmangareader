@@ -72,6 +72,8 @@ struct CollectionView: View {
                     content
                         .frame(maxWidth: .infinity)
                 }
+                // Apple TV: Back scrolls up before it goes to the tab bar.
+                .backScrollsToTop()
             }
             .screenMargins()
             .groupedPageBackground(section == .bookmarks || section == .wordList || section == .history)
@@ -95,7 +97,7 @@ struct CollectionView: View {
             #else
             .browseBar("Collection")
             #endif
-            .seriesNavigation()
+            .seriesNavigation(path: $path)
         }
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
         .resetsNavigationWhenLeft(path: $path)
