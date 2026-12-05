@@ -174,7 +174,8 @@ struct LibraryOptionsSheet: View {
         } footer: {
             Text(sort == .random
                  ? "Random shuffles the whole library once, so the order stays put while you scroll. Tap Random again, or the shuffle button, for a new order."
-                 : sort.isTitleOrder ? "The A–Z index beside the grid jumps to a letter." : "")
+                 : sort.isTitleOrder ? "The A–Z index beside the grid jumps to a letter."
+                 : sort == .authorAscending ? "Series without an author go last. A big library takes a moment to sort the first time." : "")
         }
     }
 
@@ -212,10 +213,14 @@ struct LibraryOptionsSheet: View {
                 get: { model.browsePreferences.showsProgressPercent },
                 set: { on in model.updateBrowse { $0.showsProgressPercent = on } }))
                 .accessibilityIdentifier("libraryOptions.showsPercent")
+            Toggle("Show Author", isOn: Binding(
+                get: { model.browsePreferences.showsAuthor },
+                set: { on in model.updateBrowse { $0.showsAuthor = on } }))
+                .accessibilityIdentifier("libraryOptions.showsAuthor")
         } header: {
             SettingsHeader("Every Library")
         } footer: {
-            Text("Puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Applies everywhere posters appear.")
+            Text("Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title.")
         }
     }
 

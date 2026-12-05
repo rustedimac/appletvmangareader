@@ -238,9 +238,12 @@ public final class KomgaClient: MangaServer, @unchecked Sendable {
 
     func summary(_ dto: KomgaSeriesDTO) -> SeriesSummary {
         let title = dto.metadata?.title.flatMap { $0.isEmpty ? nil : $0 } ?? dto.name
-        return SeriesSummary(ref: ref(dto.id), title: title, coverURL: coverURL(seriesID: dto.id),
-                             unreadCount: dto.booksUnreadCount, libraryID: dto.libraryId,
-                             chapterCount: dto.booksCount, countUnit: .book)
+        var s = SeriesSummary(ref: ref(dto.id), title: title, coverURL: coverURL(seriesID: dto.id),
+                              unreadCount: dto.booksUnreadCount, libraryID: dto.libraryId,
+                              chapterCount: dto.booksCount, countUnit: .book)
+        // Series listings carry the books' authors.
+        s.authors = dto.booksMetadata.map { Self.uniqueAuthors($0.authors ?? []) }
+        return s
     }
 
     func summary(forBook book: KomgaBookDTO) -> SeriesSummary {

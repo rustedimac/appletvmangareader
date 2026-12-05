@@ -46,6 +46,10 @@ public class OfflineServer: MangaServer, @unchecked Sendable {
     public func titleIndexGroups(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<AlphabetIndex.Group>? {
         try await base.titleIndexGroups(in: category, filter: filter)
     }
+
+    public func withAuthors(_ series: [SeriesSummary], in category: MangaCategory) async throws -> [SeriesSummary] {
+        try await base.withAuthors(series, in: category)
+    }
     public var collectionSupport: ServerCollectionSupport { base.collectionSupport }
     public func collections(_ kind: ServerCollectionKind) async throws -> [ServerCollection] { try await base.collections(kind) }
     public func series(in collection: ServerCollection, page: Int, pageSize: Int) async throws -> Paged<SeriesSummary> {

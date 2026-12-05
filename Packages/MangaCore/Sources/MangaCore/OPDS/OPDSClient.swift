@@ -403,7 +403,10 @@ public final class OPDSClient: MangaServer, @unchecked Sendable {
             return nil
         }
         let format = entry.isPublication ? OPDSBook(entry).format : nil
-        return SeriesSummary(ref: ref(id), title: entry.title, coverURL: entry.coverURL, libraryID: category, format: format)
+        var s = SeriesSummary(ref: ref(id), title: entry.title, coverURL: entry.coverURL, libraryID: category, format: format)
+        // A folder entry (a Kavita series) names no author; its books do.
+        if entry.isPublication { s.authors = entry.authors }
+        return s
     }
 
     static func chapter(_ book: OPDSBook, seriesRef: SeriesRef, number: Double) -> Chapter {
