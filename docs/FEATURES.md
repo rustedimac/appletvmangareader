@@ -10,9 +10,9 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 114 |
+| Shipped | 115 |
 | Open PR | 4 |
-| In progress | 2 |
+| In progress | 1 |
 | Built, off until paid membership | 3 |
 | Planned | 3 |
 | Not planned | 4 |
@@ -94,6 +94,7 @@ library.
 **Picture and page tools**
 
 - Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series
+- Page Tone: warm cream or sepia reading tint on every page, per series with a global default
 - Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series
 - Whole-chapter preload, next chapter at 70%, last 3 chapters kept
 - Progress never lost: saved every page, exact resume, survives upgrades
@@ -270,7 +271,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series | Yes | Yes | Yes | Shipped | #35 |  |
-| Page Tone: warm cream or sepia reading tint on every page, per series with a global default | Yes | Yes | Yes | In progress |  | Paged and vertical readers; live GPU effect, combines with Night (Invert) |
+| Page Tone: warm cream or sepia reading tint on every page, per series with a global default | Yes | Yes | Yes | Shipped | #224 | Paged and vertical readers; live GPU effect, combines with Night (Invert) |
 | Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series | Yes | Yes | Yes | Shipped | #35 #149 | Paged reader only; changes only scans with yellowed or gray paper, color art keeps its darks; no AI service, nothing leaves the device |
 | Whole-chapter preload, next chapter at 70%, last 3 chapters kept | Yes | Yes | Yes | Shipped | #6 #9 #120 |  |
 | Failed pages retry in place, never kick you out of the chapter | Yes | Yes | Yes | Shipped | #23 |  |
