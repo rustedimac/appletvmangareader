@@ -5,6 +5,8 @@ import MangaCore
 /// things, never a server's.
 enum CollectionSection: String, CaseIterable, Identifiable {
     case favorites
+    /// The profile's own lists of series (`ListsSection`).
+    case lists
     case bookmarks
     case history
     case stats
@@ -17,6 +19,7 @@ enum CollectionSection: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .favorites: "Favorites"
+        case .lists: "Lists"
         case .bookmarks: "Bookmarks"
         case .history: "History"
         case .stats: "Stats"
@@ -24,7 +27,7 @@ enum CollectionSection: String, CaseIterable, Identifiable {
     }
 }
 
-/// The Collection tab: Favorites, Bookmarks, History and Stats as sections
+/// The Collection tab: Favorites, Lists, Bookmarks, History and Stats as sections
 /// under one title,
 /// switched with the section tabs (`SectionTabBar`, as in the reader menu).
 /// The section bar sits at the content's leading edge, on the same line as
@@ -61,7 +64,7 @@ struct CollectionView: View {
                 }
             }
             .screenMargins()
-            .groupedPageBackground(section == .bookmarks || section == .history)
+            .groupedPageBackground(section == .lists || section == .bookmarks || section == .history)
             #if os(iOS)
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
                        showsActions: model.downloads?.canDownload == true) {
@@ -83,6 +86,7 @@ struct CollectionView: View {
             .browseBar("Collection")
             #endif
             .seriesNavigation()
+            .navigationDestination(for: ReadingListRoute.self) { ListPage(id: $0.id) }
         }
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
         .resetsNavigationWhenLeft(path: $path)
@@ -128,8 +132,8 @@ struct CollectionView: View {
                       focusKey: { "section.\($0.rawValue)" }, trackIdentifier: "collection.sections")
     }
 
-    /// The section tabs, or on an iPhone too narrow for all four pills
-    /// (they need about 395 pt), the system segmented control, which
+    /// The section tabs, or on an iPhone too narrow for all five pills,
+    /// the system segmented control, which
     /// always fits and never hides a section off the edge.
     @ViewBuilder
     private var sectionPicker: some View {
@@ -153,6 +157,7 @@ struct CollectionView: View {
     private var content: some View {
         switch section {
         case .favorites: FavoritesSection()
+        case .lists: ListsSection(path: $path)
         case .bookmarks: BookmarksSection(path: $path)
         case .history: HistorySection(path: $path)
         case .stats: StatsSection()
