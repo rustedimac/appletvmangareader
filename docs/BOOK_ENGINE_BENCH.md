@@ -81,44 +81,60 @@ and read `Documents/BookBench/results-<engine>.json`.
 Release builds on iOS/iPadOS/tvOS 27.2 simulators (iPhone 17, iPad Pro
 13-inch, iPad mini, Apple TV 4K) on the maintainer's Mac, three launches per
 engine, medians. Other jobs shared the Mac, so treat a difference under
-about 2x as noise. Times in ms.
+about 2x as noise. Times in ms. WebKit rows are from the second run (one
+kept web view, one frame per turn, the same font as the native page).
 
 **Long chapter (Ulysses, 249 KB), the hardest case:**
 
 | | Drawn page (today) | Real text (TextKit 2) | WebKit |
 |---|---:|---:|---:|
-| iPhone: open | 1767 | 417 | 1900 * |
-| iPhone: text size change | 2375 | 394 | 112 |
-| iPad 13: open | 733 | 350 | 1699 * |
-| iPad mini: open | 950 | 350 | 2131 * |
+| iPhone: open | 1767 | 417 | 117 |
+| iPhone: text size change | 2375 | 394 | 125 |
+| iPad 13: open | 733 | 350 | 84 |
+| iPad 13: text size change | | | 112 |
+| iPad mini: open | 950 | 350 | 83 |
+| iPad mini: text size change | | | 106 |
 | Apple TV: open | 2150 | 381 | no WebKit |
 | Apple TV: text size change | 2657 | 394 | no WebKit |
 
 **Across the ten books:**
 
 - Page turns: drawn page about 8 ms on every device (one frame); real text
-  11 to 12 ms on iPhone, about 22 ms on iPad and Apple TV; WebKit about
-  40 ms *.
-- Ordinary chapters (under 75 KB): the drawn page and real text both open
-  in 30 to 170 ms; WebKit 1.5 to 2.7 s *.
+  11 to 12 ms on iPhone, about 22 ms on iPad and Apple TV; WebKit 6 to
+  15 ms (one or two frames; slowest 5% 13 to 28 ms).
+- Opening a chapter: the drawn page and real text 30 to 170 ms for
+  ordinary chapters; WebKit 50 to 84 ms for any chapter, long ones
+  included. The exception is WebKit's first open after launch, 3.5 to
+  4.3 s, which pays for starting the web content process (a reader would
+  start it while the book list is on screen).
 - App memory added per book: real text 4 to 23 MB, the drawn page 7 to
-  71 MB (most on picture-heavy books). WebKit adds little to the app but
-  runs a web content process that peaked at 197 MB (iPhone), 204 MB
-  (iPad 13) and 311 MB (iPad mini).
+  71 MB (most on picture-heavy books). WebKit adds under 1 MB to the app
+  (10 MB with its first open) but runs a web content process that peaked
+  at 224 MB (iPhone), 227 MB (iPad 13) and 233 MB (iPad mini).
 - Page counts: the two TextKit engines match within a page or two; WebKit
-  came out about 20% fewer, because the first run let the book's own font
-  and line height through.
+  still comes out about 20% fewer with the same font forced. Likely cause
+  (not yet checked): CSS `line-height` multiplies the font size, while
+  TextKit's line height multiple multiplies the font's own line height,
+  which is about 1.2 times the size, so WebKit's lines are tighter.
 
-\* First run's WebKit numbers are not like for like: every open made a new
-web view (so each paid for starting the web process) and a turn waited
-three frames against one. Fixed in the harness (one kept web view, one
-frame, the same font); the WebKit rows are being measured again and will
-replace these.
+**Direction and Japanese (iPhone screenshots):**
 
-**What it says so far:** today's drawn page (TextKit 1) is fine for turns
-but slow to open and re-lay out long chapters, on Apple TV most of all.
-Real text with TextKit 2 opens long chapters 2 to 6 times faster, uses
-less memory, and costs a few ms per turn. WebKit's re-layout is quickest,
-but on these runs it was slowest to open and turn and needs a 200 to
-300 MB extra process. Not measured yet: energy, real devices, and whether
-the vertical Japanese and Hebrew books lay out in the right direction.
+- WebKit lays out the vertical Japanese book (gariban) and Kusamakura in
+  vertical columns running right to left, with furigana beside the
+  characters. But the harness's horizontal CSS columns clip them: text
+  runs off the left and bottom edges. A real WebKit reader would page
+  vertical books along the other axis.
+- Real text (TextKit 2) shows both Japanese books as horizontal left to
+  right text, and prints furigana inline after the characters. Vertical
+  text and ruby would have to be built (Core Text can draw both).
+- Hebrew is right to left and inside the margins in both engines.
+
+**What it says:** today's drawn page (TextKit 1) is fine for turns but
+slow to open and re-lay out long chapters, on Apple TV most of all. On
+iPhone and iPad, WebKit is now the fastest to open any chapter and to
+re-lay out, turns within a frame of the drawn page, and is the only engine
+that already does vertical Japanese and furigana; its costs are a 3.5 to
+4.3 s web process start once per launch and about 225 MB of extra memory.
+On Apple TV (no WebKit), real text with TextKit 2 opens long chapters 5 to
+6 times faster than today and uses less memory. Not measured yet: energy
+and real devices (installs approved 2026-12-05, running).
