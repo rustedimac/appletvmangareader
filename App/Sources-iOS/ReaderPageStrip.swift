@@ -27,6 +27,9 @@ struct ReaderPageStrip: View {
     /// The thumbnail centered in the strip. Set to the current page when
     /// the panel opens, so the strip lays out already centered on it.
     @State private var position: Int?
+    /// The reader has dragged the strip since it was centered: from then on
+    /// a change in its width leaves the scroll where they put it.
+    @State private var moved = false
     /// Dragging the header (the panel's grab area): the distance so far,
     /// then the end with its predicted distance.
     var onHeaderDrag: (CGFloat) -> Void = { _ in }
@@ -70,6 +73,18 @@ struct ReaderPageStrip: View {
                     .scrollTargetLayout()
                 }
                 .scrollPosition(id: $position, anchor: .center)
+                // A lazy strip guesses the widths of thumbnails it hasn't
+                // built and corrects them as they appear, which moves the
+                // pages under a centering that already ran: on a slow iPad
+                // mini the right-to-left current page ended 41 pt past the
+                // panel's edge (PR 288's GitHub run). Until the reader drags
+                // it, center again whenever the strip's width changes.
+                .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentSize.width }) { _, _ in
+                    if !moved { proxy.scrollTo(current, anchor: .center) }
+                }
+                .onScrollPhaseChange { _, phase in
+                    if phase == .interacting { moved = true }
+                }
                 .frame(height: thumbnailHeight + ReaderPageStripMetrics.captionHeight + Space.xs)
                 .overlay {
                     if pages.isEmpty {
@@ -100,6 +115,7 @@ struct ReaderPageStrip: View {
     /// pass (and on a CI iPhone a right-to-left strip stayed at its start),
     /// so set the position and scroll again once it has been laid out.
     private func center(on page: Int, proxy: ScrollViewProxy) {
+        moved = false
         position = page
         proxy.scrollTo(page, anchor: .center)
         for delay in [0.05, 0.3] {
