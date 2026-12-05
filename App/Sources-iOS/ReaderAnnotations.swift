@@ -20,8 +20,26 @@ import MangaCore
 final class ReaderAnnotations {
     /// Annotate is on: the tool palette shows (and on iPhone a finger draws).
     var isAnnotating = false {
-        didSet { if !isAnnotating { flush() } }
+        didSet {
+            if !isAnnotating { flush() }
+            // The first Annotate for this profile shows the gestures first.
+            if isAnnotating, !oldValue, let profile = session?.profile, AnnotationDemoRecord.shouldShow(profile: profile) {
+                AnnotationDemoRecord.markShown(profile: profile)
+                showsDemo = true
+            }
+        }
     }
+    /// The gesture demo is up (`AnnotationGestureDemo`): on the first
+    /// Annotate for a profile, and when asked to show it again.
+    var showsDemo = false
+    /// The palette's "Layers…" asks the reader to open the options on the
+    /// layers page; the options push it and clear this.
+    var layersPageRequested = false
+    /// The layers page's Page row is off: plain white paper covers the
+    /// page's picture so only the ink shows, for tracing (John,
+    /// 2026-12-02). Never saved; back on at the next page or spread, a
+    /// chapter change, closing and backgrounding (`ReaderView`).
+    var hidesPage = false
     /// The open book's index. Nil before a chapter loads, in the tutorial,
     /// and outside the page reader.
     private(set) var session: AnnotationSession?
@@ -100,6 +118,7 @@ final class ReaderAnnotations {
                                     seriesTitle: reader.series.title, chapterTitle: reader.chapter.title,
                                     pageCount: reader.pageCount)
         pageCount = reader.pageCount
+        hidesPage = false
         revision += 1
     }
 
@@ -107,6 +126,7 @@ final class ReaderAnnotations {
         flush()
         session = nil
         isAnnotating = false
+        hidesPage = false
         revision += 1
     }
 
@@ -269,15 +289,53 @@ final class ReaderAnnotations {
     }
 
     /// Erases the active layer's ink on these pages (the spread on screen).
-    /// Can't be undone: the page asks first.
+    /// The page asks first; while annotating, Undo brings the ink back.
     func clearActiveLayer(pages: [Int]) {
         flush()
         guard var current = session, let active = current.book.activeLayerID else { return }
+        var before: [InkKey: PKDrawing] = [:]
         for page in pages where current.book.hasInk(layer: active, page: page) {
+            before[InkKey(layer: active, page: page)] = drawing(layer: active, page: page)
             current.setInk(nil, layer: active, page: page)
         }
         session = current
         revision += 1
+        if !before.isEmpty { registerRestore(before, named: "Clear Page") }
+    }
+
+    /// Registers, on the palette's undo history, putting these pages' ink
+    /// back as it was; undoing registers the opposite, so Redo works too.
+    private func registerRestore(_ drawings: [InkKey: PKDrawing], named name: String) {
+        guard let manager = undoManager else { return }
+        manager.registerUndo(withTarget: self) { annotations in
+            annotations.restore(drawings, named: name)
+        }
+        manager.setActionName(name)
+    }
+
+    /// Puts ink back (an undo or a redo of Clear This Page), saved at once.
+    private func restore(_ drawings: [InkKey: PKDrawing], named name: String) {
+        guard let book = session?.book else { return }
+        var opposite: [InkKey: PKDrawing] = [:]
+        for (key, ink) in drawings where book.layer(key.layer) != nil {
+            opposite[key] = drawing(layer: key.layer, page: key.page)
+            pending[key] = ink
+        }
+        flush()
+        revision += 1
+        registerRestore(opposite, named: name)
+    }
+
+    /// Whether any layer, shown or hidden, has ink on these pages (saved
+    /// or waiting): the quick show/hide button appears only then.
+    func hasAnyInk(on pages: [Int]) -> Bool {
+        guard let book = session?.book else { return false }
+        return pages.contains { page in
+            book.layers.contains { layer in
+                if let waiting = pending[InkKey(layer: layer.id, page: page)] { return !waiting.strokes.isEmpty }
+                return book.hasInk(layer: layer.id, page: page)
+            }
+        }
     }
 
     /// Saves waiting ink, then changes the index and reloads the overlays.
@@ -395,7 +453,8 @@ final class ReaderAnnotations {
         }
         return "layers \(layers), active \(active), inked pages \(inked.count), annotating \(isAnnotating ? "on" : "off"), "
             + "visible \(visibleLayers.count), shown \(showsAnnotations ? "on" : "off"), "
-            + "ink on screen \(canvasesShowingInk), pencil \(pencilDraws ? "on" : "off")"
+            + "ink on screen \(canvasesShowingInk), pencil \(pencilDraws ? "on" : "off"), "
+            + "page \(hidesPage ? "hidden" : "shown")"
     }
 
     // MARK: Stores

@@ -124,6 +124,21 @@ struct ReaderView: View {
                     .onTapGesture { session.tapZonesShowing = false }
                     .accessibilityHidden(true)
             }
+            if let session, !chromeVisible, !session.isMenuPresented, !annotations.isAnnotating,
+               !annotations.hidesPage, annotations.session != nil,
+               annotations.hasAnyInk(on: session.visiblePages) {
+                // Show or hide the ink without opening the options (John,
+                // 2026-12-02): only while nothing else is up, and not while
+                // the page is hidden for tracing (a clean screenshot).
+                ReaderAnnotationsToggle(annotations: annotations)
+                    .transition(.opacity)
+                    .zIndex(9)
+            }
+            if annotations.showsDemo {
+                AnnotationGestureDemo { annotations.showsDemo = false }
+                    .transition(.opacity)
+                    .zIndex(20)
+            }
             if let session, chromeVisible || session.isMenuPresented || annotations.isAnnotating {
                 ReaderTouchChrome(title: session.series.title, subtitle: session.chapter.title,
                                   subtitleDetail: session.timeLeftLabel,
@@ -169,8 +184,22 @@ struct ReaderView: View {
         #if os(iOS)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .animation(.easeInOut(duration: 0.2), value: annotations.isAnnotating)
+        .animation(.easeInOut(duration: 0.25), value: annotations.showsDemo)
         .onChange(of: annotationsKey, initial: true) { _, _ in openAnnotations() }
-        .onChange(of: session?.currentSpread) { _, _ in annotations.flush() }
+        .onChange(of: session?.currentSpread) { _, _ in
+            annotations.flush()
+            // A hidden page comes back with the next page (layers don't).
+            annotations.hidesPage = false
+        }
+        // The palette's "Layers…" and the demo row: open or close the options.
+        .onChange(of: annotations.layersPageRequested) { _, requested in
+            guard requested, let session else { return }
+            session.isMenuPresented = false
+            DispatchQueue.main.async { session.isMenuPresented = true }
+        }
+        .onChange(of: annotations.showsDemo) { _, shows in
+            if shows { session?.isMenuPresented = false }
+        }
         .onChange(of: session?.settings.pencilDraws, initial: true) { _, setting in
             annotations.pencilSetting = setting ?? .always
         }
@@ -258,7 +287,10 @@ struct ReaderView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { session?.flushProgress() }
             #if os(iOS)
-            if phase != .active { annotations.flush() }
+            if phase != .active {
+                annotations.flush()
+                annotations.hidesPage = false
+            }
             #endif
         }
         .alert("Learn the Controls?", isPresented: $offeringTutorial) {

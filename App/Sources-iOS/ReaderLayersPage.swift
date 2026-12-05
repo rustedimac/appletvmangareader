@@ -28,6 +28,9 @@ struct ReaderLayersPage: View {
     /// Export Annotated Pages: where it is, and the finished PDF to share.
     @State private var export: ExportState = .idle
     @State private var exported: ExportedFile?
+    /// The newest export's file name: the Export button's accessibility
+    /// value, so UI tests can check the PDF without reading the share sheet.
+    @State private var lastExportName: String?
     @Environment(\.imagePipeline) private var pipeline
     /// One width for "eye" and "eye.slash", so the names line up; grows
     /// with the text size.
@@ -89,6 +92,11 @@ struct ReaderLayersPage: View {
                     Text("Erases \(active.name) on \(pageLabel). Other layers and pages keep their ink.")
                         .foregroundStyle(.secondary)
                 }
+            }
+
+            Section {
+                Button("Show Annotation Gestures") { annotations.showsDemo = true }
+                    .accessibilityIdentifier("reader.layers.gestures")
             }
         }
         .readerMenuPageBackground()
@@ -154,6 +162,7 @@ struct ReaderLayersPage: View {
                 }
             }
             .disabled(working || pages.isEmpty)
+            .accessibilityValue(lastExportName ?? "")
             .accessibilityIdentifier("reader.layers.export")
         } footer: {
             Text(exportFooter(pages))
@@ -206,6 +215,7 @@ struct ReaderLayersPage: View {
             return
         }
         export = .idle
+        lastExportName = name
         exported = ExportedFile(url: file)
     }
 
