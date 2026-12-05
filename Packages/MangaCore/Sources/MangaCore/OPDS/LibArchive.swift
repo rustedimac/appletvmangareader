@@ -5,8 +5,9 @@ import CArchive
 /// read with the vendored libarchive (`Sources/CArchive`). CBZ keeps using
 /// `ZipArchive`; this is the fallback for anything that isn't a ZIP inside.
 ///
-/// 7z archives compressed with LZMA (most of them) can't be read: the
-/// build has no lzma library. RAR files with a password can't either.
+/// 7z's LZMA and LZMA2 (what most CB7 files use) come from the `CLZMA`
+/// target, a decoder-only liblzma. Archives with a password, and the rare
+/// 7z compressed with BZip2, can't be read; they get an error that says so.
 public enum LibArchive {
     /// One file inside an archive, in archive order.
     struct Entry: Equatable, Sendable {
@@ -25,32 +26,44 @@ public enum LibArchive {
     /// bytes (call it at most once, before returning). Stops early when
     /// `visit` returns false.
     static func forEachFile(in data: Data, _ visit: (Entry, () throws -> Data) throws -> Bool) throws {
+        try data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
+            try forEachFile(open: { a in archive_read_open_memory(a, raw.baseAddress, raw.count) }, visit)
+        }
+    }
+
+    /// The same, reading through `file` (a book on a share, fetched only
+    /// where libarchive looks). Blocks: call it inside `ShareReader.blocking`.
+    static func forEachFile(in file: ShareReader, _ visit: (Entry, () throws -> Data) throws -> Bool) throws {
+        let reader = ArchiveFileReader(file)
+        try withExtendedLifetime(reader) {
+            try forEachFile(open: { a in reader.open(a) }, visit)
+        }
+    }
+
+    private static func forEachFile(open: (OpaquePointer) -> Int32,
+                                    _ visit: (Entry, () throws -> Data) throws -> Bool) throws {
         guard let a = archive_read_new() else { throw ZipArchive.ZipError.corrupt("libarchive") }
         defer { archive_read_free(a) }
         archive_read_support_format_rar(a)
         archive_read_support_format_rar5(a)
         archive_read_support_format_zip(a)
         archive_read_support_format_7zip(a)
-        try data.withUnsafeBytes { (raw: UnsafeRawBufferPointer) in
-            guard archive_read_open_memory(a, raw.baseAddress, raw.count) == ARCHIVE_OK else {
-                throw ZipArchive.ZipError.notAZip
+        guard open(a) == ARCHIVE_OK else { throw error(a, "archive") }
+        var entry: OpaquePointer?
+        while true {
+            let status = archive_read_next_header(a, &entry)
+            if status == ARCHIVE_EOF { break }
+            guard status == ARCHIVE_OK || status == ARCHIVE_WARN, let entry else {
+                throw error(a, "entry header")
             }
-            var entry: OpaquePointer?
-            while true {
-                let status = archive_read_next_header(a, &entry)
-                if status == ARCHIVE_EOF { break }
-                guard status == ARCHIVE_OK || status == ARCHIVE_WARN, let entry else {
-                    throw error(a, "entry header")
-                }
-                // Regular files only (AE_IFREG); folders and links are skipped.
-                guard UInt32(archive_entry_filetype(entry)) & 0o170000 == 0o100000 else { continue }
-                let name = archive_entry_pathname_utf8(entry).map { String(cString: $0) }
-                    ?? archive_entry_pathname(entry).map { String(cString: $0) } ?? ""
-                let size = archive_entry_size_is_set(entry) != 0 ? Int(archive_entry_size(entry)) : -1
-                let info = Entry(path: name, size: size)
-                let keepGoing = try visit(info) { try readData(a, expected: size) }
-                if !keepGoing { break }
-            }
+            // Regular files only (AE_IFREG); folders and links are skipped.
+            guard UInt32(archive_entry_filetype(entry)) & 0o170000 == 0o100000 else { continue }
+            let name = archive_entry_pathname_utf8(entry).map { String(cString: $0) }
+                ?? archive_entry_pathname(entry).map { String(cString: $0) } ?? ""
+            let size = archive_entry_size_is_set(entry) != 0 ? Int(archive_entry_size(entry)) : -1
+            let info = Entry(path: name, size: size)
+            let keepGoing = try visit(info) { try readData(a, expected: size) }
+            if !keepGoing { break }
         }
     }
 
@@ -75,8 +88,11 @@ public enum LibArchive {
         if text.localizedCaseInsensitiveContains("passphrase") || text.localizedCaseInsensitiveContains("encrypt") {
             return ZipArchive.ZipError.unsupported("a password")
         }
-        if text.localizedCaseInsensitiveContains("lzma") {
-            return ZipArchive.ZipError.unsupported("LZMA compression (most 7z files)")
+        if text.localizedCaseInsensitiveContains("BZ2") || text.localizedCaseInsensitiveContains("bzip2") {
+            return ZipArchive.ZipError.unsupported("BZip2 compression")
+        }
+        if text.localizedCaseInsensitiveContains("Unrecognized archive format") {
+            return ZipArchive.ZipError.notAZip
         }
         return ZipArchive.ZipError.corrupt(text)
     }
@@ -114,10 +130,27 @@ public enum LibArchive {
     /// archive order) and ComicInfo.xml, from the whole file or just its
     /// start. Either can be nil, e.g. when `data` ends before them.
     static func coverAndComicInfo(_ data: Data, isWhole: Bool) -> (cover: Data?, comicInfo: Data?) {
+        coverAndComicInfo(isWhole: isWhole) { visit in try forEachFile(in: data, visit) }
+    }
+
+    /// The same for an archive on a share, read through `file` in archive
+    /// order: libarchive fetches a 7z's header from the end of the file and
+    /// unpacks from the start, so a 300 MB CB7's cover costs its header and
+    /// first page. RAR has no header to jump to, so it's read from the
+    /// start. Without `comicInfo` it stops at the first page; with it, it
+    /// goes on until ComicInfo.xml too (which can mean unpacking every page
+    /// before it). Blocks: call it inside `ShareReader.blocking`.
+    static func coverAndComicInfo(_ file: ShareReader, comicInfo wantsInfo: Bool) -> (cover: Data?, comicInfo: Data?) {
+        coverAndComicInfo(isWhole: false, wantsInfo: wantsInfo) { visit in try forEachFile(in: file, visit) }
+    }
+
+    private static func coverAndComicInfo(isWhole: Bool, wantsInfo: Bool = true,
+                                          _ each: ((Entry, () throws -> Data) throws -> Bool) throws -> Void)
+        -> (cover: Data?, comicInfo: Data?) {
         var pages: [(String, Data)] = []
         var info: Data?
         do {
-            try forEachFile(in: data) { entry, read in
+            try each { entry, read in
                 if FolderPath.name(entry.path).caseInsensitiveCompare("ComicInfo.xml") == .orderedSame {
                     info = try read()
                 } else if isImage(entry.path) {
@@ -125,12 +158,61 @@ public enum LibArchive {
                     pages.append((entry.path, try read()))
                 }
                 // From a partial file, stop once both are found.
-                return isWhole || info == nil || pages.isEmpty
+                return isWhole || (wantsInfo && info == nil) || pages.isEmpty
             }
         } catch {
             // A cut-off file ends in an error; keep what was read before it.
         }
         let first = pages.min { $0.0.localizedStandardCompare($1.0) == .orderedAscending }
         return (first?.1, info)
+    }
+}
+
+/// libarchive's read, skip and seek callbacks over a `ShareReader`.
+private final class ArchiveFileReader {
+    let file: ShareReader
+    var position = 0
+    let chunk: Int
+    let buffer: UnsafeMutableRawPointer
+
+    init(_ file: ShareReader) {
+        self.file = file
+        chunk = file.minimumRead
+        buffer = UnsafeMutableRawPointer.allocate(byteCount: chunk, alignment: 16)
+    }
+    deinit { buffer.deallocate() }
+
+    func open(_ a: OpaquePointer) -> Int32 {
+        let me = Unmanaged.passUnretained(self).toOpaque()
+        archive_read_set_callback_data(a, me)
+        archive_read_set_read_callback(a) { _, data, out in
+            let reader = Unmanaged<ArchiveFileReader>.fromOpaque(data!).takeUnretainedValue()
+            // Hand libarchive one read's worth at a time, so a skip that
+            // follows can jump over the rest instead of fetching it.
+            let n = reader.file.copy(into: reader.buffer, position: reader.position, count: reader.chunk)
+            reader.position += n
+            out?.pointee = UnsafeRawPointer(reader.buffer)
+            return n
+        }
+        archive_read_set_skip_callback(a) { _, data, request in
+            let reader = Unmanaged<ArchiveFileReader>.fromOpaque(data!).takeUnretainedValue()
+            let skipped = max(0, min(Int(request), reader.file.size - reader.position))
+            reader.position += skipped
+            return la_int64_t(skipped)
+        }
+        archive_read_set_seek_callback(a) { _, data, offset, whence in
+            let reader = Unmanaged<ArchiveFileReader>.fromOpaque(data!).takeUnretainedValue()
+            let base: Int
+            switch whence {
+            case SEEK_CUR: base = reader.position
+            case SEEK_END: base = reader.file.size
+            default: base = 0
+            }
+            let target = base + Int(offset)
+            guard target >= 0, target <= reader.file.size else { return la_int64_t(ARCHIVE_FATAL) }
+            reader.position = target
+            return la_int64_t(target)
+        }
+        return archive_read_open1(a)
     }
 }

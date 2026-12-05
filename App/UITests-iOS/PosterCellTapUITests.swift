@@ -64,8 +64,8 @@ final class PosterCellTapUITests: XCTestCase {
             target.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: frame.width / 2, dy: y)).tap()
             XCTAssertTrue(app.descendants(matching: .any)["series.title"].waitForExistence(timeout: 10),
                           "A tap \(Int(y)) pt down the cell didn't open the series (\(when))")
-            let back = app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch
-            XCTAssertTrue(back.waitForExistence(timeout: 5), "No back button (\(when))")
+            let back = app.backButton()
+            XCTAssertTrue(back.exists, "No back button (\(when))")
             back.tap()
             sleep(1)
         }
