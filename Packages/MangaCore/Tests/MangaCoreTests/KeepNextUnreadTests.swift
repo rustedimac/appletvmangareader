@@ -1,7 +1,7 @@
 import XCTest
 @testable import MangaCore
 
-/// Keep Next Unread Downloaded (docs/DOWNLOADS.md §2) and when the app
+/// Keep Next Chapters Downloaded (docs/DOWNLOADS.md §2) and when the app
 /// syncs after coming back online (§5).
 final class KeepNextUnreadTests: XCTestCase {
     let server = UUID()

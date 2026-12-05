@@ -44,6 +44,10 @@ struct SeriesPoster: View {
     /// server and its library ("Kavita · Manga"). Library grids leave it
     /// out so posters get the room (John, 2026-12-01).
     var showsPlace = false
+    /// Library and Collection grids: the author on a smaller, lighter line
+    /// under the title (Settings > Show Author, John 2026-12-02). Home
+    /// keeps its place line instead (John's pick, 2026-12-02).
+    var showsAuthor = false
     /// Adds "Remove from Continue Reading" to the long-press menu.
     var onRemoveFromContinueReading: (() -> Void)? = nil
     /// Lets a grid move focus to this poster (A–Z jump).
@@ -115,21 +119,40 @@ struct SeriesPoster: View {
         #endif
     }
 
-    /// Under the cover: only the title, always two lines tall, plus the
-    /// server's name where a mixed row asks for it under the title. Counts,
+    /// Under the cover: the title, always two lines tall; in Library and
+    /// Collection grids the author on a smaller, lighter line where the
+    /// old caption line was (John, 2026-12-02); and the server's name
+    /// where a mixed row asks for it under the title. Counts,
     /// pages and a progress bar under the title are gone (John,
     /// 2026-11-30): the corner badge has the unread count, the bar on the
     /// cover the progress, and posters get the room. Every poster in a row
-    /// is the same height, so titles and server names line up.
+    /// is the same height, so titles line up; the author follows its title.
     @ViewBuilder
     private var captionBlock: some View {
+        if showsAuthorLine {
+            // The author sits right under the title, also a one-line one
+            // (John, 2026-12-02). A hidden copy that reserves two title
+            // lines keeps every poster in the row the same height.
+            ZStack(alignment: .topLeading) {
+                captionLines(reservesTitleLines: true)
+                    .hidden()
+                    .accessibilityHidden(true)
+                captionLines(reservesTitleLines: false)
+            }
+        } else {
+            captionLines(reservesTitleLines: true)
+        }
+    }
+
+    @ViewBuilder
+    private func captionLines(reservesTitleLines: Bool) -> some View {
         let id = series.ref.seriesID
         VStack(alignment: .leading, spacing: 2) {
             Text(series.title)
                 .font(width < PosterMetrics.width ? .caption2 : .caption)
                 // Plain text color even inside the button (iPhone, iPad).
                 .foregroundStyle(.primary)
-                .lineLimit(2, reservesSpace: true)
+                .lineLimit(2, reservesSpace: reservesTitleLines)
                 // Take the height two lines need; without it a shelf can
                 // squeeze a long title onto one truncated line.
                 .fixedSize(horizontal: false, vertical: true)
@@ -139,11 +162,25 @@ struct SeriesPoster: View {
                 secondaryLine(captionOverride, identifier: "poster.caption.\(id)")
             } else if showsPlace {
                 secondaryLine(placeText, identifier: "poster.place.\(id)")
-            } else if showsServer && serverLabel == .underTitle {
-                secondaryLine(serverName ?? "", identifier: "poster.server.\(id)")
+            } else {
+                if showsAuthorLine {
+                    // Always takes its line (blank without an author), so
+                    // the row keeps its height.
+                    secondaryLine(authorText ?? "", identifier: "poster.author.\(id)")
+                }
+                if showsServer && serverLabel == .underTitle {
+                    secondaryLine(serverName ?? "", identifier: "poster.server.\(id)")
+                }
             }
         }
     }
+
+    /// The author line shows in grids that ask for it, unless the poster
+    /// has another line in its place (Home's Downloaded row, the place line).
+    private var showsAuthorLine: Bool { showsAuthor && captionOverride == nil && !showsPlace }
+
+    /// The authors, once the listing or the per-poster count says.
+    private var authorText: String? { badgeSeries.authorLine }
 
     /// One `.caption2` secondary line. Empty text still takes its line
     /// (hidden from VoiceOver), so the row keeps its height.
@@ -165,8 +202,11 @@ struct SeriesPoster: View {
     /// Kavita listings have no chapter count; fetch it for posters on
     /// screen (see `SeriesCountStore`).
     /// Also fetched for the unread badge of page-counted series.
+    /// Kavita listings name no authors either: the same call brings them.
     private func requestCountIfNeeded() {
-        guard PosterCaption.off.needsChapterCount(badgeSeries), model.seriesCounts.count(for: series.ref) == nil,
+        let shown = badgeSeries
+        let needsAuthors = showsAuthorLine && shown.authors == nil
+        guard PosterCaption.off.needsChapterCount(shown) || needsAuthors, model.seriesCounts.count(for: series.ref) == nil,
               let client = model.client(for: series.ref) else { return }
         model.seriesCounts.request(series.ref, client: client)
     }
@@ -246,12 +286,13 @@ struct SeriesPoster: View {
         return "\(series.title), \(extra)"
     }
 
-    /// The text of the line under the title, if this poster has one.
+    /// The text of the lines under the title, if this poster has any.
     private var secondaryText: String? {
         if let captionOverride { return captionOverride }
         if showsPlace { return placeText }
-        if showsServer && serverLabel == .underTitle { return serverName }
-        return nil
+        let lines = [showsAuthorLine ? authorText : nil, showsServer && serverLabel == .underTitle ? serverName : nil]
+            .compactMap { $0 }.filter { !$0.isEmpty }
+        return lines.isEmpty ? nil : lines.joined(separator: ", ")
     }
 
     @ViewBuilder
@@ -562,7 +603,8 @@ struct SeriesGrid: View {
                                         spacing: density.spacingPoints)
         LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(Array(series.enumerated()), id: \.element.id) { index, item in
-                SeriesPoster(series: item, showsServer: showsServer, focus: focus)
+                SeriesPoster(series: item, showsServer: showsServer, showsAuthor: model.browsePreferences.showsAuthor,
+                             focus: focus)
                     .id(item.ref)
                     .onAppear { onShow(index) }
             }

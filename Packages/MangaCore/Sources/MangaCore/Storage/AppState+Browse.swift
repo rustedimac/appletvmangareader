@@ -2,7 +2,7 @@ import Foundation
 
 /// Per-profile browsing preferences (`BrowsePreferences`): Home layout,
 /// per-library sort / reading style / grid order, poster size, Continue
-/// Reading dismissals and the Caught Up row.
+/// Reading dismissals and the Up to Date row.
 public extension AppState {
     func browse(profile: UUID) -> BrowsePreferences {
         profileData[profile.uuidString]?.browse ?? BrowsePreferences()
@@ -40,9 +40,9 @@ public extension AppState {
         browse(profile: profile).filterContinueReading(series) { progress($0, profile: profile)?.updatedAt }
     }
 
-    // MARK: Caught Up
+    // MARK: Up to Date
 
-    /// Caught Up series from libraries/categories the profile imports,
+    /// Up to Date series from libraries/categories the profile imports,
     /// newest first.
     func visibleCaughtUp(profile: UUID) -> [CaughtUpEntry] {
         browse(profile: profile).caughtUp.filter {
