@@ -120,6 +120,8 @@ private struct SeriesDetailContent: View {
             }
             .tvPadding(.horizontal, 20)
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
+            // Apple TV: Back scrolls up from the chapters before it leaves.
+            .backScrollsToTop()
         }
         .screenMargins()
         #if os(iOS)

@@ -16,6 +16,8 @@ On Apple TV they read page books only (DIVINA, no EPUB or PDF), for Komga only, 
 | They lead | 18 |
 | They don't say | 78 |
 
+1 features are not compared yet: in.backtop.
+
 ## Where they lead
 
 | Feature | Ours | KMReader | Take | Notes |
