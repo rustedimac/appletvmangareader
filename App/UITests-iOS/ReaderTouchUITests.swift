@@ -661,7 +661,10 @@ final class ReaderTouchUITests: XCTestCase {
         point(0.15, 0.5).press(forDuration: 0.05, thenDragTo: point(0.85, 0.52))
         sleep(1)
         XCTAssertTrue(strip.exists, "A sideways drag while zoomed closed the reader")
-        strip.pinch(withScale: 0.1, velocity: -4)
+        // Pinch the reader, not the strip: zoomed 4x the strip's frame is
+        // four screens wide, so its corners (where the fingers start) are
+        // off screen (CI, 2026-12-05).
+        element("reader.webtoon").pinch(withScale: 0.1, velocity: -4)
         let fit = XCTNSPredicateExpectation(predicate: NSPredicate(format: "NOT (value CONTAINS %@)", "zoom="),
                                             object: strip)
         XCTAssertEqual(XCTWaiter().wait(for: [fit], timeout: 5), .completed,
