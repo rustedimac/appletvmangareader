@@ -47,6 +47,26 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
   the vertical reader and on a zoomed page (`ReaderPageMenu`,
   `LookupSession.spot(atScreen:)`,
   `WebtoonStripController.lookupSpot(atWindowPoint:)`).
+- **Hold then drag** (John, 2026-12-04: "hold then drag should also work
+  for text lookup", like text selection in Photos). Once the hold on text
+  has lasted the page hold (0.4 s, `ReaderTouch.holdDuration`) and the
+  bubble is filling in, the finger's moves belong to Look Up
+  (`LookupSession.holdsTouch`): a move opens the panel at once, and the
+  selection runs from the held word to the character under the finger
+  (`LookupDrag.range`), tinted on the page while the finger is down. The
+  card shows that whole run when the dictionary knows it as one entry
+  (a compound the word splitter cut in two: ご機嫌 + 様 = ご機嫌様; it leads
+  the word chips, selected), otherwise the word under the finger, so a
+  drag also moves the card along the sentence (`LookupDrag.target`). Past
+  the bubble's edge the nearest character counts; the drag stays in the
+  held bubble. A light tick each time the card changes. Meanwhile the
+  page doesn't swipe, the strip doesn't scroll and the reader doesn't
+  close (`PagedReaderView.touchDrag`, `WebtoonStripController`'s pan
+  delegate). Nothing moves under the finger: the page moves clear of the
+  sheet when the finger lifts, and a side panel opened by the hold floats
+  over the page's trailing edge until then, taking its place beside the
+  page on lift (`LookupSession.openedUnderFinger`). A
+  move before the page hold passes is a swipe or scroll, as before.
 - **The panel:**
   - iPhone upright and narrow windows: a sheet at 45 % of the height that
     can be pulled up to full height. The page stays live above it (hold

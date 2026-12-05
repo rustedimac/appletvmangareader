@@ -82,6 +82,20 @@ struct LookupPageOverlay: View {
                 .offset(x: bubble.minX, y: bubble.minY)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
+            // Hold then drag: the characters the finger covers, lightly, while
+            // the word the card shows is marked in full below.
+            if let dragged = selection.dragged, dragged != lookup.selectedRange {
+                ForEach(Array(selection.bubble.boxes(forCharacters: dragged).enumerated()), id: \.offset) { _, box in
+                    let run = Self.rect(box, placement)
+                    Rectangle()
+                        .fill(Color.yellow.opacity(0.2))
+                        .blendMode(.multiply)
+                        .frame(width: run.width, height: run.height)
+                        .offset(x: run.minX, y: run.minY)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
             if let range = lookup.selectedRange {
                 ForEach(Array(selection.bubble.boxes(forCharacters: range).enumerated()), id: \.offset) { _, box in
                     let word = Self.rect(box, placement)

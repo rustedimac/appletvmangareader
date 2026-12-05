@@ -10,6 +10,13 @@ import MangaCore
 // 2026-12-02: "lose hold to bookmark"; only text scan holds). Bookmark is
 // the top bar's button. Share Page is in the reader options' header
 // (`ReaderShareButton`).
+//
+// Hold then drag (John, 2026-12-04): once a hold on text has lasted the
+// page hold (the bubble fills in), the finger's moves belong to Look Up. A
+// move opens it at once if it isn't open yet, and the selection runs from
+// the held word to the character under the finger (`LookupSession.drag`);
+// the page doesn't swipe, scroll or close meanwhile. A move before that is a
+// swipe or scroll, as always.
 
 extension View {
     /// Adds the page hold to an image reader.
@@ -39,6 +46,10 @@ private struct ReaderPageMenu: ViewModifier {
         let start = ContinuousClock.now
         var reading = true
         var lifted = false
+        /// The hold on text passed the page hold: moves extend the selection.
+        var owns = false
+        /// The text under the finger, once read.
+        var hit: LookupSession.Hit?
         var elapsed: Double { start.duration(to: .now) / .seconds(1) }
     }
 
@@ -66,12 +77,31 @@ private struct ReaderPageMenu: ViewModifier {
                     if touch == nil {
                         touch = value.startLocation
                         pressBegan(at: value.startLocation)
+                    } else if let press, press.owns {
+                        dragSelection(press, to: value.location)
                     } else if hypot(value.translation.width, value.translation.height) > Self.holdSlop {
                         cancelPress()
                     }
                 }
                 .onEnded { _ in
                     touch = nil
+                    if press?.owns == true {
+                        // Held then dragged (or just held): Look Up is open
+                        // on what the finger chose; the release does nothing.
+                        session.holdConsumesRelease = true
+                        holdTask?.cancel()
+                        holdTask = nil
+                        press = nil
+                        ring = nil
+                        session.lookup.endPress()
+                        // A beat later, so the readers' own drag endings
+                        // still see that the drag was Look Up's.
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                            session.lookup.releaseTouch()
+                            session.holdConsumesRelease = false
+                        }
+                        return
+                    }
                     // A finger lifted after a hold (past the page hold's
                     // 0.4 s) while the text under it is still being read:
                     // the read goes on and Look Up opens when it's done
@@ -142,27 +172,51 @@ private struct ReaderPageMenu: ViewModifier {
             }
             if current.lifted {
                 // Held, then let go before the read finished: open now.
-                open(hit, after: current)
+                open(hit, after: current, consumesRelease: false)
                 return
             }
+            current.hit = hit
             // The panel opens as soon as both the hold and the read are
             // done: no extra wait after a read that outlasted the hold.
-            let remaining = hold - current.elapsed
-            if remaining > 0.02 {
-                session.lookup.beginPress(hit, duration: remaining, start: current.elapsed / hold)
-                try? await Task.sleep(for: .seconds(remaining))
+            if hold - current.elapsed > 0.02 {
+                session.lookup.beginPress(hit, duration: hold - current.elapsed, start: current.elapsed / hold)
+            }
+            // Past the page hold, the finger's moves are Look Up's (hold then drag).
+            let untilOwned = max(0, ReaderTouch.holdDuration - current.elapsed)
+            if untilOwned > 0 { try? await Task.sleep(for: .seconds(untilOwned)) }
+            guard !Task.isCancelled, session.lookup.pressing == hit || session.lookup.pressing == nil else { return }
+            current.owns = true
+            session.lookup.holdTouch()
+            let rest = hold - current.elapsed
+            if rest > 0.02 {
+                try? await Task.sleep(for: .seconds(rest))
                 guard !Task.isCancelled, session.lookup.pressing == hit else { return }
             }
-            session.holdConsumesRelease = true
             open(hit, after: current)
         }
     }
 
-    private func open(_ hit: LookupSession.Hit, after press: Press) {
+    /// The hold on text opens Look Up: a tap of feedback, and (with the
+    /// finger still down) its release doesn't count as a tap on the page.
+    private func open(_ hit: LookupSession.Hit, after press: Press, consumesRelease: Bool = true) {
         Self.log.debug("hold: Look Up opens \(Int(press.elapsed * 1000)) ms after the finger came down")
         ring = nil
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        if consumesRelease { session.holdConsumesRelease = true }
         session.lookup.select(hit)
+    }
+
+    /// The held finger moved: Look Up opens now if the bubble was still
+    /// filling in, and the selection follows the finger (a light tick each
+    /// time the card changes).
+    private func dragSelection(_ press: Press, to point: CGPoint) {
+        if session.lookup.pressing != nil, let hit = press.hit {
+            holdTask?.cancel()
+            holdTask = nil
+            open(hit, after: press)
+        }
+        guard session.lookup.selection != nil, let spot = lookupSpot(at: point) else { return }
+        if session.lookup.drag(to: spot) { UISelectionFeedbackGenerator().selectionChanged() }
     }
 
     /// The finger moved or lifted: the read stops and Look Up doesn't open.
@@ -172,6 +226,7 @@ private struct ReaderPageMenu: ViewModifier {
         press = nil
         ring = nil
         session.lookup.endPress()
+        session.lookup.releaseTouch()
     }
 
     /// The page point under the finger: the vertical reader asks its strip
