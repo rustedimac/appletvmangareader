@@ -310,7 +310,7 @@ final class ReaderAnnotations {
     /// Registers, on the undo history, putting these pages' ink
     /// back as it was; undoing registers the opposite, so Redo works too.
     private func registerRestore(_ drawings: [InkKey: PKDrawing], named name: String) {
-        guard let manager = undoManager ?? (isAnnotating ? historyManager : nil) else { return }
+        guard let manager = undoManager else { return }
         manager.registerUndo(withTarget: self) { annotations in
             annotations.restore(drawings, named: name)
         }
@@ -395,7 +395,10 @@ final class ReaderAnnotations {
         canvas.drawingGestureRecognizer.isEnabled = true
     }
 
-    var undoManager: UndoManager? { activeCanvas?.undoManager }
+    /// The canvas's history, or while annotating the last canvas's, so the
+    /// top bar's Undo still works the moment the options close (before the
+    /// canvas is first responder again).
+    var undoManager: UndoManager? { activeCanvas?.undoManager ?? (isAnnotating ? historyManager : nil) }
 
     func undo() { undoManager?.undo() }
 

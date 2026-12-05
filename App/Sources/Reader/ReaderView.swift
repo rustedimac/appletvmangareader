@@ -191,9 +191,7 @@ struct ReaderView: View {
         }
         // The layer panel's "Layers…" and the demo row: open or close the options.
         .onChange(of: annotations.layersPageRequested) { _, requested in
-            guard requested, let session else { return }
-            session.isMenuPresented = false
-            DispatchQueue.main.async { session.isMenuPresented = true }
+            if requested { openRequestedOptions(attempt: 0) }
         }
         .onChange(of: annotations.showsDemo) { _, shows in
             if shows { session?.isMenuPresented = false }
@@ -365,6 +363,21 @@ struct ReaderView: View {
             session.scrollStep(forward: forward)
         case .none:
             break
+        }
+    }
+
+    /// Opens the options for the layers page (`layersPageRequested`). A
+    /// popover that is still going away (the top bar's layer panel) can
+    /// swallow the presentation, so it tries again until the options take
+    /// the request (`ReaderMenu` clears it), at most three times.
+    private func openRequestedOptions(attempt: Int) {
+        guard let session, annotations.layersPageRequested, attempt < 3 else { return }
+        session.isMenuPresented = false
+        DispatchQueue.main.async {
+            session.isMenuPresented = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                openRequestedOptions(attempt: attempt + 1)
+            }
         }
     }
     #endif
