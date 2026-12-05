@@ -134,7 +134,6 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         #if os(iOS)
         let pinchRecognizer = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
         pinchRecognizer.delegate = self
-        pan.delegate = self
         sv.addGestureRecognizer(pinchRecognizer)
         sv.zoomReport = { [weak self] in
             guard let self, self.isZoomed else { return nil }
