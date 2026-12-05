@@ -474,7 +474,7 @@ private struct AnnotationPalette: View {
                 if kind == .marker {
                     Capsule()
                         .fill(ink.color.opacity(0.6))
-                        .overlay { Capsule().strokeBorder(.primary.opacity(0.35), lineWidth: 0.5) }
+                        .overlay { Capsule().strokeBorder(.primary.opacity(0.35), lineWidth: 0.5) } // chrome-ok: ink sample inside a tool button
                         .frame(width: 22, height: 8)
                         .offset(y: 4)
                 }
@@ -483,7 +483,7 @@ private struct AnnotationPalette: View {
                 if kind == .pen {
                     Capsule()
                         .fill(ink.color)
-                        .overlay { Capsule().strokeBorder(.primary.opacity(0.5), lineWidth: 0.5) }
+                        .overlay { Capsule().strokeBorder(.primary.opacity(0.5), lineWidth: 0.5) } // chrome-ok: ink sample inside a tool button
                         .frame(width: 14, height: 3)
                         .offset(y: 6)
                 }
