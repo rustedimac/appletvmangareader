@@ -175,8 +175,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         let info = try? await metadata(for: series)
         var people = Set<String>()
         let authors = ((info?.writers ?? []) + (info?.artists ?? [])).filter { people.insert($0.lowercased()).inserted }
-        var seen = Set<String>()
-        let genres = ((info?.genres ?? []) + (info?.tags ?? [])).filter { seen.insert(ContentFilter.normalize($0)).inserted }
+        let genres = GenreVocabulary.chipOrder((info?.genres ?? []) + (info?.tags ?? []))
         var head = summary(series)
         head.chapterCount = chapters.count
         var detail = SeriesDetail(summary: head, synopsis: info?.summary, authors: authors, genres: genres,

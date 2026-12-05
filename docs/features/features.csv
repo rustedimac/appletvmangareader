@@ -45,6 +45,7 @@ ser.releases,Series page,"Release groups: each chapter names its scanlation team
 ser.unreadbadge,Series page,Kavita unread-chapter badge on posters,Y,Y,Y,shipped,#74,N,
 fav.favorites,"Search, favorites and bookmarks","Favorites across all servers, app-only, sortable (title, author, date, latest chapter, last read, unread, server)",Y,Y,Y,shipped,#27 #228,Y,Never written to servers by design
 fav.search,"Search, favorites and bookmarks","Search across all servers by title, author or genre, best title match first, grouped by server",Y,Y,Y,shipped,#5,Y,
+srch.tagmodel,"Search, favorites and bookmarks","Genres and tags as one chip list on every server: the app's own genre list (with Japanese and Korean names) decides what is a genre, so Suwayomi's mixed list and Kavita/Komga tags sort the same way, genres first; tag chips open their series on Kavita and Komga too",Y,Y,Y,shipped,plan/search-browse.md,N,"Step 1 of the search and browse plan (John 2026-12-05, D1 B)"
 fav.voice,"Search, favorites and bookmarks","Search by voice: one tap on the microphone in the Search bar and what you say fills the field (on device where the language allows)",-,Y,Y,shipped,#208,Y,Apple TV uses the Siri Remote microphone
 fav.bookmarks,"Search, favorites and bookmarks","Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters)",Y,Y,Y,shipped,#8 #15,Y,
 fav.bmnotes,"Search, favorites and bookmarks","Notes on bookmarks, and search across bookmark notes, chapters and series",Y,Y,Y,shipped,#200,Y,"App-only, per profile; kept when bookmarks sync with Kavita or Suwayomi"
