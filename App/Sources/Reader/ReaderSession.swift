@@ -182,8 +182,19 @@ final class ReaderSession {
         let lookup = LookupSession(isGuest: model.isGuest)
         lookup.languageSetting = settings.lookUpLanguage
         lookup.onChooseLanguage = { [weak self] language in self?.chooseLookUpLanguage(language) }
+        // Word List (docs/WORD_LIST.md): a page's identity is its image
+        // address; saved words remember the chapter and page it is.
+        lookup.wordSource = { [weak self] page in self?.wordListSource(page) }
+        WordListModel.shared.bind(model)
         return lookup
     }()
+
+    /// The series, chapter and page of a page on screen, for the Word List.
+    /// Nil in the tutorial and for a page of another chapter.
+    private func wordListSource(_ page: String) -> LookupPageSource? {
+        guard !isTutorial, let index = pages.first(where: { $0.url.absoluteString == page })?.index else { return nil }
+        return LookupPageSource(series: series, chapter: chapter, page: index)
+    }
 
     /// A target language picked in the Look Up panel sticks until the next
     /// pick (John, 2026-12-03): it becomes the profile's default and this
