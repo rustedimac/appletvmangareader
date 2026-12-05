@@ -26,8 +26,9 @@ struct AlphabetJumpBar: View {
     /// The letter under the finger while it's on the index.
     @State private var touched: String?
     /// How much the letters (caption 2) grow with the text size; the
-    /// column and rows grow with them so larger letters neither run past
-    /// the screen edge nor overlap (the call site caps the text size).
+    /// column and rows grow with them so the letters never run past the
+    /// screen edge or overlap (the Library caps the index at the default
+    /// size, where this is 1, so it stays in the margin).
     @ScaledMetric(relativeTo: .caption2) private var textScale: CGFloat = 1
     /// True while a drag is on the index; resets on lift and when the
     /// system cancels the touch (which skips `onEnded`).

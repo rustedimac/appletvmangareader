@@ -223,9 +223,11 @@ struct ServerLibraryView: View {
                             AlphabetJumpBar(letters: indexLetters ?? AlphabetIndex.letters,
                                             available: space.size.height - bottom,
                                             onTouch: { touchedLetter = $0 }) { jump = LetterJump(letter: $0) }
-                                // Past this the letters crowd the grid;
-                                // VoiceOver reads each one instead.
-                                .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                                // The default size at most, like the system
+                                // section index: larger letters fill the
+                                // margin and touch the posters. VoiceOver
+                                // reads each letter instead.
+                                .dynamicTypeSize(...DynamicTypeSize.large)
                                 .padding(.bottom, bottom)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                         }
