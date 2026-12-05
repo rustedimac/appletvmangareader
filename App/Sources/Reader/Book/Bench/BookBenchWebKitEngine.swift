@@ -63,9 +63,15 @@ final class BookBenchWebKitEngine: NSObject, BookBenchEngine, WKNavigationDelega
         if (!style) { style = document.createElement('style'); style.id = 'mr-bench';
                       (document.head || document.documentElement).appendChild(style); }
         style.textContent = css;
-        const width = document.documentElement.scrollWidth;
+        // Without a viewport the page is laid out 980 pt wide and shrunk to fit.
+        if (!document.querySelector('meta[name=viewport]')) {
+            const meta = document.createElement('meta');
+            meta.setAttribute('name', 'viewport');
+            meta.setAttribute('content', 'width=device-width, initial-scale=1');
+            (document.head || document.documentElement).appendChild(meta);
+        }
         await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-        return width;
+        return document.documentElement.scrollWidth;
         """
         let result = try? await webView.callAsyncJavaScript(script, arguments: ["css": css], in: nil,
                                                             contentWorld: .defaultClient)
