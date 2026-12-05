@@ -71,6 +71,7 @@ final class PageRetryTouchUITests: XCTestCase {
         XCTAssertTrue(button.waitForExistence(timeout: 5))
         attachScreenshot("paged-failure-portrait")
         XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2) // the rotation settles before the picture
         wait(element("reader.page.0"), value: "failed")
         XCTAssertTrue(button.waitForExistence(timeout: 5))
         XCTAssertFalse(app.staticTexts["Tap to retry"].exists)
@@ -95,6 +96,7 @@ final class PageRetryTouchUITests: XCTestCase {
         let button = app.buttons["reader.webtoon.retry"].firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 15))
         XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2) // the rotation settles before the picture
         XCTAssertTrue(button.waitForExistence(timeout: 15))
         attachScreenshot("webtoon-failure-landscape")
     }
