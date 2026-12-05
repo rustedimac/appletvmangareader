@@ -105,6 +105,51 @@ final class IPadTabMenuUITests: XCTestCase {
             .waitForExistence(timeout: 10), "Home didn't open")
     }
 
+    /// The selected tab tapped again does what the iPhone's tab bar does
+    /// (John 2026-12-04): a pushed page pops back to the tab's first
+    /// screen, and on the first screen the page scrolls back to the top.
+    /// Both orientations.
+    func testSelectedTabTappedAgainGoesBackThenToTheTop() {
+        let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            let named = orientation == .portrait ? "portrait" : "landscape"
+
+            // Library: a server's library pops back to the server list.
+            tabButton("library").tap()
+            let server = app.buttons["library.server.Demo Kavita"]
+            XCTAssertTrue(server.waitForExistence(timeout: 10), "Library didn't open (\(named))")
+            server.tap()
+            let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category.'")).firstMatch
+            XCTAssertTrue(chip.waitForExistence(timeout: 10), "The server's library didn't open (\(named))")
+            tabButton("library").tap()
+            XCTAssertTrue(chip.waitForNonExistence(timeout: 5), "Library stayed on the server's library (\(named))")
+            XCTAssertTrue(server.waitForExistence(timeout: 5), "Library isn't on its first screen (\(named))")
+
+            // Home: a series page pops back to Home.
+            tabButton("home").tap()
+            XCTAssertTrue(posters.firstMatch.waitForExistence(timeout: 10), "Home didn't open (\(named))")
+            posters.firstMatch.tap()
+            let title = app.buttons["series.title"]
+            XCTAssertTrue(title.waitForExistence(timeout: 10), "No series page (\(named))")
+            tabButton("home").tap()
+            XCTAssertTrue(title.waitForNonExistence(timeout: 5), "Home stayed on the series page (\(named))")
+
+            // Home on its first screen: scrolled down, it scrolls back up.
+            let first = posters.firstMatch
+            XCTAssertTrue(first.waitForExistence(timeout: 10))
+            let top: CGFloat = first.frame.minY
+            for _ in 0..<6 { app.swipeUp() }
+            sleep(1)
+            XCTAssertTrue(!first.exists || first.frame.minY < top - 100, "Home didn't scroll (\(named))")
+            tabButton("home").tap()
+            let back = expectation(for: NSPredicate { _, _ in first.exists && abs(first.frame.minY - top) < 2 },
+                                   evaluatedWith: nil)
+            XCTAssertEqual(XCTWaiter.wait(for: [back], timeout: 5), .completed,
+                           "Home didn't scroll back to the top (\(named)): \(first.exists ? first.frame.minY : -1) vs \(top)")
+        }
+    }
+
     /// Scrolled to the end, a page's last content (Home's posters with their
     /// titles and server names, Settings' last rows) sits clear of the
     /// menu with air between (John 2026-12-03: `IPadTabMenuMetrics.air`,

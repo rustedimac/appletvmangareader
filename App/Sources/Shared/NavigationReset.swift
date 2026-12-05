@@ -16,6 +16,9 @@ final class NavigationReset {
     /// `-uiTestingNavigationResetDelay <seconds>` shortens it for tests.
     let delay: Duration
     private(set) var generations: [String: Int] = [:]
+    /// Taps on the selected tab's own button in the iPad menu, per tab
+    /// (`reselect(_:)`).
+    private(set) var reselections: [String: Int] = [:]
     @ObservationIgnored private var pending: [String: Task<Void, Never>] = [:]
     /// Tabs left for a Search in App: they keep their screens.
     @ObservationIgnored private var kept: Set<String> = []
@@ -26,6 +29,16 @@ final class NavigationReset {
 
     func generation(for tab: String) -> Int { generations[tab, default: 0] }
 
+    func reselection(for tab: String) -> Int { reselections[tab, default: 0] }
+
+    /// The selected tab's button was tapped again (the iPad menu; the
+    /// iPhone's system tab bar does this itself): the tab goes back to its
+    /// first screen, or, already there, scrolls to the top (John
+    /// 2026-12-04).
+    func reselect(_ tab: String) {
+        reselections[tab, default: 0] += 1
+    }
+
     /// Call whenever the selected tab changes.
     func tabChanged(from old: String, to new: String) {
         pending[new]?.cancel()
@@ -34,6 +47,9 @@ final class NavigationReset {
         pending[old]?.cancel()
         pending[old] = nil
         if kept.remove(old) != nil { return }
+        // iPhone and iPad keep a tab's screens while it's out of sight (iOS
+        // convention); only Apple TV resets it.
+        guard Self.resetsTabsLeft else { return }
         pending[old] = Task { [weak self, delay] in
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
@@ -46,6 +62,12 @@ final class NavigationReset {
     func keep(_ tab: String) {
         kept.insert(tab)
     }
+
+    #if os(tvOS)
+    private static let resetsTabsLeft = true
+    #else
+    private static let resetsTabsLeft = false
+    #endif
 
     /// Pops `tab` back to its root now.
     func reset(_ tab: String) {
@@ -73,7 +95,8 @@ extension View {
     }
 
     /// Put on a tab's NavigationStack: rebuilds it at its root (and empties
-    /// `path`) when `NavigationReset` resets the tab.
+    /// `path`) when `NavigationReset` resets the tab, and on a reselect
+    /// (iPad menu) pops it to its root or scrolls its root to the top.
     func resetsNavigationWhenLeft(path: Binding<NavigationPath>? = nil) -> some View {
         modifier(ResetsNavigationModifier(path: path))
     }
@@ -86,10 +109,23 @@ private struct ResetsNavigationModifier: ViewModifier {
 
     func body(content: Content) -> some View {
         let generation = tab.flatMap { reset?.generation(for: $0) } ?? 0
+        let reselection = tab.flatMap { reset?.reselection(for: $0) } ?? 0
         content
             .id(generation)
             .onChange(of: generation) {
                 path?.wrappedValue = NavigationPath()
             }
+            #if os(iOS)
+            .onChange(of: reselection) {
+                // A path pops the SwiftUI way, animated; pages a path
+                // doesn't hold (links with a destination, item pages) pop
+                // through the stack's navigation controller.
+                if let path, !path.wrappedValue.isEmpty {
+                    path.wrappedValue = NavigationPath()
+                } else {
+                    TabReselect.popToRootOrScrollToTop()
+                }
+            }
+            #endif
     }
 }

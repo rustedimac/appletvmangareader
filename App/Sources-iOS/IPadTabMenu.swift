@@ -15,6 +15,10 @@ struct IPadTabItem: Identifiable {
 /// buttons with the symbol over the name; Search is its own circle, as on
 /// iPhone. The selected tab gets a tinted platter.
 ///
+/// Tapping the tab that's already selected does what the iPhone's tab bar
+/// does: back to the tab's first screen, then to the top (`onReselect`,
+/// John 2026-12-04).
+///
 /// It floats over the content: every tab gets a bottom safe-area inset of
 /// `IPadTabMenuMetrics.clearance`, so the end of every page scrolls
 /// clear of it.
@@ -22,6 +26,8 @@ struct IPadTabMenu: View {
     let items: [IPadTabItem]
     let search: IPadTabItem
     @Binding var selection: String
+    /// The selected tab's button tapped again.
+    var onReselect: (String) -> Void = { _ in }
 
     var body: some View {
         HStack(spacing: IPadTabMenuMetrics.groupGap) {
@@ -40,10 +46,14 @@ struct IPadTabMenu: View {
         .accessibilityIdentifier("ipadMenu.tabs")
     }
 
+    private func open(_ value: String) {
+        if value == selection { onReselect(value) } else { selection = value }
+    }
+
     private func button(_ item: IPadTabItem) -> some View {
         let selected = item.value == selection
         return Button {
-            selection = item.value
+            open(item.value)
         } label: {
             VStack(spacing: IPadTabMenuMetrics.iconGap) {
                 Image(systemName: item.systemImage)
@@ -76,7 +86,7 @@ struct IPadTabMenu: View {
     private var searchButton: some View {
         let selected = search.value == selection
         return Button {
-            selection = search.value
+            open(search.value)
         } label: {
             Image(systemName: search.systemImage)
                 .font(.system(size: IPadTabMenuMetrics.iconSize, weight: .medium))
