@@ -368,11 +368,11 @@ final class HomeLayoutTests: XCTestCase {
     }
 
     func testDecodingKeepsKnownKindsAndRestoresMissingOnes() throws {
-        // Saved by a version without Caught Up, plus a kind from the future.
+        // Saved by a version without Up to Date, plus a kind from the future.
         let json = #"{"order":["newlyAdded","futureRow","continueReading","favorites","recentlyUpdated"],"hidden":["favorites","futureRow"]}"#
         let layout = try JSONDecoder().decode(HomeLayout.self, from: Data(json.utf8))
         XCTAssertEqual(layout.rows, [.newlyAdded, .caughtUp, .continueReading, .favorites, .recentlyUpdated],
-                       "Caught Up goes back after New, which precedes it by default")
+                       "Up to Date goes back after New, which precedes it by default")
         XCTAssertEqual(layout.hidden, [.favorites])
         XCTAssertEqual(layout.visibleRows, [.newlyAdded, .caughtUp, .continueReading, .recentlyUpdated])
     }
@@ -486,7 +486,7 @@ final class BrowsePreferencesTests: XCTestCase {
         XCTAssertEqual(prefs.caughtUp.first?.caughtUpAt, Date(timeIntervalSince1970: 2), "seeing it again keeps the date")
 
         XCTAssertFalse(prefs.pruneCaughtUp(seenIn: [series("1", "Willow", unread: 0)]))
-        XCTAssertTrue(prefs.pruneCaughtUp(seenIn: [series("1", "Willow", unread: 2)]), "a new chapter ends Caught Up")
+        XCTAssertTrue(prefs.pruneCaughtUp(seenIn: [series("1", "Willow", unread: 2)]), "a new chapter ends Up to Date")
         XCTAssertTrue(prefs.caughtUp.isEmpty)
 
         for n in 0..<(BrowsePreferences.caughtUpLimit + 5) {
