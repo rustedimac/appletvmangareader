@@ -259,6 +259,10 @@ private struct TabScreen<Content: View>: View {
             .padding(.bottom, OnDeckMetrics.phoneGapAboveTabBar - lift)
             .frame(maxWidth: .infinity)
             .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { insetFrame = $0 }
+            // After a rotation the bar is redrawn at the tab bar's new width
+            // but VoiceOver (and UI tests) kept the old frame: tell it the
+            // layout changed.
+            .onChange(of: width) { UIAccessibility.post(notification: .layoutChanged, argument: nil) }
     }
 }
 
