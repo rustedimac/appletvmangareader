@@ -45,7 +45,7 @@ final class BookBenchWebKitEngine: NSObject, BookBenchEngine, WKNavigationDelega
                column-width: \(geometry.columnSize.width)px !important; column-gap: \(gap)px !important;
                column-fill: auto !important;
                font-size: \(size)px !important; line-height: \(settings.lineSpacing.multiple) !important;
-               font-family: \(settings.font == .serif ? "ui-serif, 'New York', serif" : "system-ui, sans-serif");
+               font-family: \(settings.font == .serif ? "ui-serif, 'New York', serif" : "system-ui, sans-serif") !important;
                color: \(hex(settings.theme.textColor)) !important;
                text-align: \(settings.justified ? "justify" : "start"); -webkit-hyphens: auto; hyphens: auto;
                overflow-wrap: break-word; }
@@ -84,17 +84,26 @@ final class BookBenchWebKitEngine: NSObject, BookBenchEngine, WKNavigationDelega
         let start = BookBenchClock.now()
         self.settings = settings
         self.host = host
-        let configuration = WKWebViewConfiguration()
-        configuration.defaultWebpagePreferences.allowsContentJavaScript = false
-        let webView = WKWebView(frame: host.bounds, configuration: configuration)
-        webView.navigationDelegate = self
-        webView.isOpaque = false
+        // One web view for the whole run, as a reader keeps one open: the
+        // first open pays for starting the web content process (that's in
+        // the first book's "Open the book"), later opens load into it.
+        let webView: WKWebView
+        if let kept = self.webView {
+            webView = kept
+            webView.frame = host.bounds
+        } else {
+            let configuration = WKWebViewConfiguration()
+            configuration.defaultWebpagePreferences.allowsContentJavaScript = false
+            webView = WKWebView(frame: host.bounds, configuration: configuration)
+            webView.navigationDelegate = self
+            webView.isOpaque = false
+            webView.scrollView.isScrollEnabled = false
+            webView.scrollView.contentInsetAdjustmentBehavior = .never
+            webView.scrollView.bounces = false
+            self.webView = webView
+        }
         webView.backgroundColor = settings.theme.backgroundColor
-        webView.scrollView.isScrollEnabled = false
-        webView.scrollView.contentInsetAdjustmentBehavior = .never
-        webView.scrollView.bounces = false
         host.addSubview(webView)
-        self.webView = webView
         try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
             loaded = continuation
             webView.loadFileURL(item.url, allowingReadAccessTo: folder)
@@ -117,11 +126,12 @@ final class BookBenchWebKitEngine: NSObject, BookBenchEngine, WKNavigationDelega
 
     func show(page: Int) async -> Double? {
         guard let webView else { return nil }
-        // Turn like a web reader: move the scroll position, then wait
-        // until the web process has painted it.
+        // Turn like a web reader: move the scroll position and wait for the
+        // web process's next frame; the runner then waits one display
+        // frame, as it does for the other engines.
         _ = try? await webView.callAsyncJavaScript("""
             window.scrollTo(x, 0);
-            await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+            await new Promise(r => requestAnimationFrame(r));
             """, arguments: ["x": Double(CGFloat(page) * pageWidth)], in: nil, contentWorld: .defaultClient)
         return nil
     }
@@ -133,10 +143,9 @@ final class BookBenchWebKitEngine: NSObject, BookBenchEngine, WKNavigationDelega
         pages = max(1, Int((width / max(1, pageWidth)).rounded(.up)))
     }
 
+    /// Takes the page off screen and keeps the web view for the next open.
     func close() {
-        webView?.navigationDelegate = nil
         webView?.removeFromSuperview()
-        webView = nil
         pages = 0
     }
 

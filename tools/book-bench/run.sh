@@ -7,6 +7,7 @@
 #       python3 ~/Developer/Agentic/_ci/mac_slot.py build -- tools/book-bench/run.sh build ios
 #
 #   tools/book-bench/run.sh sim ios|tv <UDID> [label]
+#       BENCH_ENGINES="webkit" runs only the engines named.
 #       Installs the build on that simulator, copies the books in, runs
 #       each engine in a launch of its own and collects the results in
 #       $BENCH_HOME/results/<label>/. Run it through the queue:
@@ -39,8 +40,8 @@ build)
   ;;
 sim)
   PLATFORM="${2:?ios or tv}"; UDID="${3:?simulator UDID}"; LABEL="${4:-$UDID}"
-  if [ "$PLATFORM" = ios ]; then PRODUCTS=Release-iphonesimulator; ENGINES="native textkit2 webkit"
-  else PRODUCTS=Release-appletvsimulator; ENGINES="native textkit2"; fi
+  if [ "$PLATFORM" = ios ]; then PRODUCTS=Release-iphonesimulator; ENGINES="${BENCH_ENGINES:-native textkit2 webkit}"
+  else PRODUCTS=Release-appletvsimulator; ENGINES="${BENCH_ENGINES:-native textkit2}"; fi
   APP="$(derived "$PLATFORM")/Build/Products/$PRODUCTS/MangaReader.app"
   [ -d "$APP" ] || { echo "No build at $APP. Run: run.sh build $PLATFORM" >&2; exit 3; }
   python3 tools/book-bench/fetch_books.py "$BENCH_HOME/books"
