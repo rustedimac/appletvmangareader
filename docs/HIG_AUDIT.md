@@ -38,9 +38,10 @@ or changes, on tvOS, iPhone and iPad (including iPad mini).
    `NavigationStack`, sheets and alerts before anything custom (DESIGN_GUIDE
    §1.4), styled with our icons and colours. A control that rebuilds system
    behaviour needs a reason in its doc comment.
-3. **Panel icons** for every icon (Apple's symbols only for the
-   `keep_system.json` marks, never both in one bar), in a `Label` with a
-   title (VoiceOver reads it even when only the icon shows).
+3. **Panel icons** for every icon (Apple's symbols only for the system
+   marks in DESIGN_GUIDE §9, never both in one bar), in a `Label` with a
+   title (VoiceOver reads it even when only the icon shows). Until the
+   AppIcon PR lands, new icons use SF Symbols and are listed for Panel.
 4. **Type** from text styles only (lint), nothing below `.caption2` on tvOS,
    and it still fits at the largest Dynamic Type size on iPhone and iPad.
 5. **Color** from the App Color System (violet = tappable, orange = progress

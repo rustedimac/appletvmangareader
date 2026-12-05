@@ -1,7 +1,7 @@
 # Design guide
 
 How screens in this app (Ato Reader) should look and behave, starting from
-Apple TV. The look is our own design language (§11, "Look: the Ato design
+Apple TV. The look is our own design language (§9, "Look: the Ato design
 language"): the Panel icon set and the App Color System. Apple's
 [tvOS Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/designing-for-tvos)
 are the floor for sizes, focus, safe areas and accessibility, and this guide
@@ -22,7 +22,7 @@ at 2×).
    1,800 pt wide with its label at one end and its value at the other is as
    hard to read as one that's crammed.
 3. **Let focus do the talking.** Keep the system focus engine (lift, scale,
-   parallax); our look goes on top of it (see "Focus" in §11). Leave room
+   parallax); our look goes on top of it (see "Focus" in §9). Leave room
    around every focusable item for it to grow about 10 % without covering
    its neighbours.
 4. **System behaviour first, our look on top.** `Form`, `List`, `Picker`,
@@ -406,7 +406,7 @@ at least body size (29 pt); only artwork labels and badges go smaller.
 
 | Token | Value | Use for |
 | --- | --- | --- |
-| Control | — | Buttons, list/form rows, text fields, pickers, toggles: the control's own shape until our radius scale is decided (open, see §11) |
+| Control | — | Buttons, list/form rows, text fields, pickers, toggles: the control's own shape until our radius scale is decided (open, see §9) |
 | `Radius.small` | 8 | Small highlights inside a control: focused jump-bar letter, poster badges |
 | `Radius.poster` | 12 | Cover art (`.buttonStyle(.card)` rounds it too) |
 | `Radius.card` | 20 | Custom tiles and grouped panels |
@@ -534,7 +534,7 @@ the server editor and category picker) uses the tvOS Settings layout:
   anchor and the form isn't stretched across the whole TV.
 - The form column scrolls by itself. Its rows keep the system row behaviour
   and focus (rounded platter that lifts when focused); the focus colour
-  follows "Focus" in §11.
+  follows "Focus" in §9.
 - Use `Form` (not `List`) so every settings page has the same row and
   section rhythm.
 - Every section has a header, and headers use `SettingsHeader` (or
@@ -565,7 +565,7 @@ Form { … }
 ### Pickers and value rows (`SettingsPicker`)
 
 A row that shows a value and opens a list of choices uses `SettingsPicker`,
-not `Picker`. Title leading,
+not `Picker`. It puts the title leading and the
 value in `.secondary` with the chevron `Space.s` (16 pt) after it, both
 trailing, in the same place whether or not the row has focus. The chevron
 ends where a `Toggle`'s On/Off ends, so the right edge of a form lines up.
@@ -841,7 +841,7 @@ step. Focus and press effects are the system's and need nothing.
   enough to fit without truncation at `Size.buttonMaxWidth`.
 - Icons in buttons go through `Label`, never a manual HStack: `Label(_, image:)`
   for a Panel icon, `Label(_, systemImage:)` only for the marks that stay
-  Apple's (§11, Icons).
+  Apple's (§9, Icons).
 
 ### No Save buttons
 
@@ -1045,7 +1045,7 @@ then the drawer, and focus goes back to Sort & View.
   RootView and `.resetsNavigationWhenLeft(path:)` on its NavigationStack;
   keep state that should survive (a search query) outside the stack.
 
-### Look: the Ato design language
+## 9. Look: the Ato design language
 
 The app has its own look, built on system behaviour (2026-12-05; this
 replaces "Apple's standard look everywhere", 2026-11-28). The source for it
@@ -1056,18 +1056,23 @@ Transparency, Increase Contrast and Reduce Motion.
 - **Icons: Panel.** Our own icon set (24 grid, 2 pt stroke, square ends,
   mitred joins, one 45° panel cut), shipped as custom SF Symbol templates
   so they follow Dynamic Type, weights and bold text. Apple's SF Symbols stay
-  only for the system marks listed in the Panel `keep_system.json`
-  (checkmarks, chevrons, warning, share, plain arrows, minus, profile
-  avatars, server kinds). One style per bar or row group: never Panel and
+  only for system marks: checkmarks, chevrons, warning, share, plain
+  arrows, minus, profile avatars and server kinds (the full list arrives
+  with the AppIcon PR). One style per bar or row group: never Panel and
   SF Symbols side by side. Every icon sits in a `Label` with a title.
   Toggles (Bookmark, Favorite, speaker, saved word, lock) have an outline
   and a filled form; a selected tab keeps the outline in the tint.
+- **Until the AppIcon PR lands**, the Panel symbols and the `AppIcon` enum
+  aren't in the repo yet, so new icons use SF Symbols as before and get
+  listed for Panel in the PR description (and on the tracker row
+  T-icon-directions). The Panel rules apply from that PR on.
 - **Color: the App Color System.** Violet is the accent and means
   tappable; orange means reading progress only (progress bars, unread
   counts, current page), and nothing tappable is orange. "Accent" in this
   guide means the violet tint. Text keeps 4.5:1 and glyphs 3:1 against
   their ground. The code moves from the system accent to these tokens in
-  follow-up PRs.
+  follow-up PRs. That PR re-measures two spots: a label on the white
+  Apple TV focus platter, and a value plus chevron drawn in the tint.
 - **Focus.** The system focus engine (lift, scale) stays. The brand focus
   is the lift plus a violet ring (prototype; Apple TV colour direction not
   final).
@@ -1127,7 +1132,7 @@ fixed translucent fill for chrome; those ignore every one of those settings.
 - Check a change with Reduce Transparency on and off, in light and dark,
   over a white page and over a dark cover.
 
-## 9. Checklist for a new or changed screen
+## 10. Checklist for a new or changed screen
 
 - [ ] No text or focusable control outside the 60/80 safe area.
 - [ ] Nothing focusable shorter than 66 pt; text buttons 240–760 pt wide.
@@ -1141,7 +1146,7 @@ fixed translucent fill for chrome; those ignore every one of those settings.
 - [ ] Spacing uses `Space` tokens; focusable neighbours ≥ 40 pt apart.
 - [ ] Only text styles (brand fonts via `relativeTo:`); nothing below `.caption2`.
 - [ ] Corners: the control's own shape, or `Radius` tokens, or `Capsule()`; one shape per row.
-- [ ] Icons are Panel; Apple's symbols only for the `keep_system.json` marks; never both in one bar.
+- [ ] Icons are Panel; Apple's symbols only for the system marks in §9; never both in one bar. Until the AppIcon PR lands: SF Symbols, listed for Panel.
 - [ ] Tabs that switch sections use `SectionTabBar`; only real choices look like radio options.
 - [ ] First focus is the obvious action; Menu goes back.
 - [ ] Changes apply as they're made; no Save button (server form excepted).
