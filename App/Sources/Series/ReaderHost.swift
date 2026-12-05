@@ -66,18 +66,19 @@ private struct DarkPresentationAnchor: UIViewRepresentable {
             }
         }
 
-        /// The topmost controller of this view's presentation: the first
-        /// controller up the responder chain, then its parents, up to the
-        /// one that was presented. Never the window's root, so the screens
-        /// behind stay as they are.
+        /// The cover's own controller: the first controller up the
+        /// responder chain, then its parents to the top (a child reports
+        /// its presented ancestor's `presentingViewController`, so stopping
+        /// at the first one that has one left the override on an inner
+        /// child, and Look Up's sheet came up light). Only a presented
+        /// one, never the window's root, so the screens behind stay as
+        /// they are.
         private var presentedController: UIViewController? {
             var responder: UIResponder? = next
             while let r = responder, !(r is UIViewController) { responder = r.next }
-            var vc = responder as? UIViewController
-            while let current = vc, current.presentingViewController == nil, let parent = current.parent {
-                vc = parent
-            }
-            guard let vc, vc.presentingViewController != nil else { return nil }
+            guard var vc = responder as? UIViewController else { return nil }
+            while let parent = vc.parent { vc = parent }
+            guard vc.presentingViewController != nil, vc !== window?.rootViewController else { return nil }
             return vc
         }
     }
