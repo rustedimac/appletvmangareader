@@ -461,7 +461,11 @@ private struct SeriesDetailContent: View {
                 if !parts.isEmpty {
                     HStack(spacing: 0) {
                         ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
-                            if index > 0 || !authors.isEmpty { metaDot }
+                            if index > 0 || !authors.isEmpty {
+                                // `Space.xxs` more after a name, so its
+                                // focus platter doesn't touch the dot.
+                                metaDot.padding(.leading, index == 0 ? Space.xxs : 0)
+                            }
                             metaText(part)
                         }
                     }
