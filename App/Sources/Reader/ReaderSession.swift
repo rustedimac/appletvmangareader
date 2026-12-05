@@ -170,15 +170,22 @@ final class ReaderSession {
     #if os(iOS)
     /// A hold just opened the page menu: the finger's release isn't a tap.
     @ObservationIgnored var holdConsumesRelease = false
-    /// iOS paged reader: when the last one-finger drag (swipe, pull down,
-    /// pan, brightness slide) ended, or `.distantFuture` while one is under
-    /// way. The tap gesture still sees a finger that dragged and lifted;
-    /// such a release isn't a tap (`dragSuppressesTap`).
-    @ObservationIgnored var touchDragEndedAt: Date = .distantPast
+    /// iOS paged reader: a one-finger drag (swipe, pull down, pan,
+    /// brightness slide) is under way.
+    @ObservationIgnored var touchDragActive = false
+    /// Where the last one ended and started, in the reader's points, and
+    /// when the finger lifted. The tap gesture still reports such a
+    /// finger's release (`dragSuppressesTap`).
+    @ObservationIgnored var lastTouchDrag: (endedAt: Date, points: [(x: Double, y: Double)], size: CGSize)?
 
-    /// A tap arriving now is the release of a drag, not a tap.
-    var dragSuppressesTap: Bool {
-        touchDragEndedAt == .distantFuture || Date().timeIntervalSince(touchDragEndedAt) < 0.3
+    /// A tap at `location` is a drag's release, not a tap (MangaCore
+    /// `PageSwipe.isDragRelease`).
+    func dragSuppressesTap(_ location: TapLocation) -> Bool {
+        if touchDragActive { return true }
+        guard let drag = lastTouchDrag else { return false }
+        return PageSwipe.isDragRelease(tapX: location.x * Double(drag.size.width),
+                                       tapY: location.y * Double(drag.size.height), dragPoints: drag.points,
+                                       secondsSinceDrag: Date().timeIntervalSince(drag.endedAt))
     }
     /// The tap-zone overlay is showing (iOS). The reader lays a catcher
     /// over the page, under the bars, while it is: a tap on the page only

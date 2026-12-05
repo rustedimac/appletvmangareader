@@ -125,6 +125,8 @@ struct PagedReaderView: View {
                                 .accessibilityElement()
                                 .accessibilityIdentifier(slot.item == currentItem ? "reader.slot.current" : "reader.slot.neighbor")
                         }
+                        // Nothing a slot draws reaches into the one beside it.
+                        .clipped()
                         .offset(x: slot.x)
                         // Spreads come and go with no fade: a neighbor
                         // that faded in during a fast swipe left a black
@@ -713,7 +715,7 @@ struct PagedReaderView: View {
 
     private func dragChanged(_ value: PageSwipeRecognizer.Value) {
         dragActive = true
-        session.touchDragEndedAt = .distantFuture
+        session.touchDragActive = true
         guard !session.isMenuPresented, pinchZoom == nil else { return }
         // A finger that held text drags Look Up's selection (ReaderPageMenu).
         if dragStart == nil, lookupHoldsTouch { return }
@@ -777,7 +779,10 @@ struct PagedReaderView: View {
 
     private func dragEnded(_ value: PageSwipeRecognizer.Value) {
         dragActive = false
-        session.touchDragEndedAt = Date()
+        session.touchDragActive = false
+        let start = value.startLocation, end = CGPoint(x: start.x + value.translation.width,
+                                                        y: start.y + value.translation.height)
+        session.lastTouchDrag = (Date(), [(Double(start.x), Double(start.y)), (Double(end.x), Double(end.y))], container)
         let translation = dragTranslation(value)
         let sawPinch = dragSawPinch
         let recentPinch = Date().timeIntervalSince(pinchEndedAt) < 0.6
@@ -1607,6 +1612,14 @@ struct ChapterTransitionCard: View {
     let session: ReaderSession
     let edge: ChapterEdge
 
+    #if os(tvOS)
+    private static let inset: CGFloat = 80
+    private static let margin: CGFloat = 120
+    #else
+    private static let inset: CGFloat = Space.xxl
+    private static let margin: CGFloat = Space.xl
+    #endif
+
     var body: some View {
         let other = session.chapter(across: edge)
         let forwardKey = session.settings.direction == .rightToLeft ? "left" : "right"
@@ -1618,7 +1631,7 @@ struct ChapterTransitionCard: View {
             Text(session.chapter.title)
                 .font(.title2)
                 .lineLimit(2)
-            Divider().frame(width: 400)
+            Divider().frame(maxWidth: 400)
             if let other {
                 Text(edge == .end ? "Next" : "Previous")
                     .font(.headline)
@@ -1647,11 +1660,14 @@ struct ChapterTransitionCard: View {
             }
         }
         .multilineTextAlignment(.center)
-        .padding(80)
+        // On iPhone the TV's 80 pt padding and 400 pt rule made the card
+        // about 560 pt wide on a 402 pt screen: cut off at rest, and
+        // overlapping the page beside it during a swipe (CI, 2026-12-05).
+        .padding(Self.inset)
         .frame(maxWidth: 1240)
         .foregroundStyle(.white)
         .background(Color(white: 0.12), in: RoundedRectangle(cornerRadius: Radius.panel))
-        .padding(.horizontal, 120)
+        .padding(.horizontal, Self.margin)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("reader.transition")
     }

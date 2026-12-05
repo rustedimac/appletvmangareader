@@ -90,6 +90,22 @@ final class PageSwipeTests: XCTestCase {
         XCTAssertEqual(caught.offset, -20)
     }
 
+    // MARK: Drag release
+
+    func testDragReleaseIsNotATap() {
+        let points = [(x: 160.0, y: 400.0), (x: 200.0, y: 400.0)]
+        // Where it ended, late (held back by the double-tap zones).
+        XCTAssertTrue(PageSwipe.isDragRelease(tapX: 200, tapY: 402, dragPoints: points, secondsSinceDrag: 0.35))
+        // Where it started (a tap gesture that reports the touch-down point).
+        XCTAssertTrue(PageSwipe.isDragRelease(tapX: 162, tapY: 398, dragPoints: points, secondsSinceDrag: 0.1))
+        // A new tap elsewhere right after a swipe still counts.
+        XCTAssertFalse(PageSwipe.isDragRelease(tapX: 370, tapY: 400, dragPoints: points, secondsSinceDrag: 0.1))
+        // The same spot, later, counts.
+        XCTAssertFalse(PageSwipe.isDragRelease(tapX: 200, tapY: 400, dragPoints: points, secondsSinceDrag: 0.7))
+        XCTAssertFalse(PageSwipe.isDragRelease(tapX: 200, tapY: 400, dragPoints: [], secondsSinceDrag: 0.1))
+        XCTAssertFalse(PageSwipe.isDragRelease(tapX: 200, tapY: 400, dragPoints: points, secondsSinceDrag: .nan))
+    }
+
     // MARK: Spring
 
     private func run(_ spring: inout SwipeSpring, seconds: Double, fps: Double = 120) -> [Double] {

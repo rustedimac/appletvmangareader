@@ -64,6 +64,22 @@ public enum PageSwipe {
         return showing(offset: offset)
     }
 
+    /// The tap gesture also reports a finger that dragged the page and
+    /// lifted, late when the double-tap zones hold it back. Such a release
+    /// isn't a tap: it would turn again or toggle the bars (CI,
+    /// 2026-12-05). A tap is a drag's release when it lands within
+    /// `releaseRadius` (points) of where that drag started or ended, up to
+    /// `releaseWindow` seconds after the finger lifted. A new tap anywhere
+    /// else, or later, counts.
+    public static func isDragRelease(tapX: Double, tapY: Double, dragPoints: [(x: Double, y: Double)],
+                                     secondsSinceDrag: Double) -> Bool {
+        guard secondsSinceDrag.isFinite, secondsSinceDrag >= 0, secondsSinceDrag < releaseWindow else { return false }
+        return dragPoints.contains { hypot($0.x - tapX, $0.y - tapY) <= releaseRadius }
+    }
+
+    public static let releaseRadius = 30.0
+    public static let releaseWindow = 0.6
+
     /// A finger caught a spread still sliding (`pending` is the turn it was
     /// sliding toward, nil when sliding back). If the incoming spread is
     /// nearer its place than the old one is, the turn happens now and the
