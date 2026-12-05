@@ -194,6 +194,10 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
         tasks.forEach { $0.cancel() }
     }
 
+    public func encodedData(for url: URL, server: MangaServer, high: Bool) async throws -> Data {
+        try await data(for: url, server: server, high: high)
+    }
+
     public func cachedPixelSize(for url: URL) -> PageSize? {
         lock.lock(); defer { lock.unlock() }
         return pixelSizes[Self.cacheKey(url)]
