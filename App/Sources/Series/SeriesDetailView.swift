@@ -50,6 +50,9 @@ private struct SeriesDetailContent: View {
     /// results. On iPhone and iPad title and author lookups run in the
     /// Search tab instead (`SearchHandoff`).
     @State private var query: SeriesQuery?
+    /// Pushes `query` onto the tab's path; `query` is only the fallback
+    /// for a stack without one (`seriesNavigation(path:)`).
+    @Environment(\.openSeriesQuery) private var openSeriesQuery
     @Environment(SearchHandoff.self) private var searchHandoff: SearchHandoff?
     /// The cover enlarged over the page.
     @State private var showsCover = false
@@ -354,7 +357,7 @@ private struct SeriesDetailContent: View {
         #if os(iOS)
         if let genres = detail?.genres, !genres.isEmpty {
             // Each tag opens every series with it on this server.
-            TagChips(tags: genres) { query = .genre($0, serverID: series.ref.serverID) }
+            TagChips(tags: genres) { show(.genre($0, serverID: series.ref.serverID)) }
         }
         #else
         lookupChips
@@ -447,6 +450,11 @@ private struct SeriesDetailContent: View {
         return parts?.url
     }
 
+    /// Opens a tag's series or a search's results on top of this page.
+    private func show(_ next: SeriesQuery) {
+        if let openSeriesQuery { openSeriesQuery(next) } else { query = next }
+    }
+
     #if os(tvOS)
     /// Authors, then genres and tags, as focusable chips.
     @ViewBuilder
@@ -459,7 +467,7 @@ private struct SeriesDetailContent: View {
                          focus: $focus, focusKey: { Field.chip($0.id) }) { chip in
                     switch chip.kind {
                     case .author: openLookup(chip.text, from: .chip(chip.id))
-                    case .tag: query = .genre(chip.text, serverID: series.ref.serverID)
+                    case .tag: show(.genre(chip.text, serverID: series.ref.serverID))
                     }
                 }
             }
@@ -521,7 +529,7 @@ private struct SeriesDetailContent: View {
                         // 2026-12-01: the Search tab's Back closed the app).
                         let text = lookup.text
                         closeLookup()
-                        DispatchQueue.main.async { query = .search(text) }
+                        DispatchQueue.main.async { show(.search(text)) }
                     }
                     lookupButton("Search the Web on Phone", systemImage: "qrcode", field: .lookupWeb,
                                  identifier: "series.lookup.web") {

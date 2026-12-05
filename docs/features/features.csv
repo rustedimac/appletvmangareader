@@ -124,7 +124,8 @@ sync.upgrade,Sync and backup,Upgrade-safety tests: saved data from every past ve
 tv.topshelf,Apple TV system integration,Top Shelf: Continue Reading on the Apple TV home screen,Y,-,-,shipped,#33 #103,Y,
 tv.focus,Apple TV system integration,"Built to tvOS HIG: focus engine, 60 pt safe area, choice panels from the right, value rows",Y,-,-,shipped,#102 #127,N,
 tv.deeplink,Apple TV system integration,Deep links (mangareader://),Y,Y,Y,shipped,#33,N,
-look.system,"Look, accessibility and privacy",Standard system look; light and dark on iPhone/iPad; Liquid Glass reader chrome,Y,Y,Y,shipped,#89 #114,N,
+look.system,"Look, accessibility and privacy",Light and dark on iPhone/iPad; Liquid Glass reader chrome,Y,Y,Y,shipped,#89 #114,N,
+look.design,"Look, accessibility and privacy",Own design language: Panel icon set and App Color System on system controls,Y,Y,Y,planned,,N,Panel picked 2026-12-05
 look.a11y,"Look, accessibility and privacy","Follows Reduce Motion, Reduce Transparency and Increase Contrast; Large Content Viewer on reader bars",Y,Y,Y,shipped,#109 #114,N,Full accessibility pass is still on the to-do list
 look.privacy,"Look, accessibility and privacy","No ads, no tracking, no account; privacy manifests; logins in the Keychain only",Y,Y,Y,shipped,#109,Y,
 look.limits,"Look, accessibility and privacy",Character limits on every text field,Y,Y,Y,shipped,#115,N,
