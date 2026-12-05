@@ -43,19 +43,16 @@ struct TagChipStyle: ButtonStyle {
 #endif
 
 #if os(tvOS)
-/// One item in the series page's lookup chips: an author (with a person
-/// symbol) or a genre/tag.
+/// One of the series page's genre/tag chips.
 struct LookupChip: Identifiable, Hashable {
-    enum Kind: Hashable { case author, tag }
-    let kind: Kind
     let text: String
-    var id: String { "\(kind == .author ? "author" : "tag").\(text)" }
+    var id: String { "tag.\(text)" }
 }
 
-/// tvOS: the series' authors, then its genres and tags, as one wrapping row
-/// of chips the remote can move across (John, 2026-11-29). An author
-/// offers Search in App or a web search on the phone; a tag opens every
-/// series with it on the same server.
+/// tvOS: the series' genres and tags as one wrapping row of chips the
+/// remote can move across (John, 2026-11-29). A tag opens every series
+/// with it on the same server. Authors are text on the line above
+/// (John, 2026-12-04).
 struct TagChips<FocusKey: Hashable>: View {
     let chips: [LookupChip]
     var focus: FocusState<FocusKey?>.Binding
@@ -65,18 +62,11 @@ struct TagChips<FocusKey: Hashable>: View {
     var body: some View {
         FlowLayout(spacing: Space.l, lineSpacing: Space.m) {
             ForEach(chips) { chip in
-                Button { onSelect(chip) } label: {
-                    if chip.kind == .author {
-                        Label(chip.text, systemImage: "person.fill")
-                    } else {
-                        Text(chip.text)
-                    }
-                }
+                Button { onSelect(chip) } label: { Text(chip.text) }
                 .buttonStyle(TagChipStyle())
                 .focused(focus, equals: focusKey(chip))
-                .accessibilityHint(chip.kind == .author ? "Searches for this author"
-                                                        : "Shows every series with this tag")
-                .accessibilityIdentifier(chip.kind == .author ? "series.author.\(chip.text)" : "series.tag.\(chip.text)")
+                .accessibilityHint("Shows every series with this tag")
+                .accessibilityIdentifier("series.tag.\(chip.text)")
             }
         }
         .accessibilityElement(children: .contain)
@@ -111,23 +101,27 @@ struct TagChipStyle: ButtonStyle {
     }
 }
 
-/// Text that acts (the series title, the synopsis): plain text until it
+/// Text that acts (the series title, authors, the synopsis): plain text until it
 /// takes focus, then a white platter like a focused system button. The
 /// platter reaches past the text, so unfocused the text lines up with
 /// the rest of the column.
 struct LookupTextStyle: ButtonStyle {
+    /// The text's color until it takes focus (authors use the link color).
+    var color: Color = .primary
+
     func makeBody(configuration: Configuration) -> some View {
-        TextBody(configuration: configuration)
+        TextBody(configuration: configuration, color: color)
     }
 
     private struct TextBody: View {
         let configuration: ButtonStyleConfiguration
+        let color: Color
         @Environment(\.isFocused) private var isFocused
 
         var body: some View {
             configuration.label
                 .multilineTextAlignment(.leading)
-                .foregroundStyle(isFocused ? Color.black : Color.primary)
+                .foregroundStyle(isFocused ? Color.black : color)
                 .padding(.horizontal, Space.s)
                 .padding(.vertical, Space.xs)
                 .frame(minHeight: Size.minTarget)
