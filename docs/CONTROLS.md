@@ -320,7 +320,7 @@ panels) and, on Apple TV, `onRemoteExit` / `ReaderSession.back()`.
 
 | What it is | iPhone and iPad | Mac (and a keyboard on iPad) | Apple TV |
 | --- | --- | --- | --- |
-| A pushed page (series, a server's library, collections, search results, Settings pages, server editor, PIN gates) | Back button, or swipe from the left edge (iOS 26: from anywhere on the page). The app never hides the system back button, so the swipe always works | Back button | Menu goes back one page; at a tab's top Menu moves to the tab bar, then to the Home Screen (the system's rule) |
+| A pushed page (series, a server's library, collections, search results, Settings pages, server editor, PIN gates) | Back button, or swipe from the left edge (iOS 26: from anywhere on the page). The app never hides the system back button, so the swipe always works | Back button | Menu goes back one page; at a tab's top Menu moves to the tab bar, then to the Home Screen (the system's rule). On Home, Library (the server list and a server's page), Collection, series pages and Search results (also author, tag and genre results), Menu on a scrolled-down page first scrolls it to the top and puts focus on the top left item; the next Menu does the above (`backScrollsToTop()`, Apple TV's stand-in for tapping the status bar) |
 | A slide-up sheet (Sort & View, reader options on iPhone, Pages, Look Up on iPhone) | Drag down by the grabber, or tap anywhere outside it; that tap does nothing else | Escape | Menu (Sort & View drawer, reader options, thumbnails) |
 | A popover (reader options on iPad and sideways iPhone, the full title) | Tap outside | Escape, click outside | – |
 | Collection's Downloads sheet | Drag down | Escape | – |
