@@ -137,9 +137,13 @@ enum SavedFormats {
         // titles, Author sort) and `showsAuthor` to browse. Built on the
         // bookmarks-section fixture.
         "appstate-v1-2026-12-02-authors",
+        // Adds `tint` to reader settings' picture (Page Tone: warm or
+        // sepia over every page). Built on the authors fixture, so the
+        // newest covers everything.
+        "appstate-v1-2026-12-05-page-tint",
         // Adds a profile's `readingLists` (Collection > Lists: two lists,
         // one shuffled, the saved titles of their series and a default
-        // sort). Built on the authors fixture, so the newest covers
+        // sort). Built on the page-tint fixture, so the newest covers
         // everything.
         "appstate-v1-2026-12-04-reading-lists",
     ]
@@ -317,6 +321,7 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(reader.picture.color, .grayscale)
         XCTAssertEqual(reader.picture.upscaling, .lanczos)
         XCTAssertEqual(reader.picture.tone, .restoreFaded)
+        XCTAssertEqual(reader.picture.tint, .sepia)
         XCTAssertEqual(reader.picture.denoise, .low)
         XCTAssertEqual(reader.pencilDraws, .whileAnnotating)
         XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.pencilDraws, .always)

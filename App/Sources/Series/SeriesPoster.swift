@@ -501,6 +501,8 @@ struct SeriesShelf: View {
     var onRemove: ((SeriesSummary) -> Void)? = nil
     /// When set, the line under each title (`SeriesPoster.captionOverride`).
     var caption: ((SeriesSummary) -> String?)? = nil
+    /// Lets the page move focus to a poster (the first search result).
+    var focus: FocusState<SeriesRef?>.Binding? = nil
 
     var body: some View {
         // Shelves follow the profile's poster size too, and change as soon
@@ -515,7 +517,7 @@ struct SeriesShelf: View {
                     ForEach(series) { item in
                         SeriesPoster(series: item, showsServer: showsServer, showsPlace: showsPlace,
                                      onRemoveFromContinueReading: onRemove == nil ? nil : { onRemove?(item) },
-                                     captionOverride: caption?(item))
+                                     focus: focus, captionOverride: caption?(item))
                     }
                 }
                 // Lazy stacks can keep cells at their old size; rebuild.
@@ -651,14 +653,6 @@ struct BrowseMessage: View {
         .padding(Space.xl)
         // Try Again is reachable from anywhere in the rows above or below.
         .centeredFocusRow()
-    }
-}
-
-extension View {
-    /// Registers series detail as a destination of the enclosing
-    /// NavigationStack.
-    func seriesNavigation() -> some View {
-        navigationDestination(for: SeriesSummary.self) { SeriesDetailView(series: $0) }
     }
 }
 

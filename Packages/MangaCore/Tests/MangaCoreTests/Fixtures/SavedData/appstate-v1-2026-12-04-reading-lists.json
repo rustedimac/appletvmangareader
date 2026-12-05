@@ -201,6 +201,7 @@
           "contrast": 1,
           "denoise": "off",
           "sharpen": "off",
+          "tint": "warm",
           "tone": "original",
           "upscaling": "standard"
         },
@@ -357,6 +358,7 @@
             "contrast": 1.2,
             "denoise": "low",
             "sharpen": "low",
+            "tint": "sepia",
             "tone": "restoreFaded",
             "upscaling": "lanczos"
           },
@@ -571,6 +573,7 @@
           "contrast": 1,
           "denoise": "off",
           "sharpen": "off",
+          "tint": "original",
           "tone": "whitenPaper",
           "upscaling": "standard"
         },
