@@ -7,6 +7,20 @@ extension View {
         tint(isSelected ? Color.accentColor : nil)
     }
 
+    /// The title of a form row that picks an option (a check mark shows the
+    /// picked one): the label color on iPhone and iPad, like iOS Settings.
+    /// The row is a button, and a form tints a button's label like a link;
+    /// a choice isn't an action, so only its check mark takes the accent.
+    /// tvOS keeps the system's focus colors.
+    @ViewBuilder
+    func choiceTitleStyle() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        foregroundStyle(Color.primary)
+        #endif
+    }
+
     /// A check mark or similar "this one is on" glyph: the accent color when
     /// on, secondary when off.
     func checkMarkStyle(_ isOn: Bool) -> some View {

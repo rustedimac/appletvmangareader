@@ -162,6 +162,76 @@ final class DeinflectorTests: XCTestCase {
         })
     }
 
+    // MARK: Stretched for emphasis (made-up sentences)
+
+    private func stretched(_ surface: String, _ lemmas: Set<String>, plain: String, file: StaticString = #filePath, line: UInt = #line) {
+        guard let m = finder.lookup(surface).first else { return XCTFail("no match for \(surface)", file: file, line: line) }
+        XCTAssertTrue(lemmas.contains(m.entry.headword), "\(surface) -> \(m.entry.headword)", file: file, line: line)
+        XCTAssertEqual(m.steps.last?.name, Deinflector.stretched, surface, file: file, line: line)
+        XCTAssertEqual(m.steps.last?.spelling, plain, surface, file: file, line: line)
+    }
+
+    func testStretchedSpellingCandidates() {
+        XCTAssertEqual(Deinflector.stretchedSpellings("あっっつい").first, "あつい")
+        XCTAssertTrue(Deinflector.stretchedSpellings("あっっつい").contains("あっつい"), "one っ kept is tried too")
+        XCTAssertEqual(Deinflector.stretchedSpellings("あつーい").first, "あつい")
+        XCTAssertEqual(Deinflector.stretchedSpellings("すご〜い").first, "すごい")
+        XCTAssertEqual(Deinflector.stretchedSpellings("すごぉい").first, "すごい")
+        XCTAssertEqual(Deinflector.stretchedSpellings("すごぉぉぉい").first, "すごい")
+        XCTAssertTrue(Deinflector.stretchedSpellings("おいしぃ").contains("おいしい"), "a final small vowel is the last kana")
+        XCTAssertTrue(Deinflector.stretchedSpellings("やだぁ").contains("やだ"), "or the drawn-out ending")
+        XCTAssertTrue(Deinflector.stretchedSpellings("すごいいい").contains("すごい"))
+        XCTAssertTrue(Deinflector.stretchedSpellings("かわいいいい").contains("かわいい"))
+        // A small vowel that makes a new sound (ふぁ, てぃ) is kept; katakana long marks are spelling.
+        XCTAssertFalse(Deinflector.stretchedSpellings("ふぁいと").contains("ふいと"))
+        XCTAssertTrue(Deinflector.stretchedSpellings("ラーメン").allSatisfy { $0.contains("ー") })
+        // Nothing to do for a short or plain word, or one that starts with a mark.
+        XCTAssertEqual(Deinflector.stretchedSpellings("ねこ"), [])
+        XCTAssertEqual(Deinflector.stretchedSpellings("っっつい"), [])
+    }
+
+    func testStretchedInsideTheWord() {
+        // 「あっっつい！今日」「あつーい」: the stretch is inside the word, not at its end.
+        stretched("あっっつい", ["暑い", "熱い", "厚い"], plain: "あつい")
+        stretched("あつーい", ["暑い", "熱い", "厚い"], plain: "あつい")
+        stretched("あつ〜い", ["暑い", "熱い", "厚い"], plain: "あつい")
+        // 「すっっごい技だ」「すご〜い」「すごぉい」
+        stretched("すっっごい", ["凄い", "すっごい"], plain: "すごい")
+        // すご〜い is itself a spelling JMdict lists, so it needs no stretch rule.
+        XCTAssertEqual(finder.lookup("すご〜い").first?.entry.headword, "凄い")
+        stretched("すご～い", ["凄い"], plain: "すごい")
+        stretched("すごぉい", ["凄い"], plain: "すごい")
+        stretched("すごいいい", ["凄い"], plain: "すごい")
+        // 「おいしぃ」「かわいぃ」: the last kana written small.
+        stretched("おいしぃ", ["美味しい"], plain: "おいしい")
+        stretched("かわいぃ", ["可愛い"], plain: "かわいい")
+        // 「ほんっと？」
+        stretched("ほんっと", ["本当"], plain: "ほんと")
+    }
+
+    func testStretchedThenInflected() {
+        // 「昨日はあっっつかった」: the stretch comes off first, then the past.
+        guard let m = finder.lookup("あっっつかった").first else { return XCTFail("no match") }
+        XCTAssertEqual(m.lemma, "あつい")
+        XCTAssertEqual(m.steps.map(\.name), ["past", Deinflector.stretched])
+        XCTAssertEqual(m.steps.last?.spelling, "あつかった")
+        // 「すっげー」: stretched, then the ee sound change.
+        guard let s = finder.lookup("すっっげー").first else { return XCTFail("no match") }
+        XCTAssertEqual(s.lemma, "すごい")
+    }
+
+    func testStretchingIsOnlyTriedWhenThePrintedFormIsNoWord() {
+        // Real words keep their plain reading: もっと is not 元, 勝った is not stretched.
+        XCTAssertFalse(finder.lookup("もっと").contains { $0.steps.contains { $0.name == Deinflector.stretched } })
+        XCTAssertFalse(finder.lookup("すごい").contains { $0.steps.contains { $0.name == Deinflector.stretched } })
+        // An extra っ is emphasis on adjectives and adverbs only, never verb grammar.
+        XCTAssertFalse(finder.lookup("かっった").contains { m in
+            m.steps.contains { $0.name == Deinflector.stretched } && !m.entry.allPartsOfSpeech.isDisjoint(with: ["v5k", "v5t", "v1"])
+        })
+        // A katakana sound effect stays one.
+        XCTAssertEqual(finder.lookup("ドドド"), [])
+    }
+
     // MARK: i-adjectives
 
     func testAdjectives() {

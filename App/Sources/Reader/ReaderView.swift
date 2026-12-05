@@ -1,4 +1,5 @@
 import SwiftUI
+import QuartzCore
 import MangaCore
 
 /// Full-screen reader. Present it from series detail:
@@ -38,6 +39,8 @@ struct ReaderView: View {
     @Environment(\.imagePipeline) private var pipeline
     @Environment(\.displayScale) private var displayScale
     @State private var session: ReaderSession?
+    /// When this reader was asked for (the tap): "Chapter open" times from here.
+    @State private var requestedAt = CACurrentMediaTime()
     /// The first-open "Learn the controls?" question is showing.
     @State private var offeringTutorial = false
     /// The tutorial is open over this reader.
@@ -124,6 +127,21 @@ struct ReaderView: View {
                     .onTapGesture { session.tapZonesShowing = false }
                     .accessibilityHidden(true)
             }
+            if let session, !chromeVisible, !session.isMenuPresented, !annotations.isAnnotating,
+               !annotations.hidesPage, annotations.session != nil,
+               annotations.hasAnyInk(on: session.visiblePages) {
+                // Show or hide the ink without opening the options (John,
+                // 2026-12-02): only while nothing else is up, and not while
+                // the page is hidden for tracing (a clean screenshot).
+                ReaderAnnotationsToggle(annotations: annotations)
+                    .transition(.opacity)
+                    .zIndex(9)
+            }
+            if annotations.showsDemo {
+                AnnotationGestureDemo { annotations.showsDemo = false }
+                    .transition(.opacity)
+                    .zIndex(20)
+            }
             if let session, chromeVisible || session.isMenuPresented || annotations.isAnnotating {
                 ReaderTouchChrome(title: session.series.title, subtitle: session.chapter.title,
                                   subtitleDetail: session.timeLeftLabel,
@@ -155,7 +173,11 @@ struct ReaderView: View {
                                   panel: session.isMenuPresented && session.overlay == .scrubber
                                       ? AnyView(ReaderPagePanel(session: session).environment(annotations)) : nil,
                                   // A tap outside the panel only closes it.
-                                  onPanelDismiss: { session.isMenuPresented = false })
+                                  onPanelDismiss: { session.isMenuPresented = false },
+                                  // The tool palette floats wherever it was
+                                  // dropped (John, 2026-12-03).
+                                  floating: annotations.isAnnotating
+                                      ? AnyView(AnnotationPaletteArea(annotations: annotations)) : nil)
             }
             if UITestingSeed.isUITesting {
                 ReaderAnnotationsProbe(annotations: annotations)
@@ -165,8 +187,22 @@ struct ReaderView: View {
         #if os(iOS)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .animation(.easeInOut(duration: 0.2), value: annotations.isAnnotating)
+        .animation(.easeInOut(duration: 0.25), value: annotations.showsDemo)
         .onChange(of: annotationsKey, initial: true) { _, _ in openAnnotations() }
-        .onChange(of: session?.currentSpread) { _, _ in annotations.flush() }
+        .onChange(of: session?.currentSpread) { _, _ in
+            annotations.flush()
+            // A hidden page comes back with the next page (layers don't).
+            annotations.hidesPage = false
+        }
+        // The palette's "Layers…" and the demo row: open or close the options.
+        .onChange(of: annotations.layersPageRequested) { _, requested in
+            guard requested, let session else { return }
+            session.isMenuPresented = false
+            DispatchQueue.main.async { session.isMenuPresented = true }
+        }
+        .onChange(of: annotations.showsDemo) { _, shows in
+            if shows { session?.isMenuPresented = false }
+        }
         .onChange(of: session?.settings.pencilDraws, initial: true) { _, setting in
             annotations.pencilSetting = setting ?? .always
         }
@@ -218,6 +254,7 @@ struct ReaderView: View {
         }
         .task {
             guard session == nil else { return }
+            let taskAt = CACurrentMediaTime()
             guard let base = server ?? model.client(for: series.ref) else { return }
             #if os(iOS)
             // Downloaded chapters read from the device (docs/DOWNLOADS.md §5).
@@ -225,10 +262,15 @@ struct ReaderView: View {
             #else
             let client = base
             #endif
+            let clientAt = CACurrentMediaTime()
             let s = ReaderSession(model: model, server: client, series: series, chapters: chapters,
                                   start: start, startPage: startPage, tutorial: tutorial,
                                   pipeline: pipeline,
                                   thumbnailSize: ChapterPreloader.thumbnailSize(displayScale: displayScale))
+            s.openTiming.begin(at: requestedAt)
+            s.openTiming.mark("task", at: taskAt)
+            s.openTiming.mark("client", at: clientAt)
+            s.openTiming.mark("session")
             session = s
             if tutorial == nil, TutorialRecord.shouldOffer {
                 TutorialRecord.markOffered()
@@ -239,6 +281,7 @@ struct ReaderView: View {
             }, onStick: { [weak s] x, y in
                 s?.handleControllerStick(x: x, y: y)
             })
+            s.openTiming.mark("start")
             await s.start()
         }
         .onDisappear {
@@ -254,7 +297,10 @@ struct ReaderView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { session?.flushProgress() }
             #if os(iOS)
-            if phase != .active { annotations.flush() }
+            if phase != .active {
+                annotations.flush()
+                annotations.hidesPage = false
+            }
             #endif
         }
         .alert("Learn the Controls?", isPresented: $offeringTutorial) {
