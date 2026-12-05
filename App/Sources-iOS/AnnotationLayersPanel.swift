@@ -46,7 +46,11 @@ struct AnnotationLayersPanel: View {
             .accessibilityIdentifier("reader.annotations.addLayer")
             Button {
                 dismiss()
-                annotations.layersPageRequested = true
+                // After the popover has gone: on iPad the options can't
+                // present while it is still dismissing.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+                    annotations.layersPageRequested = true
+                }
             } label: {
                 Label("Layers…", systemImage: "slider.horizontal.3")
                     .frame(maxWidth: .infinity, minHeight: Size.minTarget, alignment: .leading)

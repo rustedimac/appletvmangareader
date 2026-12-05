@@ -138,11 +138,14 @@ stroke.
   Annotate turns on or the page being drawn on changes, and is never shown
   again after the person hides it. `colorUserInterfaceStyle` is light so
   colors match the light-drawn ink.
-- Widths follow the page, not the screen (John, 2026-12-05). PencilKit
-  keeps a tool's width in screen points, so canvases aren't the picker's
-  observers: `AnnotationToolPicker` gives each input canvas the picked tool
-  with its width times the reader's zoom (`InkPage.zoom`), so a stroke is
-  as thick on the page at any zoom as at fit. It passes the ruler on too.
+- Widths follow the page, as in Photos' Markup (checked on iOS 27.2,
+  2026-12-05: a line drawn zoomed in is as thick on the image as one drawn
+  at fit). Each canvas's zoom is locked to the page's scale, so PencilKit
+  keeps widths in page terms by itself; nothing is scaled.
+- Undo taps and other gestures: only the canvases' drawing waits for the
+  two- and three-finger taps to fail (no dot from a tap); the taps wait for
+  the window pinch to fail, so two moving fingers zoom; buttons and the
+  reader's taps never wait.
 - While annotating the top bar's bookmark makes room for Undo, Redo and
   Layers (`AnnotationBarButtons`), beside the options button (John,
   2026-12-05). Layers opens the quick layer panel (`AnnotationLayersPanel`):
@@ -164,8 +167,7 @@ stroke.
   input on or off, so its ink never blinks while a new canvas draws it.
   The overlay places its canvases again when it is first laid out (a
   reopened chapter's first update comes before layout), and it rides the
-  swipe-down-to-close with its page (John, 2026-12-05). The lasso's menu
-  has no Insert Space (`InkCanvasView`).
+  swipe-down-to-close with its page (John, 2026-12-05).
 - The ink overlay is always drawn in the light appearance: in the dark
   reader PencilKit otherwise shows black ink as white and white as black
   (John, 2026-12-05). Exports already render light.

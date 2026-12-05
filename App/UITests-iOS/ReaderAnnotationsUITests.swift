@@ -78,12 +78,12 @@ final class ReaderAnnotationsUITests: XCTestCase {
 
     // MARK: Helpers
 
-    /// Closes a popover with a tap outside it, on the top bar's row (taps
-    /// on the page would draw).
+    /// Closes a popover with a tap outside it, in the middle of the top
+    /// bar (taps on the page would draw).
     private func dismissPopover() {
         let bar = element("reader.chrome").frame
         window.coordinate(withNormalizedOffset: .zero)
-            .withOffset(CGVector(dx: bar.midX - window.frame.minX, dy: bar.maxY + 4 - window.frame.minY)).tap()
+            .withOffset(CGVector(dx: bar.midX - window.frame.minX, dy: bar.midY - window.frame.minY)).tap()
         sleep(1)
     }
 

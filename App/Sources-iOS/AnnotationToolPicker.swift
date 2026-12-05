@@ -14,26 +14,20 @@ import PencilKit
 /// after the person hides it; it shows it only when Annotate turns on or
 /// the page being drawn on changes (docs/ANNOTATIONS.md).
 ///
-/// Widths follow the page, not the screen (John, 2026-12-05). PencilKit
-/// keeps a tool's width in screen points, so zoomed in it would draw finer
-/// lines on the page. Here each canvas gets the picked tool with its width
-/// times the reader's zoom, so a stroke is as thick on the page at any zoom
-/// as it would be at fit. That is why canvases aren't the picker's own
-/// observers: this class passes the tool (and the ruler) on to them.
+/// Widths follow the page, as in Photos' Markup: each canvas's zoom is
+/// locked to the page's scale (`SpreadInkOverlay`), so PencilKit already
+/// keeps a stroke as thick on the page at any reader zoom (checked against
+/// Photos on iOS 27.2, 2026-12-05). Nothing is scaled here.
 @MainActor
-final class AnnotationToolPicker: NSObject, PKToolPickerObserver {
+final class AnnotationToolPicker {
     let picker = PKToolPicker()
-    /// Canvases taking strokes, with the reader zoom each is shown at.
-    private let canvases = NSMapTable<PKCanvasView, NSNumber>.weakToStrongObjects()
 
-    override init() {
-        super.init()
+    init() {
         picker.stateAutosaveName = Self.autosaveName
         // Colors as picked: the ink overlay is drawn light, so the picker
         // mustn't swap black and white for a dark page.
         picker.colorUserInterfaceStyle = .light
         picker.showsDrawingPolicyControls = false
-        picker.addObserver(self)
     }
 
     /// UI tests start from the picker's defaults.
@@ -45,19 +39,12 @@ final class AnnotationToolPicker: NSObject, PKToolPickerObserver {
     var selectedTool: PKTool { picker.selectedTool }
 
     func observe(_ canvas: PKCanvasView) {
-        if canvases.object(forKey: canvas) == nil { canvases.setObject(1, forKey: canvas) }
-        apply(to: canvas)
+        canvas.tool = picker.selectedTool
+        picker.addObserver(canvas)
     }
 
     func stopObserving(_ canvas: PKCanvasView) {
-        canvases.removeObject(forKey: canvas)
-    }
-
-    /// The reader zoom `canvas` is shown at (1 = fit).
-    func setZoom(_ zoom: Double, for canvas: PKCanvasView) {
-        guard let current = canvases.object(forKey: canvas), abs(current.doubleValue - zoom) > 0.0001 else { return }
-        canvases.setObject(NSNumber(value: zoom), forKey: canvas)
-        apply(to: canvas)
+        picker.removeObserver(canvas)
     }
 
     func show(for canvas: PKCanvasView) {
@@ -66,39 +53,5 @@ final class AnnotationToolPicker: NSObject, PKToolPickerObserver {
 
     func hide(for canvas: PKCanvasView) {
         picker.setVisible(false, forFirstResponder: canvas)
-    }
-
-    private func apply(to canvas: PKCanvasView) {
-        let zoom = CGFloat(canvases.object(forKey: canvas)?.doubleValue ?? 1)
-        canvas.tool = Self.tool(picker.selectedTool, zoomedBy: zoom)
-        canvas.isRulerActive = picker.isRulerActive
-    }
-
-    private func applyAll() {
-        for canvas in canvases.keyEnumerator().allObjects.compactMap({ $0 as? PKCanvasView }) {
-            apply(to: canvas)
-        }
-    }
-
-    /// `tool` drawing as thick on the page at `zoom` as it does at fit.
-    static func tool(_ tool: PKTool, zoomedBy zoom: CGFloat) -> PKTool {
-        guard zoom > 0, abs(zoom - 1) > 0.0001 else { return tool }
-        if let ink = tool as? PKInkingTool {
-            return PKInkingTool(ink: ink.ink, width: ink.width * zoom)
-        }
-        if let eraser = tool as? PKEraserTool, eraser.eraserType == .bitmap {
-            return PKEraserTool(.bitmap, width: eraser.width * zoom)
-        }
-        return tool
-    }
-
-    // MARK: PKToolPickerObserver
-
-    nonisolated func toolPickerSelectedToolDidChange(_ toolPicker: PKToolPicker) {
-        MainActor.assumeIsolated { applyAll() }
-    }
-
-    nonisolated func toolPickerIsRulerActiveDidChange(_ toolPicker: PKToolPicker) {
-        MainActor.assumeIsolated { applyAll() }
     }
 }

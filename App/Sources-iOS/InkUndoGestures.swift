@@ -1,12 +1,15 @@
 import UIKit
+import PencilKit
 
 /// Two-finger tap undoes, three-finger tap redoes, while annotating (as in
 /// Procreate and GoodNotes), through the top bar's Undo/Redo history
 /// (`ReaderAnnotations.undo()` / `redo()`). Installed on the window, so the
 /// taps are caught wherever they land (on iPad a finger isn't the ink
-/// canvas's). Every other gesture waits for these to fail, so a two-finger
-/// tap never draws a dot, turns the page or zooms; a single finger fails
-/// them at once by lifting or moving.
+/// canvas's). Only the ink canvases' drawing waits for these to fail, so a
+/// two-finger tap never draws a dot; a single finger fails them at once by
+/// lifting or moving. Buttons, the reader's taps and the window pinch don't
+/// wait (they dropped taps and strokes when they did), and these taps wait
+/// for a pinch to fail, so two fingers that move zoom instead of undoing.
 @MainActor
 final class InkUndoGestures: NSObject, UIGestureRecognizerDelegate {
     private let twoFingers = UITapGestureRecognizer()
@@ -44,6 +47,16 @@ final class InkUndoGestures: NSObject, UIGestureRecognizerDelegate {
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
+        other.name != "reader.inkUndo" && other.view is PKCanvasView && !(other is UIPinchGestureRecognizer)
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRequireFailureOf other: UIGestureRecognizer) -> Bool {
+        other is UIPinchGestureRecognizer && other.isEnabled
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
         other.name != "reader.inkUndo"
     }
 }

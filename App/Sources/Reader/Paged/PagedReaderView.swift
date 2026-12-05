@@ -1113,7 +1113,7 @@ extension SpreadLayoutInfo {
             let rect = CGRect(x: x, y: y, width: size.width, height: size.height)
             let placement = InkPlacement(frame: size, crop: crops[i], half: half)
             result.append(InkPage(page: pages[i], rect: rect, placement: placement,
-                                  pageSize: session.size(ofPage: pages[i]), zoom: zoom))
+                                  pageSize: session.size(ofPage: pages[i])))
         }
         return result
     }

@@ -14,9 +14,6 @@ struct InkPage: Hashable {
     var placement: InkPlacement
     /// The page's pixel size, saved with its ink (docs/ANNOTATIONS.md).
     var pageSize: PageSize?
-    /// The reader's zoom (1 = fit), so pen widths follow the page
-    /// (`AnnotationToolPicker`).
-    var zoom: Double = 1
 }
 
 /// The ink drawn over a spread (docs/ANNOTATIONS.md): one PencilKit canvas
@@ -336,7 +333,6 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
         }
         view.isHidden = false
         if view.frame != visible { view.frame = visible }
-        annotations.tools.setZoom(page.zoom, for: view)
         let scale = CGFloat(page.placement.scale)
         // Locked at the page's scale: the canvas never zooms its ink on its
         // own; the reader zooms page and ink together.
