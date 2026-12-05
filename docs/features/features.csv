@@ -87,7 +87,7 @@ book.footnotes,Book reader,"Footnote pop-ups, paragraph-exact Kavita resume",N,N
 pic.controls,Picture and page tools,"Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series",Y,Y,Y,shipped,#35,Y,
 pic.cleanup,Picture and page tools,"Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series",Y,Y,Y,shipped,#35 #149,Y,"Paged reader only; no AI service, nothing leaves the device"
 pic.preload,Picture and page tools,"Whole-chapter preload, next chapter at 70%, last 3 chapters kept",Y,Y,Y,shipped,#6 #9 #120,Y,
-pic.retry,Picture and page tools,"Failed pages retry in place, never kick you out of the chapter",Y,Y,Y,shipped,#23,N,
+pic.retry,Picture and page tools,"Failed pages retry in place, never kick you out of the chapter",Y,Y,Y,shipped,#23,N,"One Try Again button on the failed page (Select on Apple TV); a tap elsewhere keeps its usual job"
 pic.progress,Picture and page tools,"Progress never lost: saved every page, exact resume, survives upgrades",Y,Y,Y,shipped,#21 #70,Y,
 pic.sort,Picture and page tools,"Natural (number-aware) sort for pages, chapters and files",Y,Y,Y,shipped,#23,N,
 pic.annot,Picture and page tools,"Apple Pencil ink over CBZ and PDF pages in up to 3 layers you can show, hide, rename and delete, shared with the page or exported as a PDF; on iPad the Pencil draws the moment it touches (or only while annotating), Annotate on iPhone",-,Y,Y,in-progress,#138 #146 #190,N,"Ink, layers page, Apple Pencil Draws, Share Page with ink, PDF export of annotated pages and the Pages strip mark in the page reader"

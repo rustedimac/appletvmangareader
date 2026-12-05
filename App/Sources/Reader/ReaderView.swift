@@ -307,8 +307,8 @@ struct ReaderView: View {
         }
         // A Pencil tap or stroke on the page draws; it doesn't turn.
         guard !session.isMenuPresented, !annotations.inkTouchIsRecent else { return }
-        // A tap on a page that failed to load retries it first.
-        if session.retryVisibleFailedPages() { return }
+        // A page that didn't load retries only from its Try Again button
+        // (PageFailureCard); a tap elsewhere does what it always does.
         let settings = session.settings
         // Look Up open: a tap on the page closes it and does nothing else
         // (SlideUpSheet.swift). Text is looked up with a hold, never a tap
