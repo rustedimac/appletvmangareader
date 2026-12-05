@@ -17,6 +17,9 @@ struct AlphabetJumpBar: View {
     /// every other row is a dot standing for the letters between, like the
     /// system section index.
     var available: CGFloat = .infinity
+    /// iPhone/iPad: the letter under the finger while it's on the index,
+    /// nil when it lifts (the page shows it large in the middle).
+    var onTouch: (String?) -> Void = { _ in }
     let onPick: (String) -> Void
 
     #if os(iOS)
@@ -26,6 +29,9 @@ struct AlphabetJumpBar: View {
     /// column and rows grow with them so larger letters neither run past
     /// the screen edge nor overlap (the call site caps the text size).
     @ScaledMetric(relativeTo: .caption2) private var textScale: CGFloat = 1
+    /// True while a drag is on the index; resets on lift and when the
+    /// system cancels the touch (which skips `onEnded`).
+    @GestureState private var dragging = false
 
     private var layout: AlphabetJumpLayout {
         AlphabetJumpLayout(letters: letters, height: available - 2 * Space.xs, scale: textScale)
@@ -80,9 +86,9 @@ struct AlphabetJumpBar: View {
         .tvFocusSection()
         #else
         // Small letters in a column narrower than the screen margin, so a
-        // gap stays between them and the grid; the touch area is
-        // `AlphabetJumpMetrics.touchWidth` wide, reaching into the
-        // content's edge like the system index's.
+        // gap stays between them and the grid; the touch area is the
+        // margin strip (`AlphabetJumpMetrics.touchWidth`), so it never
+        // reaches over the last poster column.
         let layout = layout
         VStack(spacing: 0) {
             ForEach(Array(layout.rows.enumerated()), id: \.offset) { _, row in
@@ -118,8 +124,12 @@ struct AlphabetJumpBar: View {
                alignment: .trailing)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0)
-            .onChanged { touch(at: $0.location.y) }
-            .onEnded { _ in touched = nil })
+            .updating($dragging) { _, state, _ in state = true }
+            .onChanged { touch(at: $0.location.y) })
+        .onChange(of: dragging) { _, isDragging in
+            if !isDragging { touched = nil; onTouch(nil) }
+        }
+        .onDisappear { onTouch(nil) }
         .sensoryFeedback(trigger: touched) { _, letter in letter == nil ? nil : .selection }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("library.jump")
@@ -170,6 +180,7 @@ struct AlphabetJumpBar: View {
     private func touch(at y: CGFloat) {
         guard let letter = layout.letter(at: y - Space.xs), letter != touched else { return }
         touched = letter
+        onTouch(letter)
         onPick(letter)
     }
     #endif
@@ -244,12 +255,38 @@ enum AlphabetJumpMetrics {
     static let letterWidth: CGFloat = Space.m
     /// Between the letters' column and the screen edge.
     static let edgeInset: CGFloat = Space.xxs
-    /// The touch area: the minimum target, from the screen edge into the
-    /// content's edge (the letters alone were too narrow to hit, John
-    /// 2026-11-30).
-    static let touchWidth: CGFloat = Size.minTarget
+    /// The touch area: the screen's edge strip, the narrowest content
+    /// margin (16 pt), so it covers the letters and the gap beside them
+    /// but never the last poster column. The letters alone (12 pt) were
+    /// too narrow to hit (John 2026-11-30); a 44 pt area reached 28 pt
+    /// over the posters and caught their taps and scrolls (John
+    /// 2026-12-04).
+    static let touchWidth: CGFloat = Layout.safeSide
+    /// The large letter shown in the middle of the page while the finger
+    /// is on the index.
+    static let bubble: CGFloat = 88
     /// A collapsed run of letters.
     static let dot: CGFloat = 4
+}
+#endif
+
+#if os(iOS)
+/// The letter under the finger, large in the middle of the page on a
+/// see-through plate, so the reader knows where they are at a glance
+/// (John 2026-12-04). It never takes touches.
+struct AlphabetJumpBubble: View {
+    let letter: String
+
+    var body: some View {
+        Text(letter)
+            .font(.largeTitle.weight(AlphabetIndex.group(of: letter) == .hangul ? .heavy : .bold))
+            .scaleEffect(AlphabetJumpBar.glyphScale(letter))
+            .foregroundStyle(.primary)
+            .frame(minWidth: AlphabetJumpMetrics.bubble, minHeight: AlphabetJumpMetrics.bubble)
+            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: Radius.panel))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
 }
 #endif
 
