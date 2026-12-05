@@ -47,7 +47,11 @@ final class LaunchSplashUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(timeout: 15), "Home never loaded")
         // Whole: the other server feed is in at the same time.
         XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].exists, "Home showed one row before the rest")
-        waitUntilGone(splash(app), timeout: 3)
+        // Gone soon after Home is whole. 10 s, not 3, for GitHub's xcode-27
+        // runners, where each query takes seconds: this test ran 73 s there
+        // vs 8.5 s on the Mac, and its recording shows Home without the
+        // splash when the 3 s wait ran out (PR #269, 2026-12-04).
+        waitUntilGone(splash(app), timeout: 10)
         attachScreenshot(app, name: "Home after the splash")
     }
 

@@ -3,8 +3,8 @@ import MangaCore
 
 /// The List layout (`GridDensity.list`) of Library and Favorites: one row
 /// per series, drawn lazily so big libraries stay light. Each row has a
-/// small cover, the title, a detail line (the poster caption: chapters,
-/// pages or progress, and the server where posters show it) and the unread
+/// small cover, the title, a detail line (the authors, the poster caption:
+/// chapters, pages or progress, and the server where posters show it) and the unread
 /// count or a finished check. Rows keep the poster's identifiers
 /// (`poster.<id>`), scroll ids and paging.
 ///
@@ -171,7 +171,7 @@ struct SeriesListRow: View {
     /// "42 chapters · 40% read · Server": the row has no bar, so a started
     /// series says how far it is in words.
     private func tvDetail(_ badges: PosterBadges) -> String {
-        var parts = [badges.caption].compactMap { $0 }
+        var parts = [authorText, badges.caption].compactMap { $0 }
         if badges.corner != .finished, let read = badges.titleProgress ?? badges.progress, read > 0 {
             parts.append("\(PosterBadges.percentText(read)) read")
         }
@@ -231,7 +231,7 @@ struct SeriesListRow: View {
     }
 
     private func detail(_ badges: PosterBadges) -> String? {
-        let parts = [badges.caption, serverName].compactMap { $0 }.filter { !$0.isEmpty }
+        let parts = [authorText, badges.caption, serverName].compactMap { $0 }.filter { !$0.isEmpty }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
     #endif
@@ -255,6 +255,11 @@ struct SeriesListRow: View {
         }
     }
 
+    /// The authors lead the detail line, unless Show Author is off.
+    private var authorText: String? {
+        model.browsePreferences.showsAuthor ? badgeSeries.authorLine : nil
+    }
+
     private var serverName: String? {
         guard showsServer else { return nil }
         return model.state.server(series.ref.serverID)?.name
@@ -267,7 +272,8 @@ struct SeriesListRow: View {
     }
 
     private func requestCountIfNeeded(_ style: PosterCaption) {
-        guard style.needsChapterCount(badgeSeries), model.seriesCounts.count(for: series.ref) == nil,
+        let needsAuthors = model.browsePreferences.showsAuthor && badgeSeries.authors == nil
+        guard style.needsChapterCount(badgeSeries) || needsAuthors, model.seriesCounts.count(for: series.ref) == nil,
               let client = model.client(for: series.ref) else { return }
         model.seriesCounts.request(series.ref, client: client)
     }

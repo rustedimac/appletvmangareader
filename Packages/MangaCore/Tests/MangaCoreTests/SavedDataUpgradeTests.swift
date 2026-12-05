@@ -82,7 +82,7 @@ enum SavedFormats {
         // per-series override, iPhone/iPad downloads). Built on the
         // activity fixture.
         "appstate-v1-2026-11-30-downloads",
-        // Adds Keep Next Unread Downloaded (`keepNextUnread`, and a
+        // Adds Keep Next Chapters Downloaded (`keepNextUnread`, and a
         // per-series count) to a profile's `downloads`. Built on the
         // downloads fixture.
         "appstate-v1-2026-11-30-keep-next",
@@ -133,10 +133,14 @@ enum SavedFormats {
         // choices to browse. Built on the half-page-zoom fixture, so the
         // newest covers everything.
         "appstate-v1-2026-12-04-bookmarks-section",
+        // Adds `authors` to series summaries (author line under poster
+        // titles, Author sort) and `showsAuthor` to browse. Built on the
+        // bookmarks-section fixture.
+        "appstate-v1-2026-12-02-authors",
         // Adds a profile's `readingLists` (Collection > Lists: two lists,
         // one shuffled, the saved titles of their series and a default
-        // sort). Built on the bookmarks-section fixture, so the newest
-        // covers everything.
+        // sort). Built on the authors fixture, so the newest covers
+        // everything.
         "appstate-v1-2026-12-04-reading-lists",
     ]
     static var newestAppState: String { appStateFixtures.last! }

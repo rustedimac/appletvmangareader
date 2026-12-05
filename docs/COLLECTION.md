@@ -86,11 +86,11 @@ never saved, so guests leave no history or stats behind.
   Last 7 Days and Earlier. A Home-style list: Blurred and Hidden series stay
   out, like Continue Reading.
 - Stats: Today, Last 7 Days, Streak, Pages Read (from the log); Chapters Read,
-  Series Read, Caught Up (from read state, so complete from the start);
+  Series Read, Up to Date (from read state, so complete from the start);
   Favorites, Bookmarks; then minutes per day for the last 30 days (Swift
   Charts). Nothing takes focus on Apple TV, so it fits a 1080p screen under
   the section tabs (`BookmarksUITests.testCollectionHistoryAndStatsOpen`).
-- Caught Up counts series with read chapters whose summary says nothing is
+- Up to Date counts series with read chapters whose summary says nothing is
   unread, as of the server's last count.
 
 ## Bookmark notes and search
