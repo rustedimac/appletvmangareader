@@ -86,6 +86,9 @@
                     "note": "Reread the harbor chase\nbefore the next volume",
                     "page": 11,
                     "series": {
+                        "authors": [
+                            "Mira Tolland"
+                        ],
                         "chapterCount": 9,
                         "countUnit": "volume",
                         "coverURL": "http://komga.local:25600/api/v1/series/k-55/thumbnail",
@@ -112,6 +115,9 @@
                         "caughtUpAt": 785000900,
                         "chapterCount": 9,
                         "series": {
+                            "authors": [
+                                "Mira Tolland"
+                            ],
                             "chapterCount": 9,
                             "countUnit": "volume",
                             "coverURL": "http://komga.local:25600/api/v1/series/k-55/thumbnail",
@@ -180,6 +186,7 @@
                 "seriesBookmarksSection": {
                     "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": "collapsed"
                 },
+                "showsAuthor": false,
                 "showsProgressPercent": false
             },
             "defaultReaderSettings": {
@@ -205,6 +212,7 @@
                     "contrast": 1,
                     "denoise": "off",
                     "sharpen": "off",
+                    "tint": "warm",
                     "tone": "original",
                     "upscaling": "standard"
                 },
@@ -235,6 +243,9 @@
                 {
                     "addedAt": 785000000,
                     "series": {
+                        "authors": [
+                            "Mira Tolland"
+                        ],
                         "coverURL": "http://kavita.local:5000/api/image/series-cover?seriesId=12",
                         "libraryID": "1",
                         "ref": {
@@ -248,6 +259,9 @@
                 {
                     "addedAt": 785000050,
                     "series": {
+                        "authors": [
+                            "Mira Tolland"
+                        ],
                         "categoryIDs": [
                             "0",
                             "2"
@@ -264,6 +278,9 @@
                     "latestChapterAt": 785000450,
                     "refreshedAt": 785000600,
                     "series": {
+                        "authors": [
+                            "Mira Tolland"
+                        ],
                         "chapterCount": 9,
                         "countUnit": "volume",
                         "coverURL": "http://komga.local:25600/api/v1/series/k-55/thumbnail",
@@ -306,6 +323,9 @@
                         "v2"
                     ],
                     "series": {
+                        "authors": [
+                            "Mira Tolland"
+                        ],
                         "chapterCount": 9,
                         "countUnit": "volume",
                         "coverURL": "http://komga.local:25600/api/v1/series/k-55/thumbnail",
@@ -349,6 +369,7 @@
                         "contrast": 1.2,
                         "denoise": "low",
                         "sharpen": "low",
+                        "tint": "sepia",
                         "tone": "restoreFaded",
                         "upscaling": "lanczos"
                     },
@@ -364,6 +385,9 @@
             },
             "recentSeries": {
                 "5A1D2C3B-CCCC-4E5F-8A9B-00000000000C|k-55": {
+                    "authors": [
+                        "Mira Tolland"
+                    ],
                     "chapterCount": 9,
                     "countUnit": "volume",
                     "coverURL": "http://komga.local:25600/api/v1/series/k-55/thumbnail",
@@ -457,6 +481,7 @@
                     "contrast": 1,
                     "denoise": "off",
                     "sharpen": "off",
+                    "tint": "original",
                     "tone": "whitenPaper",
                     "upscaling": "standard"
                 },
@@ -484,6 +509,7 @@
                     ],
                     "readChapterIDs": [],
                     "series": {
+                        "authors": [],
                         "categoryIDs": [
                             "0",
                             "2"

@@ -1,6 +1,6 @@
 import Foundation
 
-/// A kind of row on the Home screen. Favorites and Caught Up are one row
+/// A kind of row on the Home screen. Favorites and Up to Date are one row
 /// each; the server feeds get one row per server.
 public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
     case continueReading
@@ -17,7 +17,7 @@ public enum HomeRowKind: String, Codable, CaseIterable, Sendable, Identifiable {
         case .favorites: return "Favorites"
         case .recentlyUpdated: return HomeFeed.recentlyUpdated.title
         case .newlyAdded: return HomeFeed.newlyAdded.title
-        case .caughtUp: return "Caught Up"
+        case .caughtUp: return "Up to Date"
         }
     }
 
@@ -170,7 +170,7 @@ public struct HomeLayout: Codable, Hashable, Sendable {
     public var isDefault: Bool { rowsAreDefault && serverRows == .merged && serverLabel == .underTitle }
 }
 
-/// A series the profile has read to the end, for the Caught Up row.
+/// A series the profile has read to the end, for the Up to Date row.
 public struct CaughtUpEntry: Codable, Hashable, Identifiable, Sendable {
     public var series: SeriesSummary
     public var chapterCount: Int
@@ -222,6 +222,11 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     /// an option); saved data from before, which only stored it when off,
     /// reads as off too.
     public var showsProgressPercent: Bool
+    /// Shows the series' author under the title on Library and Collection
+    /// posters, in a smaller, lighter line (John, 2026-12-02). On by
+    /// default; saved only when off. Home posters keep their
+    /// "Server · Library" line instead (John's pick, 2026-12-02).
+    public var showsAuthor: Bool
     /// Keyed by `LibraryKey.storageKey`.
     public var libraries: [String: LibraryOptions]
     /// Sort, grid order and filter for libraries without their own.
@@ -246,7 +251,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
     public static let seriesSectionLimit = 200
 
     public init(home: HomeLayout = .default, gridDensity: GridDensity = .default,
-                posterCaption: PosterCaption = .default, showsProgressPercent: Bool = false, libraries: [String: LibraryOptions] = [:], dismissedContinueReading: [String: Date] = [:],
+                posterCaption: PosterCaption = .default, showsProgressPercent: Bool = false, showsAuthor: Bool = true, libraries: [String: LibraryOptions] = [:], dismissedContinueReading: [String: Date] = [:],
                 caughtUp: [CaughtUpEntry] = [], libraryDefaults: LibraryDefaults = .default,
                 bookmarksSection: SectionDisclosure = .collapsed,
                 seriesBookmarksSection: [String: SectionDisclosure] = [:]) {
@@ -257,6 +262,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         self.gridDensity = gridDensity
         self.posterCaption = posterCaption
         self.showsProgressPercent = showsProgressPercent
+        self.showsAuthor = showsAuthor
         self.libraries = libraries
         self.dismissedContinueReading = dismissedContinueReading
         self.caughtUp = caughtUp
@@ -264,7 +270,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
 
     // No `theme` key: Settings > Theme was removed (2026-11-28). A stored
     // "theme" value from an older version is ignored, and dropped on save.
-    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterLayout, posterCaption, showsProgressPercent, libraries, dismissedContinueReading, caughtUp, libraryDefaults, bookmarksSection, seriesBookmarksSection }
+    private enum CodingKeys: String, CodingKey { case home, gridDensity, posterLayout, posterCaption, showsProgressPercent, showsAuthor, libraries, dismissedContinueReading, caughtUp, libraryDefaults, bookmarksSection, seriesBookmarksSection }
 
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -278,6 +284,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         }
         posterCaption = (try? c.decodeIfPresent(PosterCaption.self, forKey: .posterCaption)) ?? .default
         showsProgressPercent = (try? c.decodeIfPresent(Bool.self, forKey: .showsProgressPercent)) ?? false
+        showsAuthor = (try? c.decodeIfPresent(Bool.self, forKey: .showsAuthor)) ?? true
         // One unreadable entry costs that entry, not the list.
         libraries = c.tolerantDictionary(.libraries)
         dismissedContinueReading = c.tolerantDictionary(.dismissedContinueReading)
@@ -295,6 +302,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         }
         if posterCaption != .default { try c.encode(posterCaption, forKey: .posterCaption) }
         if showsProgressPercent { try c.encode(showsProgressPercent, forKey: .showsProgressPercent) }
+        if !showsAuthor { try c.encode(showsAuthor, forKey: .showsAuthor) }
         if !libraries.isEmpty { try c.encode(libraries, forKey: .libraries) }
         if !dismissedContinueReading.isEmpty { try c.encode(dismissedContinueReading, forKey: .dismissedContinueReading) }
         if !caughtUp.isEmpty { try c.encode(caughtUp, forKey: .caughtUp) }
@@ -371,9 +379,9 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         }
     }
 
-    // MARK: Caught Up
+    // MARK: Up to Date
 
-    /// Updates the Caught Up row from a freshly loaded series: in it when
+    /// Updates the Up to Date row from a freshly loaded series: in it when
     /// every chapter is read, out of it otherwise.
     public mutating func noteCaughtUp(_ detail: SeriesDetail, summary: SeriesSummary? = nil, now: Date) {
         let ref = detail.summary.ref
@@ -393,7 +401,7 @@ public struct BrowsePreferences: Codable, Hashable, Sendable {
         if caughtUp.count > Self.caughtUpLimit { caughtUp.removeLast(caughtUp.count - Self.caughtUpLimit) }
     }
 
-    /// Drops Caught Up series that a server feed shows with unread
+    /// Drops Up to Date series that a server feed shows with unread
     /// chapters again. Returns true if anything changed.
     @discardableResult
     public mutating func pruneCaughtUp(seenIn feeds: [SeriesSummary]) -> Bool {

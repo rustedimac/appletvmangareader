@@ -180,6 +180,8 @@ struct OPFDocument {
     var manifest: [ManifestItem] = []
     var spine: [String] = []
     var tocID: String?
+    /// EPUB 2's cover: the manifest id in `<meta name="cover" content="…">`.
+    var coverID: String?
 
     init(_ data: Data) {
         let delegate = Delegate()
@@ -193,6 +195,7 @@ struct OPFDocument {
         manifest = delegate.manifest
         spine = delegate.spine
         tocID = delegate.tocID
+        coverID = delegate.coverID
     }
 
     private final class Delegate: NSObject, XMLParserDelegate {
@@ -202,6 +205,7 @@ struct OPFDocument {
         var manifest: [ManifestItem] = []
         var spine: [String] = []
         var tocID: String?
+        var coverID: String?
         private var text = ""
         private var capturing = false
 
@@ -220,6 +224,10 @@ struct OPFDocument {
                 tocID = attributes["toc"]
             case "itemref":
                 if let idref = attributes["idref"] { spine.append(idref) }
+            case "meta":
+                if coverID == nil, attributes["name"]?.lowercased() == "cover", let id = attributes["content"], !id.isEmpty {
+                    coverID = id
+                }
             default:
                 break
             }

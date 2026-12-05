@@ -21,18 +21,49 @@ format, not the library type.
 **Archives and images** use `api/Reader/image?chapterId=&page=&apiKey=` (what
 the manga readers already use).
 
-**PDF.** Two ways in:
+**PDF.** Two ways in. The app uses the second one.
 
-- `api/Reader/image?...&extractPdf=true` renders each PDF page to an image on
-  the server, and `api/Reader/file-dimensions?chapterId=&extractPdf=true`
-  gives every page's size up front. Mihon's Kavita extension reads PDFs this
-  way. The app already passes `extractPdf=true` everywhere, so PDF chapters
-  open in the paged and vertical readers like any archive, with double-page
-  spreads, preloading and the image cache.
-- `api/Reader/pdf?chapterId=&apiKey=` streams the original file (Kavita's
-  web reader feeds it to pdf.js). Not used: tvOS has no PDFKit, and drawing
-  pages on device costs memory and battery without looking better than the
-  server-rendered pages at TV resolution.
+- `api/Reader/image?...&extractPdf=true` renders PDF pages to images on the
+  server, and `api/Reader/file-dimensions?chapterId=&extractPdf=true` gives
+  every page's size. Mihon's Kavita extension reads PDFs this way. It is slow
+  for anything but a short PDF: Kavita's `CacheService.Ensure` draws **every**
+  page to a 1080x1920 PNG (`BookService.ExtractPdfImages`) before the first
+  request answers, so a long volume takes minutes and the app's requests time
+  out (measured on Kavita 0.9.1.4 on an M-series Mac: about 23 ms a page,
+  so 11 s for 470 pages before the first one shows; a NAS is several times
+  slower). Kavita's current source also has no lock around that drawing and
+  returns early when the chapter's cache folder exists, which can serve
+  "no-image-for-page" to requests that arrive mid-way; 0.9.1.4 made them wait
+  in our test. The app still uses this for a chapter whose format it
+  doesn't know.
+- `api/Reader/pdf?chapterId=&apiKey=` sends the original file (Kavita's web
+  reader feeds it to pdf.js; it needs an authenticated call (the key header works on 0.9.1.4) and
+  supports byte ranges). `KavitaClient.pdfPages(for:)` downloads it once into
+  `LocalArchiveCache` (`pdfPages(for:transport:)`, as for OPDS and Calibre),
+  and `LocalPDFRenderer` draws each page with CoreGraphics (`CGPDFDocument`;
+  tvOS has no PDFKit, but CoreGraphics reads PDFs) the first time it's read,
+  at 2400 px on the long side, sharper than Kavita's renders. Page sizes come
+  from the file. The reader shows the download as a bar with "34 of 120 MB"
+  and Cancel (`DownloadProgress`, `ReaderDownloadCard`); closing the reader
+  stops the download unless something else (the preloader) still wants it.
+  The next open reads the kept file.
+  **Read while it downloads.** Kavita answers range requests, so
+  `KavitaClient` calls `LocalArchiveCache.streamingPDFPages`: `RangedFile`
+  fetches only the pieces CoreGraphics asks for (a `CGDataProvider` with
+  direct-access callbacks, `RangedPDF`), in 128 KB blocks with 1 MB read
+  ahead, into `book.partial.pdf`. The page list needs the file's index (the
+  end of the file) and the page tree; the first page needs its own objects.
+  On a 207 MB, 470-page PDF that was 0.08 MB for the page count and 0.17 MB
+  for page 1. Only the first page's size is read up front (all sizes would
+  touch the whole file); the readers fill the rest in as pages draw. The
+  rest of the file downloads behind in 4 MB requests and is renamed
+  `book.pdf` when complete. CoreGraphics blocks while a piece arrives, so
+  pages are drawn on a dispatch queue (`URLSessionTransport`), never on the
+  main thread or Swift concurrency's threads. A server that ignores ranges
+  (200) or a PDF CoreGraphics can't open in pieces falls back to the whole
+  download with the progress card. Measurements and other options
+  (byte-range first page, server-side cache warm-up) are in the project's
+  `plan/pdf-loading.md`.
 
 **EPUB.** Kavita does not render EPUBs to images. Its book reader API
 (`BookController`) serves the book one spine item ("page") at a time:
@@ -165,7 +196,13 @@ Servers that only hand out the whole file (OPDS catalogs such as
 Calibre-Web, Calibre's content server, and Komga for text EPUBs) conform
 to `DownloadsBookFiles`. `DownloadedBook` downloads the file once into its
 own folder in `LocalArchiveCache` (Caches, trimmed oldest first) and reads
-it on the device:
+it on the device. The download is streamed to disk
+(`HTTPTransport.download`, a `URLSession` download task), never held in
+memory, so there's no size cap: a 706 MB PDF opens like a 7 MB one, just
+after a longer download. Archives are memory-mapped while they unpack.
+Wrapping transports (`FailoverTransport`, `PasswordAuthTransport`,
+`AnswerReportingTransport`, `FolderTransport`) forward `download`; one that
+doesn't falls back to `send` (in memory).
 
 | File | How it reads |
 | --- | --- |
