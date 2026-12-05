@@ -112,6 +112,9 @@ struct CollectionView: View {
     private func showRequestedSection() {
         guard let request = ShortcutRouter.shared.collectionRequest, request.id != handledRequest else { return }
         handledRequest = request.id
+        // A command's section wins over the remembered one: on Apple TV the
+        // request can land before onAppear's restore, which would undo it.
+        restored = true
         section = request.section
         path = NavigationPath()
     }
