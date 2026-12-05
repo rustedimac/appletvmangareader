@@ -101,8 +101,29 @@ final class SharedDeviceUITests: XCTestCase {
     /// Taps the switch itself: a tap on the middle of a wide toggle row can
     /// land on the label, which doesn't flip it on every iOS version.
     private func tapSwitch(_ toggle: XCUIElement) {
+        liftClearOfTabMenu(toggle)
         let control = toggle.switches.firstMatch.exists ? toggle.switches.firstMatch : toggle
         control.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         sleep(1)
+    }
+
+    /// iPad: the floating tab menu sits over the bottom right corner, which
+    /// is where a row's switch is. A row that stops level with the menu is
+    /// hittable in its middle, but a tap on its switch lands on a tab and
+    /// leaves Settings. Nudges the page up until the row is above the menu;
+    /// the page's bottom inset always leaves room for that (at the end of
+    /// the page the last row stops about 12 pt above the menu on an iPad
+    /// Pro 13", so there's no margin to ask for beyond "not under it").
+    private func liftClearOfTabMenu(_ row: XCUIElement) {
+        let menu = element("ipadMenu.tabs")
+        guard menu.exists else { return }
+        for _ in 0..<5 where row.frame.maxY > menu.frame.minY {
+            // A slow drag on the left, clear of the menu: no fling.
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.45))
+            from.press(forDuration: 0.1, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.3)
+        }
+        XCTAssertLessThanOrEqual(row.frame.maxY, menu.frame.minY,
+                                 "\(row) is still under the iPad tab menu:\n\(app.debugDescription)")
     }
 }

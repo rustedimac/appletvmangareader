@@ -10,7 +10,7 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 114 |
+| Shipped | 115 |
 | Open PR | 5 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
@@ -75,7 +75,7 @@ library.
 
 - Two-page spreads drawn edge to edge, no seam
 - Automatic spread pairing: wide pages alone, Cover on Its Own Page fixes offset pairs
-- Right-to-left and left-to-right, per series with a global default
+- Right-to-left and left-to-right, per series with a global default; PDF and EPUB open left to right
 - Fit width/height/screen, zoom and pan, crop borders
 - Split wide scanned double pages in single-page layout
 - Page scrubber with thumbnails; horizontal Pages strip on iPhone/iPad
@@ -94,10 +94,11 @@ library.
 **Picture and page tools**
 
 - Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series
+- Page Tone: warm cream or sepia reading tint on every page, per series with a global default
 - Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series
 - Whole-chapter preload, next chapter at 70%, last 3 chapters kept
 - Progress never lost: saved every page, exact resume, survives upgrades
-- Japanese Look Up: hold a bubble any time (nothing to turn on, nothing read ahead: the hold reads just the text under your finger) for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language (iPhone, iPad)
+- Japanese Look Up: hold a bubble any time (nothing to turn on, nothing read ahead: the hold reads just the text under your finger; hold then drag to carry the selection along the sentence or across a compound) for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language (iPhone, iPad)
 
 **Controls and input**
 
@@ -159,7 +160,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Kavita reading lists, collections and smart filters | Yes | Yes | Yes | Shipped | #71 | Read-only |
 | Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home; a server is only flagged after repeated failures and clears as soon as it answers | Yes | Yes | Yes | Shipped | #115 #214 | Quiet 30 s recheck before flagging; launch and foreground get 8 s to settle; Try Again rechecks with a spinner |
 | Series counts under server names and on category buttons | Yes | Yes | Yes | Shipped | #108 |  |
-| Plain folders over SMB or WebDAV (NAS shares) | Yes | Yes | Yes | Shipped | #153 #161 #186 #253 docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters; covers read from inside CBZ/CBR/CB7 files; PDFs show page 1 and EPUBs their cover picture (#253) |
+| Plain folders over SMB or WebDAV (NAS shares) | Yes | Yes | Yes | Shipped | #153 #161 #186 #253 #291 docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters; covers read from inside CBZ/CBR/CB7 files; PDFs show page 1 and EPUBs their cover picture (#253); SMB keeps listing while a book downloads and reconnects within seconds after sleep (#291) |
 | Native Codex and Stump clients (progress sync) | No | No | No | Planned | docs/SERVERS.md | OPDS already reads them |
 | CBR/RAR and CB7 archives | Yes | Yes | Yes | Shipped | #186 #253 docs/FOLDERS.md | RAR 4/5 and 7z (LZMA/LZMA2 since #253) via bundled libarchive and liblzma; password-protected archives not supported |
 | Folders from the Files app (On My iPhone, iCloud Drive, USB drives, SMB servers connected in Files) | n/a | Yes | Yes | Shipped | #161 docs/FOLDERS.md | Folder type with a picked folder or the app's own Manga Reader folder in Files |
@@ -226,7 +227,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Two-page spreads drawn edge to edge, no seam | Yes | Yes | Yes | Shipped | #6 | Two Pages default on Apple TV |
 | Automatic spread pairing: wide pages alone, Cover on Its Own Page fixes offset pairs | Yes | Yes | Yes | Shipped | #58 |  |
 | Page Layout: Single Page, Two Pages, Automatic (follows rotation) | Partly | Yes | Yes | Shipped | #130 | Automatic is touch only |
-| Right-to-left and left-to-right, per series with a global default | Yes | Yes | Yes | Shipped | #6 |  |
+| Right-to-left and left-to-right, per series with a global default; PDF and EPUB open left to right | Yes | Yes | Yes | Shipped | #6 |  |
 | Reading-direction arrow when a book opens | Yes | Yes | Yes | Shipped | #117 |  |
 | Fit width/height/screen, zoom and pan, crop borders | Yes | Yes | Yes | Shipped | #17 |  |
 | Split wide scanned double pages in single-page layout | Yes | Yes | Yes | Shipped | #35 |  |
@@ -271,13 +272,14 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series | Yes | Yes | Yes | Shipped | #35 |  |
-| Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series | Yes | Yes | Yes | Shipped | #35 #149 | Paged reader only; no AI service, nothing leaves the device |
+| Page Tone: warm cream or sepia reading tint on every page, per series with a global default | Yes | Yes | Yes | Shipped | #224 | Paged and vertical readers; live GPU effect, combines with Night (Invert) |
+| Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series | Yes | Yes | Yes | Shipped | #35 #149 | Paged reader only; changes only scans with yellowed or gray paper, color art keeps its darks; no AI service, nothing leaves the device |
 | Whole-chapter preload, next chapter at 70%, last 3 chapters kept | Yes | Yes | Yes | Shipped | #6 #9 #120 |  |
 | Failed pages retry in place, never kick you out of the chapter | Yes | Yes | Yes | Shipped | #23 |  |
 | Progress never lost: saved every page, exact resume, survives upgrades | Yes | Yes | Yes | Shipped | #21 #70 |  |
 | Natural (number-aware) sort for pages, chapters and files | Yes | Yes | Yes | Shipped | #23 |  |
-| Apple Pencil ink over CBZ and PDF pages in up to 3 layers you can show, hide, rename and delete, shared with the page or exported as a PDF; on iPad the Pencil draws the moment it touches (or only while annotating), Annotate on iPhone | n/a | Yes | Yes | In progress | #138 #146 #190 | Ink, layers page, Apple Pencil Draws, Share Page with ink, PDF export of annotated pages and the Pages strip mark in the page reader |
-| Japanese Look Up: hold a bubble any time (nothing to turn on, nothing read ahead: the hold reads just the text under your finger) for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language | n/a | Yes | Yes | Shipped | #143 #174 | JMdict/KANJIDIC2 dictionary downloaded on first use; meanings in 8 more JMdict languages as optional downloads, others machine-translated on device; panel labels in 14 languages; best installed Japanese voice with picker and rate; vertical text needs iOS 26; saved words and Anki later |
+| Apple Pencil ink over CBZ and PDF pages in up to 3 layers you can show, hide, rename and delete, with undo and redo (palette, two- and three-finger taps), a layer menu on the palette, a corner show/hide button, the page hidden under the ink for tracing and a first-use gesture demo, shared with the page or exported as a PDF; on iPad the Pencil draws the moment it touches (or only while annotating), Annotate on iPhone | n/a | Yes | Yes | In progress | #138 #146 #190 | Ink, layers page, Apple Pencil Draws, Share Page with ink, PDF export of annotated pages and the Pages strip mark in the page reader; the app's own tool palette (pen, marker, eraser, lasso, color, width, undo) stays where it is dropped, per orientation, and collapses to a button |
+| Japanese Look Up: hold a bubble any time (nothing to turn on, nothing read ahead: the hold reads just the text under your finger; hold then drag to carry the selection along the sentence or across a compound) for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language | n/a | Yes | Yes | Shipped | #143 #174 | JMdict/KANJIDIC2 dictionary downloaded on first use; meanings in 8 more JMdict languages as optional downloads, others machine-translated on device; panel labels in 14 languages; best installed Japanese voice with picker and rate; vertical text needs iOS 26; saved words and Anki later |
 
 ### Controls and input
 
