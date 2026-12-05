@@ -170,6 +170,10 @@ struct PagedReaderView: View {
         .onChange(of: session.isMenuPresented) { _, presented in
             if !presented { focused = true }
         }
+        .onChange(of: session.loadState) { _, state in
+            // Back from the download card (the reader was disabled under it).
+            if state == .loaded { focused = true }
+        }
         .onChange(of: session.currentSpread) { _, _ in
             // Keep Zoom (Apple TV): the new page opens at the same zoom.
             let wasZoomed = viewport.isZoomed
@@ -616,6 +620,8 @@ struct PagedReaderView: View {
         DragGesture(minimumDistance: 12)
             .onChanged { value in
                 guard !session.isMenuPresented, pinchStart == nil, !settling else { return }
+                // A finger that held text drags Look Up's selection (ReaderPageMenu).
+                if dragStart == nil, lookupHoldsTouch { return }
                 // A Pencil stroke (or a finger drawing) isn't a swipe.
                 if annotations?.inkTouchIsRecent == true, dragStart == nil { return }
                 if dragStart == nil {
@@ -649,6 +655,8 @@ struct PagedReaderView: View {
                 }
             }
             .onEnded { value in
+                // Look Up's hold-then-drag: not a swipe or a close.
+                if dragStart == nil, lookupHoldsTouch { return }
                 // The stroke's drag never started a swipe.
                 guard dragStart != nil || annotations?.inkTouchIsRecent != true else { return }
                 let panned = touchPanning
@@ -676,6 +684,9 @@ struct PagedReaderView: View {
                 finishSwipe(direction)
             }
     }
+
+    /// A finger held text and now drags Look Up's selection (iOS).
+    private var lookupHoldsTouch: Bool { session.lookup.holdsTouch }
 
     /// Swipe down closes the page reader, except while Look Up is open
     /// (its sheet is the thing a swipe down there is aimed at).

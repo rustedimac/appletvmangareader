@@ -46,6 +46,9 @@ struct MangaReaderApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { cloudSync.syncNow() }
+            // Saves run in the background; finish them before the app can
+            // be suspended or quit.
+            if phase != .active { model.stateStore.flush() }
             #if os(iOS)
             if phase == .background { NewChaptersRefresh.schedule(model: model) }
             #endif

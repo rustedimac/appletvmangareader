@@ -194,7 +194,7 @@ struct LibraryOptionsDrawer: View {
     @ViewBuilder
     private var sortPane: some View {
         row(.sort, title: "Sort By", value: options.sort?.title ?? "Default (\(defaults.sort.title))")
-        row(.gridOrder, title: "Grid Order", value: options.gridOrder?.title ?? "Default (\(defaults.gridOrder.title))")
+        row(.gridOrder, title: "Shelf Direction", value: options.gridOrder?.title ?? "Default (\(defaults.gridOrder.title))")
         PanelFootnote("Right to left puts the first series at the top right, the way manga shelves read.")
     }
 
@@ -206,7 +206,12 @@ struct LibraryOptionsDrawer: View {
         }
         .focused($focus, equals: "row.showsPercent")
         .accessibilityIdentifier("libraryOptions.showsPercent")
-        PanelFootnote("Puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Applies everywhere posters appear.")
+        PanelValueRow(title: "Show Author", isOn: model.browsePreferences.showsAuthor) {
+            model.updateBrowse { $0.showsAuthor.toggle() }
+        }
+        .focused($focus, equals: "row.showsAuthor")
+        .accessibilityIdentifier("libraryOptions.showsAuthor")
+        PanelFootnote("Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title. Both apply to every library.")
         row(.readingStyle, title: "Reading Direction", value: options.readingStyle?.title ?? "My Default")
         PanelFootnote("Series in \(category.name) open this way, unless you change a series' settings in the reader.")
     }
@@ -236,7 +241,7 @@ struct LibraryOptionsDrawer: View {
                        + LibrarySort.allCases.map { PanelChoice(id: $0.rawValue, title: $0.title) },
                    selected: options.sort?.rawValue ?? "default") { set(\.sort, LibrarySort(rawValue: $0)) }
         case .gridOrder:
-            single(picker, "Grid Order",
+            single(picker, "Shelf Direction",
                    [PanelChoice(id: "default", title: "Default (\(defaults.gridOrder.title))")]
                        + GridOrder.allCases.map { PanelChoice(id: $0.rawValue, title: $0.title) },
                    selected: options.gridOrder?.rawValue ?? "default") { set(\.gridOrder, GridOrder(rawValue: $0)) }
