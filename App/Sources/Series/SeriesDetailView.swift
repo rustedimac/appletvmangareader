@@ -434,15 +434,22 @@ private struct SeriesDetailContent: View {
         if !authors.isEmpty || !details.isEmpty {
             FlowLayout(spacing: 0, lineSpacing: 0) {
                 ForEach(Array(authors.enumerated()), id: \.element) { index, name in
-                    Button { searchInApp(name) } label: { Text(name).lineLimit(1) }
-                        .buttonStyle(LookupTextStyle(color: .accentColor))
-                        .focused($focus, equals: .author(name))
-                        .accessibilityHint("Shows this author's series")
-                        .accessibilityIdentifier("series.author.\(name)")
-                    if index < authors.count - 1 { metaText(", ") }
+                    // The comma rides inside the name's button, so the
+                    // focus platter never covers it half-way.
+                    Button { searchInApp(name) } label: {
+                        Text(index < authors.count - 1 ? name + ", " : name).lineLimit(1)
+                    }
+                    .buttonStyle(LookupTextStyle(color: .accentColor))
+                    .focused($focus, equals: .author(name))
+                    .accessibilityLabel(name)
+                    .accessibilityHint("Shows this author's series")
+                    .accessibilityIdentifier("series.author.\(name)")
                 }
                 if !details.isEmpty {
+                    // The focus platter reaches `Space.s` past the last
+                    // name; the same gap here keeps " · " clear of it.
                     metaText(authors.isEmpty ? details : MetaLine.separator + details)
+                        .padding(.leading, authors.isEmpty ? 0 : Space.s)
                         .accessibilityIdentifier("series.meta")
                 }
             }

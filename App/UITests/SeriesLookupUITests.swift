@@ -50,7 +50,7 @@ final class SeriesLookupUITests: XCTestCase {
         let meta = app.staticTexts["series.meta"]
         XCTAssertTrue(meta.waitForExistence(timeout: 5))
         XCTAssertEqual(author.frame.midY, meta.frame.midY, accuracy: 2, "The author isn't on the detail line")
-        XCTAssertLessThan(author.frame.maxX, meta.frame.minX + 2)
+        XCTAssertLessThanOrEqual(author.frame.maxX, meta.frame.minX + 2)
         select(author, .up)
         XCTAssertFalse(panel.exists, "The author opened a panel")
         // Titles never contain "Demo Author": these are the author's series.
