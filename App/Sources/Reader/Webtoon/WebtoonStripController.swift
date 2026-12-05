@@ -982,6 +982,13 @@ extension WebtoonStripController: UIGestureRecognizerDelegate {
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
         !session.lookup.holdsTouch
     }
+
+    /// The pinch and the one-finger drag both see the touches; `handlePan`
+    /// stands aside while a pinch is under way.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        true
+    }
 }
 #endif
 
@@ -991,13 +998,3 @@ fileprivate extension Array {
     }
 }
 
-#if os(iOS)
-extension WebtoonStripController: UIGestureRecognizerDelegate {
-    /// The pinch and the one-finger drag both see the touches; `handlePan`
-    /// stands aside while a pinch is under way.
-    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
-                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-        true
-    }
-}
-#endif
