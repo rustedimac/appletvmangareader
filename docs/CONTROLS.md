@@ -261,8 +261,11 @@ turns the page), never while the page is zoomed in or bigger than the screen
 brightness instead, when Slide for Brightness is on; John, 2026-12-01)
 (there a drag pans), and not while Look Up is open. In the vertical reader, where a swipe
 down scrolls, **swipe right** to close instead: the strip slides with the
-finger and fades, and closes if you let go far enough (a third of the
-screen) or quickly. A swipe that leans vertical scrolls as before.
+finger, shrinking and fading like the page reader's swipe down, and closes
+if you let go far enough (a third of the screen) or quickly; otherwise it
+springs back. A swipe that leans vertical scrolls as before. A tap while
+the strip coasts after a swipe stops it where it is, like any iOS list,
+and does nothing else (John, 2026-12-05).
 
 **Pinch to zoom** (page reader and the cover popup), like the Photos
 viewer (John, 2026-12-02): two fingers zoom into the spot between them,
