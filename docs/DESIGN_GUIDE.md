@@ -284,8 +284,9 @@ at least body size (29 pt); only artwork labels and badges go smaller.
 
 | Token (`TextStyle`, DesignTokens.swift) | Apple TV | iPhone/iPad | Use |
 | --- | --- | --- | --- |
-| `TextStyle.detail` | 29 pt (body) | caption | Row subtitles, values and status lines, footers, help lines, hints, counters |
-| `TextStyle.fineDetail` | 29 pt (body) | caption2 | The same, where touch uses its smallest style |
+| `TextStyle.detail` | 29 pt (body) | subheadline (15 pt) | Row subtitles, status lines under a label, footers, help lines, hints, counters |
+| `TextStyle.fineDetail` | 29 pt (body) | footnote (13 pt) | The same, where touch needs a slightly smaller line; the touch minimum for anything read |
+| `TextStyle.value` | 29 pt (body) | body (17 pt) | A row's trailing value or status on the label's line ("john", "Can't connect") |
 | `TextStyle.caption` | 25 pt | caption | Poster titles, page numbers, the reader's info pills |
 | `TextStyle.badge` | 23 pt (HIG minimum) | caption2 | Badges, the lines under a poster title |
 
@@ -293,7 +294,14 @@ at least body size (29 pt); only artwork labels and badges go smaller.
   options drawer and Sort & View use `detail` or larger, never `caption`
   or `badge`.
 - Form section footers are `SettingsFooter("…")`, never `Text`: the system
-  footer style is caption size on Apple TV.
+  footer style is caption size on Apple TV and footnote (13 pt) on iPhone
+  and iPad; `SettingsFooter` uses `detail` on both.
+- iPhone and iPad (John, 2026-12-01: server-row subtitles, the username
+  and footers read too small): settings never use raw `.caption`,
+  `.caption2` or `.footnote` (`check_tv_text_size.py` rule
+  `touch-settings`); a row's subtitle is `detail`, its trailing value
+  `value`. Everything is a Dynamic Type style, so it grows with the
+  person's text size.
 - Never shrink Apple TV text: `minimumScaleFactor` is 1 there
   (`platformValue(tv: 1, touch: x)`).
 - Text fields keep `SettingsFieldFont.text` (38 pt, see below).
@@ -504,6 +512,13 @@ target reaches into the row's padding instead: `MenuValueRow(formRow: true)`
 (what `SettingsPicker` uses in a form) and `.formRowTouchTarget()` for a
 custom button row. Outside a form (reader options) a row is the 44 pt target
 itself.
+
+A tap anywhere on a form's value row, its name included, opens the menu (the
+whole row is the menu's label), like a pop-up row in iOS Settings. A row that
+picks an option with a check mark (`ChoiceRow`, the Age Limit rows) keeps its
+title in the label color with `.choiceTitleStyle()`; only the check mark
+takes the accent. A form tints a button's label like a link, and a choice
+isn't an action.
 
 Trailing controls end on one line, the form's trailing line: where the
 system puts a link row's chevron and a checkmark. Switches are moved in to
@@ -790,10 +805,15 @@ Menu simply goes back.
 ### Rows
 
 - Leading icon in a `Size.icon` frame, title in `.body`, optional subtitle in
-  `.caption` `.secondary` `Space.xxs` below, trailing value in `.secondary`.
-- One line each; truncate the middle part, never the value.
-- Status words ("No API key") use `.caption` and a semantic color (`.orange`
-  for attention, `.red` only for errors).
+  `TextStyle.detail` `.secondary` `Space.xxs` below, trailing value in
+  `TextStyle.value` `.secondary`.
+- One line each; truncate the middle part, never the value. When the title,
+  subtitle and a trailing status can't all fit on one line (a server row
+  showing "Can't connect" on iPhone), move the status under the subtitle
+  (`ViewThatFits`) instead of truncating the title.
+- Status words ("No API key") use `TextStyle.value` on the trailing line
+  (`detail` under a label) and a semantic color (`.orange` for attention,
+  `.red` only for errors).
 
 ### Empty, loading and error states
 

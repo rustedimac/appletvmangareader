@@ -44,7 +44,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 | Tap left / right third | previous / next page (direction follows reading direction; right-to-left manga flips them) | scroll one screen up / down | previous / next page |
 | Swipe left / right | turn page (interactive, follows the finger) | — | turn page |
 | Slide up / down | on the left or right quarter of the page: screen brightness, up brighter, down dimmer, with a level pill in the middle of the screen; in the middle half a swipe down closes the reader (pans instead while zoomed or in Fit Width) | scroll | — |
-| Pinch | zoom 1x to 4x, page pans while zoomed, turns disabled until back at 1x | zoom the strip (columns stay joined) | text size |
+| Pinch | zoom 1x to 4x into the spot between the fingers, panning with them, rubber band past the limits and edges (`PinchZoom`, docs/CONTROLS.md); page pans while zoomed, turns disabled until back at 1x | not yet (see below) | text size |
 | Double tap (by Double Tap to Zoom: Center Only, the default, = the Menu zones and anywhere while zoomed; Everywhere; Off) | zoom to Zoom Level (2x) / back to fit | — | — |
 | Long-press a page | Look Up on Japanese text under the finger, read only then ([LOOKUP.md](LOOKUP.md)); elsewhere nothing (no hold to bookmark, John 2026-12-02: the top bar's bookmark button does that) | same | — |
 | Hold Japanese text (0.8 s) | Look Up panel for that bubble, at any time ([LOOKUP.md](LOOKUP.md)); a tap on text is still a tap | same | — |

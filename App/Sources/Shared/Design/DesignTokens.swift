@@ -162,24 +162,33 @@ enum SheetMetrics {
 /// rejects a raw `.caption`/`.caption2`/`.footnote` in Apple TV code.
 enum TextStyle {
     /// A secondary line a person reads: a row's subtitle, value or status,
-    /// a footer, a hint, a counter. Apple TV 29 pt (body); touch caption.
+    /// a footer, a hint, a counter. Apple TV 29 pt (body); iPhone and iPad
+    /// subheadline (15 pt at the default size). John (2026-12-01): caption
+    /// (12 pt) read too small under server names and in footers on iPad
+    /// and iPhone.
     static var detail: Font {
         #if os(tvOS)
         .body
         #else
-        .caption
+        .subheadline
         #endif
     }
 
-    /// Like `detail` where iPhone and iPad use their smallest style.
-    /// Apple TV 29 pt (body); touch caption2.
+    /// Like `detail` where iPhone and iPad need a slightly smaller line
+    /// (a long hint under a big title). Apple TV 29 pt (body); touch
+    /// footnote (13 pt). Nothing a person reads goes below this on touch.
     static var fineDetail: Font {
         #if os(tvOS)
         .body
         #else
-        .caption2
+        .footnote
         #endif
     }
+
+    /// A row's trailing value or status, on the same line as its label
+    /// ("john", "2 GB", "Can't connect"): body, like the system's trailing
+    /// values in a Form. Apple TV 29 pt.
+    static let value: Font = .body
 
     /// Text that labels artwork or floats on the reader: a poster's title,
     /// page numbers, the reader's info pills. Apple TV 25 pt.
