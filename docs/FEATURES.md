@@ -12,7 +12,7 @@ it; see the end of this page).
 | --- | --- |
 | Shipped | 121 |
 | Open PR | 1 |
-| In progress | 2 |
+| In progress | 1 |
 | Built, off until paid membership | 3 |
 | Planned | 5 |
 | Not planned | 4 |
@@ -345,8 +345,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Standard system look; Liquid Glass reader chrome | Yes | Yes | Yes | Shipped | #89 #114 |  |
-| Light and dark: Settings > Display > Appearance follows the device (Automatic) or stays Light or Dark, on iPhone, iPad and Apple TV | Yes | Yes | Yes | In progress |  | John 2026-12-04; a device setting, not per profile. Apple TV was dark only before. PR 1 the setting and the app screens; reader follow-ups: book themes and manga background Automatic, bars follow the page (plan/epub-pdf-readers.md 11b) |
+| Light and dark on iPhone/iPad; Liquid Glass reader chrome | Yes | Yes | Yes | Shipped | #89 #114 |  |
 | Own design language: Panel icon set and App Color System on system controls | Yes | Yes | Yes | Planned |  | Panel picked 2026-12-05 |
 | Follows Reduce Motion, Reduce Transparency and Increase Contrast; Large Content Viewer on reader bars | Yes | Yes | Yes | Shipped | #109 #114 | Full accessibility pass is still on the to-do list |
 | No ads, no tracking, no account; privacy manifests; logins in the Keychain only | Yes | Yes | Yes | Shipped | #109 |  |
