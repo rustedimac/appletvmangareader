@@ -33,7 +33,7 @@ h3 { font-size: 1.0625rem; line-height: 1.35; font-weight: 650; }
 .lede { font-size: clamp(1.125rem, 1.05rem + 0.4vw, 1.3125rem); line-height: 1.5; color: var(--fg-muted); max-width: 38em; text-wrap: pretty; }
 .muted { color: var(--fg-muted); }
 .small { font-size: 0.875rem; line-height: 1.5; }
-.em { color: var(--emphasis); font-style: normal; }
+.em { color: var(--emphasis); font-style: normal; white-space: nowrap; }
 
 /* Header */
 .top { display: flex; align-items: center; gap: 24px; padding-block: 18px; }
@@ -158,8 +158,9 @@ h3 { font-size: 1.0625rem; line-height: 1.35; font-weight: 650; }
 @media (max-width: 860px) { .index > div { grid-template-columns: 1fr; } .index ul { columns: 1; } }
 
 /* Platforms */
-.devices { display: grid; grid-template-columns: 1.9fr 1.25fr 0.5fr; gap: clamp(16px, 3vw, 40px); align-items: end; margin-bottom: clamp(36px, 5vw, 56px); }
-.devices figure { display: grid; gap: 14px; min-width: 0; }
+.devices { display: grid; grid-template-columns: 1.9fr 1.25fr 0.5fr; gap: clamp(16px, 3vw, 40px); align-items: stretch; row-gap: 14px; margin-bottom: clamp(36px, 5vw, 56px); }
+.devices figure { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 14px; min-width: 0; }
+.devices figure > :first-child { align-self: end; } /* devices sit on one floor line, captions share one top line */
 .devices figcaption { font-size: 0.875rem; color: var(--fg-muted); }
 .devices figcaption b { display: block; color: var(--fg); font-family: var(--font-display); font-size: 1.1875rem; font-weight: var(--display-weight); }
 .pad .screen { aspect-ratio: 4 / 3; border: 7px solid var(--device-bezel); outline: 1px solid var(--device-edge); border-radius: 14px; --u: 0.3cqw; }
