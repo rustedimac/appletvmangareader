@@ -194,7 +194,7 @@ struct LibraryOptionsDrawer: View {
     @ViewBuilder
     private var sortPane: some View {
         row(.sort, title: "Sort By", value: options.sort?.title ?? "Default (\(defaults.sort.title))")
-        row(.gridOrder, title: "Grid Order", value: options.gridOrder?.title ?? "Default (\(defaults.gridOrder.title))")
+        row(.gridOrder, title: "Shelf Direction", value: options.gridOrder?.title ?? "Default (\(defaults.gridOrder.title))")
         PanelFootnote("Right to left puts the first series at the top right, the way manga shelves read.")
     }
 
@@ -241,7 +241,7 @@ struct LibraryOptionsDrawer: View {
                        + LibrarySort.allCases.map { PanelChoice(id: $0.rawValue, title: $0.title) },
                    selected: options.sort?.rawValue ?? "default") { set(\.sort, LibrarySort(rawValue: $0)) }
         case .gridOrder:
-            single(picker, "Grid Order",
+            single(picker, "Shelf Direction",
                    [PanelChoice(id: "default", title: "Default (\(defaults.gridOrder.title))")]
                        + GridOrder.allCases.map { PanelChoice(id: $0.rawValue, title: $0.title) },
                    selected: options.gridOrder?.rawValue ?? "default") { set(\.gridOrder, GridOrder(rawValue: $0)) }
