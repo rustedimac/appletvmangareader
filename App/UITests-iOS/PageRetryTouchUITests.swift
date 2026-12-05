@@ -50,15 +50,9 @@ final class PageRetryTouchUITests: XCTestCase {
         XCTAssertFalse(app.staticTexts["Tap to retry"].exists, "no second retry hint")
         let button = element("reader.page.retry").firstMatch
         XCTAssertTrue(button.waitForExistence(timeout: 5), "Try Again is a real button")
-        attachScreenshot("paged-failure-portrait")
-        XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertTrue(button.waitForExistence(timeout: 5))
-        attachScreenshot("paged-failure-landscape")
-        XCUIDevice.shared.orientation = .portrait
 
-        // A tap on the page beside the card doesn't retry (the third request
-        // would fail again and the fourth load; nothing is asked for).
-        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        // A tap on the page above the card (below the top bar) doesn't retry.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)).tap()
         sleep(1)
         XCTAssertEqual(page.value as? String, "failed", "a tap off the button keeps its usual job")
 
@@ -70,6 +64,21 @@ final class PageRetryTouchUITests: XCTestCase {
         wait(page, value: "loaded")
     }
 
+    /// The card in both orientations, for a look at its proportions. A page
+    /// that never loads, since a new size loads the page again.
+    func testPagedFailureCardInBothOrientations() {
+        launch(faults: "1.0=fail999")
+        wait(element("reader.page.0"), value: "failed")
+        let button = element("reader.page.retry").firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        attachScreenshot("paged-failure-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        wait(element("reader.page.0"), value: "failed")
+        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        XCTAssertFalse(app.staticTexts["Tap to retry"].exists)
+        attachScreenshot("paged-failure-landscape")
+    }
+
     func testVerticalReaderRetriesFromTheButton() {
         launch(faults: "1.0=fail2", webtoon: true)
         // While it shows the card, VoiceOver (and so XCUITest) sees the
@@ -79,11 +88,16 @@ final class PageRetryTouchUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Page 1 didn't load"].exists)
         XCTAssertFalse(app.staticTexts["Tap to retry"].exists, "no second retry hint")
         attachScreenshot("webtoon-failure-portrait")
-        XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertTrue(button.waitForExistence(timeout: 5))
-        attachScreenshot("webtoon-failure-landscape")
-        XCUIDevice.shared.orientation = .portrait
         button.tap()
         wait(element("reader.webtoon.page.demo-1.0"), value: "loaded")
+    }
+
+    func testVerticalFailureCardInLandscape() {
+        launch(faults: "1.0=fail999", webtoon: true)
+        let button = app.buttons["reader.webtoon.retry"].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 15))
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(button.waitForExistence(timeout: 15))
+        attachScreenshot("webtoon-failure-landscape")
     }
 }
