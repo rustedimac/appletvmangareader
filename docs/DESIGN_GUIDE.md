@@ -240,6 +240,79 @@ readable column. It runs on whichever simulator the iOS scheme is tested on;
 run it on an iPhone SE, a Pro Max, an iPad mini and an iPad Pro after layout
 changes.
 
+### iPhone Duo (foldable)
+
+**Planned, not built.** Interactive prototype:
+[iPhone Duo prototype](https://claude.ai/artifact/CR37PTYKCFv8neAHJkZGCa).
+Plan and decisions: [iPhone Duo interface plan](https://claude.ai/artifact/CjeT9sqikAmqfR6dynkKdD).
+Decisions marked *(John)* are his. The others are recommendations until he
+decides. Sizes come from the Xcode 27.2 iPhone Duo simulator profile, and
+behaviour from Apple's "Designing for iPhone Duo" HIG page. The side-bar
+width and fold band are estimates until a simulator audit measures them.
+
+| State | Size (pt) | Size classes | System bars | Fold |
+| --- | --- | --- | --- | --- |
+| Closed, upright | 466 × 678 | compact w, regular h | side edge | none |
+| Closed, sideways | 678 × 466 | compact, compact | side edge | none |
+| Open, tall | 669 × 951 | regular, regular | top and bottom | across, y 475.5 |
+| Open, wide / Book | 951 × 669 | regular, regular | side edge | down the middle, x 475.5 |
+| Laptop (tall, bent) | 669 × 951 | regular, regular | top and bottom | across, active |
+
+- **Layouts by width, never by device.** The Duo reports the phone idiom
+  on both screens, so any `userInterfaceIdiom == .pad` check gives the open
+  screen an iPhone layout at 951 pt. Choose layouts by size class and width.
+  The one exception is the floating tab menu, which stays iPad only.
+- **The fold** comes from the iOS 27.1 `.division` reserved region, read
+  into a `FoldLine` environment value (nil on every other device), and
+  `UIHingeInteraction` gives closed, partly open, fully open and the angle.
+  Nothing tappable sits in the fold band (x or y 455.5 to 495.5: buttons,
+  slider ends, titles, popover edges). Scrolling content may cross it. The
+  app draws no line, shadow or gap at the fold.
+- **System bars move to the side** on the closed screen and on the open
+  screen held wide, but stay top and bottom held tall. Don't override this.
+  Use the system tab bar on the Duo. Custom bars (reader bars, our bar title)
+  are not moved, so we place them ourselves. Toolbar items need titles,
+  because a vertical bar drops title-only items and custom views.
+- **Grids held wide:** 4 even columns of 176.75 pt with 16 pt gaps. A 78 pt
+  strip on the left mirrors the 78 pt side bar and holds the A to Z index,
+  so the middle gutter lands on x 475.5 and no cover is cut by the fold.
+- **Two panes held wide:** the Series page (info left, chapters right),
+  Settings, Bookmarks and Lists split at the fold. Each pane runs from
+  x 98 to 455.5 and from 495.5 to 853, and both start on one top line.
+- **Corners:** the inner screen's corners are 55 pt, so a card floating
+  12 pt in gets 43 pt. The outer screen has 8 pt corners on the hinge side
+  and 59 pt on the other, so custom shapes near a corner use
+  `ConcentricRectangle`.
+- **Folding keeps your place.** Closing, opening, bending or rotating never
+  changes the page, never reloads pages, and resets zoom to fit. A spread
+  folded closed shows its first page in reading order. Every reader state
+  (bars, options, Look Up, annotating, end card) must survive a fold and an
+  unfold.
+- **Reader held wide or in Book:** two pages meet at the fold, one per half
+  (each half is 475.5 × 669, a 0.711 ratio against a tankōbon page's 0.703).
+  All reader controls sit on one half *(John)*: Close, Bookmark, Look Up
+  and More at the top, the page bar at the bottom, on the right half by
+  default. A Left-handed setting (Settings > Reader > Touch) mirrors them
+  onto the left half *(John)*, held wide and in Book only. Look Up opens
+  over the page you are not touching. The main four buttons never collapse
+  into an overflow menu.
+- **Laptop pose is a handheld mode** *(John)*. The page sits above the fold
+  and a pad sits below. Big Back and Next buttons fill the two bottom
+  corners for the thumbs; in right-to-left manga, Next is the left thumb.
+  Play runs Auto turn, and reader options open only from More. Zoom is Page
+  or Half Page: top half, then bottom half, the touch version of Apple TV's
+  Half Page, for this pose only. Webtoons: pinch to set the zoom once, then
+  Next and Back move one screen at that zoom with a small overlap. There is
+  also auto-scroll with a speed control, and Next episode at the end. The
+  vertical reader needs pinch zoom first.
+- **Check at half width:** Split View gives each app 475.5 × 669, a fixed
+  50/50 split, held wide only.
+- **Testing:** screenshot both displays with
+  `simctl io <udid> screenshot --display=primary` (outer) and
+  `--display=primary-1` (inner). Folding works only through Device Hub, so
+  check bent postures by hand. Duo simulator jobs go through the mac_slot
+  queue like every other simulator job.
+
 ## 3. Spacing scale
 
 An 8 pt grid with a few named steps. Pick the step by relationship, not by eye.
