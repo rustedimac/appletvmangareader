@@ -1,4 +1,5 @@
 import SwiftUI
+import QuartzCore
 import MangaCore
 
 /// Full-screen reader. Present it from series detail:
@@ -38,6 +39,8 @@ struct ReaderView: View {
     @Environment(\.imagePipeline) private var pipeline
     @Environment(\.displayScale) private var displayScale
     @State private var session: ReaderSession?
+    /// When this reader was asked for (the tap): "Chapter open" times from here.
+    @State private var requestedAt = CACurrentMediaTime()
     /// The first-open "Learn the controls?" question is showing.
     @State private var offeringTutorial = false
     /// The tutorial is open over this reader.
@@ -256,6 +259,7 @@ struct ReaderView: View {
         }
         .task {
             guard session == nil else { return }
+            let taskAt = CACurrentMediaTime()
             guard let base = server ?? model.client(for: series.ref) else { return }
             #if os(iOS)
             // Downloaded chapters read from the device (docs/DOWNLOADS.md §5).
@@ -263,10 +267,15 @@ struct ReaderView: View {
             #else
             let client = base
             #endif
+            let clientAt = CACurrentMediaTime()
             let s = ReaderSession(model: model, server: client, series: series, chapters: chapters,
                                   start: start, startPage: startPage, tutorial: tutorial,
                                   pipeline: pipeline,
                                   thumbnailSize: ChapterPreloader.thumbnailSize(displayScale: displayScale))
+            s.openTiming.begin(at: requestedAt)
+            s.openTiming.mark("task", at: taskAt)
+            s.openTiming.mark("client", at: clientAt)
+            s.openTiming.mark("session")
             session = s
             if tutorial == nil, TutorialRecord.shouldOffer {
                 TutorialRecord.markOffered()
@@ -277,6 +286,7 @@ struct ReaderView: View {
             }, onStick: { [weak s] x, y in
                 s?.handleControllerStick(x: x, y: y)
             })
+            s.openTiming.mark("start")
             await s.start()
         }
         .onDisappear {

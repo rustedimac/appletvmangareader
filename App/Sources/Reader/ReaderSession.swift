@@ -161,6 +161,8 @@ final class ReaderSession {
     private(set) var pageRetryTokens: [Int: Int] = [:]
     /// The "Page turn" timing marker (docs/MEASURING.md).
     @ObservationIgnored let turnTiming = PageTurnTiming()
+    /// The "Chapter open" timing marker (docs/MEASURING.md).
+    @ObservationIgnored let openTiming = ChapterOpenTiming()
     /// A short message shown over the page, such as "Bookmarked".
     var notice: ReaderNotice?
     /// Asks the webtoon strip to scroll to a page (opening a bookmark).
@@ -273,6 +275,7 @@ final class ReaderSession {
         self.navigator = ReaderNavigator(pageCount: 0, settings: settings)
         self.autoScrollLevel = WebtoonAutoScroll.nearestStep(model.autoScrollLevel)
         self.paceBook = ReaderPace.book(for: model, tutorial: tutorial != nil)
+        openTiming.begin()
         if tutorial == nil, ChapterPreloadSettings.load().enabled,
            let pipeline = pipeline as? ImagePipeline, let cache = pipeline.chapterCache {
             let preloader = ChapterPreloader(pipeline: pipeline, cache: cache, server: server,
@@ -306,6 +309,7 @@ final class ReaderSession {
     func reportPageLoaded(_ page: Int) {
         if pageFailures[page] != nil { pageFailures[page] = nil }
         turnTiming.shown(page)
+        openTiming.shown(page)
     }
 
     /// Failed pages on screen right now.
@@ -373,6 +377,8 @@ final class ReaderSession {
     func load(chapter: Chapter, startPage: Int? = nil) async {
         flushProgress()
         loadTask?.cancel()
+        // The first chapter's open is timed from init (the tap).
+        if !openTiming.isTiming { openTiming.begin() }
         self.chapter = chapter
         isAutoScrolling = false
         stopAutoTurn()
@@ -386,7 +392,9 @@ final class ReaderSession {
         lastSaved = nil
         lastLocal = nil
         let prefetched = preloader?.pageList(for: chapter.id)
+        openTiming.mark("load")
         let task = Task { [server] in
+            self.openTiming.mark("run")
             do {
                 if let prefetched, !prefetched.isEmpty {
                     // Fetched while the last chapter was being read.
@@ -407,6 +415,7 @@ final class ReaderSession {
                     try await policy.run(timingEachAttempt: !isPDF) { _ in try await server.pages(for: chapter) }
                 }
                 try Task.checkCancellation()
+                self.openTiming.mark("fetched")
                 self.apply(pages: loaded, chapter: chapter, startPage: startPage)
             } catch is CancellationError {
             } catch {
@@ -443,6 +452,7 @@ final class ReaderSession {
         let sizeList: [PageSize?] = (0..<ordered.count).map { known[$0] }
         navigator = ReaderNavigator(sizes: sizeList, settings: layoutSettings, startPage: resume)
         clearPageReturn()
+        openTiming.listed(openingOn: navigator.currentPage)
         loadState = .loaded
         preloader?.open(chapter, pages: ordered, at: navigator.currentPage)
         notePaceAfterMove()
