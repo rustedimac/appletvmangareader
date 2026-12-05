@@ -135,18 +135,21 @@ final class IPadTabMenuUITests: XCTestCase {
             tabButton("home").tap()
             XCTAssertTrue(title.waitForNonExistence(timeout: 5), "Home stayed on the series page (\(named))")
 
-            // Home on its first screen: scrolled down, it scrolls back up.
-            let first = posters.firstMatch
-            XCTAssertTrue(first.waitForExistence(timeout: 10))
+            // Settings on its first screen: scrolled down, it scrolls back
+            // up. Settings, not Home: the demo Home is barely taller than
+            // an iPad Pro 13" in portrait, so it hardly scrolls.
+            tabButton("settings").tap()
+            let first = app.descendants(matching: .any)["settings.readerDefaults"]
+            XCTAssertTrue(first.waitForExistence(timeout: 10), "Settings didn't open (\(named))")
             let top: CGFloat = first.frame.minY
             for _ in 0..<6 { app.swipeUp() }
             sleep(1)
-            XCTAssertTrue(!first.exists || first.frame.minY < top - 100, "Home didn't scroll (\(named))")
-            tabButton("home").tap()
+            XCTAssertTrue(!first.exists || first.frame.minY < top - 100, "Settings didn't scroll (\(named))")
+            tabButton("settings").tap()
             let back = expectation(for: NSPredicate { _, _ in first.exists && abs(first.frame.minY - top) < 2 },
                                    evaluatedWith: nil)
             XCTAssertEqual(XCTWaiter.wait(for: [back], timeout: 5), .completed,
-                           "Home didn't scroll back to the top (\(named)): \(first.exists ? first.frame.minY : -1) vs \(top)")
+                           "Settings didn't scroll back to the top (\(named)): \(first.exists ? first.frame.minY : -1) vs \(top)")
         }
     }
 
