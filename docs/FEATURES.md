@@ -299,7 +299,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Bluetooth page turners, keyboards and controller keys | n/a | Yes | Yes | Shipped | #137 |  |
 | Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom | n/a | Yes | Yes | Shipped | #85 #115 | Pinch zooms into the pinched spot and pans with the fingers, with a rubber band, like Photos |
 | Reader options change live while reading, per series with global defaults and reset | Yes | Yes | Yes | Shipped | #8 #45 #59 | Every per-series setting has a global default; changed groups say This Series |
-| Reader options show the everyday settings first (Reading Mode, Page Layout, Direction, Page Fit, Brightness on Apple TV); Page Display, Taps and Zoom, Annotations and Picture open in place | Yes | Yes | Yes | Shipped | #160 #293 | New settings join their group instead of the first screen; open groups stay open on that device |
+| iPhone/iPad reader options and Default Reader Settings grouped the same way: Reading, Pages, Display, Taps and Zoom, Picture | n/a | Yes | Yes | Shipped | #160 | New touch settings join their group instead of the end of the list |
 | Back on a scrolled-down Home, Library, Collection, series or Search results page scrolls to the top and focuses the top left item first (stands in for tapping the status bar) | Yes | n/a | n/a | Shipped | #227 | At the top, Back goes to the tab bar or the page before as usual |
 | One way to close everything: edge swipe back, swipe down, tap outside, Esc, Menu steps out one layer | Yes | Yes | Yes | Shipped | #175 | Enlarged cover and book reader swipe down; link screens get a ✕; Esc on keyboards and Mac; slide-up sheets have no Done button |
 
