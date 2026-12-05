@@ -208,6 +208,48 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertTrue(element("reader.zoom").waitForExistence(timeout: 5), "Double-tap didn't zoom in")
     }
 
+    /// Pinch like Photos (John, 2026-12-02): pinched past the most zoom it
+    /// settles back at 4x, pinched closed past fit it settles back at fit,
+    /// and neither pinch turns the page. (Anchoring on the fingers is in
+    /// MangaCore `PinchZoomTests`: XCUITest only pinches around the middle.)
+    func testPinchPastTheLimitsSettlesBack() {
+        launch()
+        defer { XCUIDevice.shared.orientation = .portrait }
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            sleep(1)
+            let name = orientation == .portrait ? "portrait" : "landscape"
+            let reader = element("reader.paged")
+            reader.pinch(withScale: 8, velocity: 4)
+            let zoom = element("reader.zoom")
+            XCTAssertTrue(zoom.waitForExistence(timeout: 5), "Pinch didn't zoom (\(name))")
+            let atMost = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Zoomed 4×"),
+                                                   object: zoom)
+            XCTAssertEqual(XCTWaiter().wait(for: [atMost], timeout: 5), .completed,
+                           "Pinched past 4x didn't settle at 4x (\(name)): \(zoom.label)")
+            let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+            shot.name = "pinch-4x-\(name)"
+            shot.lifetime = .keepAlways
+            add(shot)
+            // Pinch back out with the controls hidden: the fingers start at
+            // the page's corners, under the edge-to-edge bars on iOS 18.
+            sleep(1)
+            if element("reader.chrome").exists { point(0.5, 0.5).tap() }
+            _ = element("reader.chrome").waitForNonExistence(timeout: 3)
+            reader.pinch(withScale: 0.1, velocity: -4)
+            XCTAssertTrue(zoom.waitForNonExistence(timeout: 5), "Pinched closed didn't settle at fit (\(name))")
+            expectPageStays("1 / 6")
+            // Hide the bars again for the next round, and let the tap land
+            // before turning: a centre tap waits out the double-tap
+            // interval, and if the screen turns meanwhile it reads as a
+            // side tap and turns the page (CI, 2026-12-05).
+            sleep(1)
+            if element("reader.chrome").exists { point(0.5, 0.5).tap() }
+            _ = element("reader.chrome").waitForNonExistence(timeout: 3)
+            sleep(1)
+        }
+    }
+
     /// Closes the options like a person: drags the iPhone sheet down by its
     /// top edge (it may have grown to full height), taps outside the iPad
     /// popover.

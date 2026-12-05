@@ -16,6 +16,11 @@ public enum ContentFormat: String, Codable, CaseIterable, Sendable, Hashable {
     /// Opens in the book reader rather than the image readers.
     public var isText: Bool { self == .epub || self == .text }
 
+    /// PDFs and ebooks are western documents: they open left to right
+    /// unless the series or its library says otherwise. Image archives keep
+    /// the profile's (manga) default.
+    public var readsLeftToRightByDefault: Bool { self != .images }
+
     /// A short label for posters and chapter rows. Nil for images, so manga
     /// and comics look the same as always.
     public var badge: String? {

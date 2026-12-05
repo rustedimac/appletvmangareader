@@ -156,6 +156,14 @@ struct LookupPanel: View {
     /// dictionary doesn't know (sound effects, names) is plain text.
     private func words(_ selection: LookupSession.Selection) -> some View {
         LookupFlowLayout(spacing: Space.s, lineSpacing: Space.s) {
+            // Hold then drag picked a run the dictionary knows whole (ご機嫌様
+            // over ご機嫌 + 様): it leads, selected, while its card shows.
+            if let run = selection.run {
+                Button(run.surface) { lookup.selectRun() }
+                    .chipStyle(selected: true)
+                    .accessibilityIdentifier("lookup.word.run")
+                    .accessibilityAddTraits(.isSelected)
+            }
             ForEach(Array(selection.tokens.enumerated()), id: \.offset) { index, token in
                 if token.isWord {
                     Button(token.surface) { lookup.selectToken(index) }
