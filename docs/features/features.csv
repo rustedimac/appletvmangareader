@@ -85,7 +85,8 @@ book.pdf,Book reader,PDF read as pages in the page and vertical readers,Y,Y,Y,sh
 book.imageepub,Book reader,Picture-only EPUBs open in the image readers,Y,Y,Y,shipped,#93,N,
 book.footnotes,Book reader,"Footnote pop-ups, paragraph-exact Kavita resume",N,N,N,planned,docs/BOOKS-AND-PDF.md,N,
 pic.controls,Picture and page tools,"Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series",Y,Y,Y,shipped,#35,Y,
-pic.cleanup,Picture and page tools,"Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series",Y,Y,Y,shipped,#35 #149,Y,"Paged reader only; no AI service, nothing leaves the device"
+pic.tint,Picture and page tools,"Page Tone: warm cream or sepia reading tint on every page, per series with a global default",Y,Y,Y,in-progress,,Y,"Paged and vertical readers; live GPU effect, combines with Night (Invert)"
+pic.cleanup,Picture and page tools,"Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series",Y,Y,Y,shipped,#35 #149,Y,"Paged reader only; changes only scans with yellowed or gray paper, color art keeps its darks; no AI service, nothing leaves the device"
 pic.preload,Picture and page tools,"Whole-chapter preload, next chapter at 70%, last 3 chapters kept",Y,Y,Y,shipped,#6 #9 #120,Y,
 pic.retry,Picture and page tools,"Failed pages retry in place, never kick you out of the chapter",Y,Y,Y,shipped,#23,N,
 pic.progress,Picture and page tools,"Progress never lost: saved every page, exact resume, survives upgrades",Y,Y,Y,shipped,#21 #70,Y,
