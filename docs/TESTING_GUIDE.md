@@ -203,6 +203,8 @@ server behaviour is worth a look.
 | WTN-06 | A | Page load failures | Same as PGR-07; a page that never loads doesn't block reading past it | `WebtoonPageRetryUITests` |
 | WTN-07 | S | Live webtoon | A Suwayomi webtoon chapter: no seams while pages load, divider into the next chapter | manual |
 | WTN-08 | D | Long chapter | 100+ pages stays smooth, no memory warning or crash after 5 minutes; swipe scrolling feels smooth | manual |
+| WTN-09 | A | Frame rate | Flinging the strip with the frame-rate meter on reports frames and no long stalls (CI simulator, loose limit); the meter's frame timing math is right | `WebtoonSmoothnessUITests`, `FrameStatsTests` |
+| WTN-10 | D | 120 Hz on ProMotion | Settings > Diagnostics > Frame Rate Meter on a ProMotion iPhone/iPad: drag and fling show 120 Hz and under 5 ms/s hitches once pages are loaded; 60 Hz on other screens | manual (docs/PERFORMANCE.md) |
 
 ### 3.7 Book reader (EPUB, text)
 
