@@ -317,26 +317,29 @@ private struct TabBarProbe: UIViewRepresentable {
         }
 
         /// The tab bar's visible shape: on iOS 26 the bar's own frame runs
-        /// the full width while its glass (tabs and the Search circle) is
-        /// inset from the sides, narrower still in landscape. The union of
-        /// the bar's narrower subviews, looking inside full-width ones;
-        /// the bar's frame if there are none.
+        /// the full width while its glass (the tabs' platter and the Search
+        /// circle) is inset from the sides, narrower still in landscape.
+        /// First the extent of the button-sized views (single tabs, Search);
+        /// then every view that stays within 12 pt of that extent, which
+        /// adds the platter around the tabs but not wider containers (iPhone
+        /// landscape has one 160 pt wider than the glass). The bar's frame
+        /// if nothing button-sized is found.
         static func glass(of bar: UITabBar) -> CGRect {
-            let full = bar.bounds.width
-            var union = CGRect.null
+            var all: [CGRect] = []
             func walk(_ view: UIView, depth: Int) {
+                guard depth < 8 else { return }
                 for sub in view.subviews where !sub.isHidden && sub.alpha > 0.01 {
                     let frame = sub.convert(sub.bounds, to: nil)
-                    guard frame.width > 30, frame.height > 30 else { continue }
-                    if frame.width < full * 0.97 {
-                        union = union.union(frame)
-                    } else if depth < 4 {
-                        walk(sub, depth: depth + 1)
-                    }
+                    if frame.width >= 30, frame.height >= 30 { all.append(frame) }
+                    walk(sub, depth: depth + 1)
                 }
             }
             walk(bar, depth: 0)
-            return union.isNull ? bar.convert(bar.bounds, to: nil) : union
+            let buttons = all.filter { $0.width <= 140 && $0.height <= 100 }
+            let extent = buttons.reduce(CGRect.null) { $0.union($1) }
+            guard !extent.isNull else { return bar.convert(bar.bounds, to: nil) }
+            let reach = extent.insetBy(dx: -12, dy: -12)
+            return all.filter { reach.contains($0) }.reduce(extent) { $0.union($1) }
         }
 
         private static func tabBar(in view: UIView) -> UITabBar? {
