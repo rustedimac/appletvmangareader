@@ -327,6 +327,7 @@ struct LookupCardView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("lookup.card.mended")
             }
             if card.meaningSource.isFallback {

@@ -136,6 +136,7 @@ final class LookupSession {
     init(model: LookupModel? = nil, isGuest: Bool) {
         self.model = model ?? .shared
         self.isGuest = isGuest
+        LookupVoices.preload()
     }
 
     var isPanelPresented: Bool { selection != nil || needsDictionary }
@@ -500,7 +501,12 @@ final class LookupSession {
     func speakerSymbol(_ key: String) -> String { speaking == key ? "speaker.wave.2.fill" : "speaker.wave.2" }
 
     /// A Japanese voice is installed (it is on every device by default; a person can remove it).
-    static var canSpeak: Bool { LookupVoices.voice(for: LookupVoices.japanese) != nil }
+    /// Never blocks: until the voices are read (in the background) it
+    /// assumes the Japanese voice every device comes with.
+    static var canSpeak: Bool {
+        guard LookupVoices.installedIfLoaded != nil else { LookupVoices.preload(); return true }
+        return LookupVoices.voice(for: LookupVoices.japanese) != nil
+    }
 }
 
 /// Tells the session when an utterance ends, finished or stopped.

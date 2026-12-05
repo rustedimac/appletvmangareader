@@ -67,7 +67,7 @@ struct LookupTranslationResult: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .accessibilityIdentifier("\(id).label")
-                    if LookupVoices.voice(for: lookup.target) != nil {
+                    if LookupVoices.installedIfLoaded != nil, LookupVoices.voice(for: lookup.target) != nil {
                         Button {
                             lookup.speak(translated, language: lookup.target, key: id)
                         } label: {
