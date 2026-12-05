@@ -397,7 +397,7 @@ Not on Apple TV. How it works: [LOOKUP.md](LOOKUP.md).
 | Siri Remote | Does |
 | --- | --- |
 | Click a chapter | Read it |
-| Move right to **…**, then click | Mark as Read, Mark as Unread, Mark Previous as Read, Mark Series as Unread |
+| Move right to **…**, then click | Mark as Read, Mark as Unread, Mark Previous as Read |
 | Hold Select on a chapter | The same items |
 | **More** (top of the page) | Mark Series as Read / Unread |
 
