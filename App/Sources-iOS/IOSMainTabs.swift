@@ -304,10 +304,33 @@ private struct TabBarProbe: UIViewRepresentable {
 
         private func measure() {
             guard let window, let bar = Self.tabBar(in: window), !bar.isHidden else { return }
-            let frame = bar.convert(bar.bounds, to: nil)
+            let frame = Self.glass(of: bar)
             guard frame != last else { return }
             last = frame
             report?(frame)
+        }
+
+        /// The tab bar's visible shape: on iOS 26 the bar's own frame runs
+        /// the full width while its glass (tabs and the Search circle) is
+        /// inset from the sides, narrower still in landscape. The union of
+        /// the bar's narrower subviews, looking inside full-width ones;
+        /// the bar's frame if there are none.
+        static func glass(of bar: UITabBar) -> CGRect {
+            let full = bar.bounds.width
+            var union = CGRect.null
+            func walk(_ view: UIView, depth: Int) {
+                for sub in view.subviews where !sub.isHidden && sub.alpha > 0.01 {
+                    let frame = sub.convert(sub.bounds, to: nil)
+                    guard frame.width > 30, frame.height > 30 else { continue }
+                    if frame.width < full * 0.97 {
+                        union = union.union(frame)
+                    } else if depth < 4 {
+                        walk(sub, depth: depth + 1)
+                    }
+                }
+            }
+            walk(bar, depth: 0)
+            return union.isNull ? bar.convert(bar.bounds, to: nil) : union
         }
 
         private static func tabBar(in view: UIView) -> UITabBar? {

@@ -25,7 +25,14 @@ final class OnDeckUITests: XCTestCase {
     }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
-    private var bar: XCUIElement { element("onDeck.open") }
+    /// Each tab draws its own bar; the one on screen.
+    private var bar: XCUIElement { onScreen("onDeck.open") }
+    private var barFrame: CGRect { onScreen("onDeck").frame }
+
+    private func onScreen(_ id: String) -> XCUIElement {
+        let all = app.descendants(matching: .any).matching(identifier: id)
+        return all.allElementsBoundByIndex.first { $0.exists && $0.isHittable } ?? all.firstMatch
+    }
     private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
 
     /// Opens Home's first poster, reads from Continue and closes the reader
@@ -63,14 +70,15 @@ final class OnDeckUITests: XCTestCase {
     /// menu's line at the leading edge, or right above it, as wide.
     private func checkPlacement(file: StaticString = #filePath, line: UInt = #line) {
         let window = app.windows.firstMatch.frame
-        let frame = element("onDeck").frame
+        let frame = barFrame
         if isPad {
             let search = app.buttons["ipadMenu.tab.search"].frame
             let tabs = element("ipadMenu.tabs").frame
             if frame.maxY <= tabs.minY + Self.tolerance {
                 XCTAssertEqual(frame.maxX, search.maxX, accuracy: Self.tolerance, "Above the menu but not lined up",
                                file: file, line: line)
-                XCTAssertEqual(frame.minX, tabs.minX, accuracy: Self.tolerance, "Above the menu but not as wide",
+                // The tabs' element starts at its buttons, 4 pt inside its glass.
+                XCTAssertEqual(frame.minX, tabs.minX - 4, accuracy: Self.tolerance, "Above the menu but not as wide",
                                file: file, line: line)
             } else {
                 XCTAssertEqual(frame.midY, search.midY, accuracy: Self.tolerance, "Not on the menu's line",
@@ -80,15 +88,24 @@ final class OnDeckUITests: XCTestCase {
                 XCTAssertLessThan(frame.maxX, tabs.minX, "Overlaps the menu", file: file, line: line)
             }
         } else {
-            let tabBar = app.tabBars.firstMatch.frame
-            XCTAssertLessThanOrEqual(frame.maxY, tabBar.minY + Self.tolerance, "The bar overlaps the tab bar",
+            // The tab bar's own frame runs the full width on iOS 26; its
+            // glass spans its buttons (the tabs and Search) plus a margin.
+            let tabBar = app.tabBars.firstMatch
+            let buttons = tabBar.buttons.allElementsBoundByIndex.map(\.frame).filter { !$0.isEmpty }
+            let glass = buttons.reduce(CGRect.null) { $0.union($1) }
+            XCTAssertFalse(glass.isNull, "No tab bar buttons", file: file, line: line)
+            XCTAssertLessThanOrEqual(frame.maxY, tabBar.frame.minY + Self.tolerance, "The bar overlaps the tab bar",
                                      file: file, line: line)
-            XCTAssertEqual(tabBar.minY - frame.maxY, 8, accuracy: 2, "The bar isn't 8 pt above the tab bar",
+            XCTAssertEqual(frame.midX, glass.midX, accuracy: 2, "The bar isn't centered on the tab bar",
                            file: file, line: line)
-            XCTAssertEqual(frame.midX, tabBar.midX, accuracy: Self.tolerance, "The bar isn't centered on the tab bar",
-                           file: file, line: line)
-            XCTAssertEqual(frame.width, tabBar.width, accuracy: Self.tolerance, "The bar isn't as wide as the tab bar",
-                           file: file, line: line)
+            XCTAssertGreaterThanOrEqual(frame.minX, window.minX + 8, "The bar runs to the screen edge",
+                                        file: file, line: line)
+            XCTAssertLessThanOrEqual(frame.minX, glass.minX, "The bar starts inside the tab bar's first button",
+                                     file: file, line: line)
+            XCTAssertGreaterThanOrEqual(frame.maxX, glass.maxX, "The bar ends inside the tab bar's last button",
+                                        file: file, line: line)
+            XCTAssertLessThan(glass.minY - frame.maxY, 24, "The bar floats too far above the tab bar",
+                              file: file, line: line)
         }
     }
 
@@ -120,14 +137,22 @@ final class OnDeckUITests: XCTestCase {
         server.tap()
         let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
         XCTAssertTrue(posters.firstMatch.waitForExistence(timeout: 10), "No posters")
-        for _ in 0..<12 { app.swipeUp(velocity: .fast) }
+        // Swipe until the page stops moving (a long library on iPad mini
+        // takes many swipes).
+        var lastIDs: [String] = []
+        for _ in 0..<40 {
+            app.swipeUp(velocity: .fast)
+            let ids = posters.allElementsBoundByIndex.filter(\.isHittable).map(\.identifier)
+            if ids == lastIDs { break }
+            lastIDs = ids
+        }
         sleep(1)
         let lowest = posters.allElementsBoundByIndex.filter { $0.exists && !$0.frame.isEmpty }
             .map(\.frame.maxY).max() ?? 0
         // A poster cell's tap area reaches into the gap under it (IOS-55),
         // so allow one row gap below the visible caption.
-        XCTAssertLessThanOrEqual(lowest, element("onDeck").frame.minY + 16,
-                                 "The last posters end at \(lowest), under the bar at \(element("onDeck").frame.minY)")
+        XCTAssertLessThanOrEqual(lowest, barFrame.minY + 16,
+                                 "The last posters end at \(lowest), under the bar at \(barFrame.minY)")
     }
 
     func testCustomizeHomeTurnsItOff() {
