@@ -44,6 +44,8 @@ final class InkUndoGestures: NSObject, UIGestureRecognizerDelegate {
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
-        other.name != "reader.inkUndo"
+        // The palette's hold-to-move must start on time, or the palette
+        // jumps to catch up with the finger.
+        other.name != "reader.inkUndo" && other.name != AnnotationPaletteMoveGesture.name
     }
 }

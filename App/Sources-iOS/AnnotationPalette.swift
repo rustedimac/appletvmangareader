@@ -11,19 +11,22 @@ import PencilKit
 // landscape, and never leaves the area between the top bar and the
 // bottom bar's line (John, 2026-12-03).
 
-/// The tool new ink is drawn with. Saved, so the next book opens with the
-/// same pen.
+/// The tools and each one's own settings, saved, so the next book opens
+/// with the same pen. The pen and the marker each keep their own color and
+/// width, and the eraser its own mode and width (John, 2026-12-05).
 struct AnnotationTool: Codable, Equatable {
     enum Kind: String, Codable, CaseIterable, Identifiable {
         case pen, marker, eraser, lasso
         var id: String { rawValue }
 
         var isInking: Bool { self == .pen || self == .marker }
+        /// Tapping the tool while it is the tool opens its settings.
+        var hasSettings: Bool { self != .lasso }
 
         var title: String {
             switch self {
             case .pen: "Pen"
-            case .marker: "Marker"
+            case .marker: "Highlighter"
             case .eraser: "Eraser"
             case .lasso: "Lasso"
             }
@@ -58,22 +61,75 @@ struct AnnotationTool: Codable, Equatable {
         }
     }
 
+    /// What the eraser takes off: every stroke it touches, or only the
+    /// part of a stroke it is rubbed over.
+    enum EraserMode: String, Codable, CaseIterable, Identifiable {
+        case stroke, partial
+        var id: String { rawValue }
+        var title: String {
+            switch self {
+            case .stroke: "Whole Stroke"
+            case .partial: "Partial"
+            }
+        }
+    }
+
+    /// An inking tool's own color (sRGB red, green, blue, alpha) and width.
+    struct Ink: Codable, Equatable {
+        var rgba: [Double]
+        var width: Width = .medium
+
+        var uiColor: UIColor {
+            let c = rgba.count == 4 ? rgba : [0, 0, 0, 1]
+            return UIColor(red: c[0], green: c[1], blue: c[2], alpha: c[3])
+        }
+
+        var color: Color { Color(uiColor: uiColor) }
+    }
+
     var kind: Kind = .pen
     /// The inking tool to go back to from the eraser or lasso (and for the
     /// Pencil's "switch to previous tool").
     var lastInking: Kind = .pen
     /// The tool before the current one, for the Pencil's double-tap.
     var previous: Kind = .eraser
-    /// sRGB red, green, blue, alpha.
-    var rgba: [Double] = [0, 0, 0, 1]
-    var width: Width = .medium
+    var pen = Ink(rgba: [0, 0, 0, 1])
+    /// Yellow, the highlighter's usual color.
+    var marker = Ink(rgba: [1, 0.8, 0, 1])
+    var eraserMode: EraserMode = .stroke
+    var eraserWidth: Width = .medium
 
-    var uiColor: UIColor {
-        let c = rgba.count == 4 ? rgba : [0, 0, 0, 1]
-        return UIColor(red: c[0], green: c[1], blue: c[2], alpha: c[3])
+    init() {}
+
+    private enum CodingKeys: String, CodingKey {
+        case kind, lastInking, previous, pen, marker, eraserMode, eraserWidth
     }
 
-    var color: Color { Color(uiColor: uiColor) }
+    /// Before 2026-12-05 every inking tool shared one color and width.
+    private enum SharedInkKeys: String, CodingKey { case rgba, width }
+
+    init(from decoder: Decoder) throws {
+        let fallback = AnnotationTool()
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        kind = (try? c.decodeIfPresent(Kind.self, forKey: .kind)) ?? fallback.kind
+        lastInking = (try? c.decodeIfPresent(Kind.self, forKey: .lastInking)) ?? fallback.lastInking
+        previous = (try? c.decodeIfPresent(Kind.self, forKey: .previous)) ?? fallback.previous
+        eraserMode = (try? c.decodeIfPresent(EraserMode.self, forKey: .eraserMode)) ?? fallback.eraserMode
+        eraserWidth = (try? c.decodeIfPresent(Width.self, forKey: .eraserWidth)) ?? fallback.eraserWidth
+        var pen = fallback.pen, marker = fallback.marker
+        let shared = try decoder.container(keyedBy: SharedInkKeys.self)
+        if let rgba = try? shared.decodeIfPresent([Double].self, forKey: .rgba), rgba.count == 4 { pen.rgba = rgba }
+        if let width = try? shared.decodeIfPresent(Width.self, forKey: .width) { pen.width = width; marker.width = width }
+        self.pen = (try? c.decodeIfPresent(Ink.self, forKey: .pen)) ?? pen
+        self.marker = (try? c.decodeIfPresent(Ink.self, forKey: .marker)) ?? marker
+    }
+
+    /// The pen's or the marker's ink (the pen's for the other tools).
+    func ink(for kind: Kind) -> Ink { kind == .marker ? marker : pen }
+
+    mutating func editInk(for kind: Kind, _ edit: (inout Ink) -> Void) {
+        if kind == .marker { edit(&marker) } else { edit(&pen) }
+    }
 
     mutating func select(_ new: Kind) {
         guard new != kind else { return }
@@ -82,27 +138,32 @@ struct AnnotationTool: Codable, Equatable {
         if new.isInking { lastInking = new }
     }
 
-    mutating func setColor(_ color: UIColor) {
+    static func rgba(of color: UIColor) -> [Double]? {
         var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-        guard color.getRed(&r, green: &g, blue: &b, alpha: &a) else { return }
-        rgba = [r, g, b, a].map { (Double($0) * 1000).rounded() / 1000 }
-        // Picking a color means drawing with it.
-        if !kind.isInking { select(lastInking) }
+        guard color.getRed(&r, green: &g, blue: &b, alpha: &a) else { return nil }
+        return [r, g, b, a].map { (Double($0) * 1000).rounded() / 1000 }
     }
 
     /// Stroke width in canvas points for an inking tool.
     func points(for kind: Kind) -> CGFloat {
         let steps: [CGFloat] = kind == .marker ? [10, 18, 30] : [1.5, 3.5, 7]
-        let wanted = steps[width.rawValue]
+        let wanted = steps[ink(for: kind).width.rawValue]
         let range = kind.inkType.validWidthRange
         return min(max(wanted, range.lowerBound), range.upperBound)
     }
 
+    /// The partial eraser's width in canvas points.
+    var eraserPoints: CGFloat { [8, 16, 32][eraserWidth.rawValue] }
+
     var pkTool: PKTool {
         switch kind {
-        case .eraser: PKEraserTool(.vector)
+        case .eraser:
+            switch eraserMode {
+            case .stroke: PKEraserTool(.vector)
+            case .partial: PKEraserTool(.bitmap, width: eraserPoints)
+            }
         case .lasso: PKLassoTool()
-        case .pen, .marker: PKInkingTool(kind.inkType, color: uiColor, width: points(for: kind))
+        case .pen, .marker: PKInkingTool(kind.inkType, color: ink(for: kind).uiColor, width: points(for: kind))
         }
     }
 
@@ -182,12 +243,12 @@ enum AnnotationPaletteStore {
 enum AnnotationPaletteMetrics {
     /// As tall as the reader's bars, so it reads as one of them.
     static let height: CGFloat = ReaderBarMetrics.height
-    /// How long a finger holds the palette before it moves with the
-    /// finger (John, 2026-12-05: no handle; hold, then drag).
-    static let holdToMove: Double = 0.3
     /// Gap below the top bar's capsule: 8 pt, the gap between the bars'
     /// own controls and the page bar's rows.
     static let topGap: CGFloat = Space.s
+    /// How much the palette grows while it is held to move, as a lifted
+    /// thing would.
+    static let liftScale: CGFloat = 1.05
 }
 
 /// Places its one subview at `fraction` of the room inside `insets`,
@@ -226,14 +287,17 @@ private struct ClampedPlacement: SwiftUI.Layout {
 }
 
 /// The floating tool palette, shown while Annotate is on. Fills the area
-/// it is given (between the reader's bars) and places itself in it.
+/// it is given (between the reader's bars) and places itself in it. Touch
+/// and hold anywhere on it, then drag, to move it
+/// (`AnnotationPaletteMoveGesture`).
 struct AnnotationPaletteArea: View {
     let annotations: ReaderAnnotations
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var area: CGSize = .zero
     @State private var paletteSize: CGSize = .zero
-    /// The fraction when the drag began; nil while not dragging.
-    @State private var dragStart: CGPoint?
+    /// The fraction when the hold began; nil while not moving.
+    @State private var moveStart: CGPoint?
 
     private var isLandscape: Bool { area.width > area.height }
 
@@ -243,76 +307,81 @@ struct AnnotationPaletteArea: View {
         return EdgeInsets(top: AnnotationPaletteMetrics.topGap, leading: side, bottom: 0, trailing: side)
     }
 
+    private var fraction: CGPoint { annotations.palettePlacement.point(landscape: isLandscape) }
+
+    /// The palette's frame in this view, for the hold-to-move gesture.
+    private var paletteFrame: CGRect {
+        let bounds = CGRect(origin: .zero, size: area)
+        return CGRect(origin: ClampedPlacement.origin(fraction: fraction, size: paletteSize, in: bounds, insets: insets),
+                      size: paletteSize)
+    }
+
     var body: some View {
-        ClampedPlacement(fraction: annotations.palettePlacement.point(landscape: isLandscape), insets: insets) {
-            AnnotationPalette(annotations: annotations, drag: drag)
-                // Lifted while it moves.
-                .scaleEffect(annotations.paletteMoving ? 1.04 : 1)
-                .animation(.easeOut(duration: 0.15), value: annotations.paletteMoving)
+        ClampedPlacement(fraction: fraction, insets: insets) {
+            AnnotationPalette(annotations: annotations, isMoving: moveStart != nil)
                 // Its own glass group: in the bars' group it would melt
                 // into the top bar when dragged near it.
                 .glassGroup(spacing: 0)
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { paletteSize = $0 }
+                .scaleEffect(moveStart != nil && !reduceMotion ? AnnotationPaletteMetrics.liftScale : 1)
+                .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: moveStart != nil)
+        }
+        .background {
+            AnnotationPaletteMoveInstaller(frame: paletteFrame, onBegan: beginMove, onMoved: move, onEnded: endMove)
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { area = $0 }
-        // A drag moves the palette with the finger, nothing animated in
-        // between (the flicker John saw was the system palette animating).
-        .transaction { if dragStart != nil { $0.animation = nil } }
+        // A move follows the finger, nothing animated in between.
+        .transaction { if moveStart != nil { $0.animation = nil } }
     }
 
-    /// Hold anywhere on the palette (but its two menus), then drag. The
-    /// buttons ignore the release that ends a move (`paletteMoving`).
-    private var drag: some Gesture {
-        LongPressGesture(minimumDuration: AnnotationPaletteMetrics.holdToMove)
-            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
-            .onChanged { state in
-                guard case .second(true, let drag) = state else { return }
-                if !annotations.paletteMoving {
-                    annotations.paletteMoving = true
-                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                }
-                guard let value = drag else { return }
-                let landscape = isLandscape
-                let start = dragStart ?? annotations.palettePlacement.point(landscape: landscape)
-                if dragStart == nil { dragStart = start }
-                let room = ClampedPlacement.room(for: paletteSize, in: CGRect(origin: .zero, size: area),
-                                                 insets: insets)
-                let point = CGPoint(x: room.width > 0 ? start.x + value.translation.width / room.width : start.x,
-                                    y: room.height > 0 ? start.y + value.translation.height / room.height : start.y)
-                var transaction = Transaction(animation: nil)
-                transaction.disablesAnimations = true
-                withTransaction(transaction) {
-                    annotations.palettePlacement.set(point, landscape: landscape)
-                }
-            }
-            .onEnded { _ in
-                dragStart = nil
-                annotations.savePalettePlacement()
-                // After the buttons have seen the release.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { annotations.paletteMoving = false }
-            }
+    private func beginMove() {
+        moveStart = fraction
+    }
+
+    private func move(by travel: CGSize) {
+        guard let start = moveStart else { return }
+        let room = ClampedPlacement.room(for: paletteSize, in: CGRect(origin: .zero, size: area), insets: insets)
+        let point = CGPoint(x: room.width > 0 ? start.x + travel.width / room.width : start.x,
+                            y: room.height > 0 ? start.y + travel.height / room.height : start.y)
+        var transaction = Transaction(animation: nil)
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            annotations.palettePlacement.set(point, landscape: isLandscape)
+        }
+    }
+
+    private func endMove() {
+        guard moveStart != nil else { return }
+        moveStart = nil
+        annotations.savePalettePlacement()
     }
 }
 
-/// The palette itself: a glass capsule with the tools, the ink (color and
-/// width), layers, undo and redo, and collapse; hold it anywhere but the
-/// eraser and layers menus, then drag, to move it. Collapsed, a round
-/// button with the current tool; a tap opens it again.
-private struct AnnotationPalette<Drag: Gesture>: View {
+/// The palette itself: a glass capsule with the tools, Layers, undo and
+/// redo, and collapse. Tapping the tool in use opens its own settings
+/// (color and width; the eraser's mode and width). Collapsed, a round
+/// button with the current tool; a tap opens it again. Collapsing and
+/// expanding morph one into the other.
+private struct AnnotationPalette: View {
     let annotations: ReaderAnnotations
-    let drag: Drag
-    @State private var showsInk = false
+    let isMoving: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var glass
+    /// The tool whose settings popover is up.
+    @State private var settingsFor: AnnotationTool.Kind?
     @State private var canUndo = false
     @State private var canRedo = false
 
     private var tool: AnnotationTool { annotations.tool }
 
     var body: some View {
-        Group {
+        ZStack {
             if annotations.paletteCollapsed {
                 collapsed
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.5).combined(with: .opacity))
             } else {
                 expanded
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
             }
         }
         .environment(\.colorScheme, .dark)
@@ -324,16 +393,22 @@ private struct AnnotationPalette<Drag: Gesture>: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidUndoChange)) { _ in refreshUndo() }
         .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidRedoChange)) { _ in refreshUndo() }
         .onChange(of: annotations.revision, initial: true) { _, _ in refreshUndo() }
+        .onChange(of: isMoving) { _, moving in if moving { settingsFor = nil } }
+    }
+
+    private func setCollapsed(_ collapsed: Bool) {
+        settingsFor = nil
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.32)) {
+            annotations.setPaletteCollapsed(collapsed)
+        }
     }
 
     private var expanded: some View {
         HStack(spacing: 0) {
             toolButton(.pen)
             toolButton(.marker)
-            // The lasso is a long-press on the eraser, which frees a slot for
-            // Layers on a 361 pt iPhone (John, 2026-12-03).
-            eraserButton
-            inkButton
+            toolButton(.eraser)
+            toolButton(.lasso)
             layersButton
             button("arrow.uturn.backward", label: "Undo", id: "reader.annotations.undo") {
                 annotations.undo()
@@ -346,53 +421,75 @@ private struct AnnotationPalette<Drag: Gesture>: View {
             }
             .disabled(!canRedo)
             button("arrow.down.right.and.arrow.up.left", label: "Collapse Tools", id: "reader.annotations.collapse") {
-                annotations.setPaletteCollapsed(true)
+                setCollapsed(true)
             }
         }
         .padding(.vertical, ReaderBarMetrics.inset)
         .padding(.horizontal, ReaderBarMetrics.groupedEndInset)
         .fixedSize()
         .frame(height: AnnotationPaletteMetrics.height)
-        // The gaps between buttons move it too.
-        .background { Capsule().fill(Color.clear).contentShape(Capsule()).simultaneousGesture(drag) }
         .glassChrome(in: Capsule(), fallback: .ultraThinMaterial)
+        .glassMorphID("palette", in: glass)
         .contentShape(Capsule())
+        .accessibilityHint("Touch and hold, then drag, to move the tools.")
     }
 
-    /// Not a Button: a button would also fire when a drag that began on
-    /// it ends, since the button moves with the finger.
     private var collapsed: some View {
-        Image(systemName: tool.kind.symbol)
+        Button {
+            setCollapsed(false)
+        } label: {
+            glyph(tool.kind)
+                .frame(width: AnnotationPaletteMetrics.height, height: AnnotationPaletteMetrics.height)
+                .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .glassChrome(in: Circle(), fallback: .ultraThinMaterial)
+        .glassMorphID("palette", in: glass)
+        .accessibilityLabel("Show Tools")
+        .accessibilityValue(tool.kind.title)
+        .accessibilityHint("Touch and hold, then drag, to move it.")
+        .accessibilityIdentifier("reader.annotations.expand")
+    }
+
+    /// A tool's glyph with its own ink under it: a thin line for the pen,
+    /// and for the highlighter a broad, see-through band behind the glyph,
+    /// so it reads as a highlighter and not a second pen (John,
+    /// 2026-12-05). Outlined, so black ink shows on the dark glass.
+    private func glyph(_ kind: AnnotationTool.Kind) -> some View {
+        let ink = tool.ink(for: kind)
+        return Image(systemName: kind.symbol)
             .font(.body.weight(.semibold))
             .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
-            .foregroundStyle(tool.kind.isInking ? AnyShapeStyle(tool.color) : AnyShapeStyle(.primary))
-            .frame(width: AnnotationPaletteMetrics.height, height: AnnotationPaletteMetrics.height)
-            .glassChrome(in: Circle(), fallback: .ultraThinMaterial)
-            .contentShape(Circle())
-            .onTapGesture { annotations.setPaletteCollapsed(false) }
-            .simultaneousGesture(drag)
-            .accessibilityElement()
-            .accessibilityAddTraits(.isButton)
-            .accessibilityLabel("Show Tools")
-            .accessibilityValue(tool.kind.title)
-            .accessibilityAction { annotations.setPaletteCollapsed(false) }
-            .accessibilityIdentifier("reader.annotations.expand")
+            .background(alignment: .bottom) {
+                if kind == .marker {
+                    Capsule()
+                        .fill(ink.color.opacity(0.6))
+                        .overlay { Capsule().strokeBorder(.primary.opacity(0.35), lineWidth: 0.5) }
+                        .frame(width: 22, height: 8)
+                        .offset(y: 4)
+                }
+            }
+            .overlay(alignment: .bottom) {
+                if kind == .pen {
+                    Capsule()
+                        .fill(ink.color)
+                        .overlay { Capsule().strokeBorder(.primary.opacity(0.5), lineWidth: 0.5) }
+                        .frame(width: 14, height: 3)
+                        .offset(y: 6)
+                }
+            }
     }
 
     private func toolButton(_ kind: AnnotationTool.Kind) -> some View {
         let selected = tool.kind == kind
         return Button {
-            guard !annotations.paletteMoving else { return }
-            if selected, kind.isInking {
-                showsInk = true
+            if selected, kind.hasSettings {
+                settingsFor = kind
             } else {
                 annotations.selectTool(kind)
             }
         } label: {
-            Image(systemName: kind.symbol)
-                .font(.body.weight(.semibold))
-                .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
-                .foregroundStyle(selected && kind.isInking ? AnyShapeStyle(tool.color) : AnyShapeStyle(.primary))
+            glyph(kind)
                 .frame(width: ReaderBarMetrics.groupedWidth - 4, height: ReaderBarMetrics.groupedWidth - 4)
                 .background {
                     if selected {
@@ -404,47 +501,21 @@ private struct AnnotationPalette<Drag: Gesture>: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(kind.title)
+        .accessibilityHint(selected && kind.hasSettings ? "Tap again for its settings." : "")
         .accessibilityIdentifier("reader.annotations.tool.\(kind.rawValue)")
-        .simultaneousGesture(drag)
         .accessibilityAddTraits(selected ? .isSelected : [])
-    }
-
-    /// Eraser, or Lasso while the lasso is the tool. A tap picks the tool
-    /// shown; touch and hold for the other one. The small tick in the
-    /// corner says there is more under it, as in Apple's own palettes.
-    private var eraserButton: some View {
-        let shown: AnnotationTool.Kind = tool.kind == .lasso ? .lasso : .eraser
-        let selected = tool.kind == shown
-        return Menu {
-            Button { annotations.selectTool(.eraser) } label: { Label("Eraser", systemImage: "eraser") }
-            Button { annotations.selectTool(.lasso) } label: { Label("Lasso", systemImage: "lasso") }
-        } label: {
-            Image(systemName: shown.symbol)
-                .font(.body.weight(.semibold))
-                .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
-                .frame(width: ReaderBarMetrics.groupedWidth - 4, height: ReaderBarMetrics.groupedWidth - 4)
-                .background {
-                    if selected { Circle().fill(.primary.opacity(0.18)) }
+        .popover(isPresented: Binding(get: { settingsFor == kind },
+                                      set: { if !$0, settingsFor == kind { settingsFor = nil } })) {
+            Group {
+                if kind == .eraser {
+                    AnnotationEraserChoices(annotations: annotations)
+                } else {
+                    AnnotationInkChoices(annotations: annotations, kind: kind)
                 }
-                .overlay(alignment: .bottomTrailing) {
-                    Image(systemName: "arrowtriangle.down.fill")
-                        .font(.system(size: 5, weight: .bold))
-                        .rotationEffect(.degrees(-45))
-                        .opacity(0.7)
-                        .offset(x: -3, y: -3)
-                        .accessibilityHidden(true)
-                }
-                .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
-                .contentShape(Rectangle())
-        } primaryAction: {
-            annotations.selectTool(shown)
+            }
+            .presentationCompactAdaptation(.popover)
+            .preferredColorScheme(.dark)
         }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .accessibilityLabel(shown.title)
-        .accessibilityHint("Touch and hold for the \(shown == .eraser ? "lasso" : "eraser").")
-        .accessibilityIdentifier("reader.annotations.tool.eraser")
-        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     /// The layers, top first, the active one checked and hidden ones with
@@ -483,37 +554,8 @@ private struct AnnotationPalette<Drag: Gesture>: View {
         .accessibilityIdentifier("reader.annotations.layers")
     }
 
-    /// The ink's color, sized by its width; opens the color and width
-    /// choices.
-    private var inkButton: some View {
-        Button {
-            guard !annotations.paletteMoving else { return }
-            showsInk = true
-        } label: {
-            Circle()
-                .fill(tool.color)
-                .overlay { Circle().strokeBorder(.primary.opacity(0.6), lineWidth: 1.5) }
-                .frame(width: [14, 18, 22][tool.width.rawValue], height: [14, 18, 22][tool.width.rawValue])
-                .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Color and Width")
-        .accessibilityValue(tool.width.title)
-        .accessibilityIdentifier("reader.annotations.ink")
-        .simultaneousGesture(drag)
-        .popover(isPresented: $showsInk) {
-            AnnotationInkChoices(annotations: annotations)
-                .presentationCompactAdaptation(.popover)
-                .preferredColorScheme(.dark)
-        }
-    }
-
     private func button(_ symbol: String, label: String, id: String, action: @escaping () -> Void) -> some View {
-        Button {
-            guard !annotations.paletteMoving else { return }
-            action()
-        } label: {
+        Button(action: action) {
             Image(systemName: symbol)
                 .font(.body.weight(.semibold))
                 .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
@@ -523,7 +565,6 @@ private struct AnnotationPalette<Drag: Gesture>: View {
         .buttonStyle(.plain)
         .accessibilityLabel(label)
         .accessibilityIdentifier(id)
-        .simultaneousGesture(drag)
     }
 
     private func refreshUndo() {
@@ -533,40 +574,51 @@ private struct AnnotationPalette<Drag: Gesture>: View {
     }
 }
 
-/// Color swatches, a custom color and the three widths.
+private enum AnnotationChoicesMetrics {
+    static let swatch: CGFloat = 32
+    static let columns = 5
+    static var width: CGFloat { CGFloat(columns) * swatch + CGFloat(columns - 1) * Space.s + 2 * Space.l }
+}
+
+/// The pen's or the highlighter's own color swatches, custom color and
+/// width.
 private struct AnnotationInkChoices: View {
     let annotations: ReaderAnnotations
+    let kind: AnnotationTool.Kind
 
     var body: some View {
-        let tool = annotations.tool
+        let ink = annotations.tool.ink(for: kind)
         VStack(alignment: .leading, spacing: Space.m) {
-            LazyVGrid(columns: Array(repeating: GridItem(.fixed(32), spacing: Space.s), count: 5),
+            Text(kind.title)
+                .font(.headline)
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(AnnotationChoicesMetrics.swatch), spacing: Space.s),
+                                     count: AnnotationChoicesMetrics.columns),
                       alignment: .leading, spacing: Space.s) {
                 ForEach(AnnotationTool.swatches) { swatch in
-                    let selected = tool.rgba == swatch.rgba
+                    let selected = ink.rgba == swatch.rgba
                     Button {
                         annotations.setInkColor(UIColor(red: swatch.rgba[0], green: swatch.rgba[1],
-                                                        blue: swatch.rgba[2], alpha: swatch.rgba[3]))
+                                                        blue: swatch.rgba[2], alpha: swatch.rgba[3]), for: kind)
                     } label: {
                         Circle()
                             .fill(Color(red: swatch.rgba[0], green: swatch.rgba[1], blue: swatch.rgba[2]))
                             .overlay { Circle().strokeBorder(.primary.opacity(0.35), lineWidth: 1) }
                             .padding(selected ? 4 : 0)
                             .overlay { if selected { Circle().strokeBorder(.primary, lineWidth: 2) } }
-                            .frame(width: 32, height: 32)
+                            .frame(width: AnnotationChoicesMetrics.swatch, height: AnnotationChoicesMetrics.swatch)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(swatch.name)
                     .accessibilityAddTraits(selected ? .isSelected : [])
                 }
                 ColorPicker("Custom Color", selection: Binding(
-                    get: { annotations.tool.color },
-                    set: { annotations.setInkColor(UIColor($0)) }))
+                    get: { annotations.tool.ink(for: kind).color },
+                    set: { annotations.setInkColor(UIColor($0), for: kind) }))
                     .labelsHidden()
-                    .frame(width: 32, height: 32)
+                    .frame(width: AnnotationChoicesMetrics.swatch, height: AnnotationChoicesMetrics.swatch)
             }
-            Picker("Width", selection: Binding(get: { annotations.tool.width },
-                                               set: { annotations.setInkWidth($0) })) {
+            Picker("Width", selection: Binding(get: { annotations.tool.ink(for: kind).width },
+                                               set: { annotations.setInkWidth($0, for: kind) })) {
                 ForEach(AnnotationTool.Width.allCases) { width in
                     Text(width.title).tag(width)
                 }
@@ -575,6 +627,46 @@ private struct AnnotationInkChoices: View {
             .accessibilityIdentifier("reader.annotations.width")
         }
         .padding(Space.l)
-        .frame(width: 5 * 32 + 4 * Space.s + 2 * Space.l)
+        .frame(width: AnnotationChoicesMetrics.width)
+        .accessibilityIdentifier("reader.annotations.settings.\(kind.rawValue)")
+    }
+}
+
+/// The eraser's mode (whole strokes, or only the part rubbed over) and,
+/// for the partial eraser, its width.
+private struct AnnotationEraserChoices: View {
+    let annotations: ReaderAnnotations
+
+    var body: some View {
+        let tool = annotations.tool
+        VStack(alignment: .leading, spacing: Space.m) {
+            Text("Eraser")
+                .font(.headline)
+            Picker("Erase", selection: Binding(get: { annotations.tool.eraserMode },
+                                               set: { annotations.setEraserMode($0) })) {
+                ForEach(AnnotationTool.EraserMode.allCases) { mode in
+                    Text(mode.title).tag(mode)
+                }
+            }
+            .pickerStyle(.segmented)
+            .accessibilityIdentifier("reader.annotations.eraserMode")
+            Picker("Width", selection: Binding(get: { annotations.tool.eraserWidth },
+                                               set: { annotations.setEraserWidth($0) })) {
+                ForEach(AnnotationTool.Width.allCases) { width in
+                    Text(width.title).tag(width)
+                }
+            }
+            .pickerStyle(.segmented)
+            .disabled(tool.eraserMode == .stroke)
+            .accessibilityIdentifier("reader.annotations.eraserWidth")
+            Text(tool.eraserMode == .stroke ? "Takes off every stroke it touches."
+                                            : "Takes off only what you rub over.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(Space.l)
+        .frame(width: AnnotationChoicesMetrics.width)
+        .accessibilityIdentifier("reader.annotations.settings.eraser")
     }
 }

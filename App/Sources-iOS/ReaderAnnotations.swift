@@ -64,8 +64,6 @@ final class ReaderAnnotations {
     @ObservationIgnored private let inputCanvases = NSHashTable<PKCanvasView>.weakObjects()
     /// The input canvas that is first responder: Undo and Redo use its
     /// undo manager.
-    /// The palette is held and moving: its buttons ignore the release.
-    var paletteMoving = false
     @ObservationIgnored weak var activeCanvas: PKCanvasView? {
         didSet { if let manager = activeCanvas?.undoManager { historyManager = manager } }
     }
@@ -392,15 +390,23 @@ final class ReaderAnnotations {
         change(tool: { $0.select(kind) })
     }
 
-    func setInkColor(_ color: UIColor) {
-        change(tool: { $0.setColor(color) })
+    /// The pen's or the highlighter's own color.
+    func setInkColor(_ color: UIColor, for kind: AnnotationTool.Kind) {
+        guard let rgba = AnnotationTool.rgba(of: color) else { return }
+        change(tool: { $0.editInk(for: kind) { $0.rgba = rgba } })
     }
 
-    func setInkWidth(_ width: AnnotationTool.Width) {
-        change(tool: {
-            $0.width = width
-            if !$0.kind.isInking { $0.select($0.lastInking) }
-        })
+    /// The pen's or the highlighter's own width.
+    func setInkWidth(_ width: AnnotationTool.Width, for kind: AnnotationTool.Kind) {
+        change(tool: { $0.editInk(for: kind) { $0.width = width } })
+    }
+
+    func setEraserMode(_ mode: AnnotationTool.EraserMode) {
+        change(tool: { $0.eraserMode = mode })
+    }
+
+    func setEraserWidth(_ width: AnnotationTool.Width) {
+        change(tool: { $0.eraserWidth = width })
     }
 
     private func change(tool edit: (inout AnnotationTool) -> Void) {

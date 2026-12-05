@@ -16,8 +16,8 @@ public enum AnnotationDemo {
         case threeFingerTap
         /// Holds the palette, drags it, then folds it.
         case dragPalette
-        /// Holds on the eraser.
-        case hold
+        /// Taps the tool in use again; its settings open.
+        case toolSettings
         /// Taps a palette button.
         case tap
         /// Double-taps the Pencil.
@@ -53,8 +53,9 @@ public enum AnnotationDemo {
             Step(id: "palette", symbol: "hand.draw", input: "Move or fold the tools",
                  caption: "Hold the palette for a moment, then drag it anywhere; the arrows button folds it into one round button.",
                  motion: .dragPalette),
-            Step(id: "lasso", symbol: "lasso", input: "Hold the eraser",
-                 caption: "Touch and hold the eraser for the lasso, to select ink and move it.", motion: .hold),
+            Step(id: "settings", symbol: "paintpalette", input: "Tap a tool again",
+                 caption: "Each pen keeps its own color and width, and the eraser can take off whole strokes or only what you rub over. Tap the tool you're using to change them.",
+                 motion: .toolSettings),
             Step(id: "layers", symbol: "square.3.layers.3d", input: "Layers button",
                  caption: "Pick the layer you draw on, or open Layers to add, hide or rename them.", motion: .tap),
         ]

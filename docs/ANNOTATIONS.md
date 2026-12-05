@@ -133,20 +133,34 @@ stroke.
   system's `PKToolPicker`: on iPhone the system palette only docks at the
   bottom (iOS 27 morphs it between a pill, a circle and the full bar while
   it's dragged) and on iPad it only snaps to edges. Ours is a glass capsule
-  as tall as the reader's bars: Pen, Marker, Eraser (touch
-  and hold for Lasso: a small corner tick marks the hold, and the button
-  shows the lasso while it is the tool), Color and Width, Layers, Undo,
-  Redo, and Collapse (to a round button showing the tool). Lasso moved
-  under the eraser so Layers fits a 361 pt iPhone. Layers opens a menu:
-  the layers top first, the active one checked, each with its eye, then
-  "Layers…", which opens the options on the layers page
-  (`layersPageRequested`). No handle (John, 2026-12-05): hold the palette anywhere but its two
-  menus (Eraser, Layers) for a moment, then drag; it lifts a little, and
-  the release that ends a move doesn't tap the button under it. It stays
+  as tall as the reader's bars: Pen, Highlighter, Eraser, Lasso, Layers,
+  Undo, Redo, and Collapse (to a round button showing the tool). Each tool
+  keeps its own settings (John, 2026-12-05): the pen and the highlighter
+  their own color and width, the eraser its mode (Whole Stroke, PencilKit's
+  vector eraser, or Partial, the bitmap eraser that takes off only what it
+  is rubbed over) and the partial eraser's width. One tap picks a tool; a
+  tap on the tool in use opens its settings in a popover (there is no
+  separate color button). The highlighter's glyph sits on a broad,
+  see-through band of its own color so it can't be taken for a second pen.
+  Layers opens a menu: the layers top first, the active one checked, each
+  with its eye, then "Layers…", which opens the options on the layers page
+  (`layersPageRequested`). Collapse and expand animate (the glass morphs on
+  iOS 26 and later; a fade with Reduce Motion).
+- The ink overlay is always drawn in the light appearance: in the dark
+  reader PencilKit otherwise shows black ink as white and white as black
+  (John, 2026-12-05). Exports already render light.
+- Moving it (John, 2026-12-05: no handle): touch and hold anywhere on the
+  palette, buttons and menus included, for a quarter of a second, then
+  drag. It lifts a little with a light haptic tap and follows the finger
+  from where it was held, with no jump. This is a UIKit long press on the
+  window (`AnnotationPaletteMove.swift`), not a SwiftUI gesture: once it
+  starts it cancels every other gesture on that touch, so dropping the
+  palette never taps the button under the finger, and the two-finger undo
+  tap doesn't hold it back (`InkUndoGestures` lets it run). It stays
   where it is dropped. The place is kept per orientation as fractions of the room
   between the top bar (8 pt below it) and the bottom bar's line, inside the
   bars' side margins, so it never leaves the screen and an edge stays an
-  edge when the window or the palette changes size. Tool, color, width,
+  edge when the window or the palette changes size. Tools and their settings,
   place and collapsed are saved in UserDefaults (reset at launch in UI tests
   unless `-annotationPaletteKeep`). The input canvas is first responder
   while annotating, so Undo/Redo and ⌘Z reach its strokes.

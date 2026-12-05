@@ -346,9 +346,9 @@ While Annotate is on in the page reader (docs/ANNOTATIONS.md):
 | Two-finger tap | Undo (never draws a dot, turns the page or zooms) |
 | Three-finger tap | Redo |
 | Palette Undo / Redo, Cmd-Z / Shift-Cmd-Z | Undo / Redo |
-| Touch and hold the eraser | Lasso |
+| Tap the tool in use | Its own settings: color and width for the pen and highlighter, Whole Stroke or Partial (and width) for the eraser |
 | Palette Layers | Pick the layer new ink goes to; "Layers…" opens the layers page |
-| Hold the palette, then drag / Collapse | Move the tools anywhere / fold them to one button |
+| Hold the palette anywhere, then drag / Collapse | Move the tools anywhere / fold them to one button |
 | Pencil double-tap or squeeze (iPad) | What Settings > Apple Pencil says |
 
 With the bars down and ink on the page (Annotate off), a small round

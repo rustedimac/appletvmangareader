@@ -195,23 +195,41 @@ private struct DemoPage: View {
         case .dragPalette:
             let y = size.height - 60
             if t < 0.65 {
-                let x = 16 + (size.width - 200) * min(1, t / 0.55)
+                // Held first (the ring fills), then it moves with the finger.
+                let hold = 0.15
+                let x = 16 + (size.width - 200) * min(1, max(0, t - hold) / (0.55 - hold))
                 palette(gc, origin: CGPoint(x: x, y: y), glyphs: ["pencil.tip", "highlighter", "eraser", "arrow.down.right.and.arrow.up.left"])
-                symbol(gc, "hand.point.up.left.fill", at: CGPoint(x: x + 22, y: y + 34))
+                let finger = CGPoint(x: x + 60, y: y + 19)
+                if t < hold {
+                    let ring = Path(ellipseIn: CGRect(x: finger.x - 20, y: finger.y - 20, width: 40, height: 40))
+                    gc.stroke(ring.trimmedPath(from: 0, to: t / hold), with: .color(.blue), lineWidth: 3)
+                }
+                symbol(gc, "hand.point.up.left.fill", at: CGPoint(x: finger.x + 8, y: finger.y + 24))
             } else {
                 let c = CGRect(x: size.width - 70, y: y, width: 38, height: 38)
                 gc.fill(Path(ellipseIn: c), with: .color(.black.opacity(0.8)))
                 symbol(gc, "pencil.tip", at: CGPoint(x: c.midX, y: c.midY), size: 18, color: .white)
             }
-        case .hold:
+        case .toolSettings:
             let origin = CGPoint(x: size.width / 2 - 70, y: size.height - 60)
-            let lasso = t > 0.6
-            palette(gc, origin: origin, glyphs: ["pencil.tip", "highlighter", lasso ? "lasso" : "eraser", "square.3.layers.3d"],
-                    highlight: 2)
-            let c = CGPoint(x: origin.x + 23 + 60, y: origin.y + 19)
-            let ring = Path(ellipseIn: CGRect(x: c.x - 20, y: c.y - 20, width: 40, height: 40))
-            gc.stroke(ring.trimmedPath(from: 0, to: min(1, t / 0.6)), with: .color(.blue), lineWidth: 3)
-            symbol(gc, "hand.point.up.left.fill", at: CGPoint(x: c.x + 8, y: c.y + 24))
+            palette(gc, origin: origin, glyphs: ["pencil.tip", "highlighter", "eraser", "square.3.layers.3d"],
+                    highlight: 0)
+            if t > 0.35 {
+                let card = CGRect(x: origin.x - 10, y: origin.y - 86, width: 160, height: 76)
+                gc.fill(RoundedRectangle(cornerRadius: Radius.small).path(in: card), with: .color(.black.opacity(0.85)))
+                let colors: [Color] = [.black, .white, .red, .orange, .blue]
+                for (i, color) in colors.enumerated() {
+                    let dot = CGRect(x: card.minX + 12 + CGFloat(i) * 28, y: card.minY + 12, width: 22, height: 22)
+                    gc.fill(Path(ellipseIn: dot), with: .color(color))
+                    gc.stroke(Path(ellipseIn: dot), with: .color(.white.opacity(0.4)), lineWidth: 1)
+                }
+                let track = CGRect(x: card.minX + 12, y: card.minY + 46, width: card.width - 24, height: 20)
+                gc.fill(Capsule().path(in: track), with: .color(.white.opacity(0.2)))
+                gc.fill(Capsule().path(in: CGRect(x: track.minX + track.width / 3, y: track.minY + 2,
+                                                  width: track.width / 3, height: track.height - 4)),
+                        with: .color(.white.opacity(0.5)))
+            }
+            symbol(gc, "hand.point.up.left.fill", at: CGPoint(x: origin.x + 23 + 8, y: origin.y + 42))
         case .tap:
             let origin = CGPoint(x: size.width / 2 - 70, y: size.height - 60)
             palette(gc, origin: origin, glyphs: ["pencil.tip", "highlighter", "eraser", "square.3.layers.3d"], highlight: 3)

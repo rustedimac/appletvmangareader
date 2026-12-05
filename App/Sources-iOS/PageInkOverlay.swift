@@ -40,6 +40,10 @@ struct SpreadInkOverlay: UIViewRepresentable {
     func makeUIView(context: Context) -> InkOverlayView {
         let view = InkOverlayView()
         view.backgroundColor = .clear
+        // Ink sits on the page's paper, not on the dark reader: in a dark
+        // trait PencilKit shows black ink as white and white as black (John,
+        // 2026-12-05). Exports already render light (AnnotatedPageRenderer).
+        view.overrideUserInterfaceStyle = .light
         view.clipsToBounds = true
         view.annotations = annotations
         context.coordinator.attach(to: view)

@@ -84,13 +84,22 @@ final class ReaderAnnotationsUITests: XCTestCase {
         XCTAssertTrue(palette.waitForExistence(timeout: 5), "No tool palette:\n\(app.debugDescription)")
     }
 
+    /// Closes a tool's settings popover with a tap outside it, on the top
+    /// bar's row (taps on the page would draw).
+    private func dismissPopover() {
+        let bar = element("reader.chrome").frame
+        window.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: bar.midX - window.frame.minX, dy: bar.maxY + 4 - window.frame.minY)).tap()
+        sleep(1)
+    }
+
     private func hidePalette() {
         element("reader.chrome.annotate").tap()
         XCTAssertTrue(palette.waitForNonExistence(timeout: 5), "The tool palette should hide")
     }
 
-    /// Drags the palette by its handle so the handle's center lands on
-    /// `to` (a point in window coordinates).
+    /// Holds the palette at `handle` (any part of it), then drags so that
+    /// point lands on `to` (a point in window coordinates).
     private func dragPalette(by handle: XCUIElement, to target: CGPoint) {
         let start = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
         let origin = window.coordinate(withNormalizedOffset: .zero)
@@ -99,6 +108,8 @@ final class ReaderAnnotationsUITests: XCTestCase {
         // The release that ends a move doesn't tap the button under it.
         sleep(1)
         XCTAssertFalse(element("reader.annotations.width").exists, "Dropping the palette opened the ink choices")
+        XCTAssertFalse(element("reader.annotations.eraserMode").exists, "Dropping the palette opened the eraser's")
+        XCTAssertFalse(app.buttons["Layers…"].exists, "Dropping the palette opened the Layers menu")
     }
 
     /// A screenshot kept in the result bundle, for checking margins by eye.
@@ -185,8 +196,9 @@ final class ReaderAnnotationsUITests: XCTestCase {
         let margin = corner.minX - window.frame.minX
         XCTAssertTrue(abs(margin - 16) < 1.5 || abs(margin - 20) < 1.5, "Should rest on the side margin: \(corner)")
 
-        // Past the bottom-right corner: it stops at the bottom bar's line.
-        dragPalette(by: grip, to: CGPoint(x: bounds.maxX - 2, y: bounds.maxY - 2))
+        // Past the bottom-right corner, held by the Layers button (a menu
+        // of its own): it stops at the bottom bar's line.
+        dragPalette(by: element("reader.annotations.layers"), to: CGPoint(x: bounds.maxX - 2, y: bounds.maxY - 2))
         let bottom = waitForStill(palette)
         assertOnScreen(bottom)
         snap("4-portrait-bottom-right")
@@ -234,7 +246,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         element("reader.annotations.collapse").tap()
         let expand = element("reader.annotations.expand")
         XCTAssertTrue(expand.waitForExistence(timeout: 3), "No collapsed button:\n\(app.debugDescription)")
-        XCTAssertEqual(expand.value as? String, "Marker")
+        XCTAssertEqual(expand.value as? String, "Highlighter")
         XCTAssertFalse(element("reader.annotations.tool.pen").exists, "Collapsed should hide the tools")
         let target = CGPoint(x: window.frame.midX, y: window.frame.minY + window.frame.height * 0.4)
         dragPalette(by: expand, to: target)
@@ -249,10 +261,33 @@ final class ReaderAnnotationsUITests: XCTestCase {
         let opened = waitForStill(palette)
         assertOnScreen(opened)
         XCTAssertEqual(opened.midY, moved.midY, accuracy: 1.5, "Expanding should keep the palette's line")
-        XCTAssertTrue(element("reader.annotations.tool.marker").isSelected, "Marker should still be the tool")
-        element("reader.annotations.ink").tap()
-        XCTAssertTrue(element("reader.annotations.width").waitForExistence(timeout: 3), "No color and width choices")
-        snap("8-ink-choices")
+        XCTAssertTrue(element("reader.annotations.tool.marker").isSelected, "Highlighter should still be the tool")
+        // The tool in use, tapped again, opens its own settings.
+        element("reader.annotations.tool.marker").tap()
+        XCTAssertTrue(element("reader.annotations.settings.marker").waitForExistence(timeout: 3),
+                      "No highlighter settings:\n\(app.debugDescription)")
+        XCTAssertTrue(element("reader.annotations.width").exists, "No width in the highlighter's settings")
+        snap("8-highlighter-settings")
+        app.buttons["Blue"].firstMatch.tap()
+        dismissPopover()
+        element("reader.annotations.tool.eraser").tap()
+        XCTAssertTrue(element("reader.annotations.tool.eraser").isSelected, "One tap selects the eraser")
+        XCTAssertFalse(element("reader.annotations.settings.eraser").exists, "The first tap only selects")
+        element("reader.annotations.tool.eraser").tap()
+        let mode = element("reader.annotations.eraserMode")
+        XCTAssertTrue(mode.waitForExistence(timeout: 3), "No eraser settings:\n\(app.debugDescription)")
+        mode.buttons["Partial"].tap()
+        snap("9-eraser-settings")
+        dismissPopover()
+        // The pen keeps its own color: picking Blue for the highlighter
+        // left it as it was.
+        element("reader.annotations.tool.pen").tap()
+        element("reader.annotations.tool.pen").tap()
+        XCTAssertTrue(element("reader.annotations.settings.pen").waitForExistence(timeout: 3), "No pen settings")
+        XCTAssertFalse(app.buttons["Blue"].firstMatch.isSelected, "The pen took the highlighter's color")
+        XCTAssertTrue(app.buttons["Black"].firstMatch.isSelected, "The pen should still be black")
+        snap("10-pen-settings")
+        dismissPopover()
     }
 
     /// Once Annotate is off, fingers read again: taps and swipes turn.
@@ -595,7 +630,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
     }
 
     /// The palette's Layers menu picks the active layer and opens the
-    /// layers page; the eraser's long-press gives the lasso.
+    /// layers page; the lasso has its own button again (2026-12-05).
     func testPaletteLayersMenuAndLasso() {
         launch()
         openLayers()
@@ -614,12 +649,12 @@ final class ReaderAnnotationsUITests: XCTestCase {
         first.tap()
         expectStatus(containing: "active Layer 1")
 
-        let eraser = element("reader.annotations.tool.eraser")
-        eraser.press(forDuration: 1.0)
-        let lasso = app.buttons["Lasso"].firstMatch
-        XCTAssertTrue(lasso.waitForExistence(timeout: 3), "No eraser menu:\n\(app.debugDescription)")
+        let lasso = element("reader.annotations.tool.lasso")
+        XCTAssertTrue(lasso.exists, "No Lasso on the palette")
         lasso.tap()
-        expectLabel(eraser, "Lasso")
+        XCTAssertTrue(lasso.isSelected, "Lasso should be the tool")
+        lasso.tap()
+        XCTAssertFalse(element("reader.annotations.width").waitForExistence(timeout: 1), "The lasso has no settings")
 
         layers.tap()
         let open = app.buttons["Layers…"].firstMatch
