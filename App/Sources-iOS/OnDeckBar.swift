@@ -24,7 +24,8 @@ struct OnDeckBar: View {
         HStack(spacing: OnDeckMetrics.gap) {
             details
             if let player = readAloud.player, entry.isEPUB, player.canReadAloud(entry) {
-                OnDeckTransport(entry: entry, player: player)
+                OnDeckTransport(entry: entry, player: player,
+                                skips: width == 0 || width >= OnDeckMetrics.skipsMinimumWidth)
             }
         }
         .padding(.leading, coverInset)
@@ -123,16 +124,23 @@ struct OnDeckBar: View {
 private struct OnDeckTransport: View {
     let entry: OnDeckEntry
     let player: any ReadAloudPlaying
+    /// Back and forward too; a narrow bar (iPad mini upright) keeps play
+    /// alone so the title stays readable.
+    let skips: Bool
 
     var body: some View {
         let playing = player.isPlaying(entry)
         HStack(spacing: 0) {
-            button("Back", systemImage: "gobackward", id: "onDeck.readAloud.back") { player.skipBack() }
+            if skips {
+                button("Back", systemImage: "gobackward", id: "onDeck.readAloud.back") { player.skipBack() }
+            }
             button(playing ? "Pause" : "Read Aloud", systemImage: playing ? "pause.fill" : "play.fill",
                    id: "onDeck.readAloud.play", large: true) {
                 if playing { player.pause() } else { player.play(entry) }
             }
-            button("Forward", systemImage: "goforward", id: "onDeck.readAloud.forward") { player.skipForward() }
+            if skips {
+                button("Forward", systemImage: "goforward", id: "onDeck.readAloud.forward") { player.skipForward() }
+            }
         }
     }
 
@@ -193,6 +201,8 @@ enum OnDeckMetrics {
     static let gap: CGFloat = 10
     static let trailingInset: CGFloat = 18
     static let transportButton: CGFloat = 40
+    /// Narrower than this, an EPUB's bar shows play without back and forward.
+    static let skipsMinimumWidth: CGFloat = 340
     /// A swipe past this share of the bar's width puts it away.
     static let dismissShare: CGFloat = 0.35
     /// iPhone: from the screen's sides, lined up with the tab bar's ends.

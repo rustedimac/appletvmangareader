@@ -319,27 +319,39 @@ private struct TabBarProbe: UIViewRepresentable {
         /// The tab bar's visible shape: on iOS 26 the bar's own frame runs
         /// the full width while its glass (the tabs' platter and the Search
         /// circle) is inset from the sides, narrower still in landscape.
-        /// First the extent of the button-sized views (single tabs, Search);
-        /// then every view that stays within 12 pt of that extent, which
-        /// adds the platter around the tabs but not wider containers (iPhone
-        /// landscape has one 160 pt wider than the glass). The bar's frame
-        /// if nothing button-sized is found.
+        /// First the extent of the tab buttons themselves (the views that
+        /// VoiceOver reads as buttons: the tabs and Search, the same ones UI
+        /// tests see), then every view that stays within 12 pt of that
+        /// extent, which adds the platter around them but not the wider
+        /// containers (iPhone landscape has one 160 pt wider than the glass,
+        /// which an earlier size-based guess picked up). Never more than
+        /// 16 pt beyond the buttons on either side. Button-sized views stand in
+        /// if no view reads as a button; the bar's frame if neither is found.
         static func glass(of bar: UITabBar) -> CGRect {
             var all: [CGRect] = []
+            var buttons: [CGRect] = []
             func walk(_ view: UIView, depth: Int) {
-                guard depth < 8 else { return }
+                guard depth < 10 else { return }
                 for sub in view.subviews where !sub.isHidden && sub.alpha > 0.01 {
                     let frame = sub.convert(sub.bounds, to: nil)
-                    if frame.width >= 30, frame.height >= 30 { all.append(frame) }
+                    if frame.width >= 30, frame.height >= 30 {
+                        all.append(frame)
+                        if sub.isAccessibilityElement, sub.accessibilityTraits.contains(.button) {
+                            buttons.append(frame)
+                        }
+                    }
                     walk(sub, depth: depth + 1)
                 }
             }
             walk(bar, depth: 0)
-            let buttons = all.filter { $0.width <= 140 && $0.height <= 100 }
+            // Fallback: button-sized views, if the tabs aren't separate
+            // accessibility elements in this release.
+            if buttons.isEmpty { buttons = all.filter { $0.width <= 140 && $0.height <= 100 } }
             let extent = buttons.reduce(CGRect.null) { $0.union($1) }
             guard !extent.isNull else { return bar.convert(bar.bounds, to: nil) }
             let reach = extent.insetBy(dx: -12, dy: -12)
-            return all.filter { reach.contains($0) }.reduce(extent) { $0.union($1) }
+            let glass = all.filter { reach.contains($0) }.reduce(extent) { $0.union($1) }
+            return glass.intersection(extent.insetBy(dx: -16, dy: -16))
         }
 
         private static func tabBar(in view: UIView) -> UITabBar? {

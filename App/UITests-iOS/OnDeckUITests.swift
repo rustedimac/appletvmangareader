@@ -166,14 +166,16 @@ final class OnDeckUITests: XCTestCase {
     }
 
     /// An EPUB on deck carries Read Aloud's controls when Read Aloud exists
-    /// (here a stand-in); play becomes pause.
+    /// (here a stand-in); play becomes pause. Back and forward need 340 pt.
     func testEPUBShowsReadAloudControls() {
         launch(["-demoOnDeck", "epub", "-demoReadAloud"])
         XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")
         let play = app.buttons["onDeck.readAloud.play"]
         XCTAssertTrue(play.waitForExistence(timeout: 5), "No Read Aloud play button")
-        XCTAssertTrue(app.buttons["onDeck.readAloud.back"].exists)
-        XCTAssertTrue(app.buttons["onDeck.readAloud.forward"].exists)
+        // A narrow bar (iPad mini upright) keeps play alone.
+        let wide = barFrame.width >= 340
+        XCTAssertEqual(app.buttons["onDeck.readAloud.back"].exists, wide, "Back, at width \(barFrame.width)")
+        XCTAssertEqual(app.buttons["onDeck.readAloud.forward"].exists, wide, "Forward, at width \(barFrame.width)")
         XCTAssertEqual(play.label, "Read Aloud")
         play.tap()
         XCTAssertEqual(app.buttons["onDeck.readAloud.play"].label, "Pause")
