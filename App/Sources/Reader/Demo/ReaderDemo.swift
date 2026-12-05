@@ -321,10 +321,11 @@ enum DemoJapanesePage {
          Bubble(columns: ["HELLO"], vertical: false, x: 0.08, y: 0.40)],
         [Bubble(columns: ["分かっています"], vertical: true, x: 0.70, y: 0.10),
          Bubble(columns: ["必要な本を", "買っとく"], vertical: false, x: 0.10, y: 0.66),
-         // A word printed wrong on purpose (材科, which no dictionary has)
-         // with the right furigana: Look Up mends it to 材料 from the
-         // furigana, the way it mends a misread (John, 2026-12-04).
-         Bubble(columns: ["材科を買う"], vertical: false, x: 0.10, y: 0.40, ruby: [(0, 2, "ざいりょう")]),
+         // A real word printed in the wrong place on purpose (学長, head
+         // of a school) with the furigana of another (がっこう, 学校): Look
+         // Up mends it from the furigana, the way it mends a misread (John,
+         // 2026-12-04). A real word, so text recognition can't "correct" it.
+         Bubble(columns: ["学長に行く"], vertical: false, x: 0.10, y: 0.40, ruby: [(0, 2, "がっこう")]),
          // A made-up name: no dictionary has it, so its chip is dashed.
          Bubble(columns: ["ピョンタ！"], vertical: false, x: 0.10, y: 0.20)],
     ]

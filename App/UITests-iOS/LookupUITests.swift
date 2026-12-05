@@ -373,8 +373,8 @@ final class LookupUITests: XCTestCase {
     }
 
     /// Every Japanese word is a chip (John, 2026-12-04: one kanji pair was
-    /// plain text). The demo's second page prints 材科 (no such word) with
-    /// the furigana ざいりょう: Look Up mends it to 材料 and says so; a
+    /// plain text). The demo's second page prints 学長 with the furigana
+    /// がっこう (学校's reading): Look Up mends it to 学校 and says so; a
     /// made-up name gets a dashed chip whose card says it isn't in the dictionary.
     func testFuriganaMendsAWordAndUnknownWordsAreChips() {
         launchReader(["-readerLookUp", "1"])
@@ -385,14 +385,14 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(page.waitForExistence(timeout: 5), "No second page:\n\(app.debugDescription)")
         let aspect = page.frame.height > 0 ? page.frame.width / page.frame.height : 0.7
         let cell = 0.062 * 1.25, padding = 0.062 * 0.7
-        // 材科を買う: its first two characters.
+        // 学長に行く: its first two characters.
         open(page.coordinate(withNormalizedOffset: CGVector(dx: 0.10 + padding + cell, dy: 0.40 + (cell / 2 + padding) * aspect)))
-        let mended = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '材料'")).firstMatch
-        XCTAssertTrue(mended.waitForExistence(timeout: 3), "材科 wasn't mended to 材料:\n\(app.debugDescription)")
+        let mended = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '学校'")).firstMatch
+        XCTAssertTrue(mended.waitForExistence(timeout: 3), "学長 wasn't mended to 学校:\n\(app.debugDescription)")
         mended.tap()
         let note = element("lookup.card.mended")
         XCTAssertTrue(note.waitForExistence(timeout: 3), "No note on the mended word")
-        XCTAssertTrue(note.label.contains("材科") && note.label.contains("ざいりょう"), "Note: \(note.label)")
+        XCTAssertTrue(note.label.contains("学長") && note.label.contains("がっこう"), "Note: \(note.label)")
         closePanel()
         XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
         // ピョンタ！: a name no dictionary has.

@@ -32,6 +32,13 @@ final class WordFinderTests: XCTestCase {
         XCTAssertNil(tokens.first { $0.range.contains(0) }?.misread)
     }
 
+    /// The demo page's case: 学長 printed with 学校's furigana がっこう.
+    func testFuriganaOfAnotherWordMendsTheDemoWord() {
+        let mended = finder.mend("学長に行く", furigana: [PageTextRuby(range: 0..<2, reading: "がっこう")])
+        XCTAssertEqual(mended.text, "学校に行く")
+        XCTAssertEqual(mended.fixes, [0..<2])
+    }
+
     /// Furigana that is a reading of what was read changes nothing.
     func testFuriganaThatFitsChangesNothing() {
         let tokens = finder.segment("この卑猥な", hints: .none, furigana: [PageTextRuby(range: 2..<4, reading: "ひわい")])
