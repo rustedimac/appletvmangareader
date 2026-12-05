@@ -29,12 +29,14 @@
       ],
       "hiddenTags": [
         "Gore",
+        "Cliffhanger",
         "Kiss",
         "Spoilers"
       ],
       "hideUnrated": true,
       "maxAgeRating": 8,
       "tagLevels": {
+        "Cliffhanger": "coverBlurred",
         "Spoilers": "offHome"
       }
     }
@@ -437,12 +439,14 @@
         ],
         "hiddenTags": [
           "Gore",
+          "Cliffhanger",
           "Kiss",
           "Spoilers"
         ],
         "hideUnrated": true,
         "maxAgeRating": 8,
         "tagLevels": {
+          "Cliffhanger": "coverBlurred",
           "Spoilers": "offHome"
         }
       },
