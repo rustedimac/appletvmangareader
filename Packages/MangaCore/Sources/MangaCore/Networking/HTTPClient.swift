@@ -44,6 +44,20 @@ extension MangaError {
 /// Abstracts the network so clients can be unit-tested with canned responses.
 public protocol HTTPTransport: Sendable {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse)
+    /// Saves the response body at `file` instead of holding it in memory
+    /// (whole-book downloads can be bigger than an Apple TV's memory).
+    /// Whatever the status, the body is at `file` afterwards.
+    func download(_ request: URLRequest, to file: URL) async throws -> HTTPURLResponse
+}
+
+extension HTTPTransport {
+    /// Through `send`, so in memory: fine for test doubles and small files.
+    /// Wrappers forward to their inner transport's `download` instead.
+    public func download(_ request: URLRequest, to file: URL) async throws -> HTTPURLResponse {
+        let (data, response) = try await send(request)
+        try data.write(to: file)
+        return response
+    }
 }
 
 public struct URLSessionTransport: HTTPTransport {
@@ -57,18 +71,79 @@ public struct URLSessionTransport: HTTPTransport {
         // Pages unpacked from a downloaded archive (`LocalArchiveCache`),
         // or PDF pages drawn the first time they're read.
         if let url = request.url, url.isFileURL {
-            guard let data = FileManager.default.contents(atPath: url.path) ?? LocalPDFRenderer.renderedPage(at: url) else {
+            guard let data = try await Self.fileContents(url) else {
                 return (Data(), HTTPURLResponse(url: url, statusCode: 404, httpVersion: nil, headerFields: nil)!)
             }
             return (data, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         // Files inside a Folder server (covers, pages on a share).
         if request.url?.scheme == FolderURL.scheme { return await FolderRoutes.shared.respond(to: request) }
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await data(for: request)
         guard let http = response as? HTTPURLResponse else {
             throw MangaError.http(status: -1, body: "Not an HTTP response")
         }
         return (data, http)
+    }
+
+    /// Streams the body to disk (`URLSession.download`), reporting progress
+    /// to `DownloadProgress.current` like `send` does.
+    public func download(_ request: URLRequest, to file: URL) async throws -> HTTPURLResponse {
+        guard let url = request.url, !url.isFileURL, url.scheme != FolderURL.scheme else {
+            let (data, response) = try await send(request)
+            try data.write(to: file)
+            return response
+        }
+        #if canImport(FoundationNetworking)
+        let (data, response) = try await send(request)
+        try data.write(to: file)
+        return response
+        #else
+        let progress = DownloadProgress.current
+        let watcher = progress.map(TaskProgressWatcher.init)
+        defer { watcher?.stop() }
+        let (temporary, response) = try await session.download(for: request, delegate: watcher)
+        watcher?.stop()
+        let fm = FileManager.default
+        try? fm.removeItem(at: file)
+        try fm.moveItem(at: temporary, to: file)
+        guard let http = response as? HTTPURLResponse else {
+            throw MangaError.http(status: -1, body: "Not an HTTP response")
+        }
+        if let progress {
+            let size = (try? fm.attributesOfItem(atPath: file.path)[.size] as? Int64) ?? nil
+            if let size { progress.report(received: size, expected: size) }
+        }
+        return http
+        #endif
+    }
+
+    /// A file's bytes, or the PDF page it names drawn now. Drawing happens
+    /// on a dispatch queue: a PDF still downloading (`RangedPDF`) makes
+    /// CoreGraphics wait on the network, which must not hold up Swift
+    /// concurrency's few threads.
+    private static func fileContents(_ url: URL) async throws -> Data? {
+        if let data = FileManager.default.contents(atPath: url.path) { return data }
+        return await withCheckedContinuation { continuation in
+            DispatchQueue.global(qos: .userInitiated).async {
+                continuation.resume(returning: LocalPDFRenderer.renderedPage(at: url))
+            }
+        }
+    }
+
+    /// With a `DownloadProgress` set for this task, reports bytes as they
+    /// arrive (a whole-file book download can take a while).
+    private func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+        #if canImport(FoundationNetworking)
+        return try await session.data(for: request)
+        #else
+        guard let progress = DownloadProgress.current else { return try await session.data(for: request) }
+        let watcher = TaskProgressWatcher(progress)
+        defer { watcher.stop() }
+        let (data, response) = try await session.data(for: request, delegate: watcher)
+        watcher.stop()
+        progress.report(received: Int64(data.count), expected: Int64(data.count))
+        return (data, response)
+        #endif
     }
 }
 
@@ -242,5 +317,11 @@ public struct AnswerReportingTransport: HTTPTransport {
         let result = try await inner.send(request)
         if request.url?.isFileURL != true { onAnswer() }
         return result
+    }
+
+    public func download(_ request: URLRequest, to file: URL) async throws -> HTTPURLResponse {
+        let response = try await inner.download(request, to: file)
+        if request.url?.isFileURL != true { onAnswer() }
+        return response
     }
 }

@@ -158,6 +158,7 @@ should follow that merge.
 - 2026-12-02 (nightly): about 35 PRs merged (#131–#215). All `tools/check_*.py` clean, including the new sheet and Apple TV text-size lints; 24 reader settings all have global defaults. Sync coverage: `downloads` settings are a declared gap until the downloads sync PR; Y5 (in-chapter book position) is still open. No new consistency findings; the privacy fix is HIG A16.
 - 2026-12-03 (nightly): 6 PRs merged (#200, #203, #211, #222, #230, #231). All `tools/check_*.py` clean. Bookmark notes (#200) travel inside the synced `bookmark` record, and an edited note is stamped as a new change; docs/ICLOUD.md's table now says so (D10, fixed). No other findings.
 - 2026-12-04 (nightly): 13 PRs merged (#213, #216, #223, #225, #229, #232, #233, #235, #236, #239, #240, #242, #243). All `tools/check_*.py` clean. Auto-Download New Chapters (#225) and Release groups' Fill Gaps (#229) follow the setting-scope rule (a default, a per-series choice, Reset); the picked team has no default because teams differ per series. Testing guide IDs were doubled and the lint had two blind spots (D11, fixed).
+- 2026-12-05 (nightly): 16 PRs merged (#169 to #289). All `tools/check_*.py` clean once this branch's stricter guide check met main: #221's IOS-55 was in twice after a merge, now once. No other findings.
 
 ## Not checked
 

@@ -5,6 +5,8 @@ import Foundation
 public enum LibrarySort: String, Codable, CaseIterable, Sendable, Identifiable {
     case titleAscending
     case titleDescending
+    /// By first author, A to Z; no author last (`AuthorOrder`).
+    case authorAscending
     case recentlyAdded
     case recentlyUpdated
     case recentlyRead
@@ -20,6 +22,7 @@ public enum LibrarySort: String, Codable, CaseIterable, Sendable, Identifiable {
         switch self {
         case .titleAscending: return "Title A–Z"
         case .titleDescending: return "Title Z–A"
+        case .authorAscending: return "Author A–Z"
         case .recentlyAdded: return "Recently Added"
         case .recentlyUpdated: return "Recently Updated"
         case .recentlyRead: return "Recently Read"
@@ -29,6 +32,11 @@ public enum LibrarySort: String, Codable, CaseIterable, Sendable, Identifiable {
 
     /// Title sorts are the ones the A–Z jump bar works with.
     public var isTitleOrder: Bool { self == .titleAscending || self == .titleDescending }
+
+    /// Sorts no server can page through itself: the app loads the whole
+    /// category in title order and orders it locally (`RandomOrder`,
+    /// `AuthorOrder`).
+    public var isLocalOrder: Bool { self == .random || self == .authorAscending }
 }
 
 /// How Library and Favorites show series: a list of rows, or a poster grid
@@ -229,6 +237,8 @@ public extension Array where Element == SeriesSummary {
             return AlphabetIndex.sortedByTitle(self, title: \.title)
         case .titleDescending:
             return Array(AlphabetIndex.sortedByTitle(self, title: \.title).reversed())
+        case .authorAscending:
+            return AuthorOrder.sorted(self)
         case .recentlyAdded, .recentlyUpdated, .recentlyRead:
             return self.sorted { a, b in
                 switch (dates[a.ref], dates[b.ref]) {
