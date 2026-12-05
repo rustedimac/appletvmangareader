@@ -63,11 +63,14 @@ final class WelcomeLayoutUITests: XCTestCase {
         // behind it (#211, John: like Apple TV), so it spans the cards'
         // width, its edges on the cards' edges: at the form margin like the
         // fields' cells, never at the screen edge.
-        // On an iPhone in portrait the type is a menu row instead.
+        // On an iPhone in portrait the type is a menu row instead. The
+        // whole row is the menu's button (a tap on its name opens it too),
+        // so the button is as wide as its card: inside the side margins.
         let menu = app.buttons["serverEditor.kind"]
         if menu.exists {
             let f: CGRect = menu.frame
-            XCTAssertLessThanOrEqual(f.maxX, window.maxX - 28, "Server type menu at the screen edge: \(f)")
+            XCTAssertGreaterThanOrEqual(f.minX - window.minX, 16, "Server type menu row at the screen edge: \(f)")
+            XCTAssertLessThanOrEqual(f.maxX, window.maxX - 16, "Server type menu row runs to the trailing edge: \(f)")
             return
         }
         let segments = app.segmentedControls["serverEditor.kind"].buttons
