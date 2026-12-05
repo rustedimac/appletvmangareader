@@ -109,8 +109,9 @@ extension AppModel {
     /// Called whenever series detail loads, with the summary the user
     /// navigated with. Saves only when the Caught Up row changes.
     func noteSeriesDetail(_ detail: SeriesDetail, summary: SeriesSummary) {
-        seriesCounts.record(SeriesCount(chapters: detail.chapters, seriesFormat: detail.summary.format ?? summary.format),
-                            for: summary.ref)
+        var count = SeriesCount(chapters: detail.chapters, seriesFormat: detail.summary.format ?? summary.format)
+        count.authors = detail.authors
+        seriesCounts.record(count, for: summary.ref)
         noteProgress(of: detail, for: summary.ref)
         var prefs = browsePreferences
         let before = prefs.caughtUp
