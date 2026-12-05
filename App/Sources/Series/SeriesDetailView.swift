@@ -52,6 +52,9 @@ private struct SeriesDetailContent: View {
     /// author's results. On iPhone and iPad title and author lookups run
     /// in the Search tab instead (`SearchHandoff`).
     @State private var query: SeriesQuery?
+    /// Pushes `query` onto the tab's path; `query` is only the fallback
+    /// for a stack without one (`seriesNavigation(path:)`).
+    @Environment(\.openSeriesQuery) private var openSeriesQuery
     @Environment(SearchHandoff.self) private var searchHandoff: SearchHandoff?
     /// The cover enlarged over the page.
     @State private var showsCover = false
@@ -115,6 +118,8 @@ private struct SeriesDetailContent: View {
             }
             .tvPadding(.horizontal, 20)
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
+            // Apple TV: Back scrolls up from the chapters before it leaves.
+            .backScrollsToTop()
         }
         .screenMargins()
         #if os(iOS)
@@ -329,7 +334,7 @@ private struct SeriesDetailContent: View {
         #if os(iOS)
         if let genres = detail?.genres, !genres.isEmpty {
             // Each tag opens every series with it on this server.
-            TagChips(tags: genres) { query = .genre($0, serverID: series.ref.serverID) }
+            TagChips(tags: genres) { show(.genre($0, serverID: series.ref.serverID)) }
         }
         #else
         lookupChips
@@ -422,6 +427,11 @@ private struct SeriesDetailContent: View {
         return parts?.url
     }
 
+    /// Opens a tag's series or a search's results on top of this page.
+    private func show(_ next: SeriesQuery) {
+        if let openSeriesQuery { openSeriesQuery(next) } else { query = next }
+    }
+
     #if os(tvOS)
     /// "Demo Author · Completed · 2 of 8 read", the same line as on iPhone
     /// and iPad: each author name is text in the link color that takes
@@ -490,7 +500,7 @@ private struct SeriesDetailContent: View {
             if !chips.isEmpty {
                 TagChips(chips: chips.reduce(into: [LookupChip]()) { if !$0.contains($1) { $0.append($1) } },
                          focus: $focus, focusKey: { Field.chip($0.id) }) { chip in
-                    query = .genre(chip.text, serverID: series.ref.serverID)
+                    show(.genre(chip.text, serverID: series.ref.serverID))
                 }
             }
         }
@@ -500,7 +510,7 @@ private struct SeriesDetailContent: View {
     /// back here with focus where it was (John, 2026-12-01: the Search
     /// tab's Back closed the app).
     private func searchInApp(_ text: String) {
-        query = .search(text)
+        show(.search(text))
     }
     #endif
 
@@ -868,7 +878,7 @@ private struct SeriesDetailContent: View {
         }
     }
 
-    /// "Keep Next Unread / Default (Off)": how many unread chapters this
+    /// "Keep Next Chapters Downloaded / Default (Off)": how many unread chapters this
     /// series keeps on the device, with Reset to Default once it has its own.
     @ViewBuilder
     private func keepNextUnreadMenu(_ detail: SeriesDetail) -> some View {
@@ -882,17 +892,17 @@ private struct SeriesDetailContent: View {
             }
         } label: {
             Image(systemName: "arrow.down.to.line.circle")
-            Text("Keep Next Unread")
+            Text("Keep Next Chapters Downloaded")
             Text(choice.subtitle)
         }
         .pickerStyle(.menu)
-        .accessibilityLabel("Keep Next Unread: \(choice.subtitle)")
+        .accessibilityLabel("Keep Next Chapters Downloaded: \(choice.subtitle)")
         .accessibilityIdentifier("series.download.keepNextUnread")
         if choice.isOverride {
             Button {
                 model.setKeepNextUnread(nil, for: ref, detail: detail)
             } label: {
-                Label("Reset Keep Next Unread", systemImage: "arrow.uturn.backward")
+                Label("Reset Keep Next Chapters Downloaded", systemImage: "arrow.uturn.backward")
             }
             .accessibilityIdentifier("series.download.keepNextUnread.reset")
         }
@@ -1112,7 +1122,7 @@ private struct ChapterRow: View {
                             .lineLimit(2)
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
                         Text(touchDetail)
-                            .font(.caption)
+                            .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }

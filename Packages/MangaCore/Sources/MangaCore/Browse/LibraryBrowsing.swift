@@ -142,7 +142,7 @@ public enum GridOrder: String, Codable, CaseIterable, Sendable, Identifiable {
 
     public var title: String {
         switch self {
-        case .automatic: return "Match Reading Direction"
+        case .automatic: return "Match Reading"
         case .leftToRight: return "Left to Right"
         case .rightToLeft: return "Right to Left"
         }
