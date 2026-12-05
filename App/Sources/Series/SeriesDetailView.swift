@@ -186,7 +186,7 @@ private struct SeriesDetailContent: View {
     }
 
     /// The grey lines under the title. Over the backdrop they are pulled
-    /// 30 % toward the title color (secondary is the label at 60 %), which
+    /// 50 % toward the title color (secondary is the label at 60 %), which
     /// keeps them at text contrast on every cover tried (accent sample
     /// sheet, 24 covers).
     private var metaStyle: Color {

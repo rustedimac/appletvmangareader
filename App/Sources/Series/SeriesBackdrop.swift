@@ -7,10 +7,11 @@ import MangaCore
 /// scrolls away with the page. Nothing with Reduce Transparency on, or
 /// for a series with no cover.
 ///
-/// The art is drawn faint (20 % in Dark, 16 % in Light), which is the page
-/// color at 80 % or 84 % over it, so the title and the lines under it stay
-/// readable on a bright or busy cover (values tested on 24 covers), and it
-/// blends into whatever ground the platform draws.
+/// The art is drawn faint (23 % in Dark, 28 % in Light), which is the page
+/// color at 77 % or 72 % over it, so the title and the lines under it stay
+/// readable on a bright or busy cover (John's values, 2026-12-05, checked
+/// on 24 covers; Apple TV Dark needs at least 77 %), and it blends into
+/// whatever ground the platform draws.
 struct SeriesBackdrop: ViewModifier {
     let url: URL?
     let server: MangaServer?
@@ -62,16 +63,17 @@ enum SeriesBackdropMetrics {
     static let fadeStart: CGFloat = platformValue(tv: 0.5, touch: 0.55)
     static let fadeEnd: CGFloat = platformValue(tv: 0.8, touch: 1)
     /// How much of the page color covers the art.
-    static let tintDark = 0.80
-    static let tintLight = 0.84
-    /// The meta lines over the backdrop: the label at 72 %, which is the
-    /// secondary grey (60 %) pulled 30 % toward the label.
-    static let metaOpacity = 0.72
+    static let tintDark = 0.77
+    static let tintLight = 0.72
+    /// The meta lines over the backdrop: the label at 80 %, which is the
+    /// secondary grey (60 %) pulled 50 % toward the label.
+    static let metaOpacity = 0.80
     /// The cover is drawn small, blurred, then enlarged: a soft, zoomed-in
     /// wash for a fraction of the cost of blurring it full size.
+    /// 10 pt at a sixth of the size: a 60 pt blur at full size.
     static let downscale: CGFloat = 6
-    static let blur: CGFloat = 6
-    static let zoom: CGFloat = 1.6
+    static let blur: CGFloat = 10
+    static let zoom: CGFloat = 1.5
 }
 
 private struct SeriesBackdropArt: View {
