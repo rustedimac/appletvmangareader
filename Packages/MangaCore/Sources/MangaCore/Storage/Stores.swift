@@ -67,6 +67,7 @@ public final class StateStore: @unchecked Sendable {
     }
 
     public func load() -> AppState {
+        flush()
         guard let data = backing.data(forKey: Self.key) else {
             lastLoad = nil
             return .initial()
@@ -81,12 +82,51 @@ public final class StateStore: @unchecked Sendable {
         return state
     }
 
+    /// Saves now, after any background save still waiting (which this
+    /// newer state replaces).
     public func save(_ state: AppState) {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys]
-        // A failed encode must not erase what's saved.
-        guard let data = try? encoder.encode(state) else { return }
-        backing.set(data, forKey: Self.key)
+        pendingLock.lock()
+        pending = nil
+        pendingLock.unlock()
+        saveQueue.sync { write(state) }
+    }
+
+    /// Saves on a background queue, so encoding a large state (several ms
+    /// for a heavy reader's, on every page turn) stays off the main thread.
+    /// Saves keep their order, and only the newest waiting state is written.
+    /// `flush()` waits for it (the app calls it when it leaves the screen).
+    public func saveInBackground(_ state: AppState) {
+        pendingLock.lock()
+        let scheduled = pending != nil
+        pending = state
+        pendingLock.unlock()
+        guard !scheduled else { return }
+        saveQueue.async { [self] in
+            pendingLock.lock()
+            let next = pending
+            pending = nil
+            pendingLock.unlock()
+            if let next { write(next) }
+        }
+    }
+
+    /// Waits until every background save is written.
+    public func flush() {
+        saveQueue.sync {}
+    }
+
+    private let saveQueue = DispatchQueue(label: "com.rustedimac.MangaReader.state-save", qos: .userInitiated)
+    private let pendingLock = NSLock()
+    private var pending: AppState?
+
+    private func write(_ state: AppState) {
+        Signposts.interval("State save") {
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.sortedKeys]
+            // A failed encode must not erase what's saved.
+            guard let data = try? encoder.encode(state) else { return }
+            backing.set(data, forKey: Self.key)
+        }
     }
 
     private static func decode(_ data: Data) -> (AppState, AppStateUpgrade.Outcome)? {

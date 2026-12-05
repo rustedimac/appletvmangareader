@@ -402,7 +402,7 @@ final class DownloadManager {
 
     /// Once when the network comes back or the app comes to the foreground
     /// (debounced, never for a guest): push queued progress and bookmarks,
-    /// wake waiting downloads, and top up Keep Next Unread.
+    /// wake waiting downloads, and top up Keep Next Chapters Downloaded.
     func syncIfDue(_ event: SyncTrigger.Event) {
         guard let model, syncTrigger.shouldSync(event, isGuest: model.guestSession != nil) else { return }
         store.mutate { $0.requeueWaiting() }
