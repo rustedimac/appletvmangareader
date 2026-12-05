@@ -31,6 +31,15 @@ by hand) goes through this, so at most 4 run at once (see SLOTS), first come fir
       no queued or running job names it. Installed apps and their data pile
       up 5-8 GB per simulator otherwise. The CI jobs call this in their
       clean-up step; the date of each erase is kept in _ci/erased/<UDID>.
+  python3 tools/mac_slot.py auto-clean --install | --uninstall | --dry-run | --status
+      The Mac's own hourly cleanup (docs/CI.md, "Automatic cleanup"). A
+      launchd job runs it, so nobody has to approve each delete. It deletes
+      only thread simulators and build output whose pull request is MERGED
+      or CLOSED, that no queued or running job needs, and that have been
+      idle for an hour; it also stops xcodebuild jobs that hold a slot but
+      have done nothing for 15 minutes. Every action goes to
+      _ci/auto-clean/auto-clean.log. --install sets up the launchd job and
+      prints a dry run; --dry-run only logs what it would do.
 
 Rules: every compile (`build-for-testing`, `swift build`, `swift test`) goes
 through `build`, and every `xcodebuild test` / `test-without-building` through
@@ -279,26 +288,32 @@ def erase_sims(argv):
     return 0
 
 
-def in_use(path):
-    if UDID.match(path):
-        jobs = sim_jobs(path, sim_info().get(path.upper(), (None, ""))[0])
-        for j in jobs:
-            print(f"#{j['ticket']} pid {j['pid']} {j['cwd']}: {j['cmd'][:120]}")
-        return 0 if jobs else 1
+def path_jobs(path):
+    """Queued or running jobs that name this path in their command or work
+    under it."""
     path = os.path.realpath(os.path.expanduser(path))
     with Queue() as q:
         jobs = list(q.q["jobs"])
-    hit = 0
+    hits = []
     for j in jobs:
         words = [j["cwd"]] + j["cmd"].split() + j.get("dds", [])
         for w in words:
             # Relative paths (-derivedDataPath ../dd) are relative to the job's cwd.
             w = os.path.realpath(os.path.join(j["cwd"], os.path.expanduser(w.strip("'\""))))
             if w == path or w.startswith(path + os.sep) or path.startswith(w + os.sep) and w != os.sep and len(w) > len(HOME) + 1:
-                print(f"#{j['ticket']} pid {j['pid']} {j['cwd']}: {j['cmd'][:120]}")
-                hit = 1
+                hits.append(j)
                 break
-    return 0 if hit else 1
+    return hits
+
+
+def in_use(path):
+    if UDID.match(path):
+        jobs = sim_jobs(path, sim_info().get(path.upper(), (None, ""))[0])
+    else:
+        jobs = path_jobs(path)
+    for j in jobs:
+        print(f"#{j['ticket']} pid {j['pid']} {j['cwd']}: {j['cmd'][:120]}")
+    return 0 if jobs else 1
 
 
 def _words(cmd):
@@ -518,6 +533,776 @@ def run(argv, kind="test"):
     return code
 
 
+# ---------------------------------------------------------------------------
+# auto-clean: the Mac's own hourly cleanup (docs/CI.md, "Automatic cleanup").
+#
+# John, 2026-12-05: "can this not be done automatically? why do i have to
+# juggle around". Agent sessions on the Mac may not delete without his typed
+# OK, so the cleanup is this plain script, run by launchd. It only ever
+# deletes what it can tie to a finished pull request; anything it can't tie
+# to one is kept.
+# ---------------------------------------------------------------------------
+AGENTIC = os.path.join(HOME, "Developer", "Agentic")
+AC_DIR = os.path.join(DIR, "auto-clean")
+AC_LOG = os.path.join(AC_DIR, "auto-clean.log")
+AC_STATE = os.path.join(AC_DIR, "state.json")
+AC_OWNERS = os.path.join(DIR, "owners.json")
+AC_LABEL = "com.mangareader.mac-autoclean"
+AC_REPO = os.environ.get("MAC_CLEAN_REPO", "rustedimac/appletvmangareader")
+AC_IDLE_S = float(os.environ.get("MAC_CLEAN_IDLE_MIN", "60")) * 60      # unchanged this long
+AC_QUIET_S = float(os.environ.get("MAC_CLEAN_QUIET_H", "6")) * 3600     # no commit/checkout in the clone
+AC_HANG_S = float(os.environ.get("MAC_CLEAN_HANG_MIN", "15")) * 60      # a job idle this long is hung
+AC_HANG_CPU_S = 5.0                                                     # "near-zero CPU" over that time
+AC_LOW_DISK_GB = float(os.environ.get("MAC_CLEAN_LOW_DISK_GB", "30"))   # clean right away under this
+AC_FULL_EVERY_S = 3600                                                  # the hourly pass
+AC_LOW_DISK_EVERY_S = 900                                               # low-disk passes, at most this often
+AC_TICK_S = 300                                                         # launchd interval
+
+# Shared folders under _derived that belong to no thread.
+AC_SHARED_DD = re.compile(r"^MangaReader", re.I)
+PR_IN_NAME = re.compile(r"(?<![A-Za-z])pr[-_ ]?(\d{2,5})(?!\d)", re.I)
+DD_NAME = re.compile(r"^(dd|derived|deriveddata)([-_. ].*|\d*)$", re.I)
+UDID_ANY = re.compile(r"[0-9A-Fa-f]{8}(?:-[0-9A-Fa-f]{4}){3}-[0-9A-Fa-f]{12}")
+
+
+def ac_log(msg, dry=False):
+    os.makedirs(AC_DIR, exist_ok=True)
+    try:
+        if os.path.getsize(AC_LOG) > 2_000_000:
+            os.replace(AC_LOG, AC_LOG + ".1")
+    except OSError:
+        pass
+    line = "%s %s%s" % (time.strftime("%Y-%m-%d %H:%M:%S%z"), "[dry run] " if dry else "", msg)
+    with open(AC_LOG, "a") as f:
+        f.write(line + "\n")
+    if sys.stdout.isatty() or os.environ.get("MAC_CLEAN_ECHO"):
+        print(line, flush=True)
+
+
+def ac_load_state():
+    try:
+        with open(AC_STATE) as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
+
+
+def ac_save_state(st):
+    os.makedirs(AC_DIR, exist_ok=True)
+    tmp = AC_STATE + ".tmp"
+    with open(tmp, "w") as f:
+        json.dump(st, f, indent=1)
+    os.replace(tmp, AC_STATE)
+
+
+def newest_mtime(path, depth=3, cap=4000):
+    """Newest modification time in the top `depth` levels under path."""
+    try:
+        newest = os.lstat(path).st_mtime
+    except OSError:
+        return 0
+    stack, n = [(path, 0)], 0
+    while stack:
+        p, d = stack.pop()
+        try:
+            it = os.scandir(p)
+        except OSError:
+            continue
+        with it:
+            for e in it:
+                n += 1
+                if n > cap:
+                    return newest
+                try:
+                    st = e.stat(follow_symlinks=False)
+                except OSError:
+                    continue
+                newest = max(newest, st.st_mtime)
+                if d + 1 < depth and e.is_dir(follow_symlinks=False):
+                    stack.append((e.path, d + 1))
+    return newest
+
+
+def cpu_seconds(text):
+    """ps `time` ("1:02.50", "1:02:03", "2-01:02:03") as seconds."""
+    days = 0
+    if "-" in text:
+        d, text = text.split("-", 1)
+        days = int(d)
+    total = 0.0
+    for part in text.split(":"):
+        total = total * 60 + float(part)
+    return days * 86400 + total
+
+
+def processes():
+    """[(pid, ppid, cpu seconds, command)] for every process."""
+    out = subprocess.run(["ps", "-axo", "pid=,ppid=,time=,command="], capture_output=True, text=True).stdout
+    rows = []
+    for line in out.splitlines():
+        parts = line.split(None, 3)
+        if len(parts) < 3:
+            continue
+        try:
+            rows.append((int(parts[0]), int(parts[1]), cpu_seconds(parts[2]), parts[3] if len(parts) > 3 else ""))
+        except ValueError:
+            continue
+    return rows
+
+
+def working_dirs():
+    """Every process's working directory (so a folder someone is standing in is kept)."""
+    try:
+        out = subprocess.run(["lsof", "-a", "-d", "cwd", "-Fn"], capture_output=True, text=True, timeout=60).stdout
+    except Exception:
+        return []
+    return [l[1:] for l in out.splitlines() if l.startswith("n/")]
+
+
+def subtree(pid, procs):
+    kids = {}
+    for p, pp, _, _ in procs:
+        kids.setdefault(pp, []).append(p)
+    seen, todo = set(), [pid]
+    while todo:
+        x = todo.pop()
+        if x in seen:
+            continue
+        seen.add(x)
+        todo += kids.get(x, [])
+    return seen
+
+
+class PullRequests:
+    """PR states from gh, looked up once per pass. None means "couldn't tell",
+    and whatever depends on it is kept."""
+
+    def __init__(self, runner=None):
+        self.cache = {}
+        self.run = runner or self._gh
+
+    @staticmethod
+    def _gh(args):
+        try:
+            r = subprocess.run(["gh"] + args, capture_output=True, text=True, timeout=60)
+        except Exception:
+            return None
+        if r.returncode != 0:
+            return None
+        try:
+            return json.loads(r.stdout)
+        except ValueError:
+            return None
+
+    def number(self, repo, n):
+        key = (repo, int(n))
+        if key not in self.cache:
+            d = self.run(["pr", "view", str(n), "-R", repo, "--json", "state"])
+            self.cache[key] = d.get("state") if isinstance(d, dict) else None
+        return self.cache[key]
+
+    def branch(self, repo, branch):
+        """{number: state} for every PR from this branch, or None."""
+        key = (repo, "branch:" + branch)
+        if key not in self.cache:
+            d = self.run(["pr", "list", "-R", repo, "--head", branch, "--state", "all",
+                          "--json", "number,state", "--limit", "100"])
+            self.cache[key] = {x["number"]: x["state"] for x in d} if isinstance(d, list) else None
+        return self.cache[key]
+
+
+def pr_numbers(name):
+    return sorted({int(n) for n in PR_IN_NAME.findall(name)})
+
+
+def git_out(path, *args):
+    try:
+        r = subprocess.run(["git", "-C", path] + list(args), capture_output=True, text=True, timeout=30)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except Exception:
+        return ""
+
+
+def clone_info(path):
+    """(repo "owner/name" or "", branch or "", when the clone last changed)."""
+    url = git_out(path, "config", "--get", "remote.origin.url")
+    m = re.search(r"github\.com[:/]+([^/]+/[^/]+?)(?:\.git)?/?$", url)
+    repo = m.group(1) if m else ""
+    branch = git_out(path, "symbolic-ref", "-q", "--short", "HEAD")
+    gitdir = git_out(path, "rev-parse", "--absolute-git-dir")
+    touched = 0
+    for f in ("HEAD", "index", os.path.join("logs", "HEAD")):
+        try:
+            touched = max(touched, os.path.getmtime(os.path.join(gitdir, f)))
+        except OSError:
+            pass
+    return repo, branch, touched
+
+
+def work_areas():
+    """Thread work folders: one level under _threads, _wt, _dd, _tmp and
+    _derived, plus the _pr<N>-ci folders. Never GameScanner's."""
+    out = []
+    for sub in ("_threads", "_wt", "_dd", "_tmp", "_derived"):
+        base = os.path.join(AGENTIC, sub)
+        try:
+            entries = sorted(os.scandir(base), key=lambda e: e.name)
+        except OSError:
+            continue
+        for e in entries:
+            if not e.is_dir(follow_symlinks=False):
+                continue
+            if sub == "_derived" and AC_SHARED_DD.match(e.name):
+                continue
+            out.append(e.path)
+    try:
+        for e in sorted(os.scandir(AGENTIC), key=lambda e: e.name):
+            if e.is_dir(follow_symlinks=False) and re.match(r"_pr\d+", e.name, re.I):
+                out.append(e.path)
+    except OSError:
+        pass
+    return [a for a in out if "gamescanner" not in a.lower()]
+
+
+def area_clones(area):
+    clones = [area] if os.path.exists(os.path.join(area, ".git")) else []
+    try:
+        for e in os.scandir(area):
+            if e.is_dir(follow_symlinks=False) and os.path.exists(os.path.join(e.path, ".git")):
+                clones.append(e.path)
+    except OSError:
+        pass
+    return clones
+
+
+def judge(states, quiet=True):
+    """("finished" | "open" | "unknown", why) from a list of (label, state).
+    Finished only when there is at least one PR, every lookup worked and
+    none is open."""
+    if not states:
+        return "unknown", "no pull request found for it"
+    if any(s is None for _, s in states):
+        return "unknown", "couldn't read %s from GitHub" % ", ".join(l for l, s in states if s is None)
+    opened = [l for l, s in states if s == "OPEN"]
+    if opened:
+        return "open", "%s is open" % ", ".join(opened)
+    if not quiet:
+        return "open", "its checkout changed in the last %g hours" % (AC_QUIET_S / 3600)
+    return "finished", ", ".join("%s %s" % (l, s.lower()) for l, s in states)
+
+
+def area_state(area, prs, now, claims=None):
+    """Is the work in this folder finished? PRs come from a claim
+    (`mac_slot.py auto-clean --claim`), a "pr123" in the folder name, and the
+    branches of the clones inside it."""
+    states, quiet = [], True
+    for n in (claims or {}).get(area, []):
+        states.append(("#%d" % n, prs.number(AC_REPO, n)))
+    for n in pr_numbers(os.path.basename(area)):
+        states.append(("#%d" % n, prs.number(AC_REPO, n)))
+    for c in area_clones(area):
+        repo, branch, touched = clone_info(c)
+        if repo.lower() != AC_REPO.lower():
+            return "unknown", "holds a checkout of another repository (%s)" % (repo or "no GitHub remote")
+        if now - touched < AC_QUIET_S:
+            quiet = False
+        if not branch or branch in ("main", "master"):
+            continue
+        found = prs.branch(repo, branch)
+        if found is None:
+            states.append(("branch " + branch, None))
+        elif not found:
+            return "unknown", "branch %s has no pull request yet" % branch
+        else:
+            states += [("#%d" % n, s) for n, s in sorted(found.items())]
+    seen, uniq = set(), []
+    for l, s in states:
+        if l not in seen:
+            seen.add(l)
+            uniq.append((l, s))
+    return judge(uniq, quiet)
+
+
+def looks_like_derived_data(path):
+    try:
+        names = set(os.listdir(path))
+    except OSError:
+        return False
+    return "Build" in names and bool(names & {"ModuleCache.noindex", "Logs", "info.plist", "Index.noindex", "SourcePackages"})
+
+
+def build_output(area):
+    """What a rebuild recreates inside a work folder: DerivedData folders and
+    .xcresult bundles, down three levels. Never a checkout, logs or pictures."""
+    if looks_like_derived_data(area):
+        return [area]
+    found, stack = [], [(area, 0)]
+    while stack:
+        p, d = stack.pop()
+        try:
+            entries = list(os.scandir(p))
+        except OSError:
+            continue
+        for e in entries:
+            if not e.is_dir(follow_symlinks=False):
+                continue
+            if e.name.endswith(".xcresult"):
+                found.append(e.path)
+            elif (DD_NAME.match(e.name) or e.name.startswith("dd")) and looks_like_derived_data(e.path):
+                found.append(e.path)
+            elif os.path.exists(os.path.join(e.path, ".git")):
+                continue  # a checkout: leave everything in it alone
+            elif d + 1 < 3:
+                stack.append((e.path, d + 1))
+    return sorted(found)
+
+
+def area_udids(area):
+    """Simulator UDIDs written in the small text files at the top of a work
+    folder whose name says so (sims.txt, sims.env, mini.udid)."""
+    found = set()
+    try:
+        entries = list(os.scandir(area))
+    except OSError:
+        return found
+    for e in entries:
+        if not e.is_file(follow_symlinks=False):
+            continue
+        if not re.search(r"udid|sim", e.name, re.I):
+            continue
+        try:
+            if e.stat().st_size > 200_000:
+                continue
+            with open(e.path, errors="ignore") as f:
+                found |= {u.upper() for u in UDID_ANY.findall(f.read())}
+        except OSError:
+            continue
+    return found
+
+
+def sim_owners(udid, name, areas, udids_by_area):
+    """(work folders, PR numbers) a simulator belongs to: its UDID is written
+    in the folder's files, its name starts with the folder's name, or its
+    name carries a PR number."""
+    owners = [a for a in areas if udid in udids_by_area.get(a, ())]
+    low = name.lower()
+    for a in areas:
+        base = os.path.basename(a).lower()
+        if len(base) >= 4 and a not in owners and re.match(re.escape(base) + r"[ _-]", low):
+            owners.append(a)
+    return owners, pr_numbers(name)
+
+
+def sim_devices():
+    """[{udid, name, state, lastBootedAt, dataPath}] for every simulator."""
+    try:
+        out = subprocess.run(["xcrun", "simctl", "list", "devices", "-j"],
+                             capture_output=True, text=True, timeout=120).stdout
+        return [x for v in json.loads(out)["devices"].values() for x in v]
+    except Exception:
+        return None
+
+
+def iso_time(text):
+    try:
+        return time.mktime(time.strptime(text[:19], "%Y-%m-%dT%H:%M:%S")) - time.timezone
+    except Exception:
+        return 0
+
+
+def ac_busy(path, procs, cwds):
+    """Why a folder can't go yet, or None."""
+    jobs = path_jobs(path)
+    if jobs:
+        return "job #%d (%s) needs it" % (jobs[0]["ticket"], jobs[0]["cwd"])
+    real = os.path.realpath(path)
+    for _, _, _, cmd in procs:
+        if real in cmd and "auto-clean" not in cmd:
+            return "a running process names it"
+    for c in cwds:
+        if c == real or c.startswith(real + os.sep):
+            return "a process is working in it"
+    return None
+
+
+def ac_clean(dry, why_now=""):
+    """One cleaning pass. Returns (deleted, kept) counts."""
+    now = time.time()
+    prs = PullRequests()
+    procs, cwds = processes(), working_dirs()
+    try:
+        with open(AC_OWNERS) as f:
+            claims = {os.path.realpath(os.path.expanduser(k)): v for k, v in json.load(f).get("paths", {}).items()}
+            f.seek(0)
+            sim_claims = {k.upper(): v for k, v in json.load(f).get("sims", {}).items()}
+    except (OSError, ValueError):
+        claims, sim_claims = {}, {}
+    before = free_gb()
+    ac_log("pass started%s: %.0f GB free" % (" (%s)" % why_now if why_now else "", before), dry)
+    deleted = kept = 0
+    areas = work_areas()
+    state = {}
+    for a in areas:
+        state[a] = area_state(a, prs, now, claims)
+
+    # 1. Build output of finished work.
+    for a in areas:
+        verdict, why = state[a]
+        if verdict != "finished":
+            continue
+        for path in build_output(a):
+            real = os.path.realpath(path)
+            reason = None
+            if os.path.islink(path) or not real.startswith(os.path.realpath(AGENTIC) + os.sep):
+                reason = "not a plain folder under ~/Developer/Agentic"
+            elif "gamescanner" in real.lower():
+                reason = "GameScanner's"
+            else:
+                reason = ac_busy(path, procs, cwds)
+            if not reason and now - newest_mtime(path) < AC_IDLE_S:
+                reason = "changed in the last %d minutes" % (AC_IDLE_S / 60)
+            if reason:
+                kept += 1
+                ac_log("kept folder %s: %s" % (path, reason), dry)
+                continue
+            ac_log("delete folder %s (%s)" % (path, why), dry)
+            if not dry:
+                shutil.rmtree(path, ignore_errors=True)
+                if os.path.exists(path):
+                    ac_log("FAILED to delete %s" % path)
+            deleted += 1
+
+    # 2. Simulators of finished work.
+    devices = sim_devices()
+    if devices is None:
+        ac_log("couldn't list simulators; none touched", dry)
+        devices = []
+    udids_by_area = {a: area_udids(a) for a in areas}
+    unowned, mine = [], []
+    for d in devices:
+        U, name = d["udid"].upper(), d.get("name", "")
+        if U.startswith(KEEP_UDIDS) or KEEP_NAMES.search(name):
+            continue  # the maintainer's, GameScanner's, the CI runners': never
+        owners, numbers = sim_owners(U, name, areas, udids_by_area)
+        numbers = sorted(set(numbers) | set(sim_claims.get(U, [])))
+        if not owners and not numbers:
+            unowned.append(name)
+            continue
+        verdicts = [state[a] for a in owners]
+        verdicts += [judge([("#%d" % n, prs.number(AC_REPO, n))]) for n in numbers]
+        if any(v != "finished" for v, _ in verdicts):
+            continue  # open or unknown work: not ours to judge, say nothing
+        why = "; ".join(w for _, w in verdicts)
+        reason = None
+        if d.get("state") != "Shutdown":
+            reason = "it is %s" % (d.get("state") or "not shut down").lower()
+        else:
+            jobs = sim_jobs(U, name)
+            if jobs:
+                reason = "job #%d (%s) needs it" % (jobs[0]["ticket"], jobs[0]["cwd"])
+            elif any(U in cmd.upper() for _, _, _, cmd in procs):
+                reason = "a running process names it"
+            else:
+                last = max(iso_time(d.get("lastBootedAt", "")),
+                           newest_mtime(os.path.dirname(d.get("dataPath", "")) or "/nonexistent", depth=2))
+                if now - last < AC_IDLE_S:
+                    reason = "used in the last %d minutes" % (AC_IDLE_S / 60)
+        if reason:
+            kept += 1
+            ac_log("kept simulator %s (%s): %s" % (name, U, reason), dry)
+            continue
+        ac_log("delete simulator %s (%s) (%s)" % (name, U, why), dry)
+        if not dry:
+            r = subprocess.run(["xcrun", "simctl", "delete", U], capture_output=True, text=True)
+            if r.returncode != 0:
+                ac_log("FAILED to delete simulator %s: %s" % (U, r.stderr.strip()))
+            else:
+                mine.append(U)
+        deleted += 1
+
+    # 3. What it left alone, and what went missing without it.
+    waiting = sorted("%s (%s)" % (os.path.basename(a), w) for a, (v, w) in state.items() if v == "open" and build_output(a))
+    if waiting:
+        ac_log("waiting for their pull request: " + "; ".join(waiting), dry)
+    unknown = sorted(os.path.relpath(a, AGENTIC) for a, (v, w) in state.items() if v == "unknown" and build_output(a))
+    if unknown:
+        ac_log("no pull request found, left alone: " + ", ".join(unknown), dry)
+    if unowned:
+        ac_log("simulators with no thread, left alone: " + ", ".join(sorted(unowned)), dry)
+    st = ac_load_state()
+    if devices:
+        known = st.get("sims", {})
+        gone = [(u, n) for u, n in known.items() if u not in {d["udid"].upper() for d in devices}]
+        for u, n in gone:
+            ac_log("NOTE simulator %s (%s) is gone and this cleanup did not delete it" % (n, u), dry)
+        # Remember what exists now, so the next pass can tell what vanished
+        # in between (not counting what this pass deleted itself).
+        st["sims"] = {d["udid"].upper(): d.get("name", "") for d in devices if d["udid"].upper() not in mine}
+    ac_save_state(st)
+    ac_log("pass done: %d %s, %d kept for now, %.0f GB free" % (
+        deleted, "would be deleted" if dry else "deleted", kept, free_gb()), dry)
+    return deleted, kept
+
+
+def ac_reap(dry, st):
+    """Stop xcodebuild jobs that hold a slot but have done nothing for 15
+    minutes: no CPU used by the job or its simulator, nothing written to its
+    DerivedData or result bundle. The queue's wrapper then frees the slot
+    and shuts the simulator down; the half-written result bundle is removed."""
+    now = time.time()
+    with Queue() as q:
+        jobs = [j for j in q.q["jobs"] if j.get("started")]
+    procs = processes()
+    samples, old = {}, st.get("jobs", {})
+    for j in jobs:
+        if "gamescanner" in (j["cwd"] + j["cmd"]).lower():
+            continue
+        tree = subtree(j["pid"], procs)
+        builds = [p for p, _, _, cmd in procs if p in tree and re.search(r"(^|/)xcodebuild( |$)", cmd)]
+        if not builds:
+            continue
+        sims = [u.upper() for u in j.get("sims", [])] + [u.upper() for u in UDID_ANY.findall(j["cmd"])]
+        cpu = sum(c for p, _, c, cmd in procs if p in tree or any(u in cmd.upper() for u in sims))
+        words = j["cmd"].split()
+        bundles = [os.path.join(j["cwd"], words[i + 1]) for i, w in enumerate(words[:-1]) if w == "-resultBundlePath"]
+        wrote = max([newest_mtime(p, depth=4) for p in j.get("dds", []) + bundles] or [0])
+        key = str(j["ticket"])
+        prev = old.get(key)
+        # A long gap between checks means the Mac slept: start counting again,
+        # so a job isn't called hung for the time the lid was closed.
+        awake = prev and now - prev.get("seen", prev["t"]) < 2 * AC_TICK_S + 60
+        if awake and cpu - prev["cpu"] < AC_HANG_CPU_S and wrote <= prev["wrote"]:
+            samples[key] = dict(prev, seen=now)  # still idle since prev["t"]
+        else:
+            samples[key] = {"t": now, "seen": now, "cpu": cpu, "wrote": wrote}
+        idle = now - samples[key]["t"]
+        if idle < AC_HANG_S:
+            continue
+        ac_log("stop hung job #%s (%s): xcodebuild idle for %d minutes, %s" % (
+            key, j["cwd"], idle / 60, j["cmd"][:100]), dry)
+        if dry:
+            continue
+        for p in builds:
+            try:
+                os.kill(p, signal.SIGTERM)
+            except OSError:
+                pass
+        for _ in range(20):
+            if not any(alive(p) for p in builds):
+                break
+            time.sleep(1)
+        for p in builds:
+            if alive(p):
+                try:
+                    os.kill(p, signal.SIGKILL)
+                except OSError:
+                    pass
+        for b in bundles:
+            if b.endswith(".xcresult") and os.path.isdir(b):
+                shutil.rmtree(b, ignore_errors=True)
+                ac_log("removed its result bundle %s" % b)
+        samples.pop(key, None)
+    st["jobs"] = samples
+
+
+def ac_plist(python, script):
+    return {
+        "Label": AC_LABEL,
+        "ProgramArguments": [python, script, "auto-clean", "--tick"],
+        "StartInterval": AC_TICK_S,
+        "RunAtLoad": False,
+        "ProcessType": "Background",
+        "LowPriorityIO": True,
+        "StandardOutPath": os.path.join(AC_DIR, "launchd.log"),
+        "StandardErrorPath": os.path.join(AC_DIR, "launchd.log"),
+        "EnvironmentVariables": {"PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"},
+    }
+
+
+def ac_install():
+    """Copy this script next to the queue, register the launchd job, and
+    print a dry run. The job checks every 5 minutes (free disk, hung jobs)
+    and cleans once an hour, or right away under 30 GB free."""
+    os.makedirs(AC_DIR, exist_ok=True)
+    script = os.path.join(AC_DIR, "mac_slot.py")
+    if os.path.realpath(__file__) != os.path.realpath(script):
+        shutil.copyfile(os.path.realpath(__file__), script)
+    python = "/usr/bin/python3" if os.path.exists("/usr/bin/python3") else sys.executable
+    plist = os.path.join(HOME, "Library", "LaunchAgents", AC_LABEL + ".plist")
+    os.makedirs(os.path.dirname(plist), exist_ok=True)
+    with open(plist, "wb") as f:
+        plistlib.dump(ac_plist(python, script), f)
+    domain = "gui/%d" % os.getuid()
+    subprocess.run(["launchctl", "bootout", domain + "/" + AC_LABEL], capture_output=True)
+    r = subprocess.run(["launchctl", "bootstrap", domain, plist], capture_output=True, text=True)
+    if r.returncode != 0:
+        print("launchctl couldn't load %s: %s" % (plist, r.stderr.strip()))
+        return 1
+    st = ac_load_state()
+    st.update({"installed": time.time(), "dry_runs_left": 1, "last_full": time.time(), "last_low": 0})
+    ac_save_state(st)
+    os.environ["MAC_CLEAN_ECHO"] = "1"
+    print("Installed. Dry run (nothing is deleted this time):\n")
+    ac_clean(dry=True, why_now="dry run at install")
+    st = ac_load_state()
+    st["dry_runs_left"] = 0
+    ac_save_state(st)
+    print("\nFrom the next hourly pass it deletes what this run listed under \"delete\".")
+    print("Log: %s" % AC_LOG)
+    print("Keep it in dry run: touch %s" % os.path.join(AC_DIR, "dry-run"))
+    print("Remove it:          python3 %s auto-clean --uninstall" % script)
+    return 0
+
+
+def ac_uninstall():
+    plist = os.path.join(HOME, "Library", "LaunchAgents", AC_LABEL + ".plist")
+    subprocess.run(["launchctl", "bootout", "gui/%d/%s" % (os.getuid(), AC_LABEL)], capture_output=True)
+    if os.path.exists(plist):
+        os.remove(plist)
+    print("Automatic cleanup removed. The log stays at %s" % AC_LOG)
+    return 0
+
+
+def ac_claim(argv):
+    """auto-clean --claim <PR number> <simulator UDID | folder>...: say which
+    pull request a simulator or folder belongs to, when its name doesn't."""
+    if len(argv) < 2 or not argv[0].lstrip("#").isdigit():
+        print("usage: mac_slot.py auto-clean --claim <PR number> <simulator UDID | folder>...")
+        return 2
+    n = int(argv[0].lstrip("#"))
+    with Queue():  # the queue lock also guards owners.json
+        try:
+            with open(AC_OWNERS) as f:
+                d = json.load(f)
+        except (OSError, ValueError):
+            d = {}
+        for x in argv[1:]:
+            if UDID.match(x):
+                d.setdefault("sims", {}).setdefault(x.upper(), [])
+                if n not in d["sims"][x.upper()]:
+                    d["sims"][x.upper()].append(n)
+            else:
+                p = os.path.realpath(os.path.expanduser(x))
+                d.setdefault("paths", {}).setdefault(p, [])
+                if n not in d["paths"][p]:
+                    d["paths"][p].append(n)
+        with open(AC_OWNERS + ".tmp", "w") as f:
+            json.dump(d, f, indent=1)
+        os.replace(AC_OWNERS + ".tmp", AC_OWNERS)
+    print("claimed for #%d: %s" % (n, ", ".join(argv[1:])))
+    return 0
+
+
+def auto_clean(argv):
+    if "--self-test" in argv:
+        return ac_self_test()
+    if "--install" in argv:
+        return ac_install()
+    if "--uninstall" in argv:
+        return ac_uninstall()
+    if "--claim" in argv:
+        return ac_claim(argv[argv.index("--claim") + 1:])
+    if "--status" in argv:
+        st = ac_load_state()
+        loaded = subprocess.run(["launchctl", "print", "gui/%d/%s" % (os.getuid(), AC_LABEL)],
+                                capture_output=True).returncode == 0
+        print("launchd job: %s" % ("loaded" if loaded else "not installed"))
+        print("mode: %s" % ("dry run" if os.path.exists(os.path.join(AC_DIR, "dry-run")) or st.get("dry_runs_left") else "live"))
+        if st.get("last_full"):
+            print("last hourly pass: %s" % time.strftime("%Y-%m-%d %H:%M", time.localtime(st["last_full"])))
+        print("free disk: %.0f GB. Log: %s" % (free_gb(), AC_LOG))
+        return 0
+    os.makedirs(AC_DIR, exist_ok=True)
+    lock = open(os.path.join(AC_DIR, "lock"), "a+")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        return 0  # another pass is still running
+    st = ac_load_state()
+    forced_dry = ("--dry-run" in argv or os.environ.get("MAC_CLEAN_DRY") == "1"
+                  or os.path.exists(os.path.join(AC_DIR, "dry-run")))
+    dry = forced_dry or bool(st.get("dry_runs_left"))
+    now = time.time()
+    if "--tick" not in argv:
+        ac_reap(dry, st)
+        ac_save_state(st)
+        ac_clean(dry, "by hand")
+        return 0
+    # The launchd tick: watch for hung jobs every time, clean hourly or when
+    # the disk is low.
+    ac_reap(dry, st)
+    ac_save_state(st)
+    low = free_gb() < AC_LOW_DISK_GB
+    due = now - st.get("last_full", 0) >= AC_FULL_EVERY_S
+    if due or (low and now - st.get("last_low", 0) >= AC_LOW_DISK_EVERY_S):
+        ac_clean(dry, "hourly" if due else "free disk under %g GB" % AC_LOW_DISK_GB)
+        st = ac_load_state()
+        st["last_low"] = now
+        if due:
+            st["last_full"] = now
+            if st.get("dry_runs_left") and not forced_dry:
+                st["dry_runs_left"] -= 1
+        ac_save_state(st)
+    return 0
+
+
+def ac_self_test():
+    """python3 tools/mac_slot.py auto-clean --self-test (runs on Linux, in UI lint)."""
+    import tempfile
+    assert pr_numbers("PR292v3 Apple TV") == [292] and pr_numbers("_pr168-ci") == [168]
+    assert pr_numbers("pr228-logs") == [228] and pr_numbers("PR299 iPhone") == [299]
+    assert pr_numbers("sprint12") == [] and pr_numbers("LKP286 iPad mini") == [] and pr_numbers("iPhone 17 Pro") == []
+    assert cpu_seconds("1:02.50") == 62.5 and cpu_seconds("1:02:03") == 3723 and cpu_seconds("2-00:00:01") == 172801
+    assert judge([])[0] == "unknown"
+    assert judge([("#1", "MERGED"), ("#2", "CLOSED")])[0] == "finished"
+    assert judge([("#1", "MERGED"), ("#2", "OPEN")])[0] == "open"
+    assert judge([("#1", "MERGED"), ("#2", None)])[0] == "unknown"
+    assert judge([("#1", "MERGED")], quiet=False)[0] == "open"
+    for name in ("John's iPhone", "GameScanner iPad", "CI Apple TV 3", "Apple TV", "iPhone 18 Pro Max", "iPhone 17",
+                 "iPad mini (A20 Pro)"):
+        assert KEEP_NAMES.search(name), name
+    for name in ("PR292v3 Apple TV", "switch-rows iPhone", "vpinch iPad mini"):
+        assert not KEEP_NAMES.search(name), name
+    areas = ["/x/_threads/switch-rows", "/x/_threads/ondeck", "/x/_wt/pr299"]
+    by = {"/x/_threads/ondeck": {"AAAAAAAA-0000-0000-0000-000000000000"}}
+    assert sim_owners("B", "switch-rows iPad 13", areas, by) == (["/x/_threads/switch-rows"], [])
+    assert sim_owners("AAAAAAAA-0000-0000-0000-000000000000", "odd name", areas, by) == (["/x/_threads/ondeck"], [])
+    assert sim_owners("B", "PR299 iPhone", areas, by) == (["/x/_wt/pr299"], [299])
+    assert sim_owners("B", "iPhone 16 Pro", areas, by) == ([], [])
+    calls = []
+
+    def fake(args):
+        calls.append(args)
+        if args[:2] == ["pr", "view"]:
+            return {"292": {"state": "MERGED"}, "299": {"state": "OPEN"}}.get(args[2])
+        return None
+    prs = PullRequests(fake)
+    assert prs.number("o/r", 292) == "MERGED" and prs.number("o/r", 299) == "OPEN" and prs.number("o/r", 5) is None
+    assert prs.number("o/r", 292) == "MERGED" and len(calls) == 3  # looked up once
+    with tempfile.TemporaryDirectory() as t:
+        mk = lambda *p: os.makedirs(os.path.join(t, *p), exist_ok=True)
+        mk("pr292", "dd", "Build"); mk("pr292", "dd", "Logs"); mk("pr292", "repo", ".git"); mk("pr292", "repo", "dd", "Build")
+        mk("pr292", "repo", "dd", "Logs"); mk("pr292", "results", "a.xcresult"); mk("pr292", "shots"); mk("pr292", "ddnotes")
+        area = os.path.join(t, "pr292")
+        assert build_output(area) == [os.path.join(area, "dd"), os.path.join(area, "results", "a.xcresult")], build_output(area)
+        # A checkout that isn't this repository's makes the whole folder unknown.
+        assert area_state(area, prs, time.time())[0] == "unknown"
+        shutil.rmtree(os.path.join(area, "repo"))
+        assert area_state(area, prs, time.time()) == ("finished", "#292 merged")
+        mk("pr299", "Build"); mk("pr299", "ModuleCache.noindex")
+        assert build_output(os.path.join(t, "pr299")) == [os.path.join(t, "pr299")]
+        assert area_state(os.path.join(t, "pr299"), prs, time.time())[0] == "open"
+        mk("mystery", "dd", "Build")
+        assert area_state(os.path.join(t, "mystery"), prs, time.time())[0] == "unknown"
+        old = time.time() - 7200
+        os.utime(os.path.join(area, "dd"), (old, old))
+        assert newest_mtime(os.path.join(area, "dd")) > old  # children are newer
+    p = ac_plist("/usr/bin/python3", "/x/mac_slot.py")
+    assert p["StartInterval"] == 300 and p["ProgramArguments"][-2:] == ["auto-clean", "--tick"]
+    print("auto-clean self-test passed")
+    return 0
+
+
 def main():
     if len(sys.argv) == 3 and sys.argv[1] == "in-use":
         return in_use(sys.argv[2])
@@ -525,6 +1310,8 @@ def main():
         return delete_sims(sys.argv[2:])
     if len(sys.argv) >= 3 and sys.argv[1] == "erase-sims":
         return erase_sims(sys.argv[2:])
+    if len(sys.argv) >= 2 and sys.argv[1] == "auto-clean":
+        return auto_clean(sys.argv[2:])
     if len(sys.argv) < 2 or sys.argv[1] not in ("run", "build", "status"):
         print(__doc__)
         return 2
