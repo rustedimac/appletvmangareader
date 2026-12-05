@@ -49,7 +49,7 @@ library.
 **Home**
 
 - Home rows: Continue Reading, Recently Updated, Newly Added, Favorites
-- Customize Home: reorder and hide rows, remove from Continue Reading, Caught Up shelf
+- Customize Home: reorder and hide rows, remove from Continue Reading, Up to Date shelf
 
 **Library and browsing**
 
@@ -74,7 +74,7 @@ library.
 **Page reader**
 
 - Two-page spreads drawn edge to edge, no seam
-- Automatic spread pairing: wide pages alone, First Page Alone fixes offset pairs
+- Automatic spread pairing: wide pages alone, Cover on Its Own Page fixes offset pairs
 - Right-to-left and left-to-right, per series with a global default
 - Fit width/height/screen, zoom and pan, crop borders
 - Split wide scanned double pages in single-page layout
@@ -171,7 +171,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | --- | --- | --- | --- | --- | --- | --- |
 | Home rows: Continue Reading, Recently Updated, Newly Added, Favorites | Yes | Yes | Yes | Shipped | #5 #27 |  |
 | Merged rows across servers (default) or one row set per server | Yes | Yes | Yes | Shipped | #44 |  |
-| Customize Home: reorder and hide rows, remove from Continue Reading, Caught Up shelf | Yes | Yes | Yes | Shipped | #27 |  |
+| Customize Home: reorder and hide rows, remove from Continue Reading, Up to Date shelf | Yes | Yes | Yes | Shipped | #27 |  |
 | Home updates while you read, after closing a book and on return, no relaunch | Yes | Yes | Yes | Shipped | #125 |  |
 | Launch splash; Home appears whole once every server has loaded, 8 s limit per server, unreachable ones flagged with "!" in Library | Yes | Yes | Yes | Shipped | #184 | Splash at launch and after picking a profile; config changes reload behind the old rows and swap them in at once |
 
@@ -189,7 +189,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Reading direction default per library; right-to-left grids for manga | Yes | Yes | Yes | Shipped | #27 |  |
 | Poster badges: unread count, finished check, percent read, PDF/EPUB tags | Yes | Yes | Yes | Shipped | #41 #49 #55 #74 | Only the title under a poster (Home adds Server · Library); progress is the bar on the cover with an optional % badge in its corner, off by default |
 | Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad) | Yes | Yes | Yes | Shipped | #115 #116 |  |
-| Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | Yes | Yes | Shipped | #150 #155 #157 #158 #159 | Never on Apple TV (John 2026-11-30); design in docs/DOWNLOADS.md. PR 1 core model; PR 2 download engine, offline reading and series page download buttons; PR 3 Downloads screen (from Favorites), Settings > Downloads and Remove After Reading; PR 4 offline Home (Downloaded row), sync when back online, Keep Next Unread Downloaded; PR 5 background URLSession and EPUB/text downloads. |
+| Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | Yes | Yes | Shipped | #150 #155 #157 #158 #159 | Never on Apple TV (John 2026-11-30); design in docs/DOWNLOADS.md. PR 1 core model; PR 2 download engine, offline reading and series page download buttons; PR 3 Downloads screen (from Favorites), Settings > Downloads and Remove After Reading; PR 4 offline Home (Downloaded row), sync when back online, Keep Next Chapters Downloaded; PR 5 background URLSession and EPUB/text downloads. |
 | Auto-download new chapters of favorites: on for all favorites in Settings, or per series in its Download menu (with reset to the default); checks when the app opens and in the background | n/a | Yes | Yes | Shipped | #225 | Only chapters added after it is turned on; at most 10 per series per check; follows Download over Cellular, storage limit and Low Data Mode; background app refresh (no entitlement). docs/DOWNLOADS.md 6e. |
 | iPad: tabs in a floating glass menu in the bottom right corner, horizontal or stacked (Settings > iPad > Menu); no sidebar; Collection sections centered in the top bar | n/a | n/a | Yes | Open PR | #213 | John 2026-12-01: trying both layouts on device; replaces the sidebar and the top tab bar |
 
@@ -224,7 +224,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Two-page spreads drawn edge to edge, no seam | Yes | Yes | Yes | Shipped | #6 | Two Pages default on Apple TV |
-| Automatic spread pairing: wide pages alone, First Page Alone fixes offset pairs | Yes | Yes | Yes | Shipped | #58 |  |
+| Automatic spread pairing: wide pages alone, Cover on Its Own Page fixes offset pairs | Yes | Yes | Yes | Shipped | #58 |  |
 | Page Layout: Single Page, Two Pages, Automatic (follows rotation) | Partly | Yes | Yes | Shipped | #130 | Automatic is touch only |
 | Right-to-left and left-to-right, per series with a global default | Yes | Yes | Yes | Shipped | #6 |  |
 | Reading-direction arrow when a book opens | Yes | Yes | Yes | Shipped | #117 |  |
@@ -286,7 +286,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Tap shows the page number, title and clock; stays up through page turns until the next tap | Yes | n/a | n/a | Shipped | #164 | No auto-hide (John, 2026-11-30); iPhone/iPad in another thread |
 | Controls tutorial and in-app Remote and Controller page | Yes | n/a | n/a | Shipped | #67 #84 |  |
 | Game controllers (Xbox, PlayStation, MFi): shoulders turn pages, triggers change chapters, sticks scroll | Yes | Yes | Yes | Shipped | #16 |  |
-| Bluetooth page turners, keyboards and controller keys | n/a | Yes | Yes | Shipped | #137 | With a keyboard, ⌘F opens Search and ⌘, opens Settings from any tab |
+| Bluetooth page turners, keyboards and controller keys | n/a | Yes | Yes | Shipped | #137 |  |
 | Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom | n/a | Yes | Yes | Shipped | #85 #115 |  |
 | Reader options change live while reading, per series with global defaults and reset | Yes | Yes | Yes | Shipped | #8 #45 #59 | Every per-series setting has a global default; changed groups say This Series |
 | iPhone/iPad reader options and Default Reader Settings grouped the same way: Reading, Pages, Display, Taps and Zoom, Picture | n/a | Yes | Yes | Shipped | #160 | New touch settings join their group instead of the end of the list |

@@ -61,7 +61,7 @@ struct StatsSection: View {
             Tile(id: "pages", value: s.logged.pages.formatted(), label: "Pages Read"),
             Tile(id: "chapters", value: s.chaptersRead.formatted(), label: "Chapters Read"),
             Tile(id: "series", value: s.seriesStarted.formatted(), label: "Series Read"),
-            Tile(id: "caughtUp", value: s.seriesCaughtUp.formatted(), label: "Caught Up"),
+            Tile(id: "caughtUp", value: s.seriesCaughtUp.formatted(), label: "Up to Date"),
             Tile(id: "favorites", value: s.favorites.formatted(), label: "Favorites"),
             Tile(id: "bookmarks", value: s.bookmarks.formatted(), label: "Bookmarks"),
         ]
@@ -101,7 +101,7 @@ struct StatsSection: View {
     }
 
     private var footnote: String {
-        let counts = "Chapters, series and Caught Up come from each series' read state."
+        let counts = "Chapters, series and Up to Date come from each series' read state."
         guard let start = model.readingLogStart else {
             return "Reading time and pages start counting the next time you read. " + counts
         }
