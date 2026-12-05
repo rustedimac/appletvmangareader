@@ -61,6 +61,7 @@ public class OfflineServer: MangaServer, @unchecked Sendable {
     public func seriesCount(in category: MangaCategory) async throws -> Int? { try await base.seriesCount(in: category) }
     public func seriesIDs(in category: MangaCategory) async throws -> [String]? { try await base.seriesIDs(in: category) }
     public var categoriesShareSeries: Bool { base.categoriesShareSeries }
+    public var countsServerTotal: Bool { base.countsServerTotal }
     public func feed(_ feed: HomeFeed, limit: Int) async throws -> [SeriesSummary] { try await base.feed(feed, limit: limit) }
     public func search(_ query: String) async throws -> [SeriesSummary] { try await base.search(query) }
     public func seriesDetail(_ seriesID: String) async throws -> SeriesDetail { try await base.seriesDetail(seriesID) }
