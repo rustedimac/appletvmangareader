@@ -18,6 +18,7 @@ struct RootView: View {
     @State private var splashPending = LaunchSplashPolicy.isEnabled
     /// Restarts the splash's time limit.
     @State private var splashRound = 0
+    private var shortcuts: ShortcutRouter { .shared }
 
     var body: some View {
         content
@@ -36,7 +37,10 @@ struct RootView: View {
             .onChange(of: model.activeProfile.id) { _, _ in armSplash() }
             .onChange(of: showsMainTabs) { _, shown in
                 if shown { armSplash() }
+                runShortcut()
             }
+            // Siri and Shortcuts (docs/SHORTCUTS.md).
+            .onChange(of: shortcuts.pending, initial: true) { _, _ in runShortcut() }
             .task(id: splashRound) {
                 // Never stuck: at most every server's timeout and a moment.
                 try? await Task.sleep(for: LaunchSplashPolicy.limit(serverTimeout: model.homeServerTimeout))
@@ -54,6 +58,7 @@ struct RootView: View {
                 model.startTopShelf()
                 #endif
                 if let test = UITestingSeed.openLink(in: model) { link = model.route(for: test) }
+                if let test = UITestingSeed.shortcut(in: model) { shortcuts.send(test) }
             }
             .onChange(of: scenePhase) { _, phase in
                 // PINs are asked for again after the app has been away.
@@ -94,6 +99,28 @@ struct RootView: View {
         if model.hasNoNetwork { return true }
         #endif
         return false
+    }
+
+    /// Carries out a Siri or Shortcuts command. A screen waits until the
+    /// main tabs show (after "Who's reading?" and the welcome); a series or
+    /// chapter goes through the Top Shelf route, which closes the picker and
+    /// asks for a PIN where the profile needs one.
+    private func runShortcut() {
+        guard let command = shortcuts.pending else { return }
+        switch command.action {
+        case .open(let screen):
+            guard showsMainTabs else { return }
+            shortcuts.pending = nil
+            if let raw = screen.collectionSection, let section = CollectionSection(rawValue: raw) {
+                model.setCollectionSection(section)
+                shortcuts.collectionRequest = CollectionRequest(section: section)
+            }
+            tab = screen.tab
+        case .link(let deepLink):
+            guard !(model.showsWelcome || model.isBusyInWelcome) else { return }
+            shortcuts.pending = nil
+            link = model.route(for: deepLink)
+        }
     }
 
     /// Puts the splash back up for a Home that has yet to load, with a
