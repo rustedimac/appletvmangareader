@@ -27,6 +27,7 @@ final class SeriesCountStore {
             return
         }
         if let unread = count.unread, counts[ref]?.unread != unread { counts[ref]?.unread = unread }
+        if let authors = count.authors, counts[ref]?.authors != authors { counts[ref]?.authors = authors }
     }
 
     /// Queues a request for `ref` unless it's known, queued or failed.
