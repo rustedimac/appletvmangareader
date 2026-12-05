@@ -309,7 +309,6 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
         view.bounces = false
         view.bouncesZoom = false
         view.pinchGestureRecognizer?.isEnabled = false
-        annotations.tools.setZoom(page.zoom, for: view)
         view.panGestureRecognizer.isEnabled = false
         view.showsVerticalScrollIndicator = false
         view.showsHorizontalScrollIndicator = false
@@ -337,6 +336,7 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
         }
         view.isHidden = false
         if view.frame != visible { view.frame = visible }
+        annotations.tools.setZoom(page.zoom, for: view)
         let scale = CGFloat(page.placement.scale)
         // Locked at the page's scale: the canvas never zooms its ink on its
         // own; the reader zooms page and ink together.
