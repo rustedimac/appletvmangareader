@@ -158,7 +158,14 @@ them ran three simulators at once. On the Mac:
   `xcrun simctl delete` directly: it keeps any simulator a queued or running
   job names (`--sim`, its UDID or its name), any booted one, and the
   protected ones (the maintainer's own, GameScanner's, the CI and standing
-  UI-test simulators). On 2026-12-01 a cleanup deleted another thread's
+  UI-test simulators). **Never run `xcrun simctl delete unavailable`** (or
+  `delete all`): when CoreSimulator briefly can't mount a runtime's disk
+  image ("Unable to discover any Simulator runtimes" in
+  `~/Library/Logs/CoreSimulator/CoreSimulator.log`), every simulator on it
+  shows as unavailable and gets deleted, protected ones included. On
+  2026-12-05 every simulator on iOS 26.2 and tvOS 26.5 vanished this way,
+  among them the maintainer's iPhone 17 Pro, iPad Pro 13 and Apple TV 4K,
+  although both runtimes were still installed. On 2026-12-01 a cleanup deleted another thread's
   three simulators while its jobs waited in the queue, and they failed with
   "Unable to find a device". Delete only your own thread's simulators, even
   when asked to "delete the <x> sims". `mac_slot.py in-use <udid>` shows
