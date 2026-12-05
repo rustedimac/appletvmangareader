@@ -27,12 +27,12 @@ viewer to the bottom row right above the menu in a widget form."
   wider than the tab bar.
   It is each tab's bottom safe-area inset, so every page scrolls its end
   clear of it, as in Apple Music.
-- **iPad** (floating menu, `IPadTabMenu`): on the menu's line, from the
-  leading edge (`IPadTabMenuMetrics.edge`) to the menu (its measured frame,
-  `BottomChrome.menuFrame`), as tall as the menu,
-  at most `padMaximumWidth`. When less than `padMinimumBesideMenu` is left
-  (iPad mini portrait with the horizontal menu) it sits right above the menu,
-  as wide as it, and `ipadTabMenuClearance` grows by its height.
+- **iPad** (floating menu, `IPadTabMenu`): always the left of the bottom row
+  (John, 2026-12-05), on the menu's line and as tall as it, from the leading
+  edge (`IPadTabMenuMetrics.edge`). Its width is the room up to the menu's
+  measured frame (`BottomChrome.menuFrame`) less `groupGap`, at most
+  `padMaximumWidth`; on iPad mini upright that is about 272 pt and the text
+  truncates. Never above or over the menu, so tabs need no extra room.
 - Hidden while the keyboard is up, like the tab bar.
 
 ## Where it says you are (`OnDeckLabel`)
@@ -57,7 +57,7 @@ viewer to the bottom row right above the menu in a widget form."
   turned off; turning it off also puts the current entry away.
 - **Light/Dark:** system glass and label colors only.
 - **Radius:** the bar is a capsule; the cover keeps its own small radius and
-  sits far enough in to clear the capsule's curve.
+  sits `coverMargin` from the top, the bottom and the curved end.
 
 ## Read Aloud (EPUB)
 

@@ -67,26 +67,23 @@ final class OnDeckUITests: XCTestCase {
     }
 
     /// iPhone: just above the tab bar, lined up with it. iPad: on the
-    /// menu's line at the leading edge, or right above it, as wide.
+    /// menu's line at the leading edge, never over the menu.
     private func checkPlacement(file: StaticString = #filePath, line: UInt = #line) {
         let window = app.windows.firstMatch.frame
         let frame = barFrame
         if isPad {
             let search = app.buttons["ipadMenu.tab.search"].frame
             let tabs = element("ipadMenu.tabs").frame
-            if frame.maxY <= tabs.minY + Self.tolerance {
-                XCTAssertEqual(frame.maxX, search.maxX, accuracy: Self.tolerance, "Above the menu but not lined up",
-                               file: file, line: line)
-                // The tabs' element starts at its buttons, 4 pt inside its glass.
-                XCTAssertEqual(frame.minX, tabs.minX - 4, accuracy: Self.tolerance, "Above the menu but not as wide",
-                               file: file, line: line)
-            } else {
-                XCTAssertEqual(frame.midY, search.midY, accuracy: Self.tolerance, "Not on the menu's line",
-                               file: file, line: line)
-                XCTAssertEqual(frame.minX - window.minX, 20, accuracy: Self.tolerance, "Not 20 pt from the leading edge",
-                               file: file, line: line)
-                XCTAssertLessThan(frame.maxX, tabs.minX, "Overlaps the menu", file: file, line: line)
-            }
+            XCTAssertEqual(frame.midY, search.midY, accuracy: Self.tolerance, "Not on the menu's line",
+                           file: file, line: line)
+            XCTAssertEqual(frame.height, search.height, accuracy: Self.tolerance, "Not as tall as the menu",
+                           file: file, line: line)
+            XCTAssertEqual(frame.minX - window.minX, 20, accuracy: Self.tolerance, "Not 20 pt from the leading edge",
+                           file: file, line: line)
+            // The tabs' element starts 4 pt inside its glass.
+            XCTAssertLessThanOrEqual(frame.maxX, tabs.minX - 4 - 8, "Too close to the menu, or over it",
+                                     file: file, line: line)
+            XCTAssertGreaterThan(frame.width, 200, "The bar is too narrow to read", file: file, line: line)
         } else {
             // The tab bar's own frame runs the full width on iOS 26; its
             // glass spans its buttons (the tabs and Search) plus a margin.

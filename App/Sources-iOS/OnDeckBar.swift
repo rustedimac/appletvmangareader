@@ -43,9 +43,16 @@ struct OnDeckBar: View {
         .accessibilityIdentifier("onDeck")
     }
 
-    /// The cover sits as far in from the capsule's end as from its top and
-    /// bottom, plus what the curve takes, so its corners stay inside.
-    private var coverInset: CGFloat { (height - coverHeight) / 2 + OnDeckMetrics.curveAllowance }
+    /// The cover's corners sit as far in from the capsule's curved end as
+    /// the cover does from its top and bottom (John, 2026-12-05: the cover
+    /// was too close to the border).
+    private var coverInset: CGFloat {
+        // Where the capsule's curve is at the cover's corners, plus the same
+        // margin the cover has above and below.
+        let radius = height / 2
+        let curve = radius - (radius * radius - coverHeight * coverHeight / 4).squareRoot()
+        return curve + OnDeckMetrics.coverMargin
+    }
     private var coverHeight: CGFloat { height - 2 * OnDeckMetrics.coverMargin }
 
     /// Cover, title and the author · place line: one button.
@@ -178,13 +185,11 @@ enum OnDeckMetrics {
     /// so the two sit on one line.
     static var padHeight: CGFloat { IPadTabMenuMetrics.searchSize }
     /// Above and below the cover, inside the capsule.
-    static let coverMargin: CGFloat = 6
-    /// Extra room at the capsule's end so the cover's corners clear its curve.
-    static let curveAllowance: CGFloat = 6
+    static let coverMargin: CGFloat = 10
     /// Manga covers are about 2:3.
     static let coverAspect: CGFloat = 0.7
     /// Cover art keeps its own small radius (John's radius rule, 2026-12-04).
-    static let coverRadius: CGFloat = 5
+    static let coverRadius: CGFloat = 6
     static let gap: CGFloat = 10
     static let trailingInset: CGFloat = 18
     static let transportButton: CGFloat = 40
@@ -196,10 +201,9 @@ enum OnDeckMetrics {
     static let phoneMaximumWidth: CGFloat = 560
     /// iPhone: from the bar to the tab bar under it.
     static let phoneGapAboveTabBar: CGFloat = 8
-    /// iPad: the narrowest bar that still sits beside the menu; narrower
-    /// (iPad mini portrait with the horizontal menu) and it moves up a row.
-    static let padMinimumBesideMenu: CGFloat = 340
-    static let padMaximumWidth: CGFloat = 520
+    /// iPad: the bar takes the room left of the menu, up to this; narrower
+    /// windows (iPad mini upright) shrink it and the text truncates.
+    static let padMaximumWidth: CGFloat = 400
 }
 
 /// UI tests and screenshots only (`-uiTesting -demoReadAloud`): a stand-in

@@ -103,30 +103,27 @@ struct IOSMainTabs: View {
         onDeckRoute = DeepLinkRoute(link: .read(entry.series, chapterID: entry.chapterID, page: nil, profile: nil))
     }
 
-    /// iPad: on the menu's row, from the leading edge to the menu, as tall
-    /// as the menu. Where that leaves too little room (iPad mini portrait
-    /// with the horizontal menu) it sits right above the menu instead, as
-    /// wide as the menu, and pages get that much more room at the end.
+    /// iPad: on the menu's row at the leading edge, as tall as the menu,
+    /// as wide as the room up to the menu allows (never over it).
+    @ViewBuilder
     private func padOnDeck(_ entry: OnDeckEntry) -> some View {
-        let placement = bottom.padPlacement
-        return OnDeckBar(entry: entry, height: OnDeckMetrics.padHeight, onOpen: { openOnDeck(entry) },
-                         onDismiss: { dismissOnDeck() })
-            .transition(.move(edge: .bottom).combined(with: .opacity))
-            .frame(width: placement.width)
-            .padding(placement.aboveMenu ? .trailing : .leading, IPadTabMenuMetrics.edge)
-            .padding(.bottom, IPadTabMenuMetrics.edge
-                     + (placement.aboveMenu ? bottom.menuFrame.height + IPadTabMenuMetrics.groupGap : 0))
-            .frame(maxWidth: .infinity, maxHeight: .infinity,
-                   alignment: placement.aboveMenu ? .bottomTrailing : .bottomLeading)
-            .ignoresSafeArea(.keyboard)
+        if bottom.padWidth > 0 {
+            OnDeckBar(entry: entry, height: OnDeckMetrics.padHeight, onOpen: { openOnDeck(entry) },
+                      onDismiss: { dismissOnDeck() })
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .frame(width: bottom.padWidth)
+                .padding([.leading, .bottom], IPadTabMenuMetrics.edge)
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+                .ignoresSafeArea(.keyboard)
+        }
     }
 
     private func dismissOnDeck() {
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { model.dismissOnDeck() }
     }
 
-    /// The bottom room each tab keeps clear on iPad: the menu's, plus the bar
-    /// when it sits above the menu.
+    /// The bottom room each tab keeps clear on iPad: the menu's row, which
+    /// the bar shares.
     private var baseMenuClearance: CGFloat {
         IPadTabMenuMetrics.clearance(menuLayout, count: menuItems.count)
     }
@@ -191,19 +188,18 @@ final class BottomChrome {
     var menuFrame: CGRect = .zero
     var keyboardShown = false
 
-    /// iPad: beside the menu when there's room, else right above it.
-    var padPlacement: (width: CGFloat, aboveMenu: Bool) {
-        let menu = menuFrame
-        let beside = menu.minX - window.minX - IPadTabMenuMetrics.edge - IPadTabMenuMetrics.groupGap
-        if menu.width == 0 || beside >= OnDeckMetrics.padMinimumBesideMenu {
-            return (min(max(beside, 0), OnDeckMetrics.padMaximumWidth), false)
-        }
-        return (menu.width, true)
+    /// iPad: the bar's width, on the menu's row from the leading edge up to
+    /// the menu (John, 2026-12-05: always the left of the bottom row, sized
+    /// to fit either orientation), at most `padMaximumWidth`.
+    var padWidth: CGFloat {
+        guard menuFrame.width > 0 else { return 0 }
+        let beside = menuFrame.minX - window.minX - IPadTabMenuMetrics.edge - IPadTabMenuMetrics.groupGap
+        return min(max(beside, 0), OnDeckMetrics.padMaximumWidth)
     }
 }
 
 /// One tab's screen: the window's real size class, and room at the bottom
-/// to scroll clear of the iPad menu (and an On Deck bar above it), or the
+/// to scroll clear of the iPad menu's row (the On Deck bar shares it), or the
 /// iPhone On Deck bar itself as the bottom inset. Reads the model and the
 /// measured chrome itself, so it redraws when either changes.
 private struct TabScreen<Content: View>: View {
@@ -221,9 +217,7 @@ private struct TabScreen<Content: View>: View {
     private var entry: OnDeckEntry? { bottom.keyboardShown ? nil : model.onDeckEntry }
 
     private var clearance: CGFloat {
-        guard usesMenu else { return 0 }
-        guard entry != nil, bottom.padPlacement.aboveMenu else { return menuClearance }
-        return menuClearance + OnDeckMetrics.padHeight + IPadTabMenuMetrics.groupGap
+        usesMenu ? menuClearance : 0
     }
 
     var body: some View {
