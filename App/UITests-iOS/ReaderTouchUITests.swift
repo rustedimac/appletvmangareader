@@ -239,9 +239,14 @@ final class ReaderTouchUITests: XCTestCase {
             reader.pinch(withScale: 0.1, velocity: -4)
             XCTAssertTrue(zoom.waitForNonExistence(timeout: 5), "Pinched closed didn't settle at fit (\(name))")
             expectPageStays("1 / 6")
-            // Hide the bars again for the next round.
+            // Hide the bars again for the next round, and let the tap land
+            // before turning: a centre tap waits out the double-tap
+            // interval, and if the screen turns meanwhile it reads as a
+            // side tap and turns the page (CI, 2026-12-05).
             sleep(1)
             if element("reader.chrome").exists { point(0.5, 0.5).tap() }
+            _ = element("reader.chrome").waitForNonExistence(timeout: 3)
+            sleep(1)
         }
     }
 
