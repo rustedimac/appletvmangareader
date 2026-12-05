@@ -170,6 +170,16 @@ final class ReaderSession {
     #if os(iOS)
     /// A hold just opened the page menu: the finger's release isn't a tap.
     @ObservationIgnored var holdConsumesRelease = false
+    /// iOS paged reader: when the last one-finger drag (swipe, pull down,
+    /// pan, brightness slide) ended, or `.distantFuture` while one is under
+    /// way. The tap gesture still sees a finger that dragged and lifted;
+    /// such a release isn't a tap (`dragSuppressesTap`).
+    @ObservationIgnored var touchDragEndedAt: Date = .distantPast
+
+    /// A tap arriving now is the release of a drag, not a tap.
+    var dragSuppressesTap: Bool {
+        touchDragEndedAt == .distantFuture || Date().timeIntervalSince(touchDragEndedAt) < 0.3
+    }
     /// The tap-zone overlay is showing (iOS). The reader lays a catcher
     /// over the page, under the bars, while it is: a tap on the page only
     /// puts the zones away, and the bars' buttons still work.

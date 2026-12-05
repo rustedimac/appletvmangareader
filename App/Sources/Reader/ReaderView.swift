@@ -346,6 +346,10 @@ struct ReaderView: View {
             session.holdConsumesRelease = false
             return
         }
+        // A finger that dragged the page (a swipe that sprang back, a
+        // short pull down) and lifted isn't a tap: it turned the page or
+        // toggled the bars as well (CI, 2026-12-05).
+        if session.dragSuppressesTap { return }
         // A Pencil tap or stroke on the page draws; it doesn't turn.
         guard !session.isMenuPresented, !annotations.inkTouchIsRecent else { return }
         // A tap on a page that failed to load retries it first.

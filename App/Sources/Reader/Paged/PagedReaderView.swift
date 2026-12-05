@@ -118,13 +118,19 @@ struct PagedReaderView: View {
                 // (and loaded images) when the turn lands.
                 ForEach(slots(width: geo.size.width)) { slot in
                     slotView(slot.item, viewport: slot.viewport, transform: slot.transform, size: geo.size)
+                        // Where the slot is drawn, for layout UI tests
+                        // (`PageSwipeUITests` measures the gap).
+                        .background {
+                            Color.clear
+                                .accessibilityElement()
+                                .accessibilityIdentifier(slot.item == currentItem ? "reader.slot.current" : "reader.slot.neighbor")
+                        }
                         .offset(x: slot.x)
                         // Spreads come and go with no fade: a neighbor
                         // that faded in during a fast swipe left a black
                         // blank and ghosted pages (John, 2026-12-05).
                         .transition(.identity)
-                        .accessibilityElement(children: .contain)
-                        .accessibilityIdentifier(slot.item == currentItem ? "reader.slot.current" : "reader.slot.neighbor")
+
                 }
                 // Not while annotating: the tool palette can sit anywhere
                 // along the bottom, and the page bar steps aside then too.
@@ -707,6 +713,7 @@ struct PagedReaderView: View {
 
     private func dragChanged(_ value: PageSwipeRecognizer.Value) {
         dragActive = true
+        session.touchDragEndedAt = .distantFuture
         guard !session.isMenuPresented, pinchZoom == nil else { return }
         // A finger that held text drags Look Up's selection (ReaderPageMenu).
         if dragStart == nil, lookupHoldsTouch { return }
@@ -770,6 +777,7 @@ struct PagedReaderView: View {
 
     private func dragEnded(_ value: PageSwipeRecognizer.Value) {
         dragActive = false
+        session.touchDragEndedAt = Date()
         let translation = dragTranslation(value)
         let sawPinch = dragSawPinch
         let recentPinch = Date().timeIntervalSince(pinchEndedAt) < 0.6
