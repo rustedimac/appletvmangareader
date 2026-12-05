@@ -237,7 +237,7 @@ struct ReaderShareButton: View {
         .accessibilityLabel("Share Page")
         .accessibilityIdentifier("reader.menu.share")
         .sheet(item: $sharing) { page in
-            ActivitySheet(items: [page.image])
+            ActivitySheet(items: page.items)
                 .presentationDetents([.medium, .large]) // sheet-ok: the share sheet draws its own header; a tap outside still closes it
         }
     }
@@ -254,13 +254,29 @@ struct ReaderShareButton: View {
             return
         }
         let drawings = annotations?.visibleDrawings(page: index) ?? []
-        sharing = SharedPage(image: AnnotatedPageRenderer.image(page: loaded.cgImage, drawings: drawings))
+        // The page hidden under the ink (layers page): the tracing alone,
+        // on white at the page's size, as a named PNG file.
+        if annotations?.hidesPage == true {
+            let image = AnnotatedPageRenderer.image(page: loaded.cgImage, drawings: drawings, paperOnly: true)
+            let name = AnnotationExport.tracingFileName(seriesTitle: session.series.title,
+                                                        chapterTitle: session.chapter.title, page: index)
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("TracingShare", isDirectory: true)
+            try? FileManager.default.removeItem(at: folder)
+            let file = folder.appendingPathComponent(name)
+            if (try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)) != nil,
+               let data = image.pngData(), (try? data.write(to: file)) != nil {
+                sharing = SharedPage(items: [file])
+                return
+            }
+        }
+        sharing = SharedPage(items: [AnnotatedPageRenderer.image(page: loaded.cgImage, drawings: drawings)])
     }
 }
 
 private struct SharedPage: Identifiable {
     let id = UUID()
-    let image: UIImage
+    /// The picture, or the tracing's PNG file.
+    let items: [Any]
 }
 
 /// The system share sheet.

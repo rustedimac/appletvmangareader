@@ -142,6 +142,14 @@ final class WordFinderTests: XCTestCase {
         XCTAssertEqual(summary(tokens), ["必要=必要", "な=な", "本=本"])
     }
 
+    func testStretchedWordInABubble() {
+        // Made-up bubble: 「今日はあっっつい〜！」 and 「すご〜いね」
+        let tokens = finder.segment("今日はあっっつい〜！", hints: hints([2, 3, 8, 9, 10]))
+        XCTAssertEqual(summary(tokens), ["今日=今日", "は=は", "あっっつい=あつい", "‹〜！›"])
+        let wave = finder.segment("すごぉ〜いね", hints: hints([5, 6]))
+        XCTAssertEqual(summary(wave), ["すごぉ〜い=すごい", "ね=ね"])
+    }
+
     func testSoundEffectsAndPunctuationAreNotWords() {
         let tokens = finder.segment("プルルル…猫！", hints: .none)
         XCTAssertEqual(summary(tokens), ["‹プルルル›", "‹…›", "猫=猫", "‹！›"])
@@ -262,6 +270,9 @@ final class WordFinderTests: XCTestCase {
         XCTAssertEqual(LookupCard.formDescription(surface: "書き", word: "書く", steps: [DeinflectionStep("連用形", isStem: true)]),
                        "書き = 書く + stem")
         XCTAssertNil(LookupCard.formDescription(surface: "猫", word: "猫", steps: []))
+        // A stretched spelling says what it was read as, in kana, before any other step.
+        XCTAssertEqual(card("あっっつい").formDescription, "あっっつい = あつい, stretched for emphasis")
+        XCTAssertEqual(card("すっっごかった").formDescription, "すっっごかった = すごかった, stretched for emphasis; すごかった = すごい + past")
     }
 
     func testKanaWordHasNoReadingLineAndNoRomaji() {

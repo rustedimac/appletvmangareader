@@ -14,16 +14,23 @@ import MangaCore
 enum AnnotatedPageRenderer {
     /// The page with `drawings` (bottom first) over it, at the picture's
     /// own pixel size. No drawings: the plain picture.
-    static func image(page: CGImage, drawings: [PKDrawing]) -> UIImage {
+    /// `paperOnly`: plain white in place of the picture, at its size (the
+    /// page hidden for tracing).
+    static func image(page: CGImage, drawings: [PKDrawing], paperOnly: Bool = false) -> UIImage {
         let inked = drawings.filter { !$0.strokes.isEmpty }
-        guard !inked.isEmpty else { return UIImage(cgImage: page) }
+        guard !inked.isEmpty || paperOnly else { return UIImage(cgImage: page) }
         let size = CGSize(width: page.width, height: page.height)
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
         let renderer = UIGraphicsImageRenderer(size: size, format: format)
         return renderer.image { context in
-            UIImage(cgImage: page).draw(in: CGRect(origin: .zero, size: size))
+            if paperOnly {
+                UIColor.white.setFill()
+                context.fill(CGRect(origin: .zero, size: size))
+            } else {
+                UIImage(cgImage: page).draw(in: CGRect(origin: .zero, size: size))
+            }
             draw(inked, onPageOfSize: size, in: context.cgContext)
         }
     }

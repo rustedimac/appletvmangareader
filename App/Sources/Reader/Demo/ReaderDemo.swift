@@ -316,18 +316,23 @@ enum DemoJapanesePage {
         [Bubble(columns: ["明日の材料", "を集めてる"], vertical: true, x: 0.62, y: 0.08),
          Bubble(columns: ["猫が魚を食べている"], vertical: false, x: 0.08, y: 0.62),
          Bubble(columns: ["ゴゴゴ"], vertical: false, x: 0.12, y: 0.86),
+         // 結構 before an adjective is the adverb "quite": the card puts
+         // that meaning under "In this sentence" (LookupUITests).
+         Bubble(columns: ["結構おいしい"], vertical: false, x: 0.04, y: 0.15),
          // Not Japanese: Look Up never reads it, a tap is a tap and a hold
          // bookmarks (LookupUITests).
          Bubble(columns: ["HELLO"], vertical: false, x: 0.08, y: 0.40)],
         [Bubble(columns: ["分かっています"], vertical: true, x: 0.70, y: 0.10),
          Bubble(columns: ["必要な本を", "買っとく"], vertical: false, x: 0.10, y: 0.66),
+         // A made-up name: no dictionary has it, so its chip is dashed.
+         Bubble(columns: ["ピョンタ！"], vertical: false, x: 0.10, y: 0.12),
+         // あつい is 暑い, 熱い or 厚い: the card lists all three.
+         Bubble(columns: ["あついね"], vertical: false, x: 0.10, y: 0.27),
          // A real word printed in the wrong place on purpose (学長, head
          // of a school) with the furigana of another (がっこう, 学校): Look
          // Up mends it from the furigana, the way it mends a misread (John,
          // 2026-12-04). A real word, so text recognition can't "correct" it.
-         Bubble(columns: ["学長に行く"], vertical: false, x: 0.10, y: 0.40, ruby: [(0, 2, "がっこう")]),
-         // A made-up name: no dictionary has it, so its chip is dashed.
-         Bubble(columns: ["ピョンタ！"], vertical: false, x: 0.10, y: 0.20)],
+         Bubble(columns: ["学長に行く"], vertical: false, x: 0.10, y: 0.44, ruby: [(0, 2, "がっこう")])],
     ]
 
     static func pngData(page: Int, size: CGSize) -> Data {

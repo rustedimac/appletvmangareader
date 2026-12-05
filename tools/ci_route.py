@@ -10,6 +10,11 @@ running or waiting, and fills the Mac first, then GitHub's hosted runners:
   - The tvOS and iOS UI jobs go to the Mac while fewer than MAC_CAP Mac jobs
     are running or waiting, else to GitHub while fewer than HOSTED_CAP
     hosted macOS jobs are.
+  - A UI job running its full suite (the PR changes project.yml or test
+    helpers; tools/select_ui_tests.py) always goes to the Mac: on GitHub's
+    slower VMs the full tvOS suite ran past the 3-hour job limit (PR #270,
+    2026-12-04: 247 tests passed, then cancelled), on the Mac it takes about
+    25 minutes. Pass tvos_full=true / ios_full=true.
   - When both are full, a job joins the shorter line: the side with fewer
     jobs per runner (waiting + running, divided by its cap), the Mac on a
     tie. GitHub queues jobs over its limit itself, so a long Mac line spills
@@ -54,7 +59,7 @@ def assign(need, mac, hosted):
     for job in ("tvos", "ios"):
         if not need.get(job):
             continue
-        if mac < MAC_CAP:
+        if need.get(job + "_full") or mac < MAC_CAP:
             where[job], mac = "mac", mac + 1
         elif hosted < HOSTED_CAP or _shorter(mac, hosted) == "hosted":
             where[job], hosted = "hosted", hosted + 1
@@ -112,6 +117,9 @@ def self_test():
         (dict(core=True, tvos=True, ios=True), 89, 5, dict(core="hosted", tvos="hosted", ios="hosted")),
         # Both full, equal lines per runner (8/4 vs 10/5): the Mac on a tie.
         (dict(core=False, tvos=True, ios=False), 7, 9, dict(core="mac", tvos="mac", ios="mac")),
+        # Full suites stay on the Mac however long its line is.
+        (dict(core=True, tvos=True, ios=True, tvos_full=True), 89, 0, dict(core="hosted", tvos="mac", ios="hosted")),
+        (dict(core=False, tvos=False, ios=True, ios_full=True), 10, 0, dict(core="mac", tvos="mac", ios="mac")),
         # Core with the Mac free and GitHub full: the Mac.
         (dict(core=True, tvos=False, ios=False), 2, 5, dict(core="mac", tvos="mac", ios="mac")),
     ]
