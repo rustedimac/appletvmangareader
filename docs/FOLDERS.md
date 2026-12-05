@@ -63,7 +63,9 @@ re-list the share on every screen.
 
 - Archives, PDFs, EPUBs and text files open the same way OPDS and Calibre
   downloads do (`DownloadedBook`): the file is read whole into
-  `LocalArchiveCache` and unpacked or drawn there. The 600 MB limit applies.
+  `LocalArchiveCache` and unpacked or drawn there. Files on a share are
+  read into memory, so the 600 MB limit (`maxArchiveBytes`) applies here;
+  web servers' downloads go to disk and have none.
 - A folder of pictures reads page by page; on this device the page URLs
   are the files themselves.
 - Files on a share are addressed as `mangafolder://<server id>/file?p=<path>&v=<size-mtime>`.
@@ -73,11 +75,21 @@ re-list the share on every screen.
   does, so caches never serve an old copy.
 - CBR/RAR (RAR 4 and RAR 5) and CB7 open through libarchive, vendored as
   the `CArchive` target (BSD licence, readers for RAR, ZIP and 7z only).
-  A "CBR" that is really a ZIP still goes through `ZipArchive`. 7z files
-  compressed with LZMA (most CB7s) and password-protected archives show
-  an error that says so. Covers and ComicInfo for these come from the
-  start of the file (4 MB, growing to 64 MB), since RAR has no central
-  directory to read with `Range`.
+  7z's LZMA and LZMA2 (what nearly every CB7 uses), plus its BCJ and Delta
+  filters, come from the `CLZMA` target: liblzma from XZ Utils 5.8.5,
+  decoders only (0BSD licence, `Sources/CLZMA/COPYING.0BSD`; release
+  tarball checked against Lasse Collin's signature, only `src/liblzma` C
+  files taken, none of the build scripts). Copy, Deflate and PPMd 7z work
+  too. A "CBR" that is really a ZIP still goes through `ZipArchive`.
+  Password-protected archives and 7z compressed with BZip2 show an error
+  that says so ("This archive uses a password, which isn't supported.").
+- Covers and ComicInfo for RAR and 7z: a file up to 4 MB is read whole.
+  A bigger one is read through `ShareReader`, which hands libarchive the
+  file but fetches only the blocks it reads (1 MB at a time, at most
+  64 MB): a 7z's header at the end of the file and its first page, a
+  RAR's start. The cover stops at the first page; ComicInfo.xml can sit
+  after every page in a solid 7z, so the metadata read may unpack up to
+  the limit.
 
 ## Covers
 
@@ -85,7 +97,33 @@ re-list the share on every screen.
 `poster` or `series` picture in the series folder, else the first page of
 its first chapter. For a CBZ only the central directory and that one page
 are read, with `Range` requests (`RangedZip`), never the whole archive.
-PDFs and EPUBs have no cover yet (the poster shows its placeholder).
+
+PDFs and EPUBs get a cover made on device (`BookCovers`), the first time a
+poster asks for it, never blocking the grid (the image pipeline loads it
+like any cover):
+
+- **EPUB** (a ZIP, so read with `RangedZip`): the picture the package
+  document names as its cover (EPUB 3 `properties="cover-image"`, EPUB 2
+  `<meta name="cover">`), else a picture item whose id or file name says
+  "cover", else the first picture on the first page (an `<img>` or an SVG
+  `<image>` wrapper), else the first picture in the book. SVG isn't used.
+  Only the central directory, `container.xml`, the OPF, maybe the first
+  page and the picture itself are fetched.
+- **PDF**: page 1 drawn with CoreGraphics (`CGPDFDocument`, since tvOS has
+  no PDFKit), 1000 px on the long side, as JPEG. The document reads the
+  file through `ShareReader` (128 KB blocks, on demand), so a 300 MB scan
+  on a NAS costs its cross-reference table and page 1's objects, not the
+  whole file. A damaged PDF that makes CoreGraphics scan everything gives
+  up at 48 MB; a password-protected one has no cover. Up to three covers
+  are made at once, on a dispatch queue, since CoreGraphics reads
+  synchronously.
+
+PDF, EPUB, RAR and 7z covers are kept in Caches (`BookCoverStore`,
+`FolderBookCovers/`, 64 MB, oldest dropped first), keyed by server, file
+and the series' size and date, on top of the image pipeline's own cache,
+so a cover is never drawn or unpacked twice unless the book changes. TXT
+books keep the placeholder. Kavita, Komga and OPDS covers come from the
+server as before; none of this touches them.
 
 ## Content filters
 
@@ -112,6 +150,18 @@ usual SMB libraries are LGPL, which doesn't suit an App Store app:
   up to 1 MB at a time with SMB 2.1's large reads), its size.
 - `SMBSource` keeps the connection and opens a new one once when it drops.
   `NWSMBStream` is the TCP side (Network.framework, 20 s timeouts).
+- Operations take turns request by request (one request on the wire at a
+  time), so covers and folder listings keep coming while a book
+  downloads, instead of waiting for the whole file.
+- A connection unused for 30 s is checked with an SMB ECHO (4 s) before
+  the next request. After the device sleeps or the network changes, an
+  old connection can look open and never answer; this replaces it in a
+  few seconds instead of after the 20 s read timeout.
+- Messages: a wrong password says so; a login the server quietly treats
+  as Guest (Samba's "map to guest = bad user") says "Signed in as Guest"
+  in the connection test; Local Network access turned off for the app
+  points to the setting (iPhone/iPad: Settings → Privacy & Security →
+  Local Network; Apple TV: Settings → General → Privacy & Security).
 - `SMBCrypto`: MD4 and RC4 (NTLM's own algorithms, missing from CryptoKit)
   and the HMACs.
 
@@ -148,7 +198,5 @@ its bookmark.
 ## Not yet
 
 - Opening a file from another app's share sheet straight into the app.
-- CB7 with LZMA compression (needs an lzma library in `CArchive`).
 - SMB 3 (signing with AES-CMAC, encryption), and finding servers and
   shares on the network instead of typing the address.
-- PDF and EPUB covers.

@@ -79,7 +79,7 @@ struct LibraryOptionsView: View {
                     }
                 }
             } header: {
-                SettingsHeader("Grid Order")
+                SettingsHeader("Shelf Direction")
             } footer: {
                 SettingsFooter("Right to left puts the first series at the top right, the way manga shelves read.")
             }
@@ -102,8 +102,12 @@ struct LibraryOptionsView: View {
                     get: { model.browsePreferences.showsProgressPercent },
                     set: { on in model.updateBrowse { $0.showsProgressPercent = on } }))
                     .accessibilityIdentifier("libraryOptions.showsPercent")
+                Toggle("Show Author", isOn: Binding(
+                    get: { model.browsePreferences.showsAuthor },
+                    set: { on in model.updateBrowse { $0.showsAuthor = on } }))
+                    .accessibilityIdentifier("libraryOptions.showsAuthor")
             } footer: {
-                SettingsFooter("Puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Applies everywhere posters appear.")
+                SettingsFooter("Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title. Both apply to every library.")
             }
 
             Section {
@@ -165,6 +169,12 @@ struct LibraryFilterSections<Genres: View>: View {
 
         if support.contains(.status) {
             Section {
+                // "Any Status" is checked while no status is picked, so "showing
+                // everything" reads as a choice instead of four unchecked rows.
+                ChoiceRow(title: "Any Status", isSelected: filter.statuses.isEmpty,
+                          identifier: "libraryFilter.status.any") {
+                    change { $0.statuses.removeAll() }
+                }
                 ForEach(PublicationStatus.allCases) { status in
                     ChoiceRow(title: status.title, isSelected: filter.statuses.contains(status),
                               identifier: "libraryFilter.status.\(status.rawValue)") {
@@ -177,7 +187,7 @@ struct LibraryFilterSections<Genres: View>: View {
                 SettingsHeader("Status")
             } footer: {
                 SettingsFooter(filter.statuses.isEmpty
-                     ? "Showing every status. Pick one or more to show only those."
+                     ? "Pick one or more to show only those."
                      : "Showing series that are \(PublicationStatus.allCases.filter(filter.statuses.contains).map(\.title).joined(separator: " or ")). Series without a status are hidden.")
             }
         }
