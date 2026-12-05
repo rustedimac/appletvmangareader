@@ -46,14 +46,12 @@ private struct SeriesDetailContent: View {
     @State private var placement: SeriesPlacement?
     /// A tapped title or author waiting for Search in App / Search the Web.
     @State private var lookup: Lookup?
-    /// The genre page a tag opened, or (Apple TV) a Search in App's
-    /// results. On iPhone and iPad title and author lookups run in the
-    /// Search tab instead (`SearchHandoff`).
+    /// The genre page a tag opened, or a Search in App's results, on top
+    /// of this page so Back returns here (every platform; John 2026-12-04).
     @State private var query: SeriesQuery?
     /// Pushes `query` onto the tab's path; `query` is only the fallback
     /// for a stack without one (`seriesNavigation(path:)`).
     @Environment(\.openSeriesQuery) private var openSeriesQuery
-    @Environment(SearchHandoff.self) private var searchHandoff: SearchHandoff?
     /// The cover enlarged over the page.
     @State private var showsCover = false
     /// The Tracking sheet (AniList / MyAnimeList links).
@@ -433,7 +431,10 @@ private struct SeriesDetailContent: View {
     /// to the view it should point at.
     private func lookupChoices(for source: Lookup.Source) -> LookupChoices {
         LookupChoices(lookup: $lookup, source: source,
-                      searchInApp: { searchHandoff?.search($0) },
+                      // On top of this page, like a tag, so Back returns
+                      // here (John 2026-12-04; was the Search tab). After
+                      // the popover's dismissal, which a push can't share.
+                      searchInApp: { text in DispatchQueue.main.async { show(.search(text)) } },
                       searchWeb: { if let url = Self.webSearchURL($0) { openURL(url) } })
     }
 

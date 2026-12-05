@@ -1,11 +1,11 @@
 import SwiftUI
 import MangaCore
 
-/// What a tapped genre or tag on a series page opens (John, 2026-11-29).
-/// On iPhone and iPad a tapped title or author searches in the Search tab
-/// instead (`SearchHandoff`, John 2026-11-30). On Apple TV Search in App
-/// opens `.search` on top of the series page, so Back returns to it
-/// (John, 2026-12-01: Back from the Search tab closed the app).
+/// What a tapped genre or tag on a series page opens (John, 2026-11-29),
+/// and a tapped title or author's Search in App (`.search`), on top of the
+/// series page so Back returns to it. Every platform: Apple TV since
+/// 2026-12-01 (Back from the Search tab closed the app), iPhone and iPad
+/// since 2026-12-04 (they used to switch to the Search tab, John).
 enum SeriesQuery: Hashable, Identifiable {
     /// Every series with this genre or tag on one server.
     case genre(String, serverID: UUID)
@@ -16,7 +16,14 @@ enum SeriesQuery: Hashable, Identifiable {
 
     var title: String {
         switch self {
-        case .genre(let text, _), .search(let text): return text
+        case .genre(let text, _): return text
+        #if os(iOS)
+        // In quotes, so a title search's bar doesn't read as the series
+        // page itself (the series name alone did, 2026-12-04).
+        case .search(let text): return "“\(text)”"
+        #else
+        case .search(let text): return text
+        #endif
         }
     }
 }
