@@ -86,7 +86,11 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           python3 tools/ci_route.py --self-test
-          python3 tools/ci_route.py core=${{ steps.pick.outputs.core }} tvos=${{ steps.pick.outputs.tvos }} ios=${{ steps.pick.outputs.ios }} | tee -a "$GITHUB_OUTPUT"
+          # A full UI suite (select_ui_tests.py prints no class list) stays
+          # on the Mac: GitHub's VMs take over 3 hours for it (PR #270).
+          full() { [ -z "$(python3 tools/select_ui_tests.py "$@" HEAD^1 2>/dev/null)" ] && echo true || echo false; }
+          python3 tools/ci_route.py core=${{ steps.pick.outputs.core }} tvos=${{ steps.pick.outputs.tvos }} ios=${{ steps.pick.outputs.ios }} \
+            tvos_full=$(full) ios_full=$(full --ios) | tee -a "$GITHUB_OUTPUT"
 
   # Seconds on Linux: catches screen titles or headers that would stay pinned
   # over scrolling rows (see tools/check_pinned_headers.py).

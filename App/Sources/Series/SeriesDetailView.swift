@@ -1160,7 +1160,7 @@ private struct ChapterRow: View {
                             .lineLimit(2)
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
                         Text(touchDetail)
-                            .font(.caption)
+                            .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }

@@ -10,11 +10,11 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 114 |
+| Shipped | 117 |
 | Open PR | 4 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
-| Planned | 3 |
+| Planned | 4 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -94,10 +94,12 @@ library.
 **Picture and page tools**
 
 - Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series
+- Page Tone: warm cream or sepia reading tint on every page, per series with a global default
 - Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series
 - Whole-chapter preload, next chapter at 70%, last 3 chapters kept
 - Progress never lost: saved every page, exact resume, survives upgrades
 - Japanese Look Up: hold a bubble any time (nothing to turn on, nothing read ahead: the hold reads just the text under your finger; hold then drag to carry the selection along the sentence or across a compound) for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language (iPhone, iPad)
+- Look Up leads with the meaning that fits the sentence ("In this sentence (likely)"), other meanings folded one tap away: from how the word is used (noun, adverb, with する, な-adjective) (iPhone, iPad)
 
 **Controls and input**
 
@@ -254,7 +256,8 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Column width and scroll step settings | Yes | Yes | Yes | Shipped | #10 |  |
 | Auto-scroll with named speed steps | Yes | Yes | Yes | Shipped | #16 |  |
 | Next chapter joins the strip seamlessly | Yes | Yes | Yes | Shipped | #10 |  |
-| Pinch zoom on the strip | n/a | Yes | Yes | Shipped | #85 |  |
+| Pinch zoom on the strip | n/a | Yes | Yes | Planned |  | Not built yet (docs/IOS.md); the vertical reader fills the width in portrait |
+| Full refresh-rate scrolling: 120 Hz on ProMotion iPhone and iPad, pages decoded for the GPU off the main thread | Yes | Yes | Yes | Shipped | #170 | Frame Rate Meter (Settings > Diagnostics) shows refresh rate, fps and hitches |
 
 ### Book reader
 
@@ -270,13 +273,16 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Picture controls: brightness, contrast, grayscale, invert/night mode, background colour, per series | Yes | Yes | Yes | Shipped | #35 |  |
-| Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series | Yes | Yes | Yes | Shipped | #35 #149 | Paged reader only; no AI service, nothing leaves the device |
+| Page Tone: warm cream or sepia reading tint on every page, per series with a global default | Yes | Yes | Yes | Shipped | #224 | Paged and vertical readers; live GPU effect, combines with Night (Invert) |
+| Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series | Yes | Yes | Yes | Shipped | #35 #149 | Paged reader only; changes only scans with yellowed or gray paper, color art keeps its darks; no AI service, nothing leaves the device |
 | Whole-chapter preload, next chapter at 70%, last 3 chapters kept | Yes | Yes | Yes | Shipped | #6 #9 #120 |  |
 | Failed pages retry in place, never kick you out of the chapter | Yes | Yes | Yes | Shipped | #23 |  |
 | Progress never lost: saved every page, exact resume, survives upgrades | Yes | Yes | Yes | Shipped | #21 #70 |  |
 | Natural (number-aware) sort for pages, chapters and files | Yes | Yes | Yes | Shipped | #23 |  |
-| Apple Pencil ink over CBZ and PDF pages in up to 3 layers you can show, hide, rename and delete, shared with the page or exported as a PDF; on iPad the Pencil draws the moment it touches (or only while annotating), Annotate on iPhone | n/a | Yes | Yes | In progress | #138 #146 #190 | Ink, layers page, Apple Pencil Draws, Share Page with ink, PDF export of annotated pages and the Pages strip mark in the page reader |
+| Apple Pencil ink over CBZ and PDF pages in up to 3 layers you can show, hide, rename and delete, with undo and redo (palette, two- and three-finger taps), a layer menu on the palette, a corner show/hide button, the page hidden under the ink for tracing and a first-use gesture demo, shared with the page or exported as a PDF; on iPad the Pencil draws the moment it touches (or only while annotating), Annotate on iPhone | n/a | Yes | Yes | In progress | #138 #146 #190 | Ink, layers page, Apple Pencil Draws, Share Page with ink, PDF export of annotated pages and the Pages strip mark in the page reader; the app's own tool palette (pen, marker, eraser, lasso, color, width, undo) stays where it is dropped, per orientation, and collapses to a button |
 | Japanese Look Up: hold a bubble any time (nothing to turn on, nothing read ahead: the hold reads just the text under your finger; hold then drag to carry the selection along the sentence or across a compound) for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language | n/a | Yes | Yes | Shipped | #143 #174 | JMdict/KANJIDIC2 dictionary downloaded on first use; meanings in 8 more JMdict languages as optional downloads, others machine-translated on device; panel labels in 14 languages; best installed Japanese voice with picker and rate; vertical text needs iOS 26; saved words and Anki later |
+| Look Up reads slang and words stretched for emphasis (すげー, あっっつい, すご〜い, おいしぃ) as the plain word, and the card says so ("あっっつい = あつい, stretched for emphasis") | n/a | Yes | Yes | Shipped | #252 | Only tried when the printed form is not a word; an extra っ only on adjectives, adverbs and exclamations |
+| Look Up leads with the meaning that fits the sentence ("In this sentence (likely)"), other meanings folded one tap away: from how the word is used (noun, adverb, with する, な-adjective) | n/a | Yes | Yes | Shipped | #254 #255 #256 | Grammar layer on every device; translation match and Apple on-device model come next; nothing leaves the device |
 
 ### Controls and input
 
@@ -287,7 +293,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Controls tutorial and in-app Remote and Controller page | Yes | n/a | n/a | Shipped | #67 #84 |  |
 | Game controllers (Xbox, PlayStation, MFi): shoulders turn pages, triggers change chapters, sticks scroll | Yes | Yes | Yes | Shipped | #16 |  |
 | Bluetooth page turners, keyboards and controller keys | n/a | Yes | Yes | Shipped | #137 |  |
-| Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom | n/a | Yes | Yes | Shipped | #85 #115 |  |
+| Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom | n/a | Yes | Yes | Shipped | #85 #115 | Pinch zooms into the pinched spot and pans with the fingers, with a rubber band, like Photos |
 | Reader options change live while reading, per series with global defaults and reset | Yes | Yes | Yes | Shipped | #8 #45 #59 | Every per-series setting has a global default; changed groups say This Series |
 | iPhone/iPad reader options and Default Reader Settings grouped the same way: Reading, Pages, Display, Taps and Zoom, Picture | n/a | Yes | Yes | Shipped | #160 | New touch settings join their group instead of the end of the list |
 | One way to close everything: edge swipe back, swipe down, tap outside, Esc, Menu steps out one layer | Yes | Yes | Yes | Shipped | #175 | Enlarged cover and book reader swipe down; link screens get a ✕; Esc on keyboards and Mac; slide-up sheets have no Done button |
