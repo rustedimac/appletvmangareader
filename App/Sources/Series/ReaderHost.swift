@@ -67,12 +67,11 @@ private struct DarkPresentationAnchor: UIViewRepresentable {
         }
 
         /// The cover's own controller: the first controller up the
-        /// responder chain, then its parents to the top (a child reports
-        /// its presented ancestor's `presentingViewController`, so stopping
-        /// at the first one that has one left the override on an inner
-        /// child, and Look Up's sheet came up light). Only a presented
+        /// responder chain, then its parents to the top. Only a presented
         /// one, never the window's root, so the screens behind stay as
-        /// they are.
+        /// they are. SwiftUI sheets and popovers the reader opens don't
+        /// take this override; each sets `.preferredColorScheme(.dark)`
+        /// on its own content (Reader Options, Look Up).
         private var presentedController: UIViewController? {
             var responder: UIResponder? = next
             while let r = responder, !(r is UIViewController) { responder = r.next }
