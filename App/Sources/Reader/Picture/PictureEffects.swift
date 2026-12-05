@@ -5,17 +5,24 @@ import os
 import MangaCore
 
 extension View {
-    /// Brightness, contrast and color mode from the reader's picture
-    /// controls. These are GPU view effects, so they apply instantly and
-    /// work on the paged reader's images and the webtoon strip alike.
-    /// iPhone and iPad leave the picture brightness out (`onThisDevice`).
+    /// Brightness, contrast, color mode and page tone (tint) from the
+    /// reader's picture controls. These are GPU view effects, so they
+    /// apply instantly and work on the paged reader's images and the
+    /// webtoon strip alike. iPhone and iPad leave the picture brightness
+    /// out (`onThisDevice`). The tint comes last, so with Night (Invert)
+    /// the white ink takes the warm or sepia tone.
     func pictureAdjustments(_ saved: PictureSettings) -> some View {
         let picture = saved.onThisDevice
+        let tint = picture.tint.multiplier
         return self
             .brightness(picture.clampedBrightness)
             .contrast(picture.clampedContrast)
-            .grayscale(picture.color == .normal ? 0 : 1)
+            .grayscale(picture.color == .normal && !picture.tint.desaturates ? 0 : 1)
             .modifier(InvertIf(on: picture.color == .inverted))
+            // Always applied (white for Original), like the brightness and
+            // grayscale above, so picking a tone never rebuilds the page
+            // view (and loses its zoom or scroll position).
+            .colorMultiply(Color(.sRGB, red: tint[0], green: tint[1], blue: tint[2]))
     }
 }
 
@@ -178,11 +185,12 @@ final class PictureProcessor: @unchecked Sendable {
     }
 }
 
-/// Explanations shown with the old-scan clean-up choices, in the reader
-/// options and Default Reader Settings alike.
+/// Explanations shown with the page tone and old-scan clean-up choices,
+/// in the reader options and Default Reader Settings alike.
 enum PictureFootnotes {
-    static let tone = "Whiten Paper turns yellowed or gray paper white. Restore Faded Scan also darkens faded ink. Both measure each page on this device."
+    static let tint = "Warm gives every page soft cream paper. Sepia turns pages brown and cream, like an old print. Easier on the eyes for long or night reading."
+    static let tone = "For old scans only. Whiten Paper turns yellowed or gray paper white; pages that are already white stay as they are. Restore Faded Scan also darkens faded ink on black-and-white pages."
     static let denoise = "Smooths scan grain and blocky JPEG patches on old or heavily compressed scans."
     /// Both clean-up rows at once, under them in the iPhone and iPad options.
-    static let cleanUp = "Whiten Paper turns yellowed or gray paper white; Restore Faded Scan also darkens faded ink. Noise Reduction smooths scan grain and blocky JPEG patches."
+    static let cleanUp = "Scan Clean-Up is for old scans: Whiten Paper turns yellowed or gray paper white (pages already white stay as they are); Restore Faded Scan also darkens faded ink. Noise Reduction smooths scan grain and blocky JPEG patches."
 }
