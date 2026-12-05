@@ -88,7 +88,9 @@ struct BrowseSettingsView: View {
             }
 
             Section {
-                Toggle("Fill Gaps from Other Releases", isOn: Binding(
+                // Short enough for one line on the narrowest iPhone (the series page's
+                // Release menu spells it out: Fill Gaps from Other Releases).
+                Toggle("Fill Release Gaps", isOn: Binding(
                     get: { model.fillsReleaseGapsDefault },
                     set: { model.setFillsReleaseGapsDefault($0) }))
                     .accessibilityIdentifier("browse.fillReleaseGaps")
@@ -201,7 +203,7 @@ struct BrowseSettingsView: View {
                 Text("Series Pages")
                     .sectionLabelStyle()
                     .padding(.top, Space.m)
-                PanelValueRow(title: "Fill Gaps from Other Releases", isOn: model.fillsReleaseGapsDefault) {
+                PanelValueRow(title: "Fill Release Gaps", isOn: model.fillsReleaseGapsDefault) {
                     model.setFillsReleaseGapsDefault(!model.fillsReleaseGapsDefault)
                 }
                 .accessibilityIdentifier("browse.fillReleaseGaps")
@@ -234,7 +236,7 @@ struct BrowseSettingsView: View {
     }
 
     /// Under the Series Pages settings (docs/RELEASE_GROUPS.md).
-    static let releasesFootnote = "A series with chapters from more than one release group gets a Release menu on its page. With one group picked, Fill Gaps from Other Releases reads another group's chapter wherever that group skipped one; turn it off to read only that group's. Reset Series Releases puts every series back on All Releases and this setting."
+    static let releasesFootnote = "A series with chapters from more than one release group gets a Release menu on its page. With one group picked, Fill Release Gaps reads another group's chapter wherever that group skipped one; turn it off to read only that group's. Reset Series Releases puts every series back on All Releases and this setting."
 
     /// A binding to one browse preference; writes go through
     /// `updateBrowse`, so they're saved and synced like every other change.
