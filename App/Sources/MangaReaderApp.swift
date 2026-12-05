@@ -35,6 +35,9 @@ struct MangaReaderApp: App {
             }
             .environment(model)
             .environment(cloudSync)
+            // Settings > Display > Appearance: Automatic (the device's Light
+            // or Dark setting), Light or Dark, on every platform.
+            .followsAppAppearance()
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { cloudSync.syncNow() }

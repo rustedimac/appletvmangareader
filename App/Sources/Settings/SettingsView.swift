@@ -133,6 +133,9 @@ struct SettingsView: View {
                     ownerSections
                 }
 
+                // This device's look; guests may change it too.
+                DisplaySection()
+
                 #if os(iOS)
                 if UIDevice.current.userInterfaceIdiom == .pad {
                     IPadMenuSection()
@@ -378,6 +381,32 @@ private struct HistorySettingsSection: View {
             }
         }
     }
+}
+
+/// Settings > Display > Appearance: Automatic follows the device's Light or
+/// Dark setting; Light and Dark keep the app on one. A setting of this
+/// device (not per profile), so guests may change it too.
+private struct DisplaySection: View {
+    @AppStorage(AppAppearance.storageKey) private var appearance = AppAppearance.standard
+
+    var body: some View {
+        Section {
+            SettingsPicker("Appearance", selection: $appearance, options: AppAppearance.allCases,
+                           systemImage: "circle.lefthalf.filled",
+                           footnote: Self.note) { $0.title }
+                .accessibilityIdentifier("settings.appearance")
+        } header: {
+            SettingsHeader("Display")
+        } footer: {
+            #if os(iOS)
+            SettingsFooter(Self.note)
+            #endif
+        }
+    }
+
+    /// Under the choices on Apple TV (the panel), under the row on iPhone
+    /// and iPad (the pop-up menu has no room for a note).
+    private static let note = "Automatic follows this \(Platform.deviceName)'s Light or Dark setting."
 }
 
 #if os(iOS)

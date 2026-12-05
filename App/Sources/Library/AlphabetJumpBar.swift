@@ -287,6 +287,8 @@ private struct LetterButtonStyle: ButtonStyle {
             configuration.label
                 .foregroundStyle(isFocused ? Color.black : Color.secondary)
                 .background(RoundedRectangle(cornerRadius: Radius.small).fill(isFocused ? Color.white : Color.clear))
+                // The white plate needs an edge on a light page.
+                .shadow(color: .black.opacity(isFocused ? 0.25 : 0), radius: isFocused ? Space.xs : 0, y: isFocused ? Space.xxs : 0)
                 .scaleEffect(isFocused ? 1.3 : (configuration.isPressed ? 0.95 : 1))
                 .animation(.easeOut(duration: 0.12), value: isFocused)
         }
