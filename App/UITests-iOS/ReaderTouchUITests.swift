@@ -638,6 +638,47 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertEqual(leftGap, rightGap, accuracy: 1, "The pair isn't centred")
     }
 
+    /// Flipping First Page Alone off and back on returns to the very pages
+    /// that were on screen, however many times (John 2026-12-03: each flip
+    /// used to walk back a page until the cover). The demo reads
+    /// 1 | 2–3 | 4 (wide) | 5–6; with it off, 1–2 | 3 | 4 | 5–6.
+    func testFirstPageAloneOffAndOnAgainKeepsThePages() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-readerLayout", "double"])
+        point(0.1, 0.5).tap()  // past the cover, to pages 2 and 3
+        XCTAssertTrue(element("reader.page.2").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("reader.chrome.options").waitForExistence(timeout: 3))
+        element("reader.chrome.options").tap()
+        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
+        let position = element("reader.menu.position")
+        let row = element("reader.menu.firstPageAlone")
+        revealInOptions(row)
+        XCTAssertTrue(row.exists, "No First Page Alone row:\n\(app.debugDescription)")
+        func expect(_ value: String, _ pages: String) {
+            let checks = [(row, NSPredicate(format: "value == %@", value)),
+                          (position, NSPredicate(format: "label == %@", pages))]
+            for (object, predicate) in checks {
+                let exp = XCTNSPredicateExpectation(predicate: predicate, object: object)
+                // 15 s: on GitHub's hosted Macs one query of the open options
+                // can take several seconds (it timed out at 5 s showing the
+                // right values).
+                XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 15), .completed,
+                               "Wanted First Page Alone \(value) on \(pages); row says \(row.value as? String ?? "?"), header says \(position.label)")
+            }
+        }
+        expect("On", "Pages 2–3 of 6")
+        for _ in 0..<3 {
+            row.tap()
+            expect("Off", "Pages 1–2 of 6")
+            row.tap()
+            expect("On", "Pages 2–3 of 6")
+        }
+        closeOptions()
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Options didn't close")
+        XCTAssertTrue(element("reader.page.1").exists && element("reader.page.2").exists,
+                      "Pages 2 and 3 aren't on screen:\n\(app.debugDescription)")
+    }
+
     /// One page is the default on iPhone and iPad, sideways as well.
     func testDefaultIsOnePageInEitherOrientation() {
         XCUIDevice.shared.orientation = .landscapeLeft
