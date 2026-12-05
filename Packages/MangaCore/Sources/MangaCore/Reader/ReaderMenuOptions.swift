@@ -44,7 +44,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .mode: return "Reading Mode"
         case .layout: return "Page Layout"
         case .direction: return "Direction"
-        case .firstPageAlone: return "First Page Alone"
+        case .firstPageAlone: return "Cover on Its Own Page"
         case .fit: return "Page Fit"
         case .cropBorders: return "Crop Borders"
         case .zoom: return "Click to Zoom"

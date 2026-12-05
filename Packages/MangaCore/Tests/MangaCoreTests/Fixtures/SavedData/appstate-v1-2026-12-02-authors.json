@@ -90,7 +90,10 @@
             },
             "title": "Tidewater Notes",
             "unreadChapters": 3,
-            "unreadCount": 2
+            "unreadCount": 2,
+            "authors": [
+              "Mira Tolland"
+            ]
           },
           "volumeID": "vol-3"
         }
@@ -115,7 +118,10 @@
               },
               "title": "Tidewater Notes",
               "unreadChapters": 3,
-              "unreadCount": 2
+              "unreadCount": 2,
+              "authors": [
+                "Mira Tolland"
+              ]
             }
           }
         ],
@@ -170,7 +176,8 @@
         "bookmarksSection": "expanded",
         "seriesBookmarksSection": {
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": "collapsed"
-        }
+        },
+        "showsAuthor": false
       },
       "defaultReaderSettings": {
         "background": "black",
@@ -194,7 +201,6 @@
           "contrast": 1,
           "denoise": "off",
           "sharpen": "off",
-          "tint": "warm",
           "tone": "original",
           "upscaling": "standard"
         },
@@ -233,7 +239,10 @@
               "serverID": "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A"
             },
             "title": "Lantern Harbor",
-            "unreadCount": 3
+            "unreadCount": 3,
+            "authors": [
+              "Mira Tolland"
+            ]
           }
         },
         {
@@ -247,7 +256,10 @@
               "seriesID": "7",
               "serverID": "5A1D2C3B-BBBB-4E5F-8A9B-00000000000B"
             },
-            "title": "Paper Comet"
+            "title": "Paper Comet",
+            "authors": [
+              "Mira Tolland"
+            ]
           }
         },
         {
@@ -269,7 +281,10 @@
             },
             "title": "Tidewater Notes",
             "unreadChapters": 3,
-            "unreadCount": 2
+            "unreadCount": 2,
+            "authors": [
+              "Mira Tolland"
+            ]
           },
           "unreadChapters": 2
         }
@@ -311,7 +326,10 @@
             },
             "title": "Tidewater Notes",
             "unreadChapters": 3,
-            "unreadCount": 2
+            "unreadCount": 2,
+            "authors": [
+              "Mira Tolland"
+            ]
           },
           "updatedAt": 785000700
         }
@@ -339,7 +357,6 @@
             "contrast": 1.2,
             "denoise": "low",
             "sharpen": "low",
-            "tint": "sepia",
             "tone": "restoreFaded",
             "upscaling": "lanczos"
           },
@@ -370,7 +387,10 @@
           },
           "title": "Tidewater Notes",
           "unreadChapters": 3,
-          "unreadCount": 2
+          "unreadCount": 2,
+          "authors": [
+            "Mira Tolland"
+          ]
         }
       },
       "releases": {
@@ -448,7 +468,6 @@
           "contrast": 1,
           "denoise": "off",
           "sharpen": "off",
-          "tint": "original",
           "tone": "whitenPaper",
           "upscaling": "standard"
         },
@@ -485,7 +504,8 @@
               "seriesID": "7",
               "serverID": "5A1D2C3B-BBBB-4E5F-8A9B-00000000000B"
             },
-            "title": "Paper Comet"
+            "title": "Paper Comet",
+            "authors": []
           },
           "unreadChapterIDs": [
             "69"

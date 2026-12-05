@@ -18,6 +18,8 @@ builds.
 | Image decode | `ImageDecoder.decode` | ImageIO downsample plus the display-format copy |
 | Border crop | `PageCropCache.crop` | Finding a page's white or black margins |
 | Picture clean-up | `PictureProcessor.process` | Scan Clean-Up, Noise Reduction, upscale and sharpen on the GPU |
+| Page turn | `PageTurnTiming` (from `ReaderSession`) | A press or tap to the new spread's images being set on screen (the next frame draws them); ends early if another turn starts first |
+| State save | `StateStore.write` | Encoding and storing the whole saved state, on its background queue (every page turn records the page) |
 
 To record: Xcode > Product > Profile, pick **Time Profiler** or **Animation
 Hitches**, add the **Points of Interest** instrument, then read or scroll a
@@ -29,6 +31,16 @@ table.
 `ImageDecodePerformanceTests` (MangaCore) decodes a code-drawn grayscale
 page with `XCTClockMetric` and `XCTMemoryMetric`. There are no baselines:
 compare runs on the same machine (the Mac queue), not with a device.
+
+`StateSaveSpeedTests` (MangaCore) times one page turn's state work on a
+heavy reader's state (200 series, 60 read chapters each, about 170 KB of
+JSON) and prints `TURN-STATE` lines.
+
+`PageTurnSpeedUITests` (tvOS and iOS UI tests) turn 15 pages of the demo
+reader with real scanned pages, steadily, quickly, and with Crop Borders,
+and print `TURN-SPEED` lines (median, 90th percentile, slowest, turns cut
+short by the next one). The app writes one line per turn to the file given
+by `-turnTimingLog <path>`; the tests use `build/turn-timing/` in the clone.
 
 ## Display format
 
