@@ -47,6 +47,8 @@ struct ReaderView: View {
     @State private var chromeVisible = true
     /// The open chapter's ink (docs/ANNOTATIONS.md).
     @State private var annotations = ReaderAnnotations()
+    /// Swipe to close moves this whole reader, bars included.
+    @State private var closeDrag = ReaderCloseDrag()
     #endif
 
     /// The EPUB turned out to be pictures only (`BookManifest.isImageOnly`):
@@ -182,6 +184,9 @@ struct ReaderView: View {
             #endif
         }
         #if os(iOS)
+        // The page's swipe down (or the vertical reader's swipe right)
+        // moves and fades everything here together.
+        .readerCloseDragEffect(closeDrag)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .animation(.easeInOut(duration: 0.2), value: annotations.isAnnotating)
         .animation(.easeInOut(duration: 0.25), value: annotations.showsDemo)
