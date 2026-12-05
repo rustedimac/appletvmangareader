@@ -109,7 +109,7 @@ struct LookupTextStyle: ButtonStyle {
     /// The text's color until it takes focus (authors use the link color).
     var color: Color = .primary
     /// Text inside a line (an author name): the platter reaches only
-    /// `Space.xs` past it and doesn't grow, so it stays clear of the text
+    /// `Space.xxs` past it and doesn't grow, so it stays clear of the text
     /// beside it.
     var inline = false
 
@@ -123,7 +123,7 @@ struct LookupTextStyle: ButtonStyle {
         let inline: Bool
         @Environment(\.isFocused) private var isFocused
 
-        private var overhang: CGFloat { inline ? Space.xs : Space.s }
+        private var overhang: CGFloat { inline ? Space.xxs : Space.s }
 
         var body: some View {
             configuration.label

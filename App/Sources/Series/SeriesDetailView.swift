@@ -437,9 +437,9 @@ private struct SeriesDetailContent: View {
     /// and iPad: each author name is text in the link color that takes
     /// focus like the title, and a click shows their series in this app
     /// (John, 2026-12-04: not a chip, and no web search). Each part is its
-    /// own piece with the dots `Space.s` either side, so every gap on the
-    /// line matches and a focused name's platter (`Space.xs` past it)
-    /// stays clear of the dot after it.
+    /// own piece with the dots `Space.xs` either side (a word space, as on
+    /// the server line below), so every gap matches and a focused name's
+    /// platter (`Space.xxs` past it) stays clear of the dot after it.
     @ViewBuilder
     private func metaLine(_ detail: SeriesDetail) -> some View {
         let authors = detail.authors.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
@@ -479,7 +479,7 @@ private struct SeriesDetailContent: View {
     /// The dot between parts of the author line.
     private var metaDot: some View {
         metaText("·")
-            .padding(.horizontal, Space.s)
+            .padding(.horizontal, Space.xs)
     }
 
     /// Plain text on the author line, as tall as the author buttons so the
