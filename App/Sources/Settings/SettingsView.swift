@@ -111,6 +111,12 @@ struct SettingsView: View {
                     }
                     #endif
 
+                    #if os(iOS)
+                    // The annotation gesture demo again (the remote's help
+                    // page below is Apple TV only).
+                    AnnotationGesturesRow()
+                    #endif
+
                     // The remote's help page; touch controls are on screen.
                     #if os(tvOS)
                     NavigationLink {
@@ -390,6 +396,27 @@ private struct IPadMenuSection: View {
             SettingsHeader("iPad")
         } footer: {
             SettingsFooter("Where the tabs sit in the bottom right corner: Horizontal in a row, Stacked in a column.")
+        }
+    }
+}
+#endif
+
+#if os(iOS)
+/// Settings > Annotation Gestures: replays the demo shown on the first
+/// Annotate (`AnnotationGestureDemo`).
+private struct AnnotationGesturesRow: View {
+    @State private var showing = false
+
+    var body: some View {
+        Button {
+            showing = true
+        } label: {
+            Label("Annotation Gestures", systemImage: "pencil.tip.crop.circle")
+        }
+        .accessibilityIdentifier("settings.annotationGestures")
+        .fullScreenCover(isPresented: $showing) {
+            AnnotationGestureDemo { showing = false }
+                .presentationBackground(.clear)
         }
     }
 }

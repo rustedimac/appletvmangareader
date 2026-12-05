@@ -264,6 +264,21 @@ down scrolls, **swipe right** to close instead: the strip slides with the
 finger and fades, and closes if you let go far enough (a third of the
 screen) or quickly. A swipe that leans vertical scrolls as before.
 
+**Pinch to zoom** (page reader and the cover popup), like the Photos
+viewer (John, 2026-12-02): two fingers zoom into the spot between them,
+not the middle of the screen, from fit up to 4x, and moving both fingers
+pans at the same time. Zooming back out stays anchored on the fingers too.
+Past 4x, below fit or past the page's edges the page stretches a little
+with a rubber band, and when you let go it springs back: to 4x around
+your fingers, to fit if you let go just past it (under 1.25x), and inside
+the page's edges. A pinch stops any swipe it interrupts, so it never turns
+the page or closes the reader; a finger left down afterwards pans on from
+where it is without a jump. A double tap still zooms in and out around the
+middle (Double Tap to Zoom). MangaCore `PinchZoom` has the rules.
+Pinching works while Annotate is on too: one finger draws, two fingers
+zoom and pan the page and its ink together (a stroke the second finger
+interrupts is dropped). A Pencil on the page never starts a pinch.
+
 **Holds.** A hold acts as soon as the finger has been still for
 `ReaderTouch.holdDuration` (0.4 s), with a light tap of haptic feedback,
 while the finger is still down. The only hold on a page is Look Up's, on
@@ -337,6 +352,25 @@ tvOS app and never skips straight out of the reader. Reading gestures win
 where they overlap: a swipe down only closes when it leans clearly
 vertical, never while zoomed or panning, and never in the vertical reader.
 
+## Annotating (iPhone and iPad)
+
+While Annotate is on in the page reader (docs/ANNOTATIONS.md):
+
+| Input | Action |
+| --- | --- |
+| Two-finger tap | Undo (never draws a dot, turns the page or zooms) |
+| Three-finger tap | Redo |
+| Palette Undo / Redo, Cmd-Z / Shift-Cmd-Z | Undo / Redo |
+| Touch and hold the eraser | Lasso |
+| Palette Layers | Pick the layer new ink goes to; "Layers…" opens the layers page |
+| Drag the palette's handle / Collapse | Move the tools anywhere / fold them to one button |
+| Pencil double-tap or squeeze (iPad) | What Settings > Apple Pencil says |
+
+With the bars down and ink on the page (Annotate off), a small round
+button in the bottom trailing corner hides or shows the annotations. The
+first Annotate shows these as a demo; "Show Annotation Gestures" in the
+reader options (and Settings) shows it again.
+
 ## Japanese Look Up (iPhone and iPad)
 
 Look Up is always there, with nothing to turn on and no marks on the page
@@ -351,6 +385,7 @@ hold does nothing (John, 2026-11-30 / 2026-12-02).
 | Tap anywhere, text included | What the tap zones say: turn the page or show the bars. A tap never looks anything up |
 | Hold Japanese text (0.8 s, Settings > Japanese Look Up > Hold Time) | The text under your finger is read, the bubble fills in while you hold, then the Look Up panel opens on it at the word under your finger (page and vertical reader, zoomed or not) |
 | Hold the page off text | Nothing (and the release doesn't turn the page) |
+| Hold Japanese text, then drag without lifting | Once the bubble starts filling in, moving the finger opens Look Up at once and carries the selection from the held word to the character under the finger: the card shows that whole run when the dictionary has it (ご機嫌 + 様 = ご機嫌様), else the word under the finger. The page doesn't turn, scroll or close meanwhile. A move before the bubble fills in is a normal swipe |
 | Hold another bubble, or tap a word chip in the panel | Shows that word's card |
 | Tap the page while the panel is open | Closes the panel (and nothing else: no page turn) |
 | Drag the sheet down, or tap the panel's X | Closes the panel |
