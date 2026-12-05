@@ -77,6 +77,10 @@ final class ReaderAnnotations {
     /// finger draws) the reader's own gestures are switched off, so they
     /// can't take the stroke from the canvas (`blocksReaderGestures`).
     private(set) var inkTouchesDown = false
+    /// A Pencil is on an ink canvas now. A two-finger pinch zooms even
+    /// while fingers draw (the pinch cancels the finger's stroke), but
+    /// never while the Pencil is drawing.
+    @ObservationIgnored private(set) var pencilDown = false
 
     struct InkKey: Hashable {
         var layer: UUID
@@ -357,8 +361,9 @@ final class ReaderAnnotations {
     // MARK: Touches
 
     /// A touch went down on (or lifted from) an ink canvas.
-    func inkTouchChanged(down: Bool) {
+    func inkTouchChanged(down: Bool, pencil: Bool = false) {
         if inkTouchesDown != down { inkTouchesDown = down }
+        pencilDown = down && pencil
         lastInkTouch = Date()
     }
 

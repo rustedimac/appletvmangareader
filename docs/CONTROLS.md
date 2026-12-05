@@ -264,6 +264,21 @@ down scrolls, **swipe right** to close instead: the strip slides with the
 finger and fades, and closes if you let go far enough (a third of the
 screen) or quickly. A swipe that leans vertical scrolls as before.
 
+**Pinch to zoom** (page reader and the cover popup), like the Photos
+viewer (John, 2026-12-02): two fingers zoom into the spot between them,
+not the middle of the screen, from fit up to 4x, and moving both fingers
+pans at the same time. Zooming back out stays anchored on the fingers too.
+Past 4x, below fit or past the page's edges the page stretches a little
+with a rubber band, and when you let go it springs back: to 4x around
+your fingers, to fit if you let go just past it (under 1.25x), and inside
+the page's edges. A pinch stops any swipe it interrupts, so it never turns
+the page or closes the reader; a finger left down afterwards pans on from
+where it is without a jump. A double tap still zooms in and out around the
+middle (Double Tap to Zoom). MangaCore `PinchZoom` has the rules.
+Pinching works while Annotate is on too: one finger draws, two fingers
+zoom and pan the page and its ink together (a stroke the second finger
+interrupts is dropped). A Pencil on the page never starts a pinch.
+
 **Holds.** A hold acts as soon as the finger has been still for
 `ReaderTouch.holdDuration` (0.4 s), with a light tap of haptic feedback,
 while the finger is still down. The only hold on a page is Look Up's, on

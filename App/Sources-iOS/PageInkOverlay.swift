@@ -79,12 +79,14 @@ final class InkOverlayView: UIView {
 /// Watches touches on the ink canvases without taking them, so the
 /// reader's own gestures can leave those touches alone.
 private final class InkTouchWatcher: UIGestureRecognizer {
-    var onChange: (Bool) -> Void = { _ in }
+    var onChange: (_ down: Bool, _ pencil: Bool) -> Void = { _, _ in }
     private var down = 0
+    private var pencil = false
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         down += touches.count
-        onChange(true)
+        if touches.contains(where: { $0.type == .pencil }) { pencil = true }
+        onChange(true, pencil)
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { lift(touches.count) }
@@ -94,14 +96,16 @@ private final class InkTouchWatcher: UIGestureRecognizer {
     private func lift(_ count: Int) {
         down = max(0, down - count)
         guard down == 0 else { return }
-        onChange(false)
+        pencil = false
+        onChange(false, false)
         state = .failed
     }
 
     override func reset() {
         super.reset()
-        if down > 0 { onChange(false) }
+        if down > 0 { onChange(false, false) }
         down = 0
+        pencil = false
     }
 }
 
@@ -151,7 +155,9 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
         watcher.delaysTouchesBegan = false
         watcher.delaysTouchesEnded = false
         watcher.delegate = self
-        watcher.onChange = { [weak self] down in self?.annotations.inkTouchChanged(down: down) }
+        watcher.onChange = { [weak self] down, pencil in
+            self?.annotations.inkTouchChanged(down: down, pencil: pencil)
+        }
         view.addGestureRecognizer(watcher)
         pencil.delegate = self
         view.addInteraction(pencil)

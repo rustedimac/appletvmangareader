@@ -10,11 +10,11 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 115 |
+| Shipped | 114 |
 | Open PR | 4 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
-| Planned | 3 |
+| Planned | 4 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -255,7 +255,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Column width and scroll step settings | Yes | Yes | Yes | Shipped | #10 |  |
 | Auto-scroll with named speed steps | Yes | Yes | Yes | Shipped | #16 |  |
 | Next chapter joins the strip seamlessly | Yes | Yes | Yes | Shipped | #10 |  |
-| Pinch zoom on the strip | n/a | Yes | Yes | Shipped | #85 |  |
+| Pinch zoom on the strip | n/a | Yes | Yes | Planned |  | Not built yet (docs/IOS.md); the vertical reader fills the width in portrait |
 
 ### Book reader
 
@@ -289,7 +289,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Controls tutorial and in-app Remote and Controller page | Yes | n/a | n/a | Shipped | #67 #84 |  |
 | Game controllers (Xbox, PlayStation, MFi): shoulders turn pages, triggers change chapters, sticks scroll | Yes | Yes | Yes | Shipped | #16 |  |
 | Bluetooth page turners, keyboards and controller keys | n/a | Yes | Yes | Shipped | #137 |  |
-| Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom | n/a | Yes | Yes | Shipped | #85 #115 |  |
+| Touch reader: instant taps, finger-following swipes, pinch and double-tap zoom | n/a | Yes | Yes | Shipped | #85 #115 | Pinch zooms into the pinched spot and pans with the fingers, with a rubber band, like Photos |
 | Reader options change live while reading, per series with global defaults and reset | Yes | Yes | Yes | Shipped | #8 #45 #59 | Every per-series setting has a global default; changed groups say This Series |
 | iPhone/iPad reader options and Default Reader Settings grouped the same way: Reading, Pages, Display, Taps and Zoom, Picture | n/a | Yes | Yes | Shipped | #160 | New touch settings join their group instead of the end of the list |
 | One way to close everything: edge swipe back, swipe down, tap outside, Esc, Menu steps out one layer | Yes | Yes | Yes | Shipped | #175 | Enlarged cover and book reader swipe down; link screens get a ✕; Esc on keyboards and Mac; slide-up sheets have no Done button |
