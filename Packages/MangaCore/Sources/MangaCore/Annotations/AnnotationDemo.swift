@@ -14,7 +14,7 @@ public enum AnnotationDemo {
         case twoFingerTap
         /// Taps with three fingers.
         case threeFingerTap
-        /// Drags the palette by its handle, then folds it.
+        /// Holds the palette, drags it, then folds it.
         case dragPalette
         /// Holds on the eraser.
         case hold
@@ -51,7 +51,7 @@ public enum AnnotationDemo {
             Step(id: "redo", symbol: "arrow.uturn.forward", input: "Three-finger tap",
                  caption: "Redoes what you undid.", motion: .threeFingerTap),
             Step(id: "palette", symbol: "hand.draw", input: "Move or fold the tools",
-                 caption: "Drag the handle at the palette's end to put it anywhere; the arrows button folds it into one round button.",
+                 caption: "Hold the palette for a moment, then drag it anywhere; the arrows button folds it into one round button.",
                  motion: .dragPalette),
             Step(id: "lasso", symbol: "lasso", input: "Hold the eraser",
                  caption: "Touch and hold the eraser for the lasso, to select ink and move it.", motion: .hold),

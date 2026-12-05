@@ -64,7 +64,14 @@ final class ReaderAnnotations {
     @ObservationIgnored private let inputCanvases = NSHashTable<PKCanvasView>.weakObjects()
     /// The input canvas that is first responder: Undo and Redo use its
     /// undo manager.
-    @ObservationIgnored weak var activeCanvas: PKCanvasView?
+    /// The palette is held and moving: its buttons ignore the release.
+    var paletteMoving = false
+    @ObservationIgnored weak var activeCanvas: PKCanvasView? {
+        didSet { if let manager = activeCanvas?.undoManager { historyManager = manager } }
+    }
+    /// The last active canvas's history (the window's), so Clear This Page
+    /// registers on it while the options hold first responder.
+    @ObservationIgnored private weak var historyManager: UndoManager?
     @ObservationIgnored private var pending: [InkKey: PKDrawing] = [:]
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     /// The open chapter's page count, saved with the first ink.
@@ -306,7 +313,7 @@ final class ReaderAnnotations {
     /// Registers, on the palette's undo history, putting these pages' ink
     /// back as it was; undoing registers the opposite, so Redo works too.
     private func registerRestore(_ drawings: [InkKey: PKDrawing], named name: String) {
-        guard let manager = undoManager else { return }
+        guard let manager = undoManager ?? (isAnnotating ? historyManager : nil) else { return }
         manager.registerUndo(withTarget: self) { annotations in
             annotations.restore(drawings, named: name)
         }

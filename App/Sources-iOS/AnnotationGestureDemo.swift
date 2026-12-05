@@ -196,7 +196,7 @@ private struct DemoPage: View {
             let y = size.height - 60
             if t < 0.65 {
                 let x = 16 + (size.width - 200) * min(1, t / 0.55)
-                palette(gc, origin: CGPoint(x: x, y: y), glyphs: ["line.3.horizontal", "pencil.tip", "eraser", "arrow.down.right.and.arrow.up.left"])
+                palette(gc, origin: CGPoint(x: x, y: y), glyphs: ["pencil.tip", "highlighter", "eraser", "arrow.down.right.and.arrow.up.left"])
                 symbol(gc, "hand.point.up.left.fill", at: CGPoint(x: x + 22, y: y + 34))
             } else {
                 let c = CGRect(x: size.width - 70, y: y, width: 38, height: 38)

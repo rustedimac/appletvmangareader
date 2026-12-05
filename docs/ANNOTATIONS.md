@@ -133,15 +133,17 @@ stroke.
   system's `PKToolPicker`: on iPhone the system palette only docks at the
   bottom (iOS 27 morphs it between a pill, a circle and the full bar while
   it's dragged) and on iPad it only snaps to edges. Ours is a glass capsule
-  as tall as the reader's bars: a drag handle, Pen, Marker, Eraser (touch
+  as tall as the reader's bars: Pen, Marker, Eraser (touch
   and hold for Lasso: a small corner tick marks the hold, and the button
   shows the lasso while it is the tool), Color and Width, Layers, Undo,
   Redo, and Collapse (to a round button showing the tool). Lasso moved
   under the eraser so Layers fits a 361 pt iPhone. Layers opens a menu:
   the layers top first, the active one checked, each with its eye, then
   "Layers…", which opens the options on the layers page
-  (`layersPageRequested`). Drag it by the handle or the capsule; it stays where it is
-  dropped. The place is kept per orientation as fractions of the room
+  (`layersPageRequested`). No handle (John, 2026-12-05): hold the palette anywhere but its two
+  menus (Eraser, Layers) for a moment, then drag; it lifts a little, and
+  the release that ends a move doesn't tap the button under it. It stays
+  where it is dropped. The place is kept per orientation as fractions of the room
   between the top bar (8 pt below it) and the bottom bar's line, inside the
   bars' side margins, so it never leaves the screen and an edge stays an
   edge when the window or the palette changes size. Tool, color, width,

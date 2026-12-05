@@ -182,11 +182,9 @@ enum AnnotationPaletteStore {
 enum AnnotationPaletteMetrics {
     /// As tall as the reader's bars, so it reads as one of them.
     static let height: CGFloat = ReaderBarMetrics.height
-    /// The drag handle at the leading end.
-    static let gripWidth: CGFloat = 28
-    /// Before the handle: its center sits as far from the capsule's end as
-    /// the last button's glyph from the other end.
-    static let gripLeading: CGFloat = ReaderBarMetrics.groupedEndInset + (ReaderBarMetrics.groupedWidth - gripWidth) / 2
+    /// How long a finger holds the palette before it moves with the
+    /// finger (John, 2026-12-05: no handle; hold, then drag).
+    static let holdToMove: Double = 0.3
     /// Gap below the top bar's capsule: 8 pt, the gap between the bars'
     /// own controls and the page bar's rows.
     static let topGap: CGFloat = Space.s
@@ -248,6 +246,9 @@ struct AnnotationPaletteArea: View {
     var body: some View {
         ClampedPlacement(fraction: annotations.palettePlacement.point(landscape: isLandscape), insets: insets) {
             AnnotationPalette(annotations: annotations, drag: drag)
+                // Lifted while it moves.
+                .scaleEffect(annotations.paletteMoving ? 1.04 : 1)
+                .animation(.easeOut(duration: 0.15), value: annotations.paletteMoving)
                 // Its own glass group: in the bars' group it would melt
                 // into the top bar when dragged near it.
                 .glassGroup(spacing: 0)
@@ -259,9 +260,18 @@ struct AnnotationPaletteArea: View {
         .transaction { if dragStart != nil { $0.animation = nil } }
     }
 
+    /// Hold anywhere on the palette (but its two menus), then drag. The
+    /// buttons ignore the release that ends a move (`paletteMoving`).
     private var drag: some Gesture {
-        DragGesture(minimumDistance: 2, coordinateSpace: .global)
-            .onChanged { value in
+        LongPressGesture(minimumDuration: AnnotationPaletteMetrics.holdToMove)
+            .sequenced(before: DragGesture(minimumDistance: 0, coordinateSpace: .global))
+            .onChanged { state in
+                guard case .second(true, let drag) = state else { return }
+                if !annotations.paletteMoving {
+                    annotations.paletteMoving = true
+                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                }
+                guard let value = drag else { return }
                 let landscape = isLandscape
                 let start = dragStart ?? annotations.palettePlacement.point(landscape: landscape)
                 if dragStart == nil { dragStart = start }
@@ -278,12 +288,15 @@ struct AnnotationPaletteArea: View {
             .onEnded { _ in
                 dragStart = nil
                 annotations.savePalettePlacement()
+                // After the buttons have seen the release.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { annotations.paletteMoving = false }
             }
     }
 }
 
-/// The palette itself: a glass capsule with a drag handle, the tools, the
-/// ink (color and width), undo and redo, and collapse. Collapsed, a round
+/// The palette itself: a glass capsule with the tools, the ink (color and
+/// width), layers, undo and redo, and collapse; hold it anywhere but the
+/// eraser and layers menus, then drag, to move it. Collapsed, a round
 /// button with the current tool; a tap opens it again.
 private struct AnnotationPalette<Drag: Gesture>: View {
     let annotations: ReaderAnnotations
@@ -315,7 +328,6 @@ private struct AnnotationPalette<Drag: Gesture>: View {
 
     private var expanded: some View {
         HStack(spacing: 0) {
-            grip
             toolButton(.pen)
             toolButton(.marker)
             // The lasso is a long-press on the eraser, which frees a slot for
@@ -338,12 +350,13 @@ private struct AnnotationPalette<Drag: Gesture>: View {
             }
         }
         .padding(.vertical, ReaderBarMetrics.inset)
-        .padding(.trailing, ReaderBarMetrics.groupedEndInset)
+        .padding(.horizontal, ReaderBarMetrics.groupedEndInset)
         .fixedSize()
         .frame(height: AnnotationPaletteMetrics.height)
+        // The gaps between buttons move it too.
+        .background { Capsule().fill(Color.clear).contentShape(Capsule()).simultaneousGesture(drag) }
         .glassChrome(in: Capsule(), fallback: .ultraThinMaterial)
         .contentShape(Capsule())
-        .gesture(drag)
     }
 
     /// Not a Button: a button would also fire when a drag that began on
@@ -357,7 +370,7 @@ private struct AnnotationPalette<Drag: Gesture>: View {
             .glassChrome(in: Circle(), fallback: .ultraThinMaterial)
             .contentShape(Circle())
             .onTapGesture { annotations.setPaletteCollapsed(false) }
-            .gesture(drag)
+            .simultaneousGesture(drag)
             .accessibilityElement()
             .accessibilityAddTraits(.isButton)
             .accessibilityLabel("Show Tools")
@@ -366,24 +379,10 @@ private struct AnnotationPalette<Drag: Gesture>: View {
             .accessibilityIdentifier("reader.annotations.expand")
     }
 
-    /// The handle at the leading end: two short lines, like a grabber.
-    private var grip: some View {
-        HStack(spacing: 3) {
-            Capsule().frame(width: 3, height: 18)
-            Capsule().frame(width: 3, height: 18)
-        }
-        .opacity(0.45)
-        .frame(width: AnnotationPaletteMetrics.gripWidth, height: Size.minTarget)
-        .padding(.leading, AnnotationPaletteMetrics.gripLeading)
-        .contentShape(Rectangle())
-        .accessibilityElement()
-        .accessibilityLabel("Move Tools")
-        .accessibilityIdentifier("reader.annotations.grip")
-    }
-
     private func toolButton(_ kind: AnnotationTool.Kind) -> some View {
         let selected = tool.kind == kind
         return Button {
+            guard !annotations.paletteMoving else { return }
             if selected, kind.isInking {
                 showsInk = true
             } else {
@@ -406,6 +405,7 @@ private struct AnnotationPalette<Drag: Gesture>: View {
         .buttonStyle(.plain)
         .accessibilityLabel(kind.title)
         .accessibilityIdentifier("reader.annotations.tool.\(kind.rawValue)")
+        .simultaneousGesture(drag)
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -487,6 +487,7 @@ private struct AnnotationPalette<Drag: Gesture>: View {
     /// choices.
     private var inkButton: some View {
         Button {
+            guard !annotations.paletteMoving else { return }
             showsInk = true
         } label: {
             Circle()
@@ -500,6 +501,7 @@ private struct AnnotationPalette<Drag: Gesture>: View {
         .accessibilityLabel("Color and Width")
         .accessibilityValue(tool.width.title)
         .accessibilityIdentifier("reader.annotations.ink")
+        .simultaneousGesture(drag)
         .popover(isPresented: $showsInk) {
             AnnotationInkChoices(annotations: annotations)
                 .presentationCompactAdaptation(.popover)
@@ -508,7 +510,10 @@ private struct AnnotationPalette<Drag: Gesture>: View {
     }
 
     private func button(_ symbol: String, label: String, id: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
+        Button {
+            guard !annotations.paletteMoving else { return }
+            action()
+        } label: {
             Image(systemName: symbol)
                 .font(.body.weight(.semibold))
                 .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
@@ -518,6 +523,7 @@ private struct AnnotationPalette<Drag: Gesture>: View {
         .buttonStyle(.plain)
         .accessibilityLabel(label)
         .accessibilityIdentifier(id)
+        .simultaneousGesture(drag)
     }
 
     private func refreshUndo() {
