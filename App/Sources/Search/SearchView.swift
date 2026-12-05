@@ -43,7 +43,7 @@ struct SearchView: View {
             #else
             .browseBar("Search")
             #endif
-            .seriesNavigation()
+            .seriesNavigation(path: $path)
         }
         #if os(iOS)
         .onDisappear { voice.stop() }

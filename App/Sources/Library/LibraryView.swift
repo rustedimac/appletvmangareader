@@ -7,9 +7,10 @@ import MangaCore
 /// category bar (`ServerCollectionsView`).
 struct LibraryView: View {
     @Environment(AppModel.self) private var model
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if model.servers.isEmpty {
                     BrowseMessage(title: "No servers yet",
@@ -30,9 +31,9 @@ struct LibraryView: View {
             // The pushed value is a snapshot; show the server as it is now,
             // so an edit in Settings (address, login) applies right away.
             .navigationDestination(for: ServerConfig.self) { ServerLibraryView(server: model.state.server($0.id) ?? $0) }
-            .seriesNavigation()
+            .seriesNavigation(path: $path)
         }
-        .resetsNavigationWhenLeft()
+        .resetsNavigationWhenLeft(path: $path)
     }
 }
 

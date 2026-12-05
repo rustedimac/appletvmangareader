@@ -51,7 +51,7 @@ struct HomeView: View {
                     .accessibilityIdentifier("home.switchProfile")
                 }
             }
-            .seriesNavigation()
+            .seriesNavigation(path: $path)
             .navigationDestination(for: Route.self) { _ in BrowseSettingsView() }
         }
         .resetsNavigationWhenLeft(path: $path)
