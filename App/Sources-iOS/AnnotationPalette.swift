@@ -316,10 +316,13 @@ private struct AnnotationPalette<Drag: Gesture>: View {
     private var expanded: some View {
         HStack(spacing: 0) {
             grip
-            ForEach(AnnotationTool.Kind.allCases) { kind in
-                toolButton(kind)
-            }
+            toolButton(.pen)
+            toolButton(.marker)
+            // The lasso is a long-press on the eraser, which frees a slot for
+            // Layers on a 361 pt iPhone (John, 2026-12-03).
+            eraserButton
             inkButton
+            layersButton
             button("arrow.uturn.backward", label: "Undo", id: "reader.annotations.undo") {
                 annotations.undo()
                 refreshUndo()
@@ -404,6 +407,80 @@ private struct AnnotationPalette<Drag: Gesture>: View {
         .accessibilityLabel(kind.title)
         .accessibilityIdentifier("reader.annotations.tool.\(kind.rawValue)")
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    /// Eraser, or Lasso while the lasso is the tool. A tap picks the tool
+    /// shown; touch and hold for the other one. The small tick in the
+    /// corner says there is more under it, as in Apple's own palettes.
+    private var eraserButton: some View {
+        let shown: AnnotationTool.Kind = tool.kind == .lasso ? .lasso : .eraser
+        let selected = tool.kind == shown
+        return Menu {
+            Button { annotations.selectTool(.eraser) } label: { Label("Eraser", systemImage: "eraser") }
+            Button { annotations.selectTool(.lasso) } label: { Label("Lasso", systemImage: "lasso") }
+        } label: {
+            Image(systemName: shown.symbol)
+                .font(.body.weight(.semibold))
+                .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
+                .frame(width: ReaderBarMetrics.groupedWidth - 4, height: ReaderBarMetrics.groupedWidth - 4)
+                .background {
+                    if selected { Circle().fill(.primary.opacity(0.18)) }
+                }
+                .overlay(alignment: .bottomTrailing) {
+                    Image(systemName: "arrowtriangle.down.fill")
+                        .font(.system(size: 5, weight: .bold))
+                        .rotationEffect(.degrees(-45))
+                        .opacity(0.7)
+                        .offset(x: -3, y: -3)
+                        .accessibilityHidden(true)
+                }
+                .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
+                .contentShape(Rectangle())
+        } primaryAction: {
+            annotations.selectTool(shown)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .accessibilityLabel(shown.title)
+        .accessibilityHint("Touch and hold for the \(shown == .eraser ? "lasso" : "eraser").")
+        .accessibilityIdentifier("reader.annotations.tool.eraser")
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    /// The layers, top first, the active one checked and hidden ones with
+    /// a crossed-out eye; "Layers…" opens the layers page.
+    private var layersButton: some View {
+        let _ = annotations.revision
+        let layers = annotations.layers
+        return Menu {
+            if layers.isEmpty {
+                Text("No layers yet. Your first stroke makes Layer 1.")
+            } else {
+                Picker("Draw On", selection: Binding(get: { annotations.activeLayerID },
+                                                     set: { if let id = $0 { annotations.setActiveLayer(id) } })) {
+                    ForEach(layers.reversed()) { layer in
+                        Label(layer.name, systemImage: layer.isVisible ? "eye" : "eye.slash")
+                            .tag(Optional(layer.id))
+                    }
+                }
+                .pickerStyle(.inline)
+            }
+            Divider()
+            Button { annotations.layersPageRequested = true } label: {
+                Label("Layers…", systemImage: "square.3.layers.3d")
+            }
+        } label: {
+            Image(systemName: "square.3.layers.3d")
+                .font(.body.weight(.semibold))
+                .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
+                .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
+                .contentShape(Rectangle())
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .accessibilityLabel("Layers")
+        .accessibilityValue(annotations.layersSummary)
+        .accessibilityIdentifier("reader.annotations.layers")
     }
 
     /// The ink's color, sized by its width; opens the color and width
