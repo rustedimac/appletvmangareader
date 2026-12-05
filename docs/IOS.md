@@ -24,7 +24,7 @@ instead of the Siri Remote. Status of each step is in section 9.
 | Game controllers | Shared: `GameControllerHub` works on iOS too (MFi / Xbox / PlayStation pads, same mapping). | Free feature, same code. |
 | Reader input | Touch-first (section 3). Remote-only code (`ReaderRemoteCatcher`, `TouchSurfacePan`, `onMoveCommand`) stays tvOS only. | |
 | Orientation | Every orientation on iPad and iPhone. The reader can lock orientation from its options (per series, with a global default, like every per-series setting). | |
-| Look | Settings > Display > Appearance on every platform: Automatic (the system's light/dark), Light or Dark. The reader is always dark-backed (its own background setting). No custom app themes (removed 2026-11-28). | |
+| Look | Settings > Display > Appearance on every platform: Automatic (the system's light/dark), Light or Dark. The reader is always dark-backed (its own background setting). No user-selectable app themes (removed 2026-11-28); the app's own look (Panel icons, App Color System) is in DESIGN_GUIDE "Look: the Ato design language". | |
 
 ## 2. Navigation
 
