@@ -843,6 +843,7 @@ struct ReaderMenu: View {
                         model.setMenuDefaultReaderSettings(replaced)
                         replacedDefault = nil
                     }
+                        .font(.callout)
                         .frame(minHeight: Size.minTarget)
                         .accessibilityIdentifier("reader.menu.undoDefault")
                 }
@@ -867,8 +868,8 @@ struct ReaderMenu: View {
                 // default; greyed out rather than a tap that does nothing.
                 // (Apple TV keeps them focusable so focus never jumps.)
                 .disabled(!Platform.isTV && profileDefault == settings)
+                .font(.callout)
             }
-            .font(.callout)
             if profileDefault == settings {
                 // Text first, checkmark after it: a symbol's ink starts 3 pt
                 // inside its frame, so a leading checkmark (or a Label) sat

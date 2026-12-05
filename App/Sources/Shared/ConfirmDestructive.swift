@@ -9,7 +9,7 @@ extension View {
     /// exactly use `UndoCenter` instead of asking (audit 2026-12-04).
     func confirmDestructive(_ title: String, isPresented: Binding<Bool>, action: String,
                             actionID: String, message: String? = nil,
-                            perform: @escaping () -> Void) -> some View {
+                            perform: @escaping @MainActor () -> Void) -> some View {
         #if os(tvOS)
         confirmationDialog(title, isPresented: isPresented, titleVisibility: .visible) {
             Button(action, role: .destructive, action: perform)

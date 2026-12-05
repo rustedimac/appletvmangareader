@@ -41,7 +41,8 @@ struct UndoBar: View {
                 .gesture(DragGesture(minimumDistance: 12).onEnded { value in
                     if value.translation.height > 16 { center.dismiss() }
                 })
-                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                .transition(reduceMotion ? AnyTransition.opacity
+                                          : AnyTransition.move(edge: .bottom).combined(with: .opacity))
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("undo.bar")
             }

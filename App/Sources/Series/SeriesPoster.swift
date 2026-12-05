@@ -642,7 +642,7 @@ struct FormatBadge: View {
 /// device (the series page offers Undo on iPhone and iPad instead).
 struct ConfirmSeriesUnread: ViewModifier {
     @Binding var isPresented: Bool
-    let perform: () -> Void
+    let perform: @MainActor () -> Void
 
     func body(content: Content) -> some View {
         content.alert("Mark the whole series as unread?", isPresented: $isPresented) {
