@@ -221,6 +221,11 @@ strips use `edgeToEdgeStrip()`: the strip scrolls from window edge to window
 edge, its first item starts at the content margin and the last ones run off
 the edge (that cut-off chip is the sign it scrolls), with no scroll
 indicator. Tabs inside a panel (the reader menu) stay `SectionTabBar`.
+On Apple TV the chips stay system buttons and the open one is tinted with
+the accent; a tinted button keeps a white label when focus turns its platter
+white, so the label draws black while focused (`CategoryButtonLabel`).
+Any tinted focusable needs the same: never white text on the white focus
+platter (`LibraryChipFocusUITests` measures it).
 
 `ScreenMarginsUITests` (App/UITests-iOS) checks that content starts at the
 title, in portrait and in landscape (where on an iPhone the title, the
@@ -347,8 +352,17 @@ Under each poster: only the title (`.caption`, two lines, always reserving
 both). Home rows add one `.caption2` line saying where the series lives,
 "Server · Library" (`showsPlace`; the server part follows Customize Home's
 Server Name setting, the library name comes from `LibraryNameStore` and
-fills in once loaded). Library grids have no second line, except the
-server's name in a grid that mixes servers (Favorites). No count, page count or progress line (John,
+fills in once loaded). Library and Collection grids (`SeriesGrid`) add the
+author instead, on the same `.caption2` secondary line in the spot the old
+caption line had (John, 2026-12-02: "in thinner typeface"; smaller and grey,
+regular weight, since Light/Thin weights are out, see Typography), one line,
+truncated, blank but kept when a series has none. The author sits right
+under the title, so a one-line title has its author on the next line, not
+after an empty one; a hidden copy of the caption with the two title lines
+reserved keeps the poster's height the same as its neighbours'. Settings › Posters → Show
+Author (on by default) turns it off. Home doesn't show it (John's pick,
+2026-12-02: Home keeps "Server · Library"). The server's name in a grid that
+mixes servers (Favorites) goes on a line under the author. No count, page count or progress line (John,
 2026-11-30: the corner badge already has the unread count, the bar along
 the cover's bottom edge the progress, and the posters get the room). The
 saved `PosterCaption` is kept for old data but nothing reads it; List rows
@@ -377,9 +391,10 @@ Posters (`SeriesPoster`):
   to one truncated line).
 - Every poster in a row is the same height. The title always reserves two
   lines (`.lineLimit(2, reservesSpace: true)`), and each line the row's
-  settings call for (the server name) is drawn even while its value is
-  missing (an empty line). So titles and server names line up across the row
-  whatever the title's length, as in the TV app and Infuse.
+  settings call for (the author, the server name) is drawn even while its value is
+  missing (an empty line). So titles line up across the row whatever the
+  title's length (the author follows its own title, so it lines up only
+  between titles of the same length), as in the TV app and Infuse.
   `PosterLayoutUITests.testCaptionLinesLineUpAcrossARow` checks it.
 - The unread badge counts chapters on every server. Kavita listings report
   pages, so its posters fetch the unread chapter count with the chapter count

@@ -4,6 +4,8 @@ import Foundation
 public enum FavoritesSortKey: String, Codable, CaseIterable, Identifiable, Sendable {
     case dateFavorited
     case title
+    /// The series' first author (`AuthorOrder.sortName`).
+    case author
     /// When the newest chapter was added to the server.
     case latestChapter
     /// When this profile last read the series.
@@ -19,6 +21,7 @@ public enum FavoritesSortKey: String, Codable, CaseIterable, Identifiable, Senda
         switch self {
         case .dateFavorited: return "Favorited"
         case .title: return "Title"
+        case .author: return "Author"
         case .latestChapter: return "Updated"
         case .lastRead: return "Last Read"
         case .unread: return "Unread"
@@ -30,13 +33,13 @@ public enum FavoritesSortKey: String, Codable, CaseIterable, Identifiable, Senda
     /// newest or most first for dates and counts.
     public var defaultAscending: Bool {
         switch self {
-        case .title, .server: return true
+        case .title, .author, .server: return true
         case .dateFavorited, .latestChapter, .lastRead, .unread: return false
         }
     }
 
     /// Whether sorting by this key needs data refreshed from the server.
-    public var needsServerData: Bool { self == .latestChapter || self == .unread }
+    public var needsServerData: Bool { self == .latestChapter || self == .unread || self == .author }
 }
 
 /// A profile's Favorites sort: a key and a direction.
@@ -73,7 +76,7 @@ public struct FavoritesSort: Codable, Hashable, Sendable {
 
     public var directionLabel: String {
         switch key {
-        case .title, .server: return ascending ? "A to Z" : "Z to A"
+        case .title, .author, .server: return ascending ? "A to Z" : "Z to A"
         case .unread: return ascending ? "Fewest First" : "Most First"
         case .dateFavorited, .latestChapter, .lastRead: return ascending ? "Oldest First" : "Newest First"
         }
@@ -115,6 +118,16 @@ public struct FavoritesSort: Codable, Hashable, Sendable {
                 decided = compare(reads[a.series.ref] ?? nil, reads[b.series.ref] ?? nil)
             case .unread:
                 decided = compare(a.unreadChapters ?? a.series.unreadCount, b.unreadChapters ?? b.series.unreadCount)
+            case .author:
+                // No author goes last either way; one author's series by title.
+                switch (AuthorOrder.sortName(a.series), AuthorOrder.sortName(b.series)) {
+                case let (x?, y?):
+                    let same = x.compare(y, options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive]) == .orderedSame
+                    decided = same ? nil : (AlphabetIndex.areInIncreasingOrder(x, y) == ascending)
+                case (_?, nil): decided = true
+                case (nil, _?): decided = false
+                case (nil, nil): decided = nil
+                }
             case .server:
                 let x = servers[a.series.ref.serverID] ?? "", y = servers[b.series.ref.serverID] ?? ""
                 let r = x.localizedStandardCompare(y)
@@ -161,6 +174,7 @@ public extension AppState {
             f.latestChapterAt = detail.latestChapterDate ?? f.latestChapterAt
             f.unreadChapters = detail.chapters.isEmpty ? f.unreadChapters : detail.chapters.filter { !$0.isRead }.count
             if let unread = detail.summary.unreadCount { f.series.unreadCount = unread }
+            f.series.authors = detail.authors
             f.refreshedAt = now
             data.favorites[i] = f
         }
