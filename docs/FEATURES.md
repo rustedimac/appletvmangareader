@@ -10,7 +10,7 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 122 |
+| Shipped | 121 |
 | Open PR | 1 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
@@ -216,7 +216,6 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | --- | --- | --- | --- | --- | --- | --- |
 | Favorites across all servers, app-only, sortable (title, author, date, latest chapter, last read, unread, server) | Yes | Yes | Yes | Shipped | #27 #228 | Never written to servers by design |
 | Search across all servers by title, author or genre, best title match first, grouped by server | Yes | Yes | Yes | Shipped | #5 |  |
-| Genres and tags as one chip list on every server: the app's own genre list (with Japanese and Korean names) decides what is a genre, so Suwayomi's mixed list and Kavita/Komga tags sort the same way, genres first; tag chips open their series on Kavita and Komga too | Yes | Yes | Yes | Shipped | plan/search-browse.md | Step 1 of the search and browse plan (John 2026-12-05, D1 B) |
 | Search by voice: one tap on the microphone in the Search bar and what you say fills the field (on device where the language allows) | n/a | Yes | Yes | Shipped | #208 | Apple TV uses the Siri Remote microphone |
 | Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | Shipped | #8 #15 |  |
 | Notes on bookmarks, and search across bookmark notes, chapters and series | Yes | Yes | Yes | Shipped | #200 | App-only, per profile; kept when bookmarks sync with Kavita or Suwayomi |
