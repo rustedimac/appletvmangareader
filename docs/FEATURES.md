@@ -11,7 +11,7 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 115 |
-| Open PR | 4 |
+| Open PR | 5 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
 | Planned | 3 |
@@ -265,6 +265,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | PDF read as pages in the page and vertical readers | Yes | Yes | Yes | Shipped | #22 #95 #248 | Kavita PDFs open after the first page's few hundred KB while the rest downloads behind (whole download with a progress bar and Cancel when a server has no ranges), then open at once; pages drawn sharp on the device |
 | Picture-only EPUBs open in the image readers | Yes | Yes | Yes | Shipped | #93 |  |
 | Footnote pop-ups, paragraph-exact Kavita resume | No | No | No | Planned | docs/BOOKS-AND-PDF.md |  |
+| Full EPUB 3 books: furigana, tables, links and footnotes, audio and video, narration, fixed layout, vertical text | Partly | Partly | Partly | Open PR | #275 | Built in steps, scoreboard in docs/EPUB3.md. So far: the book's own facts are read (direction, fixed layout, print pages, narration), furigana sits small beside its word, tables read row by row |
 
 ### Picture and page tools
 
