@@ -9,7 +9,7 @@ final class ListsUITests: XCTestCase {
 
     override func setUp() {
         continueAfterFailure = false
-        app = XCUIApplication.launched(tab: "lists", extra: ["-demoFavorites", "-demoLists"])
+        app = XCUIApplication.launched(tab: "lists", extra: ["-demoServers", "-demoFavorites", "-demoLists"])
     }
 
     func testListsOpenInListOrderAndShuffle() {
