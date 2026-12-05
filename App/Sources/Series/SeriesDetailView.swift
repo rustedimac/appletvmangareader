@@ -51,8 +51,13 @@ private struct SeriesDetailContent: View {
     /// results. On iPhone and iPad title and author lookups run in the
     /// Search tab instead (`SearchHandoff`).
     @State private var query: SeriesQuery?
-    /// The server's library page the location line opened.
-    @State private var libraryPage: LibraryPage?
+    /// The server's library page the location line opened: like `query`,
+    /// only the fallback for a stack without a path.
+    @State private var libraryPage: ServerLibraryRoute?
+    @Environment(\.openServerLibrary) private var openServerLibrary
+    /// Pushes `query` onto the tab's path; `query` is only the fallback
+    /// for a stack without one (`seriesNavigation(path:)`).
+    @Environment(\.openSeriesQuery) private var openSeriesQuery
     @Environment(SearchHandoff.self) private var searchHandoff: SearchHandoff?
     /// The cover enlarged over the page.
     @State private var showsCover = false
@@ -70,13 +75,6 @@ private struct SeriesDetailContent: View {
     /// Where the title was tapped (its x places the choices).
     @State private var titleTap: CGPoint?
     #endif
-
-    /// A server's library page, opened on one of its libraries.
-    fileprivate struct LibraryPage: Hashable {
-        var server: ServerConfig
-        /// The library or category name; nil opens the first.
-        var category: String?
-    }
 
     fileprivate struct Lookup: Identifiable {
         let id = UUID()
@@ -134,6 +132,8 @@ private struct SeriesDetailContent: View {
             }
             .tvPadding(.horizontal, 20)
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
+            // Apple TV: Back scrolls up from the chapters before it leaves.
+            .backScrollsToTop()
         }
         .screenMargins()
         .modifier(SeriesBackdrop(url: summary.coverURL, server: model.client(for: series.ref)))
@@ -150,9 +150,7 @@ private struct SeriesDetailContent: View {
         .onRemoteExit(perform: lookup == nil ? nil : closeLookup)
         #endif
         .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
-        .navigationDestination(item: $libraryPage) { page in
-            ServerLibraryView(server: model.state.server(page.server.id) ?? page.server, initialCategory: page.category)
-        }
+        .navigationDestination(item: $libraryPage) { ServerLibraryRoutePage(route: $0) }
         #if os(iOS)
         // The heart beside the "…" menu, in the top bar (John, 2026-12-04:
         // Favorite and Tracking as buttons on the page were redundant).
@@ -384,7 +382,8 @@ private struct SeriesDetailContent: View {
             // A link to that server's library page, opened on the library
             // the series is in (John, 2026-12-05). Back returns here.
             Button {
-                libraryPage = LibraryPage(server: server, category: placement?.categories.first)
+                let route = ServerLibraryRoute(serverID: server.id, category: placement?.categories.first)
+                if let openServerLibrary { openServerLibrary(route) } else { libraryPage = route }
             } label: {
                 Label(MetaLine.wrapping(location), systemImage: server.kind.symbolName)
                     .multilineTextAlignment(.leading)
@@ -421,7 +420,7 @@ private struct SeriesDetailContent: View {
     private var tagLine: some View {
         if let genres = detail?.genres, !genres.isEmpty {
             TagChips(tags: genres, collapsedLimit: SeriesPageMetrics.collapsedTags) {
-                query = .genre($0, serverID: series.ref.serverID)
+                show(.genre($0, serverID: series.ref.serverID))
             }
         }
     }
@@ -519,6 +518,11 @@ private struct SeriesDetailContent: View {
         return parts?.url
     }
 
+    /// Opens a tag's series or a search's results on top of this page.
+    private func show(_ next: SeriesQuery) {
+        if let openSeriesQuery { openSeriesQuery(next) } else { query = next }
+    }
+
     #if os(tvOS)
     /// Authors, then genres and tags, as focusable chips.
     @ViewBuilder
@@ -532,7 +536,7 @@ private struct SeriesDetailContent: View {
                          focus: $focus, focusKey: { Field.chip($0.id) }) { chip in
                     switch chip.kind {
                     case .author: openLookup(chip.text, from: .chip(chip.id))
-                    case .tag: query = .genre(chip.text, serverID: series.ref.serverID)
+                    case .tag: show(.genre(chip.text, serverID: series.ref.serverID))
                     }
                 }
             }
@@ -594,7 +598,7 @@ private struct SeriesDetailContent: View {
                         // 2026-12-01: the Search tab's Back closed the app).
                         let text = lookup.text
                         closeLookup()
-                        DispatchQueue.main.async { query = .search(text) }
+                        DispatchQueue.main.async { show(.search(text)) }
                     }
                     lookupButton("Search the Web on Phone", systemImage: "qrcode", field: .lookupWeb,
                                  identifier: "series.lookup.web") {
@@ -1292,7 +1296,7 @@ private struct ChapterRow: View {
                             .lineLimit(2)
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
                         Text(touchDetail)
-                            .font(.caption)
+                            .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }

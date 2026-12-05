@@ -165,13 +165,17 @@ final class OfflineDownloadsUITests: XCTestCase {
         XCTAssertTrue(next5.waitForExistence(timeout: 5), "No Next 5 Unread in the Download menu")
         next5.tap()
         let wanted = min(5, total)
+        // Counted from the series page's "5 chapters downloaded" line: on
+        // iOS 27 the accessibility tree lists only the chapter rows near the
+        // screen, so the fifth row's control can be missing on a small iPhone.
         let downloaded = NSPredicate(format: "value == 'downloaded'")
+        let summary = element("series.downloads")
         let done = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
-            self.downloadControls.matching(downloaded).count == wanted
+            summary.exists && summary.label.contains("\(wanted) chapters downloaded")
         }, object: nil)
         XCTAssertEqual(XCTWaiter().wait(for: [done], timeout: 60), .completed,
-                       "Expected \(wanted) downloaded, got \(downloadControls.matching(downloaded).count)")
-        expectLabel(containing: "\(wanted) chapters downloaded", element("series.downloads"))
+                       "Expected \(wanted) downloaded: \(summary.exists ? summary.label : "no downloaded line")")
+        expectLabel(containing: "\(wanted) chapters downloaded", summary)
 
         openDownloadMenu()
         menuItem("series.download.delete", "Delete Downloads").tap()

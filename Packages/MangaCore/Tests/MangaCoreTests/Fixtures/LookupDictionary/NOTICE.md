@@ -11,7 +11,9 @@ the app's source code.
 - **JMdict** and **KANJIDIC2**: these files are the property of the Electronic
   Dictionary Research and Development Group, and are used in conformance with
   the Group's licence (CC BY-SA 4.0), https://www.edrdg.org/edrdg/licence.html.
-  Taken from jmdict-simplified 3.6.2 (JMdict dated 2026-11-23).
+  Taken from jmdict-simplified 3.6.2 (JMdict dated 2026-11-23); entries added
+  later come from the app's own dictionary build of the same files (JMdict
+  dated 2026-11-30).
 - **Pitch accents**: the pitch accent notation, verb particle data, phonetics,
   homonyms and other additions or modifications to EDICT, KANJIDIC or KRADFILE
   were provided by Uros O. through his free database (Kanjium, CC BY-SA 4.0).
