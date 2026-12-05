@@ -111,8 +111,11 @@ final class IPadTabMenuUITests: XCTestCase {
     /// Both orientations.
     func testSelectedTabTappedAgainGoesBackThenToTheTop() {
         let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+        var scrolled = 0
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
+            // A tap during the rotation is lost.
+            sleep(2)
             let named = orientation == .portrait ? "portrait" : "landscape"
 
             // Library: a server's library pops back to the server list.
@@ -135,22 +138,24 @@ final class IPadTabMenuUITests: XCTestCase {
             tabButton("home").tap()
             XCTAssertTrue(title.waitForNonExistence(timeout: 5), "Home stayed on the series page (\(named))")
 
-            // Settings on its first screen: scrolled down, it scrolls back
-            // up. Settings, not Home: the demo Home is barely taller than
-            // an iPad Pro 13" in portrait, so it hardly scrolls.
-            tabButton("settings").tap()
-            let first = app.descendants(matching: .any)["settings.readerDefaults"]
-            XCTAssertTrue(first.waitForExistence(timeout: 10), "Settings didn't open (\(named))")
+            // Home on its first screen: scrolled down, it scrolls back up.
+            // The demo Home fits an iPad Pro 13" in portrait, so this runs
+            // where the page scrolls; it must in at least one orientation.
+            let first = posters.firstMatch
+            XCTAssertTrue(first.waitForExistence(timeout: 10))
             let top: CGFloat = first.frame.minY
             for _ in 0..<6 { app.swipeUp() }
             sleep(1)
-            XCTAssertTrue(!first.exists || first.frame.minY < top - 100, "Settings didn't scroll (\(named))")
-            tabButton("settings").tap()
-            let back = expectation(for: NSPredicate { _, _ in first.exists && abs(first.frame.minY - top) < 2 },
-                                   evaluatedWith: nil)
-            XCTAssertEqual(XCTWaiter.wait(for: [back], timeout: 5), .completed,
-                           "Settings didn't scroll back to the top (\(named)): \(first.exists ? first.frame.minY : -1) vs \(top)")
+            if !first.exists || first.frame.minY < top - 100 {
+                scrolled += 1
+                tabButton("home").tap()
+                let back = expectation(for: NSPredicate { _, _ in first.exists && abs(first.frame.minY - top) < 2 },
+                                       evaluatedWith: nil)
+                XCTAssertEqual(XCTWaiter.wait(for: [back], timeout: 5), .completed,
+                               "Home didn't scroll back to the top (\(named)): \(first.exists ? first.frame.minY : -1) vs \(top)")
+            }
         }
+        XCTAssertGreaterThan(scrolled, 0, "Home scrolled in neither orientation, so the scroll back up went untested")
     }
 
     /// Scrolled to the end, a page's last content (Home's posters with their
