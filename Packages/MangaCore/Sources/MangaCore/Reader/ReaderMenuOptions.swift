@@ -131,6 +131,33 @@ public enum ReaderMenuSection: String, CaseIterable, Sendable, Identifiable {
     }
 }
 
+/// The groups the reader options keep closed under the everyday rows
+/// (`ReaderMenuOptions.plan`). A tap or click on a group's title opens it
+/// in place.
+public enum ReaderMenuGroup: String, CaseIterable, Sendable, Identifiable {
+    /// How the page is drawn and what shows around it, and the page timer.
+    case display
+    /// What fingers do (tap zones, Look Up, double-tap zoom); on Apple TV
+    /// the click-to-zoom rows.
+    case touch
+    /// iPhone and iPad page reader: the chapter's ink.
+    case annotations
+    /// Contrast, color and the scan clean-up rows.
+    case picture
+
+    public var id: String { rawValue }
+
+    /// `touch`: iPhone and iPad. Apple TV has no taps, so its group is Zoom.
+    public func title(touch: Bool) -> String {
+        switch self {
+        case .display: return "Page Display"
+        case .touch: return touch ? "Taps and Zoom" : "Zoom"
+        case .annotations: return "Annotations"
+        case .picture: return "Picture"
+        }
+    }
+}
+
 /// One row in the reader menu's Picture tab.
 public enum PictureMenuItem: String, CaseIterable, Sendable, Identifiable {
     case brightness
@@ -237,6 +264,51 @@ public enum ReaderMenuOptions {
                 TouchSection(section: .display, items: display),
                 TouchSection(section: .touch, items: touch),
                 TouchSection(section: .verticalScroll, items: vertical)].filter { !$0.items.isEmpty }
+    }
+
+    /// The reader options as they are laid out: the everyday rows, always
+    /// on the first screen, then the groups that stay closed until asked for.
+    public struct Plan: Hashable, Sendable {
+        public struct Group: Hashable, Sendable, Identifiable {
+            public let group: ReaderMenuGroup
+            public let items: [ReaderMenuItem]
+            public var id: String { group.rawValue }
+        }
+
+        /// Reading Mode, Page Layout, Direction, Cover on Its Own Page (it
+        /// follows the layout it depends on), Page Fit; in the vertical
+        /// reader Reading Mode, Column Width, Auto-Scroll.
+        public let everyday: [ReaderMenuItem]
+        /// Page Display, then Taps and Zoom (Zoom on Apple TV). A group
+        /// with no rows is dropped. Annotations and Picture follow them in
+        /// the menu with rows of their own (`annotationItems`,
+        /// `pictureItems`).
+        public let groups: [Group]
+    }
+
+    /// Rows that are on the first screen when they apply.
+    static let everydayItems: Set<ReaderMenuItem> = [.mode, .layout, .direction, .firstPageAlone, .fit,
+                                                     .webtoonWidth, .autoScroll]
+    /// Rows of the Taps and Zoom group (Zoom on Apple TV).
+    static let touchGroupItems: Set<ReaderMenuItem> = [.zoom, .keepZoom, .naturalScrolling, .tapZones, .tapZoneInvert,
+                                                       .brightnessSlide, .lookUp, .doubleTapZoom]
+
+    /// The same rows as `items(for:touch:)`, split into the everyday rows
+    /// and the closed groups. The first screen is what people change while
+    /// reading; everything else is one tap away (John, 2026-12-04).
+    public static func plan(for settings: ReaderSettings, touch: Bool = false) -> Plan {
+        let all = items(for: settings, touch: touch)
+        var everyday: [ReaderMenuItem]
+        switch settings.mode {
+        case .paged: everyday = [.mode, .layout, .direction, .firstPageAlone, .fit]
+        case .webtoon: everyday = [.mode, .webtoonWidth, .autoScroll]
+        }
+        everyday = everyday.filter { all.contains($0) }
+        let zoom = all.filter { touchGroupItems.contains($0) }
+        let display = all.filter { !everydayItems.contains($0) && !touchGroupItems.contains($0) }
+        return Plan(everyday: everyday,
+                    groups: [Plan.Group(group: .display, items: display),
+                             Plan.Group(group: .touch, items: zoom)].filter { !$0.items.isEmpty })
     }
 
     /// Setting rows of the Annotations group (iPhone and iPad page reader,
