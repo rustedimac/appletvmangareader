@@ -195,11 +195,16 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                     // page bar rather than passing over it; under the bar
                     // either way.
                     .zIndex(-1)
-                    .transition(reduceMotion ? .opacity : .offset(y: Self.panelTravel).combined(with: .opacity))
+                    // The animation rides on the transition only: an
+                    // .animation on the bars also animated the strip's
+                    // first layout, so it opened a few pages off and
+                    // jumped to the current one (2026-12-05).
+                    .transition((reduceMotion ? AnyTransition.opacity
+                                              : .offset(y: Self.panelTravel).combined(with: .opacity))
+                                    .animation(panelAnimation))
             }
             bottom(AnyView(optionsButton))
         }
-        .animation(panelAnimation, value: panel != nil)
         .modifier(ReaderBottomBarPlacement())
         .glassGroup()
         .environment(\.colorScheme, .dark)
