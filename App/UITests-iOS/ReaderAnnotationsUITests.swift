@@ -256,6 +256,15 @@ final class ReaderAnnotationsUITests: XCTestCase {
         snap("7-collapsed")
         XCTAssertTrue(element("reader.annotations.tool.pen").waitForNonExistence(timeout: 1),
                       "A drag shouldn't open the palette")
+        XCTAssertFalse(element("reader.annotations.quickSettings").exists, "A drag shouldn't open the settings")
+        // A hold that doesn't move opens the tool and its settings.
+        expand.press(forDuration: 0.8)
+        XCTAssertTrue(element("reader.annotations.quickSettings").waitForExistence(timeout: 3),
+                      "Holding the collapsed button should open its settings:\n\(app.debugDescription)")
+        XCTAssertTrue(element("reader.annotations.width").exists, "No width slider for the highlighter")
+        snap("7b-collapsed-settings")
+        XCTAssertTrue(waitForStill(expand).midY.distance(to: moved.midY).magnitude < 1.5, "A hold shouldn't move it")
+        dismissPopover()
         expand.tap()
         XCTAssertTrue(element("reader.annotations.tool.pen").waitForExistence(timeout: 3), "Tap should expand")
         let opened = waitForStill(palette)

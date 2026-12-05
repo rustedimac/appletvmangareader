@@ -50,18 +50,6 @@ struct AnnotationTool: Codable, Equatable {
         }
     }
 
-    enum Width: Int, Codable, CaseIterable, Identifiable {
-        case thin, medium, thick
-        var id: Int { rawValue }
-        var title: String {
-            switch self {
-            case .thin: "Thin"
-            case .medium: "Medium"
-            case .thick: "Thick"
-            }
-        }
-    }
-
     /// What the eraser takes off: every stroke it touches, or only the
     /// part of a stroke it is rubbed over.
     enum EraserMode: String, Codable, CaseIterable, Identifiable {
@@ -75,10 +63,12 @@ struct AnnotationTool: Codable, Equatable {
         }
     }
 
-    /// An inking tool's own color (sRGB red, green, blue, alpha) and width.
+    /// An inking tool's own color (sRGB red, green, blue, alpha) and
+    /// stroke width in canvas points (John, 2026-12-05: a slider, not
+    /// three steps).
     struct Ink: Codable, Equatable {
         var rgba: [Double]
-        var width: Width = .medium
+        var size: Double
 
         var uiColor: UIColor {
             let c = rgba.count == 4 ? rgba : [0, 0, 0, 1]
@@ -88,22 +78,48 @@ struct AnnotationTool: Codable, Equatable {
         var color: Color { Color(uiColor: uiColor) }
     }
 
+    /// The slider's range for a tool, in canvas points, inside what
+    /// PencilKit accepts.
+    static func sizeRange(for kind: Kind) -> ClosedRange<Double> {
+        let wanted: ClosedRange<Double> = switch kind {
+        case .pen: 1...16
+        case .marker: 6...40
+        default: 4...48
+        }
+        guard kind.isInking else { return wanted }
+        let valid = kind.inkType.validWidthRange
+        return max(wanted.lowerBound, Double(valid.lowerBound))...min(wanted.upperBound, Double(valid.upperBound))
+    }
+
+    /// The old Thin, Medium and Thick, for settings saved before the slider.
+    private static func legacySize(step: Int, kind: Kind) -> Double {
+        let steps: [Double] = kind == .marker ? [10, 18, 30] : kind == .eraser ? [8, 16, 32] : [1.5, 3.5, 7]
+        return steps[min(max(step, 0), 2)]
+    }
+
     var kind: Kind = .pen
     /// The inking tool to go back to from the eraser or lasso (and for the
     /// Pencil's "switch to previous tool").
     var lastInking: Kind = .pen
     /// The tool before the current one, for the Pencil's double-tap.
     var previous: Kind = .eraser
-    var pen = Ink(rgba: [0, 0, 0, 1])
+    var pen = Ink(rgba: [0, 0, 0, 1], size: 3.5)
     /// Yellow, the highlighter's usual color.
-    var marker = Ink(rgba: [1, 0.8, 0, 1])
+    var marker = Ink(rgba: [1, 0.8, 0, 1], size: 18)
     var eraserMode: EraserMode = .stroke
-    var eraserWidth: Width = .medium
+    /// The partial eraser's width in canvas points.
+    var eraserSize: Double = 16
 
     init() {}
 
     private enum CodingKeys: String, CodingKey {
-        case kind, lastInking, previous, pen, marker, eraserMode, eraserWidth
+        case kind, lastInking, previous, pen, marker, eraserMode, eraserSize
+    }
+
+    /// Ink as saved before the slider: a width step instead of a size.
+    private struct SteppedInk: Decodable {
+        var rgba: [Double]
+        var width: Int
     }
 
     /// Before 2026-12-05 every inking tool shared one color and width.
@@ -116,13 +132,23 @@ struct AnnotationTool: Codable, Equatable {
         lastInking = (try? c.decodeIfPresent(Kind.self, forKey: .lastInking)) ?? fallback.lastInking
         previous = (try? c.decodeIfPresent(Kind.self, forKey: .previous)) ?? fallback.previous
         eraserMode = (try? c.decodeIfPresent(EraserMode.self, forKey: .eraserMode)) ?? fallback.eraserMode
-        eraserWidth = (try? c.decodeIfPresent(Width.self, forKey: .eraserWidth)) ?? fallback.eraserWidth
+        eraserSize = (try? c.decodeIfPresent(Double.self, forKey: .eraserSize)) ?? fallback.eraserSize
         var pen = fallback.pen, marker = fallback.marker
         let shared = try decoder.container(keyedBy: SharedInkKeys.self)
         if let rgba = try? shared.decodeIfPresent([Double].self, forKey: .rgba), rgba.count == 4 { pen.rgba = rgba }
-        if let width = try? shared.decodeIfPresent(Width.self, forKey: .width) { pen.width = width; marker.width = width }
-        self.pen = (try? c.decodeIfPresent(Ink.self, forKey: .pen)) ?? pen
-        self.marker = (try? c.decodeIfPresent(Ink.self, forKey: .marker)) ?? marker
+        if let step = try? shared.decodeIfPresent(Int.self, forKey: .width) {
+            pen.size = Self.legacySize(step: step, kind: .pen)
+            marker.size = Self.legacySize(step: step, kind: .marker)
+        }
+        func ink(_ key: CodingKeys, _ kind: Kind, _ fallback: Ink) -> Ink {
+            if let ink = try? c.decodeIfPresent(Ink.self, forKey: key) { return ink }
+            if let old = try? c.decodeIfPresent(SteppedInk.self, forKey: key) {
+                return Ink(rgba: old.rgba, size: Self.legacySize(step: old.width, kind: kind))
+            }
+            return fallback
+        }
+        self.pen = ink(.pen, .pen, pen)
+        self.marker = ink(.marker, .marker, marker)
     }
 
     /// The pen's or the marker's ink (the pen's for the other tools).
@@ -145,23 +171,19 @@ struct AnnotationTool: Codable, Equatable {
         return [r, g, b, a].map { (Double($0) * 1000).rounded() / 1000 }
     }
 
-    /// Stroke width in canvas points for an inking tool.
+    /// Stroke width in canvas points for a tool, inside its range.
     func points(for kind: Kind) -> CGFloat {
-        let steps: [CGFloat] = kind == .marker ? [10, 18, 30] : [1.5, 3.5, 7]
-        let wanted = steps[ink(for: kind).width.rawValue]
-        let range = kind.inkType.validWidthRange
-        return min(max(wanted, range.lowerBound), range.upperBound)
+        let range = Self.sizeRange(for: kind)
+        let wanted = kind.isInking ? ink(for: kind).size : eraserSize
+        return CGFloat(min(max(wanted, range.lowerBound), range.upperBound))
     }
-
-    /// The partial eraser's width in canvas points.
-    var eraserPoints: CGFloat { [8, 16, 32][eraserWidth.rawValue] }
 
     var pkTool: PKTool {
         switch kind {
         case .eraser:
             switch eraserMode {
             case .stroke: PKEraserTool(.vector)
-            case .partial: PKEraserTool(.bitmap, width: eraserPoints)
+            case .partial: PKEraserTool(.bitmap, width: points(for: .eraser))
             }
         case .lasso: PKLassoTool()
         case .pen, .marker: PKInkingTool(kind.inkType, color: ink(for: kind).uiColor, width: points(for: kind))
@@ -299,6 +321,9 @@ struct AnnotationPaletteArea: View {
     @State private var paletteSize: CGSize = .zero
     /// The fraction when the hold began; nil while not moving.
     @State private var moveStart: CGPoint?
+    /// The collapsed button was held without moving: its quick settings
+    /// are up (John, 2026-12-05).
+    @State private var showsQuickSettings = false
 
     private var isLandscape: Bool { area.width > area.height }
 
@@ -319,7 +344,8 @@ struct AnnotationPaletteArea: View {
 
     var body: some View {
         ClampedPlacement(fraction: fraction, insets: insets) {
-            AnnotationPalette(annotations: annotations, isMoving: moveStart != nil)
+            AnnotationPalette(annotations: annotations, isMoving: moveStart != nil,
+                              showsQuickSettings: $showsQuickSettings)
                 // Its own glass group: in the bars' group it would melt
                 // into the top bar when dragged near it.
                 .glassGroup(spacing: 0)
@@ -328,7 +354,7 @@ struct AnnotationPaletteArea: View {
                 .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: moveStart != nil)
         }
         .background {
-            AnnotationPaletteMoveInstaller(frame: paletteFrame, onBegan: beginMove, onMoved: move, onEnded: endMove)
+            AnnotationPaletteMoveInstaller(frame: paletteFrame, onBegan: beginMove, onMoved: move, onEnded: { endMove(moved: $0) })
         }
         .onGeometryChange(for: CGSize.self) { $0.size } action: { area = $0 }
         // A move follows the finger, nothing animated in between.
@@ -351,10 +377,14 @@ struct AnnotationPaletteArea: View {
         }
     }
 
-    private func endMove() {
+    private func endMove(moved: Bool) {
         guard moveStart != nil else { return }
         moveStart = nil
-        annotations.savePalettePlacement()
+        if moved {
+            annotations.savePalettePlacement()
+        } else if annotations.paletteCollapsed {
+            showsQuickSettings = true
+        }
     }
 }
 
@@ -366,6 +396,7 @@ struct AnnotationPaletteArea: View {
 private struct AnnotationPalette: View {
     let annotations: ReaderAnnotations
     let isMoving: Bool
+    @Binding var showsQuickSettings: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Namespace private var glass
     /// The tool whose settings popover is up.
@@ -399,6 +430,7 @@ private struct AnnotationPalette: View {
             if moving {
                 settingsFor = nil
                 showsLayers = false
+                showsQuickSettings = false
             }
         }
     }
@@ -406,6 +438,7 @@ private struct AnnotationPalette: View {
     private func setCollapsed(_ collapsed: Bool) {
         settingsFor = nil
         showsLayers = false
+        showsQuickSettings = false
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.32)) {
             annotations.setPaletteCollapsed(collapsed)
         }
@@ -457,8 +490,14 @@ private struct AnnotationPalette: View {
         .glassMorphID("palette", in: glass)
         .accessibilityLabel("Show Tools")
         .accessibilityValue(tool.kind.title)
-        .accessibilityHint("Touch and hold, then drag, to move it.")
+        .accessibilityHint("Touch and hold for the tool and its settings; hold and drag to move it.")
+        .accessibilityAction(named: "Tool Settings") { showsQuickSettings = true }
         .accessibilityIdentifier("reader.annotations.expand")
+        .popover(isPresented: $showsQuickSettings) {
+            AnnotationQuickSettings(annotations: annotations)
+                .presentationCompactAdaptation(.popover)
+                .preferredColorScheme(.dark)
+        }
     }
 
     /// A tool's glyph with its own ink under it: a thin line for the pen,
@@ -613,14 +652,10 @@ private struct AnnotationInkChoices: View {
                     .labelsHidden()
                     .frame(width: AnnotationChoicesMetrics.swatch, height: AnnotationChoicesMetrics.swatch)
             }
-            Picker("Width", selection: Binding(get: { annotations.tool.ink(for: kind).width },
-                                               set: { annotations.setInkWidth($0, for: kind) })) {
-                ForEach(AnnotationTool.Width.allCases) { width in
-                    Text(width.title).tag(width)
-                }
-            }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("reader.annotations.width")
+            AnnotationWidthSlider(kind: kind, color: ink.color,
+                                  value: Binding(get: { annotations.tool.ink(for: kind).size },
+                                                 set: { annotations.setInkSize($0, for: kind) }))
+                .accessibilityIdentifier("reader.annotations.width")
         }
         .padding(Space.l)
         .frame(width: AnnotationChoicesMetrics.width)
@@ -646,14 +681,11 @@ private struct AnnotationEraserChoices: View {
             }
             .pickerStyle(.segmented)
             .accessibilityIdentifier("reader.annotations.eraserMode")
-            Picker("Width", selection: Binding(get: { annotations.tool.eraserWidth },
-                                               set: { annotations.setEraserWidth($0) })) {
-                ForEach(AnnotationTool.Width.allCases) { width in
-                    Text(width.title).tag(width)
-                }
-            }
-            .pickerStyle(.segmented)
-            .disabled(tool.eraserMode == .stroke)
+            AnnotationWidthSlider(kind: .eraser, color: .primary,
+                                  value: Binding(get: { annotations.tool.eraserSize },
+                                                 set: { annotations.setEraserSize($0) }))
+                .disabled(tool.eraserMode == .stroke)
+                .opacity(tool.eraserMode == .stroke ? 0.4 : 1)
             .accessibilityIdentifier("reader.annotations.eraserWidth")
             Text(tool.eraserMode == .stroke ? "Takes off every stroke it touches."
                                             : "Takes off only what you rub over.")
@@ -788,5 +820,82 @@ private struct AnnotationLayersPanel: View {
             }
             .frame(maxWidth: .infinity, minHeight: Size.minTarget, alignment: .leading)
         }
+    }
+}
+
+/// A tool's stroke width as a slider, between a small and a large dot in
+/// the tool's color.
+private struct AnnotationWidthSlider: View {
+    let kind: AnnotationTool.Kind
+    let color: Color
+    @Binding var value: Double
+
+    var body: some View {
+        let range = AnnotationTool.sizeRange(for: kind)
+        HStack(spacing: Space.s) {
+            dot(4)
+            Slider(value: $value, in: range)
+            dot(16)
+        }
+        .frame(minHeight: Size.minTarget)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Width")
+        .accessibilityValue("\(Int(value.rounded())) points")
+        .accessibilityAdjustableAction { direction in
+            let step = (range.upperBound - range.lowerBound) / 10
+            switch direction {
+            case .increment: value = min(range.upperBound, value + step)
+            case .decrement: value = max(range.lowerBound, value - step)
+            @unknown default: break
+            }
+        }
+    }
+
+    private func dot(_ size: CGFloat) -> some View {
+        Circle()
+            .fill(color)
+            .overlay { Circle().strokeBorder(.primary.opacity(0.4), lineWidth: 0.5) }
+            .frame(width: size, height: size)
+            .frame(width: 16)
+            .accessibilityHidden(true)
+    }
+}
+
+/// The collapsed button's settings, on a hold that doesn't move it: the
+/// four tools, then the chosen tool's own settings, so the pen and its
+/// color change without opening the palette (John, 2026-12-05).
+private struct AnnotationQuickSettings: View {
+    let annotations: ReaderAnnotations
+
+    var body: some View {
+        let kind = annotations.tool.kind
+        VStack(alignment: .leading, spacing: 0) {
+            Picker("Tool", selection: Binding(get: { annotations.tool.kind },
+                                              set: { annotations.selectTool($0) })) {
+                ForEach(AnnotationTool.Kind.allCases) { tool in
+                    Image(systemName: tool.symbol)
+                        .accessibilityLabel(tool.title)
+                        .tag(tool)
+                }
+            }
+            .pickerStyle(.segmented)
+            .padding([.horizontal, .top], Space.l)
+            .accessibilityIdentifier("reader.annotations.quickTool")
+            switch kind {
+            case .pen, .marker:
+                AnnotationInkChoices(annotations: annotations, kind: kind)
+            case .eraser:
+                AnnotationEraserChoices(annotations: annotations)
+            case .lasso:
+                Text("Draw around ink to select it, then drag it or use its menu.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(Space.l)
+                    .frame(width: AnnotationChoicesMetrics.width, alignment: .leading)
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("reader.annotations.quickSettings")
     }
 }

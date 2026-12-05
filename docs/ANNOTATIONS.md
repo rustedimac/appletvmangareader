@@ -138,7 +138,9 @@ stroke.
   keeps its own settings (John, 2026-12-05): the pen and the highlighter
   their own color and width, the eraser its mode (Whole Stroke, PencilKit's
   vector eraser, or Partial, the bitmap eraser that takes off only what it
-  is rubbed over) and the partial eraser's width. One tap picks a tool; a
+  is rubbed over) and the partial eraser's width. Widths are sliders in
+  canvas points (pen 1–16, highlighter 6–40, eraser 4–48), not steps;
+  settings saved as Thin, Medium or Thick carry over. One tap picks a tool; a
   tap on the tool in use opens its settings in a popover (there is no
   separate color button). The highlighter's glyph sits on a broad,
   see-through band of its own color so it can't be taken for a second pen.
@@ -147,7 +149,11 @@ stroke.
   on it (the active one checked; picking one closes the panel), then the
   manga page itself as a row with its own eye (hidden for tracing, back on
   the next page, `hidesPage`), then Add Layer (up to 3) and "Layers…",
-  which opens the options on the layers page (`layersPageRequested`). Collapse and expand animate (the glass morphs on
+  which opens the options on the layers page (`layersPageRequested`).
+  Collapsed, a hold on the round button that doesn't move it opens the
+  four tools and the chosen tool's settings (`AnnotationQuickSettings`); a
+  hold and drag moves it; a tap expands. Collapse and expand animate (the
+  glass morphs on
   iOS 26 and later; a fade with Reduce Motion).
 - One canvas per page and layer, whether or not it takes strokes: the
   active layer keeps its canvas when Annotate or the reader options turn

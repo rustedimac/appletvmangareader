@@ -396,17 +396,17 @@ final class ReaderAnnotations {
         change(tool: { $0.editInk(for: kind) { $0.rgba = rgba } })
     }
 
-    /// The pen's or the highlighter's own width.
-    func setInkWidth(_ width: AnnotationTool.Width, for kind: AnnotationTool.Kind) {
-        change(tool: { $0.editInk(for: kind) { $0.width = width } })
+    /// The pen's or the highlighter's own width, in canvas points.
+    func setInkSize(_ size: Double, for kind: AnnotationTool.Kind) {
+        change(tool: { $0.editInk(for: kind) { $0.size = size } })
     }
 
     func setEraserMode(_ mode: AnnotationTool.EraserMode) {
         change(tool: { $0.eraserMode = mode })
     }
 
-    func setEraserWidth(_ width: AnnotationTool.Width) {
-        change(tool: { $0.eraserWidth = width })
+    func setEraserSize(_ size: Double) {
+        change(tool: { $0.eraserSize = size })
     }
 
     private func change(tool edit: (inout AnnotationTool) -> Void) {

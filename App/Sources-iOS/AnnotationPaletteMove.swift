@@ -31,9 +31,12 @@ final class AnnotationPaletteMoveGesture: NSObject, UIGestureRecognizerDelegate 
     var onBegan: () -> Void = {}
     /// The finger's travel since the hold began, in points.
     var onMoved: (CGSize) -> Void = { _ in }
-    var onEnded: () -> Void = {}
+    /// Whether the finger moved the palette at all; a hold that never
+    /// moved is a hold, not a move (the collapsed button's settings).
+    var onEnded: (_ moved: Bool) -> Void = { _ in }
 
     private var start: CGPoint = .zero
+    private var moved = false
     private weak var touch: UITouch?
     private let feedback = UIImpactFeedbackGenerator(style: .light)
 
@@ -63,13 +66,15 @@ final class AnnotationPaletteMoveGesture: NSObject, UIGestureRecognizerDelegate 
         switch recognizer.state {
         case .began:
             start = point
+            moved = false
             cancelOthers()
             feedback.impactOccurred()
             onBegan()
         case .changed:
+            if hypot(point.x - start.x, point.y - start.y) > 4 { moved = true }
             onMoved(CGSize(width: point.x - start.x, height: point.y - start.y))
         case .ended, .cancelled, .failed:
-            onEnded()
+            onEnded(moved)
         default:
             break
         }
@@ -114,7 +119,7 @@ struct AnnotationPaletteMoveInstaller: UIViewRepresentable {
     let frame: CGRect
     let onBegan: () -> Void
     let onMoved: (CGSize) -> Void
-    let onEnded: () -> Void
+    let onEnded: (_ moved: Bool) -> Void
 
     func makeCoordinator() -> AnnotationPaletteMoveGesture { AnnotationPaletteMoveGesture() }
 
