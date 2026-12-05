@@ -256,7 +256,7 @@ server behaviour is worth a look.
 | ID | Lvl | Check | Pass when | Covered by |
 | --- | --- | --- | --- | --- |
 | TOP-01 | A | Top Shelf links | Series link opens the series; Read link opens the reader and Menu returns; skips Who's reading; asks a PIN where set; hidden series don't open | `TopShelfLinkUITests`, `TopShelfTests` |
-| TOP-02 | D | Top Shelf and icon | Top Shelf shows Continue Reading (same series as Home's row, covers) with the app in the top row; nothing for a profile that asks for its PIN to open; icon parallax | manual, `TopShelfTests` |
+| TOP-02 | D | Top Shelf and icon | Top Shelf shows Continue Reading (same series as Home's row, covers) with the app in the top row; nothing for a profile that asks for its PIN to open; never an adult/NSFW series whatever the content settings; icon parallax | manual, `TopShelfTests` |
 
 ### 3.11 Design and accessibility
 

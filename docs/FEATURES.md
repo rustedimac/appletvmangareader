@@ -125,7 +125,7 @@ library.
 
 **Apple TV system integration**
 
-- Top Shelf: Continue Reading on the Apple TV home screen (Apple TV)
+- Top Shelf: Continue Reading on the Apple TV home screen (never adult/NSFW) (Apple TV)
 
 **Look, accessibility and privacy**
 
@@ -326,7 +326,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Top Shelf: Continue Reading on the Apple TV home screen | Yes | n/a | n/a | Shipped | #33 #103 |  |
+| Top Shelf: Continue Reading on the Apple TV home screen (never adult/NSFW) | Yes | n/a | n/a | Shipped | #33 #103 #270 |  |
 | Built to tvOS HIG: focus engine, 60 pt safe area, choice panels from the right, value rows | Yes | n/a | n/a | Shipped | #102 #127 |  |
 | Deep links (mangareader://) | Yes | Yes | Yes | Shipped | #33 |  |
 
