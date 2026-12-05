@@ -14,7 +14,7 @@ it; see the end of this page).
 | Open PR | 4 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
-| Planned | 3 |
+| Planned | 4 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -264,6 +264,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | PDF read as pages in the page and vertical readers | Yes | Yes | Yes | Shipped | #22 #95 #248 | Kavita PDFs open after the first page's few hundred KB while the rest downloads behind (whole download with a progress bar and Cancel when a server has no ranges), then open at once; pages drawn sharp on the device |
 | Picture-only EPUBs open in the image readers | Yes | Yes | Yes | Shipped | #93 |  |
 | Footnote pop-ups, paragraph-exact Kavita resume | No | No | No | Planned | docs/BOOKS-AND-PDF.md |  |
+| Lightning-fast book opening: even very long EPUB chapters open and re-flow in a blink | No | No | No | Planned | #303 | Headline feature (John 2026-12-05). Engine per platform from the #303 device benchmark: WebKit on iPhone/iPad, TextKit 2 on Apple TV. Measured on a 249 KB chapter: iPhone 16 Pro opens in 83 ms (today 1667), iPad Air 13 in 67 ms (today 1200), Apple TV 4K in 469 ms (today 3086); text size change 123 / 126 / 474 ms. Engine PRs add an open-time budget test so it can't regress. |
 
 ### Picture and page tools
 
