@@ -145,16 +145,16 @@ final class PictureAndSplitTests: XCTestCase {
 
     func testPictureTabRowsFollowTheMode() {
         XCTAssertEqual(ReaderMenuOptions.pictureItems(for: ReaderSettings(mode: .paged)), PictureMenuItem.allCases)
-        XCTAssertEqual(ReaderMenuOptions.pictureItems(for: ReaderSettings(mode: .webtoon)), [.brightness, .contrast, .color])
+        XCTAssertEqual(ReaderMenuOptions.pictureItems(for: ReaderSettings(mode: .webtoon)), [.brightness, .contrast, .color, .tint])
     }
 
     /// iPhone and iPad: no Brightness row (the screen's brightness does it),
     /// and a saved picture brightness doesn't apply there.
     func testPictureTabWithoutBrightness() {
         XCTAssertEqual(ReaderMenuOptions.pictureItems(for: ReaderSettings(mode: .paged), brightness: false),
-                       [.contrast, .color, .tone, .denoise, .sharpen, .upscaling])
+                       [.contrast, .color, .tint, .tone, .denoise, .sharpen, .upscaling])
         XCTAssertEqual(ReaderMenuOptions.pictureItems(for: ReaderSettings(mode: .webtoon), brightness: false),
-                       [.contrast, .color])
+                       [.contrast, .color, .tint])
         let saved = PictureSettings(brightness: -0.4, contrast: 1.2, color: .grayscale)
         XCTAssertEqual(saved.withoutBrightness, PictureSettings(brightness: 0, contrast: 1.2, color: .grayscale))
         XCTAssertEqual(saved.brightness, -0.4)

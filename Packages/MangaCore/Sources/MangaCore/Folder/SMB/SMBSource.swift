@@ -41,9 +41,13 @@ struct SMBSource: FolderSource {
     let address: SMBAddress
     private let connection: Connection
 
-    init(address: SMBAddress, username: String, password: String, connector: @escaping Connector) {
+    /// - idleCheck: a connection unused this long is checked with an ECHO
+    ///   (answer within `idleCheckTimeout`) before the next request.
+    init(address: SMBAddress, username: String, password: String,
+         idleCheck: TimeInterval = 30, idleCheckTimeout: TimeInterval = 4, connector: @escaping Connector) {
         self.address = address
-        connection = Connection(address: address, username: username, password: password, connector: connector)
+        connection = Connection(address: address, username: username, password: password,
+                                idleCheck: idleCheck, idleCheckTimeout: idleCheckTimeout, connector: connector)
     }
 
     func list(_ path: String) async throws -> [FolderEntry] {
@@ -62,18 +66,31 @@ struct SMBSource: FolderSource {
         try await connection.run { try await $0.size(of: address.smbPath(path)) }
     }
 
+    /// Whether a login was given but the server let it in as its guest
+    /// account instead (Samba's "map to guest = bad user" does this for a
+    /// wrong password), so the share may show less than expected.
+    func signedInAsGuestDespiteLogin() async throws -> Bool {
+        guard !connection.username.isEmpty else { return false }
+        return try await connection.run { await $0.isGuest }
+    }
+
     /// The live client, made on first use and again after a drop.
     actor Connection {
         let address: SMBAddress
         let username: String
         let password: String
         let connector: Connector
+        let idleCheck: TimeInterval
+        let idleCheckTimeout: TimeInterval
         private var client: SMB2Client?
 
-        init(address: SMBAddress, username: String, password: String, connector: @escaping Connector) {
+        init(address: SMBAddress, username: String, password: String,
+             idleCheck: TimeInterval, idleCheckTimeout: TimeInterval, connector: @escaping Connector) {
             self.address = address
             self.username = username
             self.password = password
+            self.idleCheck = idleCheck
+            self.idleCheckTimeout = idleCheckTimeout
             self.connector = connector
         }
 
@@ -91,7 +108,14 @@ struct SMBSource: FolderSource {
         }
 
         private func live() async throws -> SMB2Client {
-            if let client { return client }
+            if let current = client {
+                // After sleep or a network change the old connection can
+                // look open and never answer; find out in a few seconds,
+                // not after the 20 s read timeout.
+                guard Date().timeIntervalSince(await current.lastReply) > idleCheck else { return current }
+                if await current.isAlive(timeout: idleCheckTimeout) { return current }
+                if client === current { client = nil }
+            }
             let stream: SMBStream
             do {
                 stream = try await connector(address.host, address.port)
@@ -118,6 +142,13 @@ final class NWSMBStream: SMBStream, @unchecked Sendable {
     private let connection: NWConnection
     private let queue = DispatchQueue(label: "smb.stream")
     static let timeout: TimeInterval = 20
+    #if os(tvOS)
+    static let localNetworkDenied = FolderError(
+        "Manga Reader isn't allowed to use the local network. Turn it on in Settings → General → Privacy & Security → Local Network.")
+    #else
+    static let localNetworkDenied = FolderError(
+        "Manga Reader isn't allowed to use the local network. Turn it on in Settings → Privacy & Security → Local Network.")
+    #endif
 
     private init(_ connection: NWConnection) { self.connection = connection }
 
@@ -136,8 +167,9 @@ final class NWSMBStream: SMBStream, @unchecked Sendable {
                     once.run { continuation.resume() }
                 case .failed(let error), .waiting(let error):
                     once.run {
+                        let denied = connection.currentPath?.unsatisfiedReason == .localNetworkDenied
                         connection.cancel()
-                        continuation.resume(throwing: error)
+                        continuation.resume(throwing: denied ? Self.localNetworkDenied : error)
                     }
                 case .cancelled:
                     once.run { continuation.resume(throwing: SMBConnectionLost()) }

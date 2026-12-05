@@ -69,7 +69,7 @@ struct ReaderView: View {
         ZStack {
             (session?.settings.background.color ?? .black).ignoresSafeArea()
             if let session {
-                ReaderContent(session: session)
+                ReaderContent(session: session, onCancel: closeReader)
                     #if os(iOS)
                     .readerTapRegions(isEnabled: !annotations.blocksReaderGestures) { location in
                         handleTap(location, session: session)
@@ -126,6 +126,21 @@ struct ReaderView: View {
                     .onTapGesture { session.tapZonesShowing = false }
                     .accessibilityHidden(true)
             }
+            if let session, !chromeVisible, !session.isMenuPresented, !annotations.isAnnotating,
+               !annotations.hidesPage, annotations.session != nil,
+               annotations.hasAnyInk(on: session.visiblePages) {
+                // Show or hide the ink without opening the options (John,
+                // 2026-12-02): only while nothing else is up, and not while
+                // the page is hidden for tracing (a clean screenshot).
+                ReaderAnnotationsToggle(annotations: annotations)
+                    .transition(.opacity)
+                    .zIndex(9)
+            }
+            if annotations.showsDemo {
+                AnnotationGestureDemo { annotations.showsDemo = false }
+                    .transition(.opacity)
+                    .zIndex(20)
+            }
             if let session, chromeVisible || session.isMenuPresented || annotations.isAnnotating {
                 ReaderTouchChrome(title: session.series.title, subtitle: session.chapter.title,
                                   subtitleDetail: session.timeLeftLabel,
@@ -144,7 +159,11 @@ struct ReaderView: View {
                                       // page bar is clear).
                                       if !annotations.isAnnotating {
                                           ReaderPageReturnRow(session: session)
-                                          ReaderPageBar(session: session, options: ReaderPageBar.shows(session) ? options : nil)
+                                          // Not built at all while hidden: Liquid Glass
+                                          // ignores opacity, so a faded bar still drew.
+                                          if ReaderPageBar.shows(session) {
+                                              ReaderPageBar(session: session, options: options)
+                                          }
                                       }
                                   },
                                   optionsAtBottom: !annotations.isAnnotating && ReaderPageBar.shows(session),
@@ -153,7 +172,11 @@ struct ReaderView: View {
                                   panel: session.isMenuPresented && session.overlay == .scrubber
                                       ? AnyView(ReaderPagePanel(session: session).environment(annotations)) : nil,
                                   // A tap outside the panel only closes it.
-                                  onPanelDismiss: { session.isMenuPresented = false })
+                                  onPanelDismiss: { session.isMenuPresented = false },
+                                  // The tool palette floats wherever it was
+                                  // dropped (John, 2026-12-03).
+                                  floating: annotations.isAnnotating
+                                      ? AnyView(AnnotationPaletteArea(annotations: annotations)) : nil)
             }
             if UITestingSeed.isUITesting {
                 ReaderAnnotationsProbe(annotations: annotations)
@@ -166,8 +189,22 @@ struct ReaderView: View {
         .readerCloseDragEffect(closeDrag)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .animation(.easeInOut(duration: 0.2), value: annotations.isAnnotating)
+        .animation(.easeInOut(duration: 0.25), value: annotations.showsDemo)
         .onChange(of: annotationsKey, initial: true) { _, _ in openAnnotations() }
-        .onChange(of: session?.currentSpread) { _, _ in annotations.flush() }
+        .onChange(of: session?.currentSpread) { _, _ in
+            annotations.flush()
+            // A hidden page comes back with the next page (layers don't).
+            annotations.hidesPage = false
+        }
+        // The palette's "Layers…" and the demo row: open or close the options.
+        .onChange(of: annotations.layersPageRequested) { _, requested in
+            guard requested, let session else { return }
+            session.isMenuPresented = false
+            DispatchQueue.main.async { session.isMenuPresented = true }
+        }
+        .onChange(of: annotations.showsDemo) { _, shows in
+            if shows { session?.isMenuPresented = false }
+        }
         .onChange(of: session?.settings.pencilDraws, initial: true) { _, setting in
             annotations.pencilSetting = setting ?? .always
         }
@@ -255,7 +292,10 @@ struct ReaderView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { session?.flushProgress() }
             #if os(iOS)
-            if phase != .active { annotations.flush() }
+            if phase != .active {
+                annotations.flush()
+                annotations.hidesPage = false
+            }
             #endif
         }
         .alert("Learn the Controls?", isPresented: $offeringTutorial) {
@@ -297,11 +337,6 @@ struct ReaderView: View {
         annotations.open(model: model, reader: session)
     }
 
-    private func closeReader() {
-        session?.close()
-        dismiss()
-    }
-
     /// By the Tap Zones setting (MangaCore `ReaderTouch.tap`): Menu zones
     /// show or hide the chrome, Previous and Next turn (paged) or scroll a
     /// step (vertical; finger scrolling works natively there).
@@ -340,11 +375,19 @@ struct ReaderView: View {
         }
     }
     #endif
+
+    private func closeReader() {
+        session?.close()
+        dismiss()
+    }
 }
 
 private struct ReaderContent: View {
     let session: ReaderSession
+    var onCancel: () -> Void = {}
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var isDownloading: Bool { session.loadState == .loading && session.download != nil }
 
     var body: some View {
         ZStack {
@@ -356,10 +399,13 @@ private struct ReaderContent: View {
                     WebtoonReaderView(session: session)
                 }
             }
-            // Keep focus inside the menu while it's open; the reader takes
-            // focus back when it closes.
-            .disabled(session.isMenuPresented)
-            ReaderLoadStateView(session: session)
+            // Keep focus inside the menu while it's open, and on the
+            // download card's Cancel while a book downloads (Apple TV:
+            // Select must cancel); the reader takes focus back after.
+            .disabled(session.isMenuPresented || isDownloading)
+            // Nothing behind the card (a placeholder "1 / 1" page).
+            .opacity(isDownloading ? 0 : 1)
+            ReaderLoadStateView(session: session, onCancel: onCancel)
             ReaderBookmarkOverlay(session: session)
             ReaderHUD(session: session)
             ReaderPageTimerBadge(session: session)
@@ -751,15 +797,22 @@ extension ReaderHintTracker {
     }()
 }
 
-/// Spinner while a chapter loads, and an error with Retry if it fails.
+/// Spinner while a chapter loads (a progress bar while a whole book file
+/// downloads), and an error with Retry if it fails.
 struct ReaderLoadStateView: View {
     let session: ReaderSession
+    /// Closes the reader, which also stops the download.
+    var onCancel: () -> Void = {}
 
     var body: some View {
         switch session.loadState {
         case .loading:
-            ProgressView()
-                .accessibilityIdentifier("reader.loading")
+            if let download = session.download {
+                ReaderDownloadCard(download: download, isPDF: session.chapter.format == .pdf, onCancel: onCancel)
+            } else {
+                ProgressView()
+                    .accessibilityIdentifier("reader.loading")
+            }
         case .failed(let message):
             VStack(spacing: 24) {
                 Text("Couldn't load \(session.chapter.title)").font(.title3)
@@ -772,6 +825,76 @@ struct ReaderLoadStateView: View {
         case .loaded:
             EmptyView()
         }
+    }
+}
+
+/// "Downloading PDF", a bar, "34 of 120 MB" and Cancel: the first time a
+/// book that comes as one file is opened (Kavita PDFs, OPDS books). It's
+/// kept on the device after that, so the next open is immediate.
+struct ReaderDownloadCard: View {
+    let download: DownloadStatus
+    let isPDF: Bool
+    let onCancel: () -> Void
+    #if os(tvOS)
+    @FocusState private var cancelFocused: Bool
+    /// The Select press that opened the reader ends on the newly focused
+    /// Cancel; a press this soon after the card appears is that one.
+    @State private var shownAt = Date.distantPast
+    private static let openingPress: TimeInterval = 0.8
+    #endif
+
+    private func cancel() {
+        #if os(tvOS)
+        guard Date().timeIntervalSince(shownAt) > Self.openingPress else { return }
+        #endif
+        onCancel()
+    }
+
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    /// iPad (regular width) gets a longer bar, so the card isn't lost on
+    /// a 13" screen.
+    private var barWidth: CGFloat { sizeClass == .regular ? 400 : 260 }
+    #else
+    private let barWidth: CGFloat = 640
+    #endif
+
+    var body: some View {
+        VStack(spacing: Space.m) {
+            Text(isPDF ? "Downloading PDF" : "Downloading Book")
+                .font(.headline)
+            Group {
+                if let fraction = download.fraction {
+                    ProgressView(value: fraction)
+                } else {
+                    ProgressView()
+                }
+            }
+            .frame(width: barWidth)
+            .accessibilityValue(download.label)
+            VStack(spacing: Space.xxs) {
+                Text(download.label)
+                    .monospacedDigit()
+                Text("Only the first time. It opens right away after this.")
+            }
+            .font(TextStyle.detail)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: barWidth)
+            Button("Cancel", role: .cancel, action: cancel)
+                .accessibilityIdentifier("reader.download.cancel")
+                #if os(tvOS)
+                .focused($cancelFocused)
+                .onAppear {
+                    shownAt = Date()
+                    cancelFocused = true
+                }
+                #endif
+        }
+        .padding(Space.xl)
+        .glassChrome(in: RoundedRectangle(cornerRadius: Radius.panel))
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("reader.download")
     }
 }
 

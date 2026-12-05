@@ -101,6 +101,8 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         // iPhone/iPad: fingers, Apple Pencil and trackpads.
         pan.allowedTouchTypes = [UITouch.TouchType.direct, .indirect, .pencil, .indirectPointer]
             .map { NSNumber(value: $0.rawValue) }
+        // A finger that held text drags Look Up's selection, not the strip.
+        pan.delegate = self
         #endif
         pan.allowedPressTypes = []
         sv.addGestureRecognizer(pan)
@@ -735,6 +737,17 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     }
     #endif
 }
+
+#if os(iOS)
+extension WebtoonStripController: UIGestureRecognizerDelegate {
+    /// Hold then drag (docs/LOOKUP.md): once a hold on text owns the finger
+    /// (`LookupSession.holdsTouch`), its moves extend Look Up's selection
+    /// and the strip neither scrolls nor closes.
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        !session.lookup.holdsTouch
+    }
+}
+#endif
 
 fileprivate extension Array {
     subscript(safe index: Int) -> Element? {

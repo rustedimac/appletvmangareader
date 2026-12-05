@@ -78,7 +78,7 @@ extension AppModel {
         home.apply(sections, for: reload)
         // The Top Shelf's Continue Reading includes the servers' rows.
         scheduleTopShelf()
-        // A Caught Up series that shows up with unread chapters isn't anymore.
+        // An Up to Date series that shows up with unread chapters isn't anymore.
         pruneCaughtUp(seenIn: home.sections.flatMap { $0.rows.flatMap(\.series) })
     }
 
