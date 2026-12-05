@@ -169,6 +169,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             Spacer(minLength: 0)
             if let panel {
                 panel
+                    // Its own glass group: in the bars' group the glass
+                    // ignored the fade and cut out in one frame.
+                    .glassGroup()
                     .padding(.bottom, Space.s)
                     // Its glass fades in and out with it. In the bars' glass
                     // group the default morph merged it into the page bar on
