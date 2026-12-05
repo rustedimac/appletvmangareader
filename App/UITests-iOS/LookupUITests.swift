@@ -141,6 +141,29 @@ final class LookupUITests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -250)))
     }
 
+    /// Scrolls the reader options until `row` is fully on screen, a short
+    /// drag at a time, back down if a drag carried it past the top. On an
+    /// iPhone the options are a half-height sheet whose bottom edge cuts
+    /// rows off (isHittable alone passes such a row), and a fast runner's
+    /// swipe can fling the row out of view the other way. iPad's popover
+    /// reports an empty scroll-view frame, so the window stands in there.
+    private func scrollOptions(to row: XCUIElement) {
+        let menu = element("reader.menu")
+        for _ in 0..<24 {
+            let area = menu.frame.isEmpty ? window.frame : menu.frame
+            guard row.exists, !row.frame.isEmpty else { scrollOptionsUp(); continue }
+            if area.contains(row.frame) && row.isHittable { return }
+            let rows = menu.buttons.allElementsBoundByIndex
+            guard let anchor = rows.first(where: { !$0.frame.isEmpty && area.contains($0.frame) }) else {
+                scrollOptionsUp()
+                continue
+            }
+            let start = anchor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let step: CGFloat = row.frame.midY > area.midY ? -120 : 120
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: step)))
+        }
+    }
+
     /// The page is bookmarked: the top bar's button says so while the bars
     /// show, or the ribbon shows while they're hidden. (Reading the label of
     /// a button that isn't there fails the test, so check it's there first.)
@@ -190,15 +213,7 @@ final class LookupUITests: XCTestCase {
         }
         XCTAssertTrue(element("reader.menu").exists, "Options didn't open:\n\(app.debugDescription)")
         let row = element("reader.menu.lookUp")
-        let menu = element("reader.menu")
-        // On an iPhone the options open as a half-height sheet, where each
-        // swipe scrolls only a little: scroll until the row lies inside the
-        // menu (isHittable alone passes a row cut off at the sheet's bottom
-        // edge). Swiping the sheet's grabber closed the options on iOS 27.
-        func rowShown() -> Bool {
-            row.exists && !row.frame.isEmpty && menu.frame.contains(row.frame) && row.isHittable
-        }
-        for _ in 0..<15 where !rowShown() { scrollOptionsUp() }
+        scrollOptions(to: row)
         XCTAssertTrue(row.isHittable, "No Hold Text to Look Up row:\n\(app.debugDescription)")
         row.tap()
         closeOptions()
