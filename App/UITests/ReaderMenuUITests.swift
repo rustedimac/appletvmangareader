@@ -70,7 +70,7 @@ final class ReaderMenuUITests: XCTestCase {
         menu.expectValue("direction", "Right to Left")
         menu.expectValue("firstPageAlone", "On")
         XCTAssertTrue(menuItem("firstPageAlone.hint").exists)
-        XCTAssertFalse(menuItem("shiftPairing").exists)   // folded into First Page Alone
+        XCTAssertFalse(menuItem("shiftPairing").exists)   // folded into Cover on Its Own Page
         menu.expectValue("background", "Black")
         XCTAssertFalse(menuItem("webtoonWidth.value").exists)
         XCTAssertEqual(menuItem("position").label, "Page 1 of 6")
@@ -141,7 +141,7 @@ final class ReaderMenuUITests: XCTestCase {
         expectIndicator("3 / 6")
     }
 
-    /// First Page Alone is the one pairing fix: Off re-pairs the spreads
+    /// Cover on Its Own Page is the one pairing fix: Off re-pairs the spreads
     /// (what "Shift by one" used to do), On puts them back.
     func testFirstPageAloneRepairsPairsBothWays() {
         launch()
