@@ -10,8 +10,8 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 117 |
-| Open PR | 4 |
+| Shipped | 120 |
+| Open PR | 1 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
 | Planned | 4 |
@@ -59,6 +59,10 @@ library.
 - Sort by author, and the author under poster titles in Library and Collection (Show Author, on by default)
 - Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online (iPhone, iPad)
 - Auto-download new chapters of favorites: on for all favorites in Settings, or per series in its Download menu (with reset to the default); checks when the app opens and in the background (iPhone, iPad)
+
+**Series page**
+
+- Release groups: each chapter names its scanlation team; series with several teams get a Release menu (All or one team, with chapter counts); reading follows the picked team, other teams fill its gaps, and the reader says when the next chapter is from another team
 
 **Search, favorites and bookmarks**
 
@@ -193,7 +197,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad) | Yes | Yes | Yes | Shipped | #115 #116 |  |
 | Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | Yes | Yes | Shipped | #150 #155 #157 #158 #159 | Never on Apple TV (John 2026-11-30); design in docs/DOWNLOADS.md. PR 1 core model; PR 2 download engine, offline reading and series page download buttons; PR 3 Downloads screen (from Favorites), Settings > Downloads and Remove After Reading; PR 4 offline Home (Downloaded row), sync when back online, Keep Next Chapters Downloaded; PR 5 background URLSession and EPUB/text downloads. |
 | Auto-download new chapters of favorites: on for all favorites in Settings, or per series in its Download menu (with reset to the default); checks when the app opens and in the background | n/a | Yes | Yes | Shipped | #225 | Only chapters added after it is turned on; at most 10 per series per check; follows Download over Cellular, storage limit and Low Data Mode; background app refresh (no entitlement). docs/DOWNLOADS.md 6e. |
-| iPad: tabs in a floating glass menu in the bottom right corner, horizontal or stacked (Settings > iPad > Menu); no sidebar; Collection sections centered in the top bar | n/a | n/a | Yes | Open PR | #213 | John 2026-12-01: trying both layouts on device; replaces the sidebar and the top tab bar |
+| iPad: tabs in a floating glass menu in the bottom right corner, horizontal or stacked (Settings > iPad > Menu); no sidebar; Collection sections centered in the top bar | n/a | n/a | Yes | Shipped | #213 | John 2026-12-01: trying both layouts on device; replaces the sidebar and the top tab bar |
 
 ### Series page
 
@@ -203,7 +207,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Tap title, author or tag to search in the app or on the web; Search in App runs in the Search tab (iPhone, iPad) or opens over the series page so Back returns to it (Apple TV) | Yes | Yes | Yes | Shipped | #115 #116 |  |
 | Mark chapters read or unread, chapter options button | Yes | Yes | Yes | Shipped | #11 #45 |  |
 | Series progress: chapters read and percent read | Yes | Yes | Yes | Shipped | #74 #115 |  |
-| Release groups: each chapter names its scanlation team; series with several teams get a Release menu (All or one team, with chapter counts); reading follows the picked team, other teams fill its gaps, and the reader says when the next chapter is from another team | Yes | Yes | Yes | Open PR | #229 | Suwayomi scanlator, Kavita/Komga ComicInfo Translator, Suwayomi download names in folders; per-series choice, Fill Gaps default in Customize Home |
+| Release groups: each chapter names its scanlation team; series with several teams get a Release menu (All or one team, with chapter counts); reading follows the picked team, other teams fill its gaps, and the reader says when the next chapter is from another team | Yes | Yes | Yes | Shipped | #229 | Suwayomi scanlator, Kavita/Komga ComicInfo Translator, Suwayomi download names in folders; per-series choice, Fill Gaps default in Customize Home |
 | Kavita unread-chapter badge on posters | Yes | Yes | Yes | Shipped | #74 |  |
 
 ### Search, favorites and bookmarks
@@ -219,7 +223,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Reading history: every series read, newest first, with chapters read; remove from History without losing progress | Yes | Yes | Yes | Shipped | #194 | Built from saved progress |
 | Reading stats: time read, pages, chapters, series read and caught up, streak, last 30 days chart | Yes | Yes | Yes | Shipped | #194 | App-only, per profile; time and pages counted from this update on, merged across devices by day |
 | One personal tab: Favorites and Bookmarks merged, with reading history and stats | Yes | Yes | Yes | Shipped | #178 #194 | John 2026-11-30; built as the Collection tab (fav.collection); per-profile privacy rules needed (profiles share one Apple TV) |
-| Series page Bookmarks section collapses to its header with the count; default in Settings, remembered per series, with reset | n/a | Partly | Partly | Open PR | #169 | iPhone and iPad (Apple TV keeps the strip open); collapsed by default (John 2026-11-30) |
+| Series page Bookmarks section collapses to its header with the count; default in Settings, remembered per series, with reset | n/a | Partly | Partly | Shipped | #169 | iPhone and iPad (Apple TV keeps the strip open); collapsed by default (John 2026-11-30) |
 
 ### Page reader
 
@@ -367,7 +371,7 @@ artifact so the link stays the same.
 
 Comparison page: https://claude.ai/artifact/4G6me1rTDDy8CX7wkTXCni
 
-Competitors last checked: 2026-11-30.
+Competitors last checked: 2026-12-05.
 
 ## Keeping this current
 
