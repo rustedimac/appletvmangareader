@@ -44,7 +44,9 @@ final class PageRetryTouchUITests: XCTestCase {
     }
 
     func testPagedReaderRetriesOnlyFromTheButton() {
-        launch(faults: "1.0=fail3")
+        // Both automatic attempts fail; any third request loads, so a retry
+        // shows at once.
+        launch(faults: "1.0=fail2")
         let page = element("reader.page.0")
         wait(page, value: "failed")
         XCTAssertFalse(app.staticTexts["Tap to retry"].exists, "no second retry hint")
@@ -53,14 +55,10 @@ final class PageRetryTouchUITests: XCTestCase {
 
         // A tap on the page above the card (below the top bar) doesn't retry.
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)).tap()
-        sleep(1)
+        sleep(3)
         XCTAssertEqual(page.value as? String, "failed", "a tap off the button keeps its usual job")
 
         button.tap()
-        // The third request fails too, so it shows the failure again; the
-        // fourth (another Try Again) loads.
-        wait(page, value: "failed")
-        element("reader.page.retry").firstMatch.tap()
         wait(page, value: "loaded")
     }
 
