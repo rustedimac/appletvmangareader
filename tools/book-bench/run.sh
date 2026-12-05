@@ -42,6 +42,8 @@ sim)
   PLATFORM="${2:?ios or tv}"; UDID="${3:?simulator UDID}"; LABEL="${4:-$UDID}"
   if [ "$PLATFORM" = ios ]; then PRODUCTS=Release-iphonesimulator; ENGINES="${BENCH_ENGINES:-native textkit2 webkit}"
   else PRODUCTS=Release-appletvsimulator; ENGINES="${BENCH_ENGINES:-native textkit2}"; fi
+  # Apple TV keeps no Documents folder: the app reads Library/Caches/BookBench there.
+  if [ "$PLATFORM" = ios ]; then STORE=Documents/BookBench; else STORE=Library/Caches/BookBench; fi
   APP="$(derived "$PLATFORM")/Build/Products/$PRODUCTS/MangaReader.app"
   [ -d "$APP" ] || { echo "No build at $APP. Run: run.sh build $PLATFORM" >&2; exit 3; }
   python3 tools/book-bench/fetch_books.py "$BENCH_HOME/books"
@@ -52,21 +54,21 @@ sim)
   xcrun simctl bootstatus "$UDID" -b >/dev/null
   xcrun simctl install "$UDID" "$APP"
   DATA="$(xcrun simctl get_app_container "$UDID" "$BUNDLE" data)"
-  mkdir -p "$DATA/Documents/BookBench"
+  mkdir -p "$DATA/$STORE"
   for book in "$BENCH_HOME"/books/*/; do
     name="$(basename "$book")"
-    [ -d "$DATA/Documents/BookBench/$name" ] || cp -R "$book" "$DATA/Documents/BookBench/$name"
+    [ -d "$DATA/$STORE/$name" ] || cp -R "$book" "$DATA/$STORE/$name"
   done
   # The simulator's processes are children of its launchd_sim.
   LAUNCHD="$(pgrep -f "launchd_sim .*$UDID" | head -1 || true)"
   for engine in $ENGINES; do
     for round in 1 2 3; do
-      rm -f "$DATA/Documents/BookBench/results-$engine.json"
+      rm -f "$DATA/$STORE/results-$engine.json"
       xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
       xcrun simctl launch "$UDID" "$BUNDLE" -uiTesting -bookBench -bookBenchEngine "$engine" >/dev/null
       web_peak=0
       for _ in $(seq 1 600); do
-        [ -f "$DATA/Documents/BookBench/results-$engine.json" ] && break
+        [ -f "$DATA/$STORE/results-$engine.json" ] && break
         if [ "$engine" = webkit ] && [ -n "$LAUNCHD" ]; then
           # Resident size of this simulator's web content processes (KB).
           now="$(ps -axo ppid=,rss=,comm= | awk -v p="$LAUNCHD" '$1 == p && /WebKit\.WebContent/ {s += $2} END {print s + 0}')"
@@ -75,8 +77,8 @@ sim)
         sleep 1
       done
       xcrun simctl terminate "$UDID" "$BUNDLE" >/dev/null 2>&1 || true
-      if [ -f "$DATA/Documents/BookBench/results-$engine.json" ]; then
-        cp "$DATA/Documents/BookBench/results-$engine.json" "$OUT/$engine-$round.json"
+      if [ -f "$DATA/$STORE/results-$engine.json" ]; then
+        cp "$DATA/$STORE/results-$engine.json" "$OUT/$engine-$round.json"
         [ "$engine" = webkit ] && echo "$web_peak" > "$OUT/webkit-$round.webcontent-kb"
         echo "$LABEL $engine round $round: done"
       else
