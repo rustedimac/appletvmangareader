@@ -348,7 +348,7 @@ While Annotate is on in the page reader (docs/ANNOTATIONS.md):
 | Palette Undo / Redo, Cmd-Z / Shift-Cmd-Z | Undo / Redo |
 | Touch and hold the eraser | Lasso |
 | Palette Layers | Pick the layer new ink goes to; "Layers…" opens the layers page |
-| Drag the palette's handle / Collapse | Move the tools anywhere / fold them to one button |
+| Hold the palette, then drag / Collapse | Move the tools anywhere / fold them to one button |
 | Pencil double-tap or squeeze (iPad) | What Settings > Apple Pencil says |
 
 With the bars down and ink on the page (Annotate off), a small round
