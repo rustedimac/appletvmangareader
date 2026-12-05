@@ -1,7 +1,7 @@
 import UIKit
 
 /// Two-finger tap undoes, three-finger tap redoes, while annotating (as in
-/// Procreate and GoodNotes), through the palette's history
+/// Procreate and GoodNotes), through the top bar's Undo/Redo history
 /// (`ReaderAnnotations.undo()` / `redo()`). Installed on the window, so the
 /// taps are caught wherever they land (on iPad a finger isn't the ink
 /// canvas's). Every other gesture waits for these to fail, so a two-finger
@@ -44,8 +44,6 @@ final class InkUndoGestures: NSObject, UIGestureRecognizerDelegate {
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldBeRequiredToFailBy other: UIGestureRecognizer) -> Bool {
-        // The palette's hold-to-move must start on time, or the palette
-        // jumps to catch up with the finger.
-        other.name != "reader.inkUndo" && other.name != AnnotationPaletteMoveGesture.name
+        other.name != "reader.inkUndo"
     }
 }

@@ -14,11 +14,9 @@ public enum AnnotationDemo {
         case twoFingerTap
         /// Taps with three fingers.
         case threeFingerTap
-        /// Holds the palette, drags it, then folds it.
-        case dragPalette
         /// Taps the tool in use again; its settings open.
         case toolSettings
-        /// Taps a palette button.
+        /// Taps a button on the tools or the top bar.
         case tap
         /// Double-taps the Pencil.
         case pencilTap
@@ -50,13 +48,10 @@ public enum AnnotationDemo {
                  caption: "Undoes the last stroke. It never draws a dot or turns the page.", motion: .twoFingerTap),
             Step(id: "redo", symbol: "arrow.uturn.forward", input: "Three-finger tap",
                  caption: "Redoes what you undid.", motion: .threeFingerTap),
-            Step(id: "palette", symbol: "hand.draw", input: "Move or fold the tools",
-                 caption: "Hold the palette for a moment, then drag it anywhere; the arrows button folds it into one round button.",
-                 motion: .dragPalette),
             Step(id: "settings", symbol: "paintpalette", input: "Tap a tool again",
-                 caption: "Each pen keeps its own color and width, and the eraser can take off whole strokes or only what you rub over. Tap the tool you're using to change them.",
+                 caption: "These are Apple's own tools. Tap the tool you're using for its width and opacity, the eraser for pixel or whole-stroke erasing, and the color circle for every color.",
                  motion: .toolSettings),
-            Step(id: "layers", symbol: "square.3.layers.3d", input: "Layers button, first on the palette",
+            Step(id: "layers", symbol: "square.3.layers.3d", input: "Layers button on the top bar",
                  caption: "Pick the layer you draw on, add one, hide or show each, or hide the page itself to trace your drawing.", motion: .tap),
         ]
         if pad {

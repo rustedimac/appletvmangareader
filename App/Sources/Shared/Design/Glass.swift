@@ -89,23 +89,6 @@ extension View {
         #endif
     }
 
-    /// Names a glass shape inside a `glassGroup`, so swapping it for
-    /// another shape with the same id morphs one into the other (the
-    /// annotation palette collapsing to its button). Does nothing without
-    /// Liquid Glass.
-    @ViewBuilder
-    func glassMorphID<ID: Hashable & Sendable>(_ id: ID, in namespace: Namespace.ID) -> some View {
-        #if compiler(>=6.2)
-        if #available(iOS 26.0, tvOS 26.0, *) {
-            glassEffectID(id, in: namespace)
-        } else {
-            self
-        }
-        #else
-        self
-        #endif
-    }
-
     /// A flat plate for information over the page or a cover (not a
     /// button). Sets white text.
     func infoPlate<S: Shape>(in shape: S, opacity: Double = Glass.infoPlateOpacity) -> some View {

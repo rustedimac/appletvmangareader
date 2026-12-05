@@ -146,12 +146,14 @@ struct ReaderView: View {
                                   onBookmark: { session.toggleBookmark() },
                                   isAnnotating: annotations.session == nil ? nil : annotations.isAnnotating,
                                   onAnnotate: { annotations.isAnnotating.toggle() },
+                                  annotationButtons: annotations.isAnnotating
+                                      ? AnyView(AnnotationBarButtons(annotations: annotations)) : nil,
                                   onClose: closeReader,
                                   optionsPresented: Binding(get: { session.isMenuPresented && session.overlay == .menu },
                                                             set: { session.isMenuPresented = $0 }),
                                   options: { ReaderMenu(session: session).environment(model).environment(annotations) },
                                   bottom: { options in
-                                      // The tool palette takes the bottom
+                                      // Apple's tool picker takes the bottom
                                       // while annotating (Options goes back
                                       // to the top bar then, and while the
                                       // page bar is clear).
@@ -170,11 +172,7 @@ struct ReaderView: View {
                                   panel: session.isMenuPresented && session.overlay == .scrubber
                                       ? AnyView(ReaderPagePanel(session: session).environment(annotations)) : nil,
                                   // A tap outside the panel only closes it.
-                                  onPanelDismiss: { session.isMenuPresented = false },
-                                  // The tool palette floats wherever it was
-                                  // dropped (John, 2026-12-03).
-                                  floating: annotations.isAnnotating
-                                      ? AnyView(AnnotationPaletteArea(annotations: annotations)) : nil)
+                                  onPanelDismiss: { session.isMenuPresented = false })
             }
             if UITestingSeed.isUITesting {
                 ReaderAnnotationsProbe(annotations: annotations)
@@ -191,7 +189,7 @@ struct ReaderView: View {
             // A hidden page comes back with the next page (layers don't).
             annotations.hidesPage = false
         }
-        // The palette's "Layers…" and the demo row: open or close the options.
+        // The layer panel's "Layers…" and the demo row: open or close the options.
         .onChange(of: annotations.layersPageRequested) { _, requested in
             guard requested, let session else { return }
             session.isMenuPresented = false

@@ -14,6 +14,9 @@ struct InkPage: Hashable {
     var placement: InkPlacement
     /// The page's pixel size, saved with its ink (docs/ANNOTATIONS.md).
     var pageSize: PageSize?
+    /// The reader's zoom (1 = fit), so pen widths follow the page
+    /// (`AnnotationToolPicker`).
+    var zoom: Double = 1
 }
 
 /// The ink drawn over a spread (docs/ANNOTATIONS.md): one PencilKit canvas
@@ -239,7 +242,9 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
             }
             view.bringSubviewToFront(canvas.view)
         }
-        pencil.isEnabled = current && annotations.session != nil
+        // While annotating the tool picker answers the Pencil's double-tap
+        // and squeeze itself (Settings > Apple Pencil).
+        pencil.isEnabled = current && annotations.session != nil && !isAnnotating
         undoGestures.update(window: view.window, active: current && isAnnotating && annotations.session != nil)
         activate(isAnnotating && input ? inputCanvas : nil)
         reportInk()
@@ -304,6 +309,7 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
         view.bounces = false
         view.bouncesZoom = false
         view.pinchGestureRecognizer?.isEnabled = false
+        annotations.tools.setZoom(page.zoom, for: view)
         view.panGestureRecognizer.isEnabled = false
         view.showsVerticalScrollIndicator = false
         view.showsHorizontalScrollIndicator = false
@@ -332,7 +338,14 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
         view.isHidden = false
         if view.frame != visible { view.frame = visible }
         let scale = CGFloat(page.placement.scale)
+        // Locked at the page's scale: the canvas never zooms its ink on its
+        // own; the reader zooms page and ink together.
+        view.minimumZoomScale = min(view.minimumZoomScale, scale)
+        view.maximumZoomScale = max(view.maximumZoomScale, scale)
         if abs(view.zoomScale - scale) > 0.0001 { view.zoomScale = scale }
+        view.minimumZoomScale = scale
+        view.maximumZoomScale = scale
+        view.pinchGestureRecognizer?.isEnabled = false
         let size = CGSize(width: page.placement.width, height: page.placement.height)
         if view.contentSize != size { view.contentSize = size }
         // The canvas's top-left in the frame is (originX, originY), zero or
@@ -351,15 +364,22 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
     }
 
     /// While annotating, the input canvas is first responder, so Undo and
-    /// Redo (and ⌘Z on a keyboard) reach its strokes. The tools are the
-    /// app's own palette (`AnnotationPalette`), not the system's.
+    /// Redo (and ⌘Z on a keyboard) reach its strokes. 
+    /// Apple's tool picker shows for it, only when it becomes the canvas
+    /// being drawn on: once the person hides the picker, it stays hidden
+    /// until Annotate turns on again or the page changes (showing it on
+    /// every update fought the person, the glitch of 2026-12-03).
     private func activate(_ canvas: PKCanvasView?) {
+        let tools = annotations.tools
         if let canvas {
             if annotations.activeCanvas !== canvas { annotations.activeCanvas = canvas }
             guard firstResponder !== canvas else { return }
+            if let previous = firstResponder { tools.hide(for: previous) }
             firstResponder = canvas
+            tools.show(for: canvas)
             canvas.becomeFirstResponder()
         } else if let previous = firstResponder {
+            tools.hide(for: previous)
             previous.resignFirstResponder()
             if annotations.activeCanvas === previous { annotations.activeCanvas = nil }
             firstResponder = nil
@@ -404,25 +424,16 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
     // MARK: UIPencilInteractionDelegate
 
     /// A double-tap or squeeze while not annotating turns Annotate on and
-    /// shows the tools. While annotating it does what the person chose in
-    /// Settings > Apple Pencil (eraser, previous tool, show the palette).
+    /// shows the tools. While annotating this interaction is off and the
+    /// tool picker does what Settings > Apple Pencil says.
     func pencilInteraction(_ interaction: UIPencilInteraction,
                            didReceiveTap tap: UIPencilInteraction.Tap) {
-        guard annotations.isAnnotating else {
-            annotations.isAnnotating = true
-            return
-        }
-        annotations.pencilAction(UIPencilInteraction.preferredTapAction)
+        annotations.isAnnotating = true
     }
 
     func pencilInteraction(_ interaction: UIPencilInteraction,
                            didReceiveSqueeze squeeze: UIPencilInteraction.Squeeze) {
-        guard squeeze.phase == .ended else { return }
-        guard annotations.isAnnotating else {
-            annotations.isAnnotating = true
-            return
-        }
-        annotations.pencilAction(UIPencilInteraction.preferredSqueezeAction)
+        if squeeze.phase == .ended { annotations.isAnnotating = true }
     }
 
     // MARK: UIGestureRecognizerDelegate

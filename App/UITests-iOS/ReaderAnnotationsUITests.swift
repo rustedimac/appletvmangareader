@@ -54,12 +54,14 @@ final class ReaderAnnotationsUITests: XCTestCase {
         annotate.tap()
         expectStatus(containing: "annotating on")
         XCTAssertEqual(annotate.label, "Stop Annotating")
-        // The page bar gives the bottom to the tool palette.
-        XCTAssertTrue(element("reader.chrome.pageNumber").waitForNonExistence(timeout: 3))
-        // The app's own tool palette shows (AnnotationPalette.swift).
-        let palette = element("reader.annotations.palette")
-        XCTAssertTrue(palette.waitForExistence(timeout: 5), "No tool palette:\n\(app.debugDescription)")
-        XCTAssertTrue(element("reader.annotations.tool.eraser").exists, "No eraser in the palette")
+        // Apple's tool picker brings the tools; the top bar swaps the
+        // bookmark for Undo, Redo and Layers (AnnotationBarButtons).
+        for id in ["reader.annotations.undo", "reader.annotations.redo", "reader.annotations.layers"] {
+            XCTAssertTrue(element(id).waitForExistence(timeout: 5), "No \(id) on the top bar:\n\(app.debugDescription)")
+        }
+        XCTAssertFalse(element("reader.chrome.bookmark").exists, "The bookmark makes room while annotating")
+        XCTAssertTrue(element("reader.chrome.options").exists, "The options button stays while annotating")
+        snap("01-annotating")
 
         point(0.25, 0.45).press(forDuration: 0.1, thenDragTo: point(0.8, 0.55))
         expectStatus(containing: "layers 1, active Layer 1, inked pages 1")
@@ -70,22 +72,14 @@ final class ReaderAnnotationsUITests: XCTestCase {
         annotate.tap()
         expectStatus(containing: "annotating off")
         expectPage("1 / 6")
-        XCTAssertTrue(palette.waitForNonExistence(timeout: 5), "The tool palette should hide")
+        XCTAssertTrue(element("reader.annotations.undo").waitForNonExistence(timeout: 5), "Undo should go with Annotate")
+        XCTAssertTrue(element("reader.chrome.bookmark").waitForExistence(timeout: 3), "The bookmark should come back")
     }
 
-    // MARK: Tool palette placement
+    // MARK: Helpers
 
-    private var palette: XCUIElement { element("reader.annotations.palette") }
-
-    private func showPalette() {
-        let annotate = element("reader.chrome.annotate")
-        XCTAssertTrue(annotate.waitForExistence(timeout: 5), "No Annotate button:\n\(app.debugDescription)")
-        if annotate.label == "Annotate" { annotate.tap() }
-        XCTAssertTrue(palette.waitForExistence(timeout: 5), "No tool palette:\n\(app.debugDescription)")
-    }
-
-    /// Closes a tool's settings popover with a tap outside it, on the top
-    /// bar's row (taps on the page would draw).
+    /// Closes a popover with a tap outside it, on the top bar's row (taps
+    /// on the page would draw).
     private func dismissPopover() {
         let bar = element("reader.chrome").frame
         window.coordinate(withNormalizedOffset: .zero)
@@ -93,210 +87,12 @@ final class ReaderAnnotationsUITests: XCTestCase {
         sleep(1)
     }
 
-    private func hidePalette() {
-        element("reader.chrome.annotate").tap()
-        XCTAssertTrue(palette.waitForNonExistence(timeout: 5), "The tool palette should hide")
-    }
-
-    /// Holds the palette at `handle` (any part of it), then drags so that
-    /// point lands on `to` (a point in window coordinates).
-    private func dragPalette(by handle: XCUIElement, to target: CGPoint) {
-        let start = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-        let origin = window.coordinate(withNormalizedOffset: .zero)
-        let end = origin.withOffset(CGVector(dx: target.x - window.frame.minX, dy: target.y - window.frame.minY))
-        start.press(forDuration: 0.6, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
-        // The release that ends a move doesn't tap the button under it.
-        sleep(1)
-        XCTAssertFalse(element("reader.annotations.width").exists, "Dropping the palette opened the ink choices")
-        XCTAssertFalse(element("reader.annotations.eraserMode").exists, "Dropping the palette opened the eraser's")
-        XCTAssertFalse(app.buttons["Layers…"].exists, "Dropping the palette opened the Layers menu")
-    }
-
     /// A screenshot kept in the result bundle, for checking margins by eye.
     private func snap(_ name: String) {
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
-        shot.name = "palette-\(name)"
+        shot.name = "annotate-\(name)"
         shot.lifetime = .keepAlways
         add(shot)
-    }
-
-    private func waitForStill(_ element: XCUIElement) -> CGRect {
-        var last = element.frame
-        for _ in 0..<10 {
-            usleep(150_000)
-            let now = element.frame
-            if now == last { return now }
-            last = now
-        }
-        return last
-    }
-
-    /// The palette stays inside the room between the top bar and the
-    /// screen's bottom, inside the bars' 16/20 pt side margins.
-    private func assertOnScreen(_ frame: CGRect, file: StaticString = #filePath, line: UInt = #line) {
-        let bounds = window.frame
-        // The element is the bar's row; its glass capsule reaches 2 pt
-        // further (ReaderBarMetrics.inset).
-        let topBar = element("reader.chrome").frame.insetBy(dx: 0, dy: -2)
-        XCTAssertGreaterThanOrEqual(frame.minX, bounds.minX + 15.5, "Past the left margin: \(frame)", file: file, line: line)
-        XCTAssertLessThanOrEqual(frame.maxX, bounds.maxX - 15.5, "Past the right margin: \(frame)", file: file, line: line)
-        XCTAssertGreaterThanOrEqual(frame.minY, topBar.maxY + 7.5, "Over the top bar \(topBar): \(frame)",
-                                    file: file, line: line)
-        XCTAssertLessThanOrEqual(frame.maxY, bounds.maxY - 7.5, "Past the bottom: \(frame)", file: file, line: line)
-    }
-
-    private func assertSame(_ a: CGRect, _ b: CGRect, _ message: String,
-                            file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertEqual(a.midX, b.midX, accuracy: 1.5, "\(message): \(a) vs \(b)", file: file, line: line)
-        XCTAssertEqual(a.midY, b.midY, accuracy: 1.5, "\(message): \(a) vs \(b)", file: file, line: line)
-    }
-
-    /// John (2026-12-03): the palette must stay where it is dropped. It
-    /// starts at the bottom, centered; a drag moves it with the finger and
-    /// it stays there through Annotate off and on; dragged off screen it
-    /// stops at the edge; and it remembers its place per orientation.
-    func testToolPaletteStaysWhereDropped() {
-        launch()
-        showPalette()
-        let bounds = window.frame
-        let start = waitForStill(palette)
-        assertOnScreen(start)
-        snap("1-portrait-start")
-        XCTAssertEqual(start.midX, bounds.midX, accuracy: 1.5, "Starts centered: \(start)")
-        XCTAssertGreaterThan(start.midY, bounds.midY + bounds.height * 0.3, "Starts at the bottom: \(start)")
-
-        // Up to about a third of the way down: the handle lands under the
-        // finger (sideways only as far as the room allows).
-        // No handle (John, 2026-12-05): hold a tool, then drag.
-        XCTAssertFalse(element("reader.annotations.grip").exists, "The palette has no handle")
-        let grip = element("reader.annotations.tool.pen")
-        XCTAssertTrue(grip.exists, "No pen:\n\(app.debugDescription)")
-        let target = CGPoint(x: grip.frame.midX - 40, y: bounds.minY + bounds.height * 0.35)
-        dragPalette(by: grip, to: target)
-        let dropped = waitForStill(palette)
-        assertOnScreen(dropped)
-        snap("2-portrait-dropped")
-        XCTAssertEqual(grip.frame.midY, target.y, accuracy: 3, "The palette should stay where it was dropped")
-        XCTAssertLessThan(dropped.midY, start.midY - 100, "The palette went back down: \(dropped)")
-
-        // Still there after Annotate off and on.
-        hidePalette()
-        showPalette()
-        assertSame(waitForStill(palette), dropped, "Annotate off and on moved the palette")
-
-        // Dragged past the top-left corner: it stops below the top bar,
-        // inside the side margin.
-        dragPalette(by: grip, to: CGPoint(x: bounds.minX + 2, y: bounds.minY + 2))
-        let corner = waitForStill(palette)
-        assertOnScreen(corner)
-        snap("3-portrait-top-left")
-        XCTAssertEqual(corner.minY, element("reader.chrome").frame.maxY + 2 + 8, accuracy: 1.5,
-                       "Should rest 8 pt below the top bar's capsule: \(corner)")
-        // The bars' margin: 16 pt on iPhone, 20 pt on iPad.
-        let margin = corner.minX - window.frame.minX
-        XCTAssertTrue(abs(margin - 16) < 1.5 || abs(margin - 20) < 1.5, "Should rest on the side margin: \(corner)")
-
-        // Past the bottom-right corner, held by the Layers button (a menu
-        // of its own): it stops at the bottom bar's line.
-        dragPalette(by: element("reader.annotations.layers"), to: CGPoint(x: bounds.maxX - 2, y: bounds.maxY - 2))
-        let bottom = waitForStill(palette)
-        assertOnScreen(bottom)
-        snap("4-portrait-bottom-right")
-        XCTAssertEqual(bottom.maxY, start.maxY, accuracy: 1.5, "Should rest on the bottom bar's line")
-
-        // Landscape keeps its own place: the default, then a new one.
-        let portraitPlace = bottom
-        XCUIDevice.shared.orientation = .landscapeLeft
-        XCTAssertTrue(palette.waitForExistence(timeout: 5))
-        sleep(1)
-        let landscapeStart = waitForStill(palette)
-        assertOnScreen(landscapeStart)
-        snap("5-landscape-start")
-        XCTAssertEqual(landscapeStart.midX, window.frame.midX, accuracy: 1.5, "Landscape starts centered")
-        let landscapeTarget = CGPoint(x: window.frame.minX + window.frame.width * 0.3,
-                                      y: window.frame.minY + window.frame.height * 0.45)
-        dragPalette(by: grip, to: landscapeTarget)
-        let landscapePlace = waitForStill(palette)
-        assertOnScreen(landscapePlace)
-        snap("6-landscape-dropped")
-        XCTAssertEqual(grip.frame.midY, landscapeTarget.y, accuracy: 3, "Landscape drop didn't stay")
-
-        XCUIDevice.shared.orientation = .portrait
-        sleep(1)
-        assertSame(waitForStill(palette), portraitPlace, "Portrait lost its place")
-        XCUIDevice.shared.orientation = .landscapeLeft
-        sleep(1)
-        assertSame(waitForStill(palette), landscapePlace, "Landscape lost its place")
-        XCUIDevice.shared.orientation = .portrait
-        sleep(1)
-
-        // Kept across launches.
-        app.terminate()
-        launch(["-annotationPaletteKeep"])
-        showPalette()
-        assertSame(waitForStill(palette), portraitPlace, "The place wasn't saved")
-    }
-
-    /// Collapsed, the palette is a round button that can be dragged too,
-    /// and a tap opens the full palette where the button was.
-    func testToolPaletteCollapsesAndExpands() {
-        launch()
-        showPalette()
-        element("reader.annotations.tool.marker").tap()
-        element("reader.annotations.collapse").tap()
-        let expand = element("reader.annotations.expand")
-        XCTAssertTrue(expand.waitForExistence(timeout: 3), "No collapsed button:\n\(app.debugDescription)")
-        XCTAssertEqual(expand.value as? String, "Highlighter")
-        XCTAssertFalse(element("reader.annotations.tool.pen").exists, "Collapsed should hide the tools")
-        let target = CGPoint(x: window.frame.midX, y: window.frame.minY + window.frame.height * 0.4)
-        dragPalette(by: expand, to: target)
-        let moved = waitForStill(expand)
-        XCTAssertEqual(moved.midY, target.y, accuracy: 3, "The collapsed button should stay where dropped")
-        assertOnScreen(moved)
-        snap("7-collapsed")
-        XCTAssertTrue(element("reader.annotations.tool.pen").waitForNonExistence(timeout: 1),
-                      "A drag shouldn't open the palette")
-        XCTAssertFalse(element("reader.annotations.quickSettings").exists, "A drag shouldn't open the settings")
-        // A hold that doesn't move opens the tool and its settings.
-        expand.press(forDuration: 0.8)
-        XCTAssertTrue(element("reader.annotations.quickSettings").waitForExistence(timeout: 3),
-                      "Holding the collapsed button should open its settings:\n\(app.debugDescription)")
-        XCTAssertTrue(element("reader.annotations.width").exists, "No width slider for the highlighter")
-        snap("7b-collapsed-settings")
-        XCTAssertTrue(waitForStill(expand).midY.distance(to: moved.midY).magnitude < 1.5, "A hold shouldn't move it")
-        dismissPopover()
-        expand.tap()
-        XCTAssertTrue(element("reader.annotations.tool.pen").waitForExistence(timeout: 3), "Tap should expand")
-        let opened = waitForStill(palette)
-        assertOnScreen(opened)
-        XCTAssertEqual(opened.midY, moved.midY, accuracy: 1.5, "Expanding should keep the palette's line")
-        XCTAssertTrue(element("reader.annotations.tool.marker").isSelected, "Highlighter should still be the tool")
-        // The tool in use, tapped again, opens its own settings.
-        element("reader.annotations.tool.marker").tap()
-        XCTAssertTrue(element("reader.annotations.settings.marker").waitForExistence(timeout: 3),
-                      "No highlighter settings:\n\(app.debugDescription)")
-        XCTAssertTrue(element("reader.annotations.width").exists, "No width in the highlighter's settings")
-        snap("8-highlighter-settings")
-        app.buttons["Blue"].firstMatch.tap()
-        dismissPopover()
-        element("reader.annotations.tool.eraser").tap()
-        XCTAssertTrue(element("reader.annotations.tool.eraser").isSelected, "One tap selects the eraser")
-        XCTAssertFalse(element("reader.annotations.settings.eraser").exists, "The first tap only selects")
-        element("reader.annotations.tool.eraser").tap()
-        let mode = element("reader.annotations.eraserMode")
-        XCTAssertTrue(mode.waitForExistence(timeout: 3), "No eraser settings:\n\(app.debugDescription)")
-        mode.buttons["Partial"].tap()
-        snap("9-eraser-settings")
-        dismissPopover()
-        // The pen keeps its own color: picking Blue for the highlighter
-        // left it as it was.
-        element("reader.annotations.tool.pen").tap()
-        element("reader.annotations.tool.pen").tap()
-        XCTAssertTrue(element("reader.annotations.settings.pen").waitForExistence(timeout: 3), "No pen settings")
-        XCTAssertFalse(app.buttons["Blue"].firstMatch.isSelected, "The pen took the highlighter's color")
-        XCTAssertTrue(app.buttons["Black"].firstMatch.isSelected, "The pen should still be black")
-        snap("10-pen-settings")
-        dismissPopover()
     }
 
     /// Once Annotate is off, fingers read again: taps and swipes turn.
@@ -564,7 +360,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         sleep(1)
     }
 
-    // MARK: Undo gestures, corner toggle, palette layers, hidden page, demo
+    // MARK: Undo gestures, corner toggle, top bar layers, hidden page, demo
 
     /// Annotate on and one stroke, leaving Annotate on.
     private func strokeWhileAnnotating() {
@@ -601,7 +397,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         closeOptions()
         expectStatus(containing: "inked pages 0")
         let undo = element("reader.annotations.undo")
-        XCTAssertTrue(undo.waitForExistence(timeout: 3), "No Undo on the palette:\n\(app.debugDescription)")
+        XCTAssertTrue(undo.waitForExistence(timeout: 3), "No Undo on the top bar:\n\(app.debugDescription)")
         undo.tap()
         expectStatus(containing: "inked pages 1")
         expectStatus(containing: "ink on screen 1")
@@ -638,9 +434,9 @@ final class ReaderAnnotationsUITests: XCTestCase {
         XCTAssertTrue(toggle.waitForNonExistence(timeout: 3), "The toggle should hide with the bars up")
     }
 
-    /// The palette's Layers menu picks the active layer and opens the
-    /// layers page; the lasso has its own button again (2026-12-05).
-    func testPaletteLayersMenuAndLasso() {
+    /// The top bar's Layers panel picks the active layer, adds and hides
+    /// layers and the page, and opens the layers page.
+    func testTopBarLayersPanel() {
         launch()
         openLayers()
         let add = app.buttons["reader.layers.add"]
@@ -651,7 +447,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         element("reader.chrome.annotate").tap()
         expectStatus(containing: "annotating on")
         let layers = element("reader.annotations.layers")
-        XCTAssertTrue(layers.waitForExistence(timeout: 5), "No Layers on the palette:\n\(app.debugDescription)")
+        XCTAssertTrue(layers.waitForExistence(timeout: 5), "No Layers on the top bar:\n\(app.debugDescription)")
         layers.tap()
         let first = app.buttons["Layer 1"].firstMatch
         XCTAssertTrue(first.waitForExistence(timeout: 3), "No layer menu:\n\(app.debugDescription)")
@@ -676,13 +472,6 @@ final class ReaderAnnotationsUITests: XCTestCase {
         snap("11-layers-panel")
         pageEye.tap()
         dismissPopover()
-
-        let lasso = element("reader.annotations.tool.lasso")
-        XCTAssertTrue(lasso.exists, "No Lasso on the palette")
-        lasso.tap()
-        XCTAssertTrue(lasso.isSelected, "Lasso should be the tool")
-        lasso.tap()
-        XCTAssertFalse(element("reader.annotations.width").waitForExistence(timeout: 1), "The lasso has no settings")
 
         layers.tap()
         let open = app.buttons["Layers…"].firstMatch

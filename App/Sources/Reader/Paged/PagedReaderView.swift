@@ -120,8 +120,8 @@ struct PagedReaderView: View {
                 // shrinking a little and fading, like the Photos viewer.
                 .modifier(CloseDragEffect(offset: closeOffset, height: geo.size.height))
                 #endif
-                // Not while annotating: the tool palette can sit anywhere
-                // along the bottom, and the page bar steps aside then too.
+                // Not while annotating: Apple's tool picker docks along the
+                // bottom on iPhone, and the page bar steps aside then too.
                 if session.loadState == .loaded, session.pageCount > 0, !isAnnotating,
                    ReaderHUDPolicy.showsPageNumber(session) || viewport.isZoomed {
                     PageIndicator(session: session, viewport: viewport,
@@ -850,6 +850,8 @@ struct PagedReaderView: View {
             ReaderScreenBrightness.shared.slideEnded()
         }
         dragSawPinch = true
+        // The first finger's line, drawn while annotating, isn't a stroke.
+        annotations?.cancelStroke()
         dragStart = nil
         touchPanning = false
         if swipeOffset != 0 || closeOffset != 0 {
@@ -1111,7 +1113,7 @@ extension SpreadLayoutInfo {
             let rect = CGRect(x: x, y: y, width: size.width, height: size.height)
             let placement = InkPlacement(frame: size, crop: crops[i], half: half)
             result.append(InkPage(page: pages[i], rect: rect, placement: placement,
-                                  pageSize: session.size(ofPage: pages[i])))
+                                  pageSize: session.size(ofPage: pages[i]), zoom: zoom))
         }
         return result
     }

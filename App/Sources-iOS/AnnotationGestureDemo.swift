@@ -161,7 +161,7 @@ private struct DemoPage: View {
         copy.draw(image, in: CGRect(x: point.x - size / 2, y: point.y - size / 2, width: size, height: size))
     }
 
-    /// A small palette capsule with glyphs, `width` wide at `origin`.
+    /// A small capsule of tool or bar glyphs at `origin`.
     private func palette(_ gc: GraphicsContext, origin: CGPoint, glyphs: [String], highlight: Int? = nil) {
         let w = CGFloat(glyphs.count) * 30 + 16
         let rect = CGRect(x: origin.x, y: origin.y, width: w, height: 38)
@@ -192,27 +192,9 @@ private struct DemoPage: View {
         case .threeFingerTap:
             ink(gc, size, upTo: 1, opacity: t < 0.5 ? 0.15 : 1)
             touches(gc, count: 3, at: center, t: t)
-        case .dragPalette:
-            let y = size.height - 60
-            if t < 0.65 {
-                // Held first (the ring fills), then it moves with the finger.
-                let hold = 0.15
-                let x = 16 + (size.width - 200) * min(1, max(0, t - hold) / (0.55 - hold))
-                palette(gc, origin: CGPoint(x: x, y: y), glyphs: ["pencil.tip", "highlighter", "eraser", "arrow.down.right.and.arrow.up.left"])
-                let finger = CGPoint(x: x + 60, y: y + 19)
-                if t < hold {
-                    let ring = Path(ellipseIn: CGRect(x: finger.x - 20, y: finger.y - 20, width: 40, height: 40))
-                    gc.stroke(ring.trimmedPath(from: 0, to: t / hold), with: .color(.blue), lineWidth: 3)
-                }
-                symbol(gc, "hand.point.up.left.fill", at: CGPoint(x: finger.x + 8, y: finger.y + 24))
-            } else {
-                let c = CGRect(x: size.width - 70, y: y, width: 38, height: 38)
-                gc.fill(Path(ellipseIn: c), with: .color(.black.opacity(0.8)))
-                symbol(gc, "pencil.tip", at: CGPoint(x: c.midX, y: c.midY), size: 18, color: .white)
-            }
         case .toolSettings:
             let origin = CGPoint(x: size.width / 2 - 70, y: size.height - 60)
-            palette(gc, origin: origin, glyphs: ["pencil.tip", "highlighter", "eraser", "square.3.layers.3d"],
+            palette(gc, origin: origin, glyphs: ["pencil.tip", "highlighter", "eraser", "lasso"],
                     highlight: 0)
             if t > 0.35 {
                 let card = CGRect(x: origin.x - 10, y: origin.y - 86, width: 160, height: 76)
@@ -231,10 +213,12 @@ private struct DemoPage: View {
             }
             symbol(gc, "hand.point.up.left.fill", at: CGPoint(x: origin.x + 23 + 8, y: origin.y + 42))
         case .tap:
-            let origin = CGPoint(x: size.width / 2 - 70, y: size.height - 60)
-            palette(gc, origin: origin, glyphs: ["pencil.tip", "highlighter", "eraser", "square.3.layers.3d"], highlight: 3)
+            // The top bar's Undo, Redo and Layers, with the layer panel below.
+            let origin = CGPoint(x: size.width - 122, y: 16)
+            palette(gc, origin: origin, glyphs: ["arrow.uturn.backward", "arrow.uturn.forward", "square.3.layers.3d"],
+                    highlight: 2)
             if t > 0.35 {
-                let menu = CGRect(x: origin.x + 40, y: origin.y - 110, width: 130, height: 100)
+                let menu = CGRect(x: size.width - 146, y: origin.y + 46, width: 130, height: 100)
                 gc.fill(RoundedRectangle(cornerRadius: Radius.small).path(in: menu), with: .color(.black.opacity(0.85)))
                 for (i, name) in ["Layer 2", "Layer 1", "Layers…"].enumerated() {
                     let text = gc.resolve(Text(name).font(.caption).foregroundColor(.white))
@@ -242,7 +226,7 @@ private struct DemoPage: View {
                 }
                 symbol(gc, "checkmark", at: CGPoint(x: menu.maxX - 18, y: menu.minY + 18), size: 12, color: .white)
             }
-            symbol(gc, "hand.point.up.left.fill", at: CGPoint(x: origin.x + 23 + 90 + 8, y: origin.y + 42))
+            symbol(gc, "hand.point.up.left.fill", at: CGPoint(x: origin.x + 23 + 60 + 8, y: origin.y + 42))
         case .pencilTap:
             ink(gc, size, upTo: 1)
             let tip = CGPoint(x: size.width * 0.62, y: size.height * 0.45)
