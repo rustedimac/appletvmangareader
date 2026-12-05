@@ -12,19 +12,19 @@ final class WebtoonScrollView: UIScrollView {
 
     override var canBecomeFocused: Bool { true }
 
-    override func didUpdateFocus(in context: UIFocusUpdateContext, with coordinator: UIFocusAnimationCoordinator) {
-        super.didUpdateFocus(in: context, with: coordinator)
-        updateDiagnostics()
+    /// Exposed for UI tests: whether the strip has the remote, and where it
+    /// is. Worked out when asked, not on every scrolled frame.
+    override var accessibilityValue: String? {
+        get {
+            let base = "\(isFocused ? "focused" : "unfocused"); offset=\(Int(contentOffset.y.rounded())); viewport=\(Int(bounds.height))"
+            guard let meter = meterReport?() else { return base }
+            return base + "; meter: " + meter
+        }
+        set {}
     }
 
-    override var contentOffset: CGPoint {
-        didSet { updateDiagnostics() }
-    }
-
-    /// Exposed for UI tests: whether the strip has the remote, and where it is.
-    private func updateDiagnostics() {
-        accessibilityValue = "\(isFocused ? "focused" : "unfocused"); offset=\(Int(contentOffset.y.rounded())); viewport=\(Int(bounds.height))"
-    }
+    /// The frame-rate meter's numbers, when it's on (`FrameMeter`), for UI tests.
+    var meterReport: (() -> String)?
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let rest = presses.filter { !(onPress?($0.type, true) ?? false) }
@@ -46,6 +46,14 @@ final class WebtoonScrollView: UIScrollView {
 final class WebtoonContainerView: UIView {
     let scrollView = WebtoonScrollView()
     var onLayout: (() -> Void)?
+    /// The frame-rate meter, when it's on (`FrameMeter`).
+    var meterView: UIView? {
+        didSet {
+            oldValue?.removeFromSuperview()
+            if let meterView { addSubview(meterView) }
+            setNeedsLayout()
+        }
+    }
 
     override init(frame: CGRect) {
         super.init(frame: frame)
@@ -60,6 +68,12 @@ final class WebtoonContainerView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         if scrollView.frame != bounds { scrollView.frame = bounds }
+        if let meterView {
+            let size = meterView.intrinsicContentSize
+            let inset = safeAreaInsets
+            meterView.frame = CGRect(x: (bounds.width - size.width) / 2, y: max(inset.top, 8) + 4,
+                                     width: size.width, height: size.height)
+        }
         onLayout?()
     }
 
@@ -292,8 +306,8 @@ final class WebtoonPageFailureView: UIView {
         retryLabel.accessibilityTraits = .button
         let hint = UILabel()
         hint.text = Platform.retryHint
-        // TextStyle.detail in UIKit: body (29 pt) on Apple TV, caption on touch.
-        hint.font = .preferredFont(forTextStyle: Platform.isTV ? .body : .caption1)
+        // TextStyle.detail in UIKit: body (29 pt) on Apple TV, subheadline on touch.
+        hint.font = .preferredFont(forTextStyle: Platform.isTV ? .body : .subheadline)
         hint.textColor = .secondaryLabel
         stack.axis = .vertical
         stack.alignment = .center
@@ -427,6 +441,14 @@ final class WebtoonScrollDriver {
     var atEnd: () -> Bool = { true }
     /// Auto-scroll reached the end of the series and stopped.
     var onAutoScrollEnded: (() -> Void)?
+    /// Each frame while moving: the time since the last frame and the
+    /// display's frame duration, in seconds (the frame-rate meter).
+    var onFrame: ((CFTimeInterval, CFTimeInterval) -> Void)?
+    /// The strip came to rest.
+    var onIdle: (() -> Void)?
+    /// A finger (or trackpad) is dragging the strip. The display link keeps
+    /// running meanwhile so the screen stays at its full refresh rate.
+    private var interacting = false
     /// Auto-scroll speed level, or nil when auto-scroll is off.
     var autoLevel: Int? {
         didSet { if autoLevel != nil { start() } }
@@ -445,6 +467,8 @@ final class WebtoonScrollDriver {
     private var flingVelocity: CGFloat = 0
     private var holdStart: CFTimeInterval = 0
     private var lastTick: CFTimeInterval = 0
+    /// The display link's timestamp at the previous frame (0 at a start).
+    private var lastFrame: CFTimeInterval = 0
     private var link: CADisplayLink?
     /// How long a press must be held before it turns into continuous scrolling.
     let holdDelay: CFTimeInterval = 0.5
@@ -453,10 +477,30 @@ final class WebtoonScrollDriver {
 
     private final class Proxy: NSObject {
         weak var driver: WebtoonScrollDriver?
-        @objc func tick(_ link: CADisplayLink) { MainActor.assumeIsolated { driver?.tick() } }
+        @objc func tick(_ link: CADisplayLink) { MainActor.assumeIsolated { driver?.tick(link) } }
     }
 
     var isActive: Bool { link != nil }
+
+    /// The display link's frame rate: the screen's full rate (120 Hz on
+    /// ProMotion, 60 elsewhere). Without asking, a ProMotion screen may run
+    /// a custom display link at 60 or lower, which reads as choppy next to
+    /// the system's own 120 Hz scrolling.
+    static func frameRateRange(screenMaximum fps: Int) -> CAFrameRateRange {
+        let maxRate = Float(max(60, fps))
+        return CAFrameRateRange(minimum: min(80, maxRate), maximum: maxRate, preferred: maxRate)
+    }
+
+    /// A drag started: keep frames coming at the full rate until it ends.
+    func beginInteraction() {
+        interacting = true
+        start()
+    }
+
+    func endInteraction() {
+        interacting = false
+        stopIfIdle()
+    }
 
     /// Coasts after a swipe, slowing down like a scroll view does.
     func fling(velocity: CGFloat) {
@@ -495,8 +539,10 @@ final class WebtoonScrollDriver {
         holdDirection = 0
         autoLevel = nil
         stickVelocity = 0
+        interacting = false
         link?.invalidate()
         link = nil
+        onIdle?()
     }
 
     /// Content above moved by `delta` points; keep the glide in step.
@@ -509,23 +555,29 @@ final class WebtoonScrollDriver {
     private func start() {
         guard link == nil else { return }
         lastTick = CACurrentMediaTime()
+        lastFrame = 0
         exactY = scrollView?.contentOffset.y ?? 0
         let proxy = Proxy()
         proxy.driver = self
         let link = CADisplayLink(target: proxy, selector: #selector(Proxy.tick(_:)))
+        let fps = scrollView?.window?.windowScene?.screen.maximumFramesPerSecond ?? 60
+        link.preferredFrameRateRange = Self.frameRateRange(screenMaximum: fps)
         link.add(to: .main, forMode: .common)
         self.link = link
     }
 
     private func stopIfIdle() {
-        if target == nil && holdDirection == 0 && flingVelocity == 0 && autoLevel == nil && stickVelocity == 0 {
+        if target == nil && holdDirection == 0 && flingVelocity == 0 && autoLevel == nil && stickVelocity == 0 && !interacting {
             link?.invalidate()
             link = nil
+            onIdle?()
         }
     }
 
-    private func tick() {
+    private func tick(_ link: CADisplayLink) {
         guard let scrollView else { stop(); return }
+        if lastFrame > 0 { onFrame?(link.timestamp - lastFrame, link.targetTimestamp - link.timestamp) }
+        lastFrame = link.timestamp
         let now = CACurrentMediaTime()
         let dt = min(0.25, max(0, now - lastTick))
         lastTick = now
@@ -569,6 +621,10 @@ final class WebtoonScrollDriver {
                     onAutoScrollEnded?()
                 }
             }
+        } else if interacting {
+            // The finger moves the strip; this frame only keeps the rate up.
+            exactY = scrollView.contentOffset.y
+            return
         } else if holdDirection == 0 {
             stopIfIdle()
             return

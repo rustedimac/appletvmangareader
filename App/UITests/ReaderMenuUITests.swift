@@ -159,6 +159,24 @@ final class ReaderMenuUITests: XCTestCase {
         expectIndicator("2–3 / 6")
     }
 
+    /// Flipping First Page Alone off and back on returns to the very pages
+    /// that were on screen, however many times (John 2026-12-03: each flip
+    /// used to walk back a page until the cover).
+    func testFirstPageAloneOffAndOnAgainKeepsThePages() {
+        launch()
+        remote.press(.left)
+        expectIndicator("2–3 / 6")
+        openMenu()
+        for _ in 0..<3 {
+            menu.setToggle("firstPageAlone", on: false)
+            wait(menuItem("position"), "label == 'Pages 1–2 of 6'")
+            menu.setToggle("firstPageAlone", on: true)
+            wait(menuItem("position"), "label == 'Pages 2–3 of 6'")
+        }
+        closeMenu()
+        expectIndicator("2–3 / 6")
+    }
+
     func testDirectionLeftToRight() {
         launch()
         openMenu()
