@@ -83,9 +83,11 @@ final class OnDeckUITests: XCTestCase {
             let tabBar = app.tabBars.firstMatch.frame
             XCTAssertLessThanOrEqual(frame.maxY, tabBar.minY + Self.tolerance, "The bar overlaps the tab bar",
                                      file: file, line: line)
-            XCTAssertLessThan(tabBar.minY - frame.maxY, 24, "The bar floats too far above the tab bar",
-                              file: file, line: line)
-            XCTAssertEqual(frame.midX, window.midX, accuracy: Self.tolerance, "The bar isn't centered",
+            XCTAssertEqual(tabBar.minY - frame.maxY, 8, accuracy: 2, "The bar isn't 8 pt above the tab bar",
+                           file: file, line: line)
+            XCTAssertEqual(frame.midX, tabBar.midX, accuracy: Self.tolerance, "The bar isn't centered on the tab bar",
+                           file: file, line: line)
+            XCTAssertEqual(frame.width, tabBar.width, accuracy: Self.tolerance, "The bar isn't as wide as the tab bar",
                            file: file, line: line)
         }
     }
@@ -122,8 +124,10 @@ final class OnDeckUITests: XCTestCase {
         sleep(1)
         let lowest = posters.allElementsBoundByIndex.filter { $0.exists && !$0.frame.isEmpty }
             .map(\.frame.maxY).max() ?? 0
-        XCTAssertLessThanOrEqual(lowest, bar.frame.minY + Self.tolerance,
-                                 "The last posters end at \(lowest), under the bar at \(bar.frame.minY)")
+        // A poster cell's tap area reaches into the gap under it (IOS-55),
+        // so allow one row gap below the visible caption.
+        XCTAssertLessThanOrEqual(lowest, element("onDeck").frame.minY + 16,
+                                 "The last posters end at \(lowest), under the bar at \(element("onDeck").frame.minY)")
     }
 
     func testCustomizeHomeTurnsItOff() {

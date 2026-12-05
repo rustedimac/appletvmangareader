@@ -20,13 +20,16 @@ viewer to the bottom row right above the menu in a widget form."
 
 ## Where it sits
 
-- **iPhone** (and iPad in Split View, which has the system tab bar): just
-  above the tab bar, `OnDeckMetrics.phoneGapAboveTabBar` over it, centered,
-  `phoneSideInset` from the sides (at most `phoneMaximumWidth` in landscape).
+- **iPhone** (and iPad in Split View, which has the system tab bar): as wide
+  as the tab bar and centered on it, `OnDeckMetrics.phoneGapAboveTabBar` over
+  it. The tab bar is measured (`TabBarProbe`): in landscape its safe area
+  starts higher than its top, and a fixed inset left the bar 40 pt up and
+  wider than the tab bar.
   It is each tab's bottom safe-area inset, so every page scrolls its end
   clear of it, as in Apple Music.
 - **iPad** (floating menu, `IPadTabMenu`): on the menu's line, from the
-  leading edge (`IPadTabMenuMetrics.edge`) to the menu, as tall as the menu,
+  leading edge (`IPadTabMenuMetrics.edge`) to the menu (its measured frame,
+  `BottomChrome.menuFrame`), as tall as the menu,
   at most `padMaximumWidth`. When less than `padMinimumBesideMenu` is left
   (iPad mini portrait with the horizontal menu) it sits right above the menu,
   as wide as it, and `ipadTabMenuClearance` grows by its height.
