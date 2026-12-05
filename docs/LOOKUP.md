@@ -198,7 +198,7 @@ on the device:
 
 3. **Apple Intelligence** (`ModelPick`, `OnDeviceSensePicker`; iOS 26 on a
    device with Apple Intelligence turned on; Settings > Default Reader
-   Settings > Japanese Look Up > Meaning by Apple Intelligence, one setting
+   Settings > Japanese Look Up > Apple Intelligence, one setting
    for the whole app, on by default, hidden on other devices). The model gets
    the bubble, the word, and every sense of the same-reading entries that
    fits the grammar, numbered (at most 16, three glosses each), and answers
