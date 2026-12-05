@@ -4,8 +4,8 @@ import PencilKit
 import MangaCore
 
 /// The open book's annotation overlays on iPhone and iPad
-/// (docs/ANNOTATIONS.md). Owns the book's `AnnotationSession`, the shared
-/// tool picker, and the ink waiting to be saved; the page overlays
+/// (docs/ANNOTATIONS.md). Owns the book's `AnnotationSession`, the tool
+/// palette's state (`AnnotationPalette`), and the ink waiting to be saved; the page overlays
 /// (`SpreadInkOverlay`) read and write through it.
 ///
 /// Input rules: on iPad the Apple Pencil draws the moment it touches a page
@@ -35,7 +35,18 @@ final class ReaderAnnotations {
     /// take every stroke off the page.
     private(set) var canvasesShowingInk = 0
 
-    @ObservationIgnored let toolPicker = PKToolPicker()
+    /// The tool new ink is drawn with (`AnnotationPalette`), saved.
+    private(set) var tool = AnnotationPaletteStore.loadTool()
+    /// Where the tool palette sits, per orientation. Changed live while it
+    /// is dragged; saved when the drag ends.
+    var palettePlacement = AnnotationPaletteStore.loadPlacement()
+    /// The palette shows only its round button.
+    private(set) var paletteCollapsed = AnnotationPaletteStore.loadCollapsed()
+    /// The canvases that take strokes now; each gets `tool`.
+    @ObservationIgnored private let inputCanvases = NSHashTable<PKCanvasView>.weakObjects()
+    /// The input canvas that is first responder: Undo and Redo use its
+    /// undo manager.
+    @ObservationIgnored weak var activeCanvas: PKCanvasView?
     @ObservationIgnored private var pending: [InkKey: PKDrawing] = [:]
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     /// The open chapter's page count, saved with the first ink.
@@ -297,6 +308,75 @@ final class ReaderAnnotations {
     /// tap zones, swipes and long press ignore that touch.
     var inkTouchIsRecent: Bool {
         inkTouchesDown || Date().timeIntervalSince(lastInkTouch) < 0.4
+    }
+
+    // MARK: Tools
+
+    /// A canvas that takes strokes appeared (or went away).
+    func registerInputCanvas(_ canvas: PKCanvasView) {
+        inputCanvases.add(canvas)
+        canvas.tool = tool.pkTool
+    }
+
+    func unregisterInputCanvas(_ canvas: PKCanvasView) {
+        inputCanvases.remove(canvas)
+        if activeCanvas === canvas { activeCanvas = nil }
+    }
+
+    func selectTool(_ kind: AnnotationTool.Kind) {
+        change(tool: { $0.select(kind) })
+    }
+
+    func setInkColor(_ color: UIColor) {
+        change(tool: { $0.setColor(color) })
+    }
+
+    func setInkWidth(_ width: AnnotationTool.Width) {
+        change(tool: {
+            $0.width = width
+            if !$0.kind.isInking { $0.select($0.lastInking) }
+        })
+    }
+
+    private func change(tool edit: (inout AnnotationTool) -> Void) {
+        var new = tool
+        edit(&new)
+        guard new != tool else { return }
+        tool = new
+        AnnotationPaletteStore.save(new)
+        let pk = new.pkTool
+        for canvas in inputCanvases.allObjects { canvas.tool = pk }
+    }
+
+    /// The Apple Pencil's double-tap or squeeze while annotating, as the
+    /// person set it up in Settings > Apple Pencil.
+    func pencilAction(_ action: UIPencilPreferredAction) {
+        switch action {
+        case .switchEraser:
+            selectTool(tool.kind == .eraser ? tool.lastInking : .eraser)
+        case .switchPrevious:
+            selectTool(tool.previous)
+        case .showColorPalette, .showInkAttributes, .showContextualPalette:
+            setPaletteCollapsed(false)
+        default:
+            break
+        }
+    }
+
+    var undoManager: UndoManager? { activeCanvas?.undoManager }
+
+    func undo() { undoManager?.undo() }
+
+    func redo() { undoManager?.redo() }
+
+    func setPaletteCollapsed(_ collapsed: Bool) {
+        guard paletteCollapsed != collapsed else { return }
+        paletteCollapsed = collapsed
+        AnnotationPaletteStore.save(collapsed: collapsed)
+    }
+
+    func savePalettePlacement() {
+        AnnotationPaletteStore.save(palettePlacement)
     }
 
     // MARK: Status

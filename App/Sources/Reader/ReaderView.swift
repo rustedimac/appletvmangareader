@@ -155,7 +155,11 @@ struct ReaderView: View {
                                   panel: session.isMenuPresented && session.overlay == .scrubber
                                       ? AnyView(ReaderPagePanel(session: session).environment(annotations)) : nil,
                                   // A tap outside the panel only closes it.
-                                  onPanelDismiss: { session.isMenuPresented = false })
+                                  onPanelDismiss: { session.isMenuPresented = false },
+                                  // The tool palette floats wherever it was
+                                  // dropped (John, 2026-12-03).
+                                  floating: annotations.isAnnotating
+                                      ? AnyView(AnnotationPaletteArea(annotations: annotations)) : nil)
             }
             if UITestingSeed.isUITesting {
                 ReaderAnnotationsProbe(annotations: annotations)

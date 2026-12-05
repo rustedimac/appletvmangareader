@@ -101,7 +101,7 @@ CloudKit asset (records are limited to 1 MB).
 ## Reader (iPhone and iPad)
 
 `ReaderAnnotations` (App/Sources-iOS) owns the open chapter's
-`AnnotationSession`, the shared `PKToolPicker` and the ink waiting to be
+`AnnotationSession`, the tool palette's state and the ink waiting to be
 saved. `ReaderView` opens it once a chapter loads in the page reader
 (never in the tutorial or the vertical reader) and saves on page turns,
 chapter changes, closing and backgrounding, and a second after the last
@@ -127,8 +127,22 @@ stroke.
 - Ink sits above the picture controls, so filters never recolor it.
 - The top bar's Annotate button shows the tool palette and keeps the bar
   up; the page bar steps aside for the palette. While Annotate is off,
-  a Pencil double-tap or squeeze turns it on; while on, the palette
-  handles them (switching tools).
+  a Pencil double-tap or squeeze turns it on; while on, they do what
+  Settings > Apple Pencil says (eraser, previous tool, show the palette).
+- The tool palette is the app's own (`AnnotationPalette.swift`), not the
+  system's `PKToolPicker`: on iPhone the system palette only docks at the
+  bottom (iOS 27 morphs it between a pill, a circle and the full bar while
+  it's dragged) and on iPad it only snaps to edges. Ours is a glass capsule
+  as tall as the reader's bars: a drag handle, Pen, Marker, Eraser, Lasso,
+  Color and Width, Undo, Redo, and Collapse (to a round button showing the
+  tool). Drag it by the handle or the capsule; it stays where it is
+  dropped. The place is kept per orientation as fractions of the room
+  between the top bar (8 pt below it) and the bottom bar's line, inside the
+  bars' side margins, so it never leaves the screen and an edge stays an
+  edge when the window or the palette changes size. Tool, color, width,
+  place and collapsed are saved in UserDefaults (reset at launch in UI tests
+  unless `-annotationPaletteKeep`). The input canvas is first responder
+  while annotating, so Undo/Redo and ⌘Z reach its strokes.
 - Removing a profile removes its ink folder.
 - A hidden active layer (or every layer, with Show Annotations off) gets a
   blank input canvas, so its ink stays off the page. A stroke there shows
