@@ -118,6 +118,9 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     /// every third a Japanese one, for the multi-script quick index. Set
     /// once at launch.
     public static var mixedScriptTitles = false
+    /// Covers at `<coverBase>/<n>.jpg` (`-demoCoverBase`, speed tests that
+    /// serve covers from the Mac); nil gives series no cover.
+    public static var coverBase: URL?
 
     public static func title(for n: Int) -> String {
         if mixedScriptTitles {
@@ -167,7 +170,7 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     func summary(_ n: Int) -> SeriesSummary {
         let read = chapters(n).filter(\.isRead).count
         var s = SeriesSummary(ref: SeriesRef(serverID: config.id, seriesID: String(n)),
-                              title: Self.title(for: n), coverURL: nil,
+                              title: Self.title(for: n), coverURL: Self.coverBase?.appendingPathComponent("\(n).jpg"),
                               unreadCount: Self.chapterCount(for: n) - read, libraryID: "all",
                               categoryIDs: Self.categoryIDs(for: n),
                               pageCount: Self.chapterCount(for: n) * 20,

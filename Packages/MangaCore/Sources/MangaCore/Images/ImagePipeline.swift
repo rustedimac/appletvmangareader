@@ -85,12 +85,20 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
     public func load(_ url: URL, server: MangaServer, targetSize: CGSize?, scaling: ImageScaling) async throws -> LoadedImage {
         let target = Self.bucketed(targetSize)
         let key = Self.memoryKey(url, targetSize: target, scaling: scaling)
-        if let hit = memory.image(forKey: key) { return hit }
-        if let thumb = preloadedThumbnail(url, targetSize: targetSize, scaling: scaling) { return thumb }
+        if let hit = memory.image(forKey: key) {
+            if ImageStats.isOn { ImageStats.served("memory", original: hit.pixelSize, decoded: hit.decodedSize, target: target) }
+            return hit
+        }
+        if let thumb = preloadedThumbnail(url, targetSize: targetSize, scaling: scaling) {
+            if ImageStats.isOn { ImageStats.served("thumbnail", original: thumb.pixelSize, decoded: thumb.decodedSize, target: target) }
+            return thumb
+        }
+        let source = ImageStats.isOn ? statsSource(url) : ""
         let data = try await data(for: url, server: server, high: true)
         try Task.checkCancellation()
         let image = try ImageDecoder.decode(data, targetSize: target, scaling: scaling)
         store(image, key: key, url: url)
+        if ImageStats.isOn { ImageStats.served(source, original: image.pixelSize, decoded: image.decodedSize, target: target) }
         return image
     }
 
@@ -303,6 +311,13 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
         case 404: throw MangaError.notFound
         default: throw MangaError.http(status: response.statusCode, body: String(decoding: data.prefix(200), as: UTF8.self))
         }
+    }
+
+    /// Where `data(for:)` will find `url`'s bytes (`ImageStats` only).
+    private func statsSource(_ url: URL) -> String {
+        if url.isFileURL { return "file" }
+        let key = Self.cacheKey(url)
+        return chapterCache?.contains(url) == true || disk?.contains(key) == true ? "disk" : "net"
     }
 
     private func store(_ image: LoadedImage, key: String, url: URL) {
