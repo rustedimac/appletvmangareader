@@ -256,7 +256,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Auto-scroll with named speed steps | Yes | Yes | Yes | Shipped | #16 |  |
 | Next chapter joins the strip seamlessly | Yes | Yes | Yes | Shipped | #10 |  |
 | Pinch zoom on the strip | n/a | Yes | Yes | Planned |  | Not built yet (docs/IOS.md); the vertical reader fills the width in portrait |
-| Full refresh-rate scrolling: 120 Hz on ProMotion iPhone and iPad, pages decoded for the GPU off the main thread | Yes | Yes | Yes | Shipped | #170 | Frame Rate Meter (Settings > Diagnostics) shows refresh rate, fps and hitches |
+| Full refresh-rate scrolling: 120 Hz on ProMotion iPhone and iPad, pages decoded for the GPU off the main thread | Yes | Yes | Yes | Shipped | #170 #314 | Frame Rate Meter (Settings > Diagnostics) shows refresh rate, fps and hitches; a tap stops a coasting strip |
 
 ### Book reader
 

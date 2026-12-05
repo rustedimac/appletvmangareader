@@ -1,4 +1,5 @@
 import SwiftUI
+import QuartzCore
 import MangaCore
 
 /// Full-screen reader. Present it from series detail:
@@ -340,6 +341,13 @@ struct ReaderView: View {
         if session.holdConsumesRelease {
             session.holdConsumesRelease = false
             return
+        }
+        // The finger that stopped a coasting vertical strip (a scroll
+        // view's tap to stop): its release neither turns nor shows the bars.
+        if session.touchStoppedScrollAt > 0 {
+            let stoppedRecently = CACurrentMediaTime() - session.touchStoppedScrollAt < 1
+            session.touchStoppedScrollAt = 0
+            if stoppedRecently { return }
         }
         // A Pencil tap or stroke on the page draws; it doesn't turn.
         guard !session.isMenuPresented, !annotations.inkTouchIsRecent else { return }

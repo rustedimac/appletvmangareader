@@ -170,6 +170,9 @@ final class ReaderSession {
     #if os(iOS)
     /// A hold just opened the page menu: the finger's release isn't a tap.
     @ObservationIgnored var holdConsumesRelease = false
+    /// When a finger last stopped the coasting webtoon strip
+    /// (`CACurrentMediaTime`): lifting that finger isn't a tap.
+    @ObservationIgnored var touchStoppedScrollAt: CFTimeInterval = 0
     /// The tap-zone overlay is showing (iOS). The reader lays a catcher
     /// over the page, under the bars, while it is: a tap on the page only
     /// puts the zones away, and the bars' buttons still work.
