@@ -130,6 +130,7 @@ final class AppModel {
                                  sharedServers: InMemorySharedServerStore(UITestingSeed.sharedServers()),
                                  deviceSettings: device)
             if ProcessInfo.processInfo.arguments.contains("-demoMixedScripts") { SampleLibraryServer.mixedScriptTitles = true }
+            if ProcessInfo.processInfo.arguments.contains("-demoAuthors") { SampleLibraryServer.variedAuthors = true }
             if ProcessInfo.processInfo.arguments.contains("-demoServers") { model.installDemoServers() }
             if ProcessInfo.processInfo.arguments.contains("-mockKomga") { model.installMockKomga() }
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }
@@ -183,7 +184,8 @@ final class AppModel {
         // A guest's state lives in memory only: never saved, synced to
         // iCloud, shared with other Apple TV users or put on the Top Shelf.
         guard guestSession == nil else { return }
-        stateStore.save(state)
+        // Off the main thread: a page turn saves the whole state.
+        stateStore.saveInBackground(state)
         for observer in stateObservers { observer(old, state) }
         onStateChange?()
     }

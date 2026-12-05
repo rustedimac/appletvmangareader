@@ -80,6 +80,9 @@ final class ReaderSession {
     private(set) var settings: ReaderSettings
     private(set) var navigator: ReaderNavigator
     private(set) var loadState: LoadState = .loading
+    /// While `loadState` is `.loading`: how far a whole-file download has
+    /// got (a Kavita PDF the first time it's opened), for the progress bar.
+    private(set) var download: DownloadStatus?
     /// The in-reader menu (workstream G) is showing, or the page scrubber
     /// (`overlay` says which). Either one takes focus from the page.
     var isMenuPresented = false {
@@ -156,6 +159,8 @@ final class ReaderSession {
     private(set) var pageFailures: [Int: String] = [:]
     /// Bumped per page by `retryVisibleFailedPages`; page views reload on a change.
     private(set) var pageRetryTokens: [Int: Int] = [:]
+    /// The "Page turn" timing marker (docs/MEASURING.md).
+    @ObservationIgnored let turnTiming = PageTurnTiming()
     /// A short message shown over the page, such as "Bookmarked".
     var notice: ReaderNotice?
     /// Asks the webtoon strip to scroll to a page (opening a bookmark).
@@ -294,6 +299,7 @@ final class ReaderSession {
 
     func reportPageLoaded(_ page: Int) {
         if pageFailures[page] != nil { pageFailures[page] = nil }
+        turnTiming.shown(page)
     }
 
     /// Failed pages on screen right now.
@@ -365,6 +371,7 @@ final class ReaderSession {
         isAutoScrolling = false
         stopAutoTurn()
         loadState = .loading
+        download = nil
         pages = []
         sizes = [:]
         crops = [:]
@@ -383,13 +390,23 @@ final class ReaderSession {
                 // A slow or briefly unreachable server gets a few tries
                 // before the chapter shows its error card (which has Retry).
                 let policy = ReaderDemo.isEnabled ? ReaderDemo.retryPolicy : RetryPolicy.pageLists
-                let loaded = try await policy.run { _ in try await server.pages(for: chapter) }
+                let progress = DownloadProgress { [weak self] received, expected in
+                    Task { @MainActor in self?.noteDownload(received: received, expected: expected, chapter: chapter) }
+                }
+                // A PDF is downloaded whole for as long as that takes (the
+                // request's own idle timeout still catches a stall); a limit
+                // on the whole attempt would cut a big one off.
+                let isPDF = chapter.format == .pdf
+                let loaded = try await DownloadProgress.$current.withValue(progress) {
+                    try await policy.run(timingEachAttempt: !isPDF) { _ in try await server.pages(for: chapter) }
+                }
                 try Task.checkCancellation()
                 self.apply(pages: loaded, chapter: chapter, startPage: startPage)
             } catch is CancellationError {
             } catch {
-                guard self.chapter.id == chapter.id else { return }
-                self.loadState = .failed(error.localizedDescription)
+                guard self.chapter.id == chapter.id, !Task.isCancelled else { return }
+                self.download = nil
+                self.loadState = .failed(ConnectionErrorText.message(for: error))
             }
         }
         loadTask = task
@@ -400,8 +417,17 @@ final class ReaderSession {
         await load(chapter: chapter, startPage: initialPage)
     }
 
+    private func noteDownload(received: Int64, expected: Int64?, chapter: Chapter) {
+        guard self.chapter.id == chapter.id, loadState == .loading else { return }
+        let status = DownloadStatus(received: received, expected: expected)
+        // Page lists are a few KB; only a book file gets the bar.
+        guard status.isWorthShowing else { return }
+        download = status
+    }
+
     private func apply(pages loaded: [PageDescriptor], chapter: Chapter, startPage: Int?) {
         guard self.chapter.id == chapter.id else { return }
+        download = nil
         let ordered = loaded.sorted { $0.index < $1.index }
         pages = ordered
         var known: [Int: PageSize] = [:]
@@ -514,6 +540,7 @@ final class ReaderSession {
     private func handle(_ result: PageTurnResult) {
         switch result {
         case .moved, .showTransition:
+            if case .moved = result, edge == nil { turnTiming.begin(pages: visiblePages) } else { turnTiming.end() }
             notePageTurnForReturn()
             note(.turnPage)
             progressChanged()

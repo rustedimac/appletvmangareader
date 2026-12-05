@@ -510,7 +510,7 @@ struct ServerLibraryView: View {
                     .accessibilityIdentifier("library.random")
                     .accessibilityValue(isRandom ? "on" : "")
                     Button { showsOptions = true } label: {
-                        optionIcon(filters == 0 ? "slider.horizontal.3" : "line.3.horizontal.decrease.circle.fill")
+                        optionIcon(filters == 0 ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
                     }
                     .focused($focusedOption, equals: .sortAndView)
                     .accessibilityLabel(optionTitle(.sortAndView, filters: filters, isRandom: isRandom))
@@ -620,7 +620,8 @@ private struct CategoryGridView: View {
     let proxy: ScrollViewProxy
 
     @State private var pager = LibraryPager<SeriesSummary>()
-    /// Random order: the whole category, shuffled, paged locally.
+    /// Random and Author order: the whole category, shuffled or sorted
+    /// by author, paged locally.
     @State private var shuffled: [SeriesSummary]?
     @State private var isJumping = false
     /// The jump in progress; a newer letter (sliding along the index)
@@ -695,6 +696,18 @@ private struct CategoryGridView: View {
                     shuffled = try await RandomOrder.load(seed: seed) { page, size in
                         try await client.series(in: category, page: page, pageSize: size,
                                                 sort: .titleAscending, filter: filter)
+                    }.series
+                }
+                page = RandomOrder.page(ticket.page, of: shuffled ?? [], pageSize: pager.pageSize)
+            } else if sort == .authorAscending {
+                // No server sorts by author: load the category in title
+                // order once, fill in authors, sort, page through it here.
+                if shuffled == nil {
+                    shuffled = try await AuthorOrder.load { page, size in
+                        try await client.series(in: category, page: page, pageSize: size,
+                                                sort: .titleAscending, filter: filter)
+                    } fill: { series in
+                        try await client.withAuthors(series, in: category)
                     }.series
                 }
                 page = RandomOrder.page(ticket.page, of: shuffled ?? [], pageSize: pager.pageSize)
