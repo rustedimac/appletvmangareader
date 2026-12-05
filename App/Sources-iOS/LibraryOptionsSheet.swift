@@ -319,8 +319,10 @@ enum LibraryOptionsSheetMetrics {
 
 /// The sheet's own header above its form. On iOS 26 and later it's a
 /// safe-area bar, so the form gets the system's soft scroll edge under it,
-/// like a navigation bar's; the header has no background of its own.
-/// Before iOS 26 the header is solid and fades into the rows below it.
+/// like a navigation bar's. The header is solid on every iOS: with no
+/// background of its own, rows scrolling under it stayed readable through
+/// the tabs ("Title Z–A" over "Filter"). Before iOS 26 it also fades into
+/// the rows below it.
 private struct SheetHeaderBar<Header: View>: ViewModifier {
     @ViewBuilder let header: Header
 
@@ -329,7 +331,9 @@ private struct SheetHeaderBar<Header: View>: ViewModifier {
         if #available(iOS 26.0, *) {
             content
                 .scrollEdgeEffectStyle(.soft, for: .top)
-                .safeAreaBar(edge: .top, spacing: 0) { header }
+                .safeAreaBar(edge: .top, spacing: 0) {
+                    header.background(Color(uiColor: .systemGroupedBackground))
+                }
         } else {
             content.safeAreaInset(edge: .top, spacing: 0) { solidHeader }
         }

@@ -1,8 +1,11 @@
 # Design guide
 
-How screens in this app should look on Apple TV. It follows Apple's
+How screens in this app (Ato Reader) should look and behave, starting from
+Apple TV. The look is our own design language (§9, "Look: the Ato design
+language"): the Panel icon set and the App Color System. Apple's
 [tvOS Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/designing-for-tvos)
-and turns them into concrete numbers for this app. The numbers live in code in
+are the floor for sizes, focus, safe areas and accessibility, and this guide
+turns them into concrete numbers for this app. The numbers live in code in
 `App/Sources/Shared/Design/DesignTokens.swift`; use the tokens instead of typing
 numbers into views. When a screen needs a value the tokens don't have, add a
 token here and in code rather than a one-off number.
@@ -18,12 +21,14 @@ at 2×).
    shouldn't stretch across the whole TV either. A settings row that runs
    1,800 pt wide with its label at one end and its value at the other is as
    hard to read as one that's crammed.
-3. **Let focus do the talking.** Use system focus effects (lift, scale,
-   white platter). Leave room around every focusable item for it to grow
-   about 10 % without covering its neighbours.
-4. **System components first.** `Form`, `List`, `Picker`, `Toggle`,
-   `TextField`, `Button` with system styles already have Apple's sizes,
-   shapes and focus behaviour. Wrap them; don't redraw them.
+3. **Let focus do the talking.** Keep the system focus engine (lift, scale,
+   parallax); our look goes on top of it (see "Focus" in §9). Leave room
+   around every focusable item for it to grow about 10 % without covering
+   its neighbours.
+4. **System behaviour first, our look on top.** `Form`, `List`, `Picker`,
+   `Toggle`, `TextField`, `Button` and `TabView` already handle focus,
+   VoiceOver, Dynamic Type, gestures and the remote. Build on them and style
+   them with our icons, colours and shapes; don't rebuild their behaviour.
 
 ## 2. Safe area and margins
 
@@ -33,8 +38,8 @@ at 2×).
 | `Layout.safeSide` | 80 | HIG: 80 pt from the sides |
 | Tab bar | 68 tall, top edge 46 from the screen top | HIG (fixed by the system) |
 
-Tab bar items are titles only (`.tabItem { Text("Home") }`), as in Apple's own
-tvOS apps. A symbol beside each title makes the six tabs wider than the bar,
+Tab bar items are titles only (`.tabItem { Text("Home") }`) because of
+width: an icon beside each title makes the six tabs wider than the bar,
 which then scrolls sideways and cuts off Settings.
 `TabBarVisibilityUITests.testAllTabsFitInTheBar` checks that every tab fits;
 adding a seventh tab needs that test to pass too.
@@ -236,6 +241,84 @@ readable column. It runs on whichever simulator the iOS scheme is tested on;
 run it on an iPhone SE, a Pro Max, an iPad mini and an iPad Pro after layout
 changes.
 
+### iPhone Duo (foldable)
+
+**Planned, not built.** Interactive prototype:
+[iPhone Duo prototype](https://claude.ai/artifact/CR37PTYKCFv8neAHJkZGCa).
+Plan and decisions: [iPhone Duo interface plan](https://claude.ai/artifact/CjeT9sqikAmqfR6dynkKdD).
+Decisions marked *(John)* are his. The others are recommendations until he
+decides. Sizes come from the Xcode 27.2 iPhone Duo simulator profile, and
+behaviour from Apple's "Designing for iPhone Duo" HIG page. The side-bar
+width and fold band are estimates until a simulator audit measures them.
+
+| State | Size (pt) | Size classes | System bars | Fold |
+| --- | --- | --- | --- | --- |
+| Closed, upright | 466 × 678 | compact w, regular h | side edge | none |
+| Closed, sideways | 678 × 466 | compact, compact | side edge | none |
+| Open, tall | 669 × 951 | regular, regular | top and bottom | across, y 475.5 |
+| Open, wide / Book | 951 × 669 | regular, regular | side edge | down the middle, x 475.5 |
+| Laptop (tall, bent) | 669 × 951 | regular, regular | top and bottom | across, active |
+
+- **Layouts by width, never by device.** The Duo reports the phone idiom
+  on both screens, so any `userInterfaceIdiom == .pad` check gives the open
+  screen an iPhone layout at 951 pt. Choose layouts by size class and width.
+  The one exception is the floating tab menu, which stays iPad only.
+- **The fold** comes from the iOS 27.1 `.division` reserved region, read
+  into a `FoldLine` environment value (nil on every other device), and
+  `UIHingeInteraction` gives closed, partly open, fully open and the angle.
+  No control sits in the fold band (x or y 455.5 to 495.5): buttons, chips,
+  toggles, slider ends, text fields, row titles, popover edges. Large content
+  tiles (covers, page thumbnails) may reach into the band as long as the fold
+  line itself falls in a gutter between them, so a tap on the tile still has
+  most of its area clear. Scrolling content may cross it. The app draws no
+  line, shadow or gap at the fold.
+- **System bars move to the side** on the closed screen and on the open
+  screen held wide, but stay top and bottom held tall. Don't override this.
+  Use the system tab bar on the Duo. Custom bars (reader bars, our bar title)
+  are not moved, so we place them ourselves. Toolbar items need titles,
+  because a vertical bar drops title-only items and custom views.
+- **Grids held wide:** 4 even columns of 176.75 pt with 16 pt gaps. A 78 pt
+  strip on the left mirrors the 78 pt side bar and holds the A to Z index,
+  so the middle gutter (467.5 to 483.5) is centred on the fold at x 475.5
+  and no cover is cut by it. The covers either side reach 12 pt into the
+  band, which the tile rule above allows.
+- **Two panes held wide:** the Series page (info left, chapters right),
+  Settings, Bookmarks and Lists split at the fold. Each pane runs from
+  x 98 to 455.5 and from 495.5 to 853, and both start on one top line.
+- **Corners:** the inner screen's corners are 55 pt, so a card floating
+  12 pt in gets 43 pt. The outer screen has 8 pt corners on the hinge side
+  and 59 pt on the other, so custom shapes near a corner use
+  `ConcentricRectangle`.
+- **Folding keeps your place.** Closing, opening, bending or rotating never
+  changes the page, never reloads pages, and resets zoom to fit. A spread
+  folded closed shows its first page in reading order. Every reader state
+  (bars, options, Look Up, annotating, end card) must survive a fold and an
+  unfold.
+- **Reader held wide or in Book:** two pages meet at the fold, one per half
+  (each half is 475.5 × 669, a 0.711 ratio against a tankōbon page's 0.703).
+  All reader controls sit on one half *(John)*: Close, Bookmark, Look Up
+  and More at the top, the page bar at the bottom, on the right half by
+  default. A Left-handed setting (Settings > Reader > Touch) mirrors them
+  onto the left half *(John)*, held wide and in Book only. Look Up opens
+  over the page you are not touching. The main four buttons never collapse
+  into an overflow menu.
+- **Laptop pose is a handheld mode** *(John)*. The page sits above the fold
+  and a pad sits below. Big Back and Next buttons fill the two bottom
+  corners for the thumbs; in right-to-left manga, Next is the left thumb.
+  Play runs Auto turn, and reader options open only from More. Zoom is Page
+  or Half Page: top half, then bottom half, the touch version of Apple TV's
+  Half Page, for this pose only. Webtoons: pinch to set the zoom once, then
+  Next and Back move one screen at that zoom with a small overlap. There is
+  also auto-scroll with a speed control, and Next episode at the end. The
+  vertical reader needs pinch zoom first.
+- **Check at half width:** Split View gives each app 475.5 × 669, a fixed
+  50/50 split, held wide only.
+- **Testing:** screenshot both displays with
+  `simctl io <udid> screenshot --display=primary` (outer) and
+  `--display=primary-1` (inner). Folding works only through Device Hub, so
+  check bent postures by hand. Duo simulator jobs go through the mac_slot
+  queue like every other simulator job.
+
 ## 3. Spacing scale
 
 An 8 pt grid with a few named steps. Pick the step by relationship, not by eye.
@@ -261,7 +344,8 @@ Rules:
 ## 4. Typography
 
 Always use text styles (`.font(.headline)`), never fixed sizes, so Dynamic
-Type and bold text keep working. tvOS sizes for reference:
+Type and bold text keep working. If a screen takes the brand typeface, it
+still scales with a text style: `.custom(name, size:, relativeTo: .headline)`. tvOS sizes for reference:
 
 | Style | Size / leading | Use in this app |
 | --- | --- | --- |
@@ -344,16 +428,15 @@ at least body size (29 pt); only artwork labels and badges go smaller.
 
 | Token | Value | Use for |
 | --- | --- | --- |
-| System | — | Buttons, list/form rows, text fields, pickers, toggles: keep the system shape |
+| Control | — | Buttons, list/form rows, text fields, pickers, toggles: the control's own shape until our radius scale is decided (open, see §9) |
 | `Radius.small` | 8 | Small highlights inside a control: focused jump-bar letter, poster badges |
 | `Radius.poster` | 12 | Cover art (`.buttonStyle(.card)` rounds it too) |
 | `Radius.card` | 20 | Custom tiles and grouped panels |
 | `Radius.panel` | 32 | Large floating panels, e.g. the reader menu drawer if it gets corners |
 | `Capsule()` | — | Badges, chips, standalone pill buttons |
 
-Never mix a custom radius with a system one in the same row of controls. If a
-custom control sits next to system buttons, use `Capsule()` (the HIG prefers
-capsule or circular shapes for standalone buttons).
+Never mix radii in one row of controls. If a custom control sits next to
+standard buttons, use `Capsule()` so the row keeps one shape.
 
 ## 6. Sizes
 
@@ -400,9 +483,11 @@ keep their "42 chapters" detail line. Don't add lines under a poster. On
 a large canvas (`LargeCanvas`) the default Grid's posters are at least
 180 pt wide (150 elsewhere on iPad) so they read in proportion to the
 larger titles; a Large Grid someone picked stays 190 pt, and
-`PosterGridMetrics.fit` keeps the gap and edges as everywhere. Every progress bar (cover bar, List rows) fills with `ProgressBarStyle.fill`
-(system blue), never `.tint`: on Apple TV the tint inside a focusable card is grey and
-the bar disappeared on its dark track.
+`PosterGridMetrics.fit` keeps the gap and edges as everywhere. Every progress bar (cover bar, List rows) fills with `ProgressBarStyle.fill`,
+an explicit colour, never `.tint`: on Apple TV the tint inside a focusable card is grey and
+the bar disappeared on its dark track. By the App Color System that colour is the
+progress orange (orange means reading progress only); the code uses system blue
+until the colour tokens land.
 
 Posters (`SeriesPoster`):
 
@@ -470,11 +555,12 @@ the server editor and category picker) uses the tvOS Settings layout:
 | 80 safe | hero column 600 | 80 | form column up to 1,000 | 80 safe |
 ```
 
-- The hero column shows a large SF Symbol (or the profile avatar) and the
+- The hero column shows a large Panel icon (or the profile avatar) and the
   page title (`.title3` semibold) centered vertically, so the page has an
   anchor and the form isn't stretched across the whole TV.
-- The form column scrolls by itself. Its rows keep the system look (rounded
-  platter, white when focused).
+- The form column scrolls by itself. Its rows keep the system row behaviour
+  and focus (rounded platter that lifts when focused); the focus colour
+  follows "Focus" in §9.
 - Use `Form` (not `List`) so every settings page has the same row and
   section rhythm.
 - Every section has a header, and headers use `SettingsHeader` (or
@@ -492,6 +578,7 @@ the server editor and category picker) uses the tvOS Settings layout:
 ```swift
 Form { … }
     .settingsPage("Default Reader Settings", systemImage: "book")
+    // Panel: the hero takes the Panel image once the AppIcon enum lands.
 ```
 
 - The page title sits under the symbol in the hero column, **not** in
@@ -504,7 +591,7 @@ Form { … }
 ### Pickers and value rows (`SettingsPicker`)
 
 A row that shows a value and opens a list of choices uses `SettingsPicker`,
-not `Picker`. It's laid out like Apple's own Settings rows: title leading,
+not `Picker`. It puts the title leading and the
 value in `.secondary` with the chevron `Space.s` (16 pt) after it, both
 trailing, in the same place whether or not the row has focus. The chevron
 ends where a `Toggle`'s On/Off ends, so the right edge of a form lines up.
@@ -538,6 +625,13 @@ target reaches into the row's padding instead: `MenuValueRow(formRow: true)`
 (what `SettingsPicker` uses in a form) and `.formRowTouchTarget()` for a
 custom button row. Outside a form (reader options) a row is the 44 pt target
 itself.
+
+A tap anywhere on a form's value row, its name included, opens the menu (the
+whole row is the menu's label), like a pop-up row in iOS Settings. A row that
+picks an option with a check mark (`ChoiceRow`, the Age Limit rows) keeps its
+title in the label color with `.choiceTitleStyle()`; only the check mark
+takes the accent. A form tints a button's label like a link, and a choice
+isn't an action.
 
 Trailing controls end on one line, the form's trailing line: where the
 system puts a link row's chevron and a checkmark. Switches are moved in to
@@ -710,7 +804,7 @@ pressing does something. Only things that act get it.
 - Never a `Button` with an empty action, never `.disabled(true)` as a
   constant, never `.buttonStyle(...)` on something that isn't a `Button`,
   `Menu`, `NavigationLink`, `Toggle` or `Picker`.
-- Outlines and glass belong to `ButtonStyle`s and system controls only.
+- Outlines and glass belong to `ButtonStyle`s and controls only.
 
 `tools/check_button_chrome.py` (CI ui-lint) enforces what code can show:
 empty actions, constant `.disabled(true)`, outlined/glass shapes outside a
@@ -785,7 +879,9 @@ step. Focus and press effects are the system's and need nothing.
 - Primary action first (leading), then secondary, destructive last.
 - Labels are verbs in Title Case ("Add Server", "Test Connection"), short
   enough to fit without truncation at `Size.buttonMaxWidth`.
-- Icons in buttons use `Label(_, systemImage:)`, never a manual HStack.
+- Icons in buttons go through `Label`, never a manual HStack: `Label(_, image:)`
+  for a Panel icon, `Label(_, systemImage:)` only for the marks that stay
+  Apple's (§9, Icons).
 
 ### No Save buttons
 
@@ -850,7 +946,7 @@ Menu simply goes back.
 
 ### Empty, loading and error states
 
-- `BrowseMessage`: SF Symbol at 64 pt, title in `.title3`, message in `.body`
+- `BrowseMessage`: Panel icon at 64 pt, title in `.title3`, message in `.body`
   `.secondary` capped at `Size.messageText`, one "Try Again" button when it
   can be retried.
 - Loading: a single `ProgressView()` centered in the space the content will
@@ -989,17 +1085,47 @@ then the drawer, and focus goes back to Sort & View.
   RootView and `.resetsNavigationWhenLeft(path:)` on its NavigationStack;
   keep state that should survive (a search query) outside the stack.
 
-### Look: the system's, no themes
+## 9. Look: the Ato design language
 
-The app uses Apple's standard look everywhere: system controls, platters,
-focus and accent color. The tvOS app is dark only; iPhone and iPad follow
-the system's light or dark setting. The reader is always dark-backed, with
-its own page colors (`ReaderHost` and Top Shelf read links set it).
+The app has its own look, built on system behaviour (2026-12-05; this
+replaces "Apple's standard look everywhere", 2026-11-28). The source for it
+is the App Color System and the Panel icon set; the protections stay:
+Dynamic Type, bold text, minimum sizes, VoiceOver labels, contrast, Reduce
+Transparency, Increase Contrast and Reduce Motion.
 
-Custom app themes (Settings > Theme, from Theme Lab) were removed on
-2026-11-28: they couldn't restyle Apple's own controls, so screens mixed the
-theme with system platters. Don't add app-wide color themes; section labels
-use `sectionLabelStyle()` or `SettingsHeader`, titles a system text style.
+- **Icons: Panel.** Our own icon set (24 grid, 2 pt stroke, square ends,
+  mitred joins, one 45° panel cut), shipped as custom SF Symbol templates
+  so they follow Dynamic Type, weights and bold text. Apple's SF Symbols stay
+  only for system marks: checkmarks, chevrons, warning, share, plain
+  arrows, minus, profile avatars and server kinds (the full list arrives
+  with the AppIcon PR). One style per bar or row group: never Panel and
+  SF Symbols side by side. Every icon sits in a `Label` with a title.
+  Toggles (Bookmark, Favorite, speaker, saved word, lock) have an outline
+  and a filled form; a selected tab keeps the outline in the tint.
+- **Until the AppIcon PR lands**, the Panel symbols and the `AppIcon` enum
+  aren't in the repo yet, so new icons use SF Symbols as before and get
+  listed for Panel in the PR description (and on the tracker row
+  T-icon-directions). The Panel rules apply from that PR on.
+- **Color: the App Color System.** Violet is the accent and means
+  tappable; orange means reading progress only (progress bars, unread
+  counts, current page), and nothing tappable is orange. "Accent" in this
+  guide means the violet tint. Text keeps 4.5:1 and glyphs 3:1 against
+  their ground. The code moves from the system accent to these tokens in
+  follow-up PRs. That PR re-measures two spots: a label on the white
+  Apple TV focus platter, and a value plus chevron drawn in the tint.
+- **Focus.** The system focus engine (lift, scale) stays. The brand focus
+  is the lift plus a violet ring (prototype; Apple TV colour direction not
+  final).
+- **Light and dark.** The tvOS app is dark only; iPhone and iPad follow the
+  system's light or dark setting. The reader is always dark-backed, with its
+  own page colors (`ReaderHost` and Top Shelf read links set it).
+- **Open:** our own radius scale for controls (until then, keep the
+  control's shape and never mix radii in one row).
+
+No user-selectable app themes: Settings > Theme (from Theme Lab) was removed
+on 2026-11-28 because it couldn't restyle Apple's own controls and screens
+mixed the theme with system platters. Section labels use
+`sectionLabelStyle()` or `SettingsHeader`, titles a text style.
 
 ### Glass and transparency (`Shared/Design/Glass.swift`)
 
@@ -1046,7 +1172,7 @@ fixed translucent fill for chrome; those ignore every one of those settings.
 - Check a change with Reduce Transparency on and off, in light and dark,
   over a white page and over a dark cover.
 
-## 9. Checklist for a new or changed screen
+## 10. Checklist for a new or changed screen
 
 - [ ] No text or focusable control outside the 60/80 safe area.
 - [ ] Nothing focusable shorter than 66 pt; text buttons 240–760 pt wide.
@@ -1058,8 +1184,9 @@ fixed translucent fill for chrome; those ignore every one of those settings.
 - [ ] Checked against docs/HIG_AUDIT.md "Checks for every new screen".
 - [ ] Forms sit in `SettingsPage`; no row wider than 1,000 pt.
 - [ ] Spacing uses `Space` tokens; focusable neighbours ≥ 40 pt apart.
-- [ ] Only system text styles; nothing below `.caption2`.
-- [ ] Corners: system shapes, or `Radius` tokens, or `Capsule()`.
+- [ ] Only text styles (brand fonts via `relativeTo:`); nothing below `.caption2`.
+- [ ] Corners: the control's own shape, or `Radius` tokens, or `Capsule()`; one shape per row.
+- [ ] Icons are Panel; Apple's symbols only for the system marks in §9; never both in one bar. Until the AppIcon PR lands: SF Symbols, listed for Panel.
 - [ ] Tabs that switch sections use `SectionTabBar`; only real choices look like radio options.
 - [ ] First focus is the obvious action; Menu goes back.
 - [ ] Changes apply as they're made; no Save button (server form excepted).
