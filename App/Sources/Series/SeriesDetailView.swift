@@ -426,42 +426,58 @@ private struct SeriesDetailContent: View {
     /// "Demo Author · Completed · 2 of 8 read", the same line as on iPhone
     /// and iPad: each author name is text in the link color that takes
     /// focus like the title, and a click shows their series in this app
-    /// (John, 2026-12-04: not a chip, and no web search).
+    /// (John, 2026-12-04: not a chip, and no web search). Each part is its
+    /// own piece with the dots `Space.s` either side, so every gap on the
+    /// line matches and a focused name's platter (`Space.xs` past it)
+    /// stays clear of the dot after it.
     @ViewBuilder
     private func metaLine(_ detail: SeriesDetail) -> some View {
         let authors = detail.authors.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
-        let details = MetaLine.join(metaDetails(detail))
-        if !authors.isEmpty || !details.isEmpty {
+        let parts = metaDetails(detail)
+        if !authors.isEmpty || !parts.isEmpty {
             FlowLayout(spacing: 0, lineSpacing: 0) {
                 ForEach(Array(authors.enumerated()), id: \.element) { index, name in
                     // The comma rides inside the name's button, so the
-                    // focus platter never covers it half-way.
+                    // platter never covers it half-way.
                     Button { searchInApp(name) } label: {
                         Text(index < authors.count - 1 ? name + ", " : name).lineLimit(1)
                     }
-                    .buttonStyle(LookupTextStyle(color: .accentColor))
+                    .buttonStyle(LookupTextStyle(color: .accentColor, inline: true))
                     .focused($focus, equals: .author(name))
                     .accessibilityLabel(name)
                     .accessibilityHint("Shows this author's series")
                     .accessibilityIdentifier("series.author.\(name)")
                 }
-                if !details.isEmpty {
-                    // The focus platter reaches `Space.s` past the last
-                    // name; the same gap here keeps " · " clear of it.
-                    metaText(authors.isEmpty ? details : MetaLine.separator + details)
-                        .padding(.leading, authors.isEmpty ? 0 : Space.s)
-                        .accessibilityIdentifier("series.meta")
+                if !parts.isEmpty {
+                    HStack(spacing: 0) {
+                        ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
+                            if index > 0 || !authors.isEmpty { metaDot }
+                            metaText(part)
+                        }
+                    }
+                    // VoiceOver and tests read the details as one line.
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(MetaLine.join(parts))
+                    .accessibilityAddTraits(.isStaticText)
+                    .accessibilityIdentifier("series.meta")
                 }
             }
             .tvFocusSection()
         }
     }
 
+    /// The dot between parts of the author line.
+    private var metaDot: some View {
+        metaText("·")
+            .padding(.horizontal, Space.s)
+    }
+
     /// Plain text on the author line, as tall as the author buttons so the
-    /// line shares one baseline.
+    /// line shares one center.
     private func metaText(_ text: String) -> some View {
         Text(text)
             .foregroundStyle(.secondary)
+            .lineLimit(1)
             .frame(minHeight: Size.minTarget)
     }
 

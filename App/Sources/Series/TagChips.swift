@@ -108,28 +108,35 @@ struct TagChipStyle: ButtonStyle {
 struct LookupTextStyle: ButtonStyle {
     /// The text's color until it takes focus (authors use the link color).
     var color: Color = .primary
+    /// Text inside a line (an author name): the platter reaches only
+    /// `Space.xs` past it and doesn't grow, so it stays clear of the text
+    /// beside it.
+    var inline = false
 
     func makeBody(configuration: Configuration) -> some View {
-        TextBody(configuration: configuration, color: color)
+        TextBody(configuration: configuration, color: color, inline: inline)
     }
 
     private struct TextBody: View {
         let configuration: ButtonStyleConfiguration
         let color: Color
+        let inline: Bool
         @Environment(\.isFocused) private var isFocused
+
+        private var overhang: CGFloat { inline ? Space.xs : Space.s }
 
         var body: some View {
             configuration.label
                 .multilineTextAlignment(.leading)
                 .foregroundStyle(isFocused ? Color.black : color)
-                .padding(.horizontal, Space.s)
+                .padding(.horizontal, overhang)
                 .padding(.vertical, Space.xs)
                 .frame(minHeight: Size.minTarget)
                 .background(RoundedRectangle(cornerRadius: Radius.small)
                     .fill(isFocused ? AnyShapeStyle(Color.white) : AnyShapeStyle(Color.clear)))
                 .shadow(color: .black.opacity(isFocused ? 0.35 : 0), radius: isFocused ? Space.s : 0, y: isFocused ? Space.xs : 0)
-                .scaleEffect(isFocused ? 1.03 : (configuration.isPressed ? 0.98 : 1), anchor: .leading)
-                .padding(.horizontal, -Space.s)
+                .scaleEffect(isFocused && !inline ? 1.03 : (configuration.isPressed ? 0.98 : 1), anchor: .leading)
+                .padding(.horizontal, -overhang)
                 .animation(.easeOut(duration: 0.15), value: isFocused)
         }
     }
