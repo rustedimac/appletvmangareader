@@ -24,9 +24,6 @@ struct ReaderPageStrip: View {
     /// The chapter's ink (nil outside the page reader).
     @Environment(ReaderAnnotations.self) private var annotations: ReaderAnnotations?
     @State private var bookmarkedOnly = false
-    /// The thumbnail centered in the strip. Set to the current page when
-    /// the panel opens, so the strip lays out already centered on it.
-    @State private var position: Int?
     /// The reader has dragged the strip since it was centered: from then on
     /// a change in its width leaves the scroll where they put it.
     @State private var moved = false
@@ -58,29 +55,26 @@ struct ReaderPageStrip: View {
                     LazyHStack(alignment: .top, spacing: Space.s) {
                         // Thumbnails line up with the header's text at rest
                         // and scroll out to the panel's edge. The margins are
-                        // part of the scroll target layout, not padding or
-                        // content margins around it: centering the first or
-                        // last page with `scrollPosition` stopped at the
-                        // layout's own edge and left that page on the glass
-                        // edge (the current page of a right-to-left chapter
-                        // on an iPad mini, its corner clipped, 2026-12-04).
+                        // part of the row, so scrolling to the first or last
+                        // page stops with the margin showing.
                         edgeMargin
                         ForEach(pages, id: \.self) { page in
-                            cell(page, bookmarked: bookmarked.contains(page), annotated: annotated.contains(page)).id(page)
+                            cell(page, bookmarked: bookmarked.contains(page), annotated: annotated.contains(page))
+                                .id(page)
+                                .background {
+                                    if page == current { currentCellWatcher(proxy: proxy) }
+                                }
                         }
                         edgeMargin
                     }
-                    .scrollTargetLayout()
                 }
-                .scrollPosition(id: $position, anchor: .center)
-                // A lazy strip guesses the widths of thumbnails it hasn't
-                // built and corrects them as they appear, which moves the
-                // pages under a centering that already ran: on a slow iPad
-                // mini the right-to-left current page ended 41 pt past the
-                // panel's edge (PR 288's GitHub run). Until the reader drags
-                // it, center again whenever the strip's width changes.
+                // Thumbnails get their real widths as pages load, and a
+                // lazy strip guesses the ones it hasn't built: both move
+                // the pages after the strip was centered. Until the reader
+                // drags it, center again whenever the strip's width changes
+                // (and whenever the current page moves, below).
                 .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentSize.width }) { _, _ in
-                    if !moved { proxy.scrollTo(current, anchor: .center) }
+                    recenter(proxy: proxy)
                 }
                 .onScrollPhaseChange { _, phase in
                     if phase == .interacting { moved = true }
@@ -110,13 +104,38 @@ struct ReaderPageStrip: View {
             .accessibilityHidden(true)
     }
 
+    /// Sits behind the current page's thumbnail and centers the strip again
+    /// when that thumbnail moves or changes width without the reader
+    /// touching the strip. There is deliberately no `scrollPosition(id:)`
+    /// here: an end page can't reach the center, so the binding took the
+    /// page that was centered instead and held on to that one as widths
+    /// settled, pushing the current page past the panel's edge (iPad mini
+    /// and 13-inch iPad, right-to-left chapter, PR 288's GitHub runs).
+    private func currentCellWatcher(proxy: ScrollViewProxy) -> some View {
+        Color.clear
+            .onGeometryChange(for: [Int].self, of: { geometry in
+                let frame = geometry.frame(in: .scrollView)
+                return [Int(frame.minX.rounded()), Int(frame.width.rounded())]
+            }, action: { _ in
+                recenter(proxy: proxy)
+            })
+    }
+
+    private func recenter(proxy: ScrollViewProxy) {
+        guard !moved else { return }
+        let page = current
+        // After this layout pass, not inside it.
+        DispatchQueue.main.async {
+            if !moved { proxy.scrollTo(page, anchor: .center) }
+        }
+    }
+
     /// The strip is lazy, and the panel is still sliding in when it
     /// appears: a page far down the chapter may not exist on the first
     /// pass (and on a CI iPhone a right-to-left strip stayed at its start),
     /// so set the position and scroll again once it has been laid out.
     private func center(on page: Int, proxy: ScrollViewProxy) {
         moved = false
-        position = page
         proxy.scrollTo(page, anchor: .center)
         for delay in [0.05, 0.3] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { proxy.scrollTo(page, anchor: .center) }
