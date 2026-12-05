@@ -50,7 +50,8 @@ struct BookReaderMenu: View {
                 .glassChromePanel(fallback: .thickMaterial)
                 // Light and Sepia pages would show through the glass and
                 // wash out the rows: a dark ground under it (John, 2026-12-04).
-                .background(settings.theme == .dark ? Color.clear : Color(uiColor: .systemBackground))
+                // (tvOS has no systemBackground; this is its dark ground.)
+                .background(settings.theme == .dark ? Color.clear : Color(white: 0.11))
                 // A row's choices slide in over the drawer; the rows behind
                 // keep their place, so focus returns to the same row.
                 .choicePanel(isPresented: openSpec != nil) {
