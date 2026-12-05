@@ -10,7 +10,7 @@ it; see the end of this page).
 
 | Status | Features |
 | --- | --- |
-| Shipped | 122 |
+| Shipped | 121 |
 | Open PR | 1 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
@@ -67,7 +67,6 @@ library.
 **Search, favorites and bookmarks**
 
 - Favorites across all servers, app-only, sortable (title, author, date, latest chapter, last read, unread, server)
-- Lists: your own lists of series, like playlists. Any series from any server, in as many lists as you like, sorted your way per list (date added, title, updated, last read, unread, your own order) or Random with a Shuffle button
 - Search across all servers by title, author or genre, best title match first, grouped by server
 - Search by voice: one tap on the microphone in the Search bar and what you say fills the field (on device where the language allows) (iPhone, iPad)
 - Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters)
@@ -216,7 +215,6 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Favorites across all servers, app-only, sortable (title, author, date, latest chapter, last read, unread, server) | Yes | Yes | Yes | Shipped | #27 #228 | Never written to servers by design |
-| Lists: your own lists of series, like playlists. Any series from any server, in as many lists as you like, sorted your way per list (date added, title, updated, last read, unread, your own order) or Random with a Shuffle button | Yes | Yes | Yes | Shipped | #282 | App-only, per profile, never written to servers; adding to a list does not favorite. Collection > Lists; Add to List on the series page (More) and when holding any poster or row. Reordering by hand, Start Reading and smart lists come later |
 | Search across all servers by title, author or genre, best title match first, grouped by server | Yes | Yes | Yes | Shipped | #5 |  |
 | Search by voice: one tap on the microphone in the Search bar and what you say fills the field (on device where the language allows) | n/a | Yes | Yes | Shipped | #208 | Apple TV uses the Siri Remote microphone |
 | Page bookmarks, synced to Kavita (pages) and Suwayomi (chapters) | Yes | Yes | Yes | Shipped | #8 #15 |  |
