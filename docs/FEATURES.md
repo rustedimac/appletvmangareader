@@ -11,10 +11,10 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 115 |
-| Open PR | 4 |
+| Open PR | 5 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
-| Planned | 4 |
+| Planned | 3 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -255,7 +255,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Column width and scroll step settings | Yes | Yes | Yes | Shipped | #10 |  |
 | Auto-scroll with named speed steps | Yes | Yes | Yes | Shipped | #16 |  |
 | Next chapter joins the strip seamlessly | Yes | Yes | Yes | Shipped | #10 |  |
-| Pinch zoom on the strip | n/a | Yes | Yes | Planned |  | Not built yet (docs/IOS.md); the vertical reader fills the width in portrait |
+| Pinch zoom on the strip | n/a | Yes | Yes | Open PR |  | Like Photos: zooms into the spot between the fingers 1x-4x, one finger scrolls and pans sideways while zoomed, rubber band, back to fit on rotation |
 | Full refresh-rate scrolling: 120 Hz on ProMotion iPhone and iPad, pages decoded for the GPU off the main thread | Yes | Yes | Yes | Shipped | #170 | Frame Rate Meter (Settings > Diagnostics) shows refresh rate, fps and hitches |
 
 ### Book reader

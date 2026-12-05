@@ -16,7 +16,8 @@ final class WebtoonScrollView: UIScrollView {
     /// is. Worked out when asked, not on every scrolled frame.
     override var accessibilityValue: String? {
         get {
-            let base = "\(isFocused ? "focused" : "unfocused"); offset=\(Int(contentOffset.y.rounded())); viewport=\(Int(bounds.height))"
+            var base = "\(isFocused ? "focused" : "unfocused"); offset=\(Int(contentOffset.y.rounded())); viewport=\(Int(bounds.height))"
+            if let zoom = zoomReport?() { base += "; " + zoom }
             guard let meter = meterReport?() else { return base }
             return base + "; meter: " + meter
         }
@@ -25,6 +26,8 @@ final class WebtoonScrollView: UIScrollView {
 
     /// The frame-rate meter's numbers, when it's on (`FrameMeter`), for UI tests.
     var meterReport: (() -> String)?
+    /// "zoom=2.00" while pinched in (iPhone/iPad), for UI tests.
+    var zoomReport: (() -> String?)?
 
     override func pressesBegan(_ presses: Set<UIPress>, with event: UIPressesEvent?) {
         let rest = presses.filter { !(onPress?($0.type, true) ?? false) }
