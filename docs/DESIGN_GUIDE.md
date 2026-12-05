@@ -513,6 +513,13 @@ target reaches into the row's padding instead: `MenuValueRow(formRow: true)`
 custom button row. Outside a form (reader options) a row is the 44 pt target
 itself.
 
+A tap anywhere on a form's value row, its name included, opens the menu (the
+whole row is the menu's label), like a pop-up row in iOS Settings. A row that
+picks an option with a check mark (`ChoiceRow`, the Age Limit rows) keeps its
+title in the label color with `.choiceTitleStyle()`; only the check mark
+takes the accent. A form tints a button's label like a link, and a choice
+isn't an action.
+
 Trailing controls end on one line, the form's trailing line: where the
 system puts a link row's chevron and a checkmark. Switches are moved in to
 it (`FormRowToggleStyle`, applied to every settings page by
