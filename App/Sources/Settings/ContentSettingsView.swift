@@ -371,7 +371,7 @@ struct ContentSettingsView: View {
     private func checkRow(_ title: String, isOn: Bool, id: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack {
-                Text(title)
+                Text(title).choiceTitleStyle()
                 Spacer()
                 if isOn { Image(systemName: "checkmark").checkMarkStyle(true) }
             }

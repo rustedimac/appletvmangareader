@@ -34,6 +34,8 @@ import MangaCore
 ///   files instead (simulator screenshots of real, freely licensed pages)
 /// - `-readerDemoCover` presents the reader in a full-screen cover, as the
 ///   app does, over an "Open Reader" button
+/// - `-readerDemoDownload <seconds>`: chapter 1 is a PDF whose 120 MB file
+///   "downloads" for that long first (`ReaderDownloadCard`)
 enum ReaderDemo {
     static var isEnabled: Bool { ProcessInfo.processInfo.arguments.contains("-readerDemo") }
 
@@ -189,7 +191,21 @@ struct DemoMangaServer: MangaServer {
 
     static let chapters: [Chapter] = layouts.indices.map { i in
         Chapter(id: "demo-\(i + 1)", seriesRef: seriesRef, title: "Chapter \(i + 1)",
-                number: Double(i + 1), pageCount: layouts[i].sizes.count)
+                number: Double(i + 1), pageCount: layouts[i].sizes.count,
+                format: i == 0 && downloadSeconds > 0 ? .pdf : nil)
+    }
+    /// `-readerDemoDownload <seconds>`.
+    static let downloadSeconds = UserDefaults.standard.double(forKey: "readerDemoDownload")
+
+    /// Reports a 120 MB file arriving over `downloadSeconds`, as
+    /// `URLSessionTransport` does while a Kavita PDF downloads.
+    static func fakeDownload() async throws {
+        let total: Int64 = 120_000_000
+        let steps = max(1, Int(downloadSeconds * 5))
+        for step in 0...steps {
+            DownloadProgress.current?.report(received: total * Int64(step) / Int64(steps), expected: total)
+            if step < steps { try await Task.sleep(for: .milliseconds(200)) }
+        }
     }
 
     func validate() async throws -> String { "Demo" }
@@ -203,6 +219,7 @@ struct DemoMangaServer: MangaServer {
 
     func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         guard let i = Self.chapters.firstIndex(where: { $0.id == chapter.id }) else { throw MangaError.notFound }
+        if chapter.format == .pdf { try await Self.fakeDownload() }
         let layout = Self.layouts[i]
         return layout.sizes.enumerated().map { p, size in
             var c = URLComponents()
@@ -296,11 +313,16 @@ enum DemoJapanesePage {
         [Bubble(columns: ["明日の材料", "を集めてる"], vertical: true, x: 0.62, y: 0.08),
          Bubble(columns: ["猫が魚を食べている"], vertical: false, x: 0.08, y: 0.62),
          Bubble(columns: ["ゴゴゴ"], vertical: false, x: 0.12, y: 0.86),
+         // 結構 before an adjective is the adverb "quite": the card puts
+         // that meaning under "In this sentence" (LookupUITests).
+         Bubble(columns: ["結構おいしい"], vertical: false, x: 0.04, y: 0.15),
          // Not Japanese: Look Up never reads it, a tap is a tap and a hold
          // bookmarks (LookupUITests).
          Bubble(columns: ["HELLO"], vertical: false, x: 0.08, y: 0.40)],
         [Bubble(columns: ["分かっています"], vertical: true, x: 0.70, y: 0.10),
-         Bubble(columns: ["必要な本を", "買っとく"], vertical: false, x: 0.10, y: 0.66)],
+         Bubble(columns: ["必要な本を", "買っとく"], vertical: false, x: 0.10, y: 0.66),
+         // あつい is 暑い, 熱い or 厚い: the card lists all three.
+         Bubble(columns: ["あついね"], vertical: false, x: 0.10, y: 0.30)],
     ]
 
     static func pngData(page: Int, size: CGSize) -> Data {

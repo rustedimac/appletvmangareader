@@ -19,10 +19,12 @@ runs in the UI lint job).
 
 Since 2026-12-04 (John: "offloading CI works on mine, so we could run 3~4 on mine and 2~3 on github simultaneously"), *Choose jobs* also runs `tools/ci_route.py` for same-repository PRs while `MAC_RUNNER` is `on`. It counts the macOS jobs other runs already have running or waiting, then:
 
-- **MangaCore unit tests** (plain `swift test`, no simulator) go to GitHub whenever fewer than 3 GitHub macOS jobs are running or waiting, so they never take a Mac runner.
-- **tvOS and iOS UI jobs** go to the Mac while fewer than 4 Mac jobs are running or waiting (one per runner). Otherwise they go to GitHub while fewer than 3 GitHub macOS jobs are, and failing that they queue on the Mac.
-- A job sent to GitHub shows "(GitHub)" after its name and runs on the `xcode-27` image (standard label, free for public repositories): newest released Xcode 27 and iOS/tvOS 27 simulators, so the same OS generation as the Mac (27.2 there; the image's runtime can trail by a point release). The Mac-only steps (queue, disk check, CI simulators, clean-up) don't run there.
-- Merges to main, nightly, manual and fork runs are unchanged. If the job count can't be read, everything stays on the Mac.
+- **MangaCore unit tests** (plain `swift test`, no simulator) go to GitHub whenever fewer than 5 GitHub macOS jobs are running or waiting, so they never take a Mac runner.
+- **tvOS and iOS UI jobs** go to the Mac while fewer than 4 Mac jobs are running or waiting (one per runner). Otherwise they go to GitHub while fewer than 5 GitHub macOS jobs are (GitHub's free plan runs 5 macOS jobs at once).
+- **A full UI suite stays on the Mac.** When the PR changes `project.yml` or the UI test helpers (`tools/select_ui_tests.py` picks the full suite), that job always queues for the Mac: on GitHub's VMs the full tvOS suite ran past the 3-hour job limit (PR #270, 2026-12-04: 247 tests passed in 3 hours, then the job was cancelled), and it takes about 25 minutes on the Mac.
+- **When both are full**, a job joins the shorter line: the side with fewer jobs per runner (running plus waiting, divided by 4 for the Mac or 5 for GitHub), the Mac on a tie. GitHub queues jobs over its limit itself. (John, 2026-12-04, "yes please": 89 jobs were waiting for the Mac while GitHub's runners sat idle, because the first version sent overflow back to the Mac.) Jobs already waiting don't move; only new runs are routed.
+- A job sent to GitHub says so in its job summary ("Ran on GitHub's … runner") and runs on the `xcode-27` image (standard label, free for public repositories): newest released Xcode 27 and iOS/tvOS 27 simulators, so the same OS generation as the Mac (Xcode 27.2 on the image on 2026-12-04; the first offloaded run, PR #244, ran the tvOS smoke set there in 31 minutes, all 52 passing, and MangaCore in 3). The Mac-only steps (queue, disk check, CI simulators, clean-up) don't run there.
+- Merges to main keep tvOS and MangaCore on the Mac; their iOS job runs on GitHub's `xcode-27` image (since 2026-12-04; before, it ran on `macos-15` with Xcode 16 and iOS 18, where the iPad layout tests fail). Nightly, manual and fork runs are unchanged. If the job count can't be read, everything stays on the Mac.
 - The caps are `CI_MAC_CAP` and `CI_HOSTED_CAP` in `tools/ci_route.py` (`--self-test` checks the rules). They're separate from the Mac's simulator slot limit (`_ci/slots`), which stays John's call.
 
 ### Which macOS jobs a PR runs
@@ -163,4 +165,20 @@ them ran three simulators at once. On the Mac:
   who needs one.
 - Check free space first (`df -h /System/Volumes/Data`); don't start a
   simulator run with less than 5 GB free.
+- **When your PR merges or closes, empty your `_threads/<name>` folder** of
+  everything a rebuild can recreate: its `dd*` DerivedData, `.xcresult`
+  bundles, `results/` and `products-*` folders, and its simulators (through
+  `delete-sim`). Keep the clone only while you still have an open PR. On
+  2026-12-01 the queue stopped for over an hour at 10 GB free (under the
+  20 GB floor) with about 20 jobs waiting, because merged PRs' threads had
+  left 37 GB in `_threads` and 42 GB of simulators behind.
+- **A cleanup may not show up in `df` right away.** Time Machine keeps a
+  local APFS snapshot from the start of each backup, and files deleted after
+  that snapshot keep using space until it is thinned. On 2026-12-01 about
+  19 GB of deletions freed nothing until the running backup finished and
+  `tmutil thinlocalsnapshots / 40000000000 4` released them (free space
+  went from 5 GB to 66 GB). Check with `tmutil listlocalsnapshots /` and
+  `tmutil status`; thin only after the backup has finished (`Running = 0`
+  and the latest backup on the server is newer than the snapshot), never
+  while one is copying.
 

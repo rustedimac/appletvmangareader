@@ -28,6 +28,8 @@ public struct LookupToken: Sendable, Equatable, Identifiable {
     public var alternatives: [WordMatch]
     /// Reading of the printed (inflected) form, in hiragana.
     public var surfaceReading: String?
+    /// How the word is used in the sentence (SenseFit), when the grammar tells.
+    public var usage: WordUsage? = nil
 
     public var id: Int { range.lowerBound }
     /// A word the reader can look up (not punctuation or an unknown run).
@@ -98,26 +100,48 @@ public struct WordFinder: Sendable {
         return false
     }
 
+    /// Parts of speech a word stretched with an extra っ can have: the
+    /// emphasis goes on adjectives, adverbs and exclamations (あっつい,
+    /// すっごく, ほんっと), never on verbs, where っ is grammar (勝った).
+    static let emphasisPartsOfSpeech: Set<String> = ["adj-i", "adj-ix", "adj-na", "adv", "adv-to", "int"]
+    /// Entries that are only grammar pieces; a stretched spelling is never one of them.
+    static let grammarOnly: Set<String> = ["prt", "suf", "pref", "ctr", "n-suf", "n-pref", "aux", "aux-v", "cop"]
+
     /// Every dictionary match for exactly this printed string, best first.
+    /// When there is none, the string is tried as a word stretched for
+    /// emphasis (Deinflector.stretchedSpellings): あっっつい is あつい.
     public func lookup(_ surface: String, afterDigit: Bool = false) -> [WordMatch] {
-        if Self.looksLikeSoundEffect(surface) { return [] }
+        let soundEffect = Self.looksLikeSoundEffect(surface)
+        let plain = soundEffect ? [] : lookup(surface, afterDigit: afterDigit, stretched: false)
+        if !plain.isEmpty { return plain }
+        // すごいいい looks like a sound effect (three kana running) but is a stretched word; ドドド stays one.
+        if soundEffect, !surface.contains(where: JapaneseText.isHiragana) { return [] }
+        if Deinflector.stretchedSpellings(surface).isEmpty { return [] }
+        return lookup(surface, afterDigit: afterDigit, stretched: true)
+    }
+
+    private func lookup(_ surface: String, afterDigit: Bool, stretched: Bool) -> [WordMatch] {
         let chars = Array(surface)
         let katakanaOnly = !chars.contains(where: { !JapaneseText.isKatakana($0) })
         var out: [WordMatch] = []
         var seenEntries: Set<Int> = []
         var variants: [(String, [DeinflectionStep])] = [(surface, [])]
         let hiragana = JapaneseText.toHiragana(surface)
-        if hiragana != surface { variants.append((hiragana, [DeinflectionStep(Deinflector.katakanaSpelling)])) }
+        if hiragana != surface, !stretched { variants.append((hiragana, [DeinflectionStep(Deinflector.katakanaSpelling)])) }
+        let sokuonCount = surface.filter { "っッ".contains($0) }.count
 
         for (variant, prefix) in variants {
-            for d in Deinflector.deinflect(variant) {
+            for d in Deinflector.deinflect(variant, stretched: stretched) {
+                // The second pass only adds stretched readings; the plain ones were already tried.
+                let stretch = d.steps.first { $0.name == Deinflector.stretched }
+                if stretched, stretch == nil { continue }
                 if d.need != .all && d.need.isDisjoint(with: .dictionary) { continue }
                 // A katakana spelling of a native word (オレ, メシ) is looked up as it is, never deinflected.
                 if !prefix.isEmpty, !d.steps.isEmpty, !surface.contains(where: JapaneseText.isHiragana) { continue }
                 // A bare 未然形 (書か, あら) is not a word by itself.
                 if d.steps.last?.name == Deinflector.irrealisStem { continue }
                 // 勉強しなければ: a noun that takes する. The noun is the dictionary entry.
-                if d.need.contains(.vs), d.text.hasSuffix("する"), d.text.count > 2 {
+                if !stretched, d.need.contains(.vs), d.text.hasSuffix("する"), d.text.count > 2 {
                     let noun = String(d.text.dropLast(2))
                     for hit in dictionary.hits(noun) where !hit.isKana || !JapaneseText.hasKanji(noun) {
                         guard let entry = dictionary.entry(hit.entry), entry.allPartsOfSpeech.contains("vs"),
@@ -141,6 +165,12 @@ public struct WordFinder: Sendable {
                     // The ee sound change only makes sense for i-adjectives and ない / たい forms.
                     if d.steps.contains(where: { $0.name == Deinflector.colloquialSound }),
                        classes.isDisjoint(with: .adjI), !entry.allPartsOfSpeech.contains("aux") { continue }
+                    if let stretch {
+                        let pos = entry.allPartsOfSpeech
+                        if d.text.count < 2 || pos.isSubset(of: Self.grammarOnly) { continue }
+                        let droppedSokuon = (stretch.spelling ?? "").filter { "っッ".contains($0) }.count < sokuonCount
+                        if droppedSokuon, pos.isDisjoint(with: Self.emphasisPartsOfSpeech) { continue }
+                    }
                     guard seenEntries.insert(entry.id).inserted else { continue }
                     let score = self.score(entry: entry, hit: hit, deinflection: d, prefixSteps: prefix.count,
                                            surface: surface, afterDigit: afterDigit)
@@ -186,7 +216,11 @@ public struct WordFinder: Sendable {
         func wordCharacter(_ c: Character) -> Bool { JapaneseText.isJapanese(c) || c.isLetter || c.isNumber }
         guard start < chars.count, wordCharacter(chars[start]) else { return nil }
         var end = start
-        while end < chars.count, end - start < maxWordLength, wordCharacter(chars[end]) || chars[end] == "ー" { end += 1 }
+        // A word runs on through long marks, and through a wave dash inside it (すご〜い).
+        func stretchMark(_ i: Int) -> Bool {
+            chars[i] == "ー" || ("〜～".contains(chars[i]) && i + 1 < chars.count && JapaneseText.isJapanese(chars[i + 1]))
+        }
+        while end < chars.count, end - start < maxWordLength, wordCharacter(chars[end]) || stretchMark(end) { end += 1 }
         var best: (length: Int, matches: [WordMatch], quality: Double)?
         var length = end - start
         while length >= 1 {
@@ -246,6 +280,26 @@ public struct WordFinder: Sendable {
             }
             out.append(makeToken(chars, i, l, chosen, hints))
             i += l
+        }
+        return Self.applyUsage(out)
+    }
+
+    /// Notes how each word is used (SenseFit.usage) and, when the best entry
+    /// has no sense of that kind but another candidate has, puts that one
+    /// first: 大分 before a verb is だいぶ (an adverb), not the place name.
+    static func applyUsage(_ tokens: [LookupToken]) -> [LookupToken] {
+        var out = tokens
+        for i in out.indices {
+            guard let usage = SenseFit.usage(of: out, at: i), let top = out[i].match else { continue }
+            out[i].usage = usage
+            guard !SenseFit.entryFits(top.entry, usage: usage),
+                  let n = out[i].alternatives.firstIndex(where: { SenseFit.entryFits($0.entry, usage: usage) }) else { continue }
+            let better = out[i].alternatives.remove(at: n)
+            out[i].alternatives.insert(top, at: 0)
+            out[i].match = better
+            if let reading = surfaceReading(surface: out[i].surface, lemma: better.lemma, lemmaReading: better.reading) {
+                out[i].surfaceReading = reading
+            }
         }
         return out
     }

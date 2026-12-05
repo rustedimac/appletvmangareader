@@ -242,6 +242,13 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
     /// Updated). Set by feeds when the server says, so rows from several
     /// servers can be merged in one order (`HomeMerge`).
     public var feedDate: Date? = nil
+    /// The series' writers (Kavita writers, Suwayomi author then artist,
+    /// Komga and OPDS authors), in the server's order. Nil when the
+    /// listing didn't say (Kavita listings: the app fetches them per
+    /// poster with the chapter count, `SeriesCount.authors`); empty when
+    /// the server knows the series has none. Shown under the poster title
+    /// and used by the Author sort (`AuthorOrder`).
+    public var authors: [String]? = nil
     /// Set by `ContentFilteredServer` on series the profile's filter puts
     /// at a partial level (Not on Home, Blurred, Blurred and Locked).
     /// Never saved (not in `CodingKeys`), so a favorite or Continue
@@ -254,7 +261,7 @@ public struct SeriesSummary: Codable, Hashable, Identifiable, Sendable {
 
     enum CodingKeys: String, CodingKey {
         case ref, title, coverURL, unreadCount, libraryID, format, categoryIDs, pageCount, pagesRead,
-             chapterCount, countUnit, unreadChapters, feedDate
+             chapterCount, countUnit, unreadChapters, feedDate, authors
     }
 
     public var id: SeriesRef { ref }
@@ -501,5 +508,6 @@ extension SeriesSummary {
         countUnit = c.tolerant(.countUnit)
         feedDate = c.tolerant(.feedDate)
         unreadChapters = c.tolerant(.unreadChapters)
+        authors = c.tolerant(.authors)
     }
 }

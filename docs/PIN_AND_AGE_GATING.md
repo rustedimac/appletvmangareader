@@ -214,7 +214,7 @@ no series page to ask on.
 | Favorites tab | Listed | Listed, blurred | Listed, blurred |
 | Collections and smart filters | Listed | Listed, blurred | Listed, blurred |
 | Series page | Opens | Opens | Asks for the PIN on every visit before anything loads (cover, chapters, bookmarks) |
-| Home: Continue Reading, Recently Updated, Newly Added, Favorites, Caught Up | Left out | Left out | Left out |
+| Home: Continue Reading, Recently Updated, Newly Added, Favorites, Up to Date | Left out | Left out | Left out |
 | Top Shelf | Left out | Left out | Left out (and a stale shelf link asks for the PIN) |
 | Bookmarks tab | Listed | Listed | Left out (they open the reader on a page); its bookmarks show on its series page after the PIN |
 | History | Listed | Listed, blurred | Left out |
@@ -278,7 +278,7 @@ Blurred or Hidden in Content & PIN → the server.
 
 **Where hidden content disappears**: Home rows, Library pages, Search,
 series pages (a hidden series reads as not found), Favorites, page
-bookmarks, Continue Reading kept on the Apple TV, Caught Up, Top Shelf, and
+bookmarks, Continue Reading kept on the Apple TV, Up to Date, Top Shelf, and
 (new in this change) server collections, smart filters and reading lists,
 which used to vanish entirely for a filtered profile.
 

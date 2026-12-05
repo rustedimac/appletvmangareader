@@ -71,6 +71,8 @@ struct DeepLinkView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var detail: SeriesDetail?
     @State private var errorMessage: String?
+    /// The series page's own stack (a tag's series, a series from there).
+    @State private var path = NavigationPath()
 
     var body: some View {
         Group {
@@ -96,9 +98,9 @@ struct DeepLinkView: View {
     private func content(_ detail: SeriesDetail) -> some View {
         switch link {
         case .series:
-            NavigationStack {
+            NavigationStack(path: $path) {
                 SeriesDetailView(series: summary(detail))
-                    .seriesNavigation()
+                    .seriesNavigation(path: $path)
                     .deepLinkCloseItem { dismiss() }
             }
         case .read(_, let chapterID, let page, _):

@@ -77,14 +77,20 @@ jobs:
           cat "$GITHUB_OUTPUT"
       # Same-repository PRs while the Mac runner is on: the Mac first, then
       # GitHub's runners when it's busy (John, 2026-12-04: "3~4 on mine and
-      # 2~3 on github simultaneously"). Merges stay on the Mac.
+      # 2~3 on github simultaneously"), then whichever line is shorter.
+      # Merges keep tvOS and MangaCore on the Mac; their iOS job runs on
+      # GitHub's xcode-27 image.
       - id: route
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.MAC_RUNNER == 'on'
         env:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           python3 tools/ci_route.py --self-test
-          python3 tools/ci_route.py core=${{ steps.pick.outputs.core }} tvos=${{ steps.pick.outputs.tvos }} ios=${{ steps.pick.outputs.ios }} | tee -a "$GITHUB_OUTPUT"
+          # A full UI suite (select_ui_tests.py prints no class list) stays
+          # on the Mac: GitHub's VMs take over 3 hours for it (PR #270).
+          full() { [ -z "$(python3 tools/select_ui_tests.py "$@" HEAD^1 2>/dev/null)" ] && echo true || echo false; }
+          python3 tools/ci_route.py core=${{ steps.pick.outputs.core }} tvos=${{ steps.pick.outputs.tvos }} ios=${{ steps.pick.outputs.ios }} \
+            tvos_full=$(full) ios_full=$(full --ios) | tee -a "$GITHUB_OUTPUT"
 
   # Seconds on Linux: catches screen titles or headers that would stay pinned
   # over scrolling rows (see tools/check_pinned_headers.py).
@@ -117,7 +123,7 @@ jobs:
       - run: python3 tools/check_testing_guide.py
 
   core-tests:
-    name: MangaCore unit tests${{ needs.changes.outputs.core_where == 'hosted' && ' (GitHub)' || '' }}
+    name: MangaCore unit tests
     # Waits for the Linux checks (under a minute) so a PR with a lint error
     # doesn't hold a macOS runner for nothing.
     needs: [changes, ui-lint]
@@ -137,8 +143,11 @@ jobs:
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
         # The xcode-27 image (PRs offloaded from the Mac): its newest released
-        # Xcode 27. macos-15 (nightly, forks): Xcode 16.
+        # Xcode 27. macos-15 (nightly, forks): Xcode 16. The job summary
+        # says it ran on GitHub (a name with an expression shows raw when
+        # the job is skipped, so the name stays plain).
         run: |
+          echo "Ran on GitHub's \`$ImageOS\` runner ($RUNNER_NAME), not the Mac (tools/ci_route.py)." >> "$GITHUB_STEP_SUMMARY"
           x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE "beta|release_candidate" | sort -V | tail -1)
           [ -n "$x" ] || x=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
           if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
@@ -148,7 +157,7 @@ jobs:
         run: swift test
 
   app:
-    name: tvOS app build and UI tests${{ needs.changes.outputs.tvos_where == 'hosted' && ' (GitHub)' || '' }}
+    name: tvOS app build and UI tests
     # Waits for the Linux checks (under a minute) so a PR with a lint error
     # doesn't hold a macOS runner for nothing.
     needs: [changes, ui-lint]
@@ -193,8 +202,11 @@ jobs:
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
         # The xcode-27 image (PRs offloaded from the Mac): its newest released
-        # Xcode 27. macos-15 (nightly, forks): Xcode 16.
+        # Xcode 27. macos-15 (nightly, forks): Xcode 16. The job summary
+        # says it ran on GitHub (a name with an expression shows raw when
+        # the job is skipped, so the name stays plain).
         run: |
+          echo "Ran on GitHub's \`$ImageOS\` runner ($RUNNER_NAME), not the Mac (tools/ci_route.py)." >> "$GITHUB_STEP_SUMMARY"
           x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE "beta|release_candidate" | sort -V | tail -1)
           [ -n "$x" ] || x=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
           if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
@@ -336,13 +348,13 @@ jobs:
   # plus the iOS UI tests (App/UITests-iOS) on an iPhone simulator, and the
   # large-screen layout tests on an iPad Pro 13-inch and an iPad mini.
   ios:
-    name: iOS app build and smoke tests${{ needs.changes.outputs.ios_where == 'hosted' && ' (GitHub)' || '' }}
+    name: iOS app build and smoke tests
     needs: [changes, ui-lint]
     if: needs.changes.outputs.ios == 'true'
     # PRs from this repository run on the maintainer's Mac while MAC_RUNNER
     # is "on" (forks stay on GitHub), with the tvOS job's guards: disk check,
     # dedicated "CI ..." simulators per runner, tools/mac_slot.py, cleanup.
-    runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.ios_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || (needs.changes.outputs.ios_where == 'hosted' && 'xcode-27' || 'macos-15') }}
+    runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.ios_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || ((needs.changes.outputs.ios_where == 'hosted' || github.event_name == 'push') && 'xcode-27' || 'macos-15') }}
     # The limit includes the wait in the Mac's simulator queue: on PR #223
     # (run 46814807689) the job waited 42 minutes for a slot, ran tests
     # for 17 with none failing, and hit the old 60. Same limit as tvOS.
@@ -368,8 +380,11 @@ jobs:
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
         # The xcode-27 image (PRs offloaded from the Mac): its newest released
-        # Xcode 27. macos-15 (nightly, forks): Xcode 16.
+        # Xcode 27. macos-15 (nightly, forks): Xcode 16. The job summary
+        # says it ran on GitHub (a name with an expression shows raw when
+        # the job is skipped, so the name stays plain).
         run: |
+          echo "Ran on GitHub's \`$ImageOS\` runner ($RUNNER_NAME), not the Mac (tools/ci_route.py)." >> "$GITHUB_STEP_SUMMARY"
           x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE "beta|release_candidate" | sort -V | tail -1)
           [ -n "$x" ] || x=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
           if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi

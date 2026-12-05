@@ -4,9 +4,7 @@
     "categoryLevels": {
       "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A": {
         "2": "hidden",
-        "3": "blurred",
-        "4": "coverBlurred",
-        "5": "offHome"
+        "3": "blurred"
       }
     },
     "filter": {
@@ -17,28 +15,16 @@
       "blurredTags": [
         "Kiss"
       ],
-      "genreLevels": {
-        "Slice of Life": "offHome",
-        "Thriller": "coverBlurred"
-      },
       "hiddenGenres": [
         "Horror",
-        "Romance",
-        "Slice of Life",
-        "Thriller"
+        "Romance"
       ],
       "hiddenTags": [
         "Gore",
-        "Cliffhanger",
-        "Kiss",
-        "Spoilers"
+        "Kiss"
       ],
       "hideUnrated": true,
-      "maxAgeRating": 8,
-      "tagLevels": {
-        "Cliffhanger": "coverBlurred",
-        "Spoilers": "offHome"
-      }
+      "maxAgeRating": 8
     }
   },
   "freeLibraryRemoved": true,
@@ -104,7 +90,10 @@
             },
             "title": "Tidewater Notes",
             "unreadChapters": 3,
-            "unreadCount": 2
+            "unreadCount": 2,
+            "authors": [
+              "Mira Tolland"
+            ]
           },
           "volumeID": "vol-3"
         }
@@ -129,7 +118,10 @@
               },
               "title": "Tidewater Notes",
               "unreadChapters": 3,
-              "unreadCount": 2
+              "unreadCount": 2,
+              "authors": [
+                "Mira Tolland"
+              ]
             }
           }
         ],
@@ -184,7 +176,8 @@
         "bookmarksSection": "expanded",
         "seriesBookmarksSection": {
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12": "collapsed"
-        }
+        },
+        "showsAuthor": false
       },
       "defaultReaderSettings": {
         "background": "black",
@@ -246,7 +239,10 @@
               "serverID": "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A"
             },
             "title": "Lantern Harbor",
-            "unreadCount": 3
+            "unreadCount": 3,
+            "authors": [
+              "Mira Tolland"
+            ]
           }
         },
         {
@@ -260,7 +256,10 @@
               "seriesID": "7",
               "serverID": "5A1D2C3B-BBBB-4E5F-8A9B-00000000000B"
             },
-            "title": "Paper Comet"
+            "title": "Paper Comet",
+            "authors": [
+              "Mira Tolland"
+            ]
           }
         },
         {
@@ -282,7 +281,10 @@
             },
             "title": "Tidewater Notes",
             "unreadChapters": 3,
-            "unreadCount": 2
+            "unreadCount": 2,
+            "authors": [
+              "Mira Tolland"
+            ]
           },
           "unreadChapters": 2
         }
@@ -324,7 +326,10 @@
             },
             "title": "Tidewater Notes",
             "unreadChapters": 3,
-            "unreadCount": 2
+            "unreadCount": 2,
+            "authors": [
+              "Mira Tolland"
+            ]
           },
           "updatedAt": 785000700
         }
@@ -382,7 +387,10 @@
           },
           "title": "Tidewater Notes",
           "unreadChapters": 3,
-          "unreadCount": 2
+          "unreadCount": 2,
+          "authors": [
+            "Mira Tolland"
+          ]
         }
       },
       "releases": {
@@ -427,28 +435,16 @@
         "blurredTags": [
           "Kiss"
         ],
-        "genreLevels": {
-          "Slice of Life": "offHome",
-          "Thriller": "coverBlurred"
-        },
         "hiddenGenres": [
           "Horror",
-          "Romance",
-          "Slice of Life",
-          "Thriller"
+          "Romance"
         ],
         "hiddenTags": [
           "Gore",
-          "Cliffhanger",
-          "Kiss",
-          "Spoilers"
+          "Kiss"
         ],
         "hideUnrated": true,
-        "maxAgeRating": 8,
-        "tagLevels": {
-          "Cliffhanger": "coverBlurred",
-          "Spoilers": "offHome"
-        }
+        "maxAgeRating": 8
       },
       "defaultReaderSettings": {
         "background": "white",
@@ -508,7 +504,8 @@
               "seriesID": "7",
               "serverID": "5A1D2C3B-BBBB-4E5F-8A9B-00000000000B"
             },
-            "title": "Paper Comet"
+            "title": "Paper Comet",
+            "authors": []
           },
           "unreadChapterIDs": [
             "69"

@@ -65,11 +65,12 @@ struct DownloadsView: View {
     @State private var editMode: EditMode = .inactive
     @State private var selection: Set<SeriesRef> = []
     @State private var insets = EdgeInsets()
+    @State private var path = NavigationPath()
 
     var body: some View {
         let queue = model.visibleDownloadQueue
         let series = model.downloadedSeriesItems
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if queue.isEmpty && series.isEmpty {
                     ScrollView(.vertical) {
@@ -110,7 +111,7 @@ struct DownloadsView: View {
                     }
                 }
             }
-            .seriesNavigation()
+            .seriesNavigation(path: $path)
         }
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
         .onChange(of: series.isEmpty) { _, empty in if empty { editMode = .inactive } }
