@@ -377,6 +377,7 @@ final class ReaderSession {
         let prefetched = preloader?.pageList(for: chapter.id)
         openTiming.mark("load")
         let task = Task { [server] in
+            self.openTiming.mark("run")
             do {
                 if let prefetched, !prefetched.isEmpty {
                     // Fetched while the last chapter was being read.
@@ -397,6 +398,7 @@ final class ReaderSession {
                     try await policy.run(timingEachAttempt: !isPDF) { _ in try await server.pages(for: chapter) }
                 }
                 try Task.checkCancellation()
+                self.openTiming.mark("fetched")
                 self.apply(pages: loaded, chapter: chapter, startPage: startPage)
             } catch is CancellationError {
             } catch {
