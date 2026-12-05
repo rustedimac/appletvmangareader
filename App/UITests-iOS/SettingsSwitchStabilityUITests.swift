@@ -120,8 +120,9 @@ final class SettingsSwitchStabilityUITests: XCTestCase {
     private func pageIsAtEnd(switchNamed name: String) -> Bool {
         guard let before = visibleCells().first(where: { $0.name == name && $0.isSwitch }) else { return false }
         let window = app.windows.firstMatch
-        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6))
-        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        // On the left, clear of the iPad tab menu.
+        let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.6))
+        let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.45))
         start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
         sleep(1)
         guard let after = visibleCells().first(where: { $0.name == name && $0.isSwitch }) else { return false }
@@ -150,10 +151,16 @@ final class SettingsSwitchStabilityUITests: XCTestCase {
         let window = snap.frame
         var cells: [XCUIElementSnapshot] = []
         Self.collect(snap, into: &cells) { $0.elementType == .cell }
+        // iPad: the floating tab menu sits over the bottom right corner,
+        // where a row's switch is; a tap there would land on a tab.
+        var menus: [XCUIElementSnapshot] = []
+        Self.collect(snap, into: &menus) { $0.identifier == "ipadMenu.tabs" }
+        let menuTop = menus.map(\.frame.minY).min() ?? .infinity
         return cells.compactMap { cell in
             let frame = cell.frame
             guard frame.width > 100, frame.height > 20,
-                  frame.minY >= window.minY + 100, frame.maxY <= window.maxY - 100 else { return nil }
+                  frame.minY >= window.minY + 100, frame.maxY <= window.maxY - 100,
+                  frame.maxY <= menuTop else { return nil }
             var switches: [XCUIElementSnapshot] = []
             Self.collect(cell, into: &switches, outermostOnly: true) { $0.elementType == .switch }
             var named: [XCUIElementSnapshot] = []
