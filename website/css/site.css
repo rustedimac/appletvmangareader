@@ -37,9 +37,16 @@ h3 { font-size: 1.0625rem; line-height: 1.35; font-weight: 650; }
 
 /* Header */
 .top { display: flex; align-items: center; gap: 24px; padding-block: 18px; }
-.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--fg); text-decoration: none; font-family: var(--font-display); font-weight: var(--display-weight); font-size: 1.1875rem; letter-spacing: var(--display-tracking); }
-.logo-mark { width: 30px; height: 30px; border-radius: 7px; background: var(--brand-midnight); border: var(--rule) solid var(--line-strong); display: grid; place-items: center; }
-.logo-mark::before { content: ""; width: 14px; height: 16px; border-radius: 1px 4px 4px 1px; background: var(--brand-violet); }
+.brand { display: inline-flex; align-items: center; color: var(--fg); text-decoration: none; border-radius: var(--radius-s); }
+.brand:focus-visible { outline: 2px solid var(--link); outline-offset: 3px; }
+.brand img { display: block; }
+.logo-head { width: 77px; height: 35px; margin-left: -3.5px; } /* files carry 10% padding; pull the lettering onto the text edge */
+.logo-foot { width: 92px; height: 64px; margin: -6.4px 0 -6.4px -6.4px; }
+/* Logo files: ivory lettering on dark, midnight (_LIGHT) on light. Follows the same two light switches as tokens.css. */
+.logo-l { display: none !important; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .logo-d { display: none !important; } :root:not([data-theme="dark"]) .logo-l { display: block !important; } }
+:root[data-theme="light"] .logo-d { display: none !important; }
+:root[data-theme="light"] .logo-l { display: block !important; }
 .nav { display: flex; gap: 26px; margin-left: auto; font-size: 0.9375rem; }
 .nav a { color: var(--fg-muted); text-decoration: none; padding-block: 6px; }
 .nav a:hover { color: var(--fg); }
