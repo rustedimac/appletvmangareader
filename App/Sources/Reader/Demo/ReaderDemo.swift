@@ -320,7 +320,9 @@ enum DemoJapanesePage {
          // bookmarks (LookupUITests).
          Bubble(columns: ["HELLO"], vertical: false, x: 0.08, y: 0.40)],
         [Bubble(columns: ["分かっています"], vertical: true, x: 0.70, y: 0.10),
-         Bubble(columns: ["必要な本を", "買っとく"], vertical: false, x: 0.10, y: 0.66)],
+         Bubble(columns: ["必要な本を", "買っとく"], vertical: false, x: 0.10, y: 0.66),
+         // あつい is 暑い, 熱い or 厚い: the card lists all three.
+         Bubble(columns: ["あついね"], vertical: false, x: 0.10, y: 0.30)],
     ]
 
     static func pngData(page: Int, size: CGSize) -> Data {

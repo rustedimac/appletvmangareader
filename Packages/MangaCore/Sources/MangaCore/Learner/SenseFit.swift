@@ -82,16 +82,22 @@ public enum SenseFit {
         return u
     }
 
+    /// Every sense that fits the usage (all of them when the usage is unknown).
+    public static func fits(_ senses: [LookupSense], usage: WordUsage?) -> [Int] {
+        guard let usage else { return Array(senses.indices) }
+        return senses.indices.filter { i in
+            let u = usages(of: senses[i])
+            return u.isEmpty || !u.isDisjoint(with: usage)
+        }
+    }
+
     /// The senses that fit how the word is used, in dictionary order, when
     /// the grammar sets them apart: some senses fit and the first one does
     /// not (otherwise the card's usual order already leads with a fitting
     /// one). Senses the tags can't place count as fitting.
     public static func fittingSenses(_ senses: [LookupSense], usage: WordUsage?) -> [Int]? {
-        guard let usage, senses.count > 1 else { return nil }
-        let fits = senses.indices.filter { i in
-            let u = usages(of: senses[i])
-            return u.isEmpty || !u.isDisjoint(with: usage)
-        }
+        guard usage != nil, senses.count > 1 else { return nil }
+        let fits = fits(senses, usage: usage)
         guard let first = fits.first, first != 0, fits.count < senses.count else { return nil }
         return fits
     }
@@ -102,5 +108,34 @@ public enum SenseFit {
             let u = usages(of: s)
             return !u.isDisjoint(with: usage)
         }
+    }
+}
+
+/// Entries the sentence can't choose between (John, 2026-12-03: "it can just
+/// show all 3"): あつい is 暑い, 熱い or 厚い, all common い-adjectives read
+/// the same. The card lists them together, each with its first meaning.
+public enum LookupCandidates {
+    /// Indices into `candidates` (the first is the best) that are equally
+    /// likely: the same reading, a dictionary score close to the best, a
+    /// sense of the kind the grammar found, and, with a translation that
+    /// matches any of them, the ones it matches best. Empty when the first
+    /// stands alone.
+    public static func undecided(_ candidates: [WordMatch], usage: WordUsage?, translation: String?) -> [Int] {
+        guard let top = candidates.first else { return [] }
+        let reading = JapaneseText.toHiragana(top.reading)
+        var group = candidates.indices.filter { i in
+            let c = candidates[i]
+            // A rare word (斬る beside 切る) is left to "Could also be".
+            return JapaneseText.toHiragana(c.reading) == reading && c.score >= top.score - 1.0
+                && (c.entry.isCommon || !top.entry.isCommon)
+                && (usage.map { SenseFit.entryFits(c.entry, usage: $0) } ?? true)
+        }
+        if let translation {
+            let scores = group.map { TranslationMatch.bestScore(candidates[$0].entry.senses, translation: translation) }
+            if let best = scores.max(), best >= 0.5 {
+                group = zip(group, scores).filter { $0.1 == best }.map(\.0)
+            }
+        }
+        return group.count >= 2 ? Array(group.prefix(4)) : []
     }
 }

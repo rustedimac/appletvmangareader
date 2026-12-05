@@ -181,6 +181,29 @@ on the device:
    entry has no sense of that kind and another candidate has, that one
    comes first (大分 before a verb is だいぶ, not the place name). Grammar
    can't tell 暑い from 熱い or 厚い (all い-adjectives); the next layers can.
+2. **Translation** (`TranslationMatch`, iOS 26 with Japanese and English
+   translation already on the device; never offers a download, not in the
+   simulator). When a hold opens a bubble, it is translated into English in
+   the background (`LookupTranslation.translateInstalled`, the better Apple
+   Intelligence model on iOS 26.4 when it is there), once per bubble text.
+   Each sense scores the best share of one of its glosses' words found in
+   the translation (lower case, gloss notes in brackets dropped, a plain
+   English stem, little words like "the" ignored); the top senses among
+   those the grammar allows lead when they match at least half a gloss and
+   not every sense ties. If the best entry has no sense in the translation
+   and another candidate has, that one shows (あつい with "hot" is never
+   厚い, "thick"); a candidate you pick by hand stays. Only English meanings
+   are matched (the card shows the grammar pick for meanings in another
+   language). The line under the pick says which layer chose it.
+
+**Same reading, can't tell** (`LookupCandidates.undecided`, John
+2026-12-03: "it can just show all 3"). When common entries read the same and
+score within 1 of the best (あつい: 暑い, 熱い, 厚い; はし; かう), fit the
+grammar, and the translation doesn't single one out, the card starts with
+"Same reading, could be any of these": up to four rows, each the word and its
+first meaning, the shown one ticked; a tap shows that entry's card. A
+translation that matches some of them keeps only those ("hot": 暑い and 熱い).
+"Could also be" lists the remaining candidates.
 
 ## The dictionary
 

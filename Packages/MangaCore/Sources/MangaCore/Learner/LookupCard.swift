@@ -43,6 +43,8 @@ public struct LookupCard: Sendable, Equatable {
         public enum Source: Sendable, Equatable {
             /// How the word is used (noun, adverb, with する…): SenseFit.
             case grammar
+            /// Its meanings show up in the bubble's English translation: TranslationMatch.
+            case translation
         }
         /// Indices into `senses`, best first.
         public var senses: [Int]
@@ -88,8 +90,9 @@ public extension LookupCard {
     ///     English; empty when JMdict has no meanings in the target language.
     ///   - glosses: that language's meanings, when downloaded.
     ///   - usage: how the word is used in its sentence (LookupToken.usage).
+    ///   - translation: the bubble translated into English on the device, when there is one.
     init(match: WordMatch, dictionary: LookupDictionary, meaningLanguage: String = "eng", glosses: LookupGlossDictionary? = nil,
-         usage: WordUsage? = nil) {
+         usage: WordUsage? = nil, translation: String? = nil) {
         let entry = match.entry
         let word: String
         if entry.kanji.contains(where: { $0.text == match.lemma }) { word = match.lemma }
@@ -115,7 +118,7 @@ public extension LookupCard {
         )
         var shownSenses = entry.senses
         defer {
-            pick = SenseFit.fittingSenses(shownSenses, usage: usage).map { SensePick(senses: $0, source: .grammar) }
+            pick = Self.pick(shownSenses, english: meaningSource != .target, usage: usage, translation: translation)
         }
         switch meaningLanguage {
         case "eng":
@@ -135,6 +138,17 @@ public extension LookupCard {
                 meaningSource = .englishNotDownloaded
             }
         }
+    }
+
+    /// The layers in order: the translation picks among the senses the
+    /// grammar allows (English meanings only: the translation is English),
+    /// else the grammar alone.
+    static func pick(_ senses: [LookupSense], english: Bool, usage: WordUsage?, translation: String?) -> SensePick? {
+        if english, let translation, senses.count > 1,
+           let matched = TranslationMatch.pick(senses, translation: translation, among: SenseFit.fits(senses, usage: usage)) {
+            return SensePick(senses: matched, source: .translation)
+        }
+        return SenseFit.fittingSenses(senses, usage: usage).map { SensePick(senses: $0, source: .grammar) }
     }
 
     private static func senses(_ senses: [LookupSense]) -> [Sense] {
