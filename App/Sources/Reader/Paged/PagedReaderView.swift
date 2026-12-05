@@ -147,8 +147,10 @@ struct PagedReaderView: View {
                 #if os(iOS)
                 // On the window, so the double-tap zones and the other
                 // layers over the page never keep a pinch from starting.
-                WindowPinch(isEnabled: annotations?.blocksReaderGestures != true && !session.isMenuPresented
-                                && !session.lookup.isPanelPresented,
+                // Also while Annotate is on: two fingers zoom page and ink
+                // together (one finger draws), and a Pencil stroke never
+                // starts one (`pinchBegan`).
+                WindowPinch(isEnabled: !session.isMenuPresented && !session.lookup.isPanelPresented,
                             began: pinchBegan, changed: pinchChanged, ended: pinchEnded)
                 #endif
                 #if os(tvOS)
@@ -836,7 +838,7 @@ struct PagedReaderView: View {
     /// on photos app"). A pinch stops any swipe under way.
     private func pinchBegan(_ value: PinchRecognizer.Value) {
         guard session.edge == nil, session.currentSpread != nil, !session.isMenuPresented, !settling,
-              !session.lookup.isPanelPresented, annotations?.inkTouchIsRecent != true,
+              !session.lookup.isPanelPresented, annotations?.pencilDown != true,
               container != .zero else { return }
         // The finger that started a drag is one of the pinch's: drop the
         // swipe, the swipe down to close and the brightness slide.

@@ -275,6 +275,9 @@ the page's edges. A pinch stops any swipe it interrupts, so it never turns
 the page or closes the reader; a finger left down afterwards pans on from
 where it is without a jump. A double tap still zooms in and out around the
 middle (Double Tap to Zoom). MangaCore `PinchZoom` has the rules.
+Pinching works while Annotate is on too: one finger draws, two fingers
+zoom and pan the page and its ink together (a stroke the second finger
+interrupts is dropped). A Pencil on the page never starts a pinch.
 
 **Holds.** A hold acts as soon as the finger has been still for
 `ReaderTouch.holdDuration` (0.4 s), with a light tap of haptic feedback,
