@@ -23,15 +23,10 @@ final class CloseGesturesUITests: XCTestCase {
 
     /// The system back swipe: from the very left edge to most of the way
     /// across, quickly.
-    /// Holds at the end before lifting: on a slow simulator (GitHub's
-    /// runners) the interactive pop lagged a third of the way behind the
-    /// finger, so a lift right at the end let go well short of halfway and
-    /// the page snapped back (both tries, PR 288's run). Holding lets the
-    /// pop catch up to the finger, so the lift is past halfway.
     private func swipeBackFromEdge() {
         let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 2, dy: 0))
         let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.5))
-        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0.4)
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .fast, thenHoldForDuration: 0)
     }
 
     /// Swipes back once the push has settled (a swipe during the push
