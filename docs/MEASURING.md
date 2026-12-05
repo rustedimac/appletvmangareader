@@ -17,7 +17,7 @@ builds.
 | Disk cache read | `DiskImageCache.data(for:)` | Reading a cached page from Caches |
 | Image decode | `ImageDecoder.decode` | ImageIO downsample plus the display-format copy |
 | Border crop | `PageCropCache.crop` | Finding a page's white or black margins |
-| Picture clean-up | `PictureProcessor.process` | Page Tone, Noise Reduction, upscale and sharpen on the GPU |
+| Picture clean-up | `PictureProcessor.process` | Scan Clean-Up, Noise Reduction, upscale and sharpen on the GPU |
 | Page turn | `PageTurnTiming` (from `ReaderSession`) | A press or tap to the new spread's images being set on screen (the next frame draws them); ends early if another turn starts first |
 | Chapter open | `ChapterOpenTiming` (from `ReaderSession`) | Opening a chapter to its opening spread's images being set on screen; also chapter changes in the reader. The `-turnTimingLog` line backdates the first open to the tap and splits it: `task` (the reader's task runs), `client`, `session`, `start`, `load`, `run` (the page-list task runs on the main actor), `fetched` (page list back), `list` (page list applied) |
 | Page list | `ChapterOpenTiming` | From the page-list request to the list being applied |

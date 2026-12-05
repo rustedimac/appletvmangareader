@@ -102,7 +102,9 @@ struct PagedReaderView: View {
                 // shrinking a little and fading, like the Photos viewer.
                 .modifier(CloseDragEffect(offset: closeOffset, height: geo.size.height))
                 #endif
-                if session.loadState == .loaded, session.pageCount > 0,
+                // Not while annotating: the tool palette can sit anywhere
+                // along the bottom, and the page bar steps aside then too.
+                if session.loadState == .loaded, session.pageCount > 0, !isAnnotating,
                    ReaderHUDPolicy.showsPageNumber(session) || viewport.isZoomed {
                     PageIndicator(session: session, viewport: viewport,
                                   showsPage: ReaderHUDPolicy.showsPageNumber(session),
@@ -265,6 +267,14 @@ struct PagedReaderView: View {
         }
     }
 
+    private var isAnnotating: Bool {
+        #if os(iOS)
+        annotations?.isAnnotating == true
+        #else
+        false
+        #endif
+    }
+
     #if os(iOS)
     /// The current spread's ink, which takes the Pencil (or, annotating on
     /// iPhone, a finger). It follows a swipe like the spread under it.
@@ -274,6 +284,17 @@ struct PagedReaderView: View {
         return SpreadInkOverlay(annotations: annotations, pages: pages,
                                 acceptsInput: !session.isMenuPresented && !settling,
                                 revision: annotations.revision, isAnnotating: annotations.isAnnotating)
+            .background {
+                // The layers page's Page row is off: plain paper over each
+                // page's frame (same zoom and pan), so only the ink shows.
+                // White, not the reader background: ink is mostly dark.
+                if annotations.hidesPage {
+                    Canvas { context, _ in
+                        for page in pages { context.fill(Path(page.rect), with: .color(.white)) }
+                    }
+                    .allowsHitTesting(false)
+                }
+            }
             .frame(width: size.width, height: size.height)
             .offset(x: swipeOffset)
             .allowsHitTesting(annotations.takesInput && !session.isMenuPresented)
