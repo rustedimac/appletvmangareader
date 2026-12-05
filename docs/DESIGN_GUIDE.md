@@ -686,18 +686,19 @@ consistency audit checks new screens for the rest (docs/HIG_AUDIT.md).
 
 ### Text that acts, lookup chips (series page)
 
-On the Apple TV series page (John, 2026-11-29) the title and a long
-description are buttons drawn as plain text until they take focus, then a
-white platter like a focused system button (`LookupTextStyle`); the platter
-reaches past the text so the column still lines up. Authors (with a person
-symbol) and genres/tags sit under the title block as one wrapping row of
-66 pt chips (`TagChips`, `FlowLayout`, `Space.l` apart), so the remote moves
-across them like any row. A title or author opens the choices panel with
-Search in App (the results, a shelf per server headed "Results for “…”",
-open on top of the series page, so Back returns to it with focus where it
-was; iPhone and iPad run it in the Search tab instead) and Search the Web
-on Phone (a QR code, since Apple TV has no browser); a tag opens every
-series with it on that server, and Back returns the same way. A description
+On the Apple TV series page (John, 2026-11-29) the title, the authors and a
+long description are buttons drawn as plain text until they take focus, then
+a white platter like a focused system button (`LookupTextStyle`); the
+platter reaches past the text so the column still lines up. Authors are
+link-colored names at the start of the detail line, "Demo Author ·
+Completed · 2 of 8 read", like iPhone and iPad (John, 2026-12-04: not
+chips). Genres/tags sit under the title block as one wrapping row of 66 pt
+chips (`TagChips`, `FlowLayout`, `Space.l` apart), so the remote moves
+across them like any row. A click on the title or an author searches this
+app only, no choices panel and no web search (John, 2026-12-04): the
+results, a shelf per server headed "Results for “…”", open on top of the
+series page, so Back returns to it with focus where it was. A tag opens
+every series with it on that server, and Back returns the same way. A description
 longer than two lines fades its second line and shows More; a click opens
 it in place and Less closes it. Text that fits stays plain, unfocusable
 text.
