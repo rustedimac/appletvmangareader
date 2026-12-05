@@ -47,7 +47,7 @@ Same `ReaderSession`, `ReaderNavigator`, `SpreadLayout`, `ReaderSettings` as tvO
 | Pinch | zoom 1x to 4x, page pans while zoomed, turns disabled until back at 1x | zoom the strip (columns stay joined) | text size |
 | Double tap (by Double Tap to Zoom: Center Only, the default, = the Menu zones and anywhere while zoomed; Everywhere; Off) | zoom to Zoom Level (2x) / back to fit | — | — |
 | Long-press a page | Look Up on Japanese text under the finger, read only then ([LOOKUP.md](LOOKUP.md)); elsewhere nothing (no hold to bookmark, John 2026-12-02: the top bar's bookmark button does that) | same | — |
-| Hold Japanese text (0.8 s) | Look Up panel for that bubble, at any time ([LOOKUP.md](LOOKUP.md)); a tap on text is still a tap | same | — |
+| Hold Japanese text (0.5 s) | Look Up panel for that bubble, at any time ([LOOKUP.md](LOOKUP.md)); a tap on text is still a tap | same | — |
 | Drag the bottom slider | scrub pages (the tvOS scrubber's thumbnails above it) | jump | jump |
 | Apple Pencil on a page (iPad) | draws on the active layer (docs/ANNOTATIONS.md); double-tap or squeeze turns Annotate on | — | — |
 | Annotate button (top bar) | shows the tool palette (the page bar steps aside); on iPhone a finger draws while it is on | — | — |

@@ -55,11 +55,10 @@ final class LookupSession {
         var frame: CGRect
     }
 
-    /// How long a finger stays on text before Look Up opens (John,
-    /// 2026-11-30: "a second or two hold on text whenever I don't know").
-    /// Longer than the page hold (`ReaderTouch.holdDuration`, bookmark), so
-    /// a hold on text never bookmarks. Settings > Default Reader Settings >
-    /// Japanese Look Up > Hold Time (`LookupHold`).
+    /// How long a finger stays on text before Look Up opens: 0.5 s by
+    /// default (John, 2026-12-05; 0.8 s before), never shorter than the
+    /// page hold (`ReaderTouch.holdDuration`). Settings > Default Reader
+    /// Settings > Japanese Look Up > Hold Time (`LookupHold`).
     static var holdDuration: Double { LookupHold.duration }
 
     /// Whole pages read for VoiceOver, by page identity (the page image's
@@ -73,8 +72,12 @@ final class LookupSession {
     /// The bubble a finger is holding, before the hold opens Look Up: the
     /// page draws it filling in (`LookupPageOverlay`).
     private(set) var pressing: Hit?
-    /// How long the held bubble takes to fill in.
+    /// How long the held bubble takes to fill in from `pressStart`.
     private(set) var pressDuration = LookupHold.standard
+    /// How full the held bubble starts (0...1): the part of the hold that
+    /// passed while its text was read, so the bubble and the ring under the
+    /// finger (`LookupHoldRing`) fill in step.
+    private(set) var pressStart = 0.0
     /// The panel is open without a selection: the dictionary isn't on this device yet.
     private(set) var needsDictionary = false
     var translation: Translation = .none
@@ -186,6 +189,7 @@ final class LookupSession {
 
     /// A page came on screen: keep its picture for a hold, without reading it.
     func register(page: String, source: Source) {
+        PageTextRecognizer.warmUp()
         sources.removeAll { $0.page == page }
         sources.append((page, source))
         if sources.count > Self.maxSources { sources.removeFirst(sources.count - Self.maxSources) }
@@ -217,28 +221,82 @@ final class LookupSession {
         let render: @Sendable (CGRect) -> CGImage? = { source.render($0) }
         let width = Double(size.width), height = Double(size.height)
         var area = Self.area(around: spot, width: width, height: height)
+        let started = ContinuousClock.now
         for attempt in 0..<Self.maxReads {
             let rect = CGRect(x: area.x * width, y: area.y * height, width: area.width * width, height: area.height * height)
-            let text: PageText
+            let read: PageTextRecognizer.HeldRead
+            let readStart = ContinuousClock.now
             do {
-                text = try await recognizer.text(in: rect, pixelWidth: size.width, pixelHeight: size.height, render: render)
+                // One read per area: a cut-off bubble's area is read again
+                // anyway, so only the last read gets a second, furigana-free pass.
+                read = try await recognizer.heldText(in: rect, pixelWidth: size.width, pixelHeight: size.height, render: render)
             } catch {
                 Self.log.debug("read: recognition failed: \(String(describing: error), privacy: .public)")
                 return nil
             }
-            Self.log.debug("read \(attempt + 1): \(text.bubbles.count) bubbles in \(Int(rect.width))x\(Int(rect.height)) px")
+            let text = read.text
+            Self.log.debug("read \(attempt + 1): \(text.bubbles.count) bubbles in \(Int(rect.width))x\(Int(rect.height)) px, \(Self.ms(since: readStart)) ms (hold \(Self.ms(since: started)) ms)")
             guard !Task.isCancelled else { return nil }
-            let complete = text.bubbles.filter { !Self.touchesInnerEdge($0.box, of: area, aspect: width / height) }
             let found = text.bubbles.first { contains($0, spot) }
             // A bubble cut off by the read area's edge: read again around all of it.
-            if let found, attempt < Self.maxReads - 1, !complete.contains(found) {
+            if let found, attempt < Self.maxReads - 1, Self.touchesInnerEdge(found.box, of: area, aspect: width / height) {
                 area = Self.grown(area, toHold: found.box, aspect: width / height)
                 continue
             }
-            readAreas[spot.page, default: []].append(ReadArea(box: area, bubbles: found.map { complete.contains($0) ? complete : complete + [$0] } ?? complete))
-            return found.map { hit($0, spot) }
+            let hit = keep(text, area: area, spot: spot, aspect: width / height)
+            if let hit, let refine = read.refine { refineLater(hit, refine: refine, area: area, spot: spot, aspect: width / height) }
+            return hit
         }
         return nil
+    }
+
+    /// Keeps what a read found in `area` for later holds; the held bubble
+    /// under `spot`, if any.
+    private func keep(_ text: PageText, area: TextBox, spot: Spot, aspect: Double) -> Hit? {
+        let complete = text.bubbles.filter { !Self.touchesInnerEdge($0.box, of: area, aspect: aspect) }
+        let found = text.bubbles.first { contains($0, spot) }
+        let bubbles = found.map { complete.contains($0) ? complete : complete + [$0] } ?? complete
+        var areas = readAreas[spot.page] ?? []
+        if let same = areas.lastIndex(where: { $0.box == area }) { areas[same].bubbles = bubbles } else { areas.append(ReadArea(box: area, bubbles: bubbles)) }
+        readAreas[spot.page] = areas
+        return found.map { hit($0, spot) }
+    }
+
+    /// A hold's second read (furigana painted out), still running or done.
+    /// Its text replaces the first read's in what later holds find, and in
+    /// the panel when it opened on the first read and nobody has changed it.
+    private final class Refinement {
+        let quick: Hit
+        var better: Hit?
+        var done = false
+        /// The panel as it opened on the first read.
+        var opened: Selection?
+        var task: Task<Void, Never>?
+        init(quick: Hit) { self.quick = quick }
+    }
+
+    @ObservationIgnored private var refinement: Refinement?
+
+    private func refineLater(_ quick: Hit, refine: @escaping @Sendable () async throws -> PageText,
+                             area: TextBox, spot: Spot, aspect: Double) {
+        refinement?.task?.cancel()
+        let job = Refinement(quick: quick)
+        refinement = job
+        let start = ContinuousClock.now
+        job.task = Task { [weak self] in
+            let text = try? await refine()
+            guard let self, !Task.isCancelled, self.refinement === job else { return }
+            job.done = true
+            guard let text else { return }
+            job.better = self.keep(text, area: area, spot: spot, aspect: aspect)
+            Self.log.debug("second read (furigana out): \(Self.ms(since: start)) ms, \(job.better?.bubble.text == quick.bubble.text ? "same text" : "text changed", privacy: .public)")
+            guard let better = job.better, let opened = job.opened, self.selection == opened else { return }
+            self.select(page: better.page, bubble: better.bubble, x: better.x, y: better.y, frame: better.frame)
+        }
+    }
+
+    private static func ms(since start: ContinuousClock.Instant) -> Int {
+        Int(start.duration(to: .now) / .milliseconds(1))
     }
 
     /// The part of a page read around a held point: half the page's width
@@ -311,19 +369,27 @@ final class LookupSession {
         return nil
     }
 
-    /// A finger came down on text: draw the hold filling in over `duration`
-    /// (what is left of the hold once the text under it was read).
-    func beginPress(_ hit: Hit, duration: Double) {
+    /// A finger came down on text: draw the hold filling in from `start`
+    /// (0...1) over `duration` (what is left of the hold once the text
+    /// under it was read).
+    func beginPress(_ hit: Hit, duration: Double, start: Double = 0) {
         pressDuration = duration
+        pressStart = min(1, max(0, start))
         pressing = hit
     }
 
     func endPress() { if pressing != nil { pressing = nil } }
 
-    /// The hold on text lasted: open Look Up on it.
+    /// The hold on text lasted: open Look Up on it. When the hold's second
+    /// read (furigana painted out) is already done, on its text; otherwise
+    /// on the first read's, and the panel switches when the second lands
+    /// (`Refinement`).
     func select(_ hit: Hit) {
         pressing = nil
-        select(page: hit.page, bubble: hit.bubble, x: hit.x, y: hit.y, frame: hit.frame)
+        let refinement = refinement?.quick == hit ? refinement : nil
+        let open = refinement?.better ?? hit
+        select(page: open.page, bubble: open.bubble, x: open.x, y: open.y, frame: open.frame)
+        if let refinement, !refinement.done { refinement.opened = selection }
     }
 
     // MARK: Selection
