@@ -66,6 +66,9 @@ struct ReaderMenu: View {
                 .navigationTitle("Options")
                 .toolbar(.hidden, for: .navigationBar)
                 .containerBackground(.clear, for: .navigation)
+                // The palette's "Layers…" opens the options on the layers page.
+                .onAppear { openRequestedLayers() }
+                .onChange(of: annotations?.layersPageRequested) { _, _ in openRequestedLayers() }
                 .navigationDestination(for: ReaderMenuPage.self) { page in
                     switch page {
                     case .layers:
@@ -79,6 +82,14 @@ struct ReaderMenu: View {
         menu
         #endif
     }
+
+    #if os(iOS)
+    private func openRequestedLayers() {
+        guard let annotations, annotations.layersPageRequested else { return }
+        annotations.layersPageRequested = false
+        if pages.last != .layers { pages = [.layers] }
+    }
+    #endif
 
     private var menu: some View {
         layout
@@ -190,10 +201,21 @@ struct ReaderMenu: View {
                 guard key?.hasPrefix("tab.") == true else { return }
                 withAnimation { proxy.scrollTo(Self.topID, anchor: .top) }
             }
+            #if os(iOS)
+            // Opened while annotating: straight to the Annotations group
+            // (John, 2026-12-03), opened and at the top of what shows. The
+            // group isn't saved as open for next time.
+            .onAppear {
+                guard annotations?.isAnnotating == true else { return }
+                openGroups.insert(ReaderMenuGroup.annotations.rawValue)
+                DispatchQueue.main.async { proxy.scrollTo(Self.annotationsID, anchor: .top) }
+            }
+            #endif
         }
     }
 
     private static let topID = "reader.menu.top"
+    private static let annotationsID = "reader.menu.annotations.group"
 
     /// The drawer's spacing on the TV canvas, and the touch values for the
     /// iPhone sheet and iPad popover (iOS form margins, 44 pt targets).
@@ -622,6 +644,10 @@ struct ReaderMenu: View {
             case .color:
                 return spec(key, item.title, PictureColorMode.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: picture.color) { set(\.picture.color, $0) }
+            case .tint:
+                return spec(key, item.title, PageTint.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: picture.tint,
+                            footnote: PictureFootnotes.tint) { set(\.picture.tint, $0) }
             case .tone:
                 return spec(key, item.title, PictureTone.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: picture.tone,
@@ -909,6 +935,8 @@ struct ReaderMenu: View {
                 .accessibilityIdentifier("reader.menu.showAnnotations")
                 PanelValueRow(title: "Layers", value: annotations.layersSummary) { pages.append(.layers) }
                     .accessibilityIdentifier("reader.menu.layers")
+                PanelValueRow(title: "Show Annotation Gestures", value: "") { annotations.showsDemo = true }
+                    .accessibilityIdentifier("reader.menu.annotationGestures")
                 ForEach(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad)) { item in
                     pickerRow(.setting(item))
                     PanelFootnote("Always draws the moment the Pencil touches a page. While Annotating draws only while Annotate is on.",
@@ -917,6 +945,7 @@ struct ReaderMenu: View {
                 }
             }
         }
+        .id(Self.annotationsID)
     }
     #endif
 
@@ -979,6 +1008,12 @@ struct ReaderMenu: View {
             }
         case .color, .tone, .sharpen:
             pickerRow(.picture(item))
+        case .tint:
+            pickerRow(.picture(item))
+            #if os(iOS)
+            // The system pop-up menu has no room for the footnote.
+            PanelFootnote(PictureFootnotes.tint, leading: MenuMetrics.footnoteLeading)
+            #endif
         case .denoise:
             pickerRow(.picture(item))
             #if os(iOS)

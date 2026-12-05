@@ -163,7 +163,10 @@ public enum PictureMenuItem: String, CaseIterable, Sendable, Identifiable {
     case brightness
     case contrast
     case color
-    /// Old-scan clean-up: paper and ink.
+    /// Page Tone: a warm or sepia tint over every page (`PageTint`).
+    case tint
+    /// Scan Clean-Up: old scans' yellowed paper and faded ink
+    /// (`PictureTone`). Its key stays "tone" for saved focus and tests.
     case tone
     /// Old-scan clean-up: grain and JPEG blocks.
     case denoise
@@ -177,7 +180,8 @@ public enum PictureMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .brightness: return "Brightness"
         case .contrast: return "Contrast"
         case .color: return "Color"
-        case .tone: return "Page Tone"
+        case .tint: return "Page Tone"
+        case .tone: return "Scan Clean-Up"
         case .denoise: return "Noise Reduction"
         case .sharpen: return "Sharpen"
         case .upscaling: return "Upscaling"
@@ -338,8 +342,9 @@ public enum ReaderMenuOptions {
         return "\(text)×"
     }
 
-    /// Rows of the Picture tab. Page tone, noise reduction, sharpening and
-    /// upscaling re-render page images, which only the paged reader does.
+    /// Rows of the Picture tab. Page Tone is a live tint, so both readers
+    /// have it. Scan clean-up, noise reduction, sharpening and upscaling
+    /// re-render page images, which only the paged reader does.
     /// `brightness: false` leaves out the Brightness row: on iPhone and
     /// iPad the screen's own brightness does that job (a slide up or down
     /// in the paged reader, Control Center anywhere).
@@ -347,7 +352,7 @@ public enum ReaderMenuOptions {
         let items: [PictureMenuItem]
         switch settings.mode {
         case .paged: items = PictureMenuItem.allCases
-        case .webtoon: items = [.brightness, .contrast, .color]
+        case .webtoon: items = [.brightness, .contrast, .color, .tint]
         }
         return brightness ? items : items.filter { $0 != .brightness }
     }

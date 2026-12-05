@@ -171,6 +171,12 @@ final class WebtoonImageLoader {
     /// Decodes `data` as `plan` says: downsampled with ImageIO, redrawn to
     /// the exact plan size when the page is split, then cut into tiles
     /// (crops share the decoded bitmap).
+    ///
+    /// The result is always 32-bit BGRA, premultiplied, sRGB: the format
+    /// the GPU shows as is. Grayscale or CMYK scans, 16-bit PNGs and
+    /// wide-gamut images would otherwise be converted by Core Animation on
+    /// the main thread when the page first scrolls into view, a visible
+    /// stutter each time (docs/PERFORMANCE.md).
     nonisolated static func decode(_ data: Data, plan: WebtoonTilePlan) throws -> [CGImage] {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
             throw MangaError.decoding("Not an image")
@@ -184,23 +190,16 @@ final class WebtoonImageLoader {
         guard let decoded = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
             throw MangaError.decoding("Couldn't decode image")
         }
-        guard plan.requiresExactSize else { return [decoded] }
+        guard plan.requiresExactSize else {
+            return [isDisplayReady(decoded) ? decoded : try redraw(decoded, width: decoded.width, height: decoded.height)]
+        }
 
         let w = plan.decodeWidth, h = plan.decodeHeight
         let exact: CGImage
-        if decoded.width == w && decoded.height == h {
+        if decoded.width == w && decoded.height == h && isDisplayReady(decoded) {
             exact = decoded
         } else {
-            guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
-                                      space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue
-                                          | CGBitmapInfo.byteOrder32Little.rawValue) else {
-                throw MangaError.decoding("Couldn't allocate image")
-            }
-            ctx.interpolationQuality = .high
-            ctx.draw(decoded, in: CGRect(x: 0, y: 0, width: w, height: h))
-            guard let image = ctx.makeImage() else { throw MangaError.decoding("Couldn't draw image") }
-            exact = image
+            exact = try redraw(decoded, width: w, height: h)
         }
         return try plan.tiles.map { tile in
             guard let crop = exact.cropping(to: CGRect(x: 0, y: tile.sourceY, width: w, height: tile.sourceHeight)) else {
@@ -208,5 +207,30 @@ final class WebtoonImageLoader {
             }
             return crop
         }
+    }
+
+    nonisolated private static let displayBitmapInfo = CGImageAlphaInfo.premultipliedFirst.rawValue
+        | CGBitmapInfo.byteOrder32Little.rawValue
+
+    /// Whether Core Animation can show `image` without converting it.
+    nonisolated static func isDisplayReady(_ image: CGImage) -> Bool {
+        guard image.bitsPerComponent == 8, image.bitsPerPixel == 32,
+              image.colorSpace?.name == CGColorSpace.sRGB else { return false }
+        let alpha = image.alphaInfo
+        let order = image.bitmapInfo.intersection(.byteOrderMask)
+        return order == .byteOrder32Little && (alpha == .premultipliedFirst || alpha == .noneSkipFirst)
+    }
+
+    /// Draws `image` into a BGRA premultiplied sRGB bitmap of the given size.
+    nonisolated static func redraw(_ image: CGImage, width w: Int, height h: Int) throws -> CGImage {
+        guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
+                                  space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                  bitmapInfo: displayBitmapInfo) else {
+            throw MangaError.decoding("Couldn't allocate image")
+        }
+        ctx.interpolationQuality = .high
+        ctx.draw(image, in: CGRect(x: 0, y: 0, width: w, height: h))
+        guard let drawn = ctx.makeImage() else { throw MangaError.decoding("Couldn't draw image") }
+        return drawn
     }
 }

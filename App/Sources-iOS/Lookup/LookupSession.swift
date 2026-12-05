@@ -20,8 +20,15 @@ final class LookupSession {
         var tokenIndex: Int?
         /// Which of the word's candidate entries shows (0 = the best).
         var candidate = 0
+        /// A run a hold-then-drag covered that the dictionary knows whole but
+        /// the bubble's words split (`LookupDrag`); its card shows instead of
+        /// a token's.
+        var run: LookupToken?
+        /// The characters a hold-then-drag covers now, while the finger is
+        /// down: the page tints them (`LookupPageOverlay`).
+        var dragged: Range<Int>?
 
-        var token: LookupToken? { tokenIndex.map { tokens[$0] } }
+        var token: LookupToken? { run ?? tokenIndex.map { tokens[$0] } }
 
         /// The entries the selected word could be, best first.
         var candidates: [WordMatch] {
@@ -80,6 +87,15 @@ final class LookupSession {
     var translation: Translation = .none
     /// Bumped to ask the panel's translation task to run.
     private(set) var translationRequest = 0
+    /// Bubbles translated into English in the background, by their text, so
+    /// the card can lead with the meaning the translation uses
+    /// (`TranslationMatch`, docs/LOOKUP.md "Meaning in context"). Only with
+    /// Japanese and English already on the device; never asks to download.
+    @ObservationIgnored private var contextTranslations: [String: String] = [:]
+    /// Apple Intelligence's picks (`ModelPick`), by bubble text and word
+    /// range: the candidate entry and its sense.
+    @ObservationIgnored private var modelPicks: [String: (candidate: Int, sense: Int)] = [:]
+    @ObservationIgnored private var modelTask: Task<Void, Never>?
     /// The card's meanings machine-translated (languages JMdict has no meanings in).
     var meaningTranslation: Translation = .none
     private(set) var meaningTranslationRequest = 0
@@ -320,6 +336,66 @@ final class LookupSession {
 
     func endPress() { if pressing != nil { pressing = nil } }
 
+    // MARK: Hold then drag
+
+    /// A finger has held text long enough that its moves belong to Look Up:
+    /// they extend the selection (`drag(to:)`) instead of swiping the page,
+    /// scrolling the strip or closing the reader. Set by `ReaderPageMenu`
+    /// once the page hold (`ReaderTouch.holdDuration`) passed on text, and
+    /// cleared a moment after the finger lifts, so the readers' own drag
+    /// endings still see it.
+    private(set) var holdsTouch = false
+    /// Look Up opened under a finger that is still down: the side panel
+    /// floats over the page until it lifts, so the page doesn't slide out
+    /// from under the finger (`LookupPresentation`).
+    private(set) var openedUnderFinger = false
+    /// The held word's characters, where a drag starts from.
+    @ObservationIgnored private var dragAnchor: Range<Int>?
+
+    func holdTouch() { if !holdsTouch { holdsTouch = true } }
+
+    /// The finger lifted: the selection stays where the drag left it.
+    func releaseTouch() {
+        dragAnchor = nil
+        if var current = selection, current.dragged != nil {
+            current.dragged = nil
+            selection = current
+        }
+        if holdsTouch { holdsTouch = false }
+        if openedUnderFinger { openedUnderFinger = false }
+    }
+
+    /// The held finger moved to `spot`: the selection runs from the held
+    /// word to the character under the finger, and the card shows that run
+    /// when the dictionary knows it whole, else the word under the finger
+    /// (`LookupDrag.target`). Stays in the held bubble: past its edge the
+    /// nearest character counts. True when the card changed.
+    @discardableResult
+    func drag(to spot: Spot) -> Bool {
+        guard var current = selection, current.page == spot.page, let finder = model.finder,
+              let finger = current.bubble.characterIndex(atX: spot.x, y: spot.y) else { return false }
+        let anchor = dragAnchor ?? current.token?.range ?? finger..<(finger + 1)
+        dragAnchor = anchor
+        let range = LookupDrag.range(anchor: anchor, to: finger)
+        guard let target = LookupDrag.target(range: range, finger: finger, text: current.bubble.text,
+                                             tokens: current.tokens, finder: finder) else { return false }
+        let before = current.token?.range
+        current.dragged = range
+        switch target {
+        case .token(let index):
+            current.run = nil
+            current.tokenIndex = index
+        case .run(let run):
+            current.run = run
+            current.tokenIndex = nil
+        }
+        let changed = current.token?.range != before
+        if changed { current.candidate = 0 }
+        guard current != selection else { return false }
+        if changed { apply(current) } else { selection = current }
+        return changed
+    }
+
     /// The hold on text lasted: open Look Up on it.
     func select(_ hit: Hit) {
         pressing = nil
@@ -331,6 +407,7 @@ final class LookupSession {
     /// A tap on a bubble, at a point in page fractions.
     func select(page: String, bubble: PageTextBubble, x: Double, y: Double, frame: CGRect?) {
         model.checkForUpdateIfDue()
+        if holdsTouch, !isPanelPresented { openedUnderFinger = true }
         guard let finder = model.finder else {
             needsDictionary = true
             return
@@ -342,6 +419,8 @@ final class LookupSession {
             // The same bubble again: move to the word under the finger.
             if let index = Self.tokenIndex(in: current.tokens, bubble: bubble, x: x, y: y) {
                 current.tokenIndex = index
+                current.run = nil
+                current.dragged = nil
                 current.candidate = 0
                 apply(current)
             }
@@ -355,6 +434,25 @@ final class LookupSession {
         var next = Selection(page: page, bubble: bubble, tokens: tokens, furigana: WordFinder.furigana(tokens))
         next.tokenIndex = Self.tokenIndex(in: tokens, bubble: bubble, x: x, y: y) ?? tokens.firstIndex(where: \.isWord)
         apply(next)
+        translateForContext(text)
+        if LookupModelPick.isOn, #available(iOS 26, *) { OnDeviceSensePicker.prewarm() }
+    }
+
+    /// Translates the bubble into English in the background, once per text,
+    /// then lets the card pick again with it.
+    private func translateForContext(_ text: String) {
+        guard contextTranslations[text] == nil else { return }
+        Task {
+            guard let english = await LookupTranslation.translateInstalled(text) else { return }
+            if contextTranslations.count > 40 { contextTranslations.removeAll() }
+            contextTranslations[text] = english
+            guard var current = selection, current.bubble.text == text else { return }
+            if current.candidate == 0, let better = TranslationMatch.betterCandidate(current.candidates, translation: english) {
+                current.candidate = better
+                selection = current
+            }
+            refreshCard()
+        }
     }
 
     /// The word token under a point; a tap on punctuation picks the nearest word.
@@ -373,7 +471,21 @@ final class LookupSession {
     func selectToken(_ index: Int) {
         guard var current = selection, current.tokens.indices.contains(index), current.tokens[index].isWord else { return }
         current.tokenIndex = index
+        current.run = nil
+        current.dragged = nil
         current.candidate = 0
+        apply(current)
+    }
+
+    /// The dragged run's chip: back to its own card (after another entry
+    /// of it was picked under Could Also Be).
+    func selectRun() {
+        guard var current = selection, current.run != nil, current.candidate != 0 else { return }
+        current.candidate = 0
+        if let english = contextTranslations[current.bubble.text],
+           let better = TranslationMatch.betterCandidate(current.candidates, translation: english) {
+            current.candidate = better
+        }
         apply(current)
     }
 
@@ -392,10 +504,73 @@ final class LookupSession {
     /// The selected word's card, with meanings in the target language when
     /// the dictionary has them (`LookupModel.glosses(for:)`).
     func refreshCard() {
-        guard let match = selection?.match, let finder = model.finder else { card = nil; return }
+        guard let selection, let match = selection.match, let finder = model.finder else { card = nil; return }
         let code = LookupLanguage.jmdictCode(for: target)
+        let picked = modelPicks[Self.modelKey(selection)]
         card = LookupCard(match: match, dictionary: finder.dictionary,
-                          meaningLanguage: code ?? "", glosses: code.flatMap { model.glosses(for: $0) })
+                          meaningLanguage: code ?? "", glosses: code.flatMap { model.glosses(for: $0) },
+                          usage: selection.token?.usage,
+                          translation: contextTranslations[selection.bubble.text],
+                          modelSense: picked?.candidate == selection.candidate ? picked?.sense : nil)
+        if picked == nil { askModel(selection) }
+    }
+
+    private static func modelKey(_ selection: Selection) -> String {
+        "\(selection.bubble.text)|\(selection.token?.range.lowerBound ?? -1)"
+    }
+
+    /// Asks Apple's on-device model which meaning fits (iOS 26, Apple
+    /// Intelligence on, `LookupModelPick` on), once per word of a bubble,
+    /// among the entries the sentence can't choose between. The card shows
+    /// the grammar and translation pick until the answer comes.
+    private func askModel(_ selection: Selection) {
+        guard LookupModelPick.isOn, #available(iOS 26, *), OnDeviceSensePicker.isAvailable, let token = selection.token else { return }
+        let matches = selection.candidates
+        let english = contextTranslations[selection.bubble.text]
+        var group = LookupCandidates.undecided(matches, usage: token.usage, translation: english)
+        if group.isEmpty { group = [selection.candidate] }
+        let options = ModelPick.options(matches, candidates: group, usage: token.usage)
+        guard options.count > 1 else { return }
+        let key = Self.modelKey(selection)
+        let sentence = selection.bubble.text
+        modelTask?.cancel()
+        modelTask = Task {
+            guard let result = await OnDeviceSensePicker.pick(sentence: sentence, surface: token.surface, options: options),
+                  !Task.isCancelled else { return }
+            Self.log.info("Model pick \(result.seconds, format: .fixed(precision: 2)) s, \(options.count) options")
+            if modelPicks.count > 200 { modelPicks.removeAll() }
+            modelPicks[key] = (result.option.candidate, result.option.sense)
+            guard var current = self.selection, Self.modelKey(current) == key else { return }
+            if current.candidate != result.option.candidate, group.contains(current.candidate) {
+                current.candidate = result.option.candidate
+                self.selection = current
+            }
+            refreshCard()
+        }
+    }
+
+    /// One of the entries the sentence can't choose between, for the card's
+    /// "any of these" list: how it is written and its first meaning.
+    struct SameReading: Equatable {
+        var candidate: Int
+        var word: String
+        var meaning: String
+    }
+
+    /// Entries equally likely for the selected word (`LookupCandidates`),
+    /// listed together on the card (John, 2026-12-03: "it can just show all
+    /// 3"). Empty when one stands alone.
+    var sameReading: [SameReading] {
+        guard let selection, let finder = model.finder else { return [] }
+        let candidates = selection.candidates
+        let english = contextTranslations[selection.bubble.text]
+        let glosses = LookupLanguage.jmdictCode(for: target).flatMap { model.glosses(for: $0) }
+        return LookupCandidates.undecided(candidates, usage: selection.token?.usage, translation: english).map { i in
+            let m = candidates[i]
+            let card = LookupCard(match: m, dictionary: finder.dictionary, meaningLanguage: LookupLanguage.jmdictCode(for: target) ?? "",
+                                  glosses: glosses)
+            return SameReading(candidate: i, word: card.word, meaning: card.senses.first?.glosses.prefix(3).joined(separator: "; ") ?? "")
+        }
     }
 
     /// The dictionary arrived while the panel was asking for it.
@@ -405,11 +580,14 @@ final class LookupSession {
 
     func dismiss() {
         stopSpeaking()
+        modelTask?.cancel()
         selection = nil
         card = nil
         selectionFrame = nil
         needsDictionary = false
         pressing = nil
+        dragAnchor = nil
+        openedUnderFinger = false
         translation = .none
         meaningTranslation = .none
     }
