@@ -57,6 +57,14 @@ enum UITestingSeed {
         return .seconds(seconds)
     }
 
+    /// Paged reader (iOS): holds the spread this many points to the side,
+    /// as a finger mid-swipe would, so a test can measure the gap between
+    /// it and the neighbor (`-uiTestingSwipeHold -150`).
+    static var swipeHold: Double? {
+        guard isUITesting, let raw = value(after: "-uiTestingSwipeHold") else { return nil }
+        return Double(raw)
+    }
+
     struct ServerPrefill {
         var kind: ServerKind
         var address: String

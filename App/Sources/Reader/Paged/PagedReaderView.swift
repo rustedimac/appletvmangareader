@@ -74,8 +74,13 @@ struct PagedReaderView: View {
     @State private var dragRebase = false
     /// Translation subtracted from the drag's own after a rebase.
     @State private var dragOrigin: CGSize = .zero
-    /// A one-finger drag is under way (resets itself if SwiftUI cancels it).
-    @GestureState private var dragActive = false
+    /// A one-finger drag is under way.
+    @State private var dragActive = false
+    /// Slides a swiped spread to its place frame by frame (iOS).
+    @State private var settler = SwipeSettler()
+    /// The drag caught a sliding spread: where it was drawn when caught.
+    /// Such a drag only swipes sideways.
+    @State private var swipeBase: CGFloat?
     /// When the last pinch ended: a drag ending just after can't turn.
     @State private var pinchEndedAt: Date = .distantPast
     /// A one-finger drag is panning a zoomed (or bigger than the screen)
@@ -114,6 +119,12 @@ struct PagedReaderView: View {
                 ForEach(slots(width: geo.size.width)) { slot in
                     slotView(slot.item, viewport: slot.viewport, transform: slot.transform, size: geo.size)
                         .offset(x: slot.x)
+                        // Spreads come and go with no fade: a neighbor
+                        // that faded in during a fast swipe left a black
+                        // blank and ghosted pages (John, 2026-12-05).
+                        .transition(.identity)
+                        .accessibilityElement(children: .contain)
+                        .accessibilityIdentifier(slot.item == currentItem ? "reader.slot.current" : "reader.slot.neighbor")
                 }
                 // Not while annotating: the tool palette can sit anywhere
                 // along the bottom, and the page bar steps aside then too.
@@ -180,7 +191,7 @@ struct PagedReaderView: View {
         .accessibilityIdentifier("reader.paged")
         .onRemoteMove(perform: handleMove)
         #if os(iOS)
-        .gesture(touchDrag, including: readerGestures)
+        .gesture(touchDrag)
         #endif
         // tvOS: holding Select zooms in and a click zooms out (or retries
         // failed pages), both in `SelectHoldCatcher` in the background.
@@ -206,6 +217,21 @@ struct PagedReaderView: View {
             arriveOnHalf(wasZoomed: wasZoomed)
             #endif
         }
+        #if os(iOS)
+        // Turned some other way (a tap, a key, the Pages strip) while a
+        // swiped spread was sliding: the slide is over, its turn dropped.
+        .onChange(of: currentItem) { _, _ in
+            guard settler.isActive else { return }
+            settler.stop()
+            settling = false
+            withoutAnimation { swipeOffset = 0 }
+        }
+        .onDisappear { settler.stop() }
+        .onChange(of: session.loadState, initial: true) { _, state in
+            // UI tests: a spread held mid-swipe (`-uiTestingSwipeHold`).
+            if state == .loaded, let hold = UITestingSeed.swipeHold { swipeOffset = CGFloat(hold) }
+        }
+        #endif
         .onChange(of: settings.fit) { _, _ in viewport = .start(settings.direction) }
         .onChange(of: viewport.isZoomed) { _, zoomed in
             session.noteZoom(zoomed)
@@ -261,14 +287,16 @@ struct PagedReaderView: View {
         guard let current = currentItem else { return [] }
         #if os(iOS)
         var result = [Slot(item: current, viewport: viewport, transform: pinchDrawn, x: swipeOffset)]
-        // Dragging left brings in what's on the right, like pressing right.
+        // Dragging left brings in what's on the right, like pressing right,
+        // a gap away (`PageSwipe.gap`): the reader's background shows
+        // between them.
         if swipeOffset != 0, width > 0 {
             let toward: ScreenDirection = swipeOffset < 0 ? .right : .left
             if let neighbor = session.navigator.neighbor(toward: toward), neighbor != current {
                 let forward = settings.direction.isForward(toward)
                 result.append(Slot(item: neighbor,
                                    viewport: forward ? .start(settings.direction) : .end(settings.direction),
-                                   x: swipeOffset + (toward == .right ? width : -width)))
+                                   x: CGFloat(PageSwipe.neighborX(offset: Double(swipeOffset), width: Double(width)))))
             }
         }
         return result
@@ -324,12 +352,6 @@ struct PagedReaderView: View {
             .offset(x: swipeOffset)
             .allowsHitTesting(annotations.takesInput && !session.isMenuPresented)
             .accessibilityHidden(true)
-    }
-
-    /// Off while ink takes the touch (`ReaderAnnotations.blocksReaderGestures`);
-    /// the double-tap zones and the ink canvases below keep theirs.
-    private var readerGestures: GestureMask {
-        annotations?.blocksReaderGestures == true ? .subviews : .all
     }
 
     /// A spread sliding in shows its ink too (it takes no input).
@@ -656,123 +678,175 @@ struct PagedReaderView: View {
 
     /// One finger: pans a spread bigger than the screen (zoomed, Fit Width),
     /// otherwise swipes to turn: the spread follows the finger with the
-    /// next one beside it, and a swipe that turns slides the next one all
-    /// the way in (John, 2026-11-29: it snapped back showing the new page).
-    /// A drag that starts up or down on a side edge of a page at fit sets
-    /// the screen's brightness instead (up brighter, down dimmer); in the
-    /// middle a swipe down closes the reader. Which job a drag has gets
-    /// decided once, when it starts.
-    private var touchDrag: some Gesture {
-        // Measured in the window: a swipe down moves the whole reader
-        // (ReaderCloseDrag), and a translation in the reader's own space
-        // would shrink as it moves, so the reader shook between the
-        // finger and rest every other frame.
-        DragGesture(minimumDistance: 12, coordinateSpace: .global)
-            .updating($dragActive) { _, active, _ in active = true }
-            .onChanged { value in
-                guard !session.isMenuPresented, pinchZoom == nil, !settling else { return }
-                // A finger that held text drags Look Up's selection (ReaderPageMenu).
-                if dragStart == nil, lookupHoldsTouch { return }
-                // A Pencil stroke (or a finger drawing) isn't a swipe.
-                if annotations?.inkTouchIsRecent == true, dragStart == nil { return }
-                // The finger left down after a pinch starts over from
-                // where it is, so the page doesn't jump to catch up.
-                if dragRebase {
-                    dragRebase = false
-                    dragStart = nil
-                    dragOrigin = value.translation
-                }
-                let translation = dragTranslation(value)
-                if dragStart == nil {
-                    dragStart = viewport
-                    let kind = ReaderTouch.pagedDrag(
-                        dx: Double(translation.width), dy: Double(translation.height),
-                        canPan: session.edge == nil && viewport.canDrag(canvas: currentCanvas, screen: screen),
-                        startX: Double(value.startLocation.x + dragOrigin.width), width: Double(container.width),
-                        brightness: settings.brightnessSlide)
-                    touchPanning = kind == .pan
-                    slidingBrightness = kind == .brightness && !viewport.isZoomed
-                }
-                // A finger left down after a pinch only pans a zoomed page;
-                // it never starts a swipe, a close or a brightness slide.
-                if dragSawPinch, !touchPanning {
-                    slidingBrightness = false
-                    return
-                }
-                if slidingBrightness {
-                    ReaderScreenBrightness.shared.slide(dy: Double(translation.height),
-                                                        height: Double(container.height))
-                    return
-                }
-                if touchPanning, let start = dragStart {
-                    viewport = start.dragged(dx: Double(translation.width),
-                                             dy: Double(translation.height),
-                                             canvas: currentCanvas, screen: screen)
-                } else if !viewport.isZoomed {
-                    let dx = Double(translation.width), dy = Double(translation.height)
-                    if closeDragAllowed, ReaderTouch.isCloseDrag(dx: dx, dy: dy) {
-                        swipeOffset = 0
-                        closeDrag?.pull(CGSize(width: 0, height: translation.height))
-                    } else {
-                        closeDrag?.pull(.zero)
-                        swipeOffset = abs(dx) > abs(dy) ? translation.width : 0
-                    }
-                }
-            }
-            .onEnded { value in
-                let translation = dragTranslation(value)
-                let sawPinch = dragSawPinch
-                let recentPinch = Date().timeIntervalSince(pinchEndedAt) < 0.6
-                dragSawPinch = false
-                dragRebase = false
-                dragOrigin = .zero
-                // Look Up's hold-then-drag: not a swipe or a close.
-                if dragStart == nil, lookupHoldsTouch { return }
-                // The stroke's drag never started a swipe.
-                guard dragStart != nil || annotations?.inkTouchIsRecent != true else { return }
-                let panned = touchPanning
-                dragStart = nil
+    /// next one beside it, a gap apart, and a swipe that turns slides the
+    /// next one all the way in (John, 2026-11-29: it snapped back showing
+    /// the new page). A touch catches a spread still sliding, so pages flip
+    /// as fast as the finger swipes (John, 2026-12-05; MangaCore
+    /// `PageSwipe`, PageSwipeRecognizer.swift). A drag that starts up or
+    /// down on a side edge of a page at fit sets the screen's brightness
+    /// instead (up brighter, down dimmer); in the middle a swipe down
+    /// closes the reader. Which job a drag has gets decided once, when it
+    /// starts.
+    private var touchDrag: PageSwipeRecognizer {
+        // Off while ink takes the touch (`ReaderAnnotations.blocksReaderGestures`);
+        // the double-tap zones and the ink canvases below keep theirs.
+        PageSwipeRecognizer(isEnabled: annotations?.blocksReaderGestures != true,
+                            touchDown: swipeTouchDown, touchUp: swipeTouchUp,
+                            changed: dragChanged, ended: dragEnded)
+    }
+
+    /// A finger touched down: a spread still sliding stops under it.
+    private func swipeTouchDown() {
+        settler.pause()
+    }
+
+    /// It was only a tap: the spread slides on to where it was going.
+    private func swipeTouchUp() {
+        settler.resume()
+    }
+
+    private func dragChanged(_ value: PageSwipeRecognizer.Value) {
+        dragActive = true
+        guard !session.isMenuPresented, pinchZoom == nil else { return }
+        // A finger that held text drags Look Up's selection (ReaderPageMenu).
+        if dragStart == nil, lookupHoldsTouch { return }
+        // A Pencil stroke (or a finger drawing) isn't a swipe.
+        if annotations?.inkTouchIsRecent == true, dragStart == nil { return }
+        // The finger left down after a pinch starts over from
+        // where it is, so the page doesn't jump to catch up.
+        if dragRebase {
+            dragRebase = false
+            dragStart = nil
+            dragOrigin = value.translation
+        }
+        let translation = dragTranslation(value)
+        if dragStart == nil {
+            // The finger caught a spread still sliding: it takes it from
+            // exactly where it's drawn and can only swipe on sideways.
+            swipeBase = catchSlidingSpread()
+            dragStart = viewport
+            if let swipeBase {
                 touchPanning = false
-                if slidingBrightness {
-                    slidingBrightness = false
-                    ReaderScreenBrightness.shared.slideEnded()
-                    return
-                }
-                guard !settling, pinchZoom == nil else { return }
-                // A drag that was part of a pinch never turns the page or
-                // closes the reader: the fingers converging, then lifting,
-                // read as a fast swipe (CI, 2026-12-04: a pinch out of 4x
-                // turned to page 2).
-                if sawPinch || recentPinch {
-                    closeDrag?.cancel()
-                    withAnimation(Self.slide) { swipeOffset = 0 }
-                    return
-                }
-                if !panned, !viewport.isZoomed, closeDragAllowed,
-                   ReaderTouch.swipeDownCloses(dx: Double(translation.width),
-                                               dy: Double(translation.height),
-                                               velocity: Double(value.velocity.height),
-                                               height: Double(container.height)) {
-                    if let closeDrag { closeDrag.finish(close: closeReader) } else { closeReader() }
-                    return
-                }
-                closeDrag?.cancel()
-                guard !panned, !viewport.isZoomed,
-                      let direction = ReaderTouch.swipeTurn(dx: Double(translation.width),
-                                                            dy: Double(translation.height),
-                                                            velocity: Double(value.velocity.width),
-                                                            width: Double(container.width)) else {
-                    withAnimation(Self.slide) { swipeOffset = 0 }
-                    return
-                }
-                finishSwipe(direction)
+                slidingBrightness = false
+                swipeOffset = swipeBase + translation.width
+                return
             }
+            let kind = ReaderTouch.pagedDrag(
+                dx: Double(translation.width), dy: Double(translation.height),
+                canPan: session.edge == nil && viewport.canDrag(canvas: currentCanvas, screen: screen),
+                startX: Double(value.startLocation.x + dragOrigin.width), width: Double(container.width),
+                brightness: settings.brightnessSlide)
+            touchPanning = kind == .pan
+            slidingBrightness = kind == .brightness && !viewport.isZoomed
+        }
+        // A finger left down after a pinch only pans a zoomed page;
+        // it never starts a swipe, a close or a brightness slide.
+        if dragSawPinch, !touchPanning {
+            slidingBrightness = false
+            return
+        }
+        if slidingBrightness {
+            ReaderScreenBrightness.shared.slide(dy: Double(translation.height),
+                                                height: Double(container.height))
+            return
+        }
+        if let swipeBase {
+            swipeOffset = swipeBase + translation.width
+        } else if touchPanning, let start = dragStart {
+            viewport = start.dragged(dx: Double(translation.width),
+                                     dy: Double(translation.height),
+                                     canvas: currentCanvas, screen: screen)
+        } else if !viewport.isZoomed {
+            let dx = Double(translation.width), dy = Double(translation.height)
+            if closeDragAllowed, ReaderTouch.isCloseDrag(dx: dx, dy: dy) {
+                swipeOffset = 0
+                closeDrag?.pull(CGSize(width: 0, height: translation.height))
+            } else {
+                closeDrag?.pull(.zero)
+                swipeOffset = abs(dx) > abs(dy) ? translation.width : 0
+            }
+        }
+    }
+
+    private func dragEnded(_ value: PageSwipeRecognizer.Value) {
+        dragActive = false
+        let translation = dragTranslation(value)
+        let sawPinch = dragSawPinch
+        let recentPinch = Date().timeIntervalSince(pinchEndedAt) < 0.6
+        let caught = swipeBase != nil
+        dragSawPinch = false
+        dragRebase = false
+        dragOrigin = .zero
+        swipeBase = nil
+        // A drag that never took the page (menu open, Look Up, ink): a
+        // spread it stopped slides on.
+        if dragStart == nil { settler.resume() }
+        // Look Up's hold-then-drag: not a swipe or a close.
+        if dragStart == nil, lookupHoldsTouch { return }
+        // The stroke's drag never started a swipe.
+        guard dragStart != nil || annotations?.inkTouchIsRecent != true else { return }
+        let panned = touchPanning
+        dragStart = nil
+        touchPanning = false
+        if slidingBrightness {
+            slidingBrightness = false
+            ReaderScreenBrightness.shared.slideEnded()
+            return
+        }
+        guard !settler.isActive, pinchZoom == nil else { return }
+        // A drag that was part of a pinch never turns the page or
+        // closes the reader: the fingers converging, then lifting,
+        // read as a fast swipe (CI, 2026-12-04: a pinch out of 4x
+        // turned to page 2).
+        if sawPinch || recentPinch {
+            closeDrag?.cancel()
+            settleSwipe(to: nil)
+            return
+        }
+        if !caught, !panned, !viewport.isZoomed, closeDragAllowed,
+           ReaderTouch.swipeDownCloses(dx: Double(translation.width),
+                                       dy: Double(translation.height),
+                                       velocity: Double(value.velocity.height),
+                                       height: Double(container.height)) {
+            if let closeDrag { closeDrag.finish(close: closeReader) } else { closeReader() }
+            return
+        }
+        closeDrag?.cancel()
+        let sideways = caught || abs(translation.width) > abs(translation.height)
+        guard !panned, !viewport.isZoomed, sideways else {
+            settleSwipe(to: nil, velocity: value.velocity.width)
+            return
+        }
+        let direction = PageSwipe.release(offset: Double(swipeOffset), dx: Double(translation.width),
+                                          velocity: Double(value.velocity.width),
+                                          width: Double(container.width))
+        settleSwipe(to: direction, velocity: value.velocity.width)
     }
 
     /// The drag's translation since it last started afresh (`dragRebase`).
-    private func dragTranslation(_ value: DragGesture.Value) -> CGSize {
+    private func dragTranslation(_ value: PageSwipeRecognizer.Value) -> CGSize {
         CGSize(width: value.translation.width - dragOrigin.width,
                height: value.translation.height - dragOrigin.height)
+    }
+
+    /// A finger started dragging while a swiped spread was sliding (held
+    /// since it touched down): the turn the slide was heading for happens
+    /// now if the new spread is nearer its place (`PageSwipe.interrupt`),
+    /// with nothing moving on screen. Returns the offset the finger takes
+    /// over, or nil when nothing was sliding.
+    private func catchSlidingSpread() -> CGFloat? {
+        guard settler.isActive else { return nil }
+        let pending = settler.pending, from = settler.from
+        let caught = PageSwipe.interrupt(offset: Double(swipeOffset), pending: pending,
+                                         width: Double(container.width))
+        settler.stop()
+        settling = false
+        withoutAnimation {
+            // A tap may have turned meanwhile; don't turn twice.
+            if let turn = caught.turn, currentItem == from { self.turn(turn) }
+            swipeOffset = CGFloat(caught.offset)
+        }
+        return CGFloat(caught.offset)
     }
 
     /// A finger held text and now drags Look Up's selection (iOS).
@@ -784,35 +858,58 @@ struct PagedReaderView: View {
         !session.lookup.isPanelPresented
     }
 
-    /// How a swiped page settles: quick, no bounce.
-    private static let slide = Animation.spring(duration: 0.3, bounce: 0)
-
-    /// Slides the incoming spread the rest of the way in, then turns with
-    /// no animation, so the spread that lands is already where it was drawn.
-    private func finishSwipe(_ direction: ScreenDirection) {
-        guard !reduceMotion, container.width > 0,
-              session.navigator.neighbor(toward: direction) != nil else {
-            // Leaving the chapter (the next one loads) or Reduce Motion.
-            turn(direction)
-            var instant = Transaction()
-            instant.disablesAnimations = true
-            withTransaction(instant) { swipeOffset = 0 }
+    /// Slides the swiped spread to its place: the incoming one all the way
+    /// in when `direction` turns, else back to rest. Then turns with no
+    /// animation, so the spread that lands is already where it was drawn.
+    /// The finger's speed carries into the slide (MangaCore `SwipeSpring`).
+    private func settleSwipe(to direction: ScreenDirection?, velocity: CGFloat = 0) {
+        if let direction {
+            guard !reduceMotion, container.width > 0,
+                  session.navigator.neighbor(toward: direction) != nil else {
+                // Leaving the chapter (the next one loads) or Reduce Motion.
+                settler.stop()
+                settling = false
+                turn(direction)
+                withoutAnimation { swipeOffset = 0 }
+                return
+            }
+        }
+        guard swipeOffset != 0 || direction != nil else {
+            settler.stop()
+            settling = false
             return
         }
-        let from = currentItem
+        let target = direction.map { PageSwipe.target($0, width: Double(container.width)) } ?? 0
         settling = true
-        withAnimation(Self.slide, completionCriteria: .logicallyComplete) {
-            swipeOffset = direction == .right ? -container.width : container.width
-        } completion: {
-            var instant = Transaction()
-            instant.disablesAnimations = true
-            withTransaction(instant) {
-                // A tap may have turned meanwhile; don't turn twice.
-                if currentItem == from { turn(direction) }
-                swipeOffset = 0
-            }
-            settling = false
+        settler.start(SwipeSpring(position: Double(swipeOffset), velocity: Double(velocity), target: target),
+                      pending: direction, from: currentItem,
+                      frame: { x in withoutAnimation { swipeOffset = x } },
+                      rest: finishSettle)
+    }
+
+    /// The slide reached its place: make its turn (unless something else
+    /// turned meanwhile) and put the spread at rest.
+    private func finishSettle() {
+        let pending = settler.pending, from = settler.from
+        settler.stop()
+        settling = false
+        withoutAnimation {
+            if let pending, currentItem == from { turn(pending) }
+            swipeOffset = 0
         }
+    }
+
+    /// Ends a slide at once where it's going (a pinch, or the page turned
+    /// some other way meanwhile).
+    private func finishSettleNow() {
+        guard settler.isActive else { return }
+        finishSettle()
+    }
+
+    private func withoutAnimation(_ change: () -> Void) {
+        var instant = Transaction()
+        instant.disablesAnimations = true
+        withTransaction(instant, change)
     }
 
     /// Where a double tap zooms, by the Double Tap to Zoom setting
@@ -837,9 +934,11 @@ struct PagedReaderView: View {
     /// `PinchZoom`, John, 2026-12-02: "as robust and flexible as they are
     /// on photos app"). A pinch stops any swipe under way.
     private func pinchBegan(_ value: PinchRecognizer.Value) {
-        guard session.edge == nil, session.currentSpread != nil, !session.isMenuPresented, !settling,
+        guard session.edge == nil, session.currentSpread != nil, !session.isMenuPresented,
               !session.lookup.isPanelPresented, annotations?.pencilDown != true,
               container != .zero else { return }
+        // A spread still sliding lands first.
+        finishSettleNow()
         // The finger that started a drag is one of the pinch's: drop the
         // swipe, the swipe down to close and the brightness slide.
         if slidingBrightness {
@@ -850,7 +949,7 @@ struct PagedReaderView: View {
         dragStart = nil
         touchPanning = false
         closeDrag?.cancel()
-        if swipeOffset != 0 { withAnimation(Self.slide) { swipeOffset = 0 } }
+        if swipeOffset != 0 { settleSwipe(to: nil) }
         let start = pinchDrawn ?? viewport.transform(canvas: currentCanvas, screen: screen)
         // Scale counts from the fingers' first spread (UIKit's own), so the
         // movement before the pinch was recognized isn't lost: a quick pinch
