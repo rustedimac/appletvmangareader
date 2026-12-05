@@ -349,6 +349,25 @@ tvOS app and never skips straight out of the reader. Reading gestures win
 where they overlap: a swipe down only closes when it leans clearly
 vertical, never while zoomed or panning, and never in the vertical reader.
 
+## Annotating (iPhone and iPad)
+
+While Annotate is on in the page reader (docs/ANNOTATIONS.md):
+
+| Input | Action |
+| --- | --- |
+| Two-finger tap | Undo (never draws a dot, turns the page or zooms) |
+| Three-finger tap | Redo |
+| Palette Undo / Redo, Cmd-Z / Shift-Cmd-Z | Undo / Redo |
+| Touch and hold the eraser | Lasso |
+| Palette Layers | Pick the layer new ink goes to; "Layers…" opens the layers page |
+| Drag the palette's handle / Collapse | Move the tools anywhere / fold them to one button |
+| Pencil double-tap or squeeze (iPad) | What Settings > Apple Pencil says |
+
+With the bars down and ink on the page (Annotate off), a small round
+button in the bottom trailing corner hides or shows the annotations. The
+first Annotate shows these as a demo; "Show Annotation Gestures" in the
+reader options (and Settings) shows it again.
+
 ## Japanese Look Up (iPhone and iPad)
 
 Look Up is always there, with nothing to turn on and no marks on the page
