@@ -179,7 +179,7 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
         let keys = Set(wanted.map(\.0))
         for (key, canvas) in canvases where !keys.contains(key) {
             if firstResponder === canvas.view { firstResponder = nil }
-            annotations.toolPicker.removeObserver(canvas.view)
+            annotations.madeToolPicker?.removeObserver(canvas.view)
             canvas.view.removeFromSuperview()
             canvases[key] = nil
         }
@@ -271,14 +271,14 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
     }
 
     private func showToolPicker(_ canvas: PKCanvasView?) {
-        let picker = annotations.toolPicker
         if let canvas {
+            let picker = annotations.toolPicker
             guard firstResponder !== canvas || !picker.isVisible else { return }
             firstResponder = canvas
             picker.setVisible(true, forFirstResponder: canvas)
             canvas.becomeFirstResponder()
         } else if let previous = firstResponder {
-            picker.setVisible(false, forFirstResponder: previous)
+            annotations.madeToolPicker?.setVisible(false, forFirstResponder: previous)
             previous.resignFirstResponder()
             firstResponder = nil
         }
@@ -287,7 +287,7 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
     func tearDown() {
         showToolPicker(nil)
         for canvas in canvases.values {
-            annotations.toolPicker.removeObserver(canvas.view)
+            annotations.madeToolPicker?.removeObserver(canvas.view)
             canvas.view.delegate = nil
         }
         canvases = [:]

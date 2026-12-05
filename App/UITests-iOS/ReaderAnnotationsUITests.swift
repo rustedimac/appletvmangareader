@@ -48,6 +48,9 @@ final class ReaderAnnotationsUITests: XCTestCase {
         launch()
         expectPage("1 / 6")
         expectStatus(containing: "layers 0")
+        // The tool palette is made on first Annotate, not with the reader
+        // (it slows every chapter open). On iPad the Pencil's canvas makes it.
+        if UIDevice.current.userInterfaceIdiom == .phone { expectStatus(containing: "palette none") }
         let annotate = element("reader.chrome.annotate")
         XCTAssertTrue(annotate.waitForExistence(timeout: 5), "No Annotate button:\n\(app.debugDescription)")
         XCTAssertEqual(annotate.label, "Annotate")
@@ -66,6 +69,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
 
         point(0.25, 0.45).press(forDuration: 0.1, thenDragTo: point(0.8, 0.55))
         expectStatus(containing: "layers 1, active Layer 1, inked pages 1")
+        expectStatus(containing: "palette made")
         // A tap while annotating draws a dot; it doesn't hide the controls.
         point(0.5, 0.5).tap()
         XCTAssertTrue(annotate.exists, "The controls should stay while annotating")

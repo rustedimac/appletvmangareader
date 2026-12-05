@@ -35,7 +35,17 @@ final class ReaderAnnotations {
     /// take every stroke off the page.
     private(set) var canvasesShowingInk = 0
 
-    @ObservationIgnored let toolPicker = PKToolPicker()
+    /// Made when a canvas first takes ink, not with the reader: making a
+    /// PKToolPicker costs ~40 ms on the main thread, and every chapter open
+    /// builds the reader (docs/MEASURING.md, "Chapter open").
+    var toolPicker: PKToolPicker {
+        if let madeToolPicker { return madeToolPicker }
+        let picker = PKToolPicker()
+        madeToolPicker = picker
+        return picker
+    }
+    /// The tool palette, if one was made (hiding or detaching needs none).
+    @ObservationIgnored private(set) var madeToolPicker: PKToolPicker?
     @ObservationIgnored private var pending: [InkKey: PKDrawing] = [:]
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     /// The open chapter's page count, saved with the first ink.
@@ -315,7 +325,8 @@ final class ReaderAnnotations {
         }
         return "layers \(layers), active \(active), inked pages \(inked.count), annotating \(isAnnotating ? "on" : "off"), "
             + "visible \(visibleLayers.count), shown \(showsAnnotations ? "on" : "off"), "
-            + "ink on screen \(canvasesShowingInk), pencil \(pencilDraws ? "on" : "off")"
+            + "ink on screen \(canvasesShowingInk), pencil \(pencilDraws ? "on" : "off"), "
+            + "palette \(madeToolPicker == nil ? "none" : "made")"
     }
 
     // MARK: Stores
