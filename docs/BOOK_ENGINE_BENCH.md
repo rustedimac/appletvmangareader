@@ -74,7 +74,60 @@ Simulator numbers run on the Mac's processor with the Mac's memory, so they
 only rank the engines roughly. The choice uses numbers from a real iPhone,
 iPad and Apple TV, which need John's go-ahead before anything is installed
 on hardware. On a device, launch the bench build with the same arguments
-and read `Documents/BookBench/results-<engine>.json`.
+and read `Documents/BookBench/results-<engine>.json` (on a real Apple TV, `Library/Caches/BookBench/`: tvOS does not keep an app's Documents folder).
+
+## Results: real devices, 2026-12-05
+
+Release build with `BOOK_BENCH`, installed as a separate app
+(`.bookbench` bundle ID) with the maintainer's OK. iPhone 16 Pro (iOS 27.2.1,
+portrait), iPad Air 13-inch M2 (iPadOS 27.2.1, landscape, two columns),
+Apple TV 4K 3rd generation (tvOS 27.2.1, 1080p). Three launches per engine,
+medians, times in ms. Raw JSON stays on the Mac.
+
+**Long chapter (Ulysses, 249 KB):**
+
+| | Drawn page (today) | Real text (TextKit 2) | WebKit |
+|---|---:|---:|---:|
+| iPhone 16 Pro: open | 1667 | 340 | 83 |
+| iPhone 16 Pro: text size change | 2047 | 370 | 123 |
+| iPad Air 13: open | 1200 | 417 | 67 |
+| iPad Air 13: text size change | 1453 | 430 | 126 |
+| Apple TV 4K: open | 3086 | 469 | no WebKit |
+| Apple TV 4K: text size change | 3926 | 474 | no WebKit |
+
+**Across the ten books:**
+
+- Ordinary chapters open in 15 to 150 ms on every engine and device. The
+  long chapter is where they differ.
+- WebKit's first open after launch, which starts the web content process,
+  took 258 ms (iPhone) and 161 ms (iPad), not the 3.5 to 4.3 s of the
+  simulator.
+- Turns: drawn page about 22 ms on iPhone and Apple TV (12 to 20 ms on the
+  60 Hz iPad), TextKit 2 21 to 31 ms (40 to 55 ms on Japanese), WebKit 5 to
+  9 ms. WebKit's turn waits for the web page's own frame while the others
+  wait for the app's display link, so the turn columns are not like for
+  like; all of them are within about two frames.
+- App memory: the drawn page jumps on picture-heavy books (up to 79 MB on
+  Apple TV) where TextKit 2 stays at 3 to 30 MB. WebKit's web process
+  memory couldn't be sampled on a device (about 225 MB on the simulator).
+- Page counts match the simulator; WebKit still about 20 to 30% fewer.
+- Battery and thermal state: devicectl doesn't report them, so energy is
+  still unmeasured.
+
+**Fixes the device runs needed** (benchmark only): WebKit refused every book
+as "outside the sandbox" until the chapter path and the allowed folder were
+resolved the same way (`/private/var` vs `/var`) and covered the whole
+BookBench folder; a real Apple TV removed the app's Documents folder between
+launches, so on tvOS the books and results live in `Library/Caches/BookBench`.
+
+**Engine per platform** (decision 9, John 2026-12-04: "whichever's the
+fastest on each platform"): **WebKit on iPhone and iPad, TextKit 2 on Apple
+TV.** WebKit opens and re-lays out long chapters 4 to 6 times faster than
+TextKit 2 and 15 to 20 times faster than today's drawn page, and already
+does vertical Japanese and furigana. Apple TV has no WebKit; there TextKit 2
+is 6 to 8 times faster than today on long chapters and uses less memory.
+Open items for the engine PRs: WebKit page counts (likely line height),
+paging vertical books along the right axis, and an energy check.
 
 ## Results: simulators, 2026-12-05
 
