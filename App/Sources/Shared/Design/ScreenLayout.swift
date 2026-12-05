@@ -548,3 +548,20 @@ extension View {
         #endif
     }
 }
+
+#if os(iOS)
+/// A hit area at least `minWidth` × `minHeight`, centred on the view: the
+/// view's layout and look don't change, only where a touch lands. For small
+/// controls that can't be 44 pt tall without changing the design (a tag
+/// chip, a sort option): `.contentShape(MinTargetShape())`.
+struct MinTargetShape: Shape {
+    var minWidth: CGFloat = 0
+    var minHeight: CGFloat = Size.minTarget
+
+    func path(in rect: CGRect) -> Path {
+        let width = max(rect.width, minWidth)
+        let height = max(rect.height, minHeight)
+        return Path(CGRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height))
+    }
+}
+#endif

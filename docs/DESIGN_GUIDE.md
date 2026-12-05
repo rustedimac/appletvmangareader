@@ -83,6 +83,7 @@ literal number to line them up; both come from this rule.
 | `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `readableFormColumn()`: cards always start at the system inset, under the large title; on wide windows they are at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side, never centered (a centered column leaves the title hanging at the edge). Content margins, so the scroll indicator stays at the window edge |
 | A `Form` with no navigation title to line up with (the first-run Welcome) | `centeredFormColumn()`: the same 700 pt column, centered with equal space on both sides once the window is wide enough (13-inch iPad, iPad mini landscape); narrower windows keep the plain insets. A leading column there left a third of a 13-inch iPad empty (John, 2026-11-29) |
 | Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it). No vertical scroll indicator either |
+| The series page's bookmarks strip and chapter card | `seriesColumn()`: on a large canvas (`LargeCanvas`, 1,000 pt or wider) at most the 700 pt form column, leading on the content margin, so they line up with Settings' forms (888 pt rows read stretched on a 13-inch iPad); full width elsewhere |
 
 The A–Z index is an overlay in the trailing margin, like the system section
 index, so a grid keeps equal margins on both sides. Its letters are a 12 pt
@@ -276,6 +277,27 @@ Type and bold text keep working. tvOS sizes for reference:
 - `.footnote` and `.subheadline` aren't in the tvOS table; use `.caption` or
   `.body` instead.
 
+### Text on large iPads (`LargeCanvas`)
+
+A window at least 1,000 pt wide (a 13-inch iPad either way up, an iPad mini
+in landscape) is read at arm's length, so the small text that labels
+artwork and the reader's chrome goes one step up there (John, 2026-12-02:
+it was iPhone-sized on a 13-inch iPad). One rule, `LargeCanvas` in
+`DesignTokens.swift`, applied with `.textStyle(_:)`:
+
+| Role | Elsewhere | Large canvas |
+| --- | --- | --- |
+| `.caption`: poster titles, the reader's info pills | caption | footnote |
+| `.badge`: lines and badges under a title | caption2 | caption |
+| `.readerTitle` / `.readerSubtitle`: the reader bar's title and chapter | subheadline / caption2 | headline / caption |
+| `.readerCounter`: the page counter | footnote | subheadline |
+
+The iOS tab view sets `isLargeCanvas` from the window's width; the reader's
+bars set it from their own (the reader can open outside the tab view).
+Rows, values and footers use `TextStyle.detail` / `fineDetail` / `value`,
+which are larger on every iPhone and iPad already, so the step leaves them
+alone. iPhones, an iPad mini in portrait and Apple TV don't change.
+
 ### Text sizes on Apple TV
 
 John (2026-11-30): text in Settings was still too small from the couch,
@@ -374,7 +396,11 @@ mixes servers (Favorites) goes on a line under the author. No count, page count 
 2026-11-30: the corner badge already has the unread count, the bar along
 the cover's bottom edge the progress, and the posters get the room). The
 saved `PosterCaption` is kept for old data but nothing reads it; List rows
-keep their "42 chapters" detail line. Don't add lines under a poster. Every progress bar (cover bar, List rows) fills with `ProgressBarStyle.fill`
+keep their "42 chapters" detail line. Don't add lines under a poster. On
+a large canvas (`LargeCanvas`) the default Grid's posters are at least
+180 pt wide (150 elsewhere on iPad) so they read in proportion to the
+larger titles; a Large Grid someone picked stays 190 pt, and
+`PosterGridMetrics.fit` keeps the gap and edges as everywhere. Every progress bar (cover bar, List rows) fills with `ProgressBarStyle.fill`
 (system blue), never `.tint`: on Apple TV the tint inside a focusable card is grey and
 the bar disappeared on its dark track.
 
@@ -605,6 +631,15 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
 
 - Every label in a row, chip or button is **one line** (`lineLimit(1)`). If
   it doesn't fit, shorten it or make it a row; never let it wrap.
+- On iPhone and iPad everything a finger presses takes a **44 pt** touch.
+  A control that can't be 44 pt tall without changing the design (a tag
+  chip) keeps its look and gets `.contentShape(MinTargetShape())`: a hit
+  area at least 44 pt, centred on it, with no change to layout. A plain
+  text button or menu (Collection's Sort menu and direction) takes
+  `.frame(minHeight: Size.minTarget)` inside its label: an outer frame or
+  content shape on the button doesn't widen its touch. Exceptions: the reader bar's grouped
+  buttons (36 pt wide by design, #202) and a single system bar button
+  (UIKit gives those their own larger touch area).
 - Text keeps `RowMetrics.textInset` (8 pt) of headroom above and below
   inside its platter, on top of the system button padding.
 - Buttons side by side are the **same height**. An icon-only button beside a
@@ -718,6 +753,11 @@ options on iPhone, Sort & View, share) behaves the same way, from
   no series opened). The content behind stays visible, not usable.
 - System sheets: `.slideUpSheet()` (half height and full height, grabber,
   background interaction off). Never `.presentationBackgroundInteraction(.enabled…)`.
+- Sort & View on a regular-width window (iPad) opens at
+  `LibraryOptionsSheetMetrics.regularDetent` (600 pt), tall enough for the
+  tabs and all six sort options without scrolling, with large tabs
+  (`.controlSize(.large)`, at least 36 pt); half height showed four of six
+  on a 13-inch iPad. iPhones keep half height.
 - Panels the app draws: `TapOutsideToClose(action:)` behind the panel, under
   the bars so their buttons still work.
 - Stepper rows in the reader options (Page Timer, Column Width, Brightness,

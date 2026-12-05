@@ -22,8 +22,8 @@ struct TagChips: View {
 }
 
 /// Smaller than `ChipButtonStyle` (a filter strip): eight tags would take
-/// three tall rows otherwise. The touch area still reaches 36 pt with the
-/// row gap.
+/// three tall rows otherwise. The touch area is still 44 pt tall
+/// (`MinTargetShape`), into the row gap above and below.
 struct TagChipStyle: ButtonStyle {
     static let height: CGFloat = 30
 
@@ -35,7 +35,7 @@ struct TagChipStyle: ButtonStyle {
             .padding(.horizontal, Space.s + Space.xxs)
             .frame(minHeight: Self.height)
             .background(Capsule().fill(Color(uiColor: .secondarySystemFill)))
-            .contentShape(Capsule().inset(by: -Space.xxs))
+            .contentShape(MinTargetShape(minWidth: Size.minTarget))
             .opacity(configuration.isPressed ? 0.6 : 1)
     }
 }
