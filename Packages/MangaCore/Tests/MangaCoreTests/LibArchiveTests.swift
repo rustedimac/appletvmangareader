@@ -3,11 +3,13 @@ import XCTest
 
 /// CBR/RAR and CB7 through the vendored libarchive (`LibArchive`,
 /// `Sources/CArchive`). The RAR fixtures come from libarchive's own test
-/// suite (Fixtures/libarchive/README.md); pages are code-written ZIPs.
+/// suite; the CB7s were made for these tests from solid-colour pictures
+/// drawn by a script (Fixtures/libarchive/README.md). Other pages are
+/// code-written ZIPs.
 final class LibArchiveTests: XCTestCase {
-    func fixture(_ name: String) -> Data {
-        guard let url = Bundle.module.url(forResource: name, withExtension: "rar", subdirectory: "Fixtures/libarchive"),
-              let data = try? Data(contentsOf: url) else { fatalError("Missing fixture \(name).rar") }
+    func fixture(_ name: String, _ ext: String = "rar") -> Data {
+        guard let url = Bundle.module.url(forResource: name, withExtension: ext, subdirectory: "Fixtures/libarchive"),
+              let data = try? Data(contentsOf: url) else { fatalError("Missing fixture \(name).\(ext)") }
         return data
     }
 
@@ -57,6 +59,93 @@ final class LibArchiveTests: XCTestCase {
         let start = LibArchive.coverAndComicInfo(zip, isWhole: true)
         XCTAssertEqual(start.cover, Data("one".utf8))
         XCTAssertEqual(start.comicInfo, Data("<ComicInfo/>".utf8))
+    }
+
+    // MARK: CB7 (7z)
+
+    /// The three pages and ComicInfo.xml in every CB7 fixture.
+    static let cb7Files = ["001.png": 112, "002.png": 112, "003.png": 112, "ComicInfo.xml": 64]
+
+    func testReadsLZMA2AndLZMACB7() throws {
+        for name in ["cb7-lzma2", "cb7-lzma"] {
+            let data = fixture(name, "cb7")
+            XCTAssertTrue(LibArchive.looksLikeRARor7z(data), name)
+            XCTAssertEqual(try files(data), Self.cb7Files, name)
+        }
+    }
+
+    func testUnpacksCB7Pages() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("cb7-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let pages = try LocalArchiveCache.unpack(fixture("cb7-lzma2", "cb7"), into: folder)
+        XCTAssertEqual(pages.map(\.lastPathComponent), ["0000.png", "0001.png", "0002.png"])
+        let png: [UInt8] = [0x89, 0x50, 0x4E, 0x47]
+        XCTAssertEqual(try Data(contentsOf: pages[0]).prefix(4), Data(png))
+        let start = LibArchive.coverAndComicInfo(fixture("cb7-lzma2", "cb7"), isWhole: true)
+        XCTAssertEqual(start.cover?.count, 112)
+        XCTAssertEqual(start.comicInfo.flatMap { ComicInfo.parse($0) }?.genres, ["Drama"])
+    }
+
+    func testPasswordProtectedCB7SaysSo() {
+        for name in ["cb7-password", "cb7-password-names"] {
+            XCTAssertThrowsError(try files(fixture(name, "cb7")), name) { error in
+                XCTAssertEqual(error.localizedDescription, "This archive uses a password, which isn't supported.", name)
+            }
+        }
+    }
+
+    func testBZip2CB7SaysSo() {
+        XCTAssertThrowsError(try files(fixture("cb7-bzip2", "cb7"))) { error in
+            XCTAssertEqual(error.localizedDescription, "This archive uses BZip2 compression, which isn't supported.")
+        }
+    }
+
+    /// A reader over in-memory bytes that counts what's fetched.
+    final class Share: @unchecked Sendable {
+        let data: Data
+        private let lock = NSLock()
+        private var fetched = 0
+        init(_ data: Data) { self.data = data }
+        var bytesFetched: Int { lock.lock(); defer { lock.unlock() }; return fetched }
+        func file(minimumRead: Int = ShareReader.blockSize, limit: Int = 64 << 20) -> ShareReader {
+            ShareReader(size: data.count, limit: limit, minimumRead: minimumRead) { [self] range in
+                lock.lock(); fetched += range.count; lock.unlock()
+                return data.subdata(in: range)
+            }
+        }
+    }
+
+    func testCB7CoverOnAShareReadsHeaderAndFirstPageOnly() async throws {
+        // 001.png, then 1 MB stored, then ComicInfo.xml.
+        let share = Share(fixture("cb7-large-stored", "cb7"))
+        let file = share.file()
+        let cover = await ShareReader.blocking { LibArchive.coverAndComicInfo(file, comicInfo: false) }
+        XCTAssertEqual(cover.cover?.count, 112)
+        XCTAssertLessThan(share.bytesFetched, share.data.count / 2, "the header and the first page, not the megabyte after it")
+
+        // ComicInfo.xml after the megabyte: libarchive unpacks its way there.
+        let withInfo = await ShareReader.blocking { LibArchive.coverAndComicInfo(share.file(), comicInfo: true) }
+        XCTAssertEqual(withInfo.cover?.count, 112)
+        XCTAssertEqual(withInfo.comicInfo?.count, 64)
+    }
+
+    func testCB7OnAShareMatchesWholeRead() async throws {
+        for name in ["cb7-lzma2", "cb7-lzma", "rar4", "rar5"] {
+            let data = fixture(name, name.hasPrefix("rar") ? "rar" : "cb7")
+            let file = Share(data).file()
+            let ranged = await ShareReader.blocking { LibArchive.coverAndComicInfo(file, comicInfo: true) }
+            let whole = LibArchive.coverAndComicInfo(data, isWhole: true)
+            XCTAssertEqual(ranged.cover, whole.cover, name)
+            XCTAssertEqual(ranged.comicInfo, whole.comicInfo, name)
+        }
+    }
+
+    func testShareReaderStopsAtItsLimit() async {
+        let share = Share(fixture("cb7-large-stored", "cb7"))
+        let file = share.file(limit: 64 * 1024)
+        let found = await ShareReader.blocking { LibArchive.coverAndComicInfo(file, comicInfo: false) }
+        XCTAssertNil(found.cover, "the header at the end is past the limit")
+        XCTAssertLessThanOrEqual(share.bytesFetched, 64 * 1024)
     }
 
     func testNotAnArchive() {
