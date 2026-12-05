@@ -35,6 +35,24 @@ public struct LookupCard: Sendable, Equatable {
     public var kanji: [KanjiInfo]
     /// Which language the meanings are in, and why (docs/LOOKUP.md, "Target language").
     public var meaningSource: MeaningSource = .english
+    /// The meanings that likely fit the sentence, shown first under "In
+    /// this sentence" with the others folded below (never hidden).
+    public var pick: SensePick? = nil
+
+    public struct SensePick: Sendable, Equatable {
+        public enum Source: Sendable, Equatable {
+            /// How the word is used (noun, adverb, with する…): SenseFit.
+            case grammar
+            /// Its meanings show up in the bubble's English translation: TranslationMatch.
+            case translation
+            /// Apple's on-device language model read the sentence: ModelPick.
+            case model
+        }
+        /// Indices into `senses`, best first.
+        public var senses: [Int]
+        public var source: Source
+        public init(senses: [Int], source: Source) { self.senses = senses; self.source = source }
+    }
 
     public enum MeaningSource: Sendable, Equatable {
         /// English was asked for.
@@ -55,8 +73,14 @@ public struct LookupCard: Sendable, Equatable {
 
 public extension LookupCard {
     /// How the printed form is built from the dictionary form. Bare stem
-    /// steps (連用形, 未然形) only link other steps and are left out.
+    /// steps (連用形, 未然形) only link other steps and are left out. A
+    /// stretched spelling comes first, in its own words:
+    /// "あっっつかった = あつかった, stretched for emphasis; あつかった = 暑い + past".
     static func formDescription(surface: String, word: String, steps: [DeinflectionStep]) -> String? {
+        if let last = steps.last, last.name == Deinflector.stretched, let plain = last.spelling {
+            let stretch = "\(surface) = \(plain), \(Deinflector.stretched)"
+            return formDescription(surface: plain, word: word, steps: Array(steps.dropLast())).map { "\(stretch); \($0)" } ?? stretch
+        }
         guard !steps.isEmpty else { return nil }
         var names = steps.filter { !$0.isStem }.map(\.name)
         if names.isEmpty { names = ["stem"] }
@@ -67,7 +91,11 @@ public extension LookupCard {
     ///   - meaningLanguage: the target's JMdict code ("ger"); "eng" for
     ///     English; empty when JMdict has no meanings in the target language.
     ///   - glosses: that language's meanings, when downloaded.
-    init(match: WordMatch, dictionary: LookupDictionary, meaningLanguage: String = "eng", glosses: LookupGlossDictionary? = nil) {
+    ///   - usage: how the word is used in its sentence (LookupToken.usage).
+    ///   - translation: the bubble translated into English on the device, when there is one.
+    ///   - modelSense: the sense Apple's on-device model picked for this entry (ModelPick).
+    init(match: WordMatch, dictionary: LookupDictionary, meaningLanguage: String = "eng", glosses: LookupGlossDictionary? = nil,
+         usage: WordUsage? = nil, translation: String? = nil, modelSense: Int? = nil) {
         let entry = match.entry
         let word: String
         if entry.kanji.contains(where: { $0.text == match.lemma }) { word = match.lemma }
@@ -91,6 +119,11 @@ public extension LookupCard {
             },
             kanji: word.filter(JapaneseText.isKanji).compactMap { dictionary.kanji($0) }
         )
+        var shownSenses = entry.senses
+        defer {
+            pick = Self.pick(shownSenses, english: meaningSource != .target, usage: usage, translation: translation,
+                             modelSense: modelSense)
+        }
         switch meaningLanguage {
         case "eng":
             meaningSource = .english
@@ -100,6 +133,7 @@ public extension LookupCard {
             if let glosses {
                 if let own = glosses.senses(entry.id), !own.isEmpty {
                     senses = Self.senses(own)
+                    shownSenses = own
                     meaningSource = .target
                 } else {
                     meaningSource = .englishMissingForWord
@@ -108,6 +142,22 @@ public extension LookupCard {
                 meaningSource = .englishNotDownloaded
             }
         }
+    }
+
+    /// The layers, strongest first: Apple's on-device model; the
+    /// translation, among the senses the grammar allows (English meanings
+    /// only: the translation is English); else the grammar alone.
+    static func pick(_ senses: [LookupSense], english: Bool, usage: WordUsage?, translation: String?,
+                     modelSense: Int? = nil) -> SensePick? {
+        // The model's pick is by English sense number: only valid on English meanings.
+        if english, let modelSense, senses.count > 1, senses.indices.contains(modelSense) {
+            return SensePick(senses: [modelSense], source: .model)
+        }
+        if english, let translation, senses.count > 1,
+           let matched = TranslationMatch.pick(senses, translation: translation, among: SenseFit.fits(senses, usage: usage)) {
+            return SensePick(senses: matched, source: .translation)
+        }
+        return SenseFit.fittingSenses(senses, usage: usage).map { SensePick(senses: $0, source: .grammar) }
     }
 
     private static func senses(_ senses: [LookupSense]) -> [Sense] {

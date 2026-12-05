@@ -17,6 +17,8 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     private let session: ReaderSession
     private let loader: WebtoonImageLoader
     private let driver = WebtoonScrollDriver()
+    /// Frame-rate meter (Settings > Diagnostics), nil when off.
+    private let meter: FrameMeter?
 
     private(set) var strip = WebtoonStrip()
     private(set) var layout = WebtoonLayout(segments: [], columnPixels: 0, breakHeight: 0)
@@ -30,6 +32,18 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     private var pendingScroll: (segment: String, page: Int)?
     private var handledJumpID: UUID?
     private var relayoutScheduled = false
+    /// Bumped by every re-layout; part of `VisibleKey`.
+    private var layoutGeneration = 0
+    /// What the last full visible-views pass was for. Scrolling calls
+    /// `updateVisible` every frame (120 a second on ProMotion), and most
+    /// frames show the same pages, so those skip straight to the position.
+    private var lastVisibleKey: VisibleKey?
+
+    private struct VisibleKey: Equatable {
+        var visible: Range<Int>
+        var prefetch: Range<Int>
+        var generation: Int
+    }
 
     private var pageViews: [WebtoonItemKind: WebtoonPageView] = [:]
     private var pagePool: [WebtoonPageView] = []
@@ -75,6 +89,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         // Layout settings: on a portrait iPhone/iPad the column fills the
         // width (ReaderTouch.effectiveWebtoonWidth). Same as settings on tvOS.
         self.settings = session.layoutSettings
+        self.meter = FrameMeter.isEnabled ? FrameMeter() : nil
         super.init()
         let sv = scrollView
         sv.delegate = self
@@ -98,6 +113,8 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         // iPhone/iPad: fingers, Apple Pencil and trackpads.
         pan.allowedTouchTypes = [UITouch.TouchType.direct, .indirect, .pencil, .indirectPointer]
             .map { NSNumber(value: $0.rawValue) }
+        // A finger that held text drags Look Up's selection, not the strip.
+        pan.delegate = self
         #endif
         pan.allowedPressTypes = []
         sv.addGestureRecognizer(pan)
@@ -114,6 +131,12 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         driver.onMove = { [weak self] in self?.userHasScrolled = true }
         driver.atEnd = { [weak self] in self?.stripReachesEnd ?? true }
         driver.onAutoScrollEnded = { [weak self] in self?.autoScrollDidStop() }
+        if let meter {
+            driver.onFrame = { [weak meter] interval, duration in meter?.record(interval: interval, duration: duration) }
+            driver.onIdle = { [weak meter] in meter?.flush() }
+            container.meterView = meter.view
+            scrollView.meterReport = { [weak meter] in meter?.stats.report ?? "" }
+        }
         session.webtoonInput = self
         container.onLayout = { [weak self] in self?.containerDidLayout() }
     }
@@ -188,6 +211,8 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         strip = WebtoonStrip()
         currentChapterID = nil
         layout = WebtoonLayout(segments: [], columnPixels: 0, breakHeight: 0)
+        layoutGeneration += 1
+        lastVisibleKey = nil
         scrollView.contentSize = .zero
         scrollView.contentOffset = .zero
     }
@@ -237,6 +262,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         layout = WebtoonLayout(segments: strip.layoutSegments, columnPixels: column,
                                breakHeight: Int((breakHeightPoints * scale).rounded()),
                                endHeight: hasNext ? 0 : Int((endHeightPoints * scale).rounded()))
+        layoutGeneration += 1
         scrollView.contentSize = CGSize(width: viewport.width, height: points(layout.totalHeight))
 
         var target: Int?
@@ -266,6 +292,15 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         let vp = viewportPixels
         let top = offsetPixels
         let range = layout.itemIndices(from: top - vp.height, to: top + 2 * vp.height)
+        let prefetchRange = layout.itemIndices(from: top + vp.height + vp.height / 2, to: top + vp.height * 5)
+        let key = VisibleKey(visible: range, prefetch: prefetchRange, generation: layoutGeneration)
+        guard key != lastVisibleKey else {
+            // Same pages as last frame: only the reading position can change.
+            reportPosition(top: top, viewport: vp.height)
+            loadNeighborsIfNeeded(top: top, viewport: vp.height)
+            return
+        }
+        lastVisibleKey = key
         var wantedPages = Set<WebtoonItemKind>()
         var wantedBreaks = Set<String>()
         var wantsEnd = false
@@ -336,7 +371,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             self.endView = nil
         }
 
-        prefetchSizesAhead(top: top, viewport: vp.height)
+        prefetchSizes(in: prefetchRange)
         reportPosition(top: top, viewport: vp.height)
         loadNeighborsIfNeeded(top: top, viewport: vp.height)
     }
@@ -402,8 +437,7 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
 
     /// Learns the sizes of pages a few screens ahead so they have their real
     /// height before they come into view (Suwayomi sends no sizes).
-    private func prefetchSizesAhead(top: Int, viewport: Int) {
-        let range = layout.itemIndices(from: top + viewport + viewport / 2, to: top + viewport * 5)
+    private func prefetchSizes(in range: Range<Int>) {
         var urls: [URL] = []
         var locations: [URL: (segment: String, page: Int)] = [:]
         for i in range {
@@ -642,11 +676,18 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             return
         }
         #if os(iOS)
-        if handleClosePan(pan) { return }
+        if handleClosePan(pan) {
+            // The drag began as a scroll (`beginInteraction` below), so end
+            // it or the display link keeps running after a swipe to close.
+            if [.ended, .cancelled, .failed].contains(pan.state) { driver.endInteraction() }
+            return
+        }
         #endif
         switch pan.state {
         case .began:
             driver.stop()
+            // Keeps the screen at its full refresh rate while the finger moves.
+            driver.beginInteraction()
             userHasScrolled = true
             panStartOffset = sv.contentOffset.y
         case .changed:
@@ -655,7 +696,10 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             sv.contentOffset.y = (y * scale).rounded() / scale
         case .ended:
             driver.fling(velocity: -pan.velocity(in: sv).y * swipeGain)
+            driver.endInteraction()
             session.note(.scroll)
+        case .cancelled, .failed:
+            driver.endInteraction()
         default:
             break
         }
@@ -733,6 +777,17 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     }
     #endif
 }
+
+#if os(iOS)
+extension WebtoonStripController: UIGestureRecognizerDelegate {
+    /// Hold then drag (docs/LOOKUP.md): once a hold on text owns the finger
+    /// (`LookupSession.holdsTouch`), its moves extend Look Up's selection
+    /// and the strip neither scrolls nor closes.
+    func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        !session.lookup.holdsTouch
+    }
+}
+#endif
 
 fileprivate extension Array {
     subscript(safe index: Int) -> Element? {
