@@ -649,6 +649,8 @@ struct PagedReaderView: View {
             .updating($dragActive) { _, active, _ in active = true }
             .onChanged { value in
                 guard !session.isMenuPresented, pinchZoom == nil, !settling else { return }
+                // A finger that held text drags Look Up's selection (ReaderPageMenu).
+                if dragStart == nil, lookupHoldsTouch { return }
                 // A Pencil stroke (or a finger drawing) isn't a swipe.
                 if annotations?.inkTouchIsRecent == true, dragStart == nil { return }
                 // The finger left down after a pinch starts over from
@@ -702,6 +704,8 @@ struct PagedReaderView: View {
                 dragSawPinch = false
                 dragRebase = false
                 dragOrigin = .zero
+                // Look Up's hold-then-drag: not a swipe or a close.
+                if dragStart == nil, lookupHoldsTouch { return }
                 // The stroke's drag never started a swipe.
                 guard dragStart != nil || annotations?.inkTouchIsRecent != true else { return }
                 let panned = touchPanning
@@ -747,6 +751,9 @@ struct PagedReaderView: View {
         CGSize(width: value.translation.width - dragOrigin.width,
                height: value.translation.height - dragOrigin.height)
     }
+
+    /// A finger held text and now drags Look Up's selection (iOS).
+    private var lookupHoldsTouch: Bool { session.lookup.holdsTouch }
 
     /// Swipe down closes the page reader, except while Look Up is open
     /// (its sheet is the thing a swipe down there is aimed at).

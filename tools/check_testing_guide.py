@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Keep docs/TESTING_GUIDE.md in step with the tests.
 
-Fails when a UI test class (App/UITests/*UITests.swift) or a MangaCore test
+Fails when a UI test class (App/UITests/*UITests.swift,
+App/UITests-iOS/*UITests.swift) or a MangaCore test
 file (Packages/MangaCore/Tests/**/*Tests.swift) isn't named in the guide,
 when a check ID is used twice, or when a check row has no pass criterion.
 See docs/TESTING_GUIDE.md, "Keeping this guide current".
@@ -13,7 +14,9 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 GUIDE = ROOT / "docs" / "TESTING_GUIDE.md"
 
-ROW = re.compile(r"^\|\s*([A-Z0-9]+-\d{2})\s*\|\s*([ASD])\s*\|(.*)$")
+# The kind is A, S or D, or two of them ("A/D": automated, then a look on a
+# device). Rows with two kinds used to slip past every check below.
+ROW = re.compile(r"^\|\s*([A-Z0-9]+-\d{2})\s*\|\s*([ASD](?:/[ASD])*)\s*\|(.*)$")
 
 
 def main() -> int:
@@ -21,6 +24,7 @@ def main() -> int:
     errors = []
 
     tests = sorted(p.stem for p in (ROOT / "App" / "UITests").glob("*UITests.swift"))
+    tests += sorted(p.stem for p in (ROOT / "App" / "UITests-iOS").glob("*UITests.swift"))
     tests += sorted(p.stem for p in (ROOT / "Packages" / "MangaCore" / "Tests").rglob("*Tests.swift"))
     for name in tests:
         if not re.search(rf"`{re.escape(name)}`", text):

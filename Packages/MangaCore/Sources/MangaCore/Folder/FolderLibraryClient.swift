@@ -68,8 +68,13 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         var parts: [String] = []
         if folders > 0 { parts.append("\(folders) folder\(folders == 1 ? "" : "s")") }
         if books > 0 { parts.append("\(books) book\(books == 1 ? "" : "s")") }
-        guard !parts.isEmpty else { return "Connected, but the folder is empty." }
-        return "Connected (\(parts.joined(separator: " and ")))"
+        var guestNote = ""
+        if let smb = source as? SMBSource, (try? await smb.signedInAsGuestDespiteLogin()) == true {
+            guestNote = " Signed in as Guest: the server didn't accept that login, so you'll see only what guests may."
+        }
+        guard !parts.isEmpty else { return "Connected, but the folder is empty.\(guestNote)" }
+        let connected = "Connected (\(parts.joined(separator: " and ")))"
+        return guestNote.isEmpty ? connected : connected + "." + guestNote
     }
 
     public func categories() async throws -> [MangaCategory] {
