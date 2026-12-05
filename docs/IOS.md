@@ -146,7 +146,7 @@ John tested on a 13-inch iPad (`LargeScreenLayoutUITests`, TESTING_GUIDE IOS-31)
 
 - `FilesBackupView` (App/Sources-iOS): Export Backup (`fileExporter`, a `.json` file named "Manga Reader Backup <date>", so Files, AirDrop and Mail open it without a custom type) and Restore from a Backup File (`fileImporter`). Same `MangaBackup` format as the Apple TV page.
 - Server editor: no "Set Up from Your Phone" on iOS. Settings: no Remote and Controller page; the reader's controls tutorial isn't offered; remote hints and the Siri Remote legend are tvOS only.
-- Text: "this Apple TV" reads "this iPhone" / "this iPad" (`Platform.deviceName`), retry hints say "Tap to retry", empty Bookmarks and Search explain the touch way.
+- Text: "this Apple TV" reads "this iPhone" / "this iPad" (`Platform.deviceName`), a page that didn't load has a Try Again button (no tap-anywhere retry), empty Bookmarks and Search explain the touch way.
 - The app follows the system's light or dark setting on iOS. The reader stays dark-backed.
 - Profiles: hidden unless Settings → Advanced → Shared Device is on (`SharedDevice`, `AppModel.showsProfiles`); with it on, in-app profiles with `SingleUserDevice` (from step 1) and "Who's reading?" only with several profiles. Content Filters (age limit, libraries, genres, tags) work the same either way: the levels are one set for the device, and the age limit belongs to the profile that's open. UI tests that use profiles on iPhone/iPad seed two profiles (which turns it on) or pass `-sharedDevice`.
 

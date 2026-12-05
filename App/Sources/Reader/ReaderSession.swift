@@ -303,11 +303,15 @@ final class ReaderSession {
     func retryVisibleFailedPages() -> Bool {
         let failed = visibleFailedPages
         guard !failed.isEmpty else { return false }
-        for page in failed {
-            pageFailures[page] = nil
-            pageRetryTokens[page, default: 0] += 1
-        }
+        for page in failed { retryPage(page) }
         return true
+    }
+
+    /// Reloads one page that didn't load (its Try Again button).
+    func retryPage(_ page: Int) {
+        guard pageFailures[page] != nil else { return }
+        pageFailures[page] = nil
+        pageRetryTokens[page, default: 0] += 1
     }
     /// Non-nil while a chapter transition card is showing.
     var edge: ChapterEdge? { navigator.edge }
