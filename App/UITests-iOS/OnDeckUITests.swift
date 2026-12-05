@@ -115,13 +115,18 @@ final class OnDeckUITests: XCTestCase {
         XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "A sideways swipe didn't put the bar away")
     }
 
+    /// Launched in each orientation: after a rotation the bar is drawn in
+    /// its new place, but XCUI keeps reporting the old width on iOS 26-27
+    /// (checked from screenshots, 2026-12-05), so each orientation gets its
+    /// own launch.
     func testBothOrientationsKeepItsPlace() {
-        launch(["-demoOnDeck"])
-        XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             XCUIDevice.shared.orientation = orientation
+            launch(["-demoOnDeck"])
+            XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")
             sleep(2)
             checkPlacement()
+            app.terminate()
         }
     }
 
