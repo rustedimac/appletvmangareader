@@ -301,7 +301,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Reader options change live while reading, per series with global defaults and reset | Yes | Yes | Yes | Shipped | #8 #45 #59 | Every per-series setting has a global default; changed groups say This Series |
 | iPhone/iPad reader options and Default Reader Settings grouped the same way: Reading, Pages, Display, Taps and Zoom, Picture | n/a | Yes | Yes | Shipped | #160 | New touch settings join their group instead of the end of the list |
 | Back on a scrolled-down Home, Library, Collection, series or Search results page scrolls to the top and focuses the top left item first (stands in for tapping the status bar) | Yes | n/a | n/a | Shipped | #227 | At the top, Back goes to the tab bar or the page before as usual |
-| One way to close everything: edge swipe back, swipe down, tap outside, Esc, Menu steps out one layer | Yes | Yes | Yes | Shipped | #175 | Enlarged cover and every reader swipe down (vertical: right), the whole reader moving and fading with the finger; link screens get a ✕; Esc on keyboards and Mac; slide-up sheets have no Done button |
+| One way to close everything: edge swipe back, swipe down, tap outside, Esc, Menu steps out one layer | Yes | Yes | Yes | Shipped | #175 | Enlarged cover and book reader swipe down; link screens get a ✕; Esc on keyboards and Mac; slide-up sheets have no Done button |
 
 ### Profiles and household
 
