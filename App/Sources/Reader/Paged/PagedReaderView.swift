@@ -110,7 +110,10 @@ struct PagedReaderView: View {
                         .transition(.opacity)
                 }
                 #if os(iOS)
-                if session.edge == nil, settings.doubleTapZoom != .off {
+                // Not while a page on screen shows its failure card: the
+                // zones sit above the pages and would take the tap meant for
+                // its Try Again button.
+                if session.edge == nil, settings.doubleTapZoom != .off, session.visibleFailedPages.isEmpty {
                     doubleTapZones
                 }
                 // Above the double-tap zones, so the Pencil reaches the page
