@@ -377,7 +377,10 @@ final class ReaderAnnotationsUITests: XCTestCase {
     func testUndoGesturesAndUndoableClearPage() {
         launch()
         strokeWhileAnnotating()
-        let page = element("reader.paged")
+        // The page itself, not the whole reader: on iPhone the reader's
+        // multi-finger taps spread to the bottom edge, onto Apple's docked
+        // tool picker, which takes those fingers.
+        let page = element("reader.page.0")
         page.twoFingerTap()
         // A dot from the tap would leave the page inked.
         expectStatus(containing: "inked pages 0, annotating on")

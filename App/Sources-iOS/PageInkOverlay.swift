@@ -213,8 +213,12 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
             for layer in layers {
                 wanted.append((CanvasKey(page: page.page, layer: layer), page, input && layer == active))
             }
-            if input, active == nil {
-                wanted.append((CanvasKey(page: page.page, layer: nil), page, true))
+            // Kept on the spread being read even while Annotate is off, so
+            // Annotate only switches it to input: a canvas made at that
+            // moment missed a stroke started right away (the first stroke
+            // of a book, before it has a layer).
+            if current, active == nil {
+                wanted.append((CanvasKey(page: page.page, layer: nil), page, input))
             }
         }
         placedPages = Dictionary(pages.map { ($0.page, $0) }, uniquingKeysWith: { a, _ in a })
