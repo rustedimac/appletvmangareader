@@ -307,6 +307,9 @@ enum DemoJapanesePage {
         /// The bubble's top-left corner, as fractions of the page.
         var x: CGFloat
         var y: CGFloat
+        /// Furigana over (rows) or beside (columns) some characters of the
+        /// first line: where it starts, how many characters, the reading.
+        var ruby: [(at: Int, count: Int, text: String)] = []
     }
 
     static let pages: [[Bubble]] = [
@@ -317,7 +320,14 @@ enum DemoJapanesePage {
          // bookmarks (LookupUITests).
          Bubble(columns: ["HELLO"], vertical: false, x: 0.08, y: 0.40)],
         [Bubble(columns: ["分かっています"], vertical: true, x: 0.70, y: 0.10),
-         Bubble(columns: ["必要な本を", "買っとく"], vertical: false, x: 0.10, y: 0.66)],
+         Bubble(columns: ["必要な本を", "買っとく"], vertical: false, x: 0.10, y: 0.66),
+         // A real word printed in the wrong place on purpose (学長, head
+         // of a school) with the furigana of another (がっこう, 学校): Look
+         // Up mends it from the furigana, the way it mends a misread (John,
+         // 2026-12-04). A real word, so text recognition can't "correct" it.
+         Bubble(columns: ["学長に行く"], vertical: false, x: 0.10, y: 0.40, ruby: [(0, 2, "がっこう")]),
+         // A made-up name: no dictionary has it, so its chip is dashed.
+         Bubble(columns: ["ピョンタ！"], vertical: false, x: 0.10, y: 0.20)],
     ]
 
     static func pngData(page: Int, size: CGSize) -> Data {
@@ -340,6 +350,23 @@ enum DemoJapanesePage {
                 let frame = CGRect(x: origin.x, y: origin.y, width: inner.width + 2 * padding, height: inner.height + 2 * padding)
                 UIColor.white.setFill()
                 UIBezierPath(roundedRect: frame, cornerRadius: padding).fill()
+                let rubyFont = font.withSize(glyph * 0.42)
+                let rubyAttributes: [NSAttributedString.Key: Any] = [.font: rubyFont, .foregroundColor: UIColor.black]
+                for note in bubble.ruby {
+                    // Set small, centred along its characters, in the padding
+                    // above the row or right of the first column.
+                    let step = rubyFont.pointSize * 1.05
+                    let length = CGFloat(note.text.count) * step
+                    let along = CGFloat(note.at) * cell + (CGFloat(note.count) * cell - length) / 2
+                    for (n, character) in note.text.enumerated() {
+                        let kana = String(character) as NSString
+                        let point = bubble.vertical
+                            ? CGPoint(x: origin.x + padding + lines * cell, y: origin.y + padding + along + CGFloat(n) * step)
+                            : CGPoint(x: origin.x + padding + along + CGFloat(n) * step,
+                                      y: origin.y + padding - rubyFont.lineHeight * 1.05)
+                        kana.draw(at: point, withAttributes: rubyAttributes)
+                    }
+                }
                 for (line, text) in bubble.columns.enumerated() {
                     for (n, character) in text.enumerated() {
                         let string = String(character) as NSString
