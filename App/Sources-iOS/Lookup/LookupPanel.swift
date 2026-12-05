@@ -171,12 +171,18 @@ struct LookupPanel: View {
             }
             ForEach(Array(selection.tokens.enumerated()), id: \.offset) { index, token in
                 if token.isWord || token.isUnknownJapanese {
+                    let level = lookup.jlptLevel(token)
                     Button(token.surface) { lookup.selectToken(index) }
-                        .chipStyle(selected: selection.tokenIndex == index, tentative: !token.isWord)
+                        .chipStyle(selected: selection.tokenIndex == index, tentative: !token.isWord,
+                                   tint: level.map(LookupWordColors.color))
                         .accessibilityIdentifier(token.isWord ? "lookup.word.\(index)" : "lookup.unknown.\(index)")
+                        // Never colour alone: VoiceOver says the level too.
+                        .accessibilityValue(level.map { lookup.text(.jlpt, String($0)) }
+                                            ?? (token.isWord ? "" : lookup.text(.notInDictionaryShort)))
                         .accessibilityAddTraits(selection.tokenIndex == index ? .isSelected : [])
                 }
             }
+            LookupWordColorsButton(text: lookup.text)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lookup.words")
@@ -664,5 +670,76 @@ struct LookupKanjiList: View {
             }
         }
         .accessibilityIdentifier("lookup.card.kanji")
+    }
+}
+
+/// Word chips coloured by JLPT level (John, 2026-12-05: "colored word chip
+/// is a good idea"), easiest to hardest along the spectrum. The fill is a
+/// light wash with an outline and the text stays primary, so every chip
+/// reads in Light and Dark; the level is also in the chip's VoiceOver value
+/// and in the legend behind the ⓘ at the end of the row.
+enum LookupWordColors {
+    static let levels = [5, 4, 3, 2, 1]
+
+    static func color(_ level: Int) -> Color {
+        switch level {
+        case 5: return .green
+        case 4: return .teal
+        case 3: return .blue
+        case 2: return .purple
+        default: return .pink
+        }
+    }
+}
+
+/// The ⓘ after the word chips: what the colours and the dashed outline mean.
+struct LookupWordColorsButton: View {
+    let text: LookupText
+    @State private var showsLegend = false
+
+    var body: some View {
+        Button {
+            showsLegend.toggle()
+        } label: {
+            Image(systemName: "info.circle")
+                .font(.body)
+                .foregroundStyle(.secondary)
+                .frame(width: Size.minTarget, height: Size.minTarget)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel(text(.wordColors))
+        .accessibilityIdentifier("lookup.words.legend")
+        .popover(isPresented: $showsLegend) {
+            VStack(alignment: .leading, spacing: Space.s) {
+                Text(text(.wordColors))
+                    .font(.headline)
+                ForEach(LookupWordColors.levels, id: \.self) { level in
+                    HStack(spacing: Space.s) {
+                        Capsule().fill(LookupWordColors.color(level).opacity(0.2))
+                            .overlay(Capsule().strokeBorder(LookupWordColors.color(level).opacity(0.75), lineWidth: 1)) // chrome-ok: sample chip in its legend
+                            .frame(width: 28, height: 16)
+                        Text(text(.jlpt, String(level)))
+                            .font(.callout)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+                HStack(spacing: Space.s) {
+                    Capsule().strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1, dash: [4, 3])) // chrome-ok: sample chip in its legend
+                        .frame(width: 28, height: 16)
+                    Text(text(.notInDictionaryShort))
+                        .font(.callout)
+                }
+                .accessibilityElement(children: .combine)
+                Text(text(.jlptNote))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: 280, alignment: .leading)
+            .padding()
+            .presentationCompactAdaptation(.popover)
+            .accessibilityIdentifier("lookup.words.legendText")
+        }
     }
 }

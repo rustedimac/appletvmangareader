@@ -118,6 +118,13 @@ know (a name, a rare word, a sound effect, or a misread) has a dashed
 outline; its card says so and lists its kanji, so a misread shows itself
 (潤 "wet" where the page has 猥).
 
+**Word colours.** Chips are tinted by the word's JLPT level (John,
+2026-12-05): N5 green, N4 teal, N3 blue, N2 purple, N1 pink, a light wash
+with an outline so the text stays primary and reads in Light and Dark.
+Words without a level stay grey. Colour is never the only cue: VoiceOver
+reads the level as the chip's value, and the ⓘ at the end of the row
+explains the colours, the dashed outline, and where the levels come from.
+
 **Furigana mends misreads.** The furigana recognition finds is kept out of
 the sentence but stays with the bubble (`PageTextBubble.furigana`, page
 text version 6), on the characters it sits beside. Where the printed

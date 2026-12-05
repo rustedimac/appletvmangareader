@@ -390,6 +390,15 @@ final class LookupUITests: XCTestCase {
         let mended = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '学校'")).firstMatch
         XCTAssertTrue(mended.waitForExistence(timeout: 3), "学長 wasn't mended to 学校:\n\(app.debugDescription)")
         mended.tap()
+        // Chips are coloured by JLPT level, and say the level to VoiceOver (John, 2026-12-05).
+        XCTAssertEqual(mended.value as? String, "JLPT N5")
+        let legend = app.buttons["lookup.words.legend"]
+        XCTAssertTrue(legend.exists, "No ⓘ for the word colours")
+        legend.tap()
+        XCTAssertTrue(element("lookup.words.legendText").waitForExistence(timeout: 3), "No word colour legend")
+        let outside = app.otherElements["PopoverDismissRegion"]
+        if outside.exists { outside.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap() }
+        XCTAssertTrue(element("lookup.words.legendText").waitForNonExistence(timeout: 3), "The legend stayed")
         let note = element("lookup.card.mended")
         XCTAssertTrue(note.waitForExistence(timeout: 3), "No note on the mended word")
         XCTAssertTrue(note.label.contains("学長") && note.label.contains("がっこう"), "Note: \(note.label)")

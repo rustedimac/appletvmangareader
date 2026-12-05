@@ -114,6 +114,12 @@ final class LookupSession {
         }
     }
 
+    /// A word chip's JLPT level (its best entry's), for its colour.
+    func jlptLevel(_ token: LookupToken) -> Int? {
+        guard let entry = token.match?.entry.id else { return nil }
+        return model.finder?.dictionary.jlpt(entry)
+    }
+
     /// The dictionary's entries for the kanji in some text, for a word it doesn't know.
     func kanji(in text: String) -> [KanjiInfo] {
         guard let dictionary = model.finder?.dictionary else { return [] }
