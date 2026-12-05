@@ -265,9 +265,12 @@ width and fold band are estimates until a simulator audit measures them.
 - **The fold** comes from the iOS 27.1 `.division` reserved region, read
   into a `FoldLine` environment value (nil on every other device), and
   `UIHingeInteraction` gives closed, partly open, fully open and the angle.
-  Nothing tappable sits in the fold band (x or y 455.5 to 495.5: buttons,
-  slider ends, titles, popover edges). Scrolling content may cross it. The
-  app draws no line, shadow or gap at the fold.
+  No control sits in the fold band (x or y 455.5 to 495.5): buttons, chips,
+  toggles, slider ends, text fields, row titles, popover edges. Large content
+  tiles (covers, page thumbnails) may reach into the band as long as the fold
+  line itself falls in a gutter between them, so a tap on the tile still has
+  most of its area clear. Scrolling content may cross it. The app draws no
+  line, shadow or gap at the fold.
 - **System bars move to the side** on the closed screen and on the open
   screen held wide, but stay top and bottom held tall. Don't override this.
   Use the system tab bar on the Duo. Custom bars (reader bars, our bar title)
@@ -275,7 +278,9 @@ width and fold band are estimates until a simulator audit measures them.
   because a vertical bar drops title-only items and custom views.
 - **Grids held wide:** 4 even columns of 176.75 pt with 16 pt gaps. A 78 pt
   strip on the left mirrors the 78 pt side bar and holds the A to Z index,
-  so the middle gutter lands on x 475.5 and no cover is cut by the fold.
+  so the middle gutter (467.5 to 483.5) is centred on the fold at x 475.5
+  and no cover is cut by it. The covers either side reach 12 pt into the
+  band, which the tile rule above allows.
 - **Two panes held wide:** the Series page (info left, chapters right),
   Settings, Bookmarks and Lists split at the fold. Each pane runs from
   x 98 to 455.5 and from 495.5 to 853, and both start on one top line.
