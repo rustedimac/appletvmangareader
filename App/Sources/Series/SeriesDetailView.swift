@@ -1,8 +1,9 @@
 import SwiftUI
 import MangaCore
 
-/// Cover, synopsis, genres, a favorite toggle, Continue/Start, and the
-/// chapter list. Chapters open the reader full screen. Each chapter row has
+/// Cover, title and tags, Continue/Start with the round download button
+/// beside it, the synopsis, and the chapter list. On iPhone and iPad the
+/// heart and the "…" menu sit in the top bar (John, 2026-12-04). Chapters open the reader full screen. Each chapter row has
 /// a "…" button to its right (and the same items on a long press) with Mark
 /// as Read, Mark as Unread and Mark Previous as Read; the "More" button
 /// marks the whole series. The "…" button means none of this needs a long
@@ -50,6 +51,8 @@ private struct SeriesDetailContent: View {
     /// results. On iPhone and iPad title and author lookups run in the
     /// Search tab instead (`SearchHandoff`).
     @State private var query: SeriesQuery?
+    /// The server's library page the location line opened.
+    @State private var libraryPage: LibraryPage?
     @Environment(SearchHandoff.self) private var searchHandoff: SearchHandoff?
     /// The cover enlarged over the page.
     @State private var showsCover = false
@@ -67,6 +70,13 @@ private struct SeriesDetailContent: View {
     /// Where the title was tapped (its x places the choices).
     @State private var titleTap: CGPoint?
     #endif
+
+    /// A server's library page, opened on one of its libraries.
+    fileprivate struct LibraryPage: Hashable {
+        var server: ServerConfig
+        /// The library or category name; nil opens the first.
+        var category: String?
+    }
 
     fileprivate struct Lookup: Identifiable {
         let id = UUID()
@@ -89,6 +99,7 @@ private struct SeriesDetailContent: View {
         var title: String
         var message: String
     }
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @FocusState private var focus: Field?
     #if os(iOS)
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -98,6 +109,7 @@ private struct SeriesDetailContent: View {
         case primary
         #if os(tvOS)
         case title
+        case location
         case chip(String)
         case lookupApp
         case lookupWeb
@@ -106,7 +118,9 @@ private struct SeriesDetailContent: View {
 
     var body: some View {
         ScrollView(.vertical) {
-            VStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
+            // Touch: the same 16 pt between the header's parts and the
+            // Chapters line, whose 44 pt row adds a little above its label.
+            VStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.l)) {
                 header
                 if let detail {
                     SeriesBookmarksSection(series: series.ref, chapters: detail.chapters) { open($0, page: $1) }
@@ -122,6 +136,7 @@ private struct SeriesDetailContent: View {
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
         }
         .screenMargins()
+        .modifier(SeriesBackdrop(url: summary.coverURL, server: model.client(for: series.ref)))
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
@@ -135,10 +150,16 @@ private struct SeriesDetailContent: View {
         .onRemoteExit(perform: lookup == nil ? nil : closeLookup)
         #endif
         .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
+        .navigationDestination(item: $libraryPage) { page in
+            ServerLibraryView(server: model.state.server(page.server.id) ?? page.server, initialCategory: page.category)
+        }
         #if os(iOS)
+        // The heart beside the "…" menu, in the top bar (John, 2026-12-04:
+        // Favorite and Tracking as buttons on the page were redundant).
         .toolbar {
-            if let detail, let downloads = model.downloads, downloads.canDownload {
-                ToolbarItem(placement: .primaryAction) { downloadMenu(detail, downloads: downloads) }
+            ToolbarItemGroup(placement: .primaryAction) {
+                favoriteButton
+                moreMenu
             }
         }
         .confirmationDialog(deleteDownloadsTitle, isPresented: $confirmsDeleteDownloads, titleVisibility: .visible) {
@@ -167,6 +188,23 @@ private struct SeriesDetailContent: View {
         } message: {
             Text(markError?.message ?? "")
         }
+    }
+
+    private var synopsisMaxWidth: CGFloat {
+        #if os(iOS)
+        sizeClass == .compact ? .infinity : Size.readableText
+        #else
+        Size.readableText
+        #endif
+    }
+
+    /// The grey lines under the title. Over the backdrop they are pulled
+    /// 50 % toward the title color (secondary is the label at 60 %), which
+    /// keeps them at text contrast on every cover tried (accent sample
+    /// sheet, 24 covers).
+    private var metaStyle: Color {
+        SeriesBackdrop.shows(url: summary.coverURL, reduceTransparency: reduceTransparency)
+            ? Color.primary.opacity(SeriesBackdropMetrics.metaOpacity) : Color.secondary
     }
 
     private var summary: SeriesSummary {
@@ -202,21 +240,28 @@ private struct SeriesDetailContent: View {
         // iPhone, compact iPad windows: a small cover beside the title, the
         // rest full width below. Regular width: the TV layout, smaller.
         if sizeClass == .compact {
+            // The tags sit beside the cover, under the progress line; the
+            // synopsis comes after the buttons, so opening it never moves
+            // them.
             VStack(alignment: .leading, spacing: Space.l) {
                 HStack(alignment: .top, spacing: Space.l) {
                     cover(width: 120)
-                    VStack(alignment: .leading, spacing: Space.s) { titleBlock }
+                    VStack(alignment: .leading, spacing: Space.s) {
+                        titleBlock
+                        tagLine
+                    }
                 }
-                aboutBlock
                 actions
+                synopsisBlock
             }
         } else {
             HStack(alignment: .top, spacing: Space.xl) {
                 cover(width: 220)
                 VStack(alignment: .leading, spacing: Space.m) {
                     titleBlock
-                    aboutBlock
-                    actions.padding(.top, Space.s)
+                    tagLine
+                    actions.padding(.vertical, Space.xs)
+                    synopsisBlock
                 }
                 // Lines stay readable on a wide iPad.
                 .frame(maxWidth: Size.readableText, alignment: .leading)
@@ -299,7 +344,7 @@ private struct SeriesDetailContent: View {
             // point-sized anchor where the finger landed (the start of
             // the line when VoiceOver opens the link).
             Text(line)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(metaStyle)
                 .environment(\.openURL, OpenURLAction(handler: handleLookup))
                 .simultaneousGesture(SpatialTapGesture().onEnded { metaTap = $0.location })
                 .overlay(alignment: .topLeading) {
@@ -325,7 +370,7 @@ private struct SeriesDetailContent: View {
             let line = MetaLine.join(metaDetails(detail))
             if !line.isEmpty {
                 Text(line)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(metaStyle)
                     .accessibilityIdentifier("series.meta")
             }
         }
@@ -336,32 +381,62 @@ private struct SeriesDetailContent: View {
             // categories the series is in there.
             // Wraps (only after a dot) into the room beside the cover
             // instead of cutting off (John, 2026-11-29).
-            Label(MetaLine.wrapping(location), systemImage: server.kind.symbolName)
-                .foregroundStyle(.secondary)
-                .lineLimit(3)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(location)
-                .accessibilityIdentifier("series.location")
+            // A link to that server's library page, opened on the library
+            // the series is in (John, 2026-12-05). Back returns here.
+            Button {
+                libraryPage = LibraryPage(server: server, category: placement?.categories.first)
+            } label: {
+                Label(MetaLine.wrapping(location), systemImage: server.kind.symbolName)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(3)
+            }
+            #if os(iOS)
+            // In the tint, like the author links on the line above.
+            .buttonStyle(.plain)
+            .foregroundStyle(.tint)
+            #else
+            .buttonStyle(LookupTextStyle(resting: metaStyle))
+            .focused($focus, equals: .location)
+            #endif
+            .accessibilityLabel(location)
+            .accessibilityHint("Opens this library")
+            .accessibilityIdentifier("series.location")
         }
     }
 
-    /// Genres, synopsis and how much is read.
+    #if os(tvOS)
+    /// Author and tag chips, then the synopsis.
     @ViewBuilder
     private var aboutBlock: some View {
-        #if os(iOS)
-        if let genres = detail?.genres, !genres.isEmpty {
-            // Each tag opens every series with it on this server.
-            TagChips(tags: genres) { query = .genre($0, serverID: series.ref.serverID) }
-        }
-        #else
         lookupChips
-        #endif
+        synopsisBlock
+    }
+    #endif
+
+    #if os(iOS)
+    /// The genres and tags on one line: as many as fit, three at most, then
+    /// "+N" for the rest (John, 2026-12-04). Each tag opens every series
+    /// with it on this server.
+    @ViewBuilder
+    private var tagLine: some View {
+        if let genres = detail?.genres, !genres.isEmpty {
+            TagChips(tags: genres, collapsedLimit: SeriesPageMetrics.collapsedTags) {
+                query = .genre($0, serverID: series.ref.serverID)
+            }
+        }
+    }
+    #endif
+
+    /// Three lines, then "more" to open the rest (John, 2026-12-04; two
+    /// lines before, five before that were too long and still cut off).
+    @ViewBuilder
+    private var synopsisBlock: some View {
         if let synopsis = detail?.synopsis.map(SeriesDetailView.plainText), !synopsis.isEmpty {
-            // Two lines, the second fading, with More (a chevron on iPhone/iPad) to open the rest
-            // (John, 2026-11-29: five lines was too long and still cut off).
-            ExpandableText(text: synopsis, identifier: "series.synopsis")
+            ExpandableText(text: synopsis, collapsedLines: SeriesPageMetrics.synopsisLines, identifier: "series.synopsis")
                 .font(.callout)
-                .frame(maxWidth: Size.readableText, alignment: .leading)
+                // On a phone it ends where the button row ends; wider
+                // windows keep lines readable.
+                .frame(maxWidth: synopsisMaxWidth, alignment: .leading)
         }
     }
 
@@ -453,6 +528,7 @@ private struct SeriesDetailContent: View {
                 + detail.genres.map { LookupChip(kind: .tag, text: $0) }
             if !chips.isEmpty {
                 TagChips(chips: chips.reduce(into: [LookupChip]()) { if !$0.contains($1) { $0.append($1) } },
+                         collapsedTagLimit: SeriesPageMetrics.collapsedTags,
                          focus: $focus, focusKey: { Field.chip($0.id) }) { chip in
                     switch chip.kind {
                     case .author: openLookup(chip.text, from: .chip(chip.id))
@@ -577,19 +653,16 @@ private struct SeriesDetailContent: View {
             moreMenu
         }
         #else
-        // Touch: Continue is the one prominent button, full width on a
-        // phone; the rest sit under it as bordered buttons.
-        VStack(alignment: .leading, spacing: Space.m) {
+        // Touch: Continue, with the round download button beside it, like
+        // Apple Music (John, 2026-12-04). Continue takes the rest of the
+        // line on a phone. Favorite and "…" are in the top bar, the chapter
+        // order on the Chapters line.
+        HStack(spacing: Space.m) {
             continueButton
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .frame(maxWidth: sizeClass == .compact ? .infinity : nil)
-            HStack(spacing: Space.m) {
-                favoriteButton
-                sortButton
-                moreMenu
+                .buttonStyle(SeriesPrimaryButtonStyle())
+            if let detail, let downloads = model.downloads, downloads.canDownload {
+                downloadButton(detail, downloads: downloads)
             }
-            .buttonStyle(.bordered)
         }
         #endif
     }
@@ -626,6 +699,7 @@ private struct SeriesDetailContent: View {
         .accessibilityValue(favorite ? "on" : "off")
     }
 
+    #if os(tvOS)
     @ViewBuilder
     private var sortButton: some View {
         if let detail, detail.chapters.count > 1 {
@@ -637,6 +711,30 @@ private struct SeriesDetailContent: View {
             .accessibilityIdentifier("series.sort")
         }
     }
+    #else
+    /// The chapter order, at the trailing end of the Chapters line: its
+    /// glyph sits over the rows' download marks.
+    @ViewBuilder
+    private var sortMenu: some View {
+        if let detail, detail.chapters.count > 1 {
+            Menu {
+                Picker("Chapter Order", selection: $newestFirst) {
+                    Text("Oldest First").tag(false)
+                    Text("Newest First").tag(true)
+                }
+                .pickerStyle(.inline)
+            } label: {
+                Image(systemName: "arrow.up.arrow.down")
+                    .font(.callout.weight(.semibold))
+                    .frame(width: Size.icon, height: Size.minTarget)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Chapter Order")
+            .accessibilityValue(newestFirst ? "Newest First" : "Oldest First")
+            .accessibilityIdentifier("series.sort")
+        }
+    }
+    #endif
 
     @ViewBuilder
     private var moreMenu: some View {
@@ -666,33 +764,7 @@ private struct SeriesDetailContent: View {
                     .accessibilityIdentifier("series.more.tracking")
                 }
             } label: {
-                #if os(iOS)
-                // As tall as Favorite and the sort button beside it: the
-                // ellipsis alone is a few points high, which made a shorter
-                // capsule (John, 2026-11-29). Hidden, zero-width copies of
-                // the neighbours' labels give it their height; the ellipsis
-                // gives the width, at least a square button.
-                ZStack {
-                    // fixedSize first: proposed zero width, a label would
-                    // wrap a letter per line and grow very tall.
-                    Label("Favorite", systemImage: "heart")
-                        .lineLimit(1)
-                        .fixedSize()
-                        .hidden()
-                        .frame(width: 0)
-                    Label("Oldest First", systemImage: "arrow.up.arrow.down")
-                        .lineLimit(1)
-                        .fixedSize()
-                        .hidden()
-                        .frame(width: 0)
-                    Image(systemName: "ellipsis")
-                        .frame(minWidth: SeriesActionMetrics.moreGlyphWidth)
-                }
-                .accessibilityElement()
-                .accessibilityLabel("More")
-                #else
                 Label("More", systemImage: "ellipsis")
-                #endif
             }
             .accessibilityIdentifier("series.more")
         }
@@ -782,8 +854,11 @@ private struct SeriesDetailContent: View {
                     HStack(alignment: .center, spacing: Space.m) {
                         RowCardHeader("Chapters")
                         Spacer(minLength: 0)
-                        releaseMenu(all)
-                            .padding(.trailing, RowCardMetrics.inset)
+                        HStack(spacing: Space.m) {
+                            releaseMenu(all)
+                            sortMenu
+                        }
+                        .padding(.trailing, RowCardMetrics.inset)
                     }
                     if let downloads = model.downloads {
                         SeriesDownloadsLine(summary: downloads.summaryLine(for: series.ref),
@@ -844,41 +919,75 @@ private struct SeriesDetailContent: View {
         return n == 1 ? "Delete 1 downloaded chapter?" : "Delete \(n) downloaded chapters?"
     }
 
-    /// The toolbar's Download menu: Next 5 / Next 10 Unread, Unread, All,
-    /// and Delete Downloads.
-    private func downloadMenu(_ detail: SeriesDetail, downloads: DownloadManager) -> some View {
+    /// The round download button beside Continue. A tap downloads the next
+    /// unread chapters (`SeriesDownloadState.tapChoice`); touch and hold
+    /// for the choices, the series' download settings and Delete
+    /// Downloads. With nothing for a tap to fetch (all on the device, or
+    /// offline) a tap opens the choices instead.
+    @ViewBuilder
+    private func downloadButton(_ detail: SeriesDetail, downloads: DownloadManager) -> some View {
         let offline = downloads.isShowingSavedCopy(series.ref)
-        return Menu {
-            Section {
-                ForEach(DownloadChoice.menu, id: \.self) { choice in
-                    let picked = choice.chapters(in: detail)
-                    Button {
-                        downloads.download(choice, of: detail)
-                    } label: {
-                        Label(choice.title, systemImage: "arrow.down.circle")
-                    }
-                    .disabled(offline || picked.allSatisfy { downloads.rowState(for: $0).isOnDevice })
-                    .accessibilityIdentifier("series.download.\(Self.identifier(choice))")
-                }
-            }
-            Section {
-                removeAfterReadingMenu
-                keepNextUnreadMenu(detail)
-                autoDownloadNewMenu(detail)
-            }
-            Section {
-                Button(role: .destructive) {
-                    confirmsDeleteDownloads = true
+        let offersBooks = model.offersBookFiles(series.ref)
+        let state = SeriesDownloadState(detail: detail, offline: offline,
+                                        downloadable: { !($0.format?.isText ?? false) || offersBooks },
+                                        rowState: downloads.rowState(for:))
+        Group {
+            if state == .ready {
+                Menu {
+                    downloadMenuItems(detail, downloads: downloads, offline: offline)
                 } label: {
-                    Label("Delete Downloads", systemImage: "trash")
+                    SeriesDownloadGlyph(state: state)
+                } primaryAction: {
+                    downloads.download(SeriesDownloadState.tapChoice, of: detail)
                 }
-                .disabled(downloads.entries(of: series.ref).isEmpty)
-                .accessibilityIdentifier("series.download.delete")
+            } else {
+                Menu {
+                    downloadMenuItems(detail, downloads: downloads, offline: offline)
+                } label: {
+                    SeriesDownloadGlyph(state: state)
+                }
             }
-        } label: {
-            Label("Download", systemImage: "arrow.down.circle")
         }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .accessibilityLabel("Download")
+        .accessibilityValue(state.accessibilityValue)
+        .accessibilityHint(state == .ready
+                           ? "Downloads the next unread chapters. Touch and hold for more choices."
+                           : "Shows the download choices")
         .accessibilityIdentifier("series.download")
+    }
+
+    /// Next 5 / Next 10 Unread, Unread, All, the series' download settings,
+    /// and Delete Downloads.
+    @ViewBuilder
+    private func downloadMenuItems(_ detail: SeriesDetail, downloads: DownloadManager, offline: Bool) -> some View {
+        Section {
+            ForEach(DownloadChoice.menu, id: \.self) { choice in
+                let picked = choice.chapters(in: detail)
+                Button {
+                    downloads.download(choice, of: detail)
+                } label: {
+                    Label(choice.title, systemImage: "arrow.down.circle")
+                }
+                .disabled(offline || picked.allSatisfy { downloads.rowState(for: $0).isOnDevice })
+                .accessibilityIdentifier("series.download.\(Self.identifier(choice))")
+            }
+        }
+        Section {
+            removeAfterReadingMenu
+            keepNextUnreadMenu(detail)
+            autoDownloadNewMenu(detail)
+        }
+        Section {
+            Button(role: .destructive) {
+                confirmsDeleteDownloads = true
+            } label: {
+                Label("Delete Downloads", systemImage: "trash")
+            }
+            .disabled(downloads.entries(of: series.ref).isEmpty)
+            .accessibilityIdentifier("series.download.delete")
+        }
     }
 
     /// "Remove After Reading: Default (Off)": the series' own choice or
@@ -1055,11 +1164,37 @@ private struct SeriesDetailContent: View {
     }
 }
 
+enum SeriesPageMetrics {
+    /// Tags shown before "+N" (the authors always show on Apple TV).
+    static let collapsedTags = 3
+    /// Synopsis lines before "more".
+    static let synopsisLines = 3
+}
+
 #if os(iOS)
-enum SeriesActionMetrics {
-    /// The "…" button's glyph box: with the bordered button's padding the
-    /// capsule is about as wide as it is tall.
-    static let moreGlyphWidth: CGFloat = 22
+/// Continue / Start Reading: the page's one filled button, a capsule at
+/// the 44 pt target height, the same height as the round download button
+/// beside it.
+struct SeriesPrimaryButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        ButtonBody(configuration: configuration)
+    }
+
+    private struct ButtonBody: View {
+        let configuration: ButtonStyleConfiguration
+        @Environment(\.isEnabled) private var isEnabled
+
+        var body: some View {
+            configuration.label
+                .font(.body.weight(.semibold))
+                .foregroundStyle(Color.white)
+                .padding(.horizontal, Space.xl)
+                .frame(minWidth: Size.buttonMinWidth, minHeight: Size.minTarget)
+                .background(.tint, in: Capsule())
+                .contentShape(Capsule())
+                .opacity(isEnabled ? (configuration.isPressed ? 0.7 : 1) : 0.4)
+        }
+    }
 }
 #endif
 

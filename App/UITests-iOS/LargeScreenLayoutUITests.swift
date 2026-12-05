@@ -81,16 +81,82 @@ final class LargeScreenLayoutUITests: XCTestCase {
                        "Welcome column isn't centered (\(orientation)): \(card) in \(window)")
     }
 
-    func testSeriesMoreButtonMatchesItsNeighbours() {
+    /// The series page's buttons (John, 2026-12-04): the heart and "…" in
+    /// the top bar on one line; under them Continue and the round download
+    /// button, both 44 pt tall on one line, the circle as wide as tall.
+    func testSeriesActionsLineUp() {
         openSeries()
         let favorite: CGRect = app.buttons["series.favorite"].frame
         let more = app.buttons["series.more"]
         XCTAssertTrue(more.waitForExistence(timeout: 10), "No More button:\n\(app.debugDescription)")
-        let frame: CGRect = more.frame
-        XCTAssertEqual(frame.height, favorite.height, accuracy: 0.5,
-                       "More is \(frame.height) pt tall beside Favorite at \(favorite.height) pt")
-        XCTAssertEqual(frame.midY, favorite.midY, accuracy: 0.5, "More isn't on Favorite's line")
-        XCTAssertGreaterThanOrEqual(frame.width, frame.height, "More is narrower than it is tall: \(frame)")
+        XCTAssertEqual(more.frame.midY, favorite.midY, accuracy: 1, "More isn't on Favorite's line")
+        XCTAssertGreaterThan(more.frame.minX, favorite.maxX - 1, "More should follow the heart")
+
+        let start = app.buttons["series.continue"]
+        let download = app.buttons["series.download"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10), "No Continue button:\n\(app.debugDescription)")
+        XCTAssertTrue(download.exists, "No download button beside Continue")
+        let a: CGRect = start.frame, b: CGRect = download.frame
+        XCTAssertGreaterThan(a.minY, favorite.maxY, "Continue should be on the page, under the top bar")
+        XCTAssertEqual(a.height, 44, accuracy: 0.5, "Continue is \(a.height) pt tall")
+        XCTAssertEqual(b.height, a.height, accuracy: 0.5, "The download button is \(b.height) pt tall beside Continue at \(a.height) pt")
+        XCTAssertEqual(b.width, b.height, accuracy: 0.5, "The download button isn't round: \(b)")
+        XCTAssertEqual(b.midY, a.midY, accuracy: 0.5, "The download button isn't on Continue's line")
+        XCTAssertEqual(b.minX - a.maxX, 12, accuracy: 0.5, "Gap between Continue and the download button")
+        // The tags share one line, beside the cover on a phone.
+        let tags = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'"))
+        XCTAssertGreaterThan(tags.count, 1, "No tags on the demo series")
+        let first: CGRect = tags.element(boundBy: 0).frame
+        for index in 1..<tags.count {
+            XCTAssertEqual(tags.element(boundBy: index).frame.midY, first.midY, accuracy: 0.5, "Tags aren't on one line")
+        }
+        let cover: CGRect = app.buttons["series.cover"].frame
+        XCTAssertGreaterThan(first.minX, cover.maxX, "Tags should sit beside the cover")
+        XCTAssertLessThan(first.maxY, a.minY, "Tags should sit above Continue")
+    }
+
+    /// More than three tags: three show (or as many as fit), then "+N"
+    /// brings in the rest and "Less" puts them away.
+    func testSeriesTagsCollapseToThree() {
+        launch(["-demoServers", "-demoManyTags"])
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home")
+        poster.tap()
+        let more = app.buttons["series.tags.more"]
+        XCTAssertTrue(more.waitForExistence(timeout: 10), "No +N after the tags:\n\(app.debugDescription)")
+        let tags = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'"))
+        let shown = tags.count
+        XCTAssertLessThanOrEqual(shown, 3, "More than three tags before +N")
+        XCTAssertGreaterThanOrEqual(shown, 1)
+        XCTAssertTrue(more.label.hasSuffix("more tags"), more.label)
+        XCTAssertEqual(more.frame.midY, tags.element(boundBy: 0).frame.midY, accuracy: 0.5, "+N isn't on the tags' line")
+        let window: CGRect = app.windows.firstMatch.frame
+        XCTAssertLessThanOrEqual(more.frame.maxX, window.maxX - 16 + 0.5, "+N runs past the page margin: \(more.frame)")
+        more.tap()
+        let less = app.buttons["series.tags.less"]
+        XCTAssertTrue(less.waitForExistence(timeout: 5), "+N didn't show the rest")
+        XCTAssertGreaterThan(tags.count, shown, "No more tags after +N")
+        less.tap()
+        XCTAssertTrue(more.waitForExistence(timeout: 5), "Less didn't put the tags away")
+        XCTAssertEqual(tags.count, shown)
+    }
+
+    /// The location line under the title is a link to that server's
+    /// library page, opened on the series' library (John, 2026-12-05).
+    func testSeriesLocationOpensItsLibrary() {
+        launch(["-demoServers"])
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home")
+        poster.tap()
+        let location = app.buttons["series.location"]
+        XCTAssertTrue(location.waitForExistence(timeout: 10), "The location isn't a button:\n\(app.debugDescription)")
+        XCTAssertTrue(location.label.hasPrefix("Demo "), location.label)
+        location.tap()
+        let library = app.buttons["category.all"]
+        XCTAssertTrue(library.waitForExistence(timeout: 10), "The location didn't open the library:\n\(app.debugDescription)")
+        XCTAssertEqual(library.value as? String, "selected")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(location.waitForExistence(timeout: 5), "Back didn't return to the series")
     }
 
     /// The series page's Bookmarks start collapsed to their header (with

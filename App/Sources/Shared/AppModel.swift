@@ -131,6 +131,7 @@ final class AppModel {
                                  deviceSettings: device)
             if ProcessInfo.processInfo.arguments.contains("-demoMixedScripts") { SampleLibraryServer.mixedScriptTitles = true }
             if ProcessInfo.processInfo.arguments.contains("-demoAuthors") { SampleLibraryServer.variedAuthors = true }
+            if ProcessInfo.processInfo.arguments.contains("-demoManyTags") { SampleLibraryServer.manyTags = true }
             if ProcessInfo.processInfo.arguments.contains("-demoServers") { model.installDemoServers() }
             if ProcessInfo.processInfo.arguments.contains("-mockKomga") { model.installMockKomga() }
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }

@@ -601,10 +601,28 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
   inside its platter, on top of the system button padding.
 - Buttons side by side are the **same height**. An icon-only button beside a
   text button uses `.lineHeightLabel()`, which gives the icon one text line's
-  height plus the inset. On iPhone and iPad, where the neighbours have no
-  extra inset (the series page's Favorite, Oldest First and "…"), the icon's
-  label holds hidden, zero-width copies of the neighbours' labels, so the
-  capsules match to the point (`LargeScreenLayoutUITests`).
+  height plus the inset. On the iPhone and iPad series page Continue
+  (`SeriesPrimaryButtonStyle`, a capsule) and the round download button
+  beside it are both the 44 pt target height (`LargeScreenLayoutUITests`).
+- **Series page actions (iPhone and iPad; John, 2026-12-04)**: Favorite (a
+  heart) and the "…" menu (Mark Series as Read / Unread, Tracking) sit in
+  the top bar, not on the page. Under the cover: Continue, taking the line
+  on a phone, and the round download button. The chapter order is a menu at
+  the trailing end of the Chapters line, its glyph over the rows' download
+  marks. Shapes drawn by hand follow the one radius rule: buttons and tags
+  are capsules or circles, cover art keeps `Radius.poster`.
+- **Series page backdrop** (`SeriesBackdrop`; John, 2026-12-04): the cover,
+  zoomed in and blurred past recognition, sits behind the top of the page
+  (560 pt from the top of the screen on iPhone and iPad, the whole screen on
+  Apple TV) under a tint of the page color (77 % in Dark, 72 % in Light, blur 60 pt, zoom 1.5x; John, 2026-12-05;
+  the grey lines under the title go 50 % toward the title color, so text keeps its
+  contrast on a bright cover) and fades out before the
+  chapter list. It scrolls away with the page. Reduce Transparency, or no
+  cover, shows the plain page.
+- **Tags on the series page**: one line, as many as fit and three at most,
+  then "+N" (tint text on iPhone and iPad, a chip on Apple TV) that brings
+  in the rest with "Less" after them. On iPhone the line sits beside the
+  cover, under the title block. Apple TV always shows the author chips.
 - **Small trailing controls in a row** (a chapter's download control, a
   reading-list entry's "…") on iPhone and iPad: the glyph stays where it is, but the touch target
   is the row's full height and `RowCardMetrics.trailingTarget` wide (64 pt
@@ -689,8 +707,10 @@ Search in App (the results, a shelf per server headed "Results for “…”",
 open on top of the series page, so Back returns to it with focus where it
 was; iPhone and iPad run it in the Search tab instead) and Search the Web
 on Phone (a QR code, since Apple TV has no browser); a tag opens every
-series with it on that server, and Back returns the same way. A description
-longer than two lines fades its second line and shows More; a click opens
+series with it on that server, and Back returns the same way. Past three
+tags a "+N" chip brings in the rest (focus moves to the first of them) and
+turns into "Less". A description
+longer than three lines fades its third line and shows More; a click opens
 it in place and Less closes it. Text that fits stays plain, unfocusable
 text.
 
