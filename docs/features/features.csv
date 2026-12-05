@@ -56,7 +56,7 @@ fav.bookmarkscollapse,"Search, favorites and bookmarks","Series page Bookmarks s
 pg.spreads,Page reader,"Two-page spreads drawn edge to edge, no seam",Y,Y,Y,shipped,#6,Y,Two Pages default on Apple TV
 pg.pairing,Page reader,"Automatic spread pairing: wide pages alone, Cover on Its Own Page fixes offset pairs",Y,Y,Y,shipped,#58,Y,
 pg.layout,Page reader,"Page Layout: Single Page, Two Pages, Automatic (follows rotation)",P,Y,Y,shipped,#130,N,Automatic is touch only
-pg.direction,Page reader,"Right-to-left and left-to-right, per series with a global default",Y,Y,Y,shipped,#6,Y,
+pg.direction,Page reader,"Right-to-left and left-to-right, per series with a global default; PDF and EPUB open left to right",Y,Y,Y,shipped,#6,Y,
 pg.cue,Page reader,Reading-direction arrow when a book opens,Y,Y,Y,shipped,#117,N,
 pg.fitzoom,Page reader,"Fit width/height/screen, zoom and pan, crop borders",Y,Y,Y,shipped,#17,Y,
 pg.split,Page reader,Split wide scanned double pages in single-page layout,Y,Y,Y,shipped,#35,Y,
