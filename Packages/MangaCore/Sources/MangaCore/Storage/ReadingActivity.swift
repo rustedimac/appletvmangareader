@@ -34,6 +34,58 @@ public struct ReadingDay: Codable, Hashable, Sendable {
     }
 }
 
+/// One sitting with one series on one device: reading with no gap longer
+/// than `ReadingActivity.sessionGap`. Saved as a short list of numbers
+/// (`[series, start, end, seconds, pages, chapters]`) because the log lives
+/// in UserDefaults, which is small on Apple TV.
+public struct ReadingSession: Codable, Hashable, Sendable {
+    /// Index into `ReadingActivity.seriesKeys`.
+    public var series: Int
+    /// Minute of the local day the sitting began (0..<1440).
+    public var start: Int
+    /// Minute of the local day of its last page turn.
+    public var end: Int
+    /// Time with a page on screen, with `ReadingClock`'s per-page limit.
+    public var seconds: Double
+    public var pages: Int
+    public var chapters: Int
+
+    public init(series: Int, start: Int, end: Int, seconds: Double = 0, pages: Int = 0, chapters: Int = 0) {
+        self.series = series
+        self.start = start
+        self.end = end
+        self.seconds = seconds
+        self.pages = pages
+        self.chapters = chapters
+    }
+
+    public var reading: ReadingDay { ReadingDay(seconds: seconds, pages: pages, chapters: chapters) }
+
+    public init(from decoder: Decoder) throws {
+        var c = try decoder.unkeyedContainer()
+        series = try c.decode(Int.self)
+        start = try c.decode(Int.self)
+        end = try c.decode(Int.self)
+        seconds = try c.decode(Double.self)
+        pages = try c.decode(Int.self)
+        chapters = try c.decode(Int.self)
+        guard series >= 0, (0..<1440).contains(start), (start..<1440).contains(end), seconds >= 0 else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "bad session"))
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.unkeyedContainer()
+        try c.encode(series)
+        try c.encode(start)
+        try c.encode(end)
+        // Whole seconds keep the saved log short.
+        try c.encode(Int(seconds.rounded()))
+        try c.encode(pages)
+        try c.encode(chapters)
+    }
+}
+
 /// A profile's reading log and History choices, for the Collection tab's
 /// History and Stats (docs/COLLECTION.md). App-only: never sent to a server.
 ///
@@ -53,16 +105,33 @@ public struct ReadingActivity: Codable, Hashable, Sendable {
     /// When History & Stats were last cleared: History leaves out series
     /// last read before it.
     public var historyClearedAt: Date?
+    /// The series the sessions name (`SeriesRef.storageKey`), in the order
+    /// this device first logged them. Sessions hold an index into it, so a
+    /// long key is saved once. Only ever appended to; a removed server's
+    /// entries become "" (their time stays in the totals, unnamed).
+    public var seriesKeys: [String]
+    /// Day → device id → that device's sittings that day, oldest first.
+    /// The per-series side of `days`: which series the time went to, and
+    /// when in the day. Recorded from the build that added it on.
+    public var sessions: [String: [String: [ReadingSession]]]
+
+    /// A pause longer than this starts a new sitting.
+    public static let sessionGap: TimeInterval = 10 * 60
 
     public init(deviceID: String = UUID().uuidString, days: [String: [String: ReadingDay]] = [:],
-                hiddenFromHistory: [String: Date] = [:], historyClearedAt: Date? = nil) {
+                hiddenFromHistory: [String: Date] = [:], historyClearedAt: Date? = nil,
+                seriesKeys: [String] = [], sessions: [String: [String: [ReadingSession]]] = [:]) {
         self.deviceID = deviceID
         self.days = days
         self.hiddenFromHistory = hiddenFromHistory
         self.historyClearedAt = historyClearedAt
+        self.seriesKeys = seriesKeys
+        self.sessions = sessions
     }
 
-    private enum CodingKeys: String, CodingKey { case deviceID, days, hiddenFromHistory, historyClearedAt }
+    private enum CodingKeys: String, CodingKey {
+        case deviceID, days, hiddenFromHistory, historyClearedAt, seriesKeys, sessions
+    }
 
     /// A damaged piece costs only that piece: a day this build can't read
     /// is dropped, the rest of the log stays.
@@ -73,6 +142,18 @@ public struct ReadingActivity: Codable, Hashable, Sendable {
         days = raw.filter { Self.date(fromDayKey: $0.key) != nil }
         hiddenFromHistory = c.tolerantDictionary(.hiddenFromHistory)
         historyClearedAt = c.tolerant(.historyClearedAt)
+        seriesKeys = c.tolerantArray(.seriesKeys)
+        // A sitting this build can't read, or one that names a series the
+        // list doesn't have, is dropped; the day totals in `days` stay.
+        let rawSessions: [String: [String: [Lossy<ReadingSession>]]] = c.tolerantDictionary(.sessions)
+        let known = seriesKeys.count
+        sessions = rawSessions.filter { Self.date(fromDayKey: $0.key) != nil }.compactMapValues { devices in
+            let kept = devices.compactMapValues { list -> [ReadingSession]? in
+                let good = list.compactMap(\.value).filter { $0.series < known }
+                return good.isEmpty ? nil : good
+            }
+            return kept.isEmpty ? nil : kept
+        }
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -81,6 +162,8 @@ public struct ReadingActivity: Codable, Hashable, Sendable {
         try c.encode(days, forKey: .days)
         if !hiddenFromHistory.isEmpty { try c.encode(hiddenFromHistory, forKey: .hiddenFromHistory) }
         try c.encodeIfPresent(historyClearedAt, forKey: .historyClearedAt)
+        if !seriesKeys.isEmpty { try c.encode(seriesKeys, forKey: .seriesKeys) }
+        if !sessions.isEmpty { try c.encode(sessions, forKey: .sessions) }
     }
 
     /// Two profiles' logs combined (when sync finds they're the same
@@ -94,8 +177,23 @@ public struct ReadingActivity: Codable, Hashable, Sendable {
         }
         out.hiddenFromHistory.merge(b.hiddenFromHistory) { max($0, $1) }
         out.historyClearedAt = [out.historyClearedAt, b.historyClearedAt].compactMap { $0 }.max()
+        for (day, devices) in b.sessions {
+            for (device, list) in devices {
+                let theirs = list.compactMap { s -> ReadingSession? in
+                    guard b.seriesKeys.indices.contains(s.series) else { return nil }
+                    var s = s
+                    s.series = out.index(forSeries: b.seriesKeys[s.series])
+                    return s
+                }
+                // The same device's day held by both: the longer list is the newer copy.
+                let mine = out.sessions[day]?[device] ?? []
+                if Self.seconds(theirs) > Self.seconds(mine) { out.sessions[day, default: [:]][device] = theirs }
+            }
+        }
         return out
     }
+
+    private static func seconds(_ list: [ReadingSession]) -> Double { list.reduce(0) { $0 + $1.seconds } }
 
     // MARK: Days
 
@@ -112,12 +210,91 @@ public struct ReadingActivity: Codable, Hashable, Sendable {
         return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
     }
 
-    /// Adds to this device's entry for the day `at` falls on.
-    public mutating func add(_ reading: ReadingDay, at date: Date, calendar: Calendar = .current) {
+    /// Adds to this device's entry for the day `at` falls on, and, when
+    /// the series is known, to its sitting (`sessions`).
+    public mutating func add(_ reading: ReadingDay, series: String? = nil, at date: Date,
+                             calendar: Calendar = .current) {
         guard !reading.isEmpty else { return }
         let key = Self.dayKey(for: date, calendar: calendar)
         let current = days[key]?[deviceID] ?? .zero
         days[key, default: [:]][deviceID] = current + reading
+        guard let series, !series.isEmpty else { return }
+        let index = index(forSeries: series)
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        let minute = min(max((parts.hour ?? 0) * 60 + (parts.minute ?? 0), 0), 1439)
+        var list = sessions[key]?[deviceID] ?? []
+        // The time just counted ended at `date`, so the sitting began that
+        // much earlier (never before midnight: a day's sittings stay in it).
+        let began = max(minute - Int((reading.seconds / 60).rounded(.down)), 0)
+        if let last = list.indices.last, list[last].series == index, minute >= list[last].end,
+           Double(began - list[last].end) * 60 <= Self.sessionGap {
+            list[last].end = minute
+            list[last].seconds += reading.seconds
+            list[last].pages += reading.pages
+            list[last].chapters += reading.chapters
+        } else {
+            list.append(ReadingSession(series: index, start: min(began, minute), end: minute, seconds: reading.seconds,
+                                       pages: reading.pages, chapters: reading.chapters))
+        }
+        sessions[key, default: [:]][deviceID] = list
+    }
+
+    // MARK: Series
+
+    /// The index of a series in `seriesKeys`, added if new.
+    public mutating func index(forSeries key: String) -> Int {
+        if let found = seriesKeys.firstIndex(of: key) { return found }
+        seriesKeys.append(key)
+        return seriesKeys.count - 1
+    }
+
+    /// The series a sitting names; nil once its server was removed.
+    public func seriesKey(of session: ReadingSession) -> String? {
+        guard seriesKeys.indices.contains(session.series), !seriesKeys[session.series].isEmpty else { return nil }
+        return seriesKeys[session.series]
+    }
+
+    /// Rewrites the series keys (a server changed id in sync).
+    public mutating func remapSeriesKeys(_ transform: (String) -> String) {
+        seriesKeys = seriesKeys.map { $0.isEmpty ? $0 : transform($0) }
+    }
+
+    /// Forgets which series the sittings with this key prefix were for (a
+    /// removed server). Their time stays, unnamed.
+    public mutating func forgetSeries(withPrefix prefix: String) {
+        seriesKeys = seriesKeys.map { $0.hasPrefix(prefix) ? "" : $0 }
+    }
+
+    /// Every device's sittings on one day, oldest first.
+    public func sessions(on dayKey: String) -> [ReadingSession] {
+        (sessions[dayKey] ?? [:]).values.flatMap { $0 }.sorted { ($0.start, $0.end) < ($1.start, $1.end) }
+    }
+
+    /// What was read per series over the days from `first` through `last`
+    /// (day keys; nil = no bound). Sittings whose series is forgotten are
+    /// under "".
+    public func readingBySeries(from first: String? = nil, through last: String? = nil) -> [String: ReadingDay] {
+        var out: [String: ReadingDay] = [:]
+        for (day, devices) in sessions {
+            if let first, day < first { continue }
+            if let last, day > last { continue }
+            for session in devices.values.joined() {
+                out[seriesKey(of: session) ?? "", default: .zero] = out[seriesKey(of: session) ?? "", default: .zero] + session.reading
+            }
+        }
+        return out
+    }
+
+    /// The sitting with the most reading time, with its day.
+    public var longestSession: (day: String, session: ReadingSession)? {
+        var best: (day: String, session: ReadingSession)?
+        for (day, devices) in sessions {
+            for session in devices.values.joined() {
+                if let b = best, (b.session.seconds, day) >= (session.seconds, b.day) { continue }
+                best = (day, session)
+            }
+        }
+        return best
     }
 
     /// Every device's reading on one day.
@@ -204,12 +381,14 @@ public struct ReadingClock: Sendable {
 
 public extension AppState {
     /// Adds reading to the profile's log (see `ReadingActivity`).
-    mutating func recordReading(_ reading: ReadingDay, profile: UUID, at date: Date = Date(),
-                                calendar: Calendar = .current) {
+    /// With `series`, the time also goes to that series' sitting, which is
+    /// what per-series stats are made of.
+    mutating func recordReading(_ reading: ReadingDay, series: SeriesRef? = nil, profile: UUID,
+                                at date: Date = Date(), calendar: Calendar = .current) {
         guard !reading.isEmpty else { return }
         mutateData(profile) { data in
             var activity = data.activity ?? ReadingActivity()
-            activity.add(reading, at: date, calendar: calendar)
+            activity.add(reading, series: series?.storageKey, at: date, calendar: calendar)
             data.activity = activity
         }
     }

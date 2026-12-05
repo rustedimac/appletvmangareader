@@ -141,6 +141,10 @@ enum SavedFormats {
         // sepia over every page). Built on the authors fixture, so the
         // newest covers everything.
         "appstate-v1-2026-12-05-page-tint",
+        // Adds the reading log's per-series sittings (`seriesKeys`,
+        // `sessions`) to a profile's `activity`. Built on the page-tint
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-05-reading-sessions",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -283,6 +287,9 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(activity.total.chapters, 4)
         XCTAssertEqual(activity.hiddenFromHistory[lantern.storageKey], Date(timeIntervalSinceReferenceDate: 786100000))
         XCTAssertEqual(activity.historyClearedAt, Date(timeIntervalSinceReferenceDate: 786000000))
+        XCTAssertEqual(activity.seriesKeys.count, 2)
+        XCTAssertEqual(activity.sessions(on: "2026-11-30").map(\.start), [480, 1210, 1325])
+        XCTAssertEqual(activity.readingBySeries()[activity.seriesKeys[0]], ReadingDay(seconds: 670, pages: 34, chapters: 1))
 
         let browse = try XCTUnwrap(data.browse)
         XCTAssertEqual(browse.home.serverRows, .perServer)
