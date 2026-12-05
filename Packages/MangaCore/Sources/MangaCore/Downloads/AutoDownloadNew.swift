@@ -3,7 +3,7 @@ import Foundation
 /// Auto-Download New Chapters (docs/DOWNLOADS.md §6e): a favorited series
 /// downloads chapters that appear on its server after the setting is on.
 /// A profile default (Settings > Downloads) with a per-series override
-/// (the series' Download menu), like Keep Next Unread.
+/// (the series' Download menu), like Keep Next Chapters Downloaded.
 ///
 /// "New" is measured against what this device last saw of the series (the
 /// `AutoDownloadLedger`), not against read state, so turning it on never

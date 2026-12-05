@@ -49,7 +49,7 @@ library.
 **Home**
 
 - Home rows: Continue Reading, Recently Updated, Newly Added, Favorites
-- Customize Home: reorder and hide rows, remove from Continue Reading, Caught Up shelf
+- Customize Home: reorder and hide rows, remove from Continue Reading, Up to Date shelf
 
 **Library and browsing**
 
@@ -74,7 +74,7 @@ library.
 **Page reader**
 
 - Two-page spreads drawn edge to edge, no seam
-- Automatic spread pairing: wide pages alone, First Page Alone fixes offset pairs
+- Automatic spread pairing: wide pages alone, Cover on Its Own Page fixes offset pairs
 - Right-to-left and left-to-right, per series with a global default
 - Fit width/height/screen, zoom and pan, crop borders
 - Split wide scanned double pages in single-page layout
@@ -159,9 +159,9 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Kavita reading lists, collections and smart filters | Yes | Yes | Yes | Shipped | #71 | Read-only |
 | Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home; a server is only flagged after repeated failures and clears as soon as it answers | Yes | Yes | Yes | Shipped | #115 #214 | Quiet 30 s recheck before flagging; launch and foreground get 8 s to settle; Try Again rechecks with a spinner |
 | Series counts under server names and on category buttons | Yes | Yes | Yes | Shipped | #108 |  |
-| Plain folders over SMB or WebDAV (NAS shares) | Yes | Yes | Yes | Shipped | #153 #161 #186 docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; volume and chapter numbers read from file and folder names (Kavita markers and Korean 화/권 names) for order, release groups and trackers; ComicInfo.xml feeds content filters; covers read from inside CBZ files |
+| Plain folders over SMB or WebDAV (NAS shares) | Yes | Yes | Yes | Shipped | #153 #161 #186 #253 #263 docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; volume and chapter numbers read from file and folder names (Kavita markers and Korean 화/권 names) for order, release groups and trackers; ComicInfo.xml feeds content filters; covers read from inside CBZ/CBR/CB7 files; PDFs show page 1 and EPUBs their cover picture (#253) |
 | Native Codex and Stump clients (progress sync) | No | No | No | Planned | docs/SERVERS.md | OPDS already reads them |
-| CBR/RAR and CB7 archives | Yes | Yes | Yes | Shipped | #186 docs/FOLDERS.md | RAR 4/5 via bundled libarchive; LZMA CB7 and passwords not yet |
+| CBR/RAR and CB7 archives | Yes | Yes | Yes | Shipped | #186 #253 docs/FOLDERS.md | RAR 4/5 and 7z (LZMA/LZMA2 since #253) via bundled libarchive and liblzma; password-protected archives not supported |
 | Folders from the Files app (On My iPhone, iCloud Drive, USB drives, SMB servers connected in Files) | n/a | Yes | Yes | Shipped | #161 docs/FOLDERS.md | Folder type with a picked folder or the app's own Manga Reader folder in Files |
 | Kavita and Suwayomi clients hardened against live API shapes | Yes | Yes | Yes | Open PR | #7 |  |
 
@@ -171,7 +171,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | --- | --- | --- | --- | --- | --- | --- |
 | Home rows: Continue Reading, Recently Updated, Newly Added, Favorites | Yes | Yes | Yes | Shipped | #5 #27 |  |
 | Merged rows across servers (default) or one row set per server | Yes | Yes | Yes | Shipped | #44 |  |
-| Customize Home: reorder and hide rows, remove from Continue Reading, Caught Up shelf | Yes | Yes | Yes | Shipped | #27 |  |
+| Customize Home: reorder and hide rows, remove from Continue Reading, Up to Date shelf | Yes | Yes | Yes | Shipped | #27 |  |
 | Home updates while you read, after closing a book and on return, no relaunch | Yes | Yes | Yes | Shipped | #125 |  |
 | Launch splash; Home appears whole once every server has loaded, 8 s limit per server, unreachable ones flagged with "!" in Library | Yes | Yes | Yes | Shipped | #184 | Splash at launch and after picking a profile; config changes reload behind the old rows and swap them in at once |
 
@@ -189,7 +189,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Reading direction default per library; right-to-left grids for manga | Yes | Yes | Yes | Shipped | #27 |  |
 | Poster badges: unread count, finished check, percent read, PDF/EPUB tags | Yes | Yes | Yes | Shipped | #41 #49 #55 #74 | Only the title under a poster (Home adds Server · Library); progress is the bar on the cover with an optional % badge in its corner, off by default |
 | Tap a poster for an enlarged cover popup (zoomable on iPhone/iPad) | Yes | Yes | Yes | Shipped | #115 #116 |  |
-| Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | Yes | Yes | Shipped | #150 #155 #157 #158 #159 | Never on Apple TV (John 2026-11-30); design in docs/DOWNLOADS.md. PR 1 core model; PR 2 download engine, offline reading and series page download buttons; PR 3 Downloads screen (from Favorites), Settings > Downloads and Remove After Reading; PR 4 offline Home (Downloaded row), sync when back online, Keep Next Unread Downloaded; PR 5 background URLSession and EPUB/text downloads. |
+| Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online | n/a | Yes | Yes | Shipped | #150 #155 #157 #158 #159 | Never on Apple TV (John 2026-11-30); design in docs/DOWNLOADS.md. PR 1 core model; PR 2 download engine, offline reading and series page download buttons; PR 3 Downloads screen (from Favorites), Settings > Downloads and Remove After Reading; PR 4 offline Home (Downloaded row), sync when back online, Keep Next Chapters Downloaded; PR 5 background URLSession and EPUB/text downloads. |
 | Auto-download new chapters of favorites: on for all favorites in Settings, or per series in its Download menu (with reset to the default); checks when the app opens and in the background | n/a | Yes | Yes | Shipped | #225 | Only chapters added after it is turned on; at most 10 per series per check; follows Download over Cellular, storage limit and Low Data Mode; background app refresh (no entitlement). docs/DOWNLOADS.md 6e. |
 | iPad: tabs in a floating glass menu in the bottom right corner, horizontal or stacked (Settings > iPad > Menu); no sidebar; Collection sections centered in the top bar | n/a | n/a | Yes | Open PR | #213 | John 2026-12-01: trying both layouts on device; replaces the sidebar and the top tab bar |
 
@@ -224,7 +224,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Two-page spreads drawn edge to edge, no seam | Yes | Yes | Yes | Shipped | #6 | Two Pages default on Apple TV |
-| Automatic spread pairing: wide pages alone, First Page Alone fixes offset pairs | Yes | Yes | Yes | Shipped | #58 |  |
+| Automatic spread pairing: wide pages alone, Cover on Its Own Page fixes offset pairs | Yes | Yes | Yes | Shipped | #58 |  |
 | Page Layout: Single Page, Two Pages, Automatic (follows rotation) | Partly | Yes | Yes | Shipped | #130 | Automatic is touch only |
 | Right-to-left and left-to-right, per series with a global default | Yes | Yes | Yes | Shipped | #6 |  |
 | Reading-direction arrow when a book opens | Yes | Yes | Yes | Shipped | #117 |  |
