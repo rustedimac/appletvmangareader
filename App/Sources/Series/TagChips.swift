@@ -201,18 +201,22 @@ struct TagChipStyle: ButtonStyle {
 /// platter reaches past the text, so unfocused the text lines up with
 /// the rest of the column.
 struct LookupTextStyle: ButtonStyle {
+    /// The text color until it takes focus (grey for the location line).
+    var resting: Color = .primary
+
     func makeBody(configuration: Configuration) -> some View {
-        TextBody(configuration: configuration)
+        TextBody(configuration: configuration, resting: resting)
     }
 
     private struct TextBody: View {
         let configuration: ButtonStyleConfiguration
+        let resting: Color
         @Environment(\.isFocused) private var isFocused
 
         var body: some View {
             configuration.label
                 .multilineTextAlignment(.leading)
-                .foregroundStyle(isFocused ? Color.black : Color.primary)
+                .foregroundStyle(isFocused ? Color.black : resting)
                 .padding(.horizontal, Space.s)
                 .padding(.vertical, Space.xs)
                 .frame(minHeight: Size.minTarget)

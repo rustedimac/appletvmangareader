@@ -146,6 +146,20 @@ final class SeriesLookupUITests: XCTestCase {
         waitFor(tags.element(boundBy: 3), "hasFocus == true")
     }
 
+    /// The location line ("Demo Kavita · All Series") opens that server's
+    /// library page on the series' library; Menu comes back (John,
+    /// 2026-12-05).
+    func testLocationOpensTheServersLibrary() {
+        let location = app.buttons["series.location"]
+        select(location, .up)
+        let library = app.buttons["category.all"]
+        XCTAssertTrue(library.waitForExistence(timeout: 10), "The location didn't open the library. Focus: \(focusedDescription())")
+        waitFor(library, "value == 'selected'")
+        remote.press(.menu)
+        XCTAssertTrue(location.waitForExistence(timeout: 5), "Menu didn't go back to the series")
+        waitFor(location, "hasFocus == true")
+    }
+
     func testDescriptionShowsTwoLinesAndMoreOpensTheRest() {
         let synopsis = app.buttons["series.synopsis"]
         XCTAssertTrue(synopsis.waitForExistence(timeout: 10), "Long description isn't a More button")

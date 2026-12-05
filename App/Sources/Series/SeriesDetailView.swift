@@ -51,6 +51,8 @@ private struct SeriesDetailContent: View {
     /// results. On iPhone and iPad title and author lookups run in the
     /// Search tab instead (`SearchHandoff`).
     @State private var query: SeriesQuery?
+    /// The server's library page the location line opened.
+    @State private var libraryPage: LibraryPage?
     @Environment(SearchHandoff.self) private var searchHandoff: SearchHandoff?
     /// The cover enlarged over the page.
     @State private var showsCover = false
@@ -68,6 +70,13 @@ private struct SeriesDetailContent: View {
     /// Where the title was tapped (its x places the choices).
     @State private var titleTap: CGPoint?
     #endif
+
+    /// A server's library page, opened on one of its libraries.
+    fileprivate struct LibraryPage: Hashable {
+        var server: ServerConfig
+        /// The library or category name; nil opens the first.
+        var category: String?
+    }
 
     fileprivate struct Lookup: Identifiable {
         let id = UUID()
@@ -100,6 +109,7 @@ private struct SeriesDetailContent: View {
         case primary
         #if os(tvOS)
         case title
+        case location
         case chip(String)
         case lookupApp
         case lookupWeb
@@ -140,6 +150,9 @@ private struct SeriesDetailContent: View {
         .onRemoteExit(perform: lookup == nil ? nil : closeLookup)
         #endif
         .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
+        .navigationDestination(item: $libraryPage) { page in
+            ServerLibraryView(server: model.state.server(page.server.id) ?? page.server, initialCategory: page.category)
+        }
         #if os(iOS)
         // The heart beside the "…" menu, in the top bar (John, 2026-12-04:
         // Favorite and Tracking as buttons on the page were redundant).
@@ -368,12 +381,26 @@ private struct SeriesDetailContent: View {
             // categories the series is in there.
             // Wraps (only after a dot) into the room beside the cover
             // instead of cutting off (John, 2026-11-29).
-            Label(MetaLine.wrapping(location), systemImage: server.kind.symbolName)
-                .foregroundStyle(metaStyle)
-                .lineLimit(3)
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(location)
-                .accessibilityIdentifier("series.location")
+            // A link to that server's library page, opened on the library
+            // the series is in (John, 2026-12-05). Back returns here.
+            Button {
+                libraryPage = LibraryPage(server: server, category: placement?.categories.first)
+            } label: {
+                Label(MetaLine.wrapping(location), systemImage: server.kind.symbolName)
+                    .multilineTextAlignment(.leading)
+                    .lineLimit(3)
+            }
+            #if os(iOS)
+            // In the tint, like the author links on the line above.
+            .buttonStyle(.plain)
+            .foregroundStyle(.tint)
+            #else
+            .buttonStyle(LookupTextStyle(resting: metaStyle))
+            .focused($focus, equals: .location)
+            #endif
+            .accessibilityLabel(location)
+            .accessibilityHint("Opens this library")
+            .accessibilityIdentifier("series.location")
         }
     }
 

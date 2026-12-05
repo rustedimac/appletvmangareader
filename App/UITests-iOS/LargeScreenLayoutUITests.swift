@@ -141,6 +141,24 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertEqual(tags.count, shown)
     }
 
+    /// The location line under the title is a link to that server's
+    /// library page, opened on the series' library (John, 2026-12-05).
+    func testSeriesLocationOpensItsLibrary() {
+        launch(["-demoServers"])
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home")
+        poster.tap()
+        let location = app.buttons["series.location"]
+        XCTAssertTrue(location.waitForExistence(timeout: 10), "The location isn't a button:\n\(app.debugDescription)")
+        XCTAssertTrue(location.label.hasPrefix("Demo "), location.label)
+        location.tap()
+        let library = app.buttons["category.all"]
+        XCTAssertTrue(library.waitForExistence(timeout: 10), "The location didn't open the library:\n\(app.debugDescription)")
+        XCTAssertEqual(library.value as? String, "selected")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        XCTAssertTrue(location.waitForExistence(timeout: 5), "Back didn't return to the series")
+    }
+
     /// The series page's Bookmarks start collapsed to their header (with
     /// the count); the whole 44 pt header opens and closes them.
     func testSeriesBookmarksCollapse() {
