@@ -37,6 +37,8 @@ struct CollectionView: View {
     @State private var path = NavigationPath()
     @State private var section: CollectionSection = .favorites
     @State private var restored = false
+    /// The last command request this screen carried out.
+    @State private var handledRequest: UUID?
     @FocusState private var focus: String?
     #if os(iOS)
     /// Offline downloads: a sheet from the bar (docs/DOWNLOADS.md).
@@ -87,21 +89,30 @@ struct CollectionView: View {
         .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
         .resetsNavigationWhenLeft(path: $path)
         .onAppear {
-            guard !restored else { return }
-            restored = true
-            section = UITestingSeed.initialCollectionSection ?? model.collectionSection
+            if !restored {
+                restored = true
+                section = UITestingSeed.initialCollectionSection ?? model.collectionSection
+            }
             showRequestedSection()
         }
-        .onChange(of: section) { _, new in model.setCollectionSection(new) }
+        .onChange(of: section) { _, new in
+            model.setCollectionSection(new)
+            // Picking another section ends a command's request.
+            if let request = ShortcutRouter.shared.collectionRequest, request.section != new {
+                ShortcutRouter.shared.collectionRequest = nil
+            }
+        }
         // "Open Stats in Manga Reader" and the like (docs/SHORTCUTS.md).
         .onChange(of: ShortcutRouter.shared.collectionRequest) { _, _ in showRequestedSection() }
     }
 
     /// A section a Siri or Shortcuts command asked for, at its top screen.
+    /// Each request is carried out once per screen; a screen built later
+    /// (or again) opens on it too.
     private func showRequestedSection() {
-        guard let requested = ShortcutRouter.shared.collectionRequest else { return }
-        ShortcutRouter.shared.collectionRequest = nil
-        section = requested
+        guard let request = ShortcutRouter.shared.collectionRequest, request.id != handledRequest else { return }
+        handledRequest = request.id
+        section = request.section
         path = NavigationPath()
     }
 

@@ -113,7 +113,7 @@ struct RootView: View {
             shortcuts.pending = nil
             if let raw = screen.collectionSection, let section = CollectionSection(rawValue: raw) {
                 model.setCollectionSection(section)
-                shortcuts.collectionRequest = section
+                shortcuts.collectionRequest = CollectionRequest(section: section)
             }
             tab = screen.tab
         case .link(let deepLink):

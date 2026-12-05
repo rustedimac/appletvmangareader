@@ -17,9 +17,11 @@ final class ShortcutRouter {
 
     /// What to show next. Each command is new, even for the same screen.
     var pending: ShortcutCommand?
-    /// The Collection section a command asked for; `CollectionView` picks
-    /// it up and clears it.
-    var collectionRequest: CollectionSection?
+    /// The Collection section a command asked for. It stays until people
+    /// pick another section, so a Collection screen that is built again
+    /// (Apple TV can rebuild a tab after its first appearance) still opens
+    /// on it.
+    var collectionRequest: CollectionRequest?
 
     func send(_ action: ShortcutCommand.Action) {
         pending = ShortcutCommand(action: action)
@@ -80,4 +82,11 @@ extension AppModel {
             + homeSeries
         return pool.filter { !isBlurred($0) }
     }
+}
+
+/// A Collection section asked for by a command. Each request is new, even
+/// for the same section, so asking again goes back to its top screen.
+struct CollectionRequest: Equatable {
+    let section: CollectionSection
+    let id = UUID()
 }
