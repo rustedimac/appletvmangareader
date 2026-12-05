@@ -180,7 +180,8 @@ struct LibraryOptionsSheet: View {
         } footer: {
             Text(sort == .random
                  ? "Random shuffles the whole library once, so the order stays put while you scroll. Tap Random again, or the shuffle button, for a new order."
-                 : sort.isTitleOrder ? "The A–Z index beside the grid jumps to a letter." : "")
+                 : sort.isTitleOrder ? "The A–Z index beside the grid jumps to a letter."
+                 : sort == .authorAscending ? "Series without an author go last. A big library takes a moment to sort the first time." : "")
         }
     }
 
@@ -197,7 +198,7 @@ struct LibraryOptionsSheet: View {
             .pickerStyle(.segmented)
             .settingsSegmentedRow()
             .accessibilityIdentifier("libraryOptions.layout")
-            MenuValueRow(title: "Grid Order",
+            MenuValueRow(title: "Shelf Direction",
                          choices: GridOrder.allCases.map { MenuChoice(id: $0, title: $0.title) },
                          selected: options.gridOrder ?? defaults.gridOrder,
                          pick: { value in model.updateLibraryOptions(server, category) { $0.gridOrder = value } },
@@ -218,10 +219,14 @@ struct LibraryOptionsSheet: View {
                 get: { model.browsePreferences.showsProgressPercent },
                 set: { on in model.updateBrowse { $0.showsProgressPercent = on } }))
                 .accessibilityIdentifier("libraryOptions.showsPercent")
+            Toggle("Show Author", isOn: Binding(
+                get: { model.browsePreferences.showsAuthor },
+                set: { on in model.updateBrowse { $0.showsAuthor = on } }))
+                .accessibilityIdentifier("libraryOptions.showsAuthor")
         } header: {
             SettingsHeader("Every Library")
         } footer: {
-            Text("Puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Applies everywhere posters appear.")
+            Text("Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title.")
         }
     }
 
@@ -252,7 +257,7 @@ struct LibraryOptionsSheet: View {
                          identifier: "sort") { $0.sort = nil }
         case .display:
             return Scope(isOwn: options.display != nil || options.gridOrder != nil || options.readingStyle != nil,
-                         usingDefaults: "Using your defaults for layout, grid order and reading direction.",
+                         usingDefaults: "Using your defaults for layout, shelf direction and reading direction.",
                          own: "\(category.name) has its own layout settings.",
                          identifier: "display") { o in
                 o.display = nil

@@ -144,6 +144,11 @@ struct ServerLibraryView: View {
     /// `model.contentKey(for:)` the categories were loaded for.
     @State private var loadedKey: String?
     @State private var jump: LetterJump?
+    #if os(iOS)
+    /// The letter under the finger on the A–Z index, shown large in the
+    /// middle of the page.
+    @State private var touchedLetter: String?
+    #endif
     /// The scripts the selected category's titles are in, for the index's
     /// letters (`AlphabetIndex.letters(for:)`); nil until its grid knows.
     @State private var indexGroups: Set<AlphabetIndex.Group>?
@@ -211,7 +216,8 @@ struct ServerLibraryView: View {
                         GeometryReader { space in
                             let bottom: CGFloat = menuClearance > 0 ? space.safeAreaInsets.bottom : 0
                             AlphabetJumpBar(letters: AlphabetIndex.letters(for: indexGroups ?? []),
-                                            available: space.size.height - bottom) { jump = LetterJump(letter: $0) }
+                                            available: space.size.height - bottom,
+                                            onTouch: { touchedLetter = $0 }) { jump = LetterJump(letter: $0) }
                                 .padding(.bottom, bottom)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                         }
@@ -219,6 +225,14 @@ struct ServerLibraryView: View {
                         .padding(.top, max(0, stripBottom))
                     }
                 }
+                // The letter under the finger, centered on the page.
+                .overlay {
+                    if let touchedLetter {
+                        AlphabetJumpBubble(letter: touchedLetter)
+                            .transition(.opacity)
+                    }
+                }
+                .animation(.easeOut(duration: 0.15), value: touchedLetter == nil)
             #endif
         }
         #if os(tvOS)
@@ -620,7 +634,8 @@ private struct CategoryGridView: View {
     let proxy: ScrollViewProxy
 
     @State private var pager = LibraryPager<SeriesSummary>()
-    /// Random order: the whole category, shuffled, paged locally.
+    /// Random and Author order: the whole category, shuffled or sorted
+    /// by author, paged locally.
     @State private var shuffled: [SeriesSummary]?
     @State private var isJumping = false
     /// The jump in progress; a newer letter (sliding along the index)
@@ -695,6 +710,18 @@ private struct CategoryGridView: View {
                     shuffled = try await RandomOrder.load(seed: seed) { page, size in
                         try await client.series(in: category, page: page, pageSize: size,
                                                 sort: .titleAscending, filter: filter)
+                    }.series
+                }
+                page = RandomOrder.page(ticket.page, of: shuffled ?? [], pageSize: pager.pageSize)
+            } else if sort == .authorAscending {
+                // No server sorts by author: load the category in title
+                // order once, fill in authors, sort, page through it here.
+                if shuffled == nil {
+                    shuffled = try await AuthorOrder.load { page, size in
+                        try await client.series(in: category, page: page, pageSize: size,
+                                                sort: .titleAscending, filter: filter)
+                    } fill: { series in
+                        try await client.withAuthors(series, in: category)
                     }.series
                 }
                 page = RandomOrder.page(ticket.page, of: shuffled ?? [], pageSize: pager.pageSize)

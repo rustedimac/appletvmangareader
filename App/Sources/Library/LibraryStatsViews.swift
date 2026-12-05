@@ -35,8 +35,25 @@ struct CategoryButtonLabel: View {
     let name: String
     let count: Int?
     let isSelected: Bool
+    #if os(tvOS)
+    /// The chip button's focus (the nearest focusable ancestor).
+    @Environment(\.isFocused) private var isFocused
+    #endif
 
     var body: some View {
+        content
+            .modifier(FocusedChipText(isFocused: tvFocused))
+    }
+
+    private var tvFocused: Bool {
+        #if os(tvOS)
+        isFocused
+        #else
+        false
+        #endif
+    }
+
+    private var content: some View {
         HStack(alignment: .firstTextBaseline, spacing: platformValue(tv: 12, touch: Space.xs)) {
             Text(name)
                 .fontWeight(isSelected ? .bold : .regular)
@@ -49,6 +66,22 @@ struct CategoryButtonLabel: View {
         }
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(count.map { "\(name), \(LibraryStats.seriesLabel($0))" } ?? name)
+    }
+
+    /// On tvOS the open chip is a system button tinted with the accent
+    /// (`controlSelected`), and a tinted button keeps its label white when
+    /// focus turns its platter white: "All Series 90" vanished. A focused
+    /// chip draws its label black, like every other focused platter.
+    private struct FocusedChipText: ViewModifier {
+        let isFocused: Bool
+
+        @ViewBuilder func body(content: Content) -> some View {
+            if isFocused {
+                content.foregroundStyle(Color.black)
+            } else {
+                content
+            }
+        }
     }
 
     /// Secondary beside the name; on iPhone/iPad's filled selected chip the

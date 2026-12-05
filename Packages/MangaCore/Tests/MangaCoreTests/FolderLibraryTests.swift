@@ -76,7 +76,9 @@ final class FolderLibraryTests: XCTestCase {
 
     func client(scope: Set<String>? = nil) -> FolderLibraryClient {
         FolderLibraryClient(config: config, source: LocalFolderSource(root: root), categoryScope: scope,
-                                   archives: archives, metadataStore: metadata, routes: routes)
+                                   archives: archives, metadataStore: metadata,
+                                   coverStore: BookCoverStore(directory: cacheDir.appendingPathComponent("covers"), limit: 1 << 20),
+                                   routes: routes)
     }
 
     func titles(_ c: FolderLibraryClient, _ category: String) async throws -> [String] {
@@ -191,7 +193,7 @@ final class FolderLibraryTests: XCTestCase {
 
         let loose = page.items.first { $0.title == "Loose Book" }!
         let (_, pdfResponse) = await routes.respond(to: URLRequest(url: loose.coverURL!))
-        XCTAssertEqual(pdfResponse.statusCode, 404, "no cover for a PDF yet: the poster shows its placeholder")
+        XCTAssertEqual(pdfResponse.statusCode, 404, "a damaged PDF has no cover: the poster shows its placeholder")
     }
 
     func testUnknownServerIs404() async {

@@ -117,6 +117,10 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
         try await base.titleIndexGroups(in: category, filter: filter)
     }
 
+    public func withAuthors(_ series: [SeriesSummary], in category: MangaCategory) async throws -> [SeriesSummary] {
+        try await base.withAuthors(series, in: category)
+    }
+
     /// One page with hidden series left out. An empty page would end
     /// paging, so this keeps going until something shows. The pager skips
     /// repeats if it asks for these pages again.
