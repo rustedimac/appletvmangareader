@@ -9,8 +9,9 @@ import MangaCore
 /// `tools/book-bench/run.sh` sets; it is never part of a shipped build.
 ///
 /// Launch: `-bookBench -bookBenchEngine native|textkit2|webkit`. Reads the
-/// unpacked EPUBs in `Documents/BookBench/<name>/`, runs one engine over
-/// each, writes `Documents/BookBench/results-<engine>.json` and prints
+/// unpacked EPUBs in `Documents/BookBench/<name>/` (Apple TV:
+/// `Library/Caches/BookBench/`), runs one engine over each, writes
+/// `results-<engine>.json` next to them and prints
 /// `BOOKBENCH_DONE`. One engine per launch, so memory numbers don't mix.
 enum BookBench {
     static var arguments: [String] { ProcessInfo.processInfo.arguments }
@@ -21,7 +22,14 @@ enum BookBench {
     }
 
     static var folder: URL {
-        FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+        // A real Apple TV keeps no Documents folder (the system removes it):
+        // there the books and results live in Library/Caches/BookBench.
+        #if os(tvOS)
+        let base = FileManager.SearchPathDirectory.cachesDirectory
+        #else
+        let base = FileManager.SearchPathDirectory.documentDirectory
+        #endif
+        return FileManager.default.urls(for: base, in: .userDomainMask)[0]
             .appendingPathComponent("BookBench", isDirectory: true)
     }
 
