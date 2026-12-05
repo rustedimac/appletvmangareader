@@ -66,7 +66,7 @@ final class ListsUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 2))
         field.tap()
         field.typeText("Rainy Day")
-        alert.buttons["Create"].tap()
+        alert.buttons["Create"].firstMatch.tap()
         let row = app.buttons["lists.list.Rainy Day"]
         XCTAssertTrue(row.waitForExistence(timeout: 5), "The new list isn't in the section")
         XCTAssertEqual(row.value as? String, "0 series")
