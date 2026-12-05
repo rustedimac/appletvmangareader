@@ -648,6 +648,25 @@ final class ReaderAnnotationsUITests: XCTestCase {
         XCTAssertTrue(first.waitForExistence(timeout: 3), "No layer menu:\n\(app.debugDescription)")
         first.tap()
         expectStatus(containing: "active Layer 1")
+        XCTAssertTrue(element("reader.annotations.layersPanel").waitForNonExistence(timeout: 3),
+                      "Picking a layer should close the panel")
+
+        // The panel adds layers and hides them, and the page itself.
+        layers.tap()
+        let addLayer = element("reader.annotations.addLayer")
+        XCTAssertTrue(addLayer.waitForExistence(timeout: 3), "No Add Layer:\n\(app.debugDescription)")
+        addLayer.tap()
+        expectStatus(containing: "layers 3, active Layer 3")
+        XCTAssertFalse(addLayer.isEnabled, "Three layers is the limit")
+        element("reader.annotations.layerEye.Layer 2").tap()
+        expectStatus(containing: "visible 2")
+        let pageEye = element("reader.annotations.pageEye")
+        XCTAssertEqual(pageEye.value as? String, "Shown")
+        pageEye.tap()
+        XCTAssertEqual(pageEye.value as? String, "Hidden")
+        snap("11-layers-panel")
+        pageEye.tap()
+        dismissPopover()
 
         let lasso = element("reader.annotations.tool.lasso")
         XCTAssertTrue(lasso.exists, "No Lasso on the palette")

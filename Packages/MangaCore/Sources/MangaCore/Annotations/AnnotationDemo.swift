@@ -56,8 +56,8 @@ public enum AnnotationDemo {
             Step(id: "settings", symbol: "paintpalette", input: "Tap a tool again",
                  caption: "Each pen keeps its own color and width, and the eraser can take off whole strokes or only what you rub over. Tap the tool you're using to change them.",
                  motion: .toolSettings),
-            Step(id: "layers", symbol: "square.3.layers.3d", input: "Layers button",
-                 caption: "Pick the layer you draw on, or open Layers to add, hide or rename them.", motion: .tap),
+            Step(id: "layers", symbol: "square.3.layers.3d", input: "Layers button, first on the palette",
+                 caption: "Pick the layer you draw on, add one, hide or show each, or hide the page itself to trace your drawing.", motion: .tap),
         ]
         if pad {
             steps.append(Step(id: "pencil", symbol: "applepencil.and.scribble", input: "Double-tap or squeeze the Pencil",

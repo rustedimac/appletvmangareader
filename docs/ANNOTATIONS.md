@@ -133,8 +133,8 @@ stroke.
   system's `PKToolPicker`: on iPhone the system palette only docks at the
   bottom (iOS 27 morphs it between a pill, a circle and the full bar while
   it's dragged) and on iPad it only snaps to edges. Ours is a glass capsule
-  as tall as the reader's bars: Pen, Highlighter, Eraser, Lasso, Layers,
-  Undo, Redo, and Collapse (to a round button showing the tool). Each tool
+  as tall as the reader's bars: Layers (where the handle was), Pen,
+  Highlighter, Eraser, Lasso, Undo, Redo, and Collapse (to a round button showing the tool). Each tool
   keeps its own settings (John, 2026-12-05): the pen and the highlighter
   their own color and width, the eraser its mode (Whole Stroke, PencilKit's
   vector eraser, or Partial, the bitmap eraser that takes off only what it
@@ -142,9 +142,12 @@ stroke.
   tap on the tool in use opens its settings in a popover (there is no
   separate color button). The highlighter's glyph sits on a broad,
   see-through band of its own color so it can't be taken for a second pen.
-  Layers opens a menu: the layers top first, the active one checked, each
-  with its eye, then "Layers…", which opens the options on the layers page
-  (`layersPageRequested`). Collapse and expand animate (the glass morphs on
+  Layers opens the quick layer panel (John, 2026-12-05): the layers top
+  first, each with an eye to hide or show it and a tap on the name to draw
+  on it (the active one checked; picking one closes the panel), then the
+  manga page itself as a row with its own eye (hidden for tracing, back on
+  the next page, `hidesPage`), then Add Layer (up to 3) and "Layers…",
+  which opens the options on the layers page (`layersPageRequested`). Collapse and expand animate (the glass morphs on
   iOS 26 and later; a fade with Reduce Motion).
 - One canvas per page and layer, whether or not it takes strokes: the
   active layer keeps its canvas when Annotate or the reader options turn

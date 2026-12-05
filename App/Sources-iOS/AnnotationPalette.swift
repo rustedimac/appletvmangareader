@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import PencilKit
+import MangaCore
 
 // The annotation tool palette (docs/ANNOTATIONS.md): the app's own
 // floating bar instead of the system's PKToolPicker. The system palette
@@ -369,6 +370,7 @@ private struct AnnotationPalette: View {
     @Namespace private var glass
     /// The tool whose settings popover is up.
     @State private var settingsFor: AnnotationTool.Kind?
+    @State private var showsLayers = false
     @State private var canUndo = false
     @State private var canRedo = false
 
@@ -393,11 +395,17 @@ private struct AnnotationPalette: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidUndoChange)) { _ in refreshUndo() }
         .onReceive(NotificationCenter.default.publisher(for: .NSUndoManagerDidRedoChange)) { _ in refreshUndo() }
         .onChange(of: annotations.revision, initial: true) { _, _ in refreshUndo() }
-        .onChange(of: isMoving) { _, moving in if moving { settingsFor = nil } }
+        .onChange(of: isMoving) { _, moving in
+            if moving {
+                settingsFor = nil
+                showsLayers = false
+            }
+        }
     }
 
     private func setCollapsed(_ collapsed: Bool) {
         settingsFor = nil
+        showsLayers = false
         withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy(duration: 0.32)) {
             annotations.setPaletteCollapsed(collapsed)
         }
@@ -405,11 +413,13 @@ private struct AnnotationPalette: View {
 
     private var expanded: some View {
         HStack(spacing: 0) {
+            // Where the handle was (John, 2026-12-05): the quick layer
+            // panel, the manga page among the layers.
+            layersButton
             toolButton(.pen)
             toolButton(.marker)
             toolButton(.eraser)
             toolButton(.lasso)
-            layersButton
             button("arrow.uturn.backward", label: "Undo", id: "reader.annotations.undo") {
                 annotations.undo()
                 refreshUndo()
@@ -518,28 +528,10 @@ private struct AnnotationPalette: View {
         }
     }
 
-    /// The layers, top first, the active one checked and hidden ones with
-    /// a crossed-out eye; "Layers…" opens the layers page.
+    /// Opens the quick layer panel (`AnnotationLayersPanel`).
     private var layersButton: some View {
-        let _ = annotations.revision
-        let layers = annotations.layers
-        return Menu {
-            if layers.isEmpty {
-                Text("No layers yet. Your first stroke makes Layer 1.")
-            } else {
-                Picker("Draw On", selection: Binding(get: { annotations.activeLayerID },
-                                                     set: { if let id = $0 { annotations.setActiveLayer(id) } })) {
-                    ForEach(layers.reversed()) { layer in
-                        Label(layer.name, systemImage: layer.isVisible ? "eye" : "eye.slash")
-                            .tag(Optional(layer.id))
-                    }
-                }
-                .pickerStyle(.inline)
-            }
-            Divider()
-            Button { annotations.layersPageRequested = true } label: {
-                Label("Layers…", systemImage: "square.3.layers.3d")
-            }
+        Button {
+            showsLayers = true
         } label: {
             Image(systemName: "square.3.layers.3d")
                 .font(.body.weight(.semibold))
@@ -547,11 +539,15 @@ private struct AnnotationPalette: View {
                 .frame(width: ReaderBarMetrics.groupedWidth, height: Size.minTarget)
                 .contentShape(Rectangle())
         }
-        .menuStyle(.button)
         .buttonStyle(.plain)
         .accessibilityLabel("Layers")
         .accessibilityValue(annotations.layersSummary)
         .accessibilityIdentifier("reader.annotations.layers")
+        .popover(isPresented: $showsLayers) {
+            AnnotationLayersPanel(annotations: annotations, dismiss: { showsLayers = false })
+                .presentationCompactAdaptation(.popover)
+                .preferredColorScheme(.dark)
+        }
     }
 
     private func button(_ symbol: String, label: String, id: String, action: @escaping () -> Void) -> some View {
@@ -668,5 +664,129 @@ private struct AnnotationEraserChoices: View {
         .padding(Space.l)
         .frame(width: AnnotationChoicesMetrics.width)
         .accessibilityIdentifier("reader.annotations.settings.eraser")
+    }
+}
+
+/// The palette's quick layer panel (John, 2026-12-05): the layers top
+/// first, each with its eye (hide or show) and a tap to draw on it (the
+/// active one checked), then the manga page itself, which can be hidden
+/// for tracing (back on the next page), then Add Layer and the full
+/// layers page.
+private struct AnnotationLayersPanel: View {
+    let annotations: ReaderAnnotations
+    let dismiss: () -> Void
+
+    private static let eyeWidth: CGFloat = 28
+
+    var body: some View {
+        let _ = annotations.revision
+        let layers = annotations.layers
+        VStack(alignment: .leading, spacing: 0) {
+            Text("Layers")
+                .font(.headline)
+                .padding(.bottom, Space.s)
+            if layers.isEmpty {
+                Text("Your first stroke makes Layer 1.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(minHeight: Size.minTarget, alignment: .leading)
+            }
+            ForEach(layers.reversed()) { layer in
+                layerRow(layer)
+            }
+            pageRow
+            Divider()
+                .padding(.vertical, Space.xs)
+            Button {
+                annotations.addLayer()
+            } label: {
+                Label("Add Layer", systemImage: "plus")
+                    .frame(maxWidth: .infinity, minHeight: Size.minTarget, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(annotations.canAddLayer ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+            .disabled(!annotations.canAddLayer)
+            .accessibilityIdentifier("reader.annotations.addLayer")
+            Button {
+                dismiss()
+                annotations.layersPageRequested = true
+            } label: {
+                Label("Layers…", systemImage: "slider.horizontal.3")
+                    .frame(maxWidth: .infinity, minHeight: Size.minTarget, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(.tint)
+            .accessibilityLabel("Layers…")
+        }
+        .padding(Space.l)
+        .frame(width: AnnotationChoicesMetrics.width)
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("reader.annotations.layersPanel")
+    }
+
+    private func eye(shown: Bool, label: String, id: String, toggle: @escaping () -> Void) -> some View {
+        Button(action: toggle) {
+            Image(systemName: shown ? "eye" : "eye.slash")
+                .foregroundStyle(shown ? AnyShapeStyle(.tint) : AnyShapeStyle(.secondary))
+                .frame(width: Self.eyeWidth, height: Size.minTarget, alignment: .leading)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(shown ? "Hide \(label)" : "Show \(label)")
+        .accessibilityValue(shown ? "Shown" : "Hidden")
+        .accessibilityIdentifier(id)
+    }
+
+    private func layerRow(_ layer: AnnotationLayer) -> some View {
+        let active = annotations.activeLayerID == layer.id
+        return HStack(spacing: Space.s) {
+            eye(shown: layer.isVisible, label: layer.name, id: "reader.annotations.layerEye.\(layer.name)") {
+                annotations.setLayer(layer.id, visible: !layer.isVisible)
+            }
+            Button {
+                annotations.setActiveLayer(layer.id)
+                dismiss()
+            } label: {
+                HStack {
+                    Text(layer.name)
+                        .lineLimit(1)
+                        .foregroundStyle(layer.isVisible ? .primary : .secondary)
+                    Spacer(minLength: Space.s)
+                    if active {
+                        Image(systemName: "checkmark")
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.tint)
+                    }
+                }
+                .frame(minHeight: Size.minTarget)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(layer.name)
+            .accessibilityAddTraits(active ? .isSelected : [])
+        }
+    }
+
+    /// The manga page: hidden shows plain paper under the ink, until the
+    /// next page (`ReaderAnnotations.hidesPage`).
+    private var pageRow: some View {
+        let shown = !annotations.hidesPage
+        return HStack(spacing: Space.s) {
+            eye(shown: shown, label: "Page", id: "reader.annotations.pageEye") {
+                annotations.hidesPage.toggle()
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                Text("Page")
+                    .foregroundStyle(shown ? .primary : .secondary)
+                if !shown {
+                    Text("Back on the next page")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: Size.minTarget, alignment: .leading)
+        }
     }
 }

@@ -347,7 +347,7 @@ While Annotate is on in the page reader (docs/ANNOTATIONS.md):
 | Three-finger tap | Redo |
 | Palette Undo / Redo, Cmd-Z / Shift-Cmd-Z | Undo / Redo |
 | Tap the tool in use | Its own settings: color and width for the pen and highlighter, Whole Stroke or Partial (and width) for the eraser |
-| Palette Layers | Pick the layer new ink goes to; "Layers…" opens the layers page |
+| Palette Layers (first button) | Pick the layer new ink goes to, add a layer, hide or show each layer and the page itself; "Layers…" opens the layers page |
 | Hold the palette anywhere, then drag / Collapse | Move the tools anywhere / fold them to one button |
 | Pencil double-tap or squeeze (iPad) | What Settings > Apple Pencil says |
 
