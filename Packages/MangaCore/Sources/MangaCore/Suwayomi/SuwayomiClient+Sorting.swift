@@ -138,7 +138,7 @@ struct SuwayomiGridManga: Decodable, @unchecked Sendable {
         case .recentlyAdded: raw = inLibraryAt?.value
         case .recentlyUpdated: raw = latestFetchedChapter?.fetchedAt?.value
         case .recentlyRead: raw = lastReadChapter?.lastReadAt?.value
-        case .titleAscending, .titleDescending, .random: raw = nil
+        case .titleAscending, .titleDescending, .authorAscending, .random: raw = nil
         }
         guard let raw, raw > 0 else { return nil }
         return Date(timeIntervalSince1970: raw > 1e11 ? raw / 1000 : raw)
