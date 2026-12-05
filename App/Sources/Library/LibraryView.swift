@@ -83,6 +83,7 @@ private struct ServerListView: View {
             .padding(.vertical, Space.l)
             #endif
             .frame(maxWidth: .infinity)
+            .backScrollsToTop()
         }
         .readableScrollColumn()
         .groupedPageBackground()
@@ -162,6 +163,9 @@ struct ServerLibraryView: View {
     /// Which icon button on the server's row has focus (its name shows
     /// beside the icons).
     @FocusState private var focusedOption: LibraryOption?
+    /// The library chip with focus; Back from down the grid puts it on
+    /// the first one.
+    @FocusState private var focusedCategory: MangaCategory.ID?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #endif
     #if os(iOS)
@@ -428,6 +432,9 @@ struct ServerLibraryView: View {
                 }
             }
             .padding(.bottom, 60)
+            // Apple TV: Back scrolls up before it goes to the tab bar or
+            // back to the server list, onto the first library (top left).
+            .backScrollsToTop(focusTop: focusFirstCategory)
         }
     }
 
@@ -463,6 +470,10 @@ struct ServerLibraryView: View {
                     }
                     .controlSelected(isSelected)
                     .chipStyle(selected: isSelected)
+                    #if os(tvOS)
+                    // Back from down the grid lands on the first (top left).
+                    .focused($focusedCategory, equals: category.id)
+                    #endif
                     .accessibilityIdentifier("category.\(category.id)")
                     .accessibilityValue(isSelected ? "selected" : "")
                 }
@@ -576,6 +587,16 @@ struct ServerLibraryView: View {
         }
     }
     #endif
+
+    /// Back from down the grid: focus on the first library chip.
+    private var focusFirstCategory: (() -> Void)? {
+        #if os(tvOS)
+        guard let first = categories.first?.id else { return nil }
+        return { focusedCategory = first }
+        #else
+        return nil
+        #endif
+    }
 
     #if os(tvOS)
     /// Closes Sort & View and puts focus back on its button.

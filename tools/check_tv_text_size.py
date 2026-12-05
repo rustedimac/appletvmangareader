@@ -19,6 +19,10 @@ Checks the code that builds into the Apple TV app (App/Sources, skipping
    text under the minimum); use `platformValue(tv: 1, touch: x)`.
 5. footer-text: a form section footer is `SettingsFooter(…)`, not `Text(…)`.
    The system footer style is caption size on Apple TV.
+6. touch-settings: the iPhone/iPad code in SETTINGS_SCOPE has no raw
+   `.caption`, `.caption2` or `.footnote` either. Use `TextStyle.detail`
+   (subheadline on touch). John (2026-12-01): server-row subtitles, the
+   username and footers were too small on iPad and iPhone.
 
 End a line with `// text-size-ok: <reason>` to allow it anyway (for text
 nobody reads, such as a UI-test probe).
@@ -100,7 +104,9 @@ def check(path: pathlib.Path) -> list[str]:
     in_settings = rel.startswith(SETTINGS_SCOPE)
     errors = []
     footer_indent = None
+    tv_indices = set()
     for i, line in tv_lines(lines):
+        tv_indices.add(i)
         if "text-size-ok:" in line:
             continue
         code = line.split("//", 1)[0]
@@ -127,6 +133,13 @@ def check(path: pathlib.Path) -> list[str]:
         if SHRINK.search(code):
             errors.append(f"{where}: [shrink] minimumScaleFactor below 1 can shrink Apple TV text under the "
                           "minimum; use platformValue(tv: 1, touch: x)")
+    if in_settings:
+        for i, line in enumerate(lines):
+            if i in tv_indices or "text-size-ok:" in line:
+                continue
+            if SMALL_STYLE.search(line.split("//", 1)[0]):
+                errors.append(f"{rel}:{i + 1}: [touch-settings] raw caption/footnote font in settings on "
+                              "iPhone/iPad; use TextStyle.detail (subheadline on touch)")
     return errors
 
 

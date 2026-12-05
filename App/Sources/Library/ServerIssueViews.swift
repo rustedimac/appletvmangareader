@@ -12,10 +12,12 @@ extension ServerIssue {
 /// Plain text, not a button: the row itself opens the server.
 struct ServerIssueLabel: View {
     let issue: ServerIssue
+    /// `TextStyle.value` where it sits on a row's trailing line (Settings).
+    var font: Font = TextStyle.detail
 
     var body: some View {
         Label(issue.title, systemImage: issue.systemImage)
-            .font(TextStyle.detail)
+            .font(font)
             .foregroundStyle(issue.tint)
             .labelStyle(.titleAndIcon)
     }
