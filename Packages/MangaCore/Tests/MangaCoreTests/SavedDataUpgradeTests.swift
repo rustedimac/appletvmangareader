@@ -82,7 +82,7 @@ enum SavedFormats {
         // per-series override, iPhone/iPad downloads). Built on the
         // activity fixture.
         "appstate-v1-2026-11-30-downloads",
-        // Adds Keep Next Unread Downloaded (`keepNextUnread`, and a
+        // Adds Keep Next Chapters Downloaded (`keepNextUnread`, and a
         // per-series count) to a profile's `downloads`. Built on the
         // downloads fixture.
         "appstate-v1-2026-11-30-keep-next",
@@ -125,6 +125,22 @@ enum SavedFormats {
         // per-series On/Off) to a profile's `downloads`. Built on the
         // releases fixture, so the newest covers everything.
         "appstate-v1-2026-12-03-auto-download-new",
+        // Adds `halfPageZoom` to reader settings (Apple TV: zoom to half a
+        // page at a time, Down for the next half). Built on the
+        // auto-download-new fixture, so the newest covers everything.
+        "appstate-v1-2026-12-03-half-page-zoom",
+        // Adds the series page Bookmarks section's default and per-series
+        // choices to browse. Built on the half-page-zoom fixture, so the
+        // newest covers everything.
+        "appstate-v1-2026-12-04-bookmarks-section",
+        // Adds `authors` to series summaries (author line under poster
+        // titles, Author sort) and `showsAuthor` to browse. Built on the
+        // bookmarks-section fixture, so the newest covers everything.
+        "appstate-v1-2026-12-02-authors",
+        // Adds `tint` to reader settings' picture (Page Tone: warm or
+        // sepia over every page). Built on the authors fixture, so the
+        // newest covers everything.
+        "appstate-v1-2026-12-05-page-tint",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -167,6 +183,10 @@ enum SavedFormats {
         // follows the profile default instead (never deletes more than Off
         // would, and the person can set it again).
         "profileData.*.downloads.removeAfterReadingOverrides.*",
+        // A series' Bookmarks section choice this build doesn't know is
+        // dropped: the series follows the default again (a view choice,
+        // not data).
+        "profileData.*.browse.seriesBookmarksSection.*",
     ]
 
     /// A different unknown value for each string, so sets keep their size.
@@ -289,9 +309,12 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(reader.picture.color, .grayscale)
         XCTAssertEqual(reader.picture.upscaling, .lanczos)
         XCTAssertEqual(reader.picture.tone, .restoreFaded)
+        XCTAssertEqual(reader.picture.tint, .sepia)
         XCTAssertEqual(reader.picture.denoise, .low)
         XCTAssertEqual(reader.pencilDraws, .whileAnnotating)
         XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.pencilDraws, .always)
+        XCTAssertTrue(reader.halfPageZoom)
+        XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.halfPageZoom, true)
     }
 
     /// Tap zones saved before the Mihon-style layouts keep what they did.

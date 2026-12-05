@@ -34,6 +34,7 @@ Very Slow, Slow (the default), Medium, Fast, Very Fast.
 | Hold left / right | Flip through pages: after half a second about 3 pages a second, then 5, then 10. The page number shows while flipping. Stops on the chapter's first or last page |
 | Click up | Bookmark the page, or remove the bookmark (pans up first when zoomed). A swipe never bookmarks |
 | Click down | Page thumbnails (pans down first when zoomed). A swipe never opens them |
+| Click down / up, zoomed with Half Page | Next / previous half page, in reading order. Down on the last half turns the page and opens the next one on its first half; Up on the first half goes back to the previous page's last half |
 | Swipe while zoomed (or Fit Width / Fit Height) | The view moves the way your finger goes (swipe right to see more of the right side); it stops at the page's own edges, never showing the black bars beside it. With Natural Scrolling on, the page follows your finger instead |
 | Hold Select | Zoom in, as soon as the hold time (0.5 s) passes, while still held. Letting go keeps the zoom |
 | Click | Zoom out, right away (retries a page that didn't load) |
@@ -92,6 +93,25 @@ your finger goes, like moving focus: swipe right to see more of the right
 side, swipe down to read further down. On, the page follows your finger, like
 dragging a photo on a phone. Apple TV only: on iPhone and iPad your finger is
 on the page, so it always follows the finger.
+
+**Half Page zoom.** The last choice of Click to Zoom (after 1.5×, 2× and 3×;
+also in Default Reader Settings, and per series like every reader option).
+Holding Select zooms to the first half of the page instead of a fixed
+magnification: each page shows as its top half, then its bottom half, as big
+as fits the screen. Click down for the next half and up for the one before.
+A two-page spread is four steps (right to left: top right, bottom right, top
+left, bottom left; left to right: the mirror); a single page is two (top,
+bottom); a wide scanned spread shown as one page reads as two columns. Down on
+the last half turns the page and opens the next one on its first half, still
+zoomed, so reading on needs only Down; Up on the first half goes back to the
+previous page's last half. Up and Down presses don't bookmark or open the
+thumbnails while zoomed this way (zoom out first). Left and right, swipes and
+Natural Scrolling work as on any zoomed page; after a swipe, Down carries on
+from the half nearest the middle of the screen. With Keep Zoom, a left or
+right page turn opens on the first half (or, reading back, the last). The
+zoom badge shows a small map of the spread's halves with the current one
+filled, and "2 of 4". Apple TV only; iPhone and iPad keep 1.5×, 2× and 3×.
+Demo flag `-readerHalfPage 1`.
 
 **Direction arrow.** When a book opens, a see-through arrow shows in the
 middle of the screen for about a second and a half, pointing the way the book
@@ -244,6 +264,21 @@ down scrolls, **swipe right** to close instead: the strip slides with the
 finger and fades, and closes if you let go far enough (a third of the
 screen) or quickly. A swipe that leans vertical scrolls as before.
 
+**Pinch to zoom** (page reader and the cover popup), like the Photos
+viewer (John, 2026-12-02): two fingers zoom into the spot between them,
+not the middle of the screen, from fit up to 4x, and moving both fingers
+pans at the same time. Zooming back out stays anchored on the fingers too.
+Past 4x, below fit or past the page's edges the page stretches a little
+with a rubber band, and when you let go it springs back: to 4x around
+your fingers, to fit if you let go just past it (under 1.25x), and inside
+the page's edges. A pinch stops any swipe it interrupts, so it never turns
+the page or closes the reader; a finger left down afterwards pans on from
+where it is without a jump. A double tap still zooms in and out around the
+middle (Double Tap to Zoom). MangaCore `PinchZoom` has the rules.
+Pinching works while Annotate is on too: one finger draws, two fingers
+zoom and pan the page and its ink together (a stroke the second finger
+interrupts is dropped). A Pencil on the page never starts a pinch.
+
 **Holds.** A hold acts as soon as the finger has been still for
 `ReaderTouch.holdDuration` (0.4 s), with a light tap of haptic feedback,
 while the finger is still down. The only hold on a page is Look Up's, on
@@ -285,7 +320,7 @@ panels) and, on Apple TV, `onRemoteExit` / `ReaderSession.back()`.
 
 | What it is | iPhone and iPad | Mac (and a keyboard on iPad) | Apple TV |
 | --- | --- | --- | --- |
-| A pushed page (series, a server's library, collections, search results, Settings pages, server editor, PIN gates) | Back button, or swipe from the left edge (iOS 26: from anywhere on the page). The app never hides the system back button, so the swipe always works | Back button | Menu goes back one page; at a tab's top Menu moves to the tab bar, then to the Home Screen (the system's rule) |
+| A pushed page (series, a server's library, collections, search results, Settings pages, server editor, PIN gates) | Back button, or swipe from the left edge (iOS 26: from anywhere on the page). The app never hides the system back button, so the swipe always works | Back button | Menu goes back one page; at a tab's top Menu moves to the tab bar, then to the Home Screen (the system's rule). On Home, Library (the server list and a server's page), Collection, series pages and Search results (also author, tag and genre results), Menu on a scrolled-down page first scrolls it to the top and puts focus on the top left item; the next Menu does the above (`backScrollsToTop()`, Apple TV's stand-in for tapping the status bar) |
 | A slide-up sheet (Sort & View, reader options on iPhone, Pages, Look Up on iPhone) | Drag down by the grabber, or tap anywhere outside it; that tap does nothing else | Escape | Menu (Sort & View drawer, reader options, thumbnails) |
 | A popover (reader options on iPad and sideways iPhone, the full title) | Tap outside | Escape, click outside | – |
 | Collection's Downloads sheet | Drag down | Escape | – |
@@ -317,6 +352,25 @@ tvOS app and never skips straight out of the reader. Reading gestures win
 where they overlap: a swipe down only closes when it leans clearly
 vertical, never while zoomed or panning, and never in the vertical reader.
 
+## Annotating (iPhone and iPad)
+
+While Annotate is on in the page reader (docs/ANNOTATIONS.md):
+
+| Input | Action |
+| --- | --- |
+| Two-finger tap | Undo (never draws a dot, turns the page or zooms) |
+| Three-finger tap | Redo |
+| Palette Undo / Redo, Cmd-Z / Shift-Cmd-Z | Undo / Redo |
+| Touch and hold the eraser | Lasso |
+| Palette Layers | Pick the layer new ink goes to; "Layers…" opens the layers page |
+| Drag the palette's handle / Collapse | Move the tools anywhere / fold them to one button |
+| Pencil double-tap or squeeze (iPad) | What Settings > Apple Pencil says |
+
+With the bars down and ink on the page (Annotate off), a small round
+button in the bottom trailing corner hides or shows the annotations. The
+first Annotate shows these as a demo; "Show Annotation Gestures" in the
+reader options (and Settings) shows it again.
+
 ## Japanese Look Up (iPhone and iPad)
 
 Look Up is always there, with nothing to turn on and no marks on the page
@@ -331,6 +385,7 @@ hold does nothing (John, 2026-11-30 / 2026-12-02).
 | Tap anywhere, text included | What the tap zones say: turn the page or show the bars. A tap never looks anything up |
 | Hold Japanese text (0.8 s, Settings > Japanese Look Up > Hold Time) | The text under your finger is read, the bubble fills in while you hold, then the Look Up panel opens on it at the word under your finger (page and vertical reader, zoomed or not) |
 | Hold the page off text | Nothing (and the release doesn't turn the page) |
+| Hold Japanese text, then drag without lifting | Once the bubble starts filling in, moving the finger opens Look Up at once and carries the selection from the held word to the character under the finger: the card shows that whole run when the dictionary has it (ご機嫌 + 様 = ご機嫌様), else the word under the finger. The page doesn't turn, scroll or close meanwhile. A move before the bubble fills in is a normal swipe |
 | Hold another bubble, or tap a word chip in the panel | Shows that word's card |
 | Tap the page while the panel is open | Closes the panel (and nothing else: no page turn) |
 | Drag the sheet down, or tap the panel's X | Closes the panel |

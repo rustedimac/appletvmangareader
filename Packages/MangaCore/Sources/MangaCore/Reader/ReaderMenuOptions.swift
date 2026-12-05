@@ -44,7 +44,7 @@ public enum ReaderMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .mode: return "Reading Mode"
         case .layout: return "Page Layout"
         case .direction: return "Direction"
-        case .firstPageAlone: return "First Page Alone"
+        case .firstPageAlone: return "Cover on Its Own Page"
         case .fit: return "Page Fit"
         case .cropBorders: return "Crop Borders"
         case .zoom: return "Click to Zoom"
@@ -84,7 +84,7 @@ public extension ReaderMenuItem {
         case .firstPageAlone: return settings.showsFirstPageAlone != defaults.showsFirstPageAlone
         case .fit: return settings.fit != defaults.fit
         case .cropBorders: return settings.cropBorders != defaults.cropBorders
-        case .zoom: return settings.zoomScale != defaults.zoomScale
+        case .zoom: return settings.zoomScale != defaults.zoomScale || settings.halfPageZoom != defaults.halfPageZoom
         case .keepZoom: return settings.keepZoom != defaults.keepZoom
         case .naturalScrolling: return settings.naturalScrolling != defaults.naturalScrolling
         case .splitWidePages: return settings.splitWidePages != defaults.splitWidePages
@@ -136,7 +136,10 @@ public enum PictureMenuItem: String, CaseIterable, Sendable, Identifiable {
     case brightness
     case contrast
     case color
-    /// Old-scan clean-up: paper and ink.
+    /// Page Tone: a warm or sepia tint over every page (`PageTint`).
+    case tint
+    /// Scan Clean-Up: old scans' yellowed paper and faded ink
+    /// (`PictureTone`). Its key stays "tone" for saved focus and tests.
     case tone
     /// Old-scan clean-up: grain and JPEG blocks.
     case denoise
@@ -150,7 +153,8 @@ public enum PictureMenuItem: String, CaseIterable, Sendable, Identifiable {
         case .brightness: return "Brightness"
         case .contrast: return "Contrast"
         case .color: return "Color"
-        case .tone: return "Page Tone"
+        case .tint: return "Page Tone"
+        case .tone: return "Scan Clean-Up"
         case .denoise: return "Noise Reduction"
         case .sharpen: return "Sharpen"
         case .upscaling: return "Upscaling"
@@ -249,6 +253,16 @@ public enum ReaderMenuOptions {
     /// Magnifications offered for click-to-zoom in the paged reader.
     public static let zoomScales: [Double] = [1.5, 2, 3]
 
+    /// The zoom row's choices: the magnifications, then Half Page on Apple
+    /// TV (`HalfPageZoom`; touch screens zoom with a double tap or a pinch).
+    public static func zoomChoices(tv: Bool) -> [ZoomChoice] {
+        zoomScales.map(ZoomChoice.scale) + (tv ? [.halfPage] : [])
+    }
+
+    /// Under the zoom row while Half Page is picked.
+    public static let halfPageFootnote =
+        "Half Page zooms to half a page. Press down for the next half and up to go back: top then bottom of each page, in reading order."
+
     /// "2×", "1.5×".
     public static func zoomLabel(_ scale: Double) -> String {
         let rounded = (scale * 10).rounded() / 10
@@ -256,8 +270,9 @@ public enum ReaderMenuOptions {
         return "\(text)×"
     }
 
-    /// Rows of the Picture tab. Page tone, noise reduction, sharpening and
-    /// upscaling re-render page images, which only the paged reader does.
+    /// Rows of the Picture tab. Page Tone is a live tint, so both readers
+    /// have it. Scan clean-up, noise reduction, sharpening and upscaling
+    /// re-render page images, which only the paged reader does.
     /// `brightness: false` leaves out the Brightness row: on iPhone and
     /// iPad the screen's own brightness does that job (a slide up or down
     /// in the paged reader, Control Center anywhere).
@@ -265,7 +280,7 @@ public enum ReaderMenuOptions {
         let items: [PictureMenuItem]
         switch settings.mode {
         case .paged: items = PictureMenuItem.allCases
-        case .webtoon: items = [.brightness, .contrast, .color]
+        case .webtoon: items = [.brightness, .contrast, .color, .tint]
         }
         return brightness ? items : items.filter { $0 != .brightness }
     }

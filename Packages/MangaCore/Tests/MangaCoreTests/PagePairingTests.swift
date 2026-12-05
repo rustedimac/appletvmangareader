@@ -6,7 +6,7 @@ final class PagePairingTests: XCTestCase {
     private let wide = Optional(PageSize(width: 1200, height: 600))
 
     /// The reason the two controls were merged: for every chapter shape,
-    /// shifting is the same as flipping First Page Alone.
+    /// shifting is the same as flipping Cover on Its Own Page.
     func testShiftIsTheSameAsFlippingFirstPageAlone() {
         let shapes: [[PageSize?]] = [
             Array(repeating: tall, count: 7),

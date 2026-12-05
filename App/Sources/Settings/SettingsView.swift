@@ -4,6 +4,9 @@ import MangaCore
 /// Settings tab: who's reading, their servers, and their reader defaults.
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
+    #if os(iOS)
+    @AppStorage(FrameMeter.defaultsKey) private var showsFrameMeter = false
+    #endif
 
     var body: some View {
         NavigationStack {
@@ -30,7 +33,7 @@ struct SettingsView: View {
                                     Text("Switch Profile").font(TextStyle.detail).foregroundStyle(.secondary)
                                     #else
                                     Text(model.activeProfile.name).lineLimit(1).foregroundStyle(Color(uiColor: .label))
-                                    Text("Switch Profile").font(.caption).foregroundStyle(Color(uiColor: .secondaryLabel))
+                                    Text("Switch Profile").font(TextStyle.detail).foregroundStyle(Color(uiColor: .secondaryLabel))
                                     #endif
                                 }
                             }
@@ -100,6 +103,20 @@ struct SettingsView: View {
                     }
                     .accessibilityIdentifier("settings.libraryDefaults")
 
+                    #if os(iOS)
+                    // Offline downloads (iPhone and iPad), on their own page;
+                    // guests can't download.
+                    if !model.isGuest {
+                        DownloadSettingsRow()
+                    }
+                    #endif
+
+                    #if os(iOS)
+                    // The annotation gesture demo again (the remote's help
+                    // page below is Apple TV only).
+                    AnnotationGesturesRow()
+                    #endif
+
                     // The remote's help page; touch controls are on screen.
                     #if os(tvOS)
                     NavigationLink {
@@ -110,13 +127,6 @@ struct SettingsView: View {
                     .accessibilityIdentifier("settings.controls")
                     #endif
                 }
-
-                #if os(iOS)
-                // Offline downloads (iPhone and iPad); guests can't download.
-                if !model.isGuest {
-                    DownloadSettingsSection()
-                }
-                #endif
 
                 // A guest can't change servers, logins, sync or backups.
                 if !model.isGuest {
@@ -129,6 +139,15 @@ struct SettingsView: View {
                 }
                 if !model.isGuest {
                     advancedSection
+                }
+                // Measures scrolling smoothness on the device (docs/PERFORMANCE.md).
+                Section {
+                    Toggle("Frame Rate Meter", isOn: $showsFrameMeter)
+                        .accessibilityIdentifier("settings.frameMeter")
+                } header: {
+                    SettingsHeader("Diagnostics")
+                } footer: {
+                    SettingsFooter("Shows the frame rate and any stutter at the top of the vertical reader while it scrolls.")
                 }
                 #endif
 
@@ -302,36 +321,82 @@ private struct ServerRow: View {
     /// The active profile turned this server off.
     var turnedOff = false
 
+    /// One line each when everything fits beside the status (iPad, most
+    /// iPhone rows). When it doesn't, the status moves under the subtitle
+    /// so the server name keeps the full width and nothing truncates
+    /// ("suwayomi.ho…" beside "Can't connect" on iPhone, John 2026-12-01).
     var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Space.m) {
+                withIcon { titleBlock }
+                Spacer(minLength: Space.m)
+                status(alignment: .trailing)
+            }
+            HStack(spacing: Space.m) {
+                withIcon {
+                    VStack(alignment: .leading, spacing: 4) {
+                        titleBlock
+                        status(alignment: .leading)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+        }
+    }
+
+    /// The server's symbol before its text. On iPhone and iPad a `Label`,
+    /// so the name starts on the same text line as the rows around it
+    /// (Add Server, Customize Home); a fixed-width icon put it 6 pt further
+    /// right.
+    @ViewBuilder
+    private func withIcon<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        #if os(tvOS)
         HStack(spacing: Space.m) {
             Image(systemName: server.kind.symbolName)
                 .frame(width: Size.avatarRow)
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: Space.s) {
-                    Text(server.name).lineLimit(1)
-                    ServerScopeBadge(server: server)
-                    if turnedOff { ServerTurnedOffBadge() }
-                }
-                Text(subtitle)
-                    .font(TextStyle.detail)
-                    .foregroundStyle(.secondary)
-            }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 4) {
-                if let issue {
-                    ServerIssueLabel(issue: issue)
-                } else if server.kind.requiresLogin && credential == nil {
-                    Text(server.kind == .kavita ? "Not signed in" : "No login").font(TextStyle.detail).foregroundStyle(.orange)
-                } else if let user = credential?.username {
-                    Text(user).font(TextStyle.detail).foregroundStyle(.secondary)
-                }
-                if !syncs && server.kind != .freeLibrary {
-                    Text("Progress saved locally").font(TextStyle.detail).foregroundStyle(.secondary)
-                }
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier("settings.serverStatus.\(server.name)")
+            content()
         }
+        #else
+        Label {
+            content()
+        } icon: {
+            Image(systemName: server.kind.symbolName)
+                .foregroundStyle(Color(uiColor: .label))
+        }
+        #endif
+    }
+
+    private var titleBlock: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: Space.s) {
+                Text(server.name).lineLimit(2)
+                ServerScopeBadge(server: server)
+                if turnedOff { ServerTurnedOffBadge() }
+            }
+            Text(subtitle)
+                .font(TextStyle.detail)
+                .foregroundStyle(.secondary)
+        }
+    }
+
+    /// The trailing value ("john", "Can't connect") in `TextStyle.value`,
+    /// like the other rows' trailing values; the local-progress note under
+    /// it in `detail`.
+    private func status(alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 4) {
+            if let issue {
+                ServerIssueLabel(issue: issue, font: TextStyle.value)
+            } else if server.kind.requiresLogin && credential == nil {
+                Text(server.kind == .kavita ? "Not signed in" : "No login").font(TextStyle.value).foregroundStyle(.orange)
+            } else if let user = credential?.username {
+                Text(user).font(TextStyle.value).foregroundStyle(.secondary)
+            }
+            if !syncs && server.kind != .freeLibrary {
+                Text("Progress saved locally").font(TextStyle.detail).foregroundStyle(.secondary)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("settings.serverStatus.\(server.name)")
     }
 }
 
@@ -377,6 +442,27 @@ private struct IPadMenuSection: View {
             SettingsHeader("iPad")
         } footer: {
             SettingsFooter("Where the tabs sit in the bottom right corner: Horizontal in a row, Stacked in a column.")
+        }
+    }
+}
+#endif
+
+#if os(iOS)
+/// Settings > Annotation Gestures: replays the demo shown on the first
+/// Annotate (`AnnotationGestureDemo`).
+private struct AnnotationGesturesRow: View {
+    @State private var showing = false
+
+    var body: some View {
+        Button {
+            showing = true
+        } label: {
+            Label("Annotation Gestures", systemImage: "pencil.tip.crop.circle")
+        }
+        .accessibilityIdentifier("settings.annotationGestures")
+        .fullScreenCover(isPresented: $showing) {
+            AnnotationGestureDemo { showing = false }
+                .presentationBackground(.clear)
         }
     }
 }

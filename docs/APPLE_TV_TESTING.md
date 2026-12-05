@@ -109,7 +109,7 @@ Use a Kavita manga with a two-page color spread (many chapters end on one).
 - [ ] Pairs read right page first, then left.
 - [ ] A spread split across two files lines up with no gap or line at the spine.
 - [ ] A wide (landscape) page shows alone.
-- [ ] If pairs come out wrong, hold Play/Pause → First Page Alone (flip it)
+- [ ] If pairs come out wrong, hold Play/Pause → Cover on Its Own Page (flip it)
       fixes them for that series and stays on the same page.
 - [ ] Past the last page, a card names the next chapter; one more press opens it.
 - [ ] Turning pages is instant once the reader has preloaded. **(device)**

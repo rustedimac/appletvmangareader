@@ -35,7 +35,7 @@ final class SyncCoverageTests: XCTestCase {
     /// `ProfileData` fields that should sync but have no domain yet.
     /// Remove a field from here when its domain lands.
     static let profileSyncGaps: Set<String> = [
-        // Remove After Reading and Keep Next Unread Downloaded
+        // Remove After Reading and Keep Next Chapters Downloaded
         // (docs/DOWNLOADS.md §2) are meant to follow the
         // profile to its other iPhones and iPads; its SyncMapper domain
         // comes with the downloads sync PR. Until then it stays on this device.
@@ -123,6 +123,24 @@ final class SyncCoverageTests: XCTestCase {
         SyncMapper.apply(SyncPatch(records: records), to: &target)
         XCTAssertEqual(target.readerSettings(for: ref, profile: p).pencilDraws, .whileAnnotating)
         XCTAssertEqual(target.profileData[p.uuidString]?.defaultReaderSettings.pencilDraws, .whileAnnotating)
+    }
+
+    /// Half Page Zoom (Apple TV) is classified with `ReaderSettings` as
+    /// synced, like the other reader preferences: it is set per series with
+    /// a default, and iPhones and iPads that receive it ignore it.
+    func testHalfPageZoomSyncsWithReaderSettings() {
+        var source = SyncFixtures.populated()
+        let p = source.activeProfile!.id
+        let ref = SeriesRef(serverID: source.servers[0].id, seriesID: "1")
+        source.setReaderSettings(ReaderSettings(halfPageZoom: true), for: ref, profile: p)
+        source.setDefaultReaderSettings(ReaderSettings(halfPageZoom: true), profile: p)
+        let records = SyncMapper.payloads(from: source).map { key, item in
+            SyncRecord(key: key, kind: item.kind, payload: item.payload, modifiedAt: Date(), deviceID: "t")
+        }
+        var target = AppState()
+        SyncMapper.apply(SyncPatch(records: records), to: &target)
+        XCTAssertTrue(target.readerSettings(for: ref, profile: p).halfPageZoom)
+        XCTAssertEqual(target.profileData[p.uuidString]?.defaultReaderSettings.halfPageZoom, true)
     }
 
     /// Saved data kept outside `AppState`, field by field. All of it stays

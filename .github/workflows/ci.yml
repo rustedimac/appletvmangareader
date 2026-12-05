@@ -43,10 +43,18 @@ jobs:
     if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # Reads the other runs' jobs to share PR jobs between the Mac and
+    # GitHub's runners (tools/ci_route.py).
+    permissions:
+      actions: read
+      contents: read
     outputs:
       core: ${{ steps.pick.outputs.core }}
       tvos: ${{ steps.pick.outputs.tvos }}
       ios: ${{ steps.pick.outputs.ios }}
+      core_where: ${{ steps.route.outputs.core_where }}
+      tvos_where: ${{ steps.route.outputs.tvos_where }}
+      ios_where: ${{ steps.route.outputs.ios_where }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -67,6 +75,22 @@ jobs:
             printf 'core=true\ntvos=true\nios=true\n' >> "$GITHUB_OUTPUT"
           fi
           cat "$GITHUB_OUTPUT"
+      # Same-repository PRs while the Mac runner is on: the Mac first, then
+      # GitHub's runners when it's busy (John, 2026-12-04: "3~4 on mine and
+      # 2~3 on github simultaneously"), then whichever line is shorter.
+      # Merges keep tvOS and MangaCore on the Mac; their iOS job runs on
+      # GitHub's xcode-27 image.
+      - id: route
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && vars.MAC_RUNNER == 'on'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          python3 tools/ci_route.py --self-test
+          # A full UI suite (select_ui_tests.py prints no class list) stays
+          # on the Mac: GitHub's VMs take over 3 hours for it (PR #270).
+          full() { [ -z "$(python3 tools/select_ui_tests.py "$@" HEAD^1 2>/dev/null)" ] && echo true || echo false; }
+          python3 tools/ci_route.py core=${{ steps.pick.outputs.core }} tvos=${{ steps.pick.outputs.tvos }} ios=${{ steps.pick.outputs.ios }} \
+            tvos_full=$(full) ios_full=$(full --ios) | tee -a "$GITHUB_OUTPUT"
 
   # Seconds on Linux: catches screen titles or headers that would stay pinned
   # over scrolling rows (see tools/check_pinned_headers.py).
@@ -112,13 +136,22 @@ jobs:
     # Mac (label mangareader-mac) while MAC_RUNNER is "on": plain swift
     # test, no simulator. Forks, nightly and manual runs, and any run with
     # MAC_RUNNER off, use GitHub.
-    runs-on: ${{ (vars.MAC_RUNNER == 'on' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'macos-15' }}
+    runs-on: ${{ (vars.MAC_RUNNER == 'on' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.core_where == 'mac'))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || (needs.changes.outputs.core_where == 'hosted' && 'xcode-27' || 'macos-15') }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
-        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+        # The xcode-27 image (PRs offloaded from the Mac): its newest released
+        # Xcode 27. macos-15 (nightly, forks): Xcode 16. The job summary
+        # says it ran on GitHub (a name with an expression shows raw when
+        # the job is skipped, so the name stays plain).
+        run: |
+          echo "Ran on GitHub's \`$ImageOS\` runner ($RUNNER_NAME), not the Mac (tools/ci_route.py)." >> "$GITHUB_STEP_SUMMARY"
+          x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE "beta|release_candidate" | sort -V | tail -1)
+          [ -n "$x" ] || x=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          xcodebuild -version
       - name: swift test
         working-directory: Packages/MangaCore
         run: swift test
@@ -143,7 +176,7 @@ jobs:
     # run there too (forks, nightly and manual runs stay on GitHub, so
     # nightly still checks main with GitHub's Xcode 16). Set MAC_RUNNER to
     # anything else to send everything back to GitHub. See docs/CI.md.
-    runs-on: ${{ (vars.MAC_RUNNER == 'on' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'macos-15' }}
+    runs-on: ${{ (vars.MAC_RUNNER == 'on' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.tvos_where == 'mac'))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || (needs.changes.outputs.tvos_where == 'hosted' && 'xcode-27' || 'macos-15') }}
     # The full UI suite took 52 minutes at 125 tests (run 372); the PR smoke
     # set about 18. Tests run one at a time on purpose: parallel simulator
     # clones made each test 2-5x slower on these 3-core runners (PR #42).
@@ -168,7 +201,16 @@ jobs:
           fi
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
-        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+        # The xcode-27 image (PRs offloaded from the Mac): its newest released
+        # Xcode 27. macos-15 (nightly, forks): Xcode 16. The job summary
+        # says it ran on GitHub (a name with an expression shows raw when
+        # the job is skipped, so the name stays plain).
+        run: |
+          echo "Ran on GitHub's \`$ImageOS\` runner ($RUNNER_NAME), not the Mac (tools/ci_route.py)." >> "$GITHUB_STEP_SUMMARY"
+          x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE "beta|release_candidate" | sort -V | tail -1)
+          [ -n "$x" ] || x=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          xcodebuild -version
       # The Mac: its own Xcode; stop early on a full disk (docs/CI.md, disk
       # filled 2026-11-28), and use its one dedicated CI simulator.
       - name: Check the Mac
@@ -298,6 +340,8 @@ jobs:
         run: |
           N=""; case "$RUNNER_NAME" in *-[0-9]) N=" ${RUNNER_NAME##*-}";; esac
           xcrun simctl shutdown "CI Apple TV$N" 2>/dev/null || true
+          # Every 3 days, wipe the installs that pile up (docs/CI.md).
+          python3 tools/mac_slot.py erase-sims "CI Apple TV$N" || true
           rm -rf build
 
   # iPhone/iPad app (docs/IOS.md): build for the simulator on every run,
@@ -310,16 +354,41 @@ jobs:
     # PRs from this repository run on the maintainer's Mac while MAC_RUNNER
     # is "on" (forks stay on GitHub), with the tvOS job's guards: disk check,
     # dedicated "CI ..." simulators per runner, tools/mac_slot.py, cleanup.
-    runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on' && github.event.pull_request.head.repo.full_name == github.repository) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'macos-15' }}
+    runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.ios_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || ((needs.changes.outputs.ios_where == 'hosted' || github.event_name == 'push') && 'xcode-27' || 'macos-15') }}
     # The limit includes the wait in the Mac's simulator queue: on PR #223
     # (run 46814807689) the job waited 42 minutes for a slot, ran tests
     # for 17 with none failing, and hit the old 60. Same limit as tvOS.
     timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
+        with:
+          # HEAD^1..HEAD is the PR's change (see the tvOS job).
+          fetch-depth: 2
+      # PRs run the iPhone smoke classes (tools/ios_ui_smoke_tests.txt) plus
+      # the iOS UI test files they change; merges, nightly and manual runs
+      # run every iPhone test (John, 2026-12-04: "Smoke set on PRs"). The
+      # iPad layout passes are the same on both.
+      - name: Choose UI tests
+        id: tests
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            only=$(python3 tools/select_ui_tests.py --ios HEAD^1)
+            echo "only=$only" >> "$GITHUB_OUTPUT"
+          else
+            echo "Full iPhone UI suite (${{ github.event_name }})"
+          fi
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
-        run: sudo xcode-select -s "$(ls -d /Applications/Xcode_16*.app | sort -V | tail -1)"
+        # The xcode-27 image (PRs offloaded from the Mac): its newest released
+        # Xcode 27. macos-15 (nightly, forks): Xcode 16. The job summary
+        # says it ran on GitHub (a name with an expression shows raw when
+        # the job is skipped, so the name stays plain).
+        run: |
+          echo "Ran on GitHub's \`$ImageOS\` runner ($RUNNER_NAME), not the Mac (tools/ci_route.py)." >> "$GITHUB_STEP_SUMMARY"
+          x=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | grep -viE "beta|release_candidate" | sort -V | tail -1)
+          [ -n "$x" ] || x=$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -1)
+          if [ -n "$x" ]; then sudo xcode-select -s "$x"; fi
+          xcodebuild -version
       - name: Check the Mac
         if: runner.environment == 'self-hosted'
         run: |
@@ -363,8 +432,12 @@ jobs:
           # Xcode can run, to test the current OS look (Liquid Glass); made
           # again when a newer runtime is installed. Never the maintainer's own.
           SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          # Newest-runtime simulators on the Mac and on the xcode-27 image;
+          # the image's iOS 18 one on macos-15 with Xcode 16.
+          NEWEST="$MAC"
+          [ "${SDK%%.*}" -ge 27 ] && NEWEST=1
           pick_sim() {
-            python3 - "$RUNNER_TEMP/sims.json" "$1" "$MAC" "$N" "$SDK" <<'PY'
+            python3 - "$RUNNER_TEMP/sims.json" "$1" "$NEWEST" "$N" "$SDK" <<'PY'
           import json, re, subprocess, sys
           path, kind, mac, n, sdk = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5]
           devs = json.load(open(path))["devices"]
@@ -402,14 +475,28 @@ jobs:
           print(subprocess.check_output(["xcrun", "simctl", "create", name, want, rt["identifier"]], text=True).strip())
           PY
           }
-          # One test pass. On the Mac it waits for a slot in the shared
-          # simulator queue (tools/mac_slot.py) before booting.
+          # The simulators: an iPhone for the UI tests, and a 13-inch iPad
+          # Pro and an iPad mini for the large-screen layout checks
+          # (docs/IOS.md "As built (large iPads)").
+          UDID=$(pick_sim "iPhone")
+          [ -n "$UDID" ] || { echo "::error::No iPhone simulator found"; exit 1; }
+          echo "Simulator: $UDID"
+          IPADS=""
+          for kind in "iPad Pro 13" "iPad mini"; do
+            IPAD=$(pick_sim "$kind")
+            if [ -z "$IPAD" ]; then echo "::warning::No $kind simulator on this runner"; continue; fi
+            echo "Simulator ($kind): $IPAD"
+            IPADS="$IPADS $(echo "$kind" | tr ' ' '-')=$IPAD"
+          done
+          # The three passes, one after the other, one simulator booted at a
+          # time; the first failure stops the rest, as before.
+          cat > "$RUNNER_TEMP/ios-passes.sh" <<'SH'
+          set -e
           run_tests() {
             local sim=$1 res=$2 log=$3; shift 3
-            local slot=""
-            [ -n "$MAC" ] && slot="python3 tools/mac_slot.py run --sim $sim --"
             set +e
-            $slot bash -c 'sim=$1; shift; xcrun simctl bootstatus "$sim" -b && exec xcodebuild test-without-building "$@"' _ "$sim" \
+            xcrun simctl bootstatus "$sim" -b > /dev/null
+            xcodebuild test-without-building \
               -project MangaReader.xcodeproj -scheme MangaReaderiOS \
               -destination "id=$sim" -derivedDataPath "$DD" \
               -resultBundlePath "$res" "$@" CODE_SIGNING_ALLOWED=NO \
@@ -421,23 +508,32 @@ jobs:
             if [ $status -ne 0 ]; then tail -80 "$log"; fi
             return $status
           }
-          UDID=$(pick_sim "iPhone")
-          [ -n "$UDID" ] || { echo "::error::No iPhone simulator found"; exit 1; }
-          echo "Simulator: $UDID"
-          run_tests "$UDID" build/iOSResults.xcresult build/ios-test.log
-          # The large-screen layout checks on a 13-inch iPad Pro and an iPad
-          # mini (docs/IOS.md "As built (large iPads)").
-          for kind in "iPad Pro 13" "iPad mini"; do
-            IPAD=$(pick_sim "$kind")
-            if [ -z "$IPAD" ]; then echo "::warning::No $kind simulator on this runner"; continue; fi
-            echo "Simulator ($kind): $IPAD"
-            tag=$(echo "$kind" | tr ' ' '-')
+          run_tests "$UDID" build/iOSResults.xcresult build/ios-test.log $ONLY
+          for pair in $IPADS; do
+            tag=${pair%%=*}; IPAD=${pair#*=}
+            echo "Large-screen checks on $tag"
             run_tests "$IPAD" "build/iOSResults-$tag.xcresult" "build/ios-test-$tag.log" \
               -only-testing:MangaReaderiOSUITests/LargeScreenLayoutUITests \
               -only-testing:MangaReaderiOSUITests/WelcomeLayoutUITests \
               -only-testing:MangaReaderiOSUITests/ScrollIndicatorUITests \
               -only-testing:MangaReaderiOSUITests/SharedDeviceUITests
           done
+          SH
+          ONLY="${{ steps.tests.outputs.only }}"
+          export UDID IPADS DD ONLY
+          if [ -n "$MAC" ]; then
+            # One slot in the shared simulator queue (tools/mac_slot.py) for
+            # all three passes. Queuing each pass on its own paid the queue
+            # wait three times: PR #246's job (run 47186058562) waited 54
+            # minutes for the iPhone pass and an hour for the iPad one, and
+            # hit the 180-minute limit. Queue messages (why it waits) show in
+            # the log.
+            sims="--sim $UDID"
+            for pair in $IPADS; do sims="$sims --sim ${pair#*=}"; done
+            python3 tools/mac_slot.py run $sims --lock "$DD" -- bash "$RUNNER_TEMP/ios-passes.sh"
+            exit $?
+          fi
+          bash "$RUNNER_TEMP/ios-passes.sh"
       # Screenshots the iOS UI tests keep (XCTAttachment .keepAlways), from
       # the iPhone and both iPads, for checking layout by eye.
       - name: Export screenshots
@@ -468,6 +564,8 @@ jobs:
         run: |
           N=""; case "$RUNNER_NAME" in *-[0-9]) N=" ${RUNNER_NAME##*-}";; esac
           for s in "CI iPhone" "CI iPad Pro 13" "CI iPad mini"; do xcrun simctl shutdown "$s$N" 2>/dev/null || true; done
+          # Every 3 days, wipe the installs that pile up (docs/CI.md).
+          python3 tools/mac_slot.py erase-sims "CI iPhone$N" "CI iPad Pro 13$N" "CI iPad mini$N" || true
           rm -rf build
 
   # A full run on main (merge, nightly or manual) that fails opens an issue,

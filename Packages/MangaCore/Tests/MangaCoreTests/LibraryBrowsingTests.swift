@@ -368,11 +368,11 @@ final class HomeLayoutTests: XCTestCase {
     }
 
     func testDecodingKeepsKnownKindsAndRestoresMissingOnes() throws {
-        // Saved by a version without Caught Up, plus a kind from the future.
+        // Saved by a version without Up to Date, plus a kind from the future.
         let json = #"{"order":["newlyAdded","futureRow","continueReading","favorites","recentlyUpdated"],"hidden":["favorites","futureRow"]}"#
         let layout = try JSONDecoder().decode(HomeLayout.self, from: Data(json.utf8))
         XCTAssertEqual(layout.rows, [.newlyAdded, .caughtUp, .continueReading, .favorites, .recentlyUpdated],
-                       "Caught Up goes back after New, which precedes it by default")
+                       "Up to Date goes back after New, which precedes it by default")
         XCTAssertEqual(layout.hidden, [.favorites])
         XCTAssertEqual(layout.visibleRows, [.newlyAdded, .caughtUp, .continueReading, .recentlyUpdated])
     }
@@ -456,6 +456,35 @@ final class BrowsePreferencesTests: XCTestCase {
                        "Reset to Default goes back to the library's style")
     }
 
+    func testPdfAndEpubSeriesReadLeftToRightByDefault() {
+        var state = AppState.initial()
+        let p = state.activeProfile!.id
+        state.setDefaultReaderSettings(ReaderSettings(mode: .paged, direction: .rightToLeft), profile: p)
+        var pdf = series("4", "Atlas", library: "docs")
+        pdf.format = .pdf
+        var book = series("5", "Harbor", library: "docs")
+        book.format = .epub
+        let scan = series("6", "Ember", library: "docs")
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).mode, .paged)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).direction, .leftToRight)
+        XCTAssertEqual(state.readerSettings(for: book, profile: p).direction, .leftToRight)
+        XCTAssertEqual(state.readerSettings(for: scan, profile: p).direction, .rightToLeft,
+                       "image series keep the profile default")
+
+        state.updateBrowse(profile: p) {
+            $0.setOptions(LibraryOptions(readingStyle: .rightToLeft), for: LibraryKey(serverID: serverID, categoryID: "manga"))
+        }
+        var mangaPdf = series("7", "Quarry", library: "manga")
+        mangaPdf.format = .pdf
+        XCTAssertEqual(state.readerSettings(for: mangaPdf, profile: p).direction, .rightToLeft,
+                       "a library reading style wins over the PDF default")
+
+        state.setReaderSettings(ReaderSettings(mode: .paged, direction: .rightToLeft), for: pdf.ref, profile: p)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).direction, .rightToLeft, "a series' own settings win")
+        XCTAssertEqual(state.defaultReaderSettings(for: pdf, profile: p).direction, .leftToRight,
+                       "Reset to Default goes back to left to right")
+    }
+
     func testDismissedContinueReadingReturnsWhenReadAgain() {
         var state = AppState.initial()
         let p = state.activeProfile!.id
@@ -486,7 +515,7 @@ final class BrowsePreferencesTests: XCTestCase {
         XCTAssertEqual(prefs.caughtUp.first?.caughtUpAt, Date(timeIntervalSince1970: 2), "seeing it again keeps the date")
 
         XCTAssertFalse(prefs.pruneCaughtUp(seenIn: [series("1", "Willow", unread: 0)]))
-        XCTAssertTrue(prefs.pruneCaughtUp(seenIn: [series("1", "Willow", unread: 2)]), "a new chapter ends Caught Up")
+        XCTAssertTrue(prefs.pruneCaughtUp(seenIn: [series("1", "Willow", unread: 2)]), "a new chapter ends Up to Date")
         XCTAssertTrue(prefs.caughtUp.isEmpty)
 
         for n in 0..<(BrowsePreferences.caughtUpLimit + 5) {
@@ -618,5 +647,43 @@ final class DemoFinishedSeriesTests: XCTestCase {
         XCTAssertEqual(prefs.caughtUp.map(\.series.ref.seriesID), ["1"])
         let page = try await server.series(in: MangaCategory(id: "all", name: "All"), page: 1, pageSize: 1)
         XCTAssertEqual(PosterBadges(series: page.items[0]).corner, .finished)
+    }
+
+    /// Series page Bookmarks section: collapsed by default, a series keeps
+    /// only a choice that differs from the default, and changing the
+    /// default drops choices that now match it.
+    func testBookmarksSectionDefaultAndSeriesChoice() throws {
+        let one = SeriesRef(serverID: UUID(), seriesID: "1")
+        let two = SeriesRef(serverID: UUID(), seriesID: "2")
+        var prefs = BrowsePreferences()
+        XCTAssertEqual(prefs.bookmarksSection, .collapsed)
+        XCTAssertEqual(prefs.bookmarksSection(for: one), .collapsed)
+        XCTAssertEqual(String(decoding: try JSONEncoder().encode(prefs), as: UTF8.self), "{}")
+
+        prefs.setBookmarksSection(.expanded, for: one)
+        XCTAssertEqual(prefs.bookmarksSection(for: one), .expanded)
+        XCTAssertEqual(prefs.bookmarksSection(for: two), .collapsed)
+        prefs.setBookmarksSection(.collapsed, for: one)
+        XCTAssertTrue(prefs.seriesBookmarksSection.isEmpty, "a choice equal to the default isn't kept")
+
+        prefs.setBookmarksSection(.expanded, for: one)
+        prefs.setBookmarksSectionDefault(.expanded)
+        XCTAssertTrue(prefs.seriesBookmarksSection.isEmpty, "choices matching the new default are dropped")
+        prefs.setBookmarksSection(.collapsed, for: two)
+
+        let data = try JSONEncoder().encode(prefs)
+        let back = try JSONDecoder().decode(BrowsePreferences.self, from: data)
+        XCTAssertEqual(back.bookmarksSection(for: one), .expanded)
+        XCTAssertEqual(back.bookmarksSection(for: two), .collapsed)
+
+        let odd = try JSONDecoder().decode(BrowsePreferences.self, from: Data(
+            #"{"bookmarksSection":"sideways","seriesBookmarksSection":{"a|1":"expanded","a|2":"sideways"}}"#.utf8))
+        XCTAssertEqual(odd.bookmarksSection, .collapsed, "unknown values fall back to the default")
+        XCTAssertEqual(odd.seriesBookmarksSection, ["a|1": .expanded], "one unreadable choice costs only itself")
+
+        for i in 0..<(BrowsePreferences.seriesSectionLimit + 5) {
+            prefs.setBookmarksSection(.collapsed, for: SeriesRef(serverID: UUID(), seriesID: "\(i)"))
+        }
+        XCTAssertEqual(prefs.seriesBookmarksSection.count, BrowsePreferences.seriesSectionLimit)
     }
 }

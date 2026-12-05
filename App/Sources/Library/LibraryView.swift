@@ -84,6 +84,7 @@ private struct ServerListView: View {
             .padding(.vertical, Space.l)
             #endif
             .frame(maxWidth: .infinity)
+            .backScrollsToTop()
         }
         .readableScrollColumn()
         .groupedPageBackground()
@@ -125,7 +126,7 @@ private struct ServerListView: View {
                     .foregroundStyle(.secondary)
                 if let issue = model.serverIssue(for: server) { ServerIssueLabel(issue: issue) }
             }
-            .padding(.vertical, Space.s)
+            .padding(.vertical, RowCardMetrics.verticalInset)
         }
         .rowChevron()
         #endif
@@ -145,6 +146,11 @@ struct ServerLibraryView: View {
     /// `model.contentKey(for:)` the categories were loaded for.
     @State private var loadedKey: String?
     @State private var jump: LetterJump?
+    #if os(iOS)
+    /// The letter under the finger on the A–Z index, shown large in the
+    /// middle of the page.
+    @State private var touchedLetter: String?
+    #endif
     /// The scripts the selected category's titles are in, for the index's
     /// letters (`AlphabetIndex.letters(for:)`); nil until its grid knows.
     @State private var indexGroups: Set<AlphabetIndex.Group>?
@@ -158,6 +164,9 @@ struct ServerLibraryView: View {
     /// Which icon button on the server's row has focus (its name shows
     /// beside the icons).
     @FocusState private var focusedOption: LibraryOption?
+    /// The library chip with focus; Back from down the grid puts it on
+    /// the first one.
+    @FocusState private var focusedCategory: MangaCategory.ID?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #endif
     #if os(iOS)
@@ -212,7 +221,8 @@ struct ServerLibraryView: View {
                         GeometryReader { space in
                             let bottom: CGFloat = menuClearance > 0 ? space.safeAreaInsets.bottom : 0
                             AlphabetJumpBar(letters: AlphabetIndex.letters(for: indexGroups ?? []),
-                                            available: space.size.height - bottom) { jump = LetterJump(letter: $0) }
+                                            available: space.size.height - bottom,
+                                            onTouch: { touchedLetter = $0 }) { jump = LetterJump(letter: $0) }
                                 .padding(.bottom, bottom)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                         }
@@ -220,6 +230,14 @@ struct ServerLibraryView: View {
                         .padding(.top, max(0, stripBottom))
                     }
                 }
+                // The letter under the finger, centered on the page.
+                .overlay {
+                    if let touchedLetter {
+                        AlphabetJumpBubble(letter: touchedLetter)
+                            .transition(.opacity)
+                    }
+                }
+                .animation(.easeOut(duration: 0.15), value: touchedLetter == nil)
             #endif
         }
         #if os(tvOS)
@@ -416,6 +434,9 @@ struct ServerLibraryView: View {
                 }
             }
             .padding(.bottom, 60)
+            // Apple TV: Back scrolls up before it goes to the tab bar or
+            // back to the server list, onto the first library (top left).
+            .backScrollsToTop(focusTop: focusFirstCategory)
         }
     }
 
@@ -451,6 +472,10 @@ struct ServerLibraryView: View {
                     }
                     .controlSelected(isSelected)
                     .chipStyle(selected: isSelected)
+                    #if os(tvOS)
+                    // Back from down the grid lands on the first (top left).
+                    .focused($focusedCategory, equals: category.id)
+                    #endif
                     .accessibilityIdentifier("category.\(category.id)")
                     .accessibilityValue(isSelected ? "selected" : "")
                 }
@@ -511,7 +536,7 @@ struct ServerLibraryView: View {
                     .accessibilityIdentifier("library.random")
                     .accessibilityValue(isRandom ? "on" : "")
                     Button { showsOptions = true } label: {
-                        optionIcon(filters == 0 ? "slider.horizontal.3" : "line.3.horizontal.decrease.circle.fill")
+                        optionIcon(filters == 0 ? "line.3.horizontal.decrease" : "line.3.horizontal.decrease.circle.fill")
                     }
                     .focused($focusedOption, equals: .sortAndView)
                     .accessibilityLabel(optionTitle(.sortAndView, filters: filters, isRandom: isRandom))
@@ -564,6 +589,16 @@ struct ServerLibraryView: View {
         }
     }
     #endif
+
+    /// Back from down the grid: focus on the first library chip.
+    private var focusFirstCategory: (() -> Void)? {
+        #if os(tvOS)
+        guard let first = categories.first?.id else { return nil }
+        return { focusedCategory = first }
+        #else
+        return nil
+        #endif
+    }
 
     #if os(tvOS)
     /// Closes Sort & View and puts focus back on its button.
@@ -621,7 +656,8 @@ private struct CategoryGridView: View {
     let proxy: ScrollViewProxy
 
     @State private var pager = LibraryPager<SeriesSummary>()
-    /// Random order: the whole category, shuffled, paged locally.
+    /// Random and Author order: the whole category, shuffled or sorted
+    /// by author, paged locally.
     @State private var shuffled: [SeriesSummary]?
     @State private var isJumping = false
     /// The jump in progress; a newer letter (sliding along the index)
@@ -696,6 +732,18 @@ private struct CategoryGridView: View {
                     shuffled = try await RandomOrder.load(seed: seed) { page, size in
                         try await client.series(in: category, page: page, pageSize: size,
                                                 sort: .titleAscending, filter: filter)
+                    }.series
+                }
+                page = RandomOrder.page(ticket.page, of: shuffled ?? [], pageSize: pager.pageSize)
+            } else if sort == .authorAscending {
+                // No server sorts by author: load the category in title
+                // order once, fill in authors, sort, page through it here.
+                if shuffled == nil {
+                    shuffled = try await AuthorOrder.load { page, size in
+                        try await client.series(in: category, page: page, pageSize: size,
+                                                sort: .titleAscending, filter: filter)
+                    } fill: { series in
+                        try await client.withAuthors(series, in: category)
                     }.series
                 }
                 page = RandomOrder.page(ticket.page, of: shuffled ?? [], pageSize: pager.pageSize)

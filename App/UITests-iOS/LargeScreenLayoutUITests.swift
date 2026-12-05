@@ -93,6 +93,28 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertGreaterThanOrEqual(frame.width, frame.height, "More is narrower than it is tall: \(frame)")
     }
 
+    /// The series page's Bookmarks start collapsed to their header (with
+    /// the count); the whole 44 pt header opens and closes them.
+    func testSeriesBookmarksCollapse() {
+        launch(["-demoServers", "-demoFavorites", "-uiTestingTab", "favorites"])
+        let poster = app.buttons["poster.1"]
+        XCTAssertTrue(poster.waitForExistence(timeout: 15), "No favorite posters:\n\(app.debugDescription)")
+        poster.tap()
+        let header = app.descendants(matching: .any)["series.bookmarks"]
+        XCTAssertTrue(header.waitForExistence(timeout: 10), "No Bookmarks header:\n\(app.debugDescription)")
+        let card = app.descendants(matching: .any)["series.bookmark.1-2.4"]
+        XCTAssertFalse(card.exists, "Bookmarks should start collapsed")
+        XCTAssertTrue(String(describing: header.value ?? "").hasPrefix("Collapsed"), "Header value: \(String(describing: header.value))")
+        XCTAssertGreaterThanOrEqual(header.frame.height, 44, "Header target too short: \(header.frame)")
+        header.tap()
+        XCTAssertTrue(card.waitForExistence(timeout: 5), "Tapping the header didn't show the bookmarks")
+        XCTAssertEqual(header.value as? String, "Expanded")
+        header.tap()
+        let gone = NSPredicate(format: "exists == false")
+        expectation(for: gone, evaluatedWith: card)
+        waitForExpectations(timeout: 5)
+    }
+
     /// Chapter rows have no "…" (the long-press menu has every item); the
     /// download control holds the row's trailing end instead, its target
     /// the row's full height and at least 64 pt wide, beside the row's
@@ -144,7 +166,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let last: CGRect = tabs.buttons.element(boundBy: tabs.buttons.count - 1).frame
         // The sheet's own frame: on iOS 26 the header is a safe-area bar
         // with no background, so its frame is only the tabs.
-        let sheet: CGRect = app.descendants(matching: .any)["libraryOptions.sheet"].firstMatch.frame
+        let sheet: CGRect = app.drawnFrame("libraryOptions.sheet")
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = "Sort & View sheet"
         shot.lifetime = .keepAlways
@@ -178,7 +200,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         if UIDevice.current.userInterfaceIdiom == .pad {
             origin.withOffset(CGVector(dx: 12, dy: window.frame.midY)).tap()
         } else {
-            let sheet: CGRect = app.descendants(matching: .any)["libraryOptions.sheet"].firstMatch.frame
+            let sheet: CGRect = app.drawnFrame("libraryOptions.sheet")
             origin.withOffset(CGVector(dx: sheet.midX, dy: sheet.minY + 6))
                 .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: sheet.midX, dy: window.frame.maxY - 10)))
         }
@@ -280,7 +302,10 @@ final class LargeScreenLayoutUITests: XCTestCase {
         let window: CGRect = app.windows.firstMatch.frame
         let frames: [CGRect] = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
             .allElementsBoundByIndex.map(\.frame)
-            .filter { $0.width > 0 && $0.minY >= window.minY && $0.maxY <= window.maxY }
+            // The cover on screen: the button also holds the title under it
+            // (the whole cell opens the series), which can run below the
+            // window in iPhone landscape with Large posters.
+            .filter { $0.width > 0 && $0.minY >= window.minY && $0.minY + $0.width * 1.5 <= window.maxY }
         guard let top = frames.map(\.minY).min() else { return XCTFail("No visible posters (\(orientation))") }
         let row = frames.filter { abs($0.minY - top) < 2 }.sorted { $0.minX < $1.minX }
         guard row.count > 1 else { return XCTFail("One poster per row (\(orientation)): \(row)") }
@@ -314,7 +339,11 @@ final class LargeScreenLayoutUITests: XCTestCase {
         server.tap()
         let link = app.descendants(matching: .any)["library.collections.readingList"].firstMatch
         let more = app.descendants(matching: .any)["library.more"].firstMatch
-        if !link.waitForExistence(timeout: 3), more.exists { more.tap() }
+        // By coordinate: iOS 18 can't bring the bar's "…" menu button into
+        // view for a tap ("failed to scroll to visible"), though it is.
+        if !link.waitForExistence(timeout: 3), more.exists {
+            more.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
         XCTAssertTrue(link.waitForExistence(timeout: 5), "No Reading Lists link:\n\(app.debugDescription)")
         link.tap()
         let list = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'collection.'")).firstMatch

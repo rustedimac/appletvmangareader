@@ -1,7 +1,7 @@
 import Foundation
 
 /// A profile's download settings (docs/DOWNLOADS.md §2): Remove After
-/// Reading, Keep Next Unread and Auto-Download New Chapters, each a
+/// Reading, Keep Next Chapters Downloaded and Auto-Download New Chapters, each a
 /// default with per-series overrides, like reader settings'
 /// `defaultReaderSettings` / `readerOverrides`. Saved in `ProfileData`.
 public struct DownloadPreferences: Codable, Hashable, Sendable {
@@ -9,7 +9,7 @@ public struct DownloadPreferences: Codable, Hashable, Sendable {
     public var removeAfterReading: RemoveAfterReading?
     /// Per-series choices, keyed by `SeriesRef.storageKey`.
     public var removeAfterReadingOverrides: [String: RemoveAfterReading]
-    /// Keep Next Unread Downloaded: how many unread chapters to keep on
+    /// Keep Next Chapters Downloaded: how many unread chapters to keep on
     /// the device. Nil: Off (`KeepNextUnread.off`).
     public var keepNextUnread: Int?
     /// Per-series counts, keyed by `SeriesRef.storageKey`; 0 is the
@@ -132,7 +132,7 @@ public extension AppState {
         mutateDownloads(profile) { $0.keepNextUnreadOverrides[ref.storageKey] = count.map(KeepNextUnread.nearest) }
     }
 
-    /// Series this profile gave their own Keep Next Unread count (not Off).
+    /// Series this profile gave their own Keep Next Chapters Downloaded count (not Off).
     func keepNextUnreadSeries(profile: UUID) -> [SeriesRef] {
         (profileData[profile.uuidString]?.downloads?.keepNextUnreadOverrides ?? [:])
             .filter { $0.value > 0 }.keys.compactMap(SeriesRef.init(storageKey:)).sorted { $0.storageKey < $1.storageKey }
@@ -162,7 +162,7 @@ public enum DownloadRemoval {
     }
 }
 
-/// Keep Next Unread Downloaded (docs/DOWNLOADS.md §2): Off, 1, 3, 5 or 10
+/// Keep Next Chapters Downloaded (docs/DOWNLOADS.md §2): Off, 1, 3, 5 or 10
 /// unread chapters kept on the device, from where the person is reading.
 public enum KeepNextUnread {
     public static let off = 0
