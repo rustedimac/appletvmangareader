@@ -146,7 +146,20 @@ end of the chapter. With Reduce Motion the ring moves in small steps.
 | --- | --- |
 | Hold Play/Pause | Reader options |
 | Swipe or click left / right | Turn the page |
+| Click down | Contents, with the chapter you're in focused: Up / Down to the chapter before or after, click to open it. A swipe never opens it |
 | Menu (Back) | Close the options, then close the book |
+
+On a game controller L1 / R1 go to the previous / next chapter of the
+book (its Contents entries). On iPhone and iPad the bottom bar has
+Previous and Next Chapter either side of the chapter's name; tap the name
+for Contents.
+
+**PDFs with chapters.** When a PDF has an outline (its own chapter list),
+the reader options' Chapters tab lists them first ("In This Book"), and on
+iPhone and iPad the Pages panel shows the chapter you're in (tap it for
+that list) with Previous and
+Next Chapter. L1 / R1 on a controller move between the PDF's chapters, and
+past the first or last one open the previous or next book.
 
 ## Game controller (Xbox, PlayStation, MFi, 8BitDo)
 

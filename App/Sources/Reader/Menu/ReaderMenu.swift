@@ -51,6 +51,7 @@ struct ReaderMenu: View {
         }
     }
 
+
     private var settings: ReaderSettings { session.settings }
 
     var body: some View {
@@ -81,7 +82,13 @@ struct ReaderMenu: View {
         layout
             .tvFocusSection()
             .defaultFocus($focus, initialFocus)
-            .onAppear { setFocus(initialFocus) }
+            .onAppear {
+                if session.menuTab == Tab.chapters.rawValue {
+                    tab = .chapters
+                } else {
+                    setFocus(initialFocus)
+                }
+            }
             // Menu closes an open list of choices first, then the drawer
             // (`ReaderSession.back()`). `ReaderRemoteCatcher` takes Menu while
             // the drawer is open, so this works whatever has focus, even none;
@@ -168,7 +175,16 @@ struct ReaderMenu: View {
                     case .settings:
                         settingsPane
                     case .chapters:
-                        ChapterListPane(session: session, focus: $focus, proxy: proxy)
+                        if session.hasOutline {
+                            // A PDF with chapters of its own: those first
+                            // (where you are, focused), then the series'
+                            // books. Four tabs didn't fit an iPhone sheet.
+                            OutlineListPane(session: session, focus: $focus, proxy: proxy)
+                            ChapterListPane(session: session, focus: $focus, proxy: proxy,
+                                            title: "All Chapters", focusesCurrent: false)
+                        } else {
+                            ChapterListPane(session: session, focus: $focus, proxy: proxy)
+                        }
                     case .bookmarks:
                         BookmarkListPane(session: session, focus: $focus)
                     }
@@ -1015,15 +1031,21 @@ private struct ChapterListPane: View {
     let session: ReaderSession
     var focus: FocusState<String?>.Binding
     let proxy: ScrollViewProxy
+    /// A heading over the list (when the PDF's own chapters come first).
+    var title: String? = nil
+    /// Scroll to and focus the open chapter when the pane appears.
+    var focusesCurrent = true
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 16) {
+            if let title { PaneHeading(title: title) }
             ForEach(session.chapters) { chapter in
                 row(chapter).id(chapter.id)
             }
         }
         .padding(.top, ReaderMenu.MenuMetrics.paneTop)
         .onAppear {
+            guard focusesCurrent else { return }
             let current = session.chapter.id
             proxy.scrollTo(current, anchor: .center)
             DispatchQueue.main.async { focus.wrappedValue = "chapter.\(current)" }
@@ -1054,6 +1076,66 @@ private struct ChapterListPane: View {
         .focused(focus, equals: "chapter.\(chapter.id)")
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
         .accessibilityIdentifier("reader.menu.chapter.\(chapter.id)")
+    }
+}
+
+/// A small heading inside the Chapters tab.
+private struct PaneHeading: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(.callout.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A PDF's outline (its own chapters). Picking one opens its first page
+/// and closes the options; the chapter you're in is marked and focused.
+private struct OutlineListPane: View {
+    let session: ReaderSession
+    var focus: FocusState<String?>.Binding
+    let proxy: ScrollViewProxy
+
+    var body: some View {
+        let stops = session.outlineStops
+        let current = session.currentOutlineStop?.index ?? stops.first?.index
+        LazyVStack(alignment: .leading, spacing: 16) {
+            PaneHeading(title: "In This Book")
+            ForEach(stops, id: \.index) { stop in
+                Button {
+                    session.jump(toPage: stop.page)
+                } label: {
+                    HStack(spacing: 20) {
+                        Text(stop.title).lineLimit(1)
+                        Spacer(minLength: 20)
+                        if stop.index == current {
+                            Text("Reading").foregroundStyle(.secondary)
+                        } else {
+                            Text("\(stop.page + 1)").monospacedDigit().foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.leading, CGFloat(min(stop.level, 4)) * platformValue(tv: 36, touch: 16))
+                    .font(.callout)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .id("outline.\(stop.index)")
+                .focused(focus, equals: "outline.\(stop.index)")
+                .accessibilityAddTraits(stop.index == current ? .isSelected : [])
+                .accessibilityIdentifier("reader.menu.outline.\(stop.index)")
+            }
+        }
+        .padding(.top, ReaderMenu.MenuMetrics.paneTop)
+        .onAppear {
+            guard let current else { return }
+            // The first chapter is already in view: centring it would scroll
+            // the menu's title row away in a short landscape popover.
+            if current != stops.first?.index {
+                proxy.scrollTo("outline.\(current)", anchor: .center)
+            }
+            DispatchQueue.main.async { focus.wrappedValue = "outline.\(current)" }
+        }
     }
 }
 
