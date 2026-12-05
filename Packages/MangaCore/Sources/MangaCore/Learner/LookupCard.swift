@@ -55,8 +55,14 @@ public struct LookupCard: Sendable, Equatable {
 
 public extension LookupCard {
     /// How the printed form is built from the dictionary form. Bare stem
-    /// steps (連用形, 未然形) only link other steps and are left out.
+    /// steps (連用形, 未然形) only link other steps and are left out. A
+    /// stretched spelling comes first, in its own words:
+    /// "あっっつかった = あつかった, stretched for emphasis; あつかった = 暑い + past".
     static func formDescription(surface: String, word: String, steps: [DeinflectionStep]) -> String? {
+        if let last = steps.last, last.name == Deinflector.stretched, let plain = last.spelling {
+            let stretch = "\(surface) = \(plain), \(Deinflector.stretched)"
+            return formDescription(surface: plain, word: word, steps: Array(steps.dropLast())).map { "\(stretch); \($0)" } ?? stretch
+        }
         guard !steps.isEmpty else { return nil }
         var names = steps.filter { !$0.isStem }.map(\.name)
         if names.isEmpty { names = ["stem"] }
