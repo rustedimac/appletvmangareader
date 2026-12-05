@@ -370,6 +370,7 @@ hold does nothing (John, 2026-11-30 / 2026-12-02).
 | Tap anywhere, text included | What the tap zones say: turn the page or show the bars. A tap never looks anything up |
 | Hold Japanese text (0.8 s, Settings > Japanese Look Up > Hold Time) | The text under your finger is read, the bubble fills in while you hold, then the Look Up panel opens on it at the word under your finger (page and vertical reader, zoomed or not) |
 | Hold the page off text | Nothing (and the release doesn't turn the page) |
+| Hold Japanese text, then drag without lifting | Once the bubble starts filling in, moving the finger opens Look Up at once and carries the selection from the held word to the character under the finger: the card shows that whole run when the dictionary has it (ご機嫌 + 様 = ご機嫌様), else the word under the finger. The page doesn't turn, scroll or close meanwhile. A move before the bubble fills in is a normal swipe |
 | Hold another bubble, or tap a word chip in the panel | Shows that word's card |
 | Tap the page while the panel is open | Closes the panel (and nothing else: no page turn) |
 | Drag the sheet down, or tap the panel's X | Closes the panel |
