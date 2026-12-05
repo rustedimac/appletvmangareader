@@ -4,6 +4,11 @@ John (2026-11-28): "continue auditing the app so it complies with Apple's own
 guidelines. Try to match the design philosophies of UI/UX of Apple as much as
 possible." And: "Never put things that are not buttons in button style."
 
+**Superseded in part (2026-12-05):** the app now has its own look (Panel icons,
+App Color System; DESIGN_GUIDE "Look: the Ato design language"). Apple's
+guidelines stay the floor for sizes, focus, accessibility and App Review;
+"match Apple's look" no longer applies. The button rule stands.
+
 A code-and-docs audit of main at `b2d7b46` (2026-11-28) against Apple's
 Human Interface Guidelines (tvOS, iOS, iPadOS) and the App Store Review
 Guidelines. No simulator runs; items that need eyes on a device say so.
@@ -28,15 +33,18 @@ or changes, on tvOS, iPhone and iPad (including iPad mini).
    chrome (platter, outlined or glass capsule, bordered style, focus
    highlight, pointer lift). Counts, badges, stats, credits and help are plain
    text or flat tags. `tools/check_button_chrome.py` covers what code shows.
-2. **System controls first.** `Form`, `List`, `Toggle`, `Picker`/`SettingsPicker`,
-   `Menu`, `TextField`, `Button`, `TabView`, `NavigationStack`, sheets and
-   alerts before anything custom (DESIGN_GUIDE §1.4). A custom control needs a
-   reason in its doc comment.
-3. **SF Symbols** for every icon, in a `Label` with a title (VoiceOver reads
-   it even when only the icon shows).
+2. **System behaviour first, our look on top.** `Form`, `List`, `Toggle`,
+   `Picker`/`SettingsPicker`, `Menu`, `TextField`, `Button`, `TabView`,
+   `NavigationStack`, sheets and alerts before anything custom (DESIGN_GUIDE
+   §1.4), styled with our icons and colours. A control that rebuilds system
+   behaviour needs a reason in its doc comment.
+3. **Panel icons** for every icon (Apple's symbols only for the
+   `keep_system.json` marks, never both in one bar), in a `Label` with a
+   title (VoiceOver reads it even when only the icon shows).
 4. **Type** from text styles only (lint), nothing below `.caption2` on tvOS,
    and it still fits at the largest Dynamic Type size on iPhone and iPad.
-5. **Color** from system colors and materials; text and glyphs on artwork sit
+5. **Color** from the App Color System (violet = tappable, orange = progress
+   only) and system materials; text and glyphs on artwork sit
    on a plate with at least 4.5:1 (text) or 3:1 (glyphs). Both light and
    dark on iOS; Increase Contrast doesn't make anything unreadable.
 6. **Safe areas and margins**: tvOS 60/80 (DESIGN_GUIDE §2); iOS readable

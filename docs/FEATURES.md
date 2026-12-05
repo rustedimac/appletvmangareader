@@ -14,7 +14,7 @@ it; see the end of this page).
 | Open PR | 1 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
-| Planned | 4 |
+| Planned | 5 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -345,7 +345,8 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Standard system look; light and dark on iPhone/iPad; Liquid Glass reader chrome | Yes | Yes | Yes | Shipped | #89 #114 |  |
+| Light and dark on iPhone/iPad; Liquid Glass reader chrome | Yes | Yes | Yes | Shipped | #89 #114 |  |
+| Own design language: Panel icon set and App Color System on system controls | Yes | Yes | Yes | Planned |  | Panel picked 2026-12-05 |
 | Follows Reduce Motion, Reduce Transparency and Increase Contrast; Large Content Viewer on reader bars | Yes | Yes | Yes | Shipped | #109 #114 | Full accessibility pass is still on the to-do list |
 | No ads, no tracking, no account; privacy manifests; logins in the Keychain only | Yes | Yes | Yes | Shipped | #109 |  |
 | Character limits on every text field | Yes | Yes | Yes | Shipped | #115 |  |

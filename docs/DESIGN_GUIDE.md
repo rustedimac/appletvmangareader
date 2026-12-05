@@ -1,8 +1,11 @@
 # Design guide
 
-How screens in this app should look on Apple TV. It follows Apple's
+How screens in this app (Ato Reader) should look and behave, starting from
+Apple TV. The look is our own design language (§11, "Look: the Ato design
+language"): the Panel icon set and the App Color System. Apple's
 [tvOS Human Interface Guidelines](https://developer.apple.com/design/human-interface-guidelines/designing-for-tvos)
-and turns them into concrete numbers for this app. The numbers live in code in
+are the floor for sizes, focus, safe areas and accessibility, and this guide
+turns them into concrete numbers for this app. The numbers live in code in
 `App/Sources/Shared/Design/DesignTokens.swift`; use the tokens instead of typing
 numbers into views. When a screen needs a value the tokens don't have, add a
 token here and in code rather than a one-off number.
@@ -18,12 +21,14 @@ at 2×).
    shouldn't stretch across the whole TV either. A settings row that runs
    1,800 pt wide with its label at one end and its value at the other is as
    hard to read as one that's crammed.
-3. **Let focus do the talking.** Use system focus effects (lift, scale,
-   white platter). Leave room around every focusable item for it to grow
-   about 10 % without covering its neighbours.
-4. **System components first.** `Form`, `List`, `Picker`, `Toggle`,
-   `TextField`, `Button` with system styles already have Apple's sizes,
-   shapes and focus behaviour. Wrap them; don't redraw them.
+3. **Let focus do the talking.** Keep the system focus engine (lift, scale,
+   parallax); our look goes on top of it (see "Focus" in §11). Leave room
+   around every focusable item for it to grow about 10 % without covering
+   its neighbours.
+4. **System behaviour first, our look on top.** `Form`, `List`, `Picker`,
+   `Toggle`, `TextField`, `Button` and `TabView` already handle focus,
+   VoiceOver, Dynamic Type, gestures and the remote. Build on them and style
+   them with our icons, colours and shapes; don't rebuild their behaviour.
 
 ## 2. Safe area and margins
 
@@ -33,8 +38,8 @@ at 2×).
 | `Layout.safeSide` | 80 | HIG: 80 pt from the sides |
 | Tab bar | 68 tall, top edge 46 from the screen top | HIG (fixed by the system) |
 
-Tab bar items are titles only (`.tabItem { Text("Home") }`), as in Apple's own
-tvOS apps. A symbol beside each title makes the six tabs wider than the bar,
+Tab bar items are titles only (`.tabItem { Text("Home") }`) because of
+width: an icon beside each title makes the six tabs wider than the bar,
 which then scrolls sideways and cuts off Settings.
 `TabBarVisibilityUITests.testAllTabsFitInTheBar` checks that every tab fits;
 adding a seventh tab needs that test to pass too.
@@ -260,7 +265,8 @@ Rules:
 ## 4. Typography
 
 Always use text styles (`.font(.headline)`), never fixed sizes, so Dynamic
-Type and bold text keep working. tvOS sizes for reference:
+Type and bold text keep working. If a screen takes the brand typeface, it
+still scales with a text style: `.custom(name, size:, relativeTo: .headline)`. tvOS sizes for reference:
 
 | Style | Size / leading | Use in this app |
 | --- | --- | --- |
@@ -322,16 +328,15 @@ at least body size (29 pt); only artwork labels and badges go smaller.
 
 | Token | Value | Use for |
 | --- | --- | --- |
-| System | — | Buttons, list/form rows, text fields, pickers, toggles: keep the system shape |
+| Control | — | Buttons, list/form rows, text fields, pickers, toggles: the control's own shape until our radius scale is decided (open, see §11) |
 | `Radius.small` | 8 | Small highlights inside a control: focused jump-bar letter, poster badges |
 | `Radius.poster` | 12 | Cover art (`.buttonStyle(.card)` rounds it too) |
 | `Radius.card` | 20 | Custom tiles and grouped panels |
 | `Radius.panel` | 32 | Large floating panels, e.g. the reader menu drawer if it gets corners |
 | `Capsule()` | — | Badges, chips, standalone pill buttons |
 
-Never mix a custom radius with a system one in the same row of controls. If a
-custom control sits next to system buttons, use `Capsule()` (the HIG prefers
-capsule or circular shapes for standalone buttons).
+Never mix radii in one row of controls. If a custom control sits next to
+standard buttons, use `Capsule()` so the row keeps one shape.
 
 ## 6. Sizes
 
@@ -374,9 +379,11 @@ mixes servers (Favorites) goes on a line under the author. No count, page count 
 2026-11-30: the corner badge already has the unread count, the bar along
 the cover's bottom edge the progress, and the posters get the room). The
 saved `PosterCaption` is kept for old data but nothing reads it; List rows
-keep their "42 chapters" detail line. Don't add lines under a poster. Every progress bar (cover bar, List rows) fills with `ProgressBarStyle.fill`
-(system blue), never `.tint`: on Apple TV the tint inside a focusable card is grey and
-the bar disappeared on its dark track.
+keep their "42 chapters" detail line. Don't add lines under a poster. Every progress bar (cover bar, List rows) fills with `ProgressBarStyle.fill`,
+an explicit colour, never `.tint`: on Apple TV the tint inside a focusable card is grey and
+the bar disappeared on its dark track. By the App Color System that colour is the
+progress orange (orange means reading progress only); the code uses system blue
+until the colour tokens land.
 
 Posters (`SeriesPoster`):
 
@@ -444,11 +451,12 @@ the server editor and category picker) uses the tvOS Settings layout:
 | 80 safe | hero column 600 | 80 | form column up to 1,000 | 80 safe |
 ```
 
-- The hero column shows a large SF Symbol (or the profile avatar) and the
+- The hero column shows a large Panel icon (or the profile avatar) and the
   page title (`.title3` semibold) centered vertically, so the page has an
   anchor and the form isn't stretched across the whole TV.
-- The form column scrolls by itself. Its rows keep the system look (rounded
-  platter, white when focused).
+- The form column scrolls by itself. Its rows keep the system row behaviour
+  and focus (rounded platter that lifts when focused); the focus colour
+  follows "Focus" in §11.
 - Use `Form` (not `List`) so every settings page has the same row and
   section rhythm.
 - Every section has a header, and headers use `SettingsHeader` (or
@@ -466,6 +474,7 @@ the server editor and category picker) uses the tvOS Settings layout:
 ```swift
 Form { … }
     .settingsPage("Default Reader Settings", systemImage: "book")
+    // Panel: the hero takes the Panel image once the AppIcon enum lands.
 ```
 
 - The page title sits under the symbol in the hero column, **not** in
@@ -478,7 +487,7 @@ Form { … }
 ### Pickers and value rows (`SettingsPicker`)
 
 A row that shows a value and opens a list of choices uses `SettingsPicker`,
-not `Picker`. It's laid out like Apple's own Settings rows: title leading,
+not `Picker`. Title leading,
 value in `.secondary` with the chevron `Space.s` (16 pt) after it, both
 trailing, in the same place whether or not the row has focus. The chevron
 ends where a `Toggle`'s On/Off ends, so the right edge of a form lines up.
@@ -682,7 +691,7 @@ pressing does something. Only things that act get it.
 - Never a `Button` with an empty action, never `.disabled(true)` as a
   constant, never `.buttonStyle(...)` on something that isn't a `Button`,
   `Menu`, `NavigationLink`, `Toggle` or `Picker`.
-- Outlines and glass belong to `ButtonStyle`s and system controls only.
+- Outlines and glass belong to `ButtonStyle`s and controls only.
 
 `tools/check_button_chrome.py` (CI ui-lint) enforces what code can show:
 empty actions, constant `.disabled(true)`, outlined/glass shapes outside a
@@ -752,7 +761,9 @@ step. Focus and press effects are the system's and need nothing.
 - Primary action first (leading), then secondary, destructive last.
 - Labels are verbs in Title Case ("Add Server", "Test Connection"), short
   enough to fit without truncation at `Size.buttonMaxWidth`.
-- Icons in buttons use `Label(_, systemImage:)`, never a manual HStack.
+- Icons in buttons go through `Label`, never a manual HStack: `Label(_, image:)`
+  for a Panel icon, `Label(_, systemImage:)` only for the marks that stay
+  Apple's (§11, Icons).
 
 ### No Save buttons
 
@@ -817,7 +828,7 @@ Menu simply goes back.
 
 ### Empty, loading and error states
 
-- `BrowseMessage`: SF Symbol at 64 pt, title in `.title3`, message in `.body`
+- `BrowseMessage`: Panel icon at 64 pt, title in `.title3`, message in `.body`
   `.secondary` capped at `Size.messageText`, one "Try Again" button when it
   can be retried.
 - Loading: a single `ProgressView()` centered in the space the content will
@@ -956,17 +967,42 @@ then the drawer, and focus goes back to Sort & View.
   RootView and `.resetsNavigationWhenLeft(path:)` on its NavigationStack;
   keep state that should survive (a search query) outside the stack.
 
-### Look: the system's, no themes
+### Look: the Ato design language
 
-The app uses Apple's standard look everywhere: system controls, platters,
-focus and accent color. The tvOS app is dark only; iPhone and iPad follow
-the system's light or dark setting. The reader is always dark-backed, with
-its own page colors (`ReaderHost` and Top Shelf read links set it).
+The app has its own look, built on system behaviour (2026-12-05; this
+replaces "Apple's standard look everywhere", 2026-11-28). The source for it
+is the App Color System and the Panel icon set; the protections stay:
+Dynamic Type, bold text, minimum sizes, VoiceOver labels, contrast, Reduce
+Transparency, Increase Contrast and Reduce Motion.
 
-Custom app themes (Settings > Theme, from Theme Lab) were removed on
-2026-11-28: they couldn't restyle Apple's own controls, so screens mixed the
-theme with system platters. Don't add app-wide color themes; section labels
-use `sectionLabelStyle()` or `SettingsHeader`, titles a system text style.
+- **Icons: Panel.** Our own icon set (24 grid, 2 pt stroke, square ends,
+  mitred joins, one 45° panel cut), shipped as custom SF Symbol templates
+  so they follow Dynamic Type, weights and bold text. Apple's SF Symbols stay
+  only for the system marks listed in the Panel `keep_system.json`
+  (checkmarks, chevrons, warning, share, plain arrows, minus, profile
+  avatars, server kinds). One style per bar or row group: never Panel and
+  SF Symbols side by side. Every icon sits in a `Label` with a title.
+  Toggles (Bookmark, Favorite, speaker, saved word, lock) have an outline
+  and a filled form; a selected tab keeps the outline in the tint.
+- **Color: the App Color System.** Violet is the accent and means
+  tappable; orange means reading progress only (progress bars, unread
+  counts, current page), and nothing tappable is orange. "Accent" in this
+  guide means the violet tint. Text keeps 4.5:1 and glyphs 3:1 against
+  their ground. The code moves from the system accent to these tokens in
+  follow-up PRs.
+- **Focus.** The system focus engine (lift, scale) stays. The brand focus
+  is the lift plus a violet ring (prototype; Apple TV colour direction not
+  final).
+- **Light and dark.** The tvOS app is dark only; iPhone and iPad follow the
+  system's light or dark setting. The reader is always dark-backed, with its
+  own page colors (`ReaderHost` and Top Shelf read links set it).
+- **Open:** our own radius scale for controls (until then, keep the
+  control's shape and never mix radii in one row).
+
+No user-selectable app themes: Settings > Theme (from Theme Lab) was removed
+on 2026-11-28 because it couldn't restyle Apple's own controls and screens
+mixed the theme with system platters. Section labels use
+`sectionLabelStyle()` or `SettingsHeader`, titles a text style.
 
 ### Glass and transparency (`Shared/Design/Glass.swift`)
 
@@ -1025,8 +1061,9 @@ fixed translucent fill for chrome; those ignore every one of those settings.
 - [ ] Checked against docs/HIG_AUDIT.md "Checks for every new screen".
 - [ ] Forms sit in `SettingsPage`; no row wider than 1,000 pt.
 - [ ] Spacing uses `Space` tokens; focusable neighbours ≥ 40 pt apart.
-- [ ] Only system text styles; nothing below `.caption2`.
-- [ ] Corners: system shapes, or `Radius` tokens, or `Capsule()`.
+- [ ] Only text styles (brand fonts via `relativeTo:`); nothing below `.caption2`.
+- [ ] Corners: the control's own shape, or `Radius` tokens, or `Capsule()`; one shape per row.
+- [ ] Icons are Panel; Apple's symbols only for the `keep_system.json` marks; never both in one bar.
 - [ ] Tabs that switch sections use `SectionTabBar`; only real choices look like radio options.
 - [ ] First focus is the obvious action; Menu goes back.
 - [ ] Changes apply as they're made; no Save button (server form excepted).
