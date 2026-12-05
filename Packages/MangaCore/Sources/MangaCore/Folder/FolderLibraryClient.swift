@@ -116,19 +116,23 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     }
 
     /// Whether a top-level folder is a series (rather than a library of
-    /// series), from its own listing and its first subfolder's:
-    /// - no subfolders: a series when it holds books or pictures;
-    /// - a first subfolder with books: a library ("Manga/Alpha/Vol 1.cbz");
-    /// - a first subfolder of pictures: a series of chapter folders;
-    /// - otherwise: a series when it holds books or pictures itself.
+    /// series), from its own listing alone:
+    /// - pictures lying in it: a series (its pages);
+    /// - no subfolders (extras aside): a series when it holds books;
+    /// - otherwise a series when at least half of its subfolders are named
+    ///   like volumes or chapters ("Delta/Vol 01/", "Beta/Chapter 1/",
+    ///   "계절푸름/01화/"), else a library of series ("Manga/Alpha/").
+    ///
+    /// Names decide, not what the first subfolder holds: "Manga/Aaa/001.jpg"
+    /// is a series of pictures in a library, "Beta/Chapter 1/001.jpg" a
+    /// chapter of a series, and only the names tell them apart.
     func isSeriesFolder(_ folder: FolderEntry) async throws -> Bool {
         let children = FolderLayout.visible(try await listing(folder.path))
-        let direct = FolderLayout.holdsReadables(children)
-        guard let first = FolderLayout.sorted(children.filter(\.isDirectory)).first else { return direct }
-        let inside = FolderLayout.visible(try await listing(first.path))
-        if inside.contains(where: { FolderLayout.kind(of: $0).isBook }) { return false }
-        if inside.contains(where: { FolderLayout.kind(of: $0) == .image }) { return true }
-        return direct
+        if !FolderLayout.pictures(in: children).isEmpty { return true }
+        let subfolders = children.filter { $0.isDirectory && !FolderLayout.isExtras($0.name) }
+        guard !subfolders.isEmpty else { return FolderLayout.holdsReadables(children) }
+        let chapterLike = subfolders.filter { FolderLayout.looksLikeChapterOrVolume($0.name) }.count
+        return chapterLike * 2 >= subfolders.count
     }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int) async throws -> Paged<SeriesSummary> {
@@ -194,9 +198,9 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         guard let id = FolderItemID(chapter.id) else { throw MangaError.notFound }
         if !id.isFile {
-            // A folder of pictures.
-            let images = FolderLayout.sorted(FolderLayout.visible(try await listing(id.path))
-                .filter { FolderLayout.kind(of: $0) == .image })
+            // A folder of pictures, then any extra pages in its Extra folder
+            // (mdownloader keeps them there; its CBZs put them last too).
+            let images = try await pictureFolderPages(id.path)
             guard !images.isEmpty else { throw FolderError("This folder has no pictures.") }
             return images.enumerated().map { index, entry in
                 PageDescriptor(index: index, url: fileURL(entry))
@@ -275,7 +279,15 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         return FolderSeries(entry: entry, categoryID: parent.isEmpty ? folderRootCategoryID : parent)
     }
 
-    /// A series' chapters in reading order.
+    /// A series' chapters in reading order:
+    /// 1. what sits in subfolders (volumes): "Vol 1/Ch 1.cbz",
+    ///    "Vol 1/Chapter 1/001.jpg";
+    /// 2. loose chapters: books and picture folders right in the series
+    ///    folder (new chapters not yet gathered into a volume come after
+    ///    the volumes, as Kavita orders them);
+    /// 3. specials and extras ("Specials/", "Extras/", "Omake/").
+    /// Each group in natural name order. Text files are left out when
+    /// there's anything else to read.
     func chapters(of series: FolderSeries) async throws -> [Chapter] {
         let ref = ref(series.id.rawValue)
         if series.id.isFile {
@@ -284,49 +296,182 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
                             updatedAt: series.modified, format: kind.contentFormat)]
         }
         struct Item {
+            enum Group: Int { case volume, loose, extras }
+            var group: Group
             var sortKey: String
             var id: FolderItemID
             var title: String
             var modified: Date?
             var format: ContentFormat?
+            /// Found in a subfolder (so its name isn't a downloader's
+            /// "<group>_<chapter>").
+            var nested: Bool
+            /// The folder names and file name the chapter's numbers are
+            /// read from: ["Vol 1", "Ch 3"], ["01화"]. Empty for pictures
+            /// lying in the series folder.
+            var nameParts: [String] = []
+            var isText: Bool { format == .text }
         }
+        func book(_ entry: FolderEntry, group: Item.Group, sortKey: String, title: String, nested: Bool,
+                  in folder: FolderEntry? = nil) -> Item {
+            Item(group: group, sortKey: sortKey, id: FolderItemID(path: entry.path, isFile: true), title: title,
+                 modified: entry.modified, format: FolderLayout.kind(of: entry).contentFormat, nested: nested,
+                 nameParts: (folder.map { [$0.name] } ?? []) + [entry.baseName])
+        }
+        func pictureFolder(_ entry: FolderEntry, group: Item.Group, sortKey: String, title: String, nested: Bool,
+                           in volume: FolderEntry? = nil) -> Item {
+            Item(group: group, sortKey: sortKey, id: FolderItemID(path: entry.path, isFile: false), title: title,
+                 modified: entry.modified, format: .images, nested: nested,
+                 nameParts: (volume.map { [$0.name] } ?? []) + [entry.name])
+        }
+
         var items: [Item] = []
         let entries = FolderLayout.visible(try await listing(series.id.path))
-        for entry in entries where !entry.isDirectory && FolderLayout.kind(of: entry).isBook {
-            items.append(Item(sortKey: entry.name, id: FolderItemID(path: entry.path, isFile: true), title: entry.baseName,
-                              modified: entry.modified, format: FolderLayout.kind(of: entry).contentFormat))
+        for entry in FolderLayout.books(in: entries) {
+            items.append(book(entry, group: .loose, sortKey: entry.name, title: entry.baseName, nested: false))
         }
         // Pictures right in the series folder (not just its cover) are one
         // chapter.
-        let pictures = entries.filter { FolderLayout.kind(of: $0) == .image && !FolderLayout.isCover($0) }
+        let pictures = FolderLayout.pictures(in: entries)
         if !pictures.isEmpty {
-            items.append(Item(sortKey: "", id: FolderItemID(path: series.id.path, isFile: false), title: series.title,
-                              modified: pictures.compactMap(\.modified).max(), format: .images))
+            items.append(Item(group: .loose, sortKey: "", id: FolderItemID(path: series.id.path, isFile: false),
+                              title: series.title, modified: pictures.compactMap(\.modified).max(), format: .images,
+                              nested: false))
         }
         let folders = entries.filter(\.isDirectory)
         let inside = try await concurrentMap(folders) { [self] folder in FolderLayout.visible(try await listing(folder.path)) }
+        // Subfolders of volume folders, listed one level further down.
+        var deeper: [(volume: FolderEntry, folder: FolderEntry)] = []
         for (folder, children) in zip(folders, inside) {
-            let books = children.filter { !$0.isDirectory && FolderLayout.kind(of: $0).isBook }
-            for book in books {
-                items.append(Item(sortKey: folder.name + "/" + book.name, id: FolderItemID(path: book.path, isFile: true),
-                                  title: "\(folder.name) · \(book.baseName)", modified: book.modified,
-                                  format: FolderLayout.kind(of: book).contentFormat))
+            let extras = FolderLayout.isExtras(folder.name)
+            if children.contains(where: { !$0.isDirectory && FolderLayout.kind(of: $0) == .image }) {
+                // A chapter of pictures (an Extra folder inside it holds
+                // more of its pages, not a chapter).
+                items.append(pictureFolder(folder, group: extras ? .extras : .loose, sortKey: folder.name, title: folder.name,
+                                           nested: false))
+                continue
             }
-            if books.isEmpty, children.contains(where: { FolderLayout.kind(of: $0) == .image }) {
-                items.append(Item(sortKey: folder.name, id: FolderItemID(path: folder.path, isFile: false), title: folder.name,
-                                  modified: folder.modified, format: .images))
+            let group: Item.Group = extras ? .extras : .volume
+            for entry in FolderLayout.books(in: children) {
+                items.append(book(entry, group: group, sortKey: folder.name + "/" + entry.name,
+                                  title: "\(folder.name) · \(entry.baseName)", nested: true, in: folder))
+            }
+            deeper += children.filter(\.isDirectory).map { (folder, $0) }
+        }
+        let deeperChildren = try await concurrentMap(deeper) { [self] pair in
+            FolderLayout.visible(try await listing(pair.folder.path))
+        }
+        for ((volume, folder), children) in zip(deeper, deeperChildren) {
+            let group: Item.Group = FolderLayout.isExtras(volume.name) || FolderLayout.isExtras(folder.name) ? .extras : .volume
+            let key = volume.name + "/" + folder.name
+            if children.contains(where: { !$0.isDirectory && FolderLayout.kind(of: $0) == .image }) {
+                items.append(pictureFolder(folder, group: group, sortKey: key, title: "\(volume.name) · \(folder.name)",
+                                           nested: true, in: volume))
+                continue
+            }
+            for entry in FolderLayout.books(in: children) {
+                items.append(book(entry, group: group, sortKey: key + "/" + entry.name,
+                                  title: "\(volume.name) · \(entry.baseName)", nested: true, in: volume))
             }
         }
-        let ordered = items.sorted { NaturalSort.areInIncreasingOrder($0.sortKey, $1.sortKey, options: .fileName) }
-        return ordered.enumerated().map { index, item in
+        if items.contains(where: { !$0.isText }) { items.removeAll(where: \.isText) }
+
+        struct Named {
+            var item: Item
+            var group: String?
+            var parsed: FolderChapterName
+            var title: String
+            var folderKey = ""
+            var order: ChapterOrder {
+                // A loose book with a volume number ("Vol 1.cbz") reads
+                // with the volume folders.
+                let g: Item.Group = item.group == .loose && parsed.volume != nil && !item.sortKey.isEmpty ? .volume : item.group
+                return ChapterOrder(group: g.rawValue, folderKey: folderKey, sortKey: item.sortKey, parsed: parsed)
+            }
+        }
+        let named: [Named] = items.map { item in
             // Suwayomi/Mihon downloads: "<group>_<chapter name>", right in
             // the series folder (not "Folder · file" from a subfolder).
-            let name = item.sortKey.contains("/") ? DownloadedChapterName(group: nil, title: item.title)
-                : DownloadedChapterName(item.title)
-            return Chapter(id: item.id.rawValue, seriesRef: ref, title: name.title, number: Double(index + 1),
-                           pageCount: 0, updatedAt: item.modified, format: item.format,
-                           group: name.group, chapterNumber: name.group == nil ? nil : name.chapterNumber)
+            guard let last = item.nameParts.last else {
+                return Named(item: item, group: nil, parsed: FolderChapterName(""), title: item.title)
+            }
+            let download = item.nested ? DownloadedChapterName(group: nil, title: last) : DownloadedChapterName(last)
+            var parsed = FolderChapterName(download.title, seriesTitle: series.title)
+            var title = parsed.title
+            var folderKey = ""
+            if item.nameParts.count > 1 {
+                // "Vol 1/Ch 3.cbz": the volume comes from the folder.
+                let folder = FolderChapterName(item.nameParts[0], seriesTitle: series.title)
+                if parsed.volume == nil, folder.volume != nil {
+                    parsed.volume = folder.volume
+                    title = folder.title + " · " + title
+                } else if parsed.volume == nil || folder.volume != parsed.volume {
+                    title = folder.title + " · " + title
+                }
+                if folder.isSpecial { parsed.isSpecial = true }
+                // A subfolder that isn't a volume ("Sigma/", "Artbook/")
+                // keeps its chapters together.
+                if folder.volume == nil, !folder.isSpecial { folderKey = item.nameParts[0] }
+            }
+            if item.group == .extras { parsed.isSpecial = true }
+            return Named(item: item, group: download.group, parsed: parsed, title: title.isEmpty ? item.title : title,
+                         folderKey: folderKey)
         }
+        let ordered = named.sorted { a, b in Self.readsBefore(a.order, b.order) }
+        return ordered.enumerated().map { index, entry in
+            Chapter(id: entry.item.id.rawValue, seriesRef: ref, title: entry.title, number: Double(index + 1),
+                    pageCount: 0, updatedAt: entry.item.modified, format: entry.item.format,
+                    group: entry.group, chapterNumber: entry.parsed.releaseNumber)
+        }
+    }
+
+    /// What a series' chapters are ordered by (`readsBefore`).
+    struct ChapterOrder {
+        /// 0 volumes, 1 loose chapters, 2 extras.
+        var group: Int
+        /// A non-volume subfolder's name, so its chapters stay together.
+        var folderKey: String
+        var sortKey: String
+        var parsed: FolderChapterName
+    }
+
+    /// Reading order within a series: by group (volumes, loose chapters,
+    /// extras); then a non-volume subfolder's chapters together; then
+    /// chapters with a volume number before those without, as Kavita does;
+    /// then by volume and chapter number, a special after the chapter it's
+    /// numbered with; chapters with no number after numbered ones; then
+    /// natural name order. Pictures lying in the series folder (sort key
+    /// "") come first in their group.
+    static func readsBefore(_ a: ChapterOrder, _ b: ChapterOrder) -> Bool {
+        if a.group != b.group { return a.group < b.group }
+        if a.sortKey.isEmpty != b.sortKey.isEmpty { return a.sortKey.isEmpty }
+        if a.folderKey != b.folderKey {
+            return NaturalSort.areInIncreasingOrder(a.folderKey, b.folderKey, options: .fileName)
+        }
+        let pa = a.parsed, pb = b.parsed
+        if pa.hasNumbers != pb.hasNumbers { return pa.hasNumbers }
+        if pa.hasNumbers {
+            if (pa.volume == nil) != (pb.volume == nil) { return pa.volume != nil }
+            if let va = pa.volume, let vb = pb.volume, va != vb { return va < vb }
+            let ca = pa.chapter ?? -1, cb = pb.chapter ?? -1
+            if ca != cb { return ca < cb }
+            if pa.isSpecial != pb.isSpecial { return !pa.isSpecial }
+        }
+        return NaturalSort.areInIncreasingOrder(a.sortKey, b.sortKey, options: .fileName)
+    }
+
+    /// A picture chapter's pages: its pictures, then those in an Extra
+    /// folder inside it.
+    func pictureFolderPages(_ path: String) async throws -> [FolderEntry] {
+        let children = FolderLayout.visible(try await listing(path))
+        func images(_ list: [FolderEntry]) -> [FolderEntry] {
+            FolderLayout.sorted(list.filter { !$0.isDirectory && FolderLayout.kind(of: $0) == .image })
+        }
+        var pages = images(children)
+        for extra in FolderLayout.sorted(children.filter { $0.isDirectory && FolderLayout.isExtras($0.name) }) {
+            pages += images(FolderLayout.visible(try await listing(extra.path)))
+        }
+        return pages
     }
 
     // MARK: Mapping
