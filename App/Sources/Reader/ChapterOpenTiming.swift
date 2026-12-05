@@ -19,6 +19,13 @@ final class ChapterOpenTiming {
     private var started: CFTimeInterval?
     private var listed: CFTimeInterval?
     private var page: Int?
+    /// Named moments inside the open, logged as ms since `begin`.
+    private var marks: [(String, CFTimeInterval)] = []
+
+    func mark(_ name: String, at time: CFTimeInterval = CACurrentMediaTime()) {
+        guard started != nil else { return }
+        marks.append((name, time))
+    }
 
     var isTiming: Bool { started != nil }
 
@@ -54,10 +61,12 @@ final class ChapterOpenTiming {
     func end(reason: String = "superseded") {
         guard let started else { return }
         let now = CACurrentMediaTime()
-        if let path = PageTurnTiming.logPath {
+        // The init's open replaced by the tap time is not an open of its own.
+        if let path = PageTurnTiming.logPath, reason == "shown" || listed != nil {
             let list = listed.map { String(format: "%.1f", ($0 - started) * 1000) } ?? "-"
-            let line = String(format: "open page=%@ list_ms=%@ ms=%.1f %@\n",
-                              page.map(String.init) ?? "-", list, (now - started) * 1000, reason)
+            let steps = marks.map { String(format: " %@_ms=%.1f", $0.0, ($0.1 - started) * 1000) }.joined()
+            let line = String(format: "open page=%@ list_ms=%@%@ ms=%.1f %@\n",
+                              page.map(String.init) ?? "-", list, steps, (now - started) * 1000, reason)
             PageTurnTiming.append(line, to: path)
         }
         #if canImport(os)
@@ -67,6 +76,7 @@ final class ChapterOpenTiming {
         state = nil
         #endif
         self.started = nil
+        marks = []
         listed = nil
         page = nil
     }

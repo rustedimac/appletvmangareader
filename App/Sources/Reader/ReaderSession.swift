@@ -375,6 +375,7 @@ final class ReaderSession {
         lastSaved = nil
         lastLocal = nil
         let prefetched = preloader?.pageList(for: chapter.id)
+        openTiming.mark("load")
         let task = Task { [server] in
             do {
                 if let prefetched, !prefetched.isEmpty {
