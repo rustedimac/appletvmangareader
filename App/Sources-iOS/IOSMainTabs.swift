@@ -1,4 +1,5 @@
 import SwiftUI
+import MangaCore
 
 /// The iPhone and iPad tabs (docs/IOS.md §2).
 ///
