@@ -76,5 +76,49 @@ iPad and Apple TV, which need John's go-ahead before anything is installed
 on hardware. On a device, launch the bench build with the same arguments
 and read `Documents/BookBench/results-<engine>.json`.
 
-Results: see the table in the pull request that added this page, and the
-plan (`plan/epub-pdf-readers.md`, section 11c) once device numbers exist.
+## Results: simulators, 2026-12-05
+
+Release builds on iOS/iPadOS/tvOS 27.2 simulators (iPhone 17, iPad Pro
+13-inch, iPad mini, Apple TV 4K) on the maintainer's Mac, three launches per
+engine, medians. Other jobs shared the Mac, so treat a difference under
+about 2x as noise. Times in ms.
+
+**Long chapter (Ulysses, 249 KB), the hardest case:**
+
+| | Drawn page (today) | Real text (TextKit 2) | WebKit |
+|---|---:|---:|---:|
+| iPhone: open | 1767 | 417 | 1900 * |
+| iPhone: text size change | 2375 | 394 | 112 |
+| iPad 13: open | 733 | 350 | 1699 * |
+| iPad mini: open | 950 | 350 | 2131 * |
+| Apple TV: open | 2150 | 381 | no WebKit |
+| Apple TV: text size change | 2657 | 394 | no WebKit |
+
+**Across the ten books:**
+
+- Page turns: drawn page about 8 ms on every device (one frame); real text
+  11 to 12 ms on iPhone, about 22 ms on iPad and Apple TV; WebKit about
+  40 ms *.
+- Ordinary chapters (under 75 KB): the drawn page and real text both open
+  in 30 to 170 ms; WebKit 1.5 to 2.7 s *.
+- App memory added per book: real text 4 to 23 MB, the drawn page 7 to
+  71 MB (most on picture-heavy books). WebKit adds little to the app but
+  runs a web content process that peaked at 197 MB (iPhone), 204 MB
+  (iPad 13) and 311 MB (iPad mini).
+- Page counts: the two TextKit engines match within a page or two; WebKit
+  came out about 20% fewer, because the first run let the book's own font
+  and line height through.
+
+\* First run's WebKit numbers are not like for like: every open made a new
+web view (so each paid for starting the web process) and a turn waited
+three frames against one. Fixed in the harness (one kept web view, one
+frame, the same font); the WebKit rows are being measured again and will
+replace these.
+
+**What it says so far:** today's drawn page (TextKit 1) is fine for turns
+but slow to open and re-lay out long chapters, on Apple TV most of all.
+Real text with TextKit 2 opens long chapters 2 to 6 times faster, uses
+less memory, and costs a few ms per turn. WebKit's re-layout is quickest,
+but on these runs it was slowest to open and turn and needs a 200 to
+300 MB extra process. Not measured yet: energy, real devices, and whether
+the vertical Japanese and Hebrew books lay out in the right direction.
