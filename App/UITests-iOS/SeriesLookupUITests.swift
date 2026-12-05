@@ -30,6 +30,22 @@ final class SeriesLookupUITests: XCTestCase {
         tag.tap()
         XCTAssertTrue(results.waitForExistence(timeout: 10), "Tag didn't open results")
         XCTAssertTrue(resultPosters.firstMatch.waitForExistence(timeout: 10), "No series for the tag")
+
+        // A series opened from the results stays open (it bounced back to
+        // the results on Apple TV, John 2026-12-03), and Back returns to
+        // the results, then to the series page the tag was on.
+        resultPosters.firstMatch.tap()
+        let continueButton = app.buttons["series.continue"]
+        XCTAssertTrue(continueButton.waitForExistence(timeout: 10), "The series didn't open")
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertFalse(results.exists, "The series went back to the results")
+        XCTAssertTrue(continueButton.exists, "The series page closed")
+        let back = app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch
+        back.tap()
+        XCTAssertTrue(results.waitForExistence(timeout: 5), "Back didn't return to the results")
+        back.tap()
+        XCTAssertTrue(tag.waitForExistence(timeout: 5), "Back didn't return to the series page")
+        XCTAssertFalse(results.exists)
     }
 
     /// Results in the Search tab: the server shelves under the field.

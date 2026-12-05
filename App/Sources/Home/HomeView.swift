@@ -33,6 +33,8 @@ struct HomeView: View {
                     #endif
                 }
                 .padding(.bottom, 60)
+                // Apple TV: Back scrolls up before it goes to the tab bar.
+                .backScrollsToTop()
             }
             .screenMargins()
             .browseBar("Home", actionCount: showsProfileButton ? 2 : 1) {
@@ -51,7 +53,7 @@ struct HomeView: View {
                     .accessibilityIdentifier("home.switchProfile")
                 }
             }
-            .seriesNavigation()
+            .seriesNavigation(path: $path)
             .navigationDestination(for: Route.self) { _ in BrowseSettingsView() }
         }
         .resetsNavigationWhenLeft(path: $path)
