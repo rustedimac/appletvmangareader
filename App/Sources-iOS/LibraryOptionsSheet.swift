@@ -192,7 +192,7 @@ struct LibraryOptionsSheet: View {
             .pickerStyle(.segmented)
             .settingsSegmentedRow()
             .accessibilityIdentifier("libraryOptions.layout")
-            MenuValueRow(title: "Grid Order",
+            MenuValueRow(title: "Shelf Direction",
                          choices: GridOrder.allCases.map { MenuChoice(id: $0, title: $0.title) },
                          selected: options.gridOrder ?? defaults.gridOrder,
                          pick: { value in model.updateLibraryOptions(server, category) { $0.gridOrder = value } },
@@ -251,7 +251,7 @@ struct LibraryOptionsSheet: View {
                          identifier: "sort") { $0.sort = nil }
         case .display:
             return Scope(isOwn: options.display != nil || options.gridOrder != nil || options.readingStyle != nil,
-                         usingDefaults: "Using your defaults for layout, grid order and reading direction.",
+                         usingDefaults: "Using your defaults for layout, shelf direction and reading direction.",
                          own: "\(category.name) has its own layout settings.",
                          identifier: "display") { o in
                 o.display = nil
@@ -309,8 +309,10 @@ enum LibraryOptionsSheetMetrics {
 
 /// The sheet's own header above its form. On iOS 26 and later it's a
 /// safe-area bar, so the form gets the system's soft scroll edge under it,
-/// like a navigation bar's; the header has no background of its own.
-/// Before iOS 26 the header is solid and fades into the rows below it.
+/// like a navigation bar's. The header is solid on every iOS: with no
+/// background of its own, rows scrolling under it stayed readable through
+/// the tabs ("Title Z–A" over "Filter"). Before iOS 26 it also fades into
+/// the rows below it.
 private struct SheetHeaderBar<Header: View>: ViewModifier {
     @ViewBuilder let header: Header
 
@@ -319,7 +321,9 @@ private struct SheetHeaderBar<Header: View>: ViewModifier {
         if #available(iOS 26.0, *) {
             content
                 .scrollEdgeEffectStyle(.soft, for: .top)
-                .safeAreaBar(edge: .top, spacing: 0) { header }
+                .safeAreaBar(edge: .top, spacing: 0) {
+                    header.background(Color(uiColor: .systemGroupedBackground))
+                }
         } else {
             content.safeAreaInset(edge: .top, spacing: 0) { solidHeader }
         }

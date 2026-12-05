@@ -195,7 +195,7 @@ OPDS (verified against Komga 1.30.2 and Stump)
 ## Double-page spreads
 
 `SpreadLayout` pairs pages. Wide images are always alone; pairing restarts
-after one. The first page is alone by default (cover). First Page Alone is
+after one. The first page is alone by default (cover). Cover on Its Own Page is
 the only pairing control: flipping it per series is how a book whose pairs come
 out wrong is fixed. The old "Shift by one" (`shiftPairing`) did exactly the
 same thing, so it was folded in: `PagePairing.swift` reads and writes it as
@@ -454,7 +454,7 @@ is disabled so focus can't leave the drawer. Two tabs:
 
 - Settings: one row per setting, options side by side. Which rows show
   comes from `ReaderMenuOptions.items(for:)` (paged: layout, direction,
-  in two-page layout First Page Alone, then page fit, crop borders and
+  in two-page layout Cover on Its Own Page, then page fit, crop borders and
   click-to-zoom level; vertical: column width and auto-scroll speed).
   Every change goes through `session.updateSettings(_:)` and is
   saved for the series. "Set as Default" copies the settings to the
@@ -629,7 +629,7 @@ hold the accessors.
   `AppModel.reloadHome` puts them all in at once (`HomeSnapshot.apply`).
   Queued progress and content-filter lists get at most 2 s first
   (`Deadline.waitAtMost`). While a key has no rows yet, Home shows only a
-  spinner (Favorites and Caught Up wait too); a background reload keeps
+  spinner (Favorites and Up to Date wait too); a background reload keeps
   the old rows until the new set is in. `LaunchSplash` (RootView) covers
   the first load at launch and after a profile is picked, starting as the
   launch screen's `LaunchBackground` color; it never stays past the
@@ -648,7 +648,7 @@ hold the accessors.
   looked up in `categories()` (`MangaServer.placement(for:detail:)`).
   Long-press a Continue Reading poster to remove it; it comes back once the
   profile reads it again (`dismissedContinueReading` vs local progress).
-- **Caught Up.** Series detail calls `AppModel.noteSeriesDetail`: a series
+- **Up to Date.** Series detail calls `AppModel.noteSeriesDetail`: a series
   with every chapter read joins the row (newest first, at most 30), and
   leaves it when detail shows an unread chapter or a Home feed lists it with
   unread chapters.

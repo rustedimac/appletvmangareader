@@ -12,7 +12,9 @@ import FoundationNetworking
 ///   book reader. Folders of pictures are read page by page.
 /// - Covers are a cover picture in the series folder, else the first page
 ///   of the first chapter, read from the archive with ranged reads
-///   (`RangedZip`) instead of fetching the whole file.
+///   (`RangedZip`) instead of fetching the whole file. PDFs and EPUBs get
+///   a cover made on device (`BookCovers`): page 1 drawn, or the EPUB's
+///   cover picture.
 /// - Content filters read ComicInfo.xml (genres, tags, age rating) from a
 ///   series folder or its first archive. A series without one is unrated,
 ///   so "hide unrated" decides. Read metadata is kept in Caches
@@ -24,6 +26,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     public let categoryScope: Set<String>?
     let archives: LocalArchiveCache
     let metadataStore: FolderMetadataStore?
+    let coverStore: BookCoverStore?
     let state = FolderState()
     let routes: FolderRoutes
 
@@ -34,12 +37,13 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
 
     public init(config: ServerConfig, source: FolderSource, categoryScope: Set<String>? = nil,
                 archives: LocalArchiveCache = .shared, metadataStore: FolderMetadataStore? = .shared,
-                routes: FolderRoutes = .shared) {
+                coverStore: BookCoverStore? = .shared, routes: FolderRoutes = .shared) {
         self.config = config
         self.source = source
         self.categoryScope = categoryScope
         self.archives = archives
         self.metadataStore = metadataStore
+        self.coverStore = coverStore
         self.routes = routes
         let serverID = config.id
         // Held strongly: the image pipeline asks for covers long after the
@@ -64,8 +68,13 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         var parts: [String] = []
         if folders > 0 { parts.append("\(folders) folder\(folders == 1 ? "" : "s")") }
         if books > 0 { parts.append("\(books) book\(books == 1 ? "" : "s")") }
-        guard !parts.isEmpty else { return "Connected, but the folder is empty." }
-        return "Connected (\(parts.joined(separator: " and ")))"
+        var guestNote = ""
+        if let smb = source as? SMBSource, (try? await smb.signedInAsGuestDespiteLogin()) == true {
+            guestNote = " Signed in as Guest: the server didn't accept that login, so you'll see only what guests may."
+        }
+        guard !parts.isEmpty else { return "Connected, but the folder is empty.\(guestNote)" }
+        let connected = "Connected (\(parts.joined(separator: " and ")))"
+        return guestNote.isEmpty ? connected : connected + "." + guestNote
     }
 
     public func categories() async throws -> [MangaCategory] {
@@ -391,37 +400,65 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
             guard let page = images.first else { throw MangaError.notFound }
             return try await source.read(page.path, range: nil)
         }
-        guard FolderLayout.kind(of: FolderEntry(name: FolderPath.name(id.path), path: id.path, isDirectory: false)) == .archive else {
-            throw MangaError.notFound
+        let kind = FolderLayout.kind(of: FolderEntry(name: FolderPath.name(id.path), path: id.path, isDirectory: false))
+        if kind == .pdf || kind == .epub {
+            return try await bookCover(id.path, kind: kind, version: series.version)
         }
+        guard kind == .archive else { throw MangaError.notFound }
         if let zip = try? await rangedZip(id.path) {
             guard let page = zip.imageEntries.first else { throw MangaError.notFound }
             return try await zip.extract(page)
         }
-        // CBR/RAR or CB7: the first page is near the start of the file.
-        guard let page = try await archiveStart(id.path).cover else { throw MangaError.notFound }
+        // CBR/RAR or CB7: unpacked from the start of the file, so kept
+        // like PDF and EPUB covers.
+        let key = BookCoverStore.key(server: config.id.uuidString, path: id.path, version: series.version)
+        if let known = coverStore?.cover(for: key) { return known }
+        guard let page = try await archiveStart(id.path, comicInfo: false).cover else { throw MangaError.notFound }
+        coverStore?.store(page, for: key)
         return page
     }
 
-    /// The first page and ComicInfo.xml of a RAR or 7z archive, read from
-    /// its first few MB (more if needed, up to `archivePrefixLimit`) rather
-    /// than the whole file.
-    func archiveStart(_ path: String) async throws -> (cover: Data?, comicInfo: Data?) {
+    /// A PDF's first page or an EPUB's cover picture (`BookCovers`), from
+    /// `coverStore` when it was made before.
+    func bookCover(_ path: String, kind: FolderLayout.ItemKind, version: String?) async throws -> Data {
+        let key = BookCoverStore.key(server: config.id.uuidString, path: path, version: version)
+        if let known = coverStore?.cover(for: key) { return known }
         let size = try await source.size(of: path)
-        var length = Self.archivePrefixStart
-        while true {
-            let isWhole = length >= size
-            let data = try await source.read(path, range: 0..<min(size, length))
-            let found = LibArchive.coverAndComicInfo(data, isWhole: isWhole)
-            if found.cover != nil || isWhole || length >= Self.archivePrefixLimit { return found }
-            length *= 4
+        let read: BookCovers.Reader = { [source] range in try await source.read(path, range: range) }
+        let cover: Data?
+        if kind == .pdf {
+            cover = await BookCovers.pdfCover(size: size, read: read)
+        } else {
+            cover = try await BookCovers.epubCover(try await RangedZip.open(size: size, read: read))
         }
+        guard let cover else { throw MangaError.notFound }
+        coverStore?.store(cover, for: key)
+        return cover
     }
 
-    /// The first read of a RAR or 7z for its cover.
-    static let archivePrefixStart = 4 * 1024 * 1024
-    /// The most read for a cover before giving up.
-    static let archivePrefixLimit = 64 * 1024 * 1024
+    /// The first page and (with `comicInfo`) ComicInfo.xml of a RAR or 7z
+    /// archive. A small one is read whole; a bigger one through
+    /// `ShareReader`, so only what libarchive looks at is fetched (a 7z's
+    /// header at the end and its first pages, a RAR's start), up to
+    /// `archiveReadLimit`.
+    func archiveStart(_ path: String, comicInfo: Bool) async throws -> (cover: Data?, comicInfo: Data?) {
+        let size = try await source.size(of: path)
+        if size <= Self.archiveWholeReadLimit {
+            return LibArchive.coverAndComicInfo(try await source.read(path, range: nil), isWhole: true)
+        }
+        let file = ShareReader(size: size, limit: Self.archiveReadLimit, minimumRead: Self.archiveReadAhead) { [source] range in
+            try await source.read(path, range: range)
+        }
+        return await ShareReader.blocking { LibArchive.coverAndComicInfo(file, comicInfo: comicInfo) }
+    }
+
+    /// RAR and 7z files up to this size are read whole for their cover.
+    static let archiveWholeReadLimit = 4 * 1024 * 1024
+    /// The most read from a bigger one before giving up.
+    static let archiveReadLimit = 64 * 1024 * 1024
+    /// Reads of a big RAR or 7z are at least this long (libarchive reads
+    /// in small pieces; each read is a request to the share).
+    static let archiveReadAhead = 1024 * 1024
 
     func rangedZip(_ path: String) async throws -> RangedZip {
         let size = try await source.size(of: path)
@@ -466,7 +503,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         }
         // CBR/RAR or CB7: ComicInfo.xml is usually near the start. A damaged
         // file, or one where it isn't found, is unrated.
-        guard let xml = try? await archiveStart(archivePath).comicInfo else { return ComicInfo() }
+        guard let xml = try? await archiveStart(archivePath, comicInfo: true).comicInfo else { return ComicInfo() }
         return ComicInfo.parse(xml) ?? ComicInfo()
     }
 

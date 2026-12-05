@@ -62,13 +62,13 @@ public enum PictureUpscaling: String, Codable, CaseIterable, Sendable, Identifia
 }
 
 /// Picture controls for image pages: brightness, contrast, color mode,
-/// old-scan clean-up (page tone, noise reduction), sharpening and
+/// page tone (reading tint), old-scan clean-up (paper and ink, noise reduction), sharpening and
 /// upscaling. Part of `ReaderSettings`, so they save per
 /// series (or as the profile default) and sync with the other reader
 /// settings.
 ///
-/// Brightness, contrast and color apply in both readers as live view
-/// effects. Page tone, noise reduction, sharpening and Lanczos upscaling
+/// Brightness, contrast, color and page tone (tint) apply in both readers
+/// as live view effects. Scan clean-up, noise reduction, sharpening and Lanczos upscaling
 /// re-render the page image on the device (Core Image), so they're offered
 /// in the paged reader only.
 public struct PictureSettings: Codable, Hashable, Sendable {
@@ -77,7 +77,9 @@ public struct PictureSettings: Codable, Hashable, Sendable {
     /// Contrast multiplier: 0.6 (flat) ... 1.5 (punchy). 1 is unchanged.
     public var contrast: Double
     public var color: PictureColorMode
-    /// Old scans: whiten yellowed paper, restore faded ink.
+    /// Reading tint over every page (Page Tone): warm or sepia.
+    public var tint: PageTint
+    /// Old scans: whiten yellowed paper, restore faded ink (Scan Clean-Up).
     public var tone: PictureTone
     /// Old scans: smooth scan grain and JPEG blocks.
     public var denoise: PictureDenoise
@@ -85,11 +87,12 @@ public struct PictureSettings: Codable, Hashable, Sendable {
     public var upscaling: PictureUpscaling
 
     public init(brightness: Double = 0, contrast: Double = 1, color: PictureColorMode = .normal,
-                tone: PictureTone = .original, denoise: PictureDenoise = .off,
+                tint: PageTint = .original, tone: PictureTone = .original, denoise: PictureDenoise = .off,
                 sharpen: PictureSharpen = .off, upscaling: PictureUpscaling = .standard) {
         self.brightness = brightness
         self.contrast = contrast
         self.color = color
+        self.tint = tint
         self.tone = tone
         self.denoise = denoise
         self.sharpen = sharpen
@@ -99,7 +102,7 @@ public struct PictureSettings: Codable, Hashable, Sendable {
     public static let `default` = PictureSettings()
 
     private enum CodingKeys: String, CodingKey {
-        case brightness, contrast, color, tone, denoise, sharpen, upscaling
+        case brightness, contrast, color, tint, tone, denoise, sharpen, upscaling
     }
 
     /// Missing or unknown values fall back to the defaults, so a newer
@@ -113,6 +116,7 @@ public struct PictureSettings: Codable, Hashable, Sendable {
         brightness = value(.brightness, d.brightness)
         contrast = value(.contrast, d.contrast)
         color = value(.color, d.color)
+        tint = value(.tint, d.tint)
         tone = value(.tone, d.tone)
         denoise = value(.denoise, d.denoise)
         sharpen = value(.sharpen, d.sharpen)

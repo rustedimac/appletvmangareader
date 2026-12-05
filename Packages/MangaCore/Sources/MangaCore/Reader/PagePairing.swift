@@ -1,6 +1,6 @@
 import Foundation
 
-/// Two-page pairing has one user-facing control: First Page Alone.
+/// Two-page pairing has one user-facing control: Cover on Its Own Page.
 ///
 /// Earlier builds also had "Pages paired wrong? Shift by one". It flipped the
 /// same thing (whether page 1 stands alone), because `SpreadLayout` only
@@ -14,7 +14,7 @@ public extension ReaderSettings {
     /// saved by an older build.
     var showsFirstPageAlone: Bool { firstPageAlone != shiftPairing }
 
-    /// A copy with First Page Alone set and the old shift flag cleared.
+    /// A copy with Cover on Its Own Page set and the old shift flag cleared.
     func withFirstPageAlone(_ alone: Bool) -> ReaderSettings {
         var copy = self
         copy.firstPageAlone = alone

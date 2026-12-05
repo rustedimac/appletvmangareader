@@ -120,6 +120,8 @@ private struct SeriesDetailContent: View {
             }
             .tvPadding(.horizontal, 20)
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
+            // Apple TV: Back scrolls up from the chapters before it leaves.
+            .backScrollsToTop()
         }
         .screenMargins()
         #if os(iOS)
@@ -913,7 +915,7 @@ private struct SeriesDetailContent: View {
         }
     }
 
-    /// "Keep Next Unread / Default (Off)": how many unread chapters this
+    /// "Keep Next Chapters Downloaded / Default (Off)": how many unread chapters this
     /// series keeps on the device, with Reset to Default once it has its own.
     @ViewBuilder
     private func keepNextUnreadMenu(_ detail: SeriesDetail) -> some View {
@@ -927,17 +929,17 @@ private struct SeriesDetailContent: View {
             }
         } label: {
             Image(systemName: "arrow.down.to.line.circle")
-            Text("Keep Next Unread")
+            Text("Keep Next Chapters Downloaded")
             Text(choice.subtitle)
         }
         .pickerStyle(.menu)
-        .accessibilityLabel("Keep Next Unread: \(choice.subtitle)")
+        .accessibilityLabel("Keep Next Chapters Downloaded: \(choice.subtitle)")
         .accessibilityIdentifier("series.download.keepNextUnread")
         if choice.isOverride {
             Button {
                 model.setKeepNextUnread(nil, for: ref, detail: detail)
             } label: {
-                Label("Reset Keep Next Unread", systemImage: "arrow.uturn.backward")
+                Label("Reset Keep Next Chapters Downloaded", systemImage: "arrow.uturn.backward")
             }
             .accessibilityIdentifier("series.download.keepNextUnread.reset")
         }
@@ -1157,7 +1159,7 @@ private struct ChapterRow: View {
                             .lineLimit(2)
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
                         Text(touchDetail)
-                            .font(.caption)
+                            .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
