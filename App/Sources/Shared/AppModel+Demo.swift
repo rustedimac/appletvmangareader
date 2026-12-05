@@ -58,5 +58,23 @@ extension AppModel {
            let server = servers.first(where: { $0.name == kavitaName }) {
             (client(for: server).unfiltered as? SampleLibraryServer)?.markAllRead(seriesID: args[i + 1])
         }
+        // `-demoOnDeck` puts Demo Kavita's series 1, chapter 3, On Deck
+        // (iPhone/iPad); `-demoOnDeck epub` as an EPUB, for the Read Aloud
+        // controls (`-demoReadAloud`).
+        if let i = args.firstIndex(of: "-demoOnDeck"), let server = servers.first(where: { $0.name == kavitaName }) {
+            let asBook = i + 1 < args.count && args[i + 1] == "epub"
+            Task { await seedDemoOnDeck(server: server, asBook: asBook) }
+        }
+    }
+
+    private func seedDemoOnDeck(server: ServerConfig, asBook: Bool) async {
+        let ref = SeriesRef(serverID: server.id, seriesID: "1")
+        guard let detail = try? await seriesDetail(ref), detail.chapters.count > 2 else { return }
+        var summary = detail.summary
+        summary.authors = detail.authors
+        var chapter = detail.chapters[2]
+        if asBook { chapter.format = .epub }
+        noteReaderClosed(series: summary, chapter: chapter, chapterCount: detail.chapters.count, isLastChapter: false,
+                         chapterFinished: false, page: 5, pageCount: chapter.pageCount)
     }
 }

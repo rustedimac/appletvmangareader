@@ -1,0 +1,71 @@
+# On Deck (iPhone and iPad)
+
+John, 2026-12-05: "instead of a typical on deck (now reading) section on the
+home page, i'd like to take a apple music/spotify approach of reducing the
+viewer to the bottom row right above the menu in a widget form."
+
+## What it does
+
+- Closing the reader anywhere but the last page of the last chapter leaves
+  the series **On Deck**: a glass capsule with the cover, the title, and
+  "Author · where you stopped". Nothing else (no progress bar, no buttons),
+  except Read Aloud's controls for an EPUB once Read Aloud exists.
+- A tap opens the reader on that chapter at its saved page (through
+  `DeepLinkView`, which also asks for the PIN for a Blurred and Locked series).
+- A sideways swipe puts it away (VoiceOver: the "Remove from On Deck" action).
+- Finishing the last chapter takes it off. Opening another series replaces it.
+- Continue Reading on Home stays as it was: On Deck is the one book you just
+  closed, Continue Reading is the list of everything started.
+- Apple TV: not for now (John, 2026-12-05). Its readers don't record entries.
+
+## Where it sits
+
+- **iPhone** (and iPad in Split View, which has the system tab bar): just
+  above the tab bar, `OnDeckMetrics.phoneGapAboveTabBar` over it, centered,
+  `phoneSideInset` from the sides (at most `phoneMaximumWidth` in landscape).
+  It is each tab's bottom safe-area inset, so every page scrolls its end
+  clear of it, as in Apple Music.
+- **iPad** (floating menu, `IPadTabMenu`): on the menu's line, from the
+  leading edge (`IPadTabMenuMetrics.edge`) to the menu, as tall as the menu,
+  at most `padMaximumWidth`. When less than `padMinimumBesideMenu` is left
+  (iPad mini portrait with the horizontal menu) it sits right above the menu,
+  as wide as it, and `ipadTabMenuClearance` grows by its height.
+- Hidden while the keyboard is up, like the tab bar.
+
+## Where it says you are (`OnDeckLabel`)
+
+| The chapter | Shows |
+|---|---|
+| Has a chapter number | "Chapter 12" ("Vol. 3 · Ch. 12" when the title names a volume) |
+| A volume without a chapter number | "Volume 3" |
+| The only chapter (one-shot, PDF, single book) | "Page 42 of 180"; an EPUB shows its section title, else "42% read" |
+| Anything else | its own title ("Special") |
+
+## Rules it follows
+
+- **Content levels:** a Hidden series never shows; a Blurred one shows with
+  its cover blurred (`AppModel.onDeckCoverIsBlurred`), and opening it asks for
+  the PIN as its page does. A server that is gone or turned off for the
+  profile hides it.
+- **Profiles and guests:** one entry per profile, kept on this device
+  (`OnDeckStore`, UserDefaults key `mangareader.ondeck.v1`, not in `AppState`,
+  not synced). A guest's entry lives in memory and goes when the session ends.
+- **Setting:** Customize Home > On Deck > Show On Deck, per profile, on unless
+  turned off; turning it off also puts the current entry away.
+- **Light/Dark:** system glass and label colors only.
+- **Radius:** the bar is a capsule; the cover keeps its own small radius and
+  sits far enough in to clear the capsule's curve.
+
+## Read Aloud (EPUB)
+
+EPUB Read Aloud (plan/epub-pdf-readers.md §6) isn't built yet. The bar has its
+slot: `ReadAloudSlot.shared.player` (`ReadAloudPlaying`). When Read Aloud
+lands it sets the player, and EPUBs on deck get back / play or pause /
+forward; play starts reading from where the reader stopped, also when nothing
+was playing. `-demoReadAloud` installs a stand-in for tests and screenshots.
+
+## Test hooks
+
+- `-demoOnDeck` puts Demo Kavita's series 1, chapter 3 On Deck; `-demoOnDeck epub`
+  marks it an EPUB. UI tests start with nothing On Deck (in-memory store).
+- MangaCore `OnDeckTests`, iOS `OnDeckUITests`, TESTING_GUIDE IOS-60.

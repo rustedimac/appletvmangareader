@@ -48,6 +48,17 @@ struct BrowseSettingsView: View {
             }
 
             Section {
+                Toggle("Show On Deck", isOn: Binding(
+                    get: { model.showsOnDeck },
+                    set: { model.showsOnDeck = $0 }))
+                    .accessibilityIdentifier("homeLayout.onDeck")
+            } header: {
+                SettingsHeader("On Deck")
+            } footer: {
+                SettingsFooter("When you close the reader before the end, the book waits in a small bar at the bottom of the screen. Tap it to read on, or swipe it sideways to put it away.")
+            }
+
+            Section {
                 SettingsPicker("Server Rows", selection: binding(\.home.serverRows),
                                options: HomeServerRows.allCases, systemImage: "server.rack") { $0.title }
                     .accessibilityIdentifier("homeLayout.serverRows")

@@ -175,6 +175,14 @@ enum IPadTabMenuMetrics {
         }
     }
 
+    /// The menu's width for `count` tabs, Search included.
+    static func width(_ layout: IPadMenuLayout, count: Int) -> CGFloat {
+        switch layout {
+        case .horizontal: CGFloat(count) * itemWidth + 2 * inset + groupGap + searchSize
+        case .stacked: itemWidth + 2 * inset
+        }
+    }
+
     /// The bottom inset every tab gets, so a page's end scrolls clear of the
     /// menu: its height, its gap to the edge and a little air.
     static func clearance(_ layout: IPadMenuLayout, count: Int) -> CGFloat {

@@ -11,7 +11,7 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 117 |
-| Open PR | 4 |
+| Open PR | 5 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
 | Planned | 4 |
@@ -175,6 +175,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Merged rows across servers (default) or one row set per server | Yes | Yes | Yes | Shipped | #44 |  |
 | Customize Home: reorder and hide rows, remove from Continue Reading, Up to Date shelf | Yes | Yes | Yes | Shipped | #27 |  |
 | Home updates while you read, after closing a book and on return, no relaunch | Yes | Yes | Yes | Shipped | #125 |  |
+| On Deck: close the reader before the end and it waits as a small bar above the tabs (Apple Music style) with cover, title, author and chapter; tap to read on, swipe sideways to put it away; turn off in Customize Home | n/a | Yes | Yes | Open PR |  | John 2026-12-05; iPhone/iPad only (John: Apple TV not for now); EPUBs get Read Aloud controls once Read Aloud exists |
 | Launch splash; Home appears whole once every server has loaded, 8 s limit per server, unreachable ones flagged with "!" in Library | Yes | Yes | Yes | Shipped | #184 | Splash at launch and after picking a profile; config changes reload behind the old rows and swap them in at once |
 
 ### Library and browsing
