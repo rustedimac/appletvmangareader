@@ -27,6 +27,9 @@ struct ReaderPageStrip: View {
     /// The thumbnail centered in the strip. Set to the current page when
     /// the panel opens, so the strip lays out already centered on it.
     @State private var position: Int?
+    /// The reader has dragged the strip since it was centered: from then on
+    /// a change in its width leaves the scroll where they put it.
+    @State private var moved = false
     /// Dragging the header (the panel's grab area): the distance so far,
     /// then the end with its predicted distance.
     var onHeaderDrag: (CGFloat) -> Void = { _ in }
@@ -53,19 +56,35 @@ struct ReaderPageStrip: View {
             ScrollViewReader { proxy in
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: Space.s) {
+                        // Thumbnails line up with the header's text at rest
+                        // and scroll out to the panel's edge. The margins are
+                        // part of the scroll target layout, not padding or
+                        // content margins around it: centering the first or
+                        // last page with `scrollPosition` stopped at the
+                        // layout's own edge and left that page on the glass
+                        // edge (the current page of a right-to-left chapter
+                        // on an iPad mini, its corner clipped, 2026-12-04).
+                        edgeMargin
                         ForEach(pages, id: \.self) { page in
                             cell(page, bookmarked: bookmarked.contains(page), annotated: annotated.contains(page)).id(page)
                         }
+                        edgeMargin
                     }
                     .scrollTargetLayout()
-                    // Thumbnails line up with the header's text at rest and
-                    // scroll out to the panel's edge. Padding, not content
-                    // margins: centering the first or last page with
-                    // `scrollPosition` ignored the margins and left it on
-                    // the glass edge.
-                    .padding(.horizontal, Space.l)
                 }
                 .scrollPosition(id: $position, anchor: .center)
+                // A lazy strip guesses the widths of thumbnails it hasn't
+                // built and corrects them as they appear, which moves the
+                // pages under a centering that already ran: on a slow iPad
+                // mini the right-to-left current page ended 41 pt past the
+                // panel's edge (PR 288's GitHub run). Until the reader drags
+                // it, center again whenever the strip's width changes.
+                .onScrollGeometryChange(for: CGFloat.self, of: { $0.contentSize.width }) { _, _ in
+                    if !moved { proxy.scrollTo(current, anchor: .center) }
+                }
+                .onScrollPhaseChange { _, phase in
+                    if phase == .interacting { moved = true }
+                }
                 .frame(height: thumbnailHeight + ReaderPageStripMetrics.captionHeight + Space.xs)
                 .overlay {
                     if pages.isEmpty {
@@ -83,11 +102,20 @@ struct ReaderPageStrip: View {
         .accessibilityIdentifier("reader.scrubber")
     }
 
+    /// The strip's end margin: `Space.l` from the panel's edge to the first
+    /// or last thumbnail, with the row's own spacing.
+    private var edgeMargin: some View {
+        Color.clear
+            .frame(width: Space.l - Space.s, height: 1)
+            .accessibilityHidden(true)
+    }
+
     /// The strip is lazy, and the panel is still sliding in when it
     /// appears: a page far down the chapter may not exist on the first
     /// pass (and on a CI iPhone a right-to-left strip stayed at its start),
     /// so set the position and scroll again once it has been laid out.
     private func center(on page: Int, proxy: ScrollViewProxy) {
+        moved = false
         position = page
         proxy.scrollTo(page, anchor: .center)
         for delay in [0.05, 0.3] {
