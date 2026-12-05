@@ -43,9 +43,26 @@ No gradients (John, 2026-12-04: they read as "gamer-y"). Flat brand colors
 only: violet for things you can tap, orange for reading progress and small
 accents.
 
-The mark beside the name (`.logo-mark`) and the name "Manga Reader" are
-placeholders. The name appears in `index.html` only; replace all of them
-together.
+The logo is the final v6.20 Medium set from the brand package (project
+files `design/logo/ato-brand-package/`, see its BRAND_GUIDE.md). `brand/`
+holds copies: never edit them, replace them from the package. Header:
+`Ato_Mark_ato_only` at 35 px tall; footer: `Ato_Wordmark` at 64 px (56 px
+minimum); `_LIGHT` files on the light theme. No hover effect on the logo;
+focus is a 2 px outline in the link colour. Favicons are resized from the
+package's `AppIcon_1024.png`. Ship `brand/FONT_LICENSE_Zen_Kaku_Gothic_New_OFL.txt`
+with the logo files.
+
+Icons are Panel glyphs, our own set (project files `design/icons/panel-v2-violet/`):
+24 px grid, 2 px square-ended strokes, mitred joins, drawn inline at 22 px in
+the link violet. The theme switch uses `panel-brightness`. Panel keeps
+chevrons as system marks in the app, so the page-turn chevrons are drawn here
+with Panel's arrowhead construction (45° arms, as in `panel-undo`). Never use
+SF Symbols or a third-party icon set on the site.
+
+Type: DM Serif Display for headings, Zen Kaku Gothic New for text, both
+SIL OFL 1.1, self-hosted in `fonts/` as subsets (Latin plus the few Japanese
+characters on the page). If new non-Latin characters are added to the page,
+rebuild the subsets with `pyftsubset` from the Google Fonts sources.
 
 ## Content rules
 
