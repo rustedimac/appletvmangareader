@@ -211,16 +211,24 @@ public struct FailoverTransport: HTTPTransport {
     }
 
     public func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+        try await route(request) { try await inner.send($0) }
+    }
+
+    public func download(_ request: URLRequest, to file: URL) async throws -> HTTPURLResponse {
+        try await route(request) { try await inner.download($0, to: file) }
+    }
+
+    private func route<T>(_ request: URLRequest, _ perform: (URLRequest) async throws -> T) async throws -> T {
         guard config.hasAlternateAddresses, let url = request.url, !url.isFileURL else {
-            return try await inner.send(request)
+            return try await perform(request)
         }
         guard let address = await router.resolve(config, transport: inner) else { throw unreachable }
         do {
-            return try await inner.send(retarget(request, url: url, to: address))
+            return try await perform(retarget(request, url: url, to: address))
         } catch let error where ServerAddressRouter.isConnectivityError(error) {
             router.markFailed(config, address: address)
             guard let next = await router.resolve(config, transport: inner), next != address else { throw unreachable }
-            return try await inner.send(retarget(request, url: url, to: next))
+            return try await perform(retarget(request, url: url, to: next))
         }
     }
 

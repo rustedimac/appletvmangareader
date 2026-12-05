@@ -56,13 +56,10 @@ final class ReaderAnnotationsUITests: XCTestCase {
         XCTAssertEqual(annotate.label, "Stop Annotating")
         // The page bar gives the bottom to the tool palette.
         XCTAssertTrue(element("reader.chrome.pageNumber").waitForNonExistence(timeout: 3))
-        // The palette shows: the ink canvas stays first responder (the
-        // reader's key catcher steps aside while annotating).
-        // iOS 27 shows a compact palette on iPhone (only the current tool),
-        // so look for the palette itself, or its eraser on older systems.
-        let palette = app.descendants(matching: .any)
-            .matching(NSPredicate(format: "identifier == 'Drawing-Palette' OR label == 'Eraser'")).firstMatch
+        // The app's own tool palette shows (AnnotationPalette.swift).
+        let palette = element("reader.annotations.palette")
         XCTAssertTrue(palette.waitForExistence(timeout: 5), "No tool palette:\n\(app.debugDescription)")
+        XCTAssertTrue(element("reader.annotations.tool.eraser").exists, "No eraser in the palette")
 
         point(0.25, 0.45).press(forDuration: 0.1, thenDragTo: point(0.8, 0.55))
         expectStatus(containing: "layers 1, active Layer 1, inked pages 1")
@@ -74,6 +71,183 @@ final class ReaderAnnotationsUITests: XCTestCase {
         expectStatus(containing: "annotating off")
         expectPage("1 / 6")
         XCTAssertTrue(palette.waitForNonExistence(timeout: 5), "The tool palette should hide")
+    }
+
+    // MARK: Tool palette placement
+
+    private var palette: XCUIElement { element("reader.annotations.palette") }
+
+    private func showPalette() {
+        let annotate = element("reader.chrome.annotate")
+        XCTAssertTrue(annotate.waitForExistence(timeout: 5), "No Annotate button:\n\(app.debugDescription)")
+        if annotate.label == "Annotate" { annotate.tap() }
+        XCTAssertTrue(palette.waitForExistence(timeout: 5), "No tool palette:\n\(app.debugDescription)")
+    }
+
+    private func hidePalette() {
+        element("reader.chrome.annotate").tap()
+        XCTAssertTrue(palette.waitForNonExistence(timeout: 5), "The tool palette should hide")
+    }
+
+    /// Drags the palette by its handle so the handle's center lands on
+    /// `to` (a point in window coordinates).
+    private func dragPalette(by handle: XCUIElement, to target: CGPoint) {
+        let start = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let origin = window.coordinate(withNormalizedOffset: .zero)
+        let end = origin.withOffset(CGVector(dx: target.x - window.frame.minX, dy: target.y - window.frame.minY))
+        start.press(forDuration: 0.3, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+    }
+
+    /// A screenshot kept in the result bundle, for checking margins by eye.
+    private func snap(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "palette-\(name)"
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    private func waitForStill(_ element: XCUIElement) -> CGRect {
+        var last = element.frame
+        for _ in 0..<10 {
+            usleep(150_000)
+            let now = element.frame
+            if now == last { return now }
+            last = now
+        }
+        return last
+    }
+
+    /// The palette stays inside the room between the top bar and the
+    /// screen's bottom, inside the bars' 16/20 pt side margins.
+    private func assertOnScreen(_ frame: CGRect, file: StaticString = #filePath, line: UInt = #line) {
+        let bounds = window.frame
+        // The element is the bar's row; its glass capsule reaches 2 pt
+        // further (ReaderBarMetrics.inset).
+        let topBar = element("reader.chrome").frame.insetBy(dx: 0, dy: -2)
+        XCTAssertGreaterThanOrEqual(frame.minX, bounds.minX + 15.5, "Past the left margin: \(frame)", file: file, line: line)
+        XCTAssertLessThanOrEqual(frame.maxX, bounds.maxX - 15.5, "Past the right margin: \(frame)", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(frame.minY, topBar.maxY + 7.5, "Over the top bar \(topBar): \(frame)",
+                                    file: file, line: line)
+        XCTAssertLessThanOrEqual(frame.maxY, bounds.maxY - 7.5, "Past the bottom: \(frame)", file: file, line: line)
+    }
+
+    private func assertSame(_ a: CGRect, _ b: CGRect, _ message: String,
+                            file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertEqual(a.midX, b.midX, accuracy: 1.5, "\(message): \(a) vs \(b)", file: file, line: line)
+        XCTAssertEqual(a.midY, b.midY, accuracy: 1.5, "\(message): \(a) vs \(b)", file: file, line: line)
+    }
+
+    /// John (2026-12-03): the palette must stay where it is dropped. It
+    /// starts at the bottom, centered; a drag moves it with the finger and
+    /// it stays there through Annotate off and on; dragged off screen it
+    /// stops at the edge; and it remembers its place per orientation.
+    func testToolPaletteStaysWhereDropped() {
+        launch()
+        showPalette()
+        let bounds = window.frame
+        let start = waitForStill(palette)
+        assertOnScreen(start)
+        snap("1-portrait-start")
+        XCTAssertEqual(start.midX, bounds.midX, accuracy: 1.5, "Starts centered: \(start)")
+        XCTAssertGreaterThan(start.midY, bounds.midY + bounds.height * 0.3, "Starts at the bottom: \(start)")
+
+        // Up to about a third of the way down: the handle lands under the
+        // finger (sideways only as far as the room allows).
+        let grip = element("reader.annotations.grip")
+        XCTAssertTrue(grip.exists, "No drag handle:\n\(app.debugDescription)")
+        let target = CGPoint(x: grip.frame.midX - 40, y: bounds.minY + bounds.height * 0.35)
+        dragPalette(by: grip, to: target)
+        let dropped = waitForStill(palette)
+        assertOnScreen(dropped)
+        snap("2-portrait-dropped")
+        XCTAssertEqual(grip.frame.midY, target.y, accuracy: 3, "The palette should stay where it was dropped")
+        XCTAssertLessThan(dropped.midY, start.midY - 100, "The palette went back down: \(dropped)")
+
+        // Still there after Annotate off and on.
+        hidePalette()
+        showPalette()
+        assertSame(waitForStill(palette), dropped, "Annotate off and on moved the palette")
+
+        // Dragged past the top-left corner: it stops below the top bar,
+        // inside the side margin.
+        dragPalette(by: grip, to: CGPoint(x: bounds.minX + 2, y: bounds.minY + 2))
+        let corner = waitForStill(palette)
+        assertOnScreen(corner)
+        snap("3-portrait-top-left")
+        XCTAssertEqual(corner.minY, element("reader.chrome").frame.maxY + 2 + 8, accuracy: 1.5,
+                       "Should rest 8 pt below the top bar's capsule: \(corner)")
+        // The bars' margin: 16 pt on iPhone, 20 pt on iPad.
+        let margin = corner.minX - window.frame.minX
+        XCTAssertTrue(abs(margin - 16) < 1.5 || abs(margin - 20) < 1.5, "Should rest on the side margin: \(corner)")
+
+        // Past the bottom-right corner: it stops at the bottom bar's line.
+        dragPalette(by: grip, to: CGPoint(x: bounds.maxX - 2, y: bounds.maxY - 2))
+        let bottom = waitForStill(palette)
+        assertOnScreen(bottom)
+        snap("4-portrait-bottom-right")
+        XCTAssertEqual(bottom.maxY, start.maxY, accuracy: 1.5, "Should rest on the bottom bar's line")
+
+        // Landscape keeps its own place: the default, then a new one.
+        let portraitPlace = bottom
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(palette.waitForExistence(timeout: 5))
+        sleep(1)
+        let landscapeStart = waitForStill(palette)
+        assertOnScreen(landscapeStart)
+        snap("5-landscape-start")
+        XCTAssertEqual(landscapeStart.midX, window.frame.midX, accuracy: 1.5, "Landscape starts centered")
+        let landscapeTarget = CGPoint(x: window.frame.minX + window.frame.width * 0.3,
+                                      y: window.frame.minY + window.frame.height * 0.45)
+        dragPalette(by: grip, to: landscapeTarget)
+        let landscapePlace = waitForStill(palette)
+        assertOnScreen(landscapePlace)
+        snap("6-landscape-dropped")
+        XCTAssertEqual(grip.frame.midY, landscapeTarget.y, accuracy: 3, "Landscape drop didn't stay")
+
+        XCUIDevice.shared.orientation = .portrait
+        sleep(1)
+        assertSame(waitForStill(palette), portraitPlace, "Portrait lost its place")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(1)
+        assertSame(waitForStill(palette), landscapePlace, "Landscape lost its place")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(1)
+
+        // Kept across launches.
+        app.terminate()
+        launch(["-annotationPaletteKeep"])
+        showPalette()
+        assertSame(waitForStill(palette), portraitPlace, "The place wasn't saved")
+    }
+
+    /// Collapsed, the palette is a round button that can be dragged too,
+    /// and a tap opens the full palette where the button was.
+    func testToolPaletteCollapsesAndExpands() {
+        launch()
+        showPalette()
+        element("reader.annotations.tool.marker").tap()
+        element("reader.annotations.collapse").tap()
+        let expand = element("reader.annotations.expand")
+        XCTAssertTrue(expand.waitForExistence(timeout: 3), "No collapsed button:\n\(app.debugDescription)")
+        XCTAssertEqual(expand.value as? String, "Marker")
+        XCTAssertFalse(element("reader.annotations.tool.pen").exists, "Collapsed should hide the tools")
+        let target = CGPoint(x: window.frame.midX, y: window.frame.minY + window.frame.height * 0.4)
+        dragPalette(by: expand, to: target)
+        let moved = waitForStill(expand)
+        XCTAssertEqual(moved.midY, target.y, accuracy: 3, "The collapsed button should stay where dropped")
+        assertOnScreen(moved)
+        snap("7-collapsed")
+        XCTAssertTrue(element("reader.annotations.tool.pen").waitForNonExistence(timeout: 1),
+                      "A drag shouldn't open the palette")
+        expand.tap()
+        XCTAssertTrue(element("reader.annotations.tool.pen").waitForExistence(timeout: 3), "Tap should expand")
+        let opened = waitForStill(palette)
+        assertOnScreen(opened)
+        XCTAssertEqual(opened.midY, moved.midY, accuracy: 1.5, "Expanding should keep the palette's line")
+        XCTAssertTrue(element("reader.annotations.tool.marker").isSelected, "Marker should still be the tool")
+        element("reader.annotations.ink").tap()
+        XCTAssertTrue(element("reader.annotations.width").waitForExistence(timeout: 3), "No color and width choices")
+        snap("8-ink-choices")
     }
 
     /// Once Annotate is off, fingers read again: taps and swipes turn.
@@ -151,7 +325,9 @@ final class ReaderAnnotationsUITests: XCTestCase {
         expectValue(eye, "hidden")
         XCTAssertEqual(layerRow(1).value as? String, "active", "Hiding a layer doesn't change the active one")
 
-        // Delete it with the swipe action; it asks first.
+        // Delete it with the swipe action; it asks first. (In an iPad
+        // popover on iOS 27 the row can sit outside the visible list.)
+        reveal(layerRow(1))
         layerRow(1).swipeLeft()
         let delete = app.buttons["reader.layers.delete.1"]
         XCTAssertTrue(delete.waitForExistence(timeout: 3), "No swipe actions:\n\(app.debugDescription)")
@@ -191,6 +367,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         expectStatus(containing: "ink on screen 1")
         openLayers()
         let clear = app.buttons["reader.layers.clearPage"]
+        reveal(clear)
         XCTAssertTrue(clear.waitForExistence(timeout: 3), "No Clear This Page:\n\(app.debugDescription)")
         XCTAssertEqual(clear.label, "Clear This Page")
         XCTAssertTrue(clear.isEnabled)
@@ -268,6 +445,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
 
         openLayers()
         let export = app.buttons["reader.layers.export"]
+        reveal(export)
         XCTAssertTrue(export.isEnabled, "Export should be on with ink on a shown layer")
         XCTAssertTrue(app.staticTexts["reader.layers.export.footer"].label.contains("A PDF of the page"),
                       app.staticTexts["reader.layers.export.footer"].label)
@@ -278,9 +456,12 @@ final class ReaderAnnotationsUITests: XCTestCase {
         // iOS 27.2 shows the file name as an Other element
         // (LP.CaptionBar.TopCaption), not a StaticText, and only once the
         // sheet has finished sliding in.
-        let named = sheet.descendants(matching: .any)
-            .matching(NSPredicate(format: "label CONTAINS %@", "Chapter 1 annotations")).firstMatch
-        XCTAssertTrue(named.waitForExistence(timeout: 5), "The share sheet should name the PDF:\n\(app.debugDescription)")
+        // The PDF's name, from the Export button (the share sheet's own
+        // header isn't readable from XCUI on every device).
+        let exportName = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value ENDSWITH %@", " annotations.pdf"),
+                                                   object: app.buttons["reader.layers.export"])
+        XCTAssertEqual(XCTWaiter().wait(for: [exportName], timeout: 5), .completed,
+                       "Export should name the PDF: \(app.buttons["reader.layers.export"].value as? String ?? "nil")")
         dismissShareSheet()
 
         // Hide the only layer: nothing left to export or mark.
@@ -312,13 +493,225 @@ final class ReaderAnnotationsUITests: XCTestCase {
 
     /// Closes the share sheet with its close button, or by dragging it down.
     private func dismissShareSheet() {
-        let close = app.buttons["Close"].firstMatch
+        // The sheet's own button first: the reader's Close (under the
+        // sheet) has the same label and comes first on iOS 18.
+        let header = app.buttons["header.closeButton"].firstMatch
+        let close = header.waitForExistence(timeout: 2) ? header : app.buttons["Close"].firstMatch
         if close.waitForExistence(timeout: 2) {
             close.tap()
         } else {
             app.otherElements["ActivityListView"].firstMatch.swipeDown(velocity: .fast)
         }
         sleep(1)
+    }
+
+    // MARK: Undo gestures, corner toggle, palette layers, hidden page, demo
+
+    /// Annotate on and one stroke, leaving Annotate on.
+    private func strokeWhileAnnotating() {
+        let annotate = element("reader.chrome.annotate")
+        XCTAssertTrue(annotate.waitForExistence(timeout: 5), "No Annotate button:\n\(app.debugDescription)")
+        annotate.tap()
+        expectStatus(containing: "annotating on")
+        point(0.3, 0.4).press(forDuration: 0.1, thenDragTo: point(0.7, 0.55))
+        expectStatus(containing: "inked pages 1")
+    }
+
+    /// Two-finger tap undoes and three-finger tap redoes, without drawing a
+    /// dot or turning the page; Clear This Page can be undone too.
+    func testUndoGesturesAndUndoableClearPage() {
+        launch()
+        strokeWhileAnnotating()
+        let page = element("reader.paged")
+        page.twoFingerTap()
+        // A dot from the tap would leave the page inked.
+        expectStatus(containing: "inked pages 0, annotating on")
+        expectStatus(containing: "ink on screen 0")
+        page.tap(withNumberOfTaps: 1, numberOfTouches: 3)
+        expectStatus(containing: "inked pages 1, annotating on")
+        expectStatus(containing: "ink on screen 1")
+
+        openLayers()
+        let clear = app.buttons["reader.layers.clearPage"]
+        reveal(clear)
+        clear.tap()
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 3), "Clear didn't ask first")
+        alert.buttons["Clear Page"].tap()
+        sleep(1)
+        closeOptions()
+        expectStatus(containing: "inked pages 0")
+        let undo = element("reader.annotations.undo")
+        XCTAssertTrue(undo.waitForExistence(timeout: 3), "No Undo on the palette:\n\(app.debugDescription)")
+        undo.tap()
+        expectStatus(containing: "inked pages 1")
+        expectStatus(containing: "ink on screen 1")
+    }
+
+    /// The corner show/hide button appears only with ink on the page and
+    /// the bars down; it hides the ink and brings it back without turning
+    /// the page or bringing the bars up, and goes away with the bars.
+    func testCornerToggleHidesAndShowsTheInk() {
+        launch()
+        let toggle = element("reader.annotations.toggle")
+        point(0.5, 0.5).tap()
+        XCTAssertTrue(element("reader.chrome").waitForNonExistence(timeout: 3), "Bars didn't hide")
+        XCTAssertFalse(toggle.exists, "No ink on the page: no toggle")
+        point(0.5, 0.5).tap()
+        drawStroke()
+        expectStatus(containing: "ink on screen 1")
+        XCTAssertFalse(toggle.exists, "The toggle hides while the bars are up")
+        point(0.5, 0.5).tap()
+        XCTAssertTrue(element("reader.chrome").waitForNonExistence(timeout: 3), "Bars didn't hide")
+        XCTAssertTrue(toggle.waitForExistence(timeout: 3), "No toggle with ink and the bars down:\n\(app.debugDescription)")
+        XCTAssertEqual(toggle.label, "Hide Annotations")
+        let screen: CGRect = window.frame, frame: CGRect = toggle.frame
+        XCTAssertGreaterThan(frame.midX, screen.midX, "The toggle belongs in the trailing corner")
+        XCTAssertGreaterThan(frame.midY, screen.midY, "The toggle belongs in the bottom corner")
+        toggle.tap()
+        expectStatus(containing: "shown off, ink on screen 0")
+        XCTAssertEqual(toggle.label, "Show Annotations")
+        XCTAssertFalse(element("reader.chrome").exists, "The toggle's tap mustn't bring the bars up")
+        toggle.tap()
+        expectStatus(containing: "shown on, ink on screen 1")
+        point(0.5, 0.5).tap()
+        XCTAssertTrue(element("reader.chrome").waitForExistence(timeout: 3))
+        XCTAssertTrue(toggle.waitForNonExistence(timeout: 3), "The toggle should hide with the bars up")
+    }
+
+    /// The palette's Layers menu picks the active layer and opens the
+    /// layers page; the eraser's long-press gives the lasso.
+    func testPaletteLayersMenuAndLasso() {
+        launch()
+        openLayers()
+        let add = app.buttons["reader.layers.add"]
+        add.tap()
+        add.tap()
+        closeOptions()
+        expectStatus(containing: "layers 2, active Layer 2")
+        element("reader.chrome.annotate").tap()
+        expectStatus(containing: "annotating on")
+        let layers = element("reader.annotations.layers")
+        XCTAssertTrue(layers.waitForExistence(timeout: 5), "No Layers on the palette:\n\(app.debugDescription)")
+        layers.tap()
+        let first = app.buttons["Layer 1"].firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 3), "No layer menu:\n\(app.debugDescription)")
+        first.tap()
+        expectStatus(containing: "active Layer 1")
+
+        let eraser = element("reader.annotations.tool.eraser")
+        eraser.press(forDuration: 1.0)
+        let lasso = app.buttons["Lasso"].firstMatch
+        XCTAssertTrue(lasso.waitForExistence(timeout: 3), "No eraser menu:\n\(app.debugDescription)")
+        lasso.tap()
+        expectLabel(eraser, "Lasso")
+
+        layers.tap()
+        let open = app.buttons["Layers…"].firstMatch
+        XCTAssertTrue(open.waitForExistence(timeout: 3), "No Layers… item:\n\(app.debugDescription)")
+        open.tap()
+        XCTAssertTrue(app.buttons["reader.layers.add"].waitForExistence(timeout: 5),
+                      "Layers… didn't open the layers page:\n\(app.debugDescription)")
+    }
+
+    /// The Page row hides the page's picture so only the ink shows (and the
+    /// corner toggle stays out of a screenshot); Share Page then shares the
+    /// tracing; the next page brings the picture back while the layers keep
+    /// their own switches.
+    func testHiddenPageShowsInkOnlyAndComesBackOnTheNextPage() {
+        launch()
+        drawStroke()
+        openLayers()
+        let page = element("reader.layers.page")
+        reveal(page)
+        XCTAssertEqual(page.value as? String, "Shown")
+        page.tap()
+        expectValue(page, "Hidden")
+        closeOptions()
+        expectStatus(containing: "visible 1, shown on, ink on screen 1")
+        expectStatus(containing: "page hidden")
+        point(0.5, 0.5).tap()
+        XCTAssertTrue(element("reader.chrome").waitForNonExistence(timeout: 3), "Bars didn't hide")
+        XCTAssertFalse(element("reader.annotations.toggle").exists, "The toggle should stay out of a tracing screenshot")
+
+        openOptions()
+        let share = app.buttons["reader.menu.share"]
+        XCTAssertTrue(share.waitForExistence(timeout: 5))
+        share.tap()
+        let sheet = app.otherElements["ActivityListView"].firstMatch
+        let shown = sheet.waitForExistence(timeout: 10) || app.navigationBars["UIActivityContentView"].waitForExistence(timeout: 2)
+        XCTAssertTrue(shown || app.buttons["Copy"].exists, "Share didn't open the share sheet")
+        dismissShareSheet()
+        closeOptions()
+        expectStatus(containing: "page hidden")
+
+        // Right to left: a swipe to the right turns forward.
+        point(0.2, 0.5).press(forDuration: 0.05, thenDragTo: point(0.85, 0.5))
+        expectStatus(containing: "page shown")
+        point(0.85, 0.5).press(forDuration: 0.05, thenDragTo: point(0.2, 0.5))
+        expectStatus(containing: "visible 1, shown on, ink on screen 1")
+        expectStatus(containing: "page shown")
+    }
+
+    /// The demo shows on the first Annotate only (for a fresh profile with
+    /// `-annotationDemo`), Skip closes it, and the options row replays it.
+    func testGestureDemoShowsOnceAndReplays() {
+        launch(["-annotationDemo"])
+        let annotate = element("reader.chrome.annotate")
+        XCTAssertTrue(annotate.waitForExistence(timeout: 5))
+        annotate.tap()
+        let demo = element("reader.annotations.demo")
+        XCTAssertTrue(demo.waitForExistence(timeout: 5), "No demo on the first Annotate:\n\(app.debugDescription)")
+        expectValue(demo, "draw")
+        app.buttons["reader.annotations.demo.next"].tap()
+        expectValue(demo, "undo")
+        app.buttons["reader.annotations.demo.skip"].tap()
+        XCTAssertTrue(demo.waitForNonExistence(timeout: 3), "Skip should close the demo")
+        annotate.tap()
+        expectStatus(containing: "annotating off")
+        annotate.tap()
+        expectStatus(containing: "annotating on")
+        XCTAssertFalse(demo.waitForExistence(timeout: 2), "The demo shows on the first Annotate only")
+        annotate.tap()
+
+        openOptions(scrollTo: "reader.menu.annotationGestures").tap()
+        XCTAssertTrue(demo.waitForExistence(timeout: 5), "The options row should replay the demo")
+        let next = app.buttons["reader.annotations.demo.next"]
+        for _ in 0..<10 where next.label != "Got It" { next.tap() }
+        XCTAssertEqual(next.label, "Got It")
+        next.tap()
+        XCTAssertTrue(demo.waitForNonExistence(timeout: 3))
+    }
+
+    /// Opening the options while annotating lands on the Annotations group.
+    func testOptionsOpenAtAnnotationsWhileAnnotating() {
+        launch()
+        element("reader.chrome.annotate").tap()
+        expectStatus(containing: "annotating on")
+        openOptions()
+        let header = element("reader.menu.annotations")
+        XCTAssertTrue(header.waitForExistence(timeout: 3))
+        let panel: CGRect = element("reader.options.panel").frame
+        let near = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: header)
+        XCTAssertEqual(XCTWaiter().wait(for: [near], timeout: 3), .completed, "Annotations isn't on screen")
+        XCTAssertLessThan(header.frame.minY - panel.minY, panel.height * 0.35,
+                          "Annotations should sit near the top: \(header.frame) in \(panel)")
+    }
+
+    private func expectLabel(_ element: XCUIElement, _ label: String, file: StaticString = #filePath, line: UInt = #line) {
+        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", label), object: element)
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
+                       "Expected \(label), got \(element.label)", file: file, line: line)
+    }
+
+    /// Scrolls the layers page until `element` can be tapped: the iPhone's
+    /// half-height sheet and iPad popovers hide rows below (or above).
+    private func reveal(_ element: XCUIElement) {
+        let list = app.collectionViews.firstMatch
+        for _ in 0..<8 where !(element.exists && element.isHittable) {
+            if element.exists, element.frame.maxY < list.frame.midY { list.swipeDown() } else { list.swipeUp() }
+            sleep(1)
+        }
     }
 
     // MARK: Helpers for the options

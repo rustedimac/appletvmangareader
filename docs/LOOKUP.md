@@ -43,6 +43,26 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
   (John, 2026-12-02). The same in the vertical reader and on a zoomed
   page (`ReaderPageMenu`, `LookupSession.spot(atScreen:)`,
   `WebtoonStripController.lookupSpot(atWindowPoint:)`).
+- **Hold then drag** (John, 2026-12-04: "hold then drag should also work
+  for text lookup", like text selection in Photos). Once the hold on text
+  has lasted the page hold (0.4 s, `ReaderTouch.holdDuration`) and the
+  bubble is filling in, the finger's moves belong to Look Up
+  (`LookupSession.holdsTouch`): a move opens the panel at once, and the
+  selection runs from the held word to the character under the finger
+  (`LookupDrag.range`), tinted on the page while the finger is down. The
+  card shows that whole run when the dictionary knows it as one entry
+  (a compound the word splitter cut in two: ご機嫌 + 様 = ご機嫌様; it leads
+  the word chips, selected), otherwise the word under the finger, so a
+  drag also moves the card along the sentence (`LookupDrag.target`). Past
+  the bubble's edge the nearest character counts; the drag stays in the
+  held bubble. A light tick each time the card changes. Meanwhile the
+  page doesn't swipe, the strip doesn't scroll and the reader doesn't
+  close (`PagedReaderView.touchDrag`, `WebtoonStripController`'s pan
+  delegate). Nothing moves under the finger: the page moves clear of the
+  sheet when the finger lifts, and a side panel opened by the hold floats
+  over the page's trailing edge until then, taking its place beside the
+  page on lift (`LookupSession.openedUnderFinger`). A
+  move before the page hold passes is a swipe or scroll, as before.
 - **The panel:**
   - iPhone upright and narrow windows: a sheet at 45 % of the height that
     can be pulled up to full height. The page stays live above it (hold
@@ -137,8 +157,70 @@ the horizontal bubble so they run on every supported iOS.
 | Cache | `PageTextCache` | In memory and in Caches/LookUpPageText under a hashed page key, trimmed by size; `PageText.currentVersion` redoes older entries. A guest keeps nothing on disk. |
 | Hold → character | `ReaderPageMenu`, `LookupSession.spot(atScreen:)`, `LookupSession.read(at:)`, `PageTextBubble.characterIndex` | The overlay takes no touches and draws nothing until a hold finds text. Each page overlay reports where it sits on screen (it moves with page turns and zoom), and each loaded page hands its picture to the session (`register(page:source:)`, the newest 6 kept). A finger that comes down starts a read of the area under it; if a bubble lies within 6 pt of the finger, it fills in over what is left of `LookupHold.duration` (at least 0.25 s) and the panel opens unless the finger moves 10 pt. Moving the finger, or lifting it before 0.4 s, stops the read; a finger lifted after that while the text is still being read lets the read finish, and Look Up opens then if it found text (reads take about half a second each in the simulator). A hold off text does nothing, and its release (after 0.4 s) doesn't count as a tap. A read area grows by half the page's width on each side the held bubble runs into, up to 3 times. The vertical reader is UIKit: the hold asks `WebtoonStripController.lookupSpot(atWindowPoint:)`, and `WebtoonLookupLayer` (hosted in each strip page) hands over the page's tiles and draws the highlight. |
 | Split into words | `WordFinder` | Longest dictionary match at each position, with a few rules so particles don't swallow the next word, counters and context readings follow the tokenizer's hint, and kana-only words get no furigana. |
-| Conjugations | `Deinflector` | Rule tables written from grammar references for this app (no GPL/AGPL code copied): godan, ichidan, する / 来る, polite forms, て-form auxiliaries, colloquial contractions (てる, とく, ちゃう), い-adjectives. The card says how the form is built: "集めてる = 集める + て-form + progressive (てる)". |
+| Conjugations | `Deinflector` | Rule tables written from grammar references for this app (no GPL/AGPL code copied): godan, ichidan, する / 来る, polite forms, て-form auxiliaries, colloquial contractions (てる, とく, ちゃう), い-adjectives. The card says how the form is built: "集めてる = 集める + て-form + progressive (てる)". Slang and emphasis: an ee-slur (すげー → すごい), a drawn-out ending (あついー), and, only when the printed form is no word at all, a stretch inside the word (`stretchedSpellings`): extra っ (あっっつい, only adjectives, adverbs and exclamations), mid-word ー / 〜, a small vowel repeating the one before (すごぉい), a final kana written small (おいしぃ), a kana said three times (すごいいい). The card says "あっっつい = あつい, stretched for emphasis". |
 | Card | `LookupCard`, `LookupPanel` | Readable part-of-speech names (never tag codes), Tokyo pitch pattern drawn over the reading, JLPT level as a plain "JLPT N3" with an ⓘ that explains the source once (no official lists since 2010; Jonathan Waller's lists; John, 2026-12-03), up to four meanings per kanji. |
+
+## Meaning in context
+
+JMdict lists a word's meanings in a fixed order, and the first is often not
+the one the sentence uses. The card puts the meanings that likely fit first,
+under **In this sentence (likely)**, with the rest folded under **Other
+meanings (n)**: one tap opens them, nothing is hidden, and every meaning keeps
+its dictionary number. "Likely" because each layer can be wrong. Layers, all
+on the device:
+
+1. **Grammar** (`SenseFit`, every device). How the word is built and the word
+   after it say how it is used: conjugated as a verb or い-adjective, with
+   する, the adverbial く, before な (な-adjective), before の (noun or
+   の-adjective), before を / が / は / も / へ (noun), before the copula
+   (noun or な-adjective), or straight before a verb or adjective with no
+   particle (adverb: 結構おいしい, 大分疲れた). The fitting senses lead only
+   when the first sense doesn't fit (otherwise the usual order already
+   leads with one); senses whose tags say nothing (expressions, meanings in
+   another language without tags) always count as fitting. When the best
+   entry has no sense of that kind and another candidate has, that one
+   comes first (大分 before a verb is だいぶ, not the place name). Grammar
+   can't tell 暑い from 熱い or 厚い (all い-adjectives); the next layers can.
+2. **Translation** (`TranslationMatch`, iOS 26 with Japanese and English
+   translation already on the device; never offers a download, not in the
+   simulator). When a hold opens a bubble, it is translated into English in
+   the background (`LookupTranslation.translateInstalled`, the better Apple
+   Intelligence model on iOS 26.4 when it is there), once per bubble text.
+   Each sense scores the best share of one of its glosses' words found in
+   the translation (lower case, gloss notes in brackets dropped, a plain
+   English stem, little words like "the" ignored); the top senses among
+   those the grammar allows lead when they match at least half a gloss and
+   not every sense ties. If the best entry has no sense in the translation
+   and another candidate has, that one shows (あつい with "hot" is never
+   厚い, "thick"); a candidate you pick by hand stays. Only English meanings
+   are matched (the card shows the grammar pick for meanings in another
+   language). The line under the pick says which layer chose it.
+
+3. **Apple Intelligence** (`ModelPick`, `OnDeviceSensePicker`; iOS 26 on a
+   device with Apple Intelligence turned on; Settings > Default Reader
+   Settings > Japanese Look Up > Meaning by Apple Intelligence, one setting
+   for the whole app, on by default, hidden on other devices). The model gets
+   the bubble, the word, and every sense of the same-reading entries that
+   fits the grammar, numbered (at most 16, three glosses each), and answers
+   a number through guided generation (`@Generable`, greedy sampling,
+   permissive guardrails so comic text isn't refused). Asked once per word
+   of a bubble, after the grammar and translation picks show; the model is
+   prewarmed when the panel opens. Its answer leads the card and moves it to
+   that entry. Nothing leaves the device; simulators can't run the model.
+   The model first writes the sentence and the word's meaning in English,
+   then the number (`.reasoned`): on the benchmark's 10 made-up sentences it
+   got 8 right against 6 for the bare number, at about 0.6 s a pick warm
+   (M4 Pro Mac, macOS 26, 2026-12-03; first pick about 0.6 to 1.3 s). Letting
+   the stated meaning override the number (`.reasonedMatched`) got 7.
+
+**Same reading, can't tell** (`LookupCandidates.undecided`, John
+2026-12-03: "it can just show all 3"). When common entries read the same and
+score within 1 of the best (あつい: 暑い, 熱い, 厚い; はし; かう), fit the
+grammar, and the translation doesn't single one out, the card starts with
+"Same reading, could be any of these": up to four rows, each the word and its
+first meaning, the shown one ticked; a tap shows that entry's card. A
+translation that matches some of them keeps only those ("hot": 暑い and 熱い).
+"Could also be" lists the remaining candidates.
 
 ## The dictionary
 

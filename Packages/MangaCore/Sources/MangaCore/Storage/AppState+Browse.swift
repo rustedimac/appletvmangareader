@@ -2,7 +2,7 @@ import Foundation
 
 /// Per-profile browsing preferences (`BrowsePreferences`): Home layout,
 /// per-library sort / reading style / grid order, poster size, Continue
-/// Reading dismissals and the Caught Up row.
+/// Reading dismissals and the Up to Date row.
 public extension AppState {
     func browse(profile: UUID) -> BrowsePreferences {
         profileData[profile.uuidString]?.browse ?? BrowsePreferences()
@@ -20,9 +20,17 @@ public extension AppState {
 
     /// The settings a series opens with when it has none of its own: the
     /// profile default, with its library's reading style applied.
+    ///
+    /// PDF, EPUB and text books read left to right unless their library has
+    /// a reading style (John, 2026-12-03): the profile default is set for
+    /// manga, which mostly reads right to left. A series' own settings
+    /// still win (`readerSettings(for:profile:)`).
     func defaultReaderSettings(for series: SeriesSummary, profile: UUID) -> ReaderSettings {
-        let base = (profileData[profile.uuidString]?.defaultReaderSettings ?? .default).normalizedPairing
-        guard let style = browse(profile: profile).readingStyle(for: series) else { return base }
+        var base = (profileData[profile.uuidString]?.defaultReaderSettings ?? .default).normalizedPairing
+        guard let style = browse(profile: profile).readingStyle(for: series) else {
+            if series.format?.readsLeftToRightByDefault == true { base.direction = .leftToRight }
+            return base
+        }
         return style.apply(to: base)
     }
 
@@ -40,9 +48,9 @@ public extension AppState {
         browse(profile: profile).filterContinueReading(series) { progress($0, profile: profile)?.updatedAt }
     }
 
-    // MARK: Caught Up
+    // MARK: Up to Date
 
-    /// Caught Up series from libraries/categories the profile imports,
+    /// Up to Date series from libraries/categories the profile imports,
     /// newest first.
     func visibleCaughtUp(profile: UUID) -> [CaughtUpEntry] {
         browse(profile: profile).caughtUp.filter {
