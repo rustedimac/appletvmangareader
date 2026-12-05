@@ -99,7 +99,7 @@ extension AppModel {
         updateBrowse { $0.dismissFromContinueReading(ref, at: Date()) }
     }
 
-    // MARK: Caught Up
+    // MARK: Up to Date
 
     var caughtUpSeries: [SeriesSummary] {
         // Local like Favorites, so the content filter applies here too.
@@ -107,10 +107,11 @@ extension AppModel {
     }
 
     /// Called whenever series detail loads, with the summary the user
-    /// navigated with. Saves only when the Caught Up row changes.
+    /// navigated with. Saves only when the Up to Date row changes.
     func noteSeriesDetail(_ detail: SeriesDetail, summary: SeriesSummary) {
-        seriesCounts.record(SeriesCount(chapters: detail.chapters, seriesFormat: detail.summary.format ?? summary.format),
-                            for: summary.ref)
+        var count = SeriesCount(chapters: detail.chapters, seriesFormat: detail.summary.format ?? summary.format)
+        count.authors = detail.authors
+        seriesCounts.record(count, for: summary.ref)
         noteProgress(of: detail, for: summary.ref)
         var prefs = browsePreferences
         let before = prefs.caughtUp
@@ -120,7 +121,7 @@ extension AppModel {
         updateBrowse { $0.caughtUp = caughtUp }
     }
 
-    /// Drops Caught Up series that Home's feeds show with new chapters.
+    /// Drops Up to Date series that Home's feeds show with new chapters.
     func pruneCaughtUp(seenIn feeds: [SeriesSummary]) {
         var prefs = browsePreferences
         guard prefs.pruneCaughtUp(seenIn: feeds) else { return }

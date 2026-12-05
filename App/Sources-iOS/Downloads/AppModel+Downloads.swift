@@ -105,7 +105,7 @@ extension AppModel {
 }
 
 extension AppModel {
-    // MARK: Keep Next Unread Downloaded (docs/DOWNLOADS.md §2)
+    // MARK: Keep Next Chapters Downloaded (docs/DOWNLOADS.md §2)
 
     var keepNextUnreadDefault: Int { state.keepNextUnreadDefault(profile: activeProfile.id) }
 
