@@ -96,6 +96,7 @@ private struct WebtoonStripRepresentable: UIViewRepresentable {
         let controller = context.coordinator
         #if os(iOS)
         controller.onClose = context.environment.readerClose
+        controller.closeDrag = context.environment.readerCloseDrag
         #endif
         controller.sync()
         return controller.container
@@ -105,6 +106,7 @@ private struct WebtoonStripRepresentable: UIViewRepresentable {
         let controller = context.coordinator
         #if os(iOS)
         controller.onClose = context.environment.readerClose
+        controller.closeDrag = context.environment.readerCloseDrag
         #endif
         controller.sync()
         if !state.menuPresented {

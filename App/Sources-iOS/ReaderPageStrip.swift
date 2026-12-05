@@ -32,6 +32,18 @@ struct ReaderPageStrip: View {
     var onHeaderDrag: (CGFloat) -> Void = { _ in }
     var onHeaderDragEnd: (CGFloat, CGFloat) -> Void = { _, _ in }
 
+    init(session: ReaderSession,
+         onHeaderDrag: @escaping (CGFloat) -> Void = { _ in },
+         onHeaderDragEnd: @escaping (CGFloat, CGFloat) -> Void = { _, _ in }) {
+        self.session = session
+        self.onHeaderDrag = onHeaderDrag
+        self.onHeaderDragEnd = onHeaderDragEnd
+        // Centered on the current page from the first layout: the panel's
+        // glass fades in from how the strip first drew, so a scroll on
+        // appear showed the wrong pages until the slide-in ended (2026-12-05).
+        _position = State(initialValue: min(max(0, session.currentPage), max(0, session.pageCount - 1)))
+    }
+
     /// Height of a thumbnail's picture: smaller on a sideways iPhone, where
     /// the panel has to fit between the two bars.
     private var thumbnailHeight: CGFloat {
@@ -87,11 +99,20 @@ struct ReaderPageStrip: View {
     /// appears: a page far down the chapter may not exist on the first
     /// pass (and on a CI iPhone a right-to-left strip stayed at its start),
     /// so set the position and scroll again once it has been laid out.
+    /// With no animation: the panel's slide-in is animated, and a jump
+    /// inside that transaction slid the strip from the wrong pages.
     private func center(on page: Int, proxy: ScrollViewProxy) {
-        position = page
-        proxy.scrollTo(page, anchor: .center)
+        let jump = {
+            var instant = Transaction()
+            instant.disablesAnimations = true
+            withTransaction(instant) { proxy.scrollTo(page, anchor: .center) }
+        }
+        var instant = Transaction()
+        instant.disablesAnimations = true
+        withTransaction(instant) { position = page }
+        jump()
         for delay in [0.05, 0.3] {
-            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { proxy.scrollTo(page, anchor: .center) }
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { jump() }
         }
     }
 

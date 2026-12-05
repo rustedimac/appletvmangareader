@@ -252,16 +252,19 @@ side, a swipe, a key or a page turner, never hides them or brings them back,
 so once they're up they stay up until you tap the middle again (John,
 2026-11-30). The same rule is meant for Apple TV's page number.
 
-**Swipe down to close** (page reader only). A swipe straight down in the
-middle half of the page pulls it down, shrinking and fading like the Photos viewer; let go far
-enough down (or quickly) and the reader closes, otherwise the page springs
-back. It only counts when the swipe leans clearly vertical (a slanted swipe
+**Swipe down to close** (page, PDF and book readers). A swipe straight down in the
+middle half of the page pulls the whole reader down with the finger, page and
+bars together, shrinking a little and fading so the screen it was opened from
+shows through, like closing a photo in Photos (John, 2026-12-04: the bars used
+to stay put until the release). Let go far enough down (or quickly) and the
+reader carries on down, fades out and closes; otherwise it springs back
+(`ReaderCloseDrag`). It only counts when the swipe leans clearly vertical (a slanted swipe
 turns the page), never while the page is zoomed in or bigger than the screen
 (on the left and right quarters an up-or-down slide sets the screen
 brightness instead, when Slide for Brightness is on; John, 2026-12-01)
 (there a drag pans), and not while Look Up is open. In the vertical reader, where a swipe
-down scrolls, **swipe right** to close instead: the strip slides with the
-finger and fades, and closes if you let go far enough (a third of the
+down scrolls, **swipe right** to close instead: the whole reader slides with the
+finger and fades, bars included, and closes if you let go far enough (a third of the
 screen) or quickly. A swipe that leans vertical scrolls as before.
 
 **Pinch to zoom** (page reader and the cover popup), like the Photos

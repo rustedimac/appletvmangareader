@@ -86,9 +86,9 @@ struct PagedReaderView: View {
     @State private var slidingBrightness = false
     /// A swiped page is sliding the rest of the way in.
     @State private var settling = false
-    /// How far a mostly vertical downward drag has pulled the page (swipe
-    /// down to close the reader).
-    @State private var closeOffset: CGFloat = 0
+    /// Swipe down to close: moves the whole reader, bars included
+    /// (ReaderCloseDrag.swift).
+    @Environment(\.readerCloseDrag) private var closeDrag
     @Environment(\.readerClose) private var closeReader
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// The book's ink (docs/ANNOTATIONS.md); nil outside the reader.
@@ -115,11 +115,6 @@ struct PagedReaderView: View {
                     slotView(slot.item, viewport: slot.viewport, transform: slot.transform, size: geo.size)
                         .offset(x: slot.x)
                 }
-                #if os(iOS)
-                // Swipe down to close: the page follows the finger down,
-                // shrinking a little and fading, like the Photos viewer.
-                .modifier(CloseDragEffect(offset: closeOffset, height: geo.size.height))
-                #endif
                 // Not while annotating: the tool palette can sit anywhere
                 // along the bottom, and the page bar steps aside then too.
                 if session.loadState == .loaded, session.pageCount > 0, !isAnnotating,
@@ -668,7 +663,11 @@ struct PagedReaderView: View {
     /// middle a swipe down closes the reader. Which job a drag has gets
     /// decided once, when it starts.
     private var touchDrag: some Gesture {
-        DragGesture(minimumDistance: 12)
+        // Measured in the window: a swipe down moves the whole reader
+        // (ReaderCloseDrag), and a translation in the reader's own space
+        // would shrink as it moves, so the reader shook between the
+        // finger and rest every other frame.
+        DragGesture(minimumDistance: 12, coordinateSpace: .global)
             .updating($dragActive) { _, active, _ in active = true }
             .onChanged { value in
                 guard !session.isMenuPresented, pinchZoom == nil, !settling else { return }
@@ -713,9 +712,9 @@ struct PagedReaderView: View {
                     let dx = Double(translation.width), dy = Double(translation.height)
                     if closeDragAllowed, ReaderTouch.isCloseDrag(dx: dx, dy: dy) {
                         swipeOffset = 0
-                        closeOffset = translation.height
+                        closeDrag?.pull(CGSize(width: 0, height: translation.height))
                     } else {
-                        closeOffset = 0
+                        closeDrag?.pull(.zero)
                         swipeOffset = abs(dx) > abs(dy) ? translation.width : 0
                     }
                 }
@@ -745,7 +744,8 @@ struct PagedReaderView: View {
                 // read as a fast swipe (CI, 2026-12-04: a pinch out of 4x
                 // turned to page 2).
                 if sawPinch || recentPinch {
-                    withAnimation(Self.slide) { swipeOffset = 0; closeOffset = 0 }
+                    closeDrag?.cancel()
+                    withAnimation(Self.slide) { swipeOffset = 0 }
                     return
                 }
                 if !panned, !viewport.isZoomed, closeDragAllowed,
@@ -753,10 +753,10 @@ struct PagedReaderView: View {
                                                dy: Double(translation.height),
                                                velocity: Double(value.velocity.height),
                                                height: Double(container.height)) {
-                    closeReader()
+                    if let closeDrag { closeDrag.finish(close: closeReader) } else { closeReader() }
                     return
                 }
-                if closeOffset != 0 { withAnimation(Self.slide) { closeOffset = 0 } }
+                closeDrag?.cancel()
                 guard !panned, !viewport.isZoomed,
                       let direction = ReaderTouch.swipeTurn(dx: Double(translation.width),
                                                             dy: Double(translation.height),
@@ -849,9 +849,8 @@ struct PagedReaderView: View {
         dragSawPinch = true
         dragStart = nil
         touchPanning = false
-        if swipeOffset != 0 || closeOffset != 0 {
-            withAnimation(Self.slide) { swipeOffset = 0; closeOffset = 0 }
-        }
+        closeDrag?.cancel()
+        if swipeOffset != 0 { withAnimation(Self.slide) { swipeOffset = 0 } }
         let start = pinchDrawn ?? viewport.transform(canvas: currentCanvas, screen: screen)
         // Scale counts from the fingers' first spread (UIKit's own), so the
         // movement before the pinch was recognized isn't lost: a quick pinch
@@ -1563,26 +1562,6 @@ private struct DoubleTapArea: Shape {
             area.addRect(CGRect(x: rect.minX + CGFloat(cell.col) * w, y: rect.minY + CGFloat(cell.row) * h, width: w, height: h))
         }
         return area
-    }
-}
-#endif
-
-#if os(iOS)
-/// Swipe down to close: the page follows the finger down, shrinking a
-/// little and fading. A modifier of its own so the reader's body stays
-/// quick to type-check.
-private struct CloseDragEffect: ViewModifier {
-    let offset: CGFloat
-    let height: CGFloat
-
-    func body(content: Content) -> some View {
-        let fraction: CGFloat = offset / max(1, height)
-        let scale: CGFloat = 1 - min(0.15, fraction * 0.4)
-        let opacity: Double = 1 - min(0.5, Double(fraction))
-        return content
-            .offset(y: offset)
-            .scaleEffect(scale)
-            .opacity(opacity)
     }
 }
 #endif
