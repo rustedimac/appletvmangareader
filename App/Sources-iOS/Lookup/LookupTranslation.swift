@@ -58,6 +58,19 @@ enum LookupTranslation {
         return false
     }
 
+    /// The bubble in English for `TranslationMatch`, only when both
+    /// languages are already on the device (iOS 26: no view, never a
+    /// download sheet). Nil in the simulator, which has no models.
+    static func translateInstalled(_ text: String) async -> String? {
+        guard !isSimulator else { return nil }
+        if let high = await translateHighFidelity(text, from: japanese, to: english) { return high }
+        if #available(iOS 26, *) {
+            guard await LanguageAvailability().status(from: japanese, to: english) == .installed else { return nil }
+            return try? await TranslationSession(installedSource: japanese, target: english).translate(text).targetText
+        }
+        return nil
+    }
+
     /// Translates with the high-fidelity model when it is installed; nil
     /// otherwise, and the caller falls back to `translationTask`.
     static func translateHighFidelity(_ text: String, from source: Locale.Language, to target: Locale.Language) async -> String? {

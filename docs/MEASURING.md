@@ -17,7 +17,7 @@ builds.
 | Disk cache read | `DiskImageCache.data(for:)` | Reading a cached page from Caches |
 | Image decode | `ImageDecoder.decode` | ImageIO downsample plus the display-format copy |
 | Border crop | `PageCropCache.crop` | Finding a page's white or black margins |
-| Picture clean-up | `PictureProcessor.process` | Page Tone, Noise Reduction, upscale and sharpen on the GPU |
+| Picture clean-up | `PictureProcessor.process` | Scan Clean-Up, Noise Reduction, upscale and sharpen on the GPU |
 | Page turn | `PageTurnTiming` (from `ReaderSession`) | A press or tap to the new spread's images being set on screen (the next frame draws them); ends early if another turn starts first |
 | State save | `StateStore.write` | Encoding and storing the whole saved state, on its background queue (every page turn records the page) |
 

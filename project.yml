@@ -152,6 +152,10 @@ targets:
         # shown at the bottom of Settings with the version and build.
         MRGitCommit: ""
         UIApplicationSupportsIndirectInputEvents: true
+        # Lets our own display links (the vertical reader's scroll driver)
+        # run at 120 Hz on ProMotion iPhones; without it iPhone caps them at
+        # 60 (docs/PERFORMANCE.md). iPad doesn't need the key.
+        CADisableMinimumFrameDurationOnPhone: true
         # Split View and Slide Over on iPad.
         UIRequiresFullScreen: false
         # Background app refresh checks favorites for new chapters
