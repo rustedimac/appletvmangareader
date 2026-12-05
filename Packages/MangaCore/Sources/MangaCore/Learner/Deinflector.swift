@@ -45,7 +45,11 @@ public struct DeinflectionRule: Sendable {
 public struct DeinflectionStep: Sendable, Equatable {
     public var name: String
     public var isStem: Bool
-    public init(_ name: String, isStem: Bool = false) { self.name = name; self.isStem = isStem }
+    /// The plain spelling a stretched one was read as (あっっつい -> あつい), for the card's form line.
+    public var spelling: String?
+    public init(_ name: String, isStem: Bool = false, spelling: String? = nil) {
+        self.name = name; self.isStem = isStem; self.spelling = spelling
+    }
 }
 
 public struct Deinflection: Sendable {
@@ -65,6 +69,7 @@ public enum Deinflector {
     static let colloquialSound = "colloquial sound change (ai/oi → ee)"
     static let trailingDropped = "drawn-out ending dropped"
     public static let katakanaSpelling = "katakana spelling"
+    public static let stretched = "stretched for emphasis"
     static let irrealisStem = "未然形"
     public static let suruVerb = "する"
 
@@ -272,14 +277,103 @@ public enum Deinflector {
         return out
     }
 
+    static let smallVowels: [Character: Character] = [
+        "ぁ": "あ", "ぃ": "い", "ぅ": "う", "ぇ": "え", "ぉ": "お",
+        "ァ": "ア", "ィ": "イ", "ゥ": "ウ", "ェ": "エ", "ォ": "オ",
+    ]
+
+    /// The vowel a kana ends in, as a hiragana vowel (か -> あ, ぉ -> お).
+    static let vowelOf: [Character: Character] = {
+        let rows = ["あかがさざただなはばぱまやらわぁゃゎ", "いきぎしじちぢにひびぴみりぃ",
+                    "うくぐすずつづぬふぶぷむゆるぅゅ", "えけげせぜてでねへべぺめれぇ", "おこごそぞとどのほぼぽもよろをぉょ"]
+        var d: [Character: Character] = [:]
+        for (row, vowel) in zip(rows, Array("あいうえお")) {
+            for c in row {
+                d[c] = vowel
+                if let k = JapaneseText.toKatakana(String(c)).first { d[k] = vowel }
+            }
+        }
+        return d
+    }()
+
+    /// Plain spellings of a word stretched for emphasis inside it, best
+    /// guess first: あっっつい and あつーい -> あつい, すご〜い -> すごい,
+    /// すごぉい -> すごい, おいしぃ -> おいしい, すごいいい -> すごい.
+    /// Only tried when the printed form isn't a word (WordFinder.lookup).
+    public static func stretchedSpellings(_ s: String) -> [String] {
+        let chars = Array(s)
+        guard chars.count >= 3, let first = chars.first, JapaneseText.isJapanese(first),
+              !"っッーぁぃぅぇぉァィゥェォ〜～".contains(first) else { return [] }
+        // Long marks and wave dashes after hiragana, a run of small っ cut to
+        // one, and a small vowel that only repeats the vowel before it.
+        var base: [Character] = []
+        for (n, c) in chars.enumerated() {
+            let previous = base.last
+            // A mark at the very end is the drawn-out ending's (colloquialVariants: すげー).
+            let last = n == chars.count - 1
+            if "〜～".contains(c), !last { continue }
+            if c == "ー", !last, let p = previous, JapaneseText.isHiragana(p) { continue }
+            if "っッ".contains(c), let p = previous, "っッ".contains(p) { continue }
+            if let big = smallVowels[c], let p = previous {
+                let vowel = vowelOf[c]
+                if n == chars.count - 1 {
+                    // おいしぃ: a final small vowel is the word's last kana written small.
+                    base.append(big); continue
+                }
+                if vowelOf[p] == vowel || smallVowels[p] != nil { continue }
+            }
+            base.append(c)
+        }
+        // A kana said three or more times running is one kana or two (すごいいい, かわいいいい).
+        func collapsed(_ text: [Character], keep: Int) -> [Character] {
+            var out: [Character] = []
+            var i = 0
+            while i < text.count {
+                var j = i
+                while j < text.count, text[j] == text[i] { j += 1 }
+                let run = j - i
+                let n = run >= 3 && JapaneseText.isKana(text[i]) && text[i] != "ー" ? keep : run
+                out.append(contentsOf: repeatElement(text[i], count: n))
+                i = j
+            }
+            return out
+        }
+        // Emphasis っ dropped altogether: あっつい -> あつい, すっごい -> すごい.
+        // It follows the first kana or two (あっつい, ほんっと), never ends the word.
+        let noSokuon = base.enumerated().filter { n, c in !("っッ".contains(c) && (1...2).contains(n) && n < base.count - 1) }.map(\.element)
+        var bases = [noSokuon, base]
+        // やだぁ, まじでぇ: a final small vowel that repeats the vowel before is the drawn-out ending.
+        if chars.count >= 2, let small = chars.last, smallVowels[small] != nil, vowelOf[small] == vowelOf[chars[chars.count - 2]] {
+            bases += bases.map { Array($0.dropLast()) }
+        }
+        var out: [String] = []
+        for candidate in bases {
+            for text in [collapsed(candidate, keep: 1), collapsed(candidate, keep: 2), candidate] {
+                let t = String(text)
+                if t != s, text.count >= 2, !out.contains(t) { out.append(t) }
+            }
+        }
+        return out
+    }
+
     /// Every dictionary form the printed form could come from, the printed
-    /// form itself first.
-    public static func deinflect(_ surface: String, maxDepth: Int = 6) -> [Deinflection] {
+    /// form itself first. With `stretched`, also the forms of its plain
+    /// spellings (stretchedSpellings), each marked as stretched.
+    public static func deinflect(_ surface: String, maxDepth: Int = 6, stretched: Bool = false) -> [Deinflection] {
         var out = [Deinflection(text: surface, need: .all, steps: [])]
         var seen: Set<String> = ["\(surface)|\(WordClass.all.rawValue)"]
         var frontier = out
-        for (variant, why) in colloquialVariants(surface) {
-            let d = Deinflection(text: variant, need: .all, steps: [DeinflectionStep(why)])
+        var seeds: [(String, [DeinflectionStep])] = colloquialVariants(surface).map { ($0.text, [DeinflectionStep($0.step)]) }
+        if stretched {
+            for plain in stretchedSpellings(surface) {
+                let step = DeinflectionStep(Self.stretched, spelling: plain)
+                seeds.append((plain, [step]))
+                // すっげー: stretched, then the ee sound change.
+                seeds += colloquialVariants(plain).map { ($0.text, [DeinflectionStep($0.step), step]) }
+            }
+        }
+        for (variant, steps) in seeds {
+            let d = Deinflection(text: variant, need: .all, steps: steps)
             if seen.insert("\(variant)|\(WordClass.all.rawValue)").inserted { out.append(d); frontier.append(d) }
         }
         for _ in 0..<maxDepth {

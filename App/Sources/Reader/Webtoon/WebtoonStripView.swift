@@ -309,8 +309,8 @@ final class WebtoonPageFailureView: UIView {
         retryLabel.accessibilityTraits = .button
         let hint = UILabel()
         hint.text = Platform.retryHint
-        // TextStyle.detail in UIKit: body (29 pt) on Apple TV, caption on touch.
-        hint.font = .preferredFont(forTextStyle: Platform.isTV ? .body : .caption1)
+        // TextStyle.detail in UIKit: body (29 pt) on Apple TV, subheadline on touch.
+        hint.font = .preferredFont(forTextStyle: Platform.isTV ? .body : .subheadline)
         hint.textColor = .secondaryLabel
         stack.axis = .vertical
         stack.alignment = .center
