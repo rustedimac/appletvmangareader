@@ -27,7 +27,7 @@ home.splash,Home,"Launch splash; Home appears whole once every server has loaded
 lib.grid,Library and browsing,"Library: server, then libraries/categories, then poster grid with infinite paging",Y,Y,Y,shipped,#5,N,"iPhone/iPad: posters grow to fill each row, gaps stay small and even"
 lib.filters,Library and browsing,"Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults",Y,Y,Y,shipped,#56,Y,
 lib.sort,Library and browsing,"Sort and View: sort options, poster size, per-library defaults with Reset",Y,Y,Y,shipped,#27 #116,Y,"Live preview drawer on Apple TV, sheet on iPhone"
-lib.az,Library and browsing,"A to Z jump index for big libraries, with Korean (ㄱ–ㅎ) and Japanese (kana rows, kanji by reading) in one index",Y,Y,Y,shipped,#27 #116,Y,"Korean/Japanese titles sorted before or after the Latin ones don't throw off the letters"
+lib.az,Library and browsing,"A to Z jump index for big libraries, with Korean (ㄱ–ㅎ) and Japanese (kana rows, kanji by reading) in one index, listing only letters that have titles",Y,Y,Y,shipped,#27 #116,Y,"Korean/Japanese titles sorted before or after the Latin ones don't throw off the letters"
 lib.list,Library and browsing,List layout as well as poster grid,Y,Y,Y,shipped,#123 #141,N,"Every library starts in Grid; List per library or as the profile default"
 lib.shuffle,Library and browsing,Shuffle button for a random order,Y,Y,Y,shipped,#123 #141,N,
 lib.author,Library and browsing,"Sort by author, and the author under poster titles in Library and Collection (Show Author, on by default)",Y,Y,Y,shipped,#228,Y,"Kavita, Suwayomi, Komga, OPDS, Calibre and Free Library authors; series without one sort last"
