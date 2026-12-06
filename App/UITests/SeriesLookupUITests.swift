@@ -1,7 +1,7 @@
 import XCTest
 
 /// TV-SERIES-LOOKUP: on Apple TV the series page's title, authors and tags
-/// take focus and look things up, and the description shows two lines with
+/// take focus and search the app, and the description shows two lines with
 /// More (John, 2026-11-29: the iPhone features on Apple TV too). Demo
 /// servers: every series is by "Demo Author", tagged "Demo", and has a
 /// description longer than two lines.
@@ -32,48 +32,28 @@ final class SeriesLookupUITests: XCTestCase {
                        "\(element) never matched \(format). Focus: \(focusedDescription())", file: file, line: line)
     }
 
-    func testTitleOffersSearchInAppAndAPhoneCode() {
-        select(title, .up)
-        XCTAssertTrue(panel.waitForExistence(timeout: 5), "Title didn't open the lookup panel")
-        let inApp = app.buttons["series.lookup.app"]
-        XCTAssertTrue(inApp.exists)
-        waitFor(inApp, "hasFocus == true")
-        // What's behind is locked while the panel is open.
-        XCTAssertFalse(app.buttons["series.continue"].exists)
-
-        // The web search is a QR code for the phone.
-        select(app.buttons["series.lookup.web"], .down)
-        XCTAssertTrue(app.element("series.lookup.qr").waitForExistence(timeout: 5), "No QR code")
-
-        // Menu closes the panel, not the page, and focus goes back.
-        remote.press(.menu)
-        waitFor(panel, "exists == false")
-        XCTAssertTrue(title.exists, "Menu left the series page")
-        waitFor(title, "hasFocus == true")
-
-        // Search in App shows the title's results on top of the series page.
+    /// A click on the title shows its results right away: no choices
+    /// panel and no web search (John, 2026-12-04).
+    func testTitleSearchesTheApp() {
         let name = title.label
-        remote.press(.select)
-        XCTAssertTrue(inApp.waitForExistence(timeout: 5))
-        waitFor(inApp, "hasFocus == true")
-        remote.press(.select)
+        select(title, .up)
+        XCTAssertFalse(panel.exists, "The title opened a panel")
         assertResultsThenBack(for: name, returnsTo: title)
     }
 
-    func testAuthorChipSearchesTheAuthorsSeries() {
+    /// The author is text on the detail line, like iPhone and iPad, not a
+    /// chip, and a click shows the author's series (John, 2026-12-04).
+    func testAuthorSearchesTheAuthorsSeries() {
         let author = app.buttons["series.author.Demo Author"]
+        XCTAssertTrue(author.waitForExistence(timeout: 10))
+        // On the detail line: level with "Completed · 2 of 8 read".
+        let meta = app.staticTexts["series.meta"]
+        XCTAssertTrue(meta.waitForExistence(timeout: 5))
+        XCTAssertEqual(author.frame.midY, meta.frame.midY, accuracy: 2, "The author isn't on the detail line")
+        XCTAssertLessThanOrEqual(author.frame.maxX, meta.frame.minX + 2)
         select(author, .up)
-        XCTAssertTrue(panel.waitForExistence(timeout: 5), "Author didn't open the lookup panel")
-        XCTAssertEqual(app.element("series.lookup.title").label, "Demo Author")
-        remote.press(.menu)
-        waitFor(panel, "exists == false")
-        waitFor(author, "hasFocus == true")
+        XCTAssertFalse(panel.exists, "The author opened a panel")
         // Titles never contain "Demo Author": these are the author's series.
-        remote.press(.select)
-        let inApp = app.buttons["series.lookup.app"]
-        XCTAssertTrue(inApp.waitForExistence(timeout: 5))
-        waitFor(inApp, "hasFocus == true")
-        remote.press(.select)
         assertResultsThenBack(for: "Demo Author", returnsTo: author)
     }
 
@@ -177,7 +157,7 @@ final class SeriesLookupUITests: XCTestCase {
         XCTAssertTrue(meta.waitForExistence(timeout: 10))
         XCTAssertTrue(meta.label.range(of: #"\d+\x{00A0}of\x{00A0}\d+\x{00A0}read"#, options: .regularExpression) != nil
                       || meta.label.range(of: #"\d+ of \d+ read"#, options: .regularExpression) != nil, meta.label)
-        // Authors moved to chips, so they aren't repeated on the line.
+        // The author is its own button in front of the line, not repeated in it.
         XCTAssertFalse(meta.label.contains("Demo Author"))
     }
 
