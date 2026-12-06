@@ -1,8 +1,9 @@
 import Foundation
 
 /// The paged reader's swipe to turn on touch screens (John, 2026-12-05,
-/// "like Photos"): the spread follows the finger with the next one beside
-/// it across a small gap, a swipe can start as soon as the finger moves,
+/// "like Photos"): the spread follows the finger with the next one right
+/// beside it, edge to edge with no gap (John, 2026-12-06: "complete
+/// seamless"), a swipe can start as soon as the finger moves,
 /// and a page still sliding in can be caught by the next touch, so pages
 /// flip as fast as the finger swipes. The app drives the slide with
 /// `SwipeSpring`; these are the rules it follows.
@@ -12,14 +13,10 @@ public enum PageSwipe {
     /// travel isn't lost: the page jumps to the finger when it starts.
     public static let startDistance = 6.0
 
-    /// The gap (points) between the spread sliding out and the one sliding
-    /// in. The reader's background shows through it. One width on every
-    /// device and orientation, like the gap between photos in Photos.
-    public static let gap = 20.0
-
-    /// From one spread's place to the next one's: a screen and the gap.
+    /// From one spread's place to the next one's: one screen width, so the
+    /// spread sliding in touches the one sliding out.
     public static func pitch(width: Double) -> Double {
-        max(0, width) + gap
+        max(0, width)
     }
 
     /// Where the neighbor brought in by a swipe is drawn: to the right of

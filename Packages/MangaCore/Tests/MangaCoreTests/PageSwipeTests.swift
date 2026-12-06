@@ -5,18 +5,17 @@ final class PageSwipeTests: XCTestCase {
     private let width = 400.0
     private var pitch: Double { PageSwipe.pitch(width: width) }
 
-    // MARK: Gap
+    // MARK: Seamless
 
-    func testNeighborSitsAGapAway() {
-        XCTAssertEqual(PageSwipe.pitch(width: 400), 420)
-        // Dragged 30 left: the right neighbor's left edge is 20 past the
-        // current spread's right edge (370 + 20).
-        XCTAssertEqual(PageSwipe.neighborX(offset: -30, width: 400), 390)
-        XCTAssertEqual(PageSwipe.neighborX(offset: 30, width: 400), -390)
-        // The gap is the same on every width (nitpick: one gap app-wide).
+    func testNeighborTouchesTheCurrentSpread() {
+        XCTAssertEqual(PageSwipe.pitch(width: 400), 400)
+        // Dragged 30 left: the right neighbor's left edge is the current
+        // spread's right edge (370), no gap (John, 2026-12-06).
+        XCTAssertEqual(PageSwipe.neighborX(offset: -30, width: 400), 370)
+        XCTAssertEqual(PageSwipe.neighborX(offset: 30, width: 400), -370)
         for w in [402.0, 874, 744, 1133, 1032, 1376] {
             let neighbor = PageSwipe.neighborX(offset: -1, width: w)
-            XCTAssertEqual(neighbor - (-1 + w), PageSwipe.gap, accuracy: 1e-9)
+            XCTAssertEqual(neighbor, -1 + w, accuracy: 1e-9)
         }
     }
 
@@ -62,11 +61,11 @@ final class PageSwipeTests: XCTestCase {
     // MARK: Interrupt
 
     func testCatchPastHalfwayTurnsNow() {
-        // Sliding toward the right neighbor (target -420), caught at -300:
-        // the turn happens and the new spread is held 120 right of its place.
+        // Sliding toward the right neighbor (target -400), caught at -300:
+        // the turn happens and the new spread is held 100 right of its place.
         let caught = PageSwipe.interrupt(offset: -300, pending: .right, width: width)
         XCTAssertEqual(caught.turn, .right)
-        XCTAssertEqual(caught.offset, 120)
+        XCTAssertEqual(caught.offset, 100)
         // Nothing moves: the old spread, now the left neighbor, is drawn
         // where it was.
         XCTAssertEqual(PageSwipe.neighborX(offset: caught.offset, width: width), -300)
@@ -85,7 +84,7 @@ final class PageSwipeTests: XCTestCase {
     }
 
     func testCatchTowardLeft() {
-        let caught = PageSwipe.interrupt(offset: 400, pending: .left, width: width)
+        let caught = PageSwipe.interrupt(offset: 380, pending: .left, width: width)
         XCTAssertEqual(caught.turn, .left)
         XCTAssertEqual(caught.offset, -20)
     }

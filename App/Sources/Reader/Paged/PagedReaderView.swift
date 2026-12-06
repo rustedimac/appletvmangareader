@@ -119,7 +119,7 @@ struct PagedReaderView: View {
                 ForEach(slots(width: geo.size.width)) { slot in
                     slotView(slot.item, viewport: slot.viewport, transform: slot.transform, size: geo.size)
                         // Where the slot is drawn, for layout UI tests
-                        // (`PageSwipeUITests` measures the gap).
+                        // (`PageSwipeUITests` checks they touch).
                         .background {
                             Color.clear
                                 .accessibilityElement()
@@ -301,15 +301,18 @@ struct PagedReaderView: View {
         #if os(iOS)
         var result = [Slot(item: current, viewport: viewport, transform: pinchDrawn, x: swipeOffset)]
         // Dragging left brings in what's on the right, like pressing right,
-        // a gap away (`PageSwipe.gap`): the reader's background shows
-        // between them.
+        // edge to edge with no gap (John, 2026-12-06). Both slots sit on
+        // whole device pixels, so no hairline of background shows between
+        // them mid-slide.
+        let x = (swipeOffset * displayScale).rounded() / displayScale
+        result[0].x = x
         if swipeOffset != 0, width > 0 {
             let toward: ScreenDirection = swipeOffset < 0 ? .right : .left
             if let neighbor = session.navigator.neighbor(toward: toward), neighbor != current {
                 let forward = settings.direction.isForward(toward)
                 result.append(Slot(item: neighbor,
                                    viewport: forward ? .start(settings.direction) : .end(settings.direction),
-                                   x: CGFloat(PageSwipe.neighborX(offset: Double(swipeOffset), width: Double(width)))))
+                                   x: CGFloat(PageSwipe.neighborX(offset: Double(x), width: Double(width)))))
             }
         }
         return result
@@ -691,7 +694,7 @@ struct PagedReaderView: View {
 
     /// One finger: pans a spread bigger than the screen (zoomed, Fit Width),
     /// otherwise swipes to turn: the spread follows the finger with the
-    /// next one beside it, a gap apart, and a swipe that turns slides the
+    /// next one right beside it, and a swipe that turns slides the
     /// next one all the way in (John, 2026-11-29: it snapped back showing
     /// the new page). A touch catches a spread still sliding, so pages flip
     /// as fast as the finger swipes (John, 2026-12-05; MangaCore
