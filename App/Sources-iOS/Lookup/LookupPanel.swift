@@ -806,35 +806,45 @@ struct LookupWordColorsButton: View {
         .accessibilityLabel(text(.wordColors))
         .accessibilityIdentifier("lookup.words.legend")
         .popover(isPresented: $showsLegend) {
-            VStack(alignment: .leading, spacing: Space.s) {
-                Text(text(.wordColors))
-                    .font(.headline)
-                ForEach(LookupWordColors.levels, id: \.self) { level in
-                    HStack(spacing: Space.s) {
-                        Capsule().fill(LookupWordColors.color(level).opacity(0.2))
-                            .overlay(Capsule().strokeBorder(LookupWordColors.color(level).opacity(0.75), lineWidth: 1)) // chrome-ok: sample chip in its legend
-                            .frame(width: 28, height: 16)
-                        Text(text(.jlpt, String(level)))
-                            .font(.callout)
-                    }
-                    .accessibilityElement(children: .combine)
-                }
-                HStack(spacing: Space.s) {
-                    Capsule().strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1, dash: [4, 3])) // chrome-ok: sample chip in its legend
-                        .frame(width: 28, height: 16)
-                    Text(text(.notInDictionaryShort))
-                        .font(.callout)
-                }
-                .accessibilityElement(children: .combine)
-                Text(text(.jlptNote))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+            // Whole when it fits; scrolls when the popover is short (a
+            // landscape iPad with the ⓘ low on screen, a small iPhone).
+            ViewThatFits(in: .vertical) {
+                legend
+                ScrollView { legend }
             }
-            .frame(maxWidth: 280, alignment: .leading)
-            .padding()
             .presentationCompactAdaptation(.popover)
             .accessibilityIdentifier("lookup.words.legendText")
         }
+    }
+
+    private var legend: some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Text(text(.wordColors))
+                .font(.headline)
+            ForEach(LookupWordColors.levels, id: \.self) { level in
+                HStack(spacing: Space.s) {
+                    Capsule().fill(LookupWordColors.color(level).opacity(0.2))
+                        .overlay(Capsule().strokeBorder(LookupWordColors.color(level).opacity(0.75), lineWidth: 1)) // chrome-ok: sample chip in its legend
+                        .frame(width: 28, height: 16)
+                    Text(text(.jlpt, String(level)))
+                        .font(.callout)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            HStack(spacing: Space.s) {
+                Capsule().strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1, dash: [4, 3])) // chrome-ok: sample chip in its legend
+                    .frame(width: 28, height: 16)
+                Text(text(.notInDictionaryShort))
+                    .font(.callout)
+            }
+            .accessibilityElement(children: .combine)
+            Text(text(.jlptNote))
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(width: 280, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding()
     }
 }

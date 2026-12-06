@@ -44,10 +44,13 @@ private struct SeriesDetailContent: View {
     @State private var markError: MarkError?
     /// Which libraries/categories of its server the series is in.
     @State private var placement: SeriesPlacement?
+    #if os(iOS)
     /// A tapped title or author waiting for Search in App / Search the Web.
     @State private var lookup: Lookup?
-    /// The genre page a tag opened, or a Search in App's results, on top
-    /// of this page so Back returns here (every platform; John 2026-12-04).
+    #endif
+    /// The genre page a tag opened, or a title's or author's results, on
+    /// top of this page so Back returns here (every platform; John
+    /// 2026-12-04).
     @State private var query: SeriesQuery?
     /// Pushes `query` onto the tab's path; `query` is only the fallback
     /// for a stack without one (`seriesNavigation(path:)`).
@@ -69,21 +72,15 @@ private struct SeriesDetailContent: View {
     @State private var titleTap: CGPoint?
     #endif
 
+    #if os(iOS)
     fileprivate struct Lookup: Identifiable {
         let id = UUID()
         var text: String
-        #if os(iOS)
         /// What was tapped; the choices point at it.
         var source: Source = .title
         enum Source { case title, author }
-        #endif
-        #if os(tvOS)
-        /// What had focus, to put it back when the panel closes.
-        var origin: Field = .title
-        /// The panel shows the web search QR code instead of the choices.
-        var showsWebCode = false
-        #endif
     }
+    #endif
 
     private struct MarkError: Identifiable {
         let id = UUID()
@@ -99,9 +96,8 @@ private struct SeriesDetailContent: View {
         case primary
         #if os(tvOS)
         case title
+        case author(String)
         case chip(String)
-        case lookupApp
-        case lookupWeb
         #endif
     }
 
@@ -110,8 +106,11 @@ private struct SeriesDetailContent: View {
             VStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
                 header
                 if let detail {
-                    SeriesBookmarksSection(series: series.ref, chapters: detail.chapters) { open($0, page: $1) }
-                    chapterList(shown(detail), all: detail)
+                    Group {
+                        SeriesBookmarksSection(series: series.ref, chapters: detail.chapters) { open($0, page: $1) }
+                        chapterList(shown(detail), all: detail)
+                    }
+                    .seriesColumn()
                 } else if let errorMessage {
                     BrowseMessage(title: "Couldn't load this series", message: errorMessage,
                                   systemImage: "exclamationmark.triangle") { Task { await load() } }
@@ -129,14 +128,6 @@ private struct SeriesDetailContent: View {
         .navigationBarTitleDisplayMode(.inline)
         #endif
         .defaultFocus($focus, .primary)
-        #if os(tvOS)
-        // Title and author lookups slide in on the choices panel; Menu
-        // closes it first (docs/DESIGN_GUIDE.md "Choices panel").
-        .choicePanel(isPresented: lookup != nil) { lookupPanel }
-        // The floating tab bar would sit over the panel's top edge.
-        .toolbar(lookup != nil ? .hidden : .automatic, for: .tabBar)
-        .onRemoteExit(perform: lookup == nil ? nil : closeLookup)
-        #endif
         .navigationDestination(item: $query) { SeriesQueryView(query: $0) }
         #if os(iOS)
         .toolbar {
@@ -311,9 +302,9 @@ private struct SeriesDetailContent: View {
                 .accessibilityIdentifier("series.meta")
         }
         #else
-        // Click the title for Search in App or a web search on the phone
-        // (John, 2026-11-29). Plain text until it has focus.
-        Button { openLookup(summary.title, from: .title) } label: {
+        // Click the title to search the app for it (John, 2026-11-29; no
+        // web search since 2026-12-04). Plain text until it has focus.
+        Button { searchInApp(summary.title) } label: {
             Text(summary.title)
                 .font(.title2.bold())
                 .lineLimit(2)
@@ -322,16 +313,7 @@ private struct SeriesDetailContent: View {
         .focused($focus, equals: .title)
         .accessibilityHint("Search for this title")
         .accessibilityIdentifier("series.title")
-        // Authors are chips under the title block (`lookupChips`), so the
-        // line holds status, format and how much is read.
-        if let detail {
-            let line = MetaLine.join(metaDetails(detail))
-            if !line.isEmpty {
-                Text(line)
-                    .foregroundStyle(.secondary)
-                    .accessibilityIdentifier("series.meta")
-            }
-        }
+        if let detail { metaLine(detail) }
         #endif
         if let server = model.state.server(series.ref.serverID),
            let location = SeriesPlacement.line(server: server.name, placement: placement) {
@@ -442,8 +424,8 @@ private struct SeriesDetailContent: View {
 
     #endif
 
-    /// A web search for a title or author: the default browser on iPhone
-    /// and iPad, a QR code for the phone on Apple TV.
+    /// A web search for a title or author, in the default browser (iPhone
+    /// and iPad; Apple TV searches the app only).
     static func webSearchURL(_ text: String) -> URL? {
         var parts = URLComponents(string: "https://www.google.com/search")
         parts?.queryItems = [URLQueryItem(name: "q", value: text)]
@@ -456,107 +438,88 @@ private struct SeriesDetailContent: View {
     }
 
     #if os(tvOS)
-    /// Authors, then genres and tags, as focusable chips.
+    /// "Demo Author · Completed · 2 of 8 read", the same line as on iPhone
+    /// and iPad: each author name is text in the link color that takes
+    /// focus like the title, and a click shows their series in this app
+    /// (John, 2026-12-04: not a chip, and no web search). Each part is its
+    /// own piece with the dots `Space.xs` either side (a word space, as on
+    /// the server line below), so every gap matches and a focused name's
+    /// platter (`Space.xs` past it) stays clear of the dot after it.
     @ViewBuilder
-    private var lookupChips: some View {
-        if let detail {
-            let chips = detail.authors.map { LookupChip(kind: .author, text: $0) }
-                + detail.genres.map { LookupChip(kind: .tag, text: $0) }
-            if !chips.isEmpty {
-                TagChips(chips: chips.reduce(into: [LookupChip]()) { if !$0.contains($1) { $0.append($1) } },
-                         focus: $focus, focusKey: { Field.chip($0.id) }) { chip in
-                    switch chip.kind {
-                    case .author: openLookup(chip.text, from: .chip(chip.id))
-                    case .tag: show(.genre(chip.text, serverID: series.ref.serverID))
+    private func metaLine(_ detail: SeriesDetail) -> some View {
+        let authors = detail.authors.reduce(into: [String]()) { if !$0.contains($1) { $0.append($1) } }
+        let parts = metaDetails(detail)
+        if !authors.isEmpty || !parts.isEmpty {
+            FlowLayout(spacing: 0, lineSpacing: 0) {
+                ForEach(Array(authors.enumerated()), id: \.element) { index, name in
+                    // The comma rides inside the name's button, so the
+                    // platter never covers it half-way.
+                    Button { searchInApp(name) } label: {
+                        Text(index < authors.count - 1 ? name + ", " : name).lineLimit(1)
                     }
+                    .buttonStyle(LookupTextStyle(color: .accentColor, inline: true))
+                    .focused($focus, equals: .author(name))
+                    .accessibilityLabel(name)
+                    .accessibilityHint("Shows this author's series")
+                    .accessibilityIdentifier("series.author.\(name)")
                 }
-            }
-        }
-    }
-
-    private func openLookup(_ text: String, from origin: Field) {
-        lookup = Lookup(text: text, origin: origin)
-        // tvOS drops a focus change made in the pass the panel appears.
-        DispatchQueue.main.async { focus = .lookupApp }
-    }
-
-    private func closeLookup() {
-        let origin = lookup?.origin
-        lookup = nil
-        DispatchQueue.main.async { focus = origin }
-    }
-
-    /// The lookup panel: Search in App, or a QR code that opens a web
-    /// search on the phone (Apple TV has no web browser).
-    @ViewBuilder
-    private var lookupPanel: some View {
-        if let lookup {
-            VStack(alignment: .leading, spacing: Space.s) {
-                Image(systemName: "magnifyingglass")
-                    .font(.title2)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                Text(lookup.text)
-                    .font(.headline)
-                    .lineLimit(2)
-                    .padding(.bottom, Space.xs)
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("series.lookup.title")
-                if lookup.showsWebCode, let url = Self.webSearchURL(lookup.text),
-                   let code = WiFiBackupView.qrImage(url.absoluteString) {
-                    Text("Scan with your phone's camera to search the web.")
-                        .font(.callout)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Image(uiImage: code)
-                        .interpolation(.none)
-                        .resizable()
-                        .scaledToFit()
-                        .frame(width: 360, height: 360)
-                        .padding(Space.s)
-                        .background(Color.white, in: RoundedRectangle(cornerRadius: Radius.small))
-                        .padding(.top, Space.s)
-                        .accessibilityLabel("QR code for a web search for \(lookup.text)")
-                        .accessibilityIdentifier("series.lookup.qr")
-                    lookupButton("Close", systemImage: "xmark", field: .lookupWeb,
-                                 identifier: "series.lookup.close") { closeLookup() }
-                        .padding(.top, Space.s)
-                } else {
-                    lookupButton("Search in App", systemImage: "magnifyingglass", field: .lookupApp,
-                                 identifier: "series.lookup.app") {
-                        // Results open on top of this page, so Back comes
-                        // back here with focus where it was (John,
-                        // 2026-12-01: the Search tab's Back closed the app).
-                        let text = lookup.text
-                        closeLookup()
-                        DispatchQueue.main.async { show(.search(text)) }
+                if !parts.isEmpty {
+                    HStack(spacing: 0) {
+                        ForEach(Array(parts.enumerated()), id: \.offset) { index, part in
+                            if index > 0 || !authors.isEmpty {
+                                // `Space.xxs` more after a name, so its
+                                // focus platter doesn't touch the dot.
+                                metaDot.padding(.leading, index == 0 ? Space.xxs : 0)
+                            }
+                            metaText(part)
+                        }
                     }
-                    lookupButton("Search the Web on Phone", systemImage: "qrcode", field: .lookupWeb,
-                                 identifier: "series.lookup.web") {
-                        self.lookup?.showsWebCode = true
-                        DispatchQueue.main.async { focus = .lookupWeb }
-                    }
-                    Text("Press Menu to go back.")
-                        .font(TextStyle.detail)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, Space.xs)
+                    // VoiceOver and tests read the details as one line.
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(MetaLine.join(parts))
+                    .accessibilityAddTraits(.isStaticText)
+                    .accessibilityIdentifier("series.meta")
                 }
             }
             .tvFocusSection()
-            .defaultFocus($focus, lookup.showsWebCode ? .lookupWeb : .lookupApp)
         }
     }
 
-    private func lookupButton(_ title: String, systemImage: String, field: Field, identifier: String,
-                              action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: systemImage)
-                .lineLimit(1)
-                .padding(.vertical, RowMetrics.textInset)
-                .frame(maxWidth: .infinity, alignment: .leading)
+    /// The dot between parts of the author line.
+    private var metaDot: some View {
+        metaText("·")
+            .padding(.horizontal, Space.xs)
+    }
+
+    /// Plain text on the author line, as tall as the author buttons so the
+    /// line shares one center.
+    private func metaText(_ text: String) -> some View {
+        Text(text)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .frame(minHeight: Size.minTarget)
+    }
+
+    /// Genres and tags, as focusable chips; each opens every series with it
+    /// on this server.
+    @ViewBuilder
+    private var lookupChips: some View {
+        if let detail {
+            let chips = detail.genres.map { LookupChip(text: $0) }
+            if !chips.isEmpty {
+                TagChips(chips: chips.reduce(into: [LookupChip]()) { if !$0.contains($1) { $0.append($1) } },
+                         focus: $focus, focusKey: { Field.chip($0.id) }) { chip in
+                    show(.genre(chip.text, serverID: series.ref.serverID))
+                }
+            }
         }
-        .focused($focus, equals: field)
-        .accessibilityIdentifier(identifier)
+    }
+
+    /// A title's or author's results, on top of this page, so Back comes
+    /// back here with focus where it was (John, 2026-12-01: the Search
+    /// tab's Back closed the app).
+    private func searchInApp(_ text: String) {
+        show(.search(text))
     }
     #endif
 
@@ -1395,6 +1358,35 @@ private struct LookupChoices: ViewModifier {
         let limit = 40
         guard text.count > limit else { return text }
         return String(text.prefix(limit - 1)).trimmingCharacters(in: .whitespaces) + "…"
+    }
+}
+#endif
+
+extension View {
+    /// iPhone and iPad: on a large canvas (`LargeCanvas`, a 13-inch iPad or
+    /// an iPad mini in landscape) the bookmarks strip and chapter card are at
+    /// most the readable form column, leading on the content margin, so they
+    /// line up with Settings' forms (888 pt rows read stretched on a 13-inch
+    /// iPad, 2026-12-02). Narrower windows and Apple TV don't change.
+    @ViewBuilder func seriesColumn() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        modifier(SeriesColumn())
+        #endif
+    }
+}
+
+#if os(iOS)
+private struct SeriesColumn: ViewModifier {
+    @Environment(\.isLargeCanvas) private var isLargeCanvas
+
+    func body(content: Content) -> some View {
+        // Capped, then full width again, leading: the page's column keeps
+        // the window's width (a narrower column was centered, cover and all).
+        content
+            .frame(maxWidth: isLargeCanvas ? Size.formColumn : .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 #endif

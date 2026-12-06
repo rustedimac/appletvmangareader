@@ -88,6 +88,7 @@ literal number to line them up; both come from this rule.
 | `Form` (Settings and its pages via `SettingsPage`, Customize Home, Back Up and Restore) | `readableFormColumn()`: cards always start at the system inset, under the large title; on wide windows they are at most `Size.formColumn` (700 pt) wide with the spare width on the trailing side, never centered (a centered column leaves the title hanging at the edge). Content margins, so the scroll indicator stays at the window edge |
 | A `Form` with no navigation title to line up with (the first-run Welcome) | `centeredFormColumn()`: the same 700 pt column, centered with equal space on both sides once the window is wide enough (13-inch iPad, iPad mini landscape); narrower windows keep the plain insets. A leading column there left a third of a 13-inch iPad empty (John, 2026-11-29) |
 | Scroll pages of row cards (Library's server list) | `readableScrollColumn()`, the same leading-aligned column for a non-form scroll view (use it instead of `screenMargins()`, not with it). No vertical scroll indicator either |
+| The series page's bookmarks strip and chapter card | `seriesColumn()`: on a large canvas (`LargeCanvas`, 1,000 pt or wider) at most the 700 pt form column, leading on the content margin, so they line up with Settings' forms (888 pt rows read stretched on a 13-inch iPad); full width elsewhere |
 
 The A–Z index is an overlay in the trailing margin, like the system section
 index, so a grid keeps equal margins on both sides. Its letters are a 12 pt
@@ -360,6 +361,27 @@ still scales with a text style: `.custom(name, size:, relativeTo: .headline)`. t
 - `.footnote` and `.subheadline` aren't in the tvOS table; use `.caption` or
   `.body` instead.
 
+### Text on large iPads (`LargeCanvas`)
+
+A window at least 1,000 pt wide (a 13-inch iPad either way up, an iPad mini
+in landscape) is read at arm's length, so the small text that labels
+artwork and the reader's chrome goes one step up there (John, 2026-12-02:
+it was iPhone-sized on a 13-inch iPad). One rule, `LargeCanvas` in
+`DesignTokens.swift`, applied with `.textStyle(_:)`:
+
+| Role | Elsewhere | Large canvas |
+| --- | --- | --- |
+| `.caption`: poster titles, the reader's info pills | caption | footnote |
+| `.badge`: lines and badges under a title | caption2 | caption |
+| `.readerTitle` / `.readerSubtitle`: the reader bar's title and chapter | subheadline / caption2 | headline / caption |
+| `.readerCounter`: the page counter | footnote | subheadline |
+
+The iOS tab view sets `isLargeCanvas` from the window's width; the reader's
+bars set it from their own (the reader can open outside the tab view).
+Rows, values and footers use `TextStyle.detail` / `fineDetail` / `value`,
+which are larger on every iPhone and iPad already, so the step leaves them
+alone. iPhones, an iPad mini in portrait and Apple TV don't change.
+
 ### Text sizes on Apple TV
 
 John (2026-11-30): text in Settings was still too small from the couch,
@@ -457,7 +479,11 @@ mixes servers (Favorites) goes on a line under the author. No count, page count 
 2026-11-30: the corner badge already has the unread count, the bar along
 the cover's bottom edge the progress, and the posters get the room). The
 saved `PosterCaption` is kept for old data but nothing reads it; List rows
-keep their "42 chapters" detail line. Don't add lines under a poster. Every progress bar (cover bar, List rows) fills with `ProgressBarStyle.fill`,
+keep their "42 chapters" detail line. Don't add lines under a poster. On
+a large canvas (`LargeCanvas`) the default Grid's posters are at least
+180 pt wide (150 elsewhere on iPad) so they read in proportion to the
+larger titles; a Large Grid someone picked stays 190 pt, and
+`PosterGridMetrics.fit` keeps the gap and edges as everywhere. Every progress bar (cover bar, List rows) fills with `ProgressBarStyle.fill`,
 an explicit colour, never `.tint`: on Apple TV the tint inside a focusable card is grey and
 the bar disappeared on its dark track. By the App Color System that colour is the
 progress orange (orange means reading progress only); the code uses system blue
@@ -706,6 +732,15 @@ list's title `<prefix>.<setting>.title`. UI tests drive them with
 
 - Every label in a row, chip or button is **one line** (`lineLimit(1)`). If
   it doesn't fit, shorten it or make it a row; never let it wrap.
+- On iPhone and iPad everything a finger presses takes a **44 pt** touch.
+  A control that can't be 44 pt tall without changing the design (a tag
+  chip) keeps its look and gets `.contentShape(MinTargetShape())`: a hit
+  area at least 44 pt, centred on it, with no change to layout. A plain
+  text button or menu (Collection's Sort menu and direction) takes
+  `.frame(minHeight: Size.minTarget)` inside its label: an outer frame or
+  content shape on the button doesn't widen its touch. Exceptions: the reader bar's grouped
+  buttons (36 pt wide by design, #202) and a single system bar button
+  (UIKit gives those their own larger touch area).
 - Text keeps `RowMetrics.textInset` (8 pt) of headroom above and below
   inside its platter, on top of the system button padding.
 - Buttons side by side are the **same height**. An icon-only button beside a
@@ -787,18 +822,20 @@ consistency audit checks new screens for the rest (docs/HIG_AUDIT.md).
 
 ### Text that acts, lookup chips (series page)
 
-On the Apple TV series page (John, 2026-11-29) the title and a long
-description are buttons drawn as plain text until they take focus, then a
-white platter like a focused system button (`LookupTextStyle`); the platter
-reaches past the text so the column still lines up. Authors (with a person
-symbol) and genres/tags sit under the title block as one wrapping row of
-66 pt chips (`TagChips`, `FlowLayout`, `Space.l` apart), so the remote moves
-across them like any row. A title or author opens the choices panel with
-Search in App (the results, a shelf per server headed "Results for “…”",
-open on top of the series page, so Back returns to it with focus where it
-was; iPhone and iPad do the same) and Search the Web
-on Phone (a QR code, since Apple TV has no browser); a tag opens every
-series with it on that server, and Back returns the same way. A description
+On the Apple TV series page (John, 2026-11-29) the title, the authors and a
+long description are buttons drawn as plain text until they take focus, then
+a white platter like a focused system button (`LookupTextStyle`); the
+platter reaches past the text so the column still lines up. Authors are
+link-colored names at the start of the detail line, "Demo Author ·
+Completed · 2 of 8 read", like iPhone and iPad (John, 2026-12-04: not
+chips). Genres/tags sit under the title block as one wrapping row of 66 pt
+chips (`TagChips`, `FlowLayout`, `Space.l` apart), so the remote moves
+across them like any row. A click on the title or an author searches this
+app only, no choices panel and no web search (John, 2026-12-04): the
+results, a shelf per server headed "Results for “…”", open on top of the
+series page, so Back returns to it with focus where it was (iPhone and
+iPad open results the same way from their choices). A tag opens
+every series with it on that server, and Back returns the same way. A description
 longer than two lines fades its second line and shows More; a click opens
 it in place and Less closes it. Text that fits stays plain, unfocusable
 text.
@@ -819,6 +856,11 @@ options on iPhone, Sort & View, share) behaves the same way, from
   no series opened). The content behind stays visible, not usable.
 - System sheets: `.slideUpSheet()` (half height and full height, grabber,
   background interaction off). Never `.presentationBackgroundInteraction(.enabled…)`.
+- Sort & View on a regular-width window (iPad) opens at
+  `LibraryOptionsSheetMetrics.regularDetent` (600 pt), tall enough for the
+  tabs and all six sort options without scrolling, with large tabs
+  (`.controlSize(.large)`, at least 36 pt); half height showed four of six
+  on a 13-inch iPad. iPhones keep half height.
 - Panels the app draws: `TapOutsideToClose(action:)` behind the panel, under
   the bars so their buttons still work.
 - Stepper rows in the reader options (Page Timer, Column Width, Brightness,
@@ -1077,6 +1119,7 @@ Transparency, Increase Contrast and Reduce Motion.
   tappable; orange means reading progress only (progress bars, unread
   counts, current page), and nothing tappable is orange. "Accent" in this
   guide means the violet tint. Text keeps 4.5:1 and glyphs 3:1 against
+<<<<<<< HEAD
   their ground. John, 2026-12-06: Quiet tint on iPhone and iPad (Apple's
   grounds, labels and status colours, violet tint), Brand surfaces on
   Apple TV, no gradients in the interface.
@@ -1110,6 +1153,18 @@ Transparency, Increase Contrast and Reduce Motion.
 - **Light and dark.** The tvOS app is dark only; iPhone and iPad follow the
   system's light or dark setting. The reader is always dark-backed, with its
   own page colors (`ReaderHost` and Top Shelf read links set it).
+=======
+  their ground. The code moves from the system accent to these tokens in
+  follow-up PRs. That PR re-measures two spots: a label on the white
+  Apple TV focus platter, and a value plus chevron drawn in the tint.
+- **Focus.** The system focus engine (lift, scale) stays. The brand focus
+  is the lift plus a violet ring (prototype; Apple TV colour direction not
+  final).
+- **Light and dark.** Settings > Display > Appearance: Automatic (the
+  device's setting), Light or Dark, on iPhone, iPad and Apple TV; rules in
+  "Light and dark" below. The reader is always dark-backed, with its own
+  page colors (`ReaderHost` and Top Shelf read links set it).
+>>>>>>> origin/main
 - **Open:** our own radius scale for controls (until then, keep the
   control's shape and never mix radii in one row).
 
@@ -1117,6 +1172,44 @@ No user-selectable app themes: Settings > Theme (from Theme Lab) was removed
 on 2026-11-28 because it couldn't restyle Apple's own controls and screens
 mixed the theme with system platters. Section labels use
 `sectionLabelStyle()` or `SettingsHeader`, titles a text style.
+
+### Light and dark (`Shared/Design/Appearance.swift`)
+
+John (2026-12-04): "support dark mode, based on system settings". Settings >
+Display > Appearance is Automatic (the default: the device's own Light or
+Dark setting), Light or Dark, on iPhone, iPad and Apple TV. It is a setting
+of the device, not of a profile. The Apple TV app was locked to Dark from
+2026-11-25 until then.
+
+- **Every screen is built for both.** Text is `.primary` / `.secondary`
+  (or a `UIColor` label color), fills are system fills and grouped
+  backgrounds, chrome is the Glass.swift helpers. None of these need a
+  second value.
+- **No `.white` or `.black` for text or fills on the page.** They are right
+  only on a surface that is the same in both appearances: a cover and what
+  sits on it (tags, the progress bar's track), a scrim over the page, a
+  tinted button, a QR code's white card, a shadow, a mask, and the reader.
+  A focused Apple TV plate is white with black text in both, like the
+  system's, and needs a shadow so it has an edge on a light page.
+- **A custom color has a value for each**: `Color(light:dark:)`, defined
+  once with a name (`PosterPlaceholder`), or a color set with a Dark
+  variant (`LaunchBackground`). Give the contrast against its ground in
+  the comment: 4.5:1 for text, 3:1 for large text and for shapes.
+- **Tint on a light page**: system blue text on white is 4.0:1, which is
+  enough only at 17 pt semibold or larger. Smaller tinted text (a caption
+  link, a status word) uses `.primary` or `.secondary`, or sits on a filled
+  shape with white text.
+- **Never `preferredColorScheme` or `\.colorScheme` to set the app's
+  look**; `followsAppAppearance()` on the scene's root sets the window, so
+  sheets, popovers, alerts and the keyboard agree. The readers keep
+  `.preferredColorScheme(.dark)` on their own presentation.
+- **Check both**: every screen in Light and in Dark, on Apple TV, iPhone,
+  iPad 13-inch and iPad mini. UI tests pin one with `-uiTestingAppearance
+  light|dark`; unpinned tests follow the simulator (an Apple TV simulator
+  is Dark and can't be switched).
+- **Apple TV draws the page ground itself**, from the Apple TV's own
+  setting. A pinned Light or Dark draws its own flat ground behind the app
+  (`PinnedPageGround`); don't assume the system's gradient is there.
 
 ### Glass and transparency (`Shared/Design/Glass.swift`)
 
@@ -1183,7 +1276,7 @@ fixed translucent fill for chrome; those ignore every one of those settings.
 - [ ] Changes apply as they're made; no Save button (server form excepted).
 - [ ] Scrolling to the first item shows the title again.
 - [ ] Looks right with the largest Dynamic Type size and with Bold Text on.
-- [ ] On iPhone and iPad, looks right in both light and dark mode.
+- [ ] Looks right in both Light and Dark, on every platform ("Light and dark").
 - [ ] Floating chrome uses the Glass.swift helpers; reads with Reduce Transparency on and off.
 
 ## Layout tests

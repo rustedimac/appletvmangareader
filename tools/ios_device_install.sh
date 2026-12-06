@@ -9,7 +9,7 @@
 # works), Developer Mode on the device, and xcodegen.
 #
 # PAID=1 builds from project-paid.yml (iCloud sync and push) for a paid team;
-# see docs/PAID_MEMBERSHIP.md.
+# see docs/PAID_BUILD.md.
 set -eu
 TEAM="${1:?usage: $0 <TEAM_ID> [device]}"
 DEVICE="${2:-}"

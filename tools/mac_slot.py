@@ -234,6 +234,44 @@ KEEP_UDIDS = ("07BBADF0", "4EBA8AC3", "05B57BD2", "A53651BB")
 KEEP_NAMES = re.compile(r"gamescanner|john|^CI |^Apple TV$|^LT |^ann-|^iPhone 18 Pro|^iPhone 17$|^iPad mini \(A1[0-9] Pro\)$|^iPad mini \(A20 Pro\)$", re.I)
 
 
+SIM_DEVICES = os.path.join(HOME, "Library", "Developer", "CoreSimulator", "Devices")
+
+
+def moved_sim_target(udid, devices=None):
+    """Where a simulator moved to another drive really lives. Its folder in
+    CoreSimulator/Devices is then a link to <drive>/.../Devices/<UDID>
+    (docs/CI.md, external drive). None for an ordinary simulator."""
+    link = os.path.join(devices or SIM_DEVICES, udid)
+    if not os.path.islink(link):
+        return None
+    target = os.path.realpath(link)
+    if os.path.basename(target).upper() != udid.upper() or os.path.basename(os.path.dirname(target)) != "Devices":
+        return None
+    return target
+
+
+def remove_moved_sim(udid, target, devices=None):
+    """After `simctl delete` removed a moved simulator's link, delete the data
+    it pointed at, or it stays on the drive. Only a folder named after the
+    UDID inside a Devices folder, and only once the link is gone."""
+    link = os.path.join(devices or SIM_DEVICES, udid)
+    if not target or os.path.lexists(link) or not os.path.isdir(target):
+        return False
+    if os.path.basename(target).upper() != udid.upper() or os.path.basename(os.path.dirname(target)) != "Devices":
+        return False
+    shutil.rmtree(target, ignore_errors=True)
+    return not os.path.exists(target)
+
+
+def simctl_delete(udid):
+    """`xcrun simctl delete`, plus the data of a simulator moved to another drive."""
+    target = moved_sim_target(udid)
+    r = subprocess.run(["xcrun", "simctl", "delete", udid], capture_output=True, text=True)
+    if r.returncode == 0 and target:
+        remove_moved_sim(udid, target)
+    return r
+
+
 def delete_sims(udids):
     """Delete simulators, refusing any a queued or running job needs, any
     booted one, and the protected ones. Exit 1 if any was refused."""
@@ -259,7 +297,7 @@ def delete_sims(udids):
             refused = 1
             print(f"kept {u}: {why}")
             continue
-        r = subprocess.run(["xcrun", "simctl", "delete", U], capture_output=True, text=True)
+        r = simctl_delete(U)
         print(f"deleted {u} ({name})" if r.returncode == 0 else f"failed {u} ({name}): {r.stderr.strip()}")
         refused |= r.returncode != 0
     return refused
@@ -1287,7 +1325,7 @@ def ac_clean(dry, why_now=""):
             continue
         ac_log("delete simulator %s (%s) (%s)" % (name, U, why), dry)
         if not dry:
-            r = subprocess.run(["xcrun", "simctl", "delete", U], capture_output=True, text=True)
+            r = simctl_delete(U)
             if r.returncode != 0:
                 ac_log("FAILED to delete simulator %s: %s" % (U, r.stderr.strip()))
             else:
@@ -1651,11 +1689,45 @@ def dd_self_test():
     return 0
 
 
+def moved_sim_self_test():
+    import tempfile
+    u = "0123ABCD-0000-4000-8000-00000000ABCD"
+    with tempfile.TemporaryDirectory() as t:
+        devices = os.path.join(t, "home", "Devices")
+        drive = os.path.join(t, "drive", "CoreSimulator", "Devices")
+        os.makedirs(devices)
+        os.makedirs(os.path.join(drive, u, "data"))
+        os.symlink(os.path.join(drive, u), os.path.join(devices, u))
+        other = "0123ABCD-0000-4000-8000-00000000FFFF"
+        os.makedirs(os.path.join(devices, other))
+        fails = []
+        target = moved_sim_target(u, devices)
+        if target != os.path.realpath(os.path.join(drive, u)):
+            fails.append("moved sim target not found: %r" % target)
+        if moved_sim_target(other, devices) is not None:
+            fails.append("ordinary sim reported as moved")
+        if remove_moved_sim(u, target, devices):
+            fails.append("removed drive data while the link still existed")
+        os.unlink(os.path.join(devices, u))  # what simctl delete does
+        if not remove_moved_sim(u, target, devices) or os.path.exists(target):
+            fails.append("drive data left behind after delete")
+        odd = os.path.join(t, "photos")
+        os.makedirs(odd)
+        if remove_moved_sim(u, odd, devices) or not os.path.isdir(odd):
+            fails.append("removed a folder that isn't a simulator")
+        for f in fails:
+            print("FAIL " + f)
+        if fails:
+            return 1
+    print("moved-simulator delete self-test passed")
+    return 0
+
+
 def main():
     if len(sys.argv) == 2 and sys.argv[1] == "self-test":
         # Runs on Linux in CI's UI lint job: a broken mac_slot.py would
         # otherwise merge and then fail every Mac job.
-        return dd_self_test() or ac_self_test()
+        return dd_self_test() or moved_sim_self_test() or ac_self_test()
     if len(sys.argv) == 3 and sys.argv[1] == "in-use":
         return in_use(sys.argv[2])
     if len(sys.argv) >= 3 and sys.argv[1] == "delete-sim":

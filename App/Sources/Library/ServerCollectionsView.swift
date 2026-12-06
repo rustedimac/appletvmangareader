@@ -27,6 +27,7 @@ struct ServerCollectionLinks: View {
 /// Every list of one kind on a server, as a grid of covers.
 struct ServerCollectionsView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.isLargeCanvas) private var isLargeCanvas
     let server: ServerConfig
     let kind: ServerCollectionKind
 
@@ -64,7 +65,7 @@ struct ServerCollectionsView: View {
 
     private var grid: some View {
         let density = model.gridDensity
-        let fit = PosterGridMetrics.fit(available: gridWidth, minimum: density.points,
+        let fit = PosterGridMetrics.fit(available: gridWidth, minimum: density.points(largeCanvas: isLargeCanvas),
                                         spacing: density.spacingPoints)
         return LazyVGrid(columns: fit.columns, alignment: .leading, spacing: density.spacingPoints + 8) {
             ForEach(items) { item in
@@ -145,7 +146,7 @@ private struct CollectionPoster: View {
             if collection.coverURL == nil {
                 Image(systemName: collection.kind.symbolName)
                     .font(.largeTitle)
-                    .foregroundStyle(.white.opacity(0.5))
+                    .foregroundStyle(PosterPlaceholder.text.opacity(0.7))
                     .offset(y: -width * 0.4)
             }
         }
@@ -156,14 +157,14 @@ private struct CollectionPoster: View {
     private var caption: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(collection.title)
-                .font(width < PosterMetrics.width ? TextStyle.badge : TextStyle.caption)
+                .textStyle(width < PosterMetrics.width ? .badge : .caption)
                 // Plain text color even inside the button (iPhone, iPad).
                 .foregroundStyle(.primary)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
             if let caption = collection.caption {
                 Text(caption)
-                    .font(TextStyle.badge)
+                    .textStyle(.badge)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
