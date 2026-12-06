@@ -6,7 +6,7 @@
 #
 # which sets MR_TEAM_ID and MR_APS_ENVIRONMENT and generates
 # MangaReader.xcodeproj from it. Plain `xcodegen generate` goes back to the
-# free build. See docs/PAID_MEMBERSHIP.md and docs/ICLOUD.md.
+# free build. See docs/PAID_BUILD.md and docs/ICLOUD.md.
 #
 # XcodeGen merges this over project.yml: dictionaries merge key by key,
 # so only the additions are listed here.

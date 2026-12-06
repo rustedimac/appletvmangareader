@@ -39,15 +39,33 @@ final class TopShelfPublisher {
         }
     }
 
+    /// The last gates and when and for what they were loaded. Progress
+    /// saves reschedule the publisher every few seconds while reading, so
+    /// the gates (a server call each) are reused for a while.
+    private var cachedGates: (key: String, at: Date, gates: [UUID: SeriesGate])?
+    static let gateLifetime: TimeInterval = 10 * 60
+
+    private func gates(for model: AppModel) async -> [UUID: SeriesGate] {
+        let key = model.contentKey + "|" + model.contentFilterKey
+        if let c = cachedGates, c.key == key, Date().timeIntervalSince(c.at) < Self.gateLifetime,
+           c.gates.count == model.servers.count {
+            return c.gates
+        }
+        let gates = await model.topShelfGates()
+        cachedGates = (key, Date(), gates)
+        return gates
+    }
+
     func publish() async {
         // The Top Shelf shows the owner's reading, never a guest's.
         guard let model, !model.isGuest else { return }
-        // The Top Shelf follows the profile's content filter, and shows
-        // nothing for a profile that asks for its PIN to open.
+        // The Top Shelf follows the profile's content filter made stricter
+        // (`TopShelfSafety`: never adult or NSFW series, whatever the
+        // settings), and shows nothing for a profile that asks for its PIN.
         let profile = model.activeProfile.id
-        if model.hasContentFilter { await model.refreshHiddenSeries() }
+        let gates = await gates(for: model)
         guard !Task.isCancelled else { return }
-        let snapshot = TopShelfSnapshot.make(from: model.state, gates: model.contentGates,
+        let snapshot = TopShelfSnapshot.make(from: model.state, gates: gates,
                                              isPrivate: model.requiresPINToOpen(profile) && model.hasParentalPIN,
                                              homeContinueReading: model.homeContinueReading)
         guard snapshot != published else { return }
@@ -87,6 +105,21 @@ final class TopShelfPublisher {
 }
 
 extension AppModel {
+    /// Each server's gate for its Top Shelf filter
+    /// (`TopShelfSafety.filter`). A server that can't answer is left out,
+    /// so the snapshot lists nothing from it (fails closed).
+    func topShelfGates() async -> [UUID: SeriesGate] {
+        let targets = servers.map { (client(for: $0), TopShelfSafety.filter(contentFilter(for: $0.id))) }
+        return await withTaskGroup(of: (UUID, SeriesGate?).self) { group in
+            for (c, filter) in targets {
+                group.addTask { (c.config.id, try? await c.seriesGate(for: filter)) }
+            }
+            var out: [UUID: SeriesGate] = [:]
+            for await (id, gate) in group { if let gate { out[id] = gate } }
+            return out
+        }
+    }
+
     /// Starts publishing the Top Shelf. Does nothing without the App Group
     /// (unsigned simulator builds) or in UI tests.
     func startTopShelf() {
