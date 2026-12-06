@@ -208,13 +208,20 @@ private struct SeriesDetailContent: View {
     private var header: some View {
         #if os(tvOS)
         HStack(alignment: .top, spacing: 60) {
+            // The cover's focus section runs the header's full height, so
+            // Left from Continue reaches the cover even when the column
+            // beside it is taller than the cover.
             coverButton(width: 360)
+                .frame(maxHeight: .infinity, alignment: .top)
+                .focusSection()
             VStack(alignment: .leading, spacing: 20) {
                 titleBlock
                 aboutBlock
                 actions.padding(.top, 10)
             }
         }
+        // The cover column fills the row's height (`maxHeight` above).
+        .fixedSize(horizontal: false, vertical: true)
         // The section spans the page's width, so Up from the Release menu
         // (trailing end of the Chapters line, under no button) still lands
         // in the header instead of going nowhere.
