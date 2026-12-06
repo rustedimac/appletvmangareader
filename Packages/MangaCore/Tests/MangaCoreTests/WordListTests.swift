@@ -1,0 +1,135 @@
+import XCTest
+@testable import MangaCore
+
+final class WordListTests: XCTestCase {
+    let server = UUID()
+    let otherServer = UUID()
+
+    func series(_ id: String, server: UUID? = nil) -> SeriesSummary {
+        SeriesSummary(ref: SeriesRef(serverID: server ?? self.server, seriesID: id), title: "Sample Series \(id)", coverURL: nil)
+    }
+
+    func seen(_ s: SeriesSummary, chapter: String = "c1", page: Int, at seconds: Double, sentence: String = "悩むんよね？") -> WordAppearance {
+        WordAppearance(series: s, chapterID: chapter, chapterTitle: "Chapter 1", chapterNumber: 1, page: page,
+                       sentence: sentence, box: TextBox(x: 0.1, y: 0.2, width: 0.2, height: 0.3),
+                       date: Date(timeIntervalSince1970: seconds))
+    }
+
+    func nayamu(_ seconds: Double = 0, meanings: [String] = ["to be worried; to be troubled"]) -> WordListEntry {
+        .word(entryID: 1_589_480, text: "悩む", reading: "なやむ", meanings: meanings, meaningLanguage: "eng",
+              partsOfSpeech: ["Godan verb"], jlpt: 3, isCommon: true, now: Date(timeIntervalSince1970: seconds))
+    }
+
+    func testSavingTheSameWordAgainAddsThePageNotARow() {
+        var list = WordList()
+        let one = series("1")
+        list.save(nayamu(), at: seen(one, page: 3, at: 10))
+        list.save(nayamu(20, meanings: ["to be worried"]), at: seen(one, page: 7, at: 20))
+        XCTAssertEqual(list.entries.count, 1)
+        let entry = list.entries[0]
+        XCTAssertEqual(entry.appearances.map(\.page), [7, 3], "newest page first")
+        XCTAssertEqual(entry.timesSeen, 2)
+        XCTAssertEqual(entry.meanings, ["to be worried"], "takes the newer meanings")
+        XCTAssertEqual(entry.updatedAt, Date(timeIntervalSince1970: 20))
+    }
+
+    func testSavingFromTheSamePageTwiceCountsOncePerPage() {
+        var list = WordList()
+        let one = series("1")
+        list.save(nayamu(), at: seen(one, page: 3, at: 10))
+        list.save(nayamu(), at: seen(one, page: 3, at: 30))
+        XCTAssertEqual(list.entries[0].appearances.count, 1)
+        XCTAssertEqual(list.entries[0].appearances[0].date, Date(timeIntervalSince1970: 30))
+        XCTAssertTrue(list.contains(nayamu().id, at: seen(one, page: 3, at: 0)))
+        XCTAssertFalse(list.contains(nayamu().id, at: seen(one, page: 4, at: 0)))
+    }
+
+    func testAppearancesAreCappedButCounted() {
+        var list = WordList()
+        let one = series("1")
+        let no = WordListEntry.word(entryID: 1_469_800, text: "の", reading: nil, meanings: ["of"], meaningLanguage: "eng")
+        for page in 0..<(WordListEntry.maxAppearances + 15) {
+            list.save(no, at: seen(one, page: page, at: Double(page)))
+        }
+        XCTAssertEqual(list.entries[0].appearances.count, WordListEntry.maxAppearances)
+        XCTAssertEqual(list.entries[0].appearances.first?.page, WordListEntry.maxAppearances + 14)
+        XCTAssertEqual(list.entries[0].timesSeen, WordListEntry.maxAppearances + 15)
+    }
+
+    func testNewestEntryComesFirst() {
+        var list = WordList()
+        let one = series("1")
+        list.save(nayamu(), at: seen(one, page: 1, at: 10))
+        list.save(.phrase(text: "何悩んでるん"), at: seen(one, page: 2, at: 20))
+        XCTAssertEqual(list.entries.map(\.kind), [.phrase, .word])
+        list.save(nayamu(), at: seen(one, page: 5, at: 30))
+        XCTAssertEqual(list.entries.map(\.kind), [.word, .phrase])
+    }
+
+    func testPhrasesFoldSpacingAndPunctuation() {
+        XCTAssertEqual(WordListEntry.phraseID(language: "ja", text: "悩むんよね？"),
+                       WordListEntry.phraseID(language: "ja", text: "悩むん よね?"))
+        var list = WordList()
+        list.save(.phrase(text: "悩むんよね？"), at: seen(series("1"), page: 1, at: 1))
+        list.save(.phrase(text: "悩むん よね?", translation: "You worry, huh?"), at: seen(series("1"), page: 2, at: 2))
+        XCTAssertEqual(list.entries.count, 1)
+        XCTAssertEqual(list.entries[0].translation, "You worry, huh?")
+        XCTAssertEqual(list.entries[0].text, "悩むんよね？", "keeps the text first saved")
+    }
+
+    func testDifferentReadingsAreDifferentWords() {
+        let nama = WordListEntry.word(entryID: 1, text: "生", reading: "なま", meanings: ["raw"], meaningLanguage: "eng")
+        let sei = WordListEntry.word(entryID: 2, text: "生", reading: "せい", meanings: ["life"], meaningLanguage: "eng")
+        XCTAssertNotEqual(nama.id, sei.id)
+    }
+
+    func testFilterByKindAndSearch() {
+        var list = WordList()
+        let one = series("1")
+        list.save(nayamu(), at: seen(one, page: 1, at: 1))
+        list.save(.phrase(text: "ナヤミ多いね", translation: "So many worries"), at: seen(series("2"), page: 2, at: 2))
+        XCTAssertEqual(list.filtered(.word, query: "").map(\.text), ["悩む"])
+        XCTAssertEqual(list.filtered(.phrase, query: "").count, 1)
+        XCTAssertEqual(list.filtered(nil, query: "ナヤム").map(\.text), ["悩む"], "katakana finds the hiragana reading")
+        XCTAssertEqual(list.filtered(nil, query: "なやみ").map(\.kind), [.phrase], "hiragana finds katakana text")
+        XCTAssertEqual(list.filtered(nil, query: "WORRIED").map(\.text), ["悩む"])
+        XCTAssertEqual(list.filtered(nil, query: "series 2").map(\.kind), [.phrase], "series title")
+        XCTAssertTrue(list.filtered(.word, query: "worries").isEmpty)
+    }
+
+    func testRemoveAndRemovingAServer() {
+        var list = WordList()
+        list.save(nayamu(), at: seen(series("1"), page: 1, at: 1))
+        list.save(nayamu(), at: seen(series("9", server: otherServer), page: 1, at: 2))
+        list.removeServer(otherServer)
+        XCTAssertEqual(list.entries[0].appearances.map(\.series.ref.serverID), [server])
+        list.remove(nayamu().id)
+        XCTAssertTrue(list.isEmpty)
+    }
+
+    func testFileStoreRoundTripsPerProfile() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = FileWordListStore(root: root)
+        let a = UUID(), b = UUID()
+        var list = WordList()
+        list.save(nayamu(), at: seen(series("1"), page: 4, at: 5))
+        store.save(list, profile: a)
+        XCTAssertEqual(store.load(profile: a), list)
+        XCTAssertTrue(store.load(profile: b).isEmpty)
+        store.save(WordList(), profile: a)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("\(a.uuidString).json").path))
+    }
+
+    func testFileStoreKeepsAnUnreadableFile() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        let p = UUID()
+        let file = root.appendingPathComponent("\(p.uuidString).json")
+        try Data("not json".utf8).write(to: file)
+        let store = FileWordListStore(root: root)
+        XCTAssertTrue(store.load(profile: p).isEmpty)
+        XCTAssertEqual(try Data(contentsOf: file.appendingPathExtension("unreadable")), Data("not json".utf8))
+    }
+}
