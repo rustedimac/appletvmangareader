@@ -78,6 +78,13 @@ public protocol MangaServer: Sendable {
     /// OPDS sections), so a server total can't just add category counts.
     var categoriesShareSeries: Bool { get }
 
+    /// False when the categories' entries don't add up to a number of
+    /// series: OPDS sections list folders (letters, authors, publishers)
+    /// beside books, and the same book has a different entry in each
+    /// section. The server then shows no total, only its categories'
+    /// own counts. Default: true.
+    var countsServerTotal: Bool { get }
+
     /// A home-screen row.
     func feed(_ feed: HomeFeed, limit: Int) async throws -> [SeriesSummary]
 

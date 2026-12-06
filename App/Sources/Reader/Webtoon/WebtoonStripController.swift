@@ -62,6 +62,9 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     #if os(iOS)
     /// Closes the reader: a swipe right (iPhone/iPad, `ReaderTouch.swipeRightCloses`).
     var onClose: () -> Void = {}
+    /// Moves the whole reader, bars included, with a swipe right
+    /// (ReaderCloseDrag.swift). Nil: the strip moves on its own.
+    var closeDrag: ReaderCloseDrag?
     /// What the current one-finger drag turned out to be.
     private enum PanKind { case undecided, scroll, close }
     private var panKind: PanKind = .undecided
@@ -740,7 +743,9 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     /// it owns the drag. Not while Look Up or the options are open.
     private func handleClosePan(_ pan: UIPanGestureRecognizer) -> Bool {
         let sv = scrollView
-        let t = pan.translation(in: container)
+        // In the window: the container moves with a close swipe
+        // (ReaderCloseDrag), so its own space would shrink the pull.
+        let t = pan.translation(in: nil)
         switch pan.state {
         case .began:
             panKind = .undecided
@@ -754,16 +759,23 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                 if panKind == .close { sv.contentOffset.y = (panStartOffset * scale).rounded() / scale }
             }
             guard panKind == .close else { return false }
-            applyCloseDrag(max(0, t.x))
+            let dx = max(0, t.x)
+            if let closeDrag {
+                closeDrag.pull(CGSize(width: dx, height: 0))
+            } else {
+                applyCloseDrag(dx)
+            }
             return true
         case .ended, .cancelled, .failed:
             guard panKind == .close else { panKind = .undecided; return false }
             panKind = .undecided
             if pan.state == .ended,
                ReaderTouch.swipeRightCloses(dx: Double(t.x), dy: Double(t.y),
-                                            velocity: Double(pan.velocity(in: container).x),
+                                            velocity: Double(pan.velocity(in: nil).x),
                                             width: Double(container.bounds.width)) {
-                onClose()
+                if let closeDrag { closeDrag.finish(close: onClose) } else { onClose() }
+            } else if let closeDrag {
+                closeDrag.cancel()
             } else {
                 // The paged reader's spring back (`PagedReaderView.slide`).
                 UIView.animate(springDuration: 0.3, bounce: 0) {
