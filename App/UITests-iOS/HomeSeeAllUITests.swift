@@ -81,8 +81,11 @@ final class HomeSeeAllUITests: XCTestCase {
 
         // Scrolling the grid reaches more series than a Home row holds.
         var seen = Set(posters.allElementsBoundByIndex.map(\.identifier))
+        // Dragged on the grid itself: an app-wide swipe can miss the scroll
+        // view in iPhone landscape.
         for _ in 0..<12 where seen.count <= 20 {
-            app.swipeUp()
+            let start = grid.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
+            start.press(forDuration: 0.05, thenDragTo: grid.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
             seen.formUnion(posters.allElementsBoundByIndex.map(\.identifier))
         }
         XCTAssertGreaterThan(seen.count, 20, "the grid holds no more than the Home row (\(when))")

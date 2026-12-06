@@ -608,9 +608,9 @@ struct ShelfHeader: View {
         .lineLimit(1)
         .fixedSize()
         #if os(tvOS)
-        // Up from the posters under it reaches it; the lift shows focus.
+        // Up from the posters under it reaches it.
         Button(action: action) { label }
-            .buttonStyle(.borderless)
+            .buttonStyle(SeeAllButtonStyle())
             .accessibilityLabel("See All \(title)")
             .accessibilityIdentifier("shelf.seeAll.\(identifier)")
         #else
@@ -632,6 +632,37 @@ struct ShelfHeader: View {
     /// The tap area added above and below See All's text on touch screens.
     private static let touchSlop: CGFloat = 12
 }
+
+#if os(tvOS)
+/// See All on Apple TV: plain text on the header line until it takes
+/// focus, then a white capsule around the whole "See All ›" that reaches
+/// past the text, so unfocused the text still ends on the screen margin and
+/// the header keeps its height (the borderless style lit only the chevron).
+private struct SeeAllButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        SeeAllBody(configuration: configuration)
+    }
+
+    private struct SeeAllBody: View {
+        let configuration: ButtonStyleConfiguration
+        @Environment(\.isFocused) private var isFocused
+
+        var body: some View {
+            configuration.label
+                .foregroundStyle(isFocused ? Color.black : Color.secondary)
+                .background(
+                    Capsule()
+                        .fill(isFocused ? AnyShapeStyle(Color.white) : AnyShapeStyle(Color.clear))
+                        .padding(.horizontal, -Space.s)
+                        .padding(.vertical, -Space.xs)
+                        .shadow(color: .black.opacity(isFocused ? 0.35 : 0), radius: isFocused ? Space.s : 0,
+                                y: isFocused ? Space.xs : 0))
+                .scaleEffect(isFocused ? 1.05 : (configuration.isPressed ? 0.97 : 1), anchor: .trailing)
+                .animation(.easeOut(duration: 0.15), value: isFocused)
+        }
+    }
+}
+#endif
 
 enum PosterGridMetrics {
     /// How a poster grid fills `available` points. iPhone and iPad: as many
