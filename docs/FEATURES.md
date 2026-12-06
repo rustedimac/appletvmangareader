@@ -11,8 +11,8 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 121 |
-| Open PR | 3 |
-| In progress | 1 |
+| Open PR | 4 |
+| In progress | 2 |
 | Built, off until paid membership | 3 |
 | Planned | 6 |
 | Not planned | 4 |
@@ -221,7 +221,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Series page: cover, synopsis (2 lines, expand), genres and tags, chapter list with read state, Continue/Start | Yes | Yes | Yes | Shipped | #5 #115 #116 |  |
-| Tap title, author or tag to search in the app or on the web; Search in App opens over the series page so Back returns to it | Yes | Yes | Yes | Shipped | #115 #116 #241 |  |
+| Tap title, author or tag to search in the app (or on the web, iPhone and iPad); Search in App opens over the series page so Back returns to it; on Apple TV a click on the title or an author shows the results right away | Yes | Yes | Yes | Shipped | #115 #116 #241 |  |
 | Mark chapters read or unread, chapter options button | Yes | Yes | Yes | Shipped | #11 #45 |  |
 | Series progress: chapters read and percent read | Yes | Yes | Yes | Shipped | #74 #115 |  |
 | Release groups: each chapter names its scanlation team; series with several teams get a Release menu (All or one team, with chapter counts); reading follows the picked team, other teams fill its gaps, and the reader says when the next chapter is from another team | Yes | Yes | Yes | Shipped | #229 | Suwayomi scanlator, Kavita/Komga ComicInfo Translator, Suwayomi download names in folders; per-series choice, Fill Gaps default in Customize Home |
@@ -360,12 +360,14 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Top Shelf: Continue Reading on the Apple TV home screen (never adult/NSFW) | Yes | n/a | n/a | Shipped | #33 #103 #270 |  |
 | Built to tvOS HIG: focus engine, 60 pt safe area, choice panels from the right, value rows | Yes | n/a | n/a | Shipped | #102 #127 |  |
 | Deep links (mangareader://) | Yes | Yes | Yes | Shipped | #33 |  |
+| Siri and Shortcuts: Continue reading, open any screen (Library, Favorites, Bookmarks, History, Stats, Search, Settings), how much you read today, check for new chapters, show unread, random manga | Yes | Yes | Yes | Open PR | #257 | App Shortcuts work with no setup (each phrase names the app); build your own wording in the Shortcuts app on iPhone and iPad. No always-listening microphone |
 
 ### Look, accessibility and privacy
 
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Light and dark on iPhone/iPad; Liquid Glass reader chrome | Yes | Yes | Yes | Shipped | #89 #114 |  |
+| Standard system look; Liquid Glass reader chrome | Yes | Yes | Yes | Shipped | #89 #114 |  |
+| Light and dark: Settings > Display > Appearance follows the device (Automatic) or stays Light or Dark, on iPhone, iPad and Apple TV | Yes | Yes | Yes | In progress |  | John 2026-12-04; a device setting, not per profile. Apple TV was dark only before. PR 1 the setting and the app screens; reader follow-ups: book themes and manga background Automatic, bars follow the page (plan/epub-pdf-readers.md 11b) |
 | Own design language: Panel icon set and App Color System on system controls | Yes | Yes | Yes | Planned |  | Panel picked 2026-12-05 |
 | Follows Reduce Motion, Reduce Transparency and Increase Contrast; Large Content Viewer on reader bars | Yes | Yes | Yes | Shipped | #109 #114 | Full accessibility pass is still on the to-do list |
 | No ads, no tracking, no account; privacy manifests; logins in the Keychain only | Yes | Yes | Yes | Shipped | #109 |  |

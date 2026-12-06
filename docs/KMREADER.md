@@ -16,7 +16,7 @@ On Apple TV they read page books only (DIVINA, no EPUB or PDF), for Komga only, 
 | They lead | 18 |
 | They don't say | 78 |
 
-5 features are not compared yet: book.chapters, book.pdfoutline, book.fastopen, in.backtop, look.design.
+7 features are not compared yet: book.chapters, book.pdfoutline, book.fastopen, in.backtop, sys.siri, look.appearance, look.design.
 
 ## Where they lead
 
