@@ -4,6 +4,11 @@ John (2026-11-28): "continue auditing the app so it complies with Apple's own
 guidelines. Try to match the design philosophies of UI/UX of Apple as much as
 possible." And: "Never put things that are not buttons in button style."
 
+**Superseded in part (2026-12-05):** the app now has its own look (Panel icons,
+App Color System; DESIGN_GUIDE "Look: the Ato design language"). Apple's
+guidelines stay the floor for sizes, focus, accessibility and App Review;
+"match Apple's look" no longer applies. The button rule stands.
+
 A code-and-docs audit of main at `b2d7b46` (2026-11-28) against Apple's
 Human Interface Guidelines (tvOS, iOS, iPadOS) and the App Store Review
 Guidelines. No simulator runs; items that need eyes on a device say so.
@@ -28,15 +33,19 @@ or changes, on tvOS, iPhone and iPad (including iPad mini).
    chrome (platter, outlined or glass capsule, bordered style, focus
    highlight, pointer lift). Counts, badges, stats, credits and help are plain
    text or flat tags. `tools/check_button_chrome.py` covers what code shows.
-2. **System controls first.** `Form`, `List`, `Toggle`, `Picker`/`SettingsPicker`,
-   `Menu`, `TextField`, `Button`, `TabView`, `NavigationStack`, sheets and
-   alerts before anything custom (DESIGN_GUIDE §1.4). A custom control needs a
-   reason in its doc comment.
-3. **SF Symbols** for every icon, in a `Label` with a title (VoiceOver reads
-   it even when only the icon shows).
+2. **System behaviour first, our look on top.** `Form`, `List`, `Toggle`,
+   `Picker`/`SettingsPicker`, `Menu`, `TextField`, `Button`, `TabView`,
+   `NavigationStack`, sheets and alerts before anything custom (DESIGN_GUIDE
+   §1.4), styled with our icons and colours. A control that rebuilds system
+   behaviour needs a reason in its doc comment.
+3. **Panel icons** for every icon (Apple's symbols only for the system
+   marks in DESIGN_GUIDE §9, never both in one bar), in a `Label` with a
+   title (VoiceOver reads it even when only the icon shows). Until the
+   AppIcon PR lands, new icons use SF Symbols and are listed for Panel.
 4. **Type** from text styles only (lint), nothing below `.caption2` on tvOS,
    and it still fits at the largest Dynamic Type size on iPhone and iPad.
-5. **Color** from system colors and materials; text and glyphs on artwork sit
+5. **Color** from the App Color System (violet = tappable, orange = progress
+   only) and system materials; text and glyphs on artwork sit
    on a plate with at least 4.5:1 (text) or 3:1 (glyphs). Both light and
    dark on iOS; Increase Contrast doesn't make anything unreadable.
 6. **Safe areas and margins**: tvOS 60/80 (DESIGN_GUIDE §2); iOS readable
@@ -78,6 +87,7 @@ or changes, on tvOS, iPhone and iPad (including iPad mini).
 | A16 | Folder servers (#153, #161) list a folder the person picked in the Files picker and read each file's size and modification date. The manifest's file-timestamp reason only covered the app's own container (`C617.1`). Found by the nightly audit 2026-12-02. | [Privacy manifest files](https://developer.apple.com/documentation/bundleresources/privacy-manifest-files) | High | `MangaCore/Folder/FolderSource.swift`, `App/Resources/PrivacyInfo.xcprivacy` | Add `3B52.1` (files the person granted access to, such as with a document picker) to the FileTimestamp reasons. Top Shelf doesn't read those folders. | **Fixed** 2026-12-02 |
 | A17 | Voice search (#208) adds `NSMicrophoneUsageDescription` and `NSSpeechRecognitionUsageDescription`; both say why in plain words, and recognition is forced on device where the device supports it. Where it doesn't, audio goes to Apple's speech service, not to the developer. | HIG Privacy (purpose strings); App Review 5.1.1 | — | `project.yml`, `VoiceSearch` | None. Mention voice search in the review notes; the privacy label answer (A2) is unchanged. | OK |
 | A18 | Auto-Download New Chapters (#225) adds `UIBackgroundModes: fetch` and one `BGTaskSchedulerPermittedIdentifiers` entry on iPhone and iPad. Background app refresh is used for what it is for (fetching new content the person asked to keep current), is off by default, needs no entitlement, and follows Download over Cellular, Low Data Mode and the storage limit. No required-reason API and no new data leaves the device. | App Review 2.5.4 (background modes used as intended); HIG Background tasks | — | `project.yml`, `MangaCore/Downloads/AutoDownloadNew.swift` | None. People can turn it off under Settings > General > Background App Refresh; the app copes with never being woken (it also checks at foreground). | OK |
+| A19 | The smooth vertical reader (#170) adds `CADisableMinimumFrameDurationOnPhone` so its own display link can run at 120 Hz on ProMotion iPhones. This is Apple's documented opt-in key; it needs no entitlement, purpose string or privacy manifest entry. | [Optimizing ProMotion refresh rates](https://developer.apple.com/documentation/quartzcore/optimizing_promotion_refresh_rates_for_iphone_13_pro_and_ipad_pro) | — | `project.yml` | None. | OK |
 
 ## B. Buttons look like buttons, nothing else does
 
@@ -95,7 +105,7 @@ or changes, on tvOS, iPhone and iPad (including iPad mini).
 | --- | --- | --- | --- | --- | --- | --- |
 | C1 | Panels slid in with Reduce Motion on: reader options drawer, book options drawer, page scrubber and reader notices used `.move` transitions unconditionally (only the tutorial and #102's choice panel checked Reduce Motion). | HIG Motion; Accessibility (Reduce Motion) | Medium | `Reader/ReaderView.swift`, `Reader/Book/BookReaderView.swift` | `.panelSlide(from:reduceMotion:)` (`Shared/Design/Motion.swift`): fades in place with Reduce Motion. | **Fixed** |
 | C2 | Menu/Back at the top level must leave the app (to the Home Screen); with several profiles, "Who's reading?" is the first screen, so Menu there must exit too, not loop back to the picker. Code paths look right (`onExitCommand` only inside the reader and drawers) but nothing tests it. | tvOS HIG Remotes; App Review (tvOS Menu behaviour) | High | `RootView`, `ProfilePickerView` | Check on device: Menu from Home, from each tab's top, and from the profile picker goes to the Home Screen. Add a UI test that presses Menu at the top and asserts the app is in the background. | **Device** |
-| C3 | The tvOS app is dark only (`UIUserInterfaceStyle: Dark`). The HIG allows a fixed appearance for media-centric apps; Apple's TV app does the same in its player but follows the system elsewhere. | HIG Dark Mode | Low | `project.yml` | Keep (decided 2026-11-25 after screens flipped mid-edit). Revisit only if John wants light mode on TV. | OK |
+| C3 | The tvOS app is dark only (`UIUserInterfaceStyle: Dark`). The HIG allows a fixed appearance for media-centric apps; Apple's TV app does the same in its player but follows the system elsewhere. | HIG Dark Mode | Low | `project.yml` | Settings > Display > Appearance (Automatic, Light, Dark) set on the window, so presented screens can't flip on their own (John asked for it 2026-12-04). | **Fixed** 2026-12-04 |
 | C4 | Top Shelf is a sectioned list of Continue Reading (#103). HIG prefers Top Shelf content the person can resume, which it is; artwork should be the cover at the system's poster aspect. | tvOS HIG Top Shelf | Low | `TopShelf/ContentProvider.swift` | Device check after #103: covers aren't cropped or letterboxed. | **Device** |
 | C5 | Wi-Fi Backup and Phone Setup are information screens whose only focus target is the text block (so Menu goes back and the page scrolls). It draws no highlight, which matches "information isn't focusable" in spirit. | HIG Focus | Low | `Sync/WiFiBackupView.swift`, `Settings/PhoneSetupView.swift` | Marked `focus-ok`. Device check that no platter appears. | **Device** |
 
@@ -134,3 +144,4 @@ or changes, on tvOS, iPhone and iPad (including iPad mini).
 - 2026-12-03 (nightly): 6 PRs merged (#200, #203, #211, #222, #230, #231: bookmark notes, Look Up on demand, Settings titles, Korean and Japanese index). All 10 `tools/check_*.py` clean. No new Info.plist keys, entitlements or required-reason APIs; no new findings. D3 still waits for #213. Still open: D3, D5.
 - 2026-12-04 (nightly): 13 PRs merged (#213, #216, #223, #225, #229, #232, #233, #235, #236, #239, #240, #242, #243: iPad floating tab menu, release groups, auto-download of new chapters, Look Up speech). All 10 `tools/check_*.py` clean. D3 tried and taken out of #260 again (CI never saw the shortcuts fire; see D3). Logged A18 (background app refresh for auto-downloads, OK; no manifest change). Still open: D3, D5.
 - 2026-12-05 (nightly): 16 PRs merged (#169, #221, #226, #228, #234, #244, #248, #250, #253, #268, #269, #273, #277, #278, #285, #289: collapsible series bookmarks, whole-cell posters, author sort, Apple TV Half Page and chip focus, Kavita PDFs, Look Up balloons). All 10 `tools/check_*.py` clean. No new Info.plist keys or entitlements; the new `UserDefaults` reads are covered (CA92.1) and the new `attributesOfItem` call reads file size only, not dates. The two new controls, Look Up's ⓘ and the series Bookmarks header, are real buttons with 44 pt targets, labels and plain styling. No new findings. Still open: D3, D5.
+- 2026-12-06 (nightly): about 45 PRs merged (#170 to #327: smooth vertical scrolling, Page Tone, annotation tools, Look Up word chips and meaning ranking, book chapter navigation, PDF pages, folder import, Apple TV Back to top, iOS settings rows, the Ato design language docs, the website). All 10 `tools/check_*.py` clean. One new Info.plist key, logged as A19 (OK); no new entitlements; the new `UserDefaults` reads are covered (CA92.1) and the new `attributesOfItem` call reads size only. Look Up's legend draws sample chips that are not buttons: acceptable, because it is the key to the tappable word chips beside it and is marked `chrome-ok`. No new findings. Still open: D3, D5.

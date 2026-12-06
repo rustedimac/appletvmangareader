@@ -38,6 +38,9 @@ final class DeepLinkTests: XCTestCase {
 final class TopShelfSnapshotTests: XCTestCase {
     let kavita = ServerConfig(kind: .kavita, name: "Kavita", baseURL: URL(string: "http://kavita.local")!)
 
+    /// The server answered the Top Shelf's filter and hides nothing.
+    var answered: [UUID: Set<String>] { [kavita.id: []] }
+
     func summary(_ id: String, unread: Int? = nil, cover: Bool = true) -> SeriesSummary {
         SeriesSummary(ref: SeriesRef(serverID: kavita.id, seriesID: id), title: "Series \(id)",
                       coverURL: cover ? URL(string: "http://kavita.local/api/Image/series-cover?seriesId=\(id)&apiKey=SECRET") : nil,
@@ -63,7 +66,7 @@ final class TopShelfSnapshotTests: XCTestCase {
         let profile = s.activeProfile!.id
         read(&s, summary("1"), chapter: "c1", page: 3, at: 100)
         read(&s, summary("2"), chapter: "c9", page: 0, at: 200)
-        let snap = TopShelfSnapshot.make(from: s)
+        let snap = TopShelfSnapshot.make(from: s, hidden: answered)
         XCTAssertEqual(snap.profileID, profile)
         let section = try XCTUnwrap(snap.sections.first)
         XCTAssertEqual(section.kind, .continueReading)
@@ -87,7 +90,7 @@ final class TopShelfSnapshotTests: XCTestCase {
         let detail = SeriesDetail(summary: summary("1"), synopsis: nil, authors: [], genres: [], status: nil, chapters: chapters)
         s.updateFavorite(from: detail, profile: p)
 
-        let snap = TopShelfSnapshot.make(from: s)
+        let snap = TopShelfSnapshot.make(from: s, hidden: answered)
         let favorites = try XCTUnwrap(snap.sections.first { $0.kind == .favorites })
         XCTAssertEqual(favorites.items.map(\.title), ["Series 1 · 5 new", "Series 3 · 2 new", "Series 2"])
         // A favorite never read opens its series page on Play.
@@ -104,7 +107,7 @@ final class TopShelfSnapshotTests: XCTestCase {
         s.setActiveProfile(b)
         XCTAssertTrue(TopShelfSnapshot.make(from: s).sections.isEmpty)
         s.setActiveProfile(a)
-        XCTAssertEqual(TopShelfSnapshot.make(from: s).sections.count, 1)
+        XCTAssertEqual(TopShelfSnapshot.make(from: s, hidden: answered).sections.count, 1)
     }
 
     func testContentFilterHidesItemsAndFailsClosed() throws {
@@ -122,9 +125,10 @@ final class TopShelfSnapshotTests: XCTestCase {
         XCTAssertEqual(snap.sections.flatMap(\.items).map(\.title), ["Series 1", "Series 3"])
         // Hidden ids not loaded yet (offline): nothing from that server.
         XCTAssertTrue(TopShelfSnapshot.make(from: s).sections.isEmpty)
-        // No filter: everything shows without hidden ids.
+        // No filter: everything shows once the server has answered (the Top
+        // Shelf's own adult filter always needs an answer).
         s.setContentRules(.none)
-        XCTAssertEqual(TopShelfSnapshot.make(from: s).sections.flatMap(\.items).count, 4)
+        XCTAssertEqual(TopShelfSnapshot.make(from: s, hidden: answered).sections.flatMap(\.items).count, 4)
     }
 
     func testUnimportedLibraryIsLeftOut() {
@@ -160,7 +164,7 @@ final class TopShelfSnapshotTests: XCTestCase {
         let p = s.activeProfile!.id
         read(&s, summary("1"), chapter: "c1", page: 2, at: 100)
         // Read on another device: the server lists it, this app has no progress.
-        let snap = TopShelfSnapshot.make(from: s, homeContinueReading: [fed("5", at: 300), fed("6", at: 50)])
+        let snap = TopShelfSnapshot.make(from: s, hidden: answered, homeContinueReading: [fed("5", at: 300), fed("6", at: 50)])
         let section = try XCTUnwrap(snap.sections.first { $0.kind == .continueReading })
         XCTAssertEqual(section.items.map(\.title), ["Series 5", "Series 1", "Series 6"])
         // No local place to resume: Play opens the series page.
@@ -173,7 +177,7 @@ final class TopShelfSnapshotTests: XCTestCase {
         var s = AppState.initial()
         s.addServer(kavita)
         read(&s, summary("1"), chapter: "c1", page: 2, at: 100)
-        let snap = TopShelfSnapshot.make(from: s, homeContinueReading: [fed("1", at: nil)])
+        let snap = TopShelfSnapshot.make(from: s, hidden: answered, homeContinueReading: [fed("1", at: nil)])
         XCTAssertEqual(snap.sections.first?.items.map(\.title), ["Series 1"])
     }
 
@@ -183,7 +187,7 @@ final class TopShelfSnapshotTests: XCTestCase {
         let p = s.activeProfile!.id
         read(&s, summary("1"), chapter: "c1", page: 2, at: 100)
         // The server saw reading after this app's last save: the local place is stale.
-        let snap = TopShelfSnapshot.make(from: s, homeContinueReading: [fed("1", at: 500)])
+        let snap = TopShelfSnapshot.make(from: s, hidden: answered, homeContinueReading: [fed("1", at: 500)])
         let item = try XCTUnwrap(snap.sections.first?.items.first)
         XCTAssertEqual(DeepLink(url: item.playURL), .series(summary("1").ref, profile: p))
     }
@@ -198,7 +202,7 @@ final class TopShelfSnapshotTests: XCTestCase {
         XCTAssertTrue(TopShelfSnapshot.make(from: s, homeContinueReading: [fed("5", at: 150)]).sections.isEmpty)
         // Reading it again brings it back.
         read(&s, summary("1"), chapter: "c", page: 1, at: 300)
-        XCTAssertEqual(TopShelfSnapshot.make(from: s).sections.first?.items.map(\.title), ["Series 1"])
+        XCTAssertEqual(TopShelfSnapshot.make(from: s, hidden: answered).sections.first?.items.map(\.title), ["Series 1"])
     }
 
     // MARK: PIN and content filter
@@ -225,7 +229,7 @@ final class TopShelfSnapshotTests: XCTestCase {
         read(&s, summary("1"), chapter: "c", page: 0, at: 1)
         s.setActiveProfile(open)
         read(&s, summary("2"), chapter: "c", page: 0, at: 2)
-        let items = TopShelfSnapshot.make(from: s).sections.flatMap(\.items)
+        let items = TopShelfSnapshot.make(from: s, hidden: answered).sections.flatMap(\.items)
         XCTAssertEqual(items.map(\.title), ["Series 2"])
         XCTAssertTrue(items.allSatisfy { DeepLink(url: $0.playURL)?.profile == open })
     }
@@ -313,7 +317,7 @@ final class TopShelfSnapshotTests: XCTestCase {
         var s = AppState.initial()
         s.addServer(kavita)
         read(&s, summary("1"), chapter: "c", page: 0, at: 1)
-        let snap = TopShelfSnapshot.make(from: s)
+        let snap = TopShelfSnapshot.make(from: s, hidden: answered)
         XCTAssertTrue(try store.save(snap))
         XCTAssertFalse(try store.save(snap))
         XCTAssertEqual(store.load(), snap)
@@ -337,7 +341,7 @@ final class TopShelfSnapshotTests: XCTestCase {
         var s = AppState.initial()
         s.addServer(kavita)
         read(&s, summary("1"), chapter: "c", page: 0, at: 1)
-        let snap = TopShelfSnapshot.make(from: s)
+        let snap = TopShelfSnapshot.make(from: s, hidden: answered)
         XCTAssertTrue(try store.save(snap))
         XCTAssertFalse(try store.save(snap))
         // Nothing written outside Caches: the snapshot isn't a file.
@@ -350,5 +354,50 @@ final class TopShelfSnapshotTests: XCTestCase {
         guard let store = TopShelfStore.shared else { return }
         XCTAssertTrue(store.coversDirectory.path.contains("/Library/Caches/"))
         XCTAssertEqual(store.defaultsSuite, AppGroup.identifier)
+    }
+
+    // MARK: No adult content, whatever the settings
+
+    func testSafetyFilterHidesAdultTermsAndRatingsOnTopOfTheProfileFilter() {
+        let f = TopShelfSafety.filter(.none)
+        XCTAssertTrue(f.needsGate)
+        XCTAssertTrue(f.hiddenGenres.contains("Hentai"))
+        XCTAssertTrue(f.hiddenTags.contains("Ecchi"))
+        XCTAssertEqual(f.maxAgeRating, .teen)
+        // Blurred on Home is hidden on the Top Shelf; a stricter limit stays.
+        var base = ContentFilter(maxAgeRating: .everyone, blurredGenres: ["Horror"])
+        base.blurredCategoryIDs = ["7"]
+        let strict = TopShelfSafety.filter(base)
+        XCTAssertTrue(strict.hiddenGenres.contains("Horror"))
+        XCTAssertTrue(strict.blurredGenres.isEmpty)
+        XCTAssertEqual(strict.maxAgeRating, .everyone)
+        XCTAssertEqual(strict.hiddenCategoryIDs, ["7"])
+        // A looser profile limit can't loosen it.
+        XCTAssertEqual(TopShelfSafety.filter(ContentFilter(maxAgeRating: .x18Plus)).maxAgeRating, .teen)
+    }
+
+    func testAdultSeriesNeverShowEvenWithNoContentSettings() throws {
+        var s = AppState.initial()
+        s.addServer(kavita)
+        let p = s.activeProfile!.id
+        read(&s, summary("1"), chapter: "c", page: 0, at: 1)
+        read(&s, summary("2"), chapter: "c", page: 0, at: 2)
+        s.setFavorite(summary("3"), true, profile: p)
+        // The profile has no content filter at all.
+        XCTAssertFalse(s.contentFilter(profile: p, server: kavita.id).isActive)
+        // The server says series 2 and 3 match the Top Shelf's adult filter.
+        let snap = TopShelfSnapshot.make(from: s, gates: [kavita.id: SeriesGate(hidden: ["2", "3"])],
+                                         homeContinueReading: [fed("2", at: 9)])
+        XCTAssertEqual(snap.sections.flatMap(\.items).map(\.title), ["Series 1"])
+    }
+
+    func testServerThatCantAnswerPutsNothingOnTheTopShelf() {
+        // Offline, or no genre data (plain OPDS): fail closed even with no
+        // content settings.
+        var s = AppState.initial()
+        s.addServer(kavita)
+        read(&s, summary("1"), chapter: "c", page: 0, at: 1)
+        XCTAssertTrue(TopShelfSnapshot.make(from: s).sections.isEmpty)
+        XCTAssertTrue(TopShelfSnapshot.make(from: s, gates: [:]).sections.isEmpty)
     }
 }

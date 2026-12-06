@@ -111,10 +111,10 @@ public final class ContentFilteredServer: MangaServer, @unchecked Sendable {
         return try await base.filterGenres(in: category).filter { !filter.isGenreHidden($0) }
     }
 
-    /// The base server's groups. A group holding only hidden series still
-    /// shows; its letters land on the next series.
-    public func titleIndexGroups(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<AlphabetIndex.Group>? {
-        try await base.titleIndexGroups(in: category, filter: filter)
+    /// The base server's letters. A letter holding only hidden series
+    /// still shows; it lands on the next series.
+    public func titleIndexLetters(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<String>? {
+        try await base.titleIndexLetters(in: category, filter: filter)
     }
 
     public func withAuthors(_ series: [SeriesSummary], in category: MangaCategory) async throws -> [SeriesSummary] {
