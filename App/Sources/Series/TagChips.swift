@@ -1,35 +1,94 @@
 import SwiftUI
 
 #if os(iOS)
-/// A series' genres and tags as small capsules that wrap like words; each
-/// one opens every series with it on the same server (John, 2026-11-29).
+/// A series' genres and tags as small capsules; each one opens every
+/// series with it on the same server (John, 2026-11-29).
+///
+/// With `collapsedLimit` they start on one line: as many as fit, at most
+/// the limit, then "+N" for the rest, which then wrap like words with
+/// "Less" after them (John, 2026-12-04). Without it they all wrap.
 struct TagChips: View {
     let tags: [String]
+    var collapsedLimit: Int?
     let onTap: (String) -> Void
 
+    @State private var expanded = false
+
     var body: some View {
-        FlowLayout(spacing: Space.s, lineSpacing: Space.s) {
-            ForEach(tags, id: \.self) { tag in
-                Button { onTap(tag) } label: { Text(tag) }
-                    .buttonStyle(TagChipStyle())
-                    .accessibilityHint("Shows every series with this tag")
-                    .accessibilityIdentifier("series.tag.\(tag)")
+        Group {
+            if let collapsedLimit, !expanded {
+                // The first line-up that fits: three tags, else two, else
+                // one (which cuts off rather than push the page wider).
+                ViewThatFits(in: .horizontal) {
+                    ForEach(Array(stride(from: min(collapsedLimit, tags.count), through: 1, by: -1)), id: \.self) { count in
+                        line(showing: count)
+                    }
+                }
+            } else {
+                FlowLayout(spacing: Space.s, lineSpacing: Space.s) {
+                    ForEach(tags, id: \.self) { chip($0) }
+                    if expanded {
+                        Button("Less") { toggle() }
+                            .buttonStyle(TagMoreStyle())
+                            .accessibilityLabel("Show fewer tags")
+                            .accessibilityIdentifier("series.tags.less")
+                    }
+                }
             }
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("series.tags")
     }
+
+    private func line(showing count: Int) -> some View {
+        HStack(spacing: Space.s) {
+            ForEach(tags.prefix(count), id: \.self) { chip($0) }
+            if tags.count > count {
+                Button("+\(tags.count - count)") { toggle() }
+                    .buttonStyle(TagMoreStyle())
+                    .accessibilityLabel("\(tags.count - count) more tags")
+                    .accessibilityIdentifier("series.tags.more")
+            }
+        }
+    }
+
+    private func chip(_ tag: String) -> some View {
+        Button { onTap(tag) } label: { Text(tag) }
+            .buttonStyle(TagChipStyle())
+            .accessibilityHint("Shows every series with this tag")
+            .accessibilityIdentifier("series.tag.\(tag)")
+    }
+
+    private func toggle() {
+        withAnimation(.easeInOut(duration: 0.2)) { expanded.toggle() }
+    }
 }
 
-/// Smaller than `ChipButtonStyle` (a filter strip): eight tags would take
-/// three tall rows otherwise. The touch area still reaches 36 pt with the
-/// row gap.
+/// "+5" and "Less" beside the tags: text in the tint (they act on the
+/// page, they aren't tags), as tall as a chip so they sit on its line.
+struct TagMoreStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.footnote.weight(.semibold)) // design-ok: touch-only branch, not the tvOS table
+            .lineLimit(1)
+            .fixedSize()
+            .foregroundStyle(.tint)
+            .padding(.horizontal, Space.xs)
+            .frame(minWidth: TagChipStyle.height, minHeight: TagChipStyle.height)
+            .contentShape(Rectangle().inset(by: -Space.s))
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+/// Smaller than `ChipButtonStyle` (a filter strip), footnote text, so
+/// three fit beside the cover on a phone (John, 2026-12-04). The touch
+/// area reaches past the capsule.
 struct TagChipStyle: ButtonStyle {
-    static let height: CGFloat = 30
+    static let height: CGFloat = 28
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.callout)
+            .font(.footnote) // design-ok: touch-only branch, not the tvOS table
             .lineLimit(1)
             .foregroundStyle(Color.primary)
             .padding(.horizontal, Space.s + Space.xxs)
@@ -55,18 +114,44 @@ struct LookupChip: Identifiable, Hashable {
 /// (John, 2026-12-04).
 struct TagChips<FocusKey: Hashable>: View {
     let chips: [LookupChip]
+    /// Tags shown before a "+N" chip that brings in the rest (John,
+    /// 2026-12-04). Nil: every chip.
+    var collapsedTagLimit: Int?
     var focus: FocusState<FocusKey?>.Binding
     let focusKey: (LookupChip) -> FocusKey
     let onSelect: (LookupChip) -> Void
 
+    @State private var expanded = false
+
+    /// The tags past the limit.
+    private var extra: [LookupChip] {
+        guard let collapsedTagLimit else { return [] }
+        return Array(chips.dropFirst(collapsedTagLimit))
+    }
+
     var body: some View {
+        let extra = extra
+        let shown = expanded ? chips : chips.filter { !extra.contains($0) }
         FlowLayout(spacing: Space.l, lineSpacing: Space.m) {
-            ForEach(chips) { chip in
+            ForEach(shown) { chip in
                 Button { onSelect(chip) } label: { Text(chip.text) }
                 .buttonStyle(TagChipStyle())
                 .focused(focus, equals: focusKey(chip))
                 .accessibilityHint("Shows every series with this tag")
                 .accessibilityIdentifier("series.tag.\(chip.text)")
+            }
+            if !extra.isEmpty {
+                Button(expanded ? "Less" : "+\(extra.count)") {
+                    expanded.toggle()
+                    // Focus goes to the first tag that came in. (Closing,
+                    // the chip keeps focus: it stays, as "+N".)
+                    if expanded, let first = extra.first {
+                        DispatchQueue.main.async { focus.wrappedValue = focusKey(first) }
+                    }
+                }
+                .buttonStyle(TagChipStyle())
+                .accessibilityLabel(expanded ? "Show fewer tags" : "\(extra.count) more tags")
+                .accessibilityIdentifier(expanded ? "series.tags.less" : "series.tags.more")
             }
         }
         .accessibilityElement(children: .contain)

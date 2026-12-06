@@ -26,6 +26,19 @@ final class DownloadsScreenUITests: XCTestCase {
             .matching(NSPredicate(format: "identifier == %@ OR label BEGINSWITH %@", identifier, title)).firstMatch
     }
 
+    /// Opens the round download button's choices. While there are unread
+    /// chapters to fetch a tap downloads them, so the choices take a
+    /// touch and hold; otherwise a tap opens them.
+    private func openDownloadMenu(file: StaticString = #filePath, line: UInt = #line) {
+        let button = app.buttons["series.download"]
+        XCTAssertTrue(button.waitForExistence(timeout: 10), "No download button on the series page", file: file, line: line)
+        if (button.value as? String) == "Next 5 Unread" {
+            button.press(forDuration: 1.0)
+        } else {
+            button.tap()
+        }
+    }
+
     /// Label and value together: an iOS 27 menu item may put a submenu's
     /// current choice in either.
     private func shown(_ element: XCUIElement) -> String {
@@ -194,9 +207,7 @@ final class DownloadsScreenUITests: XCTestCase {
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.waitForExistence(timeout: 15))
         poster.tap()
-        let menu = app.buttons["series.download"]
-        XCTAssertTrue(menu.waitForExistence(timeout: 10))
-        menu.tap()
+        openDownloadMenu()
         let rule = menuItem("series.download.removeAfterReading", "Remove After Reading")
         XCTAssertTrue(rule.waitForExistence(timeout: 5), "No Remove After Reading:\n\(app.debugDescription)")
         XCTAssertTrue(shown(rule).contains("Default (1 Day After)"), shown(rule))

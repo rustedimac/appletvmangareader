@@ -131,6 +131,7 @@ final class AppModel {
                                  deviceSettings: device)
             if ProcessInfo.processInfo.arguments.contains("-demoMixedScripts") { SampleLibraryServer.mixedScriptTitles = true }
             if ProcessInfo.processInfo.arguments.contains("-demoAuthors") { SampleLibraryServer.variedAuthors = true }
+            if ProcessInfo.processInfo.arguments.contains("-demoManyTags") { SampleLibraryServer.manyTags = true }
             // `-demoCoverTags`: "EPUB"/"PDF" on every demo cover, beside the
             // percentage read (turned on), for the cover-tag layout checks.
             if ProcessInfo.processInfo.arguments.contains("-demoCoverTags") { SampleLibraryServer.formatTags = true }

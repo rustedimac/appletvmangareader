@@ -138,6 +138,9 @@ private struct ServerListView: View {
 struct ServerLibraryView: View {
     @Environment(AppModel.self) private var model
     let server: ServerConfig
+    /// The library or category to open on, by name (the series page's
+    /// location line); nil or unknown opens the first.
+    var initialCategory: String? = nil
 
     @State private var categories: [MangaCategory] = []
     @State private var selected: MangaCategory?
@@ -621,7 +624,9 @@ struct ServerLibraryView: View {
             categories = list
             loadedKey = key
             model.refreshLibraryStats(for: server, categories: list)
-            if selected == nil || !list.contains(where: { $0.id == selected?.id }) { selected = list.first }
+            if selected == nil || !list.contains(where: { $0.id == selected?.id }) {
+                selected = list.first(where: { $0.name == initialCategory }) ?? list.first
+            }
             errorMessage = nil
         } catch {
             guard !Task.isCancelled else { return }
