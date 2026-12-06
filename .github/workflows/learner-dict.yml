@@ -81,6 +81,21 @@ jobs:
           else
             gh release create "learner-dict-$VERSION" "${files[@]}" --title "Look Up dictionary $VERSION" --notes "$notes" --latest=false
           fi
+          # Guard the release the app reads: a new build may not lose more than
+          # 5% of the entries the current one has (a broken source would
+          # otherwise go straight to every user). The dated release above
+          # still has it, for a look. Override: run by hand with
+          # ALLOW_SHRINK=1 in the environment of this step.
+          if gh release download learner-dict-latest -p learner-dict.json -O prev.json 2>/dev/null; then
+            python3 - <<'PY'
+          import json, os, sys
+          old = int(json.load(open("prev.json"))["entries"])
+          new = int(json.load(open("out/learner-dict.json"))["entries"])
+          print(f"entries: latest {old}, new {new}")
+          if new < old * 0.95 and os.environ.get("ALLOW_SHRINK") != "1":
+              sys.exit(f"::error::new build has {new} entries, under 95% of the current {old}; not publishing to learner-dict-latest")
+          PY
+          fi
           # The fixed release the app reads. The database goes up before the
           # manifest, so the manifest never names a file that isn't there yet.
           if ! gh release view learner-dict-latest >/dev/null 2>&1; then
