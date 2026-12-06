@@ -9,7 +9,7 @@ simulator jobs go through the queue in `docs/CI.md`.
 
 This repo holds the app and its engineering docs only. Future plans, research,
 competitor comparisons, the feature list and App Store text, and the marketing
-website live in the private repo `rustedimac/ato-reader-private` or in project
+website live in the private repo `rustedimac/ato-reader-marketing` or in project
 files, never here (John, 2026-12-06). `.gitignore` blocks the usual paths.
 
 ## Credits
