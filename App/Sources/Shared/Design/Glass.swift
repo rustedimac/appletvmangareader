@@ -74,6 +74,22 @@ extension View {
         #endif
     }
 
+    /// Glass in this view fades in and out as the view comes and goes,
+    /// instead of morphing into neighbouring glass of its `glassGroup`
+    /// (a panel above a bar). Does nothing without Liquid Glass.
+    @ViewBuilder
+    func glassMaterializes() -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, tvOS 26.0, *) {
+            glassEffectTransition(.materialize)
+        } else {
+            self
+        }
+        #else
+        self
+        #endif
+    }
+
     /// Groups neighbouring glass shapes so they blend and morph together,
     /// as Apple's own bars do. Does nothing without Liquid Glass.
     @ViewBuilder

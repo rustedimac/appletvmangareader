@@ -187,7 +187,11 @@ struct RemotePressCatcher: UIViewRepresentable {
 
         override func didMoveToWindow() {
             super.didMoveToWindow()
-            guard window != nil else { return }
+            guard window != nil else {
+                stopWatchingFocus()
+                return
+            }
+            watchFocus()
             // After SwiftUI has placed its own focus for the new screen, and
             // again until it lands: pushed from a tab's first page (Settings
             // > Content & PIN), the screen is still sliding in on the first
@@ -210,6 +214,54 @@ struct RemotePressCatcher: UIViewRepresentable {
             // bar, whenever this view couldn't take it yet.
             system.requestFocusUpdate(to: self)
             system.updateFocusIfNeeded()
+        }
+
+        /// Watches focus app-wide while in a window (`reclaimIfFocusEscaped`).
+        private var focusObserver: NSObjectProtocol?
+
+        /// In a window, not hidden, inside the window's bounds, and in the
+        /// screen that's in front (not under a sheet or a cover presented
+        /// over it, which keeps its own focus).
+        private var isOnScreen: Bool {
+            guard let window else { return false }
+            var view: UIView? = self
+            while let v = view {
+                if v.isHidden || v.alpha < 0.01 { return false }
+                view = v.superview
+            }
+            guard convert(bounds, to: window).intersects(window.bounds) else { return false }
+            guard var front = window.rootViewController else { return true }
+            while let presented = front.presentedViewController, !presented.isBeingDismissed {
+                front = presented
+            }
+            return isDescendant(of: front.view)
+        }
+
+        private func watchFocus() {
+            guard focusObserver == nil else { return }
+            focusObserver = NotificationCenter.default.addObserver(
+                forName: UIFocusSystem.didUpdateNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                MainActor.assumeIsolated { self?.reclaimIfFocusEscaped() }
+            }
+        }
+
+        private func stopWatchingFocus() {
+            if let focusObserver { NotificationCenter.default.removeObserver(focusObserver) }
+            focusObserver = nil
+        }
+
+        /// While this screen is in front, focus belongs here. If it ends up
+        /// anywhere else after the retries (the tab bar, when the screen is
+        /// shown again after a tab switch: John, 2026-12-01, Add Server),
+        /// take it straight back, so a PIN press never moves around the tab
+        /// bar or switches tabs.
+        private func reclaimIfFocusEscaped() {
+            guard isOnScreen, !isFocused else { return }
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.isOnScreen else { return }
+                self.takeFocus()
+            }
         }
 
         override func shouldUpdateFocus(in context: UIFocusUpdateContext) -> Bool {

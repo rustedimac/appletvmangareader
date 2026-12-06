@@ -141,10 +141,14 @@ enum SavedFormats {
         // sepia over every page). Built on the authors fixture, so the
         // newest covers everything.
         "appstate-v1-2026-12-05-page-tint",
+        // Adds `continueReadingStyle` to the Home layout (Continue Reading as
+        // posters or cards). Built on the page-tint fixture, so the newest
+        // covers everything.
+        "appstate-v1-2026-12-06-continue-style",
         // A series' reader settings saved sparse: only the settings changed
-        // for it (overlap audit O-01, 2026-12-06), here Background and the
-        // picture's Page Tone, next to an older full copy. Built on the
-        // page-tint fixture, so the newest covers everything.
+        // for it (2026-12-06), here Background and the picture's Page Tone,
+        // next to an older full copy. Built on the continue-style fixture,
+        // so the newest covers everything.
         "appstate-v1-2026-12-06-sparse-overrides",
     ]
     static var newestAppState: String { appStateFixtures.last! }
@@ -585,41 +589,50 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertTrue(journal.pending.values.contains { $0.isDeleted })
     }
 
-    /// A backup file from this version restores into a fresh install.
-    /// `backup-v1` predates sparse series reader settings (2026-12-06) and
-    /// lacks the newest fixture's second series override; the newer file
-    /// was exported from the newest fixture.
+    /// A backup file restores into a fresh install: one exported by this
+    /// version (`backup-v3`) brings back everything, and older ones
+    /// (`backup-v1`, from before Home's Continue Reading style, with
+    /// Continue Reading as posters; `backup-v2`, from before sparse series
+    /// reader settings) everything they hold.
     func testBackupRestoresIntoAFreshInstall() throws {
-        try checkBackupRestores("backup-v1", missingOverrides: ["5A1D2C3B-CCCC-4E5F-8A9B-00000000000C|k-55"])
-        try checkBackupRestores("backup-v1-2026-12-06-sparse-overrides", missingOverrides: [])
-    }
+        // v1 and v2 predate sparse series reader settings and lack the
+        // newest fixture's second series override; v3 was exported from it.
+        let sparse = "5A1D2C3B-CCCC-4E5F-8A9B-00000000000C|k-55"
+        for name in ["backup-v1", "backup-v2", "backup-v3"] {
+            let missingOverrides: Set<String> = name == "backup-v3" ? [] : [sparse]
+            let records = try MangaBackup.parse(SavedJSON.load(name))
+            XCTAssertFalse(records.isEmpty, name)
+            let (saved, _) = try decodeState(SavedJSON.load(SavedFormats.newestAppState))
+            var fresh = AppState.initial()
+            let patch = MangaBackup.restorePatch(state: fresh, backup: records)
+            SyncMapper.apply(patch, to: &fresh)
 
-    private func checkBackupRestores(_ name: String, missingOverrides: Set<String>) throws {
-        let records = try MangaBackup.parse(SavedJSON.load(name))
-        XCTAssertFalse(records.isEmpty)
-        let (saved, _) = try decodeState(SavedJSON.load(SavedFormats.newestAppState))
-        var fresh = AppState.initial()
-        let patch = MangaBackup.restorePatch(state: fresh, backup: records)
-        SyncMapper.apply(patch, to: &fresh)
-
-        XCTAssertEqual(Set(fresh.servers.map(\.id)), Set(saved.servers.map(\.id)))
-        XCTAssertTrue(Set(saved.profiles.map(\.name)).isSubset(of: Set(fresh.profiles.map(\.name))))
-        for profile in saved.profiles {
-            guard let restored = fresh.profiles.first(where: { $0.name == profile.name }) else { continue }
-            let before = saved.profileData[profile.id.uuidString] ?? ProfileData()
-            let after = fresh.profileData[restored.id.uuidString] ?? ProfileData()
-            XCTAssertEqual(Set(after.favorites.map(\.series.ref)), Set(before.favorites.map(\.series.ref)), profile.name)
-            for (key, p) in before.progress {
-                XCTAssertEqual(after.progress[key]?.chapterID, p.chapterID, "\(profile.name) \(key)")
-                XCTAssertEqual(after.progress[key]?.page, p.page, "\(profile.name) \(key)")
-                XCTAssertTrue(p.readChapterIDs.isSubset(of: after.progress[key]?.readChapterIDs ?? []), key)
+            XCTAssertEqual(Set(fresh.servers.map(\.id)), Set(saved.servers.map(\.id)), name)
+            XCTAssertTrue(Set(saved.profiles.map(\.name)).isSubset(of: Set(fresh.profiles.map(\.name))), name)
+            for profile in saved.profiles {
+                guard let restored = fresh.profiles.first(where: { $0.name == profile.name }) else { continue }
+                let before = saved.profileData[profile.id.uuidString] ?? ProfileData()
+                let after = fresh.profileData[restored.id.uuidString] ?? ProfileData()
+                XCTAssertEqual(Set(after.favorites.map(\.series.ref)), Set(before.favorites.map(\.series.ref)), profile.name)
+                for (key, p) in before.progress {
+                    XCTAssertEqual(after.progress[key]?.chapterID, p.chapterID, "\(profile.name) \(key)")
+                    XCTAssertEqual(after.progress[key]?.page, p.page, "\(profile.name) \(key)")
+                    XCTAssertTrue(p.readChapterIDs.isSubset(of: after.progress[key]?.readChapterIDs ?? []), key)
+                }
+                XCTAssertEqual(after.readerOverrides.keys.sorted(),
+                               before.readerOverrides.keys.filter { !missingOverrides.contains($0) }.sorted(),
+                               "\(name) \(profile.name)")
+                for (key, override) in after.readerOverrides where !override.isLegacyFullCopy {
+                    XCTAssertEqual(override, before.readerOverrides[key], "\(name) \(key)")
+                }
+                var expected = before.browse?.home
+                if name == "backup-v1", let restoredHome = after.browse?.home {
+                    // Not in a v1 backup: the restored layout keeps the default.
+                    XCTAssertEqual(restoredHome.continueReadingStyle, .posters, profile.name)
+                    expected?.continueReadingStyle = .posters
+                }
+                XCTAssertEqual(after.browse?.home, expected, "\(name) \(profile.name)")
             }
-            XCTAssertEqual(after.readerOverrides.keys.sorted(),
-                           before.readerOverrides.keys.filter { !missingOverrides.contains($0) }.sorted(), "\(name) \(profile.name)")
-            for (key, override) in after.readerOverrides where !missingOverrides.contains(key) && !override.isLegacyFullCopy {
-                XCTAssertEqual(override, before.readerOverrides[key], "\(name) \(key)")
-            }
-            XCTAssertEqual(after.browse?.home, before.browse?.home, profile.name)
         }
     }
 

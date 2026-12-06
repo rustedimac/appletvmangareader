@@ -92,6 +92,7 @@
           "5A1D2C3B-AAAA-4E5F-8A9B-00000000000A|12" : 785000800
         },
         "home" : {
+          "continueReadingStyle" : "card",
           "hidden" : [
             "newlyAdded"
           ],

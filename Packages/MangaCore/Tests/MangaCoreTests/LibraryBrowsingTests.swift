@@ -392,6 +392,37 @@ final class HomeLayoutTests: XCTestCase {
     }
 }
 
+extension HomeLayoutTests {
+    /// Continue Reading is posters until Card is picked, the choice is saved
+    /// only when it isn't the default, and Reset Home Rows leaves it alone.
+    func testContinueReadingStyleDefaultsToPostersAndRoundTrips() throws {
+        var layout = HomeLayout()
+        XCTAssertEqual(layout.continueReadingStyle, .posters)
+        XCTAssertFalse(String(decoding: try JSONEncoder().encode(layout), as: UTF8.self).contains("continueReadingStyle"),
+                       "the default isn't written")
+
+        layout.continueReadingStyle = .card
+        XCTAssertFalse(layout.isDefault)
+        XCTAssertTrue(layout.rowsAreDefault, "the style isn't part of the row order")
+        let decoded = try JSONDecoder().decode(HomeLayout.self, from: JSONEncoder().encode(layout))
+        XCTAssertEqual(decoded.continueReadingStyle, .card)
+        XCTAssertEqual(decoded, layout)
+
+        layout.setHidden(.favorites, true)
+        layout.resetRows()
+        XCTAssertEqual(layout.continueReadingStyle, .card, "Reset Home Rows keeps the style")
+    }
+
+    func testContinueReadingStyleFromOlderOrNewerVersionsReadsAsPosters() throws {
+        let old = try JSONDecoder().decode(HomeLayout.self, from: Data(#"{"order":[],"hidden":[]}"#.utf8))
+        XCTAssertEqual(old.continueReadingStyle, .posters)
+        let future = try JSONDecoder().decode(HomeLayout.self,
+                                              from: Data(#"{"order":[],"hidden":[],"continueReadingStyle":"carousel"}"#.utf8))
+        XCTAssertEqual(future.continueReadingStyle, .posters)
+        XCTAssertEqual(ContinueReadingStyle.allCases.map(\.title), ["Posters", "Card"])
+    }
+}
+
 final class BrowsePreferencesTests: XCTestCase {
     let profile = UUID()
 
