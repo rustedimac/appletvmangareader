@@ -161,8 +161,30 @@ enum PanelSymbol {
     /// A Panel name itself ("panel.dictionary") passes straight through, for
     /// glyphs that replace no SF Symbol.
     static func glyph(for systemName: String) -> String? {
-        systemName.hasPrefix("panel.") ? systemName : map[systemName]
+        guard isEnabled else { return nil }
+        return systemName.hasPrefix("panel.") ? systemName : map[systemName]
     }
+
+    /// Icon trial (John, 2026-12-06: "we will try both and do design
+    /// critique"): launch with `-panelIcons NO` (an Xcode scheme argument or
+    /// `simctl launch … -panelIcons NO`) and every icon draws Apple's symbol
+    /// again, so the same build shows both looks. On by default.
+    static let isEnabled: Bool = UserDefaults.standard.object(forKey: "panelIcons") as? Bool ?? true
+
+    /// Apple's symbol for a name the code gives as a Panel glyph
+    /// ("panel.dictionary"), used when the trial turns Panel off.
+    static func systemFallback(for name: String) -> String {
+        guard name.hasPrefix("panel.") else { return name }
+        if let custom = glyphOnlyFallbacks[name] { return custom }
+        return map.filter { $0.value == name }.keys.sorted().first ?? "questionmark"
+    }
+
+    /// Glyphs that replace no SF Symbol, and what draws while Panel is off.
+    private static let glyphOnlyFallbacks = [
+        "panel.dictionary": "books.vertical",
+        "panel.save-word": "text.badge.plus",
+        "panel.save-word-fill": "text.badge.checkmark",
+    ]
 
     /// What VoiceOver says for a Panel glyph drawn without a text label:
     /// "panel.bookmark-fill" reads "Bookmark", as Apple's symbol did.
@@ -180,7 +202,7 @@ extension Image {
         if let glyph = PanelSymbol.glyph(for: systemName) {
             self.init(glyph, label: Text(PanelSymbol.spokenName(glyph)))
         } else {
-            self.init(systemName: systemName) // system-symbol: not replaced by Panel
+            self.init(systemName: PanelSymbol.systemFallback(for: systemName)) // system-symbol: not replaced by Panel
         }
     }
 }
@@ -206,7 +228,7 @@ extension UIImage {
         if let glyph = PanelSymbol.glyph(for: systemName) {
             self.init(named: glyph)
         } else {
-            self.init(systemName: systemName) // system-symbol: not replaced by Panel
+            self.init(systemName: PanelSymbol.systemFallback(for: systemName)) // system-symbol: not replaced by Panel
         }
     }
 }

@@ -1072,7 +1072,9 @@ Transparency, Increase Contrast and Reduce Motion.
     named directly: `Label("Dictionary Sources", panelImage: "panel.dictionary")`.
     The app's own views that take `systemImage:` (settingsPage,
     SettingsPicker, IPadTabItem, RowActionLabel, …) route it the same way.
-    iOS tabs use `Tab(_, image: "panel.home", value:)`.
+    iOS tabs use `Tab(value:) { … } label: { Label("Home", panelImage: "house") }`.
+  - Icon trial: launch with `-panelIcons NO` and every icon draws Apple's
+    symbol again (`PanelSymbol.isEnabled`), so one build shows both looks.
   - Apple's symbols stay only for system marks: checkmarks, chevrons,
     warning, share/download arrows, plain arrows, minus, `person.*`, the
     series status set, profile avatars and the launch splash. A deliberate
