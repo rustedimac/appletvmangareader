@@ -122,11 +122,37 @@ struct DeepLinkSwitchConfirm: View {
                 .accessibilityIdentifier("deepLink.switch.cancel")
             }
             .padding(.top, Space.s)
+            .touchTargetHeight()
         }
         .padding(Space.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // Opaque: the cover has no background of its own, and on Apple TV
+        // Home showed through, under the text and the avatar.
+        .background { Self.backdrop.ignoresSafeArea() }
         .centeredFocusRow()
         .modalExit(identifier: "deepLink.close", perform: onCancel)
+    }
+
+    private static var backdrop: Color {
+        #if os(tvOS)
+        // The tvOS app is dark only.
+        Color.black
+        #else
+        Color(uiColor: .systemBackground)
+        #endif
+    }
+}
+
+private extension View {
+    /// iPhone and iPad: large buttons, past the 44 pt touch target
+    /// (regular bordered buttons are about 34 pt tall). Apple TV's are
+    /// already taller.
+    @ViewBuilder func touchTargetHeight() -> some View {
+        #if os(iOS)
+        controlSize(.large)
+        #else
+        self
+        #endif
     }
 }
 
