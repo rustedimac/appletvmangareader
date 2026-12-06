@@ -13,7 +13,7 @@ extension View {
     /// The image readers' keys. `isActive` is false while something else
     /// (the tutorial or its question) owns the reader.
     /// `yieldsKeys`: something else in the reader holds the keys for now
-    /// (the ink canvas while annotating, whose tool palette shows only while
+    /// (the ink canvas while annotating, whose tool picker shows only while
     /// it is first responder).
     func readerKeyboardShortcuts(session: ReaderSession?, isActive: Bool = true, yieldsKeys: Bool = false,
                                  chromeVisible: Binding<Bool>, onClose: @escaping () -> Void) -> some View {

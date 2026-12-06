@@ -30,9 +30,11 @@ import sys
 # No macOS job: nothing in an app target or the UI test selection reads these.
 NONE = (
     "docs/",
+    "website/",
     "tools/check_",
     "tools/features.py",
     "tools/test-servers/",
+    "tools/book-bench/",
     "tools/make_brand_assets.py",
     "tools/make_ios_icon.py",
     "tools/ci_changes.py",
@@ -105,6 +107,7 @@ def classify(paths):
 def self_test():
     cases = [
         (["docs/CI.md", "README.md"], (False, False, False)),
+        (["website/index.html", "website/css/tokens.css"], (False, False, False)),
         (["docs/features/features.csv", "docs/FEATURES.md"], (False, False, False)),
         (["tools/check_design_tokens.py"], (False, False, False)),
         (["App/Sources-iOS/IOSMainTabs.swift", "docs/IOS.md"], (False, False, True)),

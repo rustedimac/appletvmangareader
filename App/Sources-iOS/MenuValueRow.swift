@@ -34,7 +34,8 @@ struct MenuChoice<ID: Hashable>: Identifiable {
 /// items are buttons named by their titles.
 ///
 /// In a `Form` pass `formRow: true`: the form gives the row its height, so
-/// the row is exactly as tall as a `Toggle` or a link row beside it. The
+/// the row is exactly as tall as a `Toggle` or a link row beside it, and a
+/// tap anywhere on the row, its name included, opens the menu. The
 /// menu still has a 44 pt touch target, which reaches into the row's own
 /// padding instead of making the row taller (a 44 pt label inside the form's
 /// padding made picker rows 22 pt taller than toggle rows). Outside a form
@@ -53,36 +54,66 @@ struct MenuValueRow<ID: Hashable>: View {
     }
 
     var body: some View {
-        HStack(spacing: Space.m) {
-            // The name gives way first when space is short.
-            Text(title)
-                .lineLimit(1)
-                .layoutPriority(-1)
-            Spacer(minLength: Space.s)
-            // The value takes its own text height in the row; the menu
-            // button over it is the 44 pt target.
-            valueLabel
-                .hidden()
-                .overlay {
-                    Menu {
-                        Picker(title, selection: Binding<ID>(get: { selected }, set: { pick($0) })) {
-                            ForEach(choices) { choice in
-                                Text(choice.title).tag(choice.id)
-                                    .selectionDisabled(!choice.isEnabled)
-                            }
-                        }
-                    } label: {
-                        valueLabel
-                            .frame(minHeight: Size.minTarget)
-                            .contentShape(Rectangle())
-                            .transaction { $0.animation = nil }
-                    }
-                    .accessibilityLabel(title)
-                    .accessibilityValue(value)
-                    .modifier(OptionalIdentifier(identifier: identifier))
+        if formRow {
+            // The whole row opens the menu, like a pop-up row in iOS
+            // Settings (only the value used to). The row takes its own
+            // height in the form; the menu over it is the 44 pt target.
+            row.hidden().overlay {
+                menu {
+                    row.frame(maxWidth: .infinity)
                 }
+            }
+        } else {
+            HStack(spacing: Space.m) {
+                titleText
+                Spacer(minLength: Space.s)
+                // The value takes its own text height in the row; the menu
+                // button over it is the 44 pt target.
+                valueLabel
+                    .hidden()
+                    .overlay {
+                        menu { valueLabel }
+                    }
+            }
+            .frame(minHeight: Size.minTarget)
         }
-        .frame(minHeight: formRow ? nil : Size.minTarget)
+    }
+
+    /// The name gives way first when space is short.
+    private var titleText: some View {
+        Text(title)
+            .lineLimit(1)
+            .layoutPriority(-1)
+    }
+
+    /// Name, value and chevron of a form row. The name keeps the label
+    /// color inside the menu's label (a menu tints its label).
+    private var row: some View {
+        HStack(spacing: Space.m) {
+            titleText
+                .foregroundStyle(Color.primary)
+            Spacer(minLength: Space.s)
+            valueLabel
+        }
+    }
+
+    private func menu<MenuLabel: View>(@ViewBuilder label: () -> MenuLabel) -> some View {
+        Menu {
+            Picker(title, selection: Binding<ID>(get: { selected }, set: { pick($0) })) {
+                ForEach(choices) { choice in
+                    Text(choice.title).tag(choice.id)
+                        .selectionDisabled(!choice.isEnabled)
+                }
+            }
+        } label: {
+            label()
+                .frame(minHeight: Size.minTarget)
+                .contentShape(Rectangle())
+                .transaction { $0.animation = nil }
+        }
+        .accessibilityLabel(title)
+        .accessibilityValue(value)
+        .modifier(OptionalIdentifier(identifier: identifier))
     }
 
     /// The current value and the up/down chevron. The chevron's ink ends on

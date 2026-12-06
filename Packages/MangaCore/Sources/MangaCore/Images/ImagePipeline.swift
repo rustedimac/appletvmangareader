@@ -118,7 +118,7 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
         // A downloaded page is already on disk: nothing to preload or copy.
         if url.isFileURL {
             if let size = cachedPixelSize(for: url) { return size }
-            guard let size = ImageDecoder.pixelSize(of: try Self.readFile(url)) else { throw ImagePipelineError.undecodable }
+            guard let size = ImageDecoder.pixelSize(of: try await Self.readFile(url)) else { throw ImagePipelineError.undecodable }
             recordSize(size, url: url)
             return size
         }
@@ -202,6 +202,10 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
         tasks.forEach { $0.cancel() }
     }
 
+    public func encodedData(for url: URL, server: MangaServer, high: Bool) async throws -> Data {
+        try await data(for: url, server: server, high: high)
+    }
+
     public func cachedPixelSize(for url: URL) -> PageSize? {
         lock.lock(); defer { lock.unlock() }
         return pixelSizes[Self.cacheKey(url)]
@@ -255,9 +259,13 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
         return data
     }
 
-    /// A downloaded page's bytes, read straight from its file.
-    static func readFile(_ url: URL) throws -> Data {
-        do { return try Data(contentsOf: url) } catch { throw MangaError.notFound }
+    /// A downloaded page's bytes, read straight from its file. PDF pages
+    /// (`LocalPDFRenderer`) have no file until they're first drawn: those
+    /// are drawn now, waiting on the download if the PDF is still arriving.
+    static func readFile(_ url: URL) async throws -> Data {
+        if let data = try? Data(contentsOf: url) { return data }
+        if let drawn = try await LocalPDFRenderer.drawnPage(at: url) { return drawn }
+        throw MangaError.notFound
     }
 
     // MARK: Internals
@@ -266,7 +274,7 @@ public final class ImagePipeline: ImageLoading, @unchecked Sendable {
     /// A file URL (a downloaded page) is read from its file: no transport,
     /// no download slot, and never copied into the other caches.
     func data(for url: URL, server: MangaServer, high: Bool) async throws -> Data {
-        if url.isFileURL { return try Self.readFile(url) }
+        if url.isFileURL { return try await Self.readFile(url) }
         let key = Self.cacheKey(url)
         if let cached = chapterCache?.data(for: key) ?? disk?.data(for: key) { return cached }
         if high { await limiter.promote(key) }
