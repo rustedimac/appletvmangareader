@@ -47,7 +47,7 @@ targets:
     # Only what a free Personal Team can sign, so every build installs.
     # project-paid.yml (tools/paid_project.sh) adds User Management (each
     # Apple TV user is their own profile), iCloud and push for a paid
-    # Apple Developer Program team. See docs/PAID_MEMBERSHIP.md.
+    # Apple Developer Program team. See docs/PAID_BUILD.md.
     entitlements:
       path: App/MangaReader.entitlements
       properties:
@@ -64,9 +64,10 @@ targets:
         UILaunchScreen:
           UIColorName: LaunchBackground
         UIRequiredDeviceCapabilities: [arm64]
-        # Always dark: the app is designed dark, and following the system let
-        # screens flip to light mid-edit (Add Server, 2026-11-25).
-        UIUserInterfaceStyle: Dark
+        # No UIUserInterfaceStyle: the app follows Settings > Display >
+        # Appearance (Automatic, Light, Dark), set on the window
+        # (Shared/Design/Appearance.swift). It was locked to Dark from
+        # 2026-11-25 to 2026-12-04.
         # iCloud sync turns on when this is an iCloud container id. Empty by
         # default so builds without a paid Apple Developer membership work;
         # see docs/ICLOUD.md.
