@@ -271,7 +271,7 @@ struct ServerLibraryView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
         .sheet(isPresented: $showsOptions) {
             if let selected {
-                LibraryOptionsSheet(server: server, category: selected)
+                LibraryOptionsSheet(server: server, category: selected, isRegularWidth: sizeClass == .regular)
                     .outsideTabMenu()
             }
         }

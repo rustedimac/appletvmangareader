@@ -20,6 +20,7 @@ import MangaCore
 ///   after 2 s out of sight instead of 10 (`NavigationReset`).
 /// - `-homePerServer`: Home rows per server instead of merged (the default).
 /// - `-posterServerLabel onCover|off`: where posters name their server.
+/// - `-continueReadingStyle card`: Home's Continue Reading row as cards.
 /// - `-serverEditorPrefill <kind>|<address>[|<api key>]`: Add Server opens
 ///   with these fields filled in, as if pasted (the tvOS simulator can't
 ///   paste from the Mac). Works in Debug builds even without `-uiTesting`,
@@ -162,17 +163,20 @@ extension AppModel {
 }
 
 extension AppModel {
-    /// `-homePerServer` and `-posterServerLabel <value>` (see `UITestingSeed`).
+    /// `-homePerServer`, `-posterServerLabel <value>` and
+    /// `-continueReadingStyle <value>` (see `UITestingSeed`).
     func applyUITestingHomeLayout() {
         let perServer = UITestingSeed.arguments.contains("-homePerServer")
         let label = UITestingSeed.value(after: "-posterServerLabel").flatMap(PosterServerLabel.init(rawValue:))
-        guard perServer || label != nil else { return }
+        let style = UITestingSeed.value(after: "-continueReadingStyle").flatMap(ContinueReadingStyle.init(rawValue:))
+        guard perServer || label != nil || style != nil else { return }
         // Every profile, so seeds with a profile picker get it too.
         update { state in
             for profile in state.profiles.map(\.id) {
                 state.updateBrowse(profile: profile) { prefs in
                     if perServer { prefs.home.serverRows = .perServer }
                     if let label { prefs.home.serverLabel = label }
+                    if let style { prefs.home.continueReadingStyle = style }
                 }
             }
         }

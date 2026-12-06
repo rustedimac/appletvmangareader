@@ -111,11 +111,12 @@ struct BookmarkNoteEditor: View {
 struct BookmarkSearchField: View {
     @Binding var query: String
     let identifier: String
+    var prompt = "Search notes and chapters"
 
     var body: some View {
         HStack(spacing: Space.xs) {
             Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-            TextField("Search notes and chapters", text: $query)
+            TextField(prompt, text: $query)
                 .font(SettingsFieldFont.text)
                 .characterLimit(.search, text: $query)
                 .autocorrectionDisabled()

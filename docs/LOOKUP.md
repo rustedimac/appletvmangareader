@@ -88,6 +88,14 @@ Tests: docs/TESTING_GUIDE.md section 3.13.
 - Readings are hiragana only, never romaji. Sound effects (ゴゴゴ) and names
   the dictionary doesn't know show as plain text, not chips.
 
+## Saving words and phrases
+
+**Save Word** under the word card's details and **Save Phrase** beside Speak
+and Translate Sentence put the word, or the whole bubble, in Collection >
+Word List with the page it came from (docs/WORD_LIST.md). The button shows the
+Word List's book, filled once saved; its label says Saved, or Add This Page
+when the word was saved from another page.
+
 ## Target language
 
 Everything in the panel can be in another language than English (John,
