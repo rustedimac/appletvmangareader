@@ -134,6 +134,3 @@ Library.
 - Hidden series are never shown or counted; Blurred ones show blurred on the
   list's page and never stand as a list's cover.
 - UI tests seed lists with `-demoLists` (after `-demoFavorites`).
-
-Still to come: reordering by hand, Start Reading, a Lists group in Settings
-with the default sort, Random for Favorites, and smart lists.
