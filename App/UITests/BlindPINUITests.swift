@@ -132,4 +132,60 @@ final class BlindPINUITests: XCTestCase {
         press(Self.right)
         XCTAssertTrue(app.element("content.changePIN").waitForExistence(timeout: 10))
     }
+    /// Adding a server behind a button PIN (John, 2026-12-01): the entry
+    /// screen must take the remote by itself and keep it. Before the fix,
+    /// focus went up to the tab bar, so the PIN presses moved around the tab
+    /// bar (and Left/Right switched tabs, back to Home) instead of filling
+    /// dots.
+    func testAddServerGateKeepsTheRemote() {
+        let app = launch(["-uiTestingSeed", "buttonPIN", "-uiTestingTab", "settings"])
+        select(app.element("profilePicker.Kid"), .right)
+        XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 10), "Kid should open without a PIN")
+
+        select(app.element("settings.addServer"))
+        waitForBlindEntry(app)
+        // Still on it once the push has settled: nothing pulls focus away.
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertEqual(app.element("pin.blind.input").value as? String, "focused",
+                       "focus left the entry screen: \(focusedDescription())")
+
+        // Up and Left are the presses that reached the tab bar.
+        press([.up, .up, .left, .left])
+        XCTAssertEqual(dots(app), "4", "presses didn't all reach the entry screen")
+        XCTAssertEqual(app.element("pin.blind.input").value as? String, "focused",
+                       "a press moved focus: \(focusedDescription())")
+        // The tab bar's selection isn't readable on tvOS (isSelected stays
+        // false); a press that switched tabs would have taken this screen
+        // and its focus away.
+        XCTAssertTrue(app.element("pin.blind.hint").exists, "a press left the entry screen or switched tabs")
+
+        remote.press(.playPause)
+        XCTAssertTrue(waitUntil(app.element("pin.dots"), "value == '0'"))
+        press(Self.right)
+        XCTAssertTrue(app.element("serverEditor.address").waitForExistence(timeout: 10),
+                      "the button PIN didn't open the server editor")
+    }
+
+    /// Menu leaves the entry screen for Add Server and a second visit takes
+    /// the remote again, on the Settings tab (it used to drop back to Home).
+    func testAddServerGateReturnTakesTheRemoteAgain() {
+        let app = launch(["-uiTestingSeed", "buttonPIN", "-uiTestingTab", "settings"])
+        select(app.element("profilePicker.Kid"), .right)
+        XCTAssertTrue(app.tabBars.buttons["Settings"].waitForExistence(timeout: 10))
+
+        let row = app.element("settings.addServer")
+        for round in 1...2 {
+            select(row)
+            waitForBlindEntry(app)
+            press([.left, .down])
+            XCTAssertEqual(dots(app), "2", "round \(round): presses didn't reach the entry screen")
+            XCTAssertEqual(app.element("pin.blind.input").value as? String, "focused",
+                           "round \(round): a press moved focus: \(focusedDescription())")
+            remote.press(.menu)
+            XCTAssertTrue(row.waitForExistence(timeout: 10), "round \(round): Menu didn't leave the entry screen")
+            Thread.sleep(forTimeInterval: 1)
+            // Only the Settings tab has this row.
+            XCTAssertTrue(row.exists, "round \(round): dropped back to another tab")
+        }
+    }
 }
