@@ -70,7 +70,13 @@ final class WebtoonContainerView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        if scrollView.frame != bounds { scrollView.frame = bounds }
+        // Size and centre, not `frame`: the strip carries a transform while
+        // it's pinch-zoomed, and setting the frame of a transformed view
+        // shrinks its bounds (CI, 2026-12-05: a layout pass at 4x left the
+        // strip a quarter of the screen tall, and it couldn't be pinched out).
+        if scrollView.bounds.size != bounds.size { scrollView.bounds.size = bounds.size }
+        let middle = CGPoint(x: bounds.midX, y: bounds.midY)
+        if scrollView.center != middle { scrollView.center = middle }
         if let meterView {
             let size = meterView.intrinsicContentSize
             let inset = safeAreaInsets
