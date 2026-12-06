@@ -65,7 +65,7 @@ folder); if they don't, the job exits 3 without running ("rebuild first").
 --no-commit-check skips that, for commands that don't test this repo's app.
 
 Env: MAC_SLOTS (default 4, or the number in _ci/slots), MAC_BUILD_SLOTS
-(default 2, or the number in _ci/build_slots), MAC_SLOT_MIN_FREE_GB (default 20; a job waits,
+(default 2, or the number in _ci/build_slots), MAC_SLOT_MIN_FREE_GB (default 5; a job waits,
 it doesn't start, while free space is below this).
 """
 import fcntl
@@ -112,7 +112,8 @@ def lane(j):
 
 
 SLOTS = _slots()
-MIN_FREE_GB = float(os.environ.get("MAC_SLOT_MIN_FREE_GB", "20"))
+# John, 2026-12-06: 5 GB (was 20; the queue sat idle with 19-30 GB free).
+MIN_FREE_GB = float(os.environ.get("MAC_SLOT_MIN_FREE_GB", "5"))
 
 
 def alive(pid):
@@ -146,8 +147,32 @@ class Queue:
         self.f.close()
 
 
+_free_cache = [0.0, None]
+
+
 def free_gb():
-    return shutil.disk_usage("/System/Volumes/Data" if os.path.exists("/System/Volumes/Data") else "/").free / 1e9
+    """Free space as Finder shows it: macOS's "available for important use",
+    which counts purgeable space (caches the system frees on demand). Plain
+    statfs free left that out and read 19 GB when Finder showed 30
+    (2026-12-06). Falls back to statfs off macOS or if the query fails."""
+    vol = "/System/Volumes/Data" if os.path.exists("/System/Volumes/Data") else "/"
+    plain = shutil.disk_usage(vol).free / 1e9
+    if sys.platform != "darwin":
+        return plain
+    now = time.time()
+    if _free_cache[1] is not None and now - _free_cache[0] < 60:
+        return max(plain, _free_cache[1])
+    js = ('ObjC.import("Foundation"); var u = $.NSURL.fileURLWithPath("/");'
+          ' var v = Ref(); u.getResourceValueForKeyError(v, $.NSURLVolumeAvailableCapacityForImportantUsageKey, null);'
+          ' ObjC.unwrap(v[0]);')
+    try:
+        out = subprocess.run(["osascript", "-l", "JavaScript", "-e", js],
+                             capture_output=True, text=True, timeout=10).stdout.strip()
+        important = float(out) / 1e9
+    except (OSError, ValueError, subprocess.SubprocessError):
+        important = None
+    _free_cache[0], _free_cache[1] = now, important
+    return max(plain, important) if important is not None else plain
 
 
 def booted():
