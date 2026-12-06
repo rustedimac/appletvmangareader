@@ -91,6 +91,9 @@ struct FavoritesSortBar: View {
                 Label("Sort: \(sort.key.title)", systemImage: "chevron.up.chevron.down")
                     .font(.callout)
                     .lineLimit(1)
+                    // A 44 pt tall touch; the look is unchanged.
+                    .frame(minHeight: Size.minTarget)
+                    .contentShape(Rectangle())
             }
             .accessibilityIdentifier("favorites.sort.menu")
             .accessibilityValue(sort.key.rawValue)
@@ -109,6 +112,10 @@ struct FavoritesSortBar: View {
             Label(sort.directionLabel, systemImage: sort.ascending ? "arrow.up" : "arrow.down")
                 .font(.callout)
                 .lineLimit(1)
+                #if os(iOS)
+                .frame(minHeight: Size.minTarget)
+                .contentShape(Rectangle())
+                #endif
         }
         .accessibilityIdentifier("favorites.sort.direction")
         .accessibilityValue(sort.ascending ? "ascending" : "descending")
