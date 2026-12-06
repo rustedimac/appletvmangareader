@@ -14,8 +14,8 @@ Every third-party piece the app uses that needs credit, and where that credit mu
 | B. Dictionary Sources | Settings > Default Reader Settings > Japanese Look Up > Dictionary Sources (`LookupSourcesView`) | Yes |
 | C. Free Library credits | Settings > Free Library > Credits (`FreeLibrarySettingsView`) | Yes |
 | D. Dictionary NOTICE | `NOTICE.md` published with every dictionary release | Yes |
-| E. App Store description | Fed by `docs/features/store-intro.md`; credit lines in `docs/features/store-credits.md` (rendered as "Credits" at the end of the App Store summary in `docs/FEATURES.md`) | Yes |
-| F. Marketing website | `website/index.html` footer (fonts, Sōseki line, dictionary credits, "not affiliated") | Yes |
+| E. App Store description | Kept in the private repo `rustedimac/ato-reader-marketing` (`docs/features/store-intro.md`; credit lines in `docs/features/store-credits.md`, rendered as "Credits" at the end of the App Store summary) | Yes |
+| F. Marketing website | `website/index.html` footer in the private repo `rustedimac/ato-reader-marketing` (fonts, Sōseki line, dictionary credits, "not affiliated") | Yes |
 | G. Repo docs | `docs/LOOKUP.md`, `docs/FOLDERS.md`, licence files next to vendored code | Yes |
 
 ## Register
@@ -46,7 +46,7 @@ Not used and not cleared (don't add without a new check): Jitendex data, BCCWJ, 
 ## To do
 
 1. **Acknowledgements screen (A)** in Settings > About (iPhone, iPad, Apple TV): one row per item above, with licence text for libarchive (BSD needs the text) and links for the rest. Dictionary Sources and Free Library credits stay where they are and are linked from it. One small PR.
-2. ~~**App Store credit lines (E)**~~ Done: `docs/features/store-credits.md` (audit A-51), and the same lines on the website footer (A-52):
+2. ~~**App Store credit lines (E)**~~ Done: `docs/features/store-credits.md` in `rustedimac/ato-reader-marketing` (audit A-51), and the same lines on the website footer (A-52):
    - "Japanese dictionary data: JMdict and KANJIDIC2, property of the Electronic Dictionary Research and Development Group, used under the Group's licence (CC BY-SA 4.0)."
    - "The pitch accent notation, verb particle data, phonetics, homonyms and other additions or modifications to EDICT, KANJIDIC or KRADFILE were provided by Uros O. through his free database."
    - "Includes Pepper&Carrot by David Revoy (CC BY 4.0)."

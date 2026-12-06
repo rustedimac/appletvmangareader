@@ -52,7 +52,7 @@ Free Personal Team limits (same as iPhone): the install stops opening after
 **7 days**; run the script again with the TV on and nothing is lost. The free
 team can't sign tvOS **User Management**, so `project.yml` has App Groups
 only. With the paid membership, `PAID=1 tools/tvos_device_install.sh <TEAM_ID>`
-adds User Management and iCloud (docs/PAID_MEMBERSHIP.md). The app
+adds User Management and iCloud (docs/PAID_BUILD.md). The app
 runs normally; profiles are kept in the app ("Who's reading?") instead of
 following each Apple TV user. Top Shelf still works: App Groups sign on
 the free team (checked on the device build: both the app and the Top Shelf

@@ -14,9 +14,8 @@ rule knows runs every job. Merges to main use it too, against the previous
 main (a docs-only merge takes no macOS runner); the nightly run and manual
 runs never call this and always run everything.
 
-- Docs, Markdown and the Linux-only checks (tools/check_*.py,
-  tools/features.py, docs/features/*.csv) need no macOS job. UI lint and the
-  Features check still run on every PR.
+- Docs, Markdown and the Linux-only checks (tools/check_*.py) need no
+  macOS job. UI lint still runs on every PR.
 - MangaCore unit tests (core) run when Packages/MangaCore or
   tools/learner-dict (which those tests run) changes.
 - The tvOS job runs for files the tvOS app, its Top Shelf extension or its
@@ -30,9 +29,7 @@ import sys
 # No macOS job: nothing in an app target or the UI test selection reads these.
 NONE = (
     "docs/",
-    "website/",
     "tools/check_",
-    "tools/features.py",
     "tools/test-servers/",
     "tools/book-bench/",
     "tools/ci_changes.py",
@@ -105,8 +102,6 @@ def classify(paths):
 def self_test():
     cases = [
         (["docs/CI.md", "README.md"], (False, False, False)),
-        (["website/index.html", "website/css/tokens.css"], (False, False, False)),
-        (["docs/features/features.csv", "docs/FEATURES.md"], (False, False, False)),
         (["tools/check_design_tokens.py"], (False, False, False)),
         (["App/Sources-iOS/IOSMainTabs.swift", "docs/IOS.md"], (False, False, True)),
         (["App/UITests-iOS/SmokeUITests.swift"], (False, False, True)),

@@ -47,7 +47,7 @@ targets:
     # Only what a free Personal Team can sign, so every build installs.
     # project-paid.yml (tools/paid_project.sh) adds User Management (each
     # Apple TV user is their own profile), iCloud and push for a paid
-    # Apple Developer Program team. See docs/PAID_MEMBERSHIP.md.
+    # Apple Developer Program team. See docs/PAID_BUILD.md.
     entitlements:
       path: App/MangaReader.entitlements
       properties:
