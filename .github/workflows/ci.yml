@@ -136,14 +136,15 @@ jobs:
     # Mac (label mangareader-mac) while MAC_RUNNER is "on": plain swift
     # test, no simulator. Forks, nightly and manual runs, and any run with
     # MAC_RUNNER off, use GitHub.
-    runs-on: ${{ (vars.MAC_RUNNER == 'on' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.core_where == 'mac'))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || (needs.changes.outputs.core_where == 'hosted' && 'xcode-27' || 'macos-15') }}
+    runs-on: ${{ (vars.MAC_RUNNER == 'on' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.core_where == 'mac'))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
-        # The xcode-27 image (PRs offloaded from the Mac): its newest released
-        # Xcode 27. macos-15 (nightly, forks): Xcode 16. The job summary
+        # The xcode-27 image (every GitHub-hosted run since 2026-12-06): its
+        # newest released Xcode 27. The nightly used macos-15 with Xcode 16,
+        # where the iOS app stopped compiling on 2026-12-04. The job summary
         # says it ran on GitHub (a name with an expression shows raw when
         # the job is skipped, so the name stays plain).
         run: |
@@ -176,7 +177,7 @@ jobs:
     # run there too (forks, nightly and manual runs stay on GitHub, so
     # nightly still checks main with GitHub's Xcode 16). Set MAC_RUNNER to
     # anything else to send everything back to GitHub. See docs/CI.md.
-    runs-on: ${{ (vars.MAC_RUNNER == 'on' && ((github.event_name == 'push' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.tvos_where == 'mac'))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || (needs.changes.outputs.tvos_where == 'hosted' && 'xcode-27' || 'macos-15') }}
+    runs-on: ${{ (vars.MAC_RUNNER == 'on' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.tvos_where == 'mac'))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
     # The full UI suite took 52 minutes at 125 tests (run 372); the PR smoke
     # set about 18. Tests run one at a time on purpose: parallel simulator
     # clones made each test 2-5x slower on these 3-core runners (PR #42).
@@ -201,8 +202,9 @@ jobs:
           fi
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
-        # The xcode-27 image (PRs offloaded from the Mac): its newest released
-        # Xcode 27. macos-15 (nightly, forks): Xcode 16. The job summary
+        # The xcode-27 image (every GitHub-hosted run since 2026-12-06): its
+        # newest released Xcode 27. The nightly used macos-15 with Xcode 16,
+        # where the iOS app stopped compiling on 2026-12-04. The job summary
         # says it ran on GitHub (a name with an expression shows raw when
         # the job is skipped, so the name stays plain).
         run: |
@@ -354,7 +356,7 @@ jobs:
     # PRs from this repository run on the maintainer's Mac while MAC_RUNNER
     # is "on" (forks stay on GitHub), with the tvOS job's guards: disk check,
     # dedicated "CI ..." simulators per runner, tools/mac_slot.py, cleanup.
-    runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.ios_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || ((needs.changes.outputs.ios_where == 'hosted' || github.event_name == 'push') && 'xcode-27' || 'macos-15') }}
+    runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.ios_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
     # The limit includes the wait in the Mac's simulator queue: on PR #223
     # (run 46814807689) the job waited 42 minutes for a slot, ran tests
     # for 17 with none failing, and hit the old 60. Same limit as tvOS.
@@ -379,8 +381,9 @@ jobs:
           fi
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
-        # The xcode-27 image (PRs offloaded from the Mac): its newest released
-        # Xcode 27. macos-15 (nightly, forks): Xcode 16. The job summary
+        # The xcode-27 image (every GitHub-hosted run since 2026-12-06): its
+        # newest released Xcode 27. The nightly used macos-15 with Xcode 16,
+        # where the iOS app stopped compiling on 2026-12-04. The job summary
         # says it ran on GitHub (a name with an expression shows raw when
         # the job is skipped, so the name stays plain).
         run: |
@@ -426,14 +429,13 @@ jobs:
           if [ $status -ne 0 ]; then tail -80 build/ios-build.log; exit $status; fi
           wait $sims_pid
           set -e
-          # GitHub: the image's iOS 18 simulator (a newer runtime timed out
-          # waiting for accessibility with Xcode 16). Mac: a dedicated
+          # Mac: a dedicated
           # "CI <kind>" simulator per runner on the newest iOS runtime this
           # Xcode can run, to test the current OS look (Liquid Glass); made
           # again when a newer runtime is installed. Never the maintainer's own.
           SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
-          # Newest-runtime simulators on the Mac and on the xcode-27 image;
-          # the image's iOS 18 one on macos-15 with Xcode 16.
+          # Newest-runtime simulators on the Mac and on the xcode-27 image
+          # (an older Xcode would get the image's oldest-safe one).
           NEWEST="$MAC"
           [ "${SDK%%.*}" -ge 27 ] && NEWEST=1
           pick_sim() {
