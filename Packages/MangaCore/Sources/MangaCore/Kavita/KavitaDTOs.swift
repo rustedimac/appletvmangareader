@@ -106,6 +106,7 @@ struct KavitaGenreDTO: Decodable {
 struct KavitaSeriesMetadataDTO: Decodable {
     var summary: String?
     var genres: [KavitaGenreDTO]?
+    var tags: [KavitaGenreDTO]?
     var writers: [KavitaPersonDTO]?
     var publicationStatus: Int?
     /// Comma-separated URLs.
