@@ -141,8 +141,11 @@ public struct CalendarBlock: Hashable, Identifiable, Sendable {
     /// run of days that needs no title.
     public var month: Date?
     /// Rows of seven, starting on the calendar's first weekday. nil = no
-    /// day in that place (before the first day or after the last).
+    /// day in that place (before the first day or after the last). A run
+    /// of seven days or fewer is one row starting on its first day.
     public var weeks: [[LoggedDay?]]
+    /// The weekday letter over each of the seven columns.
+    public var weekdays: [String]
 }
 
 /// One calendar month of the reading log.
@@ -189,7 +192,17 @@ public enum ReadingCalendar {
     /// untitled block for a short range.
     public static func blocks(_ days: [LoggedDay], byMonth: Bool, calendar: Calendar = .current) -> [CalendarBlock] {
         guard !days.isEmpty else { return [] }
-        guard byMonth else { return [CalendarBlock(id: "range", month: nil, weeks: weeks(days, calendar: calendar))] }
+        let symbols = weekdaySymbols(calendar: calendar)
+        guard byMonth else {
+            // A week is one row from its first day to today, not two
+            // pieces of two calendar weeks.
+            if days.count <= 7 {
+                let letters = calendar.veryShortStandaloneWeekdaySymbols
+                let row = days.map { letters[(calendar.component(.weekday, from: $0.day) - 1) % letters.count] }
+                return [CalendarBlock(id: "range", month: nil, weeks: [days.map { Optional($0) }], weekdays: row)]
+            }
+            return [CalendarBlock(id: "range", month: nil, weeks: weeks(days, calendar: calendar), weekdays: symbols)]
+        }
         var order: [String] = []
         var groups: [String: [LoggedDay]] = [:]
         for day in days {
@@ -200,7 +213,7 @@ public enum ReadingCalendar {
         return order.reversed().compactMap { key in
             guard let list = groups[key], let first = list.first else { return nil }
             let start = calendar.date(from: calendar.dateComponents([.year, .month], from: first.day))
-            return CalendarBlock(id: key, month: start, weeks: weeks(list, calendar: calendar))
+            return CalendarBlock(id: key, month: start, weeks: weeks(list, calendar: calendar), weekdays: symbols)
         }
     }
 

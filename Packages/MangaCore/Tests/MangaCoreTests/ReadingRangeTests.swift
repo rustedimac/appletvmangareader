@@ -133,14 +133,20 @@ final class ReadingCalendarTests: XCTestCase {
         return a
     }
 
-    func testAWeekIsOneRowStartingOnItsWeekday() {
+    func testAWeekIsOneRowStartingOnItsFirstDay() {
         // Nov 30 2026 is a Monday; the week view ends Sunday Dec 6.
         let week = log().summary(.week, today: date(6), calendar: calendar)
         let blocks = ReadingCalendar.blocks(week.days, byMonth: false, calendar: calendar)
         XCTAssertEqual(blocks.count, 1)
         XCTAssertNil(blocks[0].month)
         XCTAssertEqual(blocks[0].weeks.map { $0.map { $0?.key.suffix(2) ?? "--" } },
-                       [["--", "30", "01", "02", "03", "04", "05"], ["06", "--", "--", "--", "--", "--", "--"]])
+                       [["30", "01", "02", "03", "04", "05", "06"]])
+        XCTAssertEqual(blocks[0].weekdays, ["M", "T", "W", "T", "F", "S", "S"])
+        // A longer run keeps calendar weeks, Sunday first here.
+        let month = log().summary(.month, today: date(6), calendar: calendar)
+        let long = ReadingCalendar.blocks(month.days, byMonth: false, calendar: calendar)
+        XCTAssertEqual(long[0].weekdays, ["S", "M", "T", "W", "T", "F", "S"])
+        XCTAssertEqual(long[0].weeks.last?.compactMap { $0?.key.suffix(2) }, ["06"])
     }
 
     func testMondayFirstCalendarsStartOnMonday() {

@@ -12,8 +12,6 @@ struct StatsCalendar: View {
     let best: Double
     let open: (LoggedDay) -> Void
 
-    private let weekdays = ReadingCalendar.weekdaySymbols()
-
     var body: some View {
         // Not lazy: every day is there before it scrolls into view, so on
         // Apple TV Down from the range tabs finds the days even when the
@@ -41,11 +39,14 @@ struct StatsCalendar: View {
         .accessibilityIdentifier("stats.calendar")
     }
 
+    /// Rows of equal cells. Each week is its own focus area on Apple TV,
+    /// so Down from a day reaches the next week even when that week has no
+    /// day straight below (a month's last week is often one or two days).
     private func days(_ block: CalendarBlock) -> some View {
-        SwiftUI.Grid(horizontalSpacing: StatsMetrics.cellGap, verticalSpacing: StatsMetrics.cellGap) {
-            GridRow {
-                ForEach(weekdays.indices, id: \.self) { index in
-                    Text(weekdays[index])
+        VStack(spacing: StatsMetrics.cellGap) {
+            HStack(spacing: StatsMetrics.cellGap) {
+                ForEach(block.weekdays.indices, id: \.self) { index in
+                    Text(block.weekdays[index])
                         .font(TextStyle.detail)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -54,16 +55,18 @@ struct StatsCalendar: View {
                 }
             }
             ForEach(block.weeks.indices, id: \.self) { week in
-                GridRow {
+                HStack(spacing: StatsMetrics.cellGap) {
                     ForEach(block.weeks[week].indices, id: \.self) { index in
                         if let day = block.weeks[week][index] {
                             cell(day)
                         } else {
                             // Keeps the place of a day outside the range.
-                            Color.clear.aspectRatio(1, contentMode: .fit).accessibilityHidden(true)
+                            Color.clear.aspectRatio(1, contentMode: .fit).frame(maxWidth: .infinity)
+                                .accessibilityHidden(true)
                         }
                     }
                 }
+                .tvFocusSection()
             }
         }
     }

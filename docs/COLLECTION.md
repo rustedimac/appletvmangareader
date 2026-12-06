@@ -132,9 +132,11 @@ never saved, so guests leave no history or stats behind.
   - The range's tiles: Time Read, Pages Read, Days Read ("12 of 30"), Best
     Day (with its date) and Longest Streak inside the range.
   - Minutes read per day (Swift Charts); per month for Year and All.
-  - The calendar (`StatsCalendar`, `ReadingCalendar`): one block of weeks
-    for Week and Month, one block per month for Year and All, newest month
-    first. A day with reading is shaded in four steps against the range's
+  - The calendar (`StatsCalendar`, `ReadingCalendar`): Week is one row of
+    its seven days, Month one block of calendar weeks, Year and All one
+    block per month, newest month first. Each week is its own focus area
+    on Apple TV, so Down reaches a next week that has no day straight
+    below. A day with reading is shaded in four steps against the range's
     best day and is a button; a day without reading is a plain number and
     takes no focus on Apple TV. The blocks aren't lazy, so on Apple TV Down
     from the range tabs reaches the days wherever the calendar starts.
