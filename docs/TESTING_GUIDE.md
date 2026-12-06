@@ -266,6 +266,8 @@ server behaviour is worth a look.
 | --- | --- | --- | --- | --- |
 | TOP-01 | A | Top Shelf links | Series link opens the series; Read link opens the reader and Menu returns; skips Who's reading; asks a PIN where set; hidden series don't open | `TopShelfLinkUITests`, `TopShelfTests` |
 | TOP-02 | D | Top Shelf and icon | Top Shelf shows Continue Reading (same series as Home's row, covers) with the app in the top row; nothing for a profile that asks for its PIN to open; never an adult/NSFW series whatever the content settings; icon parallax | manual, `TopShelfTests` |
+| SIRI-01 | A | Siri and Shortcuts: screens and Continue Reading | "Open Stats / Library / Favorites …" opens that tab or Collection section at its top screen; "Continue reading" opens the reader on the newest History series at its saved page (a finished chapter opens the next one); a command waits behind Who's reading and the welcome; a PIN profile asks for its PIN | `ShortcutsUITests`, `ShortcutsIOSUITests`, `ShortcutAnswersTests` |
+| SIRI-02 | D | Siri and Shortcuts on a device | Each App Shortcut phrase works by voice on iPhone/iPad ("… in Manga Reader"); "How much did I read today" and "Check for new chapters" answer without opening the app; "Show unread" says the series and opens Favorites sorted by Unread; "Random manga" opens a series page; the commands show in the Shortcuts app with the app's name; on Apple TV, try the phrases with the Siri Remote | manual |
 
 ### 3.11 Design and accessibility
 
