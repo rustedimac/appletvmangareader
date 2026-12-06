@@ -14,11 +14,9 @@ public enum AnnotationDemo {
         case twoFingerTap
         /// Taps with three fingers.
         case threeFingerTap
-        /// Drags the palette by its handle, then folds it.
-        case dragPalette
-        /// Holds on the eraser.
-        case hold
-        /// Taps a palette button.
+        /// Taps the tool in use again; its settings open.
+        case toolSettings
+        /// Taps a button on the tools or the top bar.
         case tap
         /// Double-taps the Pencil.
         case pencilTap
@@ -50,13 +48,11 @@ public enum AnnotationDemo {
                  caption: "Undoes the last stroke. It never draws a dot or turns the page.", motion: .twoFingerTap),
             Step(id: "redo", symbol: "arrow.uturn.forward", input: "Three-finger tap",
                  caption: "Redoes what you undid.", motion: .threeFingerTap),
-            Step(id: "palette", symbol: "hand.draw", input: "Move or fold the tools",
-                 caption: "Drag the handle at the palette's end to put it anywhere; the arrows button folds it into one round button.",
-                 motion: .dragPalette),
-            Step(id: "lasso", symbol: "lasso", input: "Hold the eraser",
-                 caption: "Touch and hold the eraser for the lasso, to select ink and move it.", motion: .hold),
-            Step(id: "layers", symbol: "square.3.layers.3d", input: "Layers button",
-                 caption: "Pick the layer you draw on, or open Layers to add, hide or rename them.", motion: .tap),
+            Step(id: "settings", symbol: "paintpalette", input: "Tap a tool again",
+                 caption: "These are Apple's own tools. Tap the tool you're using for its width and opacity, the eraser for pixel or whole-stroke erasing, and the color circle for every color.",
+                 motion: .toolSettings),
+            Step(id: "layers", symbol: "square.3.layers.3d", input: "Layers button on the top bar",
+                 caption: "Pick the layer you draw on, add one, hide or show each, or hide the page itself to trace your drawing.", motion: .tap),
         ]
         if pad {
             steps.append(Step(id: "pencil", symbol: "applepencil.and.scribble", input: "Double-tap or squeeze the Pencil",
