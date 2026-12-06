@@ -87,6 +87,9 @@ sitting); no screen shows them yet.
   `daySessions` return the rest as an unnamed remainder: a hidden or blurred
   series adds to the time and is named nowhere. New stats must use these two
   and never read `sessions` directly.
+- A sitting this build can't read is dropped on load. One that points past
+  the end of `seriesKeys` (the list was lost) keeps its time as a forgotten
+  series.
 - Removing a server blanks its entries in `seriesKeys`: the time stays, the
   series is forgotten. Clear History & Stats empties the sittings with the
   day log.

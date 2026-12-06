@@ -142,19 +142,27 @@ public struct ReadingActivity: Codable, Hashable, Sendable {
         days = raw.filter { Self.date(fromDayKey: $0.key) != nil }
         hiddenFromHistory = c.tolerantDictionary(.hiddenFromHistory)
         historyClearedAt = c.tolerant(.historyClearedAt)
-        seriesKeys = c.tolerantArray(.seriesKeys)
-        // A sitting this build can't read, or one that names a series the
-        // list doesn't have, is dropped; the day totals in `days` stay.
+        var keys: [String] = c.tolerantArray(.seriesKeys)
+        // A sitting this build can't read is dropped; the day totals in
+        // `days` stay. One that names a series the list doesn't have (the
+        // list was lost, or cut short) keeps its time as a forgotten
+        // series, so losing the list never loses the reading.
         let rawSessions: [String: [String: [Lossy<ReadingSession>]]] = c.tolerantDictionary(.sessions)
-        let known = seriesKeys.count
+        var highest = keys.count - 1
         sessions = rawSessions.filter { Self.date(fromDayKey: $0.key) != nil }.compactMapValues { devices in
             let kept = devices.compactMapValues { list -> [ReadingSession]? in
-                let good = list.compactMap(\.value).filter { $0.series < known }
+                let good = list.compactMap(\.value).filter { $0.series < Self.seriesLimit }
+                highest = max(highest, good.map(\.series).max() ?? -1)
                 return good.isEmpty ? nil : good
             }
             return kept.isEmpty ? nil : kept
         }
+        if highest >= keys.count { keys += Array(repeating: "", count: highest + 1 - keys.count) }
+        seriesKeys = keys
     }
+
+    /// More series than any log holds; a sitting numbered past it is damage.
+    static let seriesLimit = 100_000
 
     public func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: CodingKeys.self)
@@ -163,7 +171,9 @@ public struct ReadingActivity: Codable, Hashable, Sendable {
         if !hiddenFromHistory.isEmpty { try c.encode(hiddenFromHistory, forKey: .hiddenFromHistory) }
         try c.encodeIfPresent(historyClearedAt, forKey: .historyClearedAt)
         if !seriesKeys.isEmpty { try c.encode(seriesKeys, forKey: .seriesKeys) }
-        if !sessions.isEmpty { try c.encode(sessions, forKey: .sessions) }
+        // Written with the list even when empty, so a log that lost its
+        // last sitting saves the same shape as before.
+        if !sessions.isEmpty || !seriesKeys.isEmpty { try c.encode(sessions, forKey: .sessions) }
     }
 
     /// Two profiles' logs combined (when sync finds they're the same

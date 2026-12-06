@@ -103,7 +103,29 @@ final class ReadingSessionTests: XCTestCase {
                      "2026-12-06":{"tv":["junk"]}}}
         """
         let a = try JSONDecoder().decode(ReadingActivity.self, from: Data(json.utf8))
-        XCTAssertEqual(a.sessions, ["2026-12-05": ["tv": [ReadingSession(series: 0, start: 600, end: 610, seconds: 300, pages: 9)]]])
+        XCTAssertEqual(a.sessions, ["2026-12-05": ["tv": [
+            ReadingSession(series: 0, start: 600, end: 610, seconds: 300, pages: 9),
+            ReadingSession(series: 7, start: 600, end: 610, seconds: 300, pages: 9),
+        ]]])
+        XCTAssertEqual(a.seriesKeys, ["s|1", "", "", "", "", "", "", ""],
+                       "a sitting past the end of the list keeps its time as a forgotten series")
+        XCTAssertNil(a.seriesKey(of: a.sessions["2026-12-05"]!["tv"]![1]))
+        XCTAssertEqual(a.readingBySeries()[""]?.seconds, 300)
+    }
+
+    /// Losing the series list (a build that never wrote it, or damage)
+    /// keeps every sitting's time; only the names are gone.
+    func testALostSeriesListKeepsTheTime() throws {
+        let json = """
+        {"deviceID":"tv","days":{},"sessions":{"2026-12-05":{"tv":[[0,600,610,300,9,0],[1,700,705,120,4,0]]}}}
+        """
+        let a = try JSONDecoder().decode(ReadingActivity.self, from: Data(json.utf8))
+        XCTAssertEqual(a.seriesKeys, ["", ""])
+        XCTAssertEqual(a.readingBySeries(), ["": ReadingDay(seconds: 420, pages: 13)])
+        let wild = """
+        {"deviceID":"tv","days":{},"sessions":{"2026-12-05":{"tv":[[4000000000,600,610,300,9,0]]}}}
+        """
+        XCTAssertTrue(try JSONDecoder().decode(ReadingActivity.self, from: Data(wild.utf8)).seriesKeys.isEmpty)
     }
 
     /// The log lives in UserDefaults, about 1 MB for everything on Apple
