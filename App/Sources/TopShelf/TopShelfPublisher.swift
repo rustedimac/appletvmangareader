@@ -31,30 +31,91 @@ final class TopShelfPublisher {
         self.model = model
     }
 
+    /// Publishes `delay` after the last call. A publish that is already
+    /// running isn't cancelled (that left the shelf on old content while
+    /// servers kept changing): it finishes, and one more follows.
     func schedule() {
         pending?.cancel()
         pending = Task { [weak self, delay] in
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
-            await self?.publish()
+            self?.run()
         }
     }
 
-    /// The last gates and when and for what they were loaded. Progress
-    /// saves reschedule the publisher every few seconds while reading, so
-    /// the gates (a server call each) are reused for a while.
-    private var cachedGates: (key: String, at: Date, gates: [UUID: SeriesGate])?
+    private var running = false
+    private var again = false
+
+    private func run() {
+        guard !running else {
+            again = true
+            return
+        }
+        running = true
+        Task { [weak self] in
+            await self?.publish()
+            self?.finished()
+        }
+    }
+
+    private func finished() {
+        running = false
+        if again {
+            again = false
+            schedule()
+        }
+    }
+
+    /// Each server's gate, reused for `gateLifetime` (progress saves
+    /// reschedule the publisher every few seconds while reading). Only a
+    /// server that is new, changed or due is asked again, and each gets
+    /// `gateTimeout`: one that doesn't answer is left off this publish
+    /// (fails closed) without holding up the others.
+    private var gateCache = TopShelfGateCache(lifetime: TopShelfPublisher.gateLifetime)
     static let gateLifetime: TimeInterval = 10 * 60
+    static let gateTimeout: Duration = .seconds(15)
 
     private func gates(for model: AppModel) async -> [UUID: SeriesGate] {
-        let key = model.contentKey + "|" + model.contentFilterKey
-        if let c = cachedGates, c.key == key, Date().timeIntervalSince(c.at) < Self.gateLifetime,
-           c.gates.count == model.servers.count {
-            return c.gates
+        var out: [UUID: SeriesGate] = [:]
+        var asks: [(id: UUID, key: String, kind: String, client: any MangaServer, filter: ContentFilter)] = []
+        for server in model.servers {
+            let filter = TopShelfSafety.filter(model.contentFilter(for: server.id))
+            let key = model.contentKey(for: server) + "|" + filter.cacheKey
+            if let gate = gateCache.gate(for: server.id, key: key) {
+                out[server.id] = gate
+            } else {
+                asks.append((server.id, key, server.kind.rawValue, model.client(for: server), filter))
+            }
         }
-        let gates = await model.topShelfGates()
-        cachedGates = (key, Date(), gates)
-        return gates
+        gateCache.keep(only: Set(model.servers.map(\.id)))
+        guard !asks.isEmpty else { return out }
+        let timeout = Self.gateTimeout
+        let answers = await withTaskGroup(of: (Int, Result<SeriesGate, any Error>?).self) { group in
+            for (i, ask) in asks.enumerated() {
+                let client = ask.client, filter = ask.filter
+                group.addTask {
+                    let result = await Deadline.race(timeout) { () async -> Result<SeriesGate, any Error> in
+                        do { return .success(try await client.seriesGate(for: filter)) } catch { return .failure(error) }
+                    }
+                    return (i, result)
+                }
+            }
+            var all: [Int: Result<SeriesGate, any Error>?] = [:]
+            for await (i, r) in group { all[i] = r }
+            return all
+        }
+        for (i, ask) in asks.enumerated() {
+            switch answers[i] ?? nil {
+            case .success(let gate)?:
+                gateCache.store(gate, for: ask.id, key: ask.key)
+                out[ask.id] = gate
+            case .failure(let error)?:
+                Self.log.error("Top Shelf left out a \(ask.kind, privacy: .public) server: \(error.localizedDescription, privacy: .public)")
+            case nil:
+                Self.log.error("Top Shelf left out a \(ask.kind, privacy: .public) server: no answer in time")
+            }
+        }
+        return out
     }
 
     /// Publishes right away, without the usual delay: a guest session
@@ -125,21 +186,6 @@ final class TopShelfPublisher {
 }
 
 extension AppModel {
-    /// Each server's gate for its Top Shelf filter
-    /// (`TopShelfSafety.filter`). A server that can't answer is left out,
-    /// so the snapshot lists nothing from it (fails closed).
-    func topShelfGates() async -> [UUID: SeriesGate] {
-        let targets = servers.map { (client(for: $0), TopShelfSafety.filter(contentFilter(for: $0.id))) }
-        return await withTaskGroup(of: (UUID, SeriesGate?).self) { group in
-            for (c, filter) in targets {
-                group.addTask { (c.config.id, try? await c.seriesGate(for: filter)) }
-            }
-            var out: [UUID: SeriesGate] = [:]
-            for await (id, gate) in group { if let gate { out[id] = gate } }
-            return out
-        }
-    }
-
     /// Starts publishing the Top Shelf. Does nothing without the App Group
     /// (unsigned simulator builds) or in UI tests.
     func startTopShelf() {

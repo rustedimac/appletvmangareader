@@ -451,3 +451,36 @@ final class TopShelfSnapshotTests: XCTestCase {
         XCTAssertTrue(TopShelfSnapshot.make(from: s, gates: [:]).sections.isEmpty)
     }
 }
+
+final class TopShelfGateCacheTests: XCTestCase {
+    let a = UUID(), b = UUID()
+    let t0 = Date(timeIntervalSince1970: 1_000_000)
+    let gate = SeriesGate(hidden: ["1"], blurred: [])
+
+    func testGateIsReusedForTheSameKeyWithinItsLifetime() {
+        var cache = TopShelfGateCache(lifetime: 600)
+        cache.store(gate, for: a, key: "k", now: t0)
+        XCTAssertEqual(cache.gate(for: a, key: "k", now: t0.addingTimeInterval(599)), gate)
+        XCTAssertNil(cache.gate(for: a, key: "k", now: t0.addingTimeInterval(600)), "expired")
+        XCTAssertNil(cache.gate(for: a, key: "changed", now: t0), "server, login or filter changed")
+    }
+
+    /// Adding a server asks only that server; the others keep their gates
+    /// (2026-12-06: added servers never reached the Top Shelf).
+    func testAddingAServerKeepsTheOthersGates() {
+        var cache = TopShelfGateCache(lifetime: 600)
+        cache.store(gate, for: a, key: "k", now: t0)
+        cache.keep(only: [a, b])
+        XCTAssertEqual(cache.gate(for: a, key: "k", now: t0), gate)
+        XCTAssertNil(cache.gate(for: b, key: "k", now: t0))
+    }
+
+    func testRemovedServersAreDropped() {
+        var cache = TopShelfGateCache(lifetime: 600)
+        cache.store(gate, for: a, key: "k", now: t0)
+        cache.store(gate, for: b, key: "k", now: t0)
+        cache.keep(only: [b])
+        XCTAssertEqual(cache.count, 1)
+        XCTAssertNil(cache.gate(for: a, key: "k", now: t0))
+    }
+}

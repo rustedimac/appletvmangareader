@@ -86,7 +86,7 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
     /// libraries/categories and Visible under `TopShelfSafety.filter` (the
     /// content levels made stricter: no adult or NSFW series, whatever the
     /// settings). `gates` must be each server's `seriesGate(for:)` for that
-    /// safety filter (`AppModel.topShelfGates`; `hidden` the older form,
+    /// safety filter (`TopShelfPublisher`; `hidden` the older form,
     /// server id to hidden series ids): a server missing from it lists
     /// nothing (fails closed, see `ContentVisibility`). A `isPrivate` profile (one that asks for
     /// its PIN to open) shows nothing, since the Top Shelf is on screen for
