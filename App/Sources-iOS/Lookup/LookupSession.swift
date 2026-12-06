@@ -326,7 +326,13 @@ final class LookupSession {
             guard let text else { return }
             job.better = self.keep(text, area: area, spot: spot, aspect: aspect)
             Self.log.debug("second read (furigana out): \(Self.ms(since: start)) ms, \(job.better?.bubble.text == quick.bubble.text ? "same text" : "text changed", privacy: .public)")
-            guard let better = job.better, let opened = job.opened, self.selection == opened else { return }
+            // The panel switches only when the text changed, nothing was
+            // picked or started on it (a word, Speak, Translate), and it is
+            // still the panel that opened: a new bubble stops speech and
+            // resets the card.
+            guard let better = job.better, let opened = job.opened, self.selection == opened,
+                  better.bubble.text != opened.bubble.text,
+                  self.speaking == nil, self.translation == .none else { return }
             self.select(page: better.page, bubble: better.bubble, x: better.x, y: better.y, frame: better.frame)
         }
     }
