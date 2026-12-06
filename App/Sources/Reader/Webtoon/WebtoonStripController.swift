@@ -319,6 +319,11 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                 view.prepare(kind: item.kind, url: url, label: "Page \(page + 1)",
                              identifier: "reader.webtoon.page.\(segmentID).\(page)")
                 if view.frame != frame { view.frame = frame }
+                let kind = item.kind
+                view.onRetry = { [weak self, weak view] in
+                    guard let self, let view else { return }
+                    self.retry(kind, in: view)
+                }
                 if let message = failedPages[item.kind] {
                     if !view.isShowingFailure { view.showFailure(message, pageNumber: page + 1) }
                 } else {
@@ -568,14 +573,18 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             failedPages[kind] != nil && view.frame.intersection(visible).height > 1
         }
         guard !targets.isEmpty else { return false }
-        for (kind, view) in targets {
-            failedPages[kind] = nil
-            view.showPlaceholder()
-            if case .page(let segment, let page) = kind {
-                loadImage(into: view, segment: segment, page: page)
-            }
-        }
+        for (kind, view) in targets { retry(kind, in: view) }
         return true
+    }
+
+    /// Reloads one failed page (its Try Again button, or Select).
+    func retry(_ kind: WebtoonItemKind, in view: WebtoonPageView) {
+        guard failedPages[kind] != nil, pageViews[kind] === view else { return }
+        failedPages[kind] = nil
+        view.showPlaceholder()
+        if case .page(let segment, let page) = kind {
+            loadImage(into: view, segment: segment, page: page)
+        }
     }
 
     // MARK: Auto-scroll
