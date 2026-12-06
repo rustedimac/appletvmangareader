@@ -137,10 +137,13 @@ private struct StatsDayLabel: View {
 }
 
 extension StatsDayStyle {
-    /// 0.15, 0.3, 0.45, 0.6: the strongest still leaves the number 4.5:1
-    /// against it in Light and Dark.
+    /// iPhone and iPad: 0.15, 0.3, 0.45, 0.6 of the tint; the strongest
+    /// still leaves the number 4.5:1 against it in Light and Dark. Apple
+    /// TV's tint is white, so its steps stop at 0.34 to keep the white
+    /// number readable on the strongest.
     static func opacity(_ level: Int) -> Double {
-        0.15 * Double(min(max(level, 1), ReadingCalendar.levels))
+        let step = Double(min(max(level, 1), ReadingCalendar.levels))
+        return platformValue(tv: 0.02 + 0.08 * step, touch: 0.15 * step)
     }
 }
 
