@@ -76,7 +76,7 @@ final class LookupDictionaryReleaseTests: XCTestCase {
         let manifest = try LookupDictionaryFiles.decodeManifest(Data(good.utf8))
         XCTAssertEqual(manifest.entries, 219_205)
         XCTAssertEqual(LookupDictionaryRelease.fileURL(for: manifest)?.absoluteString,
-                       "https://github.com/rustedimac/appletvmangareader/releases/download/learner-dict-latest/learner-dict.sqlite.gz")
+                       "https://github.com/rustedimac/ato-reader-downloads/releases/download/learner-dict-latest/learner-dict.sqlite.gz")
         XCTAssertEqual(LookupDictionaryRelease.manifestURL.lastPathComponent, "learner-dict.json")
 
         func decode(_ change: (inout [String: Any]) -> Void) throws -> LookupDictionaryManifest {
