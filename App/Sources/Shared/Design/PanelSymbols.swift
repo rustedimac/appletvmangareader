@@ -17,7 +17,7 @@ import UIKit
 ///
 /// `tools/check_panel_icons.py` fails CI when code draws an SF Symbol
 /// directly, and when the map names a glyph the catalogue lacks.
-/// Source of the map: Panel icons v2.1 `sf_to_panel.json` (2026-12-06 size fix, 94 glyphs) (project files
+/// Source of the map: Panel icons v2.1 `sf_to_panel.json` (2026-12-06 size fix, 96 glyphs) (project files
 /// design/icons/panel-v2.1/).
 enum PanelSymbol {
     /// SF Symbol name → Panel glyph asset name.
@@ -55,6 +55,8 @@ enum PanelSymbol {
         "books.vertical": "panel.library",
         "books.vertical.circle.fill": "panel.library",
         "books.vertical.fill": "panel.library",
+        "building.columns": "panel.free-library",
+        "building.columns.fill": "panel.free-library",
         "character.book.closed": "panel.dictionary",
         "chart.line.uptrend.xyaxis": "panel.stats",
         "checklist": "panel.checklist",
@@ -98,7 +100,7 @@ enum PanelSymbol {
         "internaldrive": "panel.drive",
         "lasso": "panel.lasso",
         "line.3.horizontal.decrease": "panel.filter",
-        "line.3.horizontal.decrease.circle": "panel.filter",
+        "line.3.horizontal.decrease.circle": "panel.smart-filter",
         "line.3.horizontal.decrease.circle.fill": "panel.filter-fill",
         "list.bullet": "panel.list",
         "list.bullet.rectangle": "panel.list",

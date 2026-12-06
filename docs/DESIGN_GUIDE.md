@@ -1061,7 +1061,7 @@ is the App Color System and the Panel icon set; the protections stay:
 Dynamic Type, bold text, minimum sizes, VoiceOver labels, contrast, Reduce
 Transparency, Increase Contrast and Reduce Motion.
 
-- **Icons: Panel.** Our own icon set, 94 glyphs (24 grid, 1.75 pt stroke,
+- **Icons: Panel.** Our own icon set, 96 glyphs (24 grid, 1.75 pt stroke,
   square ends, mitred joins, true circles; the 45° panel cut only on the
   outer frame of single-shape glyphs). They ship as SF Symbols custom
   templates in `App/Resources/PanelIcons.xcassets`, so they follow Dynamic
@@ -1069,7 +1069,7 @@ Transparency, Increase Contrast and Reduce Motion.
   - Code names an icon by its SF Symbol name and draws it through the
     router: `Image(panelName: "house")`, `Label("Home", panelImage: "house")`,
     `UIImage(panelName:)`. `PanelSymbol.map` (Shared/Design/PanelSymbols.swift)
-    turns 139 SF names into Panel glyphs, one meaning per glyph; a name it
+    turns 141 SF names into Panel glyphs, one meaning per glyph; a name it
     doesn't list draws Apple's symbol. A glyph that replaces no SF Symbol is
     named directly: `Label("Dictionary Sources", panelImage: "panel.dictionary")`.
     The app's own views that take `systemImage:` (settingsPage,
