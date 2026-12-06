@@ -21,8 +21,9 @@ Neither has a device-code flow, so the Apple TV can't sign in on its own.
 ## Sign-in
 
 One redirect for both platforms and both services: a static page,
-`web/oauth/index.html`, served by GitHub Pages from this public repo
-(`https://rustedimac.github.io/appletvmangareader/oauth/`). It only forwards
+`web/oauth/index.html`, copied every hour to the public repo
+`rustedimac/ato-reader-downloads` and served by its GitHub Pages
+(`https://rustedimac.github.io/ato-reader-downloads/oauth/`). It only forwards
 what the service handed it and never stores anything.
 
 - **iPhone and iPad.** `ASWebAuthenticationSession` opens the service's
@@ -54,13 +55,12 @@ that tracker. There is no client secret anywhere.
 ### Setting up the tracker apps (once)
 
 1. AniList: anilist.co/settings/developer → Create New Client, Redirect URL
-   `https://rustedimac.github.io/appletvmangareader/oauth/`. The Client ID is
+   `https://rustedimac.github.io/ato-reader-downloads/oauth/`. The Client ID is
    a number.
 2. MyAnimeList: myanimelist.net/apiconfig → Create ID, App Type **iOS** (no
    client secret), same App Redirect URL.
-3. GitHub: Settings → Pages → Source: **GitHub Actions**. The Pages workflow
-   (`.github/workflows/pages.yml`) publishes `web/` on every change to it on
-   main.
+3. GitHub: in `rustedimac/ato-reader-downloads`, Settings → Pages → Source:
+   **GitHub Actions**. Its Pages workflow publishes `web/` after each sync.
 4. Put both ids in `project.yml` and run `xcodegen generate`. (Done 2026-11-30:
    AniList 58543, MyAnimeList client registered as an iOS app.)
 
