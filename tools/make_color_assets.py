@@ -20,7 +20,8 @@ follow it with no code change.
 iPhone and iPad keep Apple's own grounds, labels and status colours (that is
 what Quiet tint means), so only the brand roles are generated there. Status
 colours (success, warning, error, info) stay Apple's system colours on every
-platform and are never generated.
+platform; only `successText` and `errorText`, Apple's green and red
+deepened for text, are generated.
 
 Never edit the colour sets or AppColor.swift by hand: change tokens.json and
 run this again.
@@ -65,6 +66,10 @@ BRAND_ROLES = [
      "Number on `badge`."),
     ("accentText", "accentText", "AccentText",
      "Orange text (reading progress words, \"3 new\")."),
+    ("successText", "successText", "SuccessText",
+     "Green text for a good status (signed in, up to date): Apple's green, deepened in Light so it passes 4.5:1 as text. Glyphs use `.green`. John, 2026-12-06."),
+    ("errorText", "errorText", "ErrorText",
+     "Red text for warnings and failures (\"Not signed in\", a failed download): Apple's red, deepened in Light so it passes 4.5:1 as text. Glyphs use `.red`. John, 2026-12-06: warnings are red, orange stays reading progress."),
 ]
 
 # Apple TV only (Brand surfaces): the midnight / ivory grounds and labels.

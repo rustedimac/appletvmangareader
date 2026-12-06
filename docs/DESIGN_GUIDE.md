@@ -1096,7 +1096,11 @@ Transparency, Increase Contrast and Reduce Motion.
   - **Orange** is `AppColor.progress` on covers, the reader slider and the
     current page, `AppColor.progressOnPage` on a plain page (deeper in
     Light), and `AppColor.badge` / `AppColor.onBadge` for unread counts.
-  - **Status colours** stay Apple's (`.green`, `.red`, `.yellow`).
+  - **Status colours** stay Apple's (`.green`, `.red`, `.yellow`). John,
+    2026-12-06: a good status (signed in, up to date) is green and a
+    warning or failure (not signed in, failed download) is red, never
+    orange. Text uses `AppColor.successText` / `AppColor.errorText`
+    (deepened in Light for 4.5:1); glyphs use `.green` / `.red`.
   - Rule 9 (colour) in `tools/check_design_tokens.py` rejects literal
     colours, system blue and orange, a bare `.borderedProminent` and a
     literal hue as a tint.
