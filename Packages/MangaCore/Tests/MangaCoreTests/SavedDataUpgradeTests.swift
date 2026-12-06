@@ -145,6 +145,10 @@ enum SavedFormats {
         // posters or cards). Built on the page-tint fixture, so the newest
         // covers everything.
         "appstate-v1-2026-12-06-continue-style",
+        // Adds `search` to profile data (Search's recent list, its off
+        // switch, By Server or Merged results). Built on the continue-style
+        // fixture, so the newest covers everything.
+        "appstate-v1-2026-12-06-search",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -254,6 +258,13 @@ final class SavedDataUpgradeTests: XCTestCase {
 
         let favorite = try XCTUnwrap(s.favorites(profile: me).first { $0.series.ref == tide })
         XCTAssertEqual(favorite.unreadChapters, 2)
+        let search = s.searchPreferences(profile: me)
+        XCTAssertEqual(search.recents.map(\.kind), [.query, .series, .person, .tag])
+        XCTAssertEqual(search.recents.map(\.text), ["lantern", "Tidewater Notes", "Aiko Example", "Time Travel"])
+        XCTAssertEqual(search.recents[1].series?.ref, tide)
+        XCTAssertTrue(search.keepsRecents)
+        XCTAssertTrue(search.mergesServers)
+        XCTAssertNil(s.profileData[F.kidID]?.search, "Kid never searched: defaults, nothing saved")
         XCTAssertEqual(favorite.latestChapterAt, Date(timeIntervalSinceReferenceDate: 785000450))
         XCTAssertEqual(favorite.series.format, .epub)
         XCTAssertEqual(favorite.series.countUnit, .volume)

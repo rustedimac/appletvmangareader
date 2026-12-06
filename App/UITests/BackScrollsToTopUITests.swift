@@ -228,6 +228,7 @@ final class BackScrollsToTopUITests: XCTestCase {
         remote.press(.down)
         Thread.sleep(forTimeInterval: 0.5)
         field.typeText("Chronicles")
+        submitSearch(app)
         let firstShelf = app.staticTexts["shelf.search.Demo Kavita"]
         XCTAssertTrue(firstShelf.waitForExistence(timeout: 15))
         // Down from the keyboard into the results.
