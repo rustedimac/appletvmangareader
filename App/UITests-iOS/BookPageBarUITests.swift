@@ -128,9 +128,12 @@ final class BookPageBarUITests: XCTestCase {
         let slider = element("book.bar.slider")
         XCTAssertTrue(slider.waitForExistence(timeout: 5), "No slider")
         XCTAssertEqual(element("book.bar.percent").label, "0 percent")
-        slider.adjust(toNormalizedSliderPosition: 1)
+        // A finger drag: XCUI's adjust(toNormalizedSliderPosition:) can't
+        // drive the custom ReaderPageSlider (it reports no slider geometry).
+        func point(_ x: CGFloat) -> XCUICoordinate { slider.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)) }
+        point(0.5).press(forDuration: 0.05, thenDragTo: point(1))
         wait(page, "value BEGINSWITH '3.'")
-        slider.adjust(toNormalizedSliderPosition: 0)
+        point(0.5).press(forDuration: 0.05, thenDragTo: point(0))
         wait(page, "value == '1.1'")
     }
 
@@ -196,8 +199,13 @@ final class BookPageBarUITests: XCTestCase {
                                          "\(panel) overlaps the bar (\(orientation.rawValue))")
                 XCTAssertGreaterThanOrEqual(frame.frame.minY, element("reader.chrome").frame.maxY - 1,
                                             "\(panel) runs under the top bar (\(orientation.rawValue))")
-                XCTAssertLessThan(abs(frame.frame.minX - barFrame.minX), 1, "\(panel) isn't as wide as the bar")
-                XCTAssertLessThan(abs(frame.frame.maxX - barFrame.maxX), 1, "\(panel) isn't as wide as the bar")
+                // "book.bar" is the content inside the glass's padding, so the
+                // panel (the glass's width) is centred on it and a few points
+                // wider on each side, never narrower.
+                XCTAssertLessThan(abs(frame.frame.midX - barFrame.midX), 1,
+                                  "\(panel) \(frame.frame) isn't centred on the bar \(barFrame) (\(orientation.rawValue))")
+                XCTAssertTrue(frame.frame.width >= barFrame.width - 1 && frame.frame.width <= barFrame.width + 16,
+                              "\(panel) \(frame.frame) isn't as wide as the bar's glass \(barFrame) (\(orientation.rawValue))")
                 let shot = XCTAttachment(screenshot: app.screenshot())
                 shot.name = "\(panel)-\(orientation.isLandscape ? "landscape" : "portrait")"
                 shot.lifetime = .keepAlways

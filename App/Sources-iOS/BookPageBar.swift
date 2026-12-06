@@ -68,7 +68,10 @@ struct BookPageBar: View {
             if let dragging {
                 BookSliderLabel(title: session.chapterTitle(atPosition: dragging / Self.steps),
                                 percent: BookScrubber.percent(dragging / Self.steps))
-                    .alignmentGuide(.top) { $0[.bottom] + Space.s }
+                    // A fixed height and offset, as the image readers' page
+                    // thumbnail: an alignment guide here left the label
+                    // behind the bar's glass.
+                    .offset(y: -(BookSliderLabel.height + Space.m))
                     .transition(.opacity)
             }
         }
@@ -116,6 +119,8 @@ struct BookPercentCounter: View {
 
 /// Above the slider while it moves: the chapter and percent under the thumb.
 private struct BookSliderLabel: View {
+    /// Two lines: the chapter and the percent.
+    static let height: CGFloat = 56
     let title: String?
     let percent: Int
 
@@ -129,7 +134,9 @@ private struct BookSliderLabel: View {
         .padding(.horizontal, Space.m)
         .padding(.vertical, Space.s)
         .frame(maxWidth: 320)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(height: Self.height)
+        // The height is fixed; the largest text sizes would clip.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: Radius.card))
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("book.bar.sliderLabel")
