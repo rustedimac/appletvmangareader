@@ -66,6 +66,11 @@ struct SMBSource: FolderSource {
         try await connection.run { try await $0.size(of: address.smbPath(path)) }
     }
 
+    /// The live client (tests).
+    func connectionForTests() async throws -> SMB2Client {
+        try await connection.run { $0 }
+    }
+
     /// Whether a login was given but the server let it in as its guest
     /// account instead (Samba's "map to guest = bad user" does this for a
     /// wrong password), so the share may show less than expected.

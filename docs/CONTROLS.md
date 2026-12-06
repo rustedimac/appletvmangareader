@@ -265,6 +265,16 @@ side, a swipe, a key or a page turner, never hides them or brings them back,
 so once they're up they stay up until you tap the middle again (John,
 2026-11-30). The same rule is meant for Apple TV's page number.
 
+**Swipe to turn** (page reader). The page follows the finger as soon as it
+moves (about a millimetre, the same start the swipe down to close has), with
+the next page beside it a 20 pt gap away, so the reader's background shows
+between them at any speed. Let go past a fifth of the width, or flick, and the
+next page slides in, carrying the flick's speed; flick back and it returns. A
+touch stops a page that's still sliding right where it is: the next swipe
+starts at once, so pages turn as fast as you can swipe, like Photos (John,
+2026-12-05). Rules: MangaCore `PageSwipe`; the recognizer and the slide:
+`App/Sources-iOS/PageSwipeRecognizer.swift`.
+
 **Swipe down to close** (page, PDF and book readers). A swipe straight down in the
 middle half of the page pulls the whole reader down with the finger, page and
 bars together, shrinking a little and fading so the screen it was opened from
@@ -413,7 +423,7 @@ Not on Apple TV. How it works: [LOOKUP.md](LOOKUP.md).
 | Siri Remote | Does |
 | --- | --- |
 | Click a chapter | Read it |
-| Move right to **…**, then click | Mark as Read, Mark as Unread, Mark Previous as Read, Mark Series as Unread |
+| Move right to **…**, then click | Mark as Read, Mark as Unread, Mark Previous as Read |
 | Hold Select on a chapter | The same items |
 | **More** (top of the page) | Mark Series as Read / Unread |
 

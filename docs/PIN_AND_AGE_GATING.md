@@ -58,7 +58,9 @@ Other behavior:
   (next section). The choice is made when the PIN is set, and every prompt
   below then uses that entry screen.
 - **Wrong PINs**: five tries, then a wait of 30 seconds that doubles with
-  each miss, up to 15 minutes.
+  each miss, up to 15 minutes. The count and the wait are kept in the
+  Keychain beside the PIN, so force-quitting the app doesn't reset them;
+  the right PIN, or setting a new one, clears them.
 - **Locking**: everything locks again when the app goes to the background or
   the profile changes.
 - **Storage**: only a salted PBKDF2 hash (of the digits or of the button

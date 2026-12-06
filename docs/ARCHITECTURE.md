@@ -865,9 +865,10 @@ by `FavoritesSortUITests` and `BookmarksUITests`.
 
 Each chapter row has a "…" button on its right (reached by moving right,
 so no long press is needed) and the same items on a long press: "Mark as
-Read", "Mark as Unread", "Mark Previous as Read" and "Mark Series as
-Unread". The series "More" button offers "Mark Series as Read" and "Mark
-Series as Unread", and a poster's long-press "Mark Series as Unread".
+Read", "Mark as Unread" and "Mark Previous as Read". Whole-series marks
+are never on a chapter row (John, 2026-12-05): the series "…" menu offers
+"Mark Series as Read" and "Mark Series as Unread", and a poster's
+long-press "Mark Series as Unread".
 `AppModel.markRead` uses `MangaServer.markRead(chapters:libraryID:)`:
 Kavita's `mark-multiple-read`, Suwayomi's `updateChapters(isRead: true)`,
 and for the rest the default, which saves each chapter's progress as
@@ -916,10 +917,11 @@ on Home) and Favorites (favorites with new chapters first, labelled
   Shelf only: adult genre/tag names (`TopShelfSafety.adultTerms`: Adult,
   Hentai, Ecchi, Smut, Mature, 18+ and similar) hidden, age ratings above
   Teen hidden (Suwayomi NSFW sources count as X18+), Blurred treated as
-  Hidden. The publisher asks every server for that gate
-  (`AppModel.topShelfGates`, cached 10 min per content key); a server that
-  can't answer (offline, or no genre data such as plain OPDS) puts nothing
-  on the Top Shelf.
+  Hidden. The publisher asks every server for that gate, each with a 15 s
+  limit, and keeps each server's answer 10 min (`TopShelfGateCache`, per
+  server, so adding a server asks only that one). A server that can't
+  answer (offline, slow, or no genre data such as plain OPDS) puts nothing
+  on the Top Shelf, and the log says which kind of server was left out.
 - **Storage (tvOS writes only to Caches).** tvOS lets an app write only to
   `Library/Caches` and UserDefaults, in the App Group container too. The
   snapshot is JSON in the App Group's UserDefaults (suite
@@ -935,7 +937,8 @@ on Home) and Favorites (favorites with new chapters first, labelled
 
 - The app does all the work. `TopShelfPublisher` (App/Sources/TopShelf)
   watches `AppModel.stateObservers`, rebuilds `TopShelfSnapshot.make(from:)`
-  a few seconds after a change (so after progress saves), writes the
+  a few seconds after a change (so after progress saves; a publish already
+  running finishes and one more follows, it is never cancelled), writes the
   snapshot and JPEG covers (800×1200 px) to the App Group
   `group.com.rustedimac.MangaReader` (`TopShelfStore`, see Storage), and calls
   `TVTopShelfContentProvider.topShelfContentDidChange()`.

@@ -24,28 +24,31 @@ final class SharedDeviceUITests: XCTestCase {
         XCTAssertFalse(element("settings.startGuest").exists, "Read as Guest showed with Shared Device off")
 
         tapSwitch(shared)
-        // The profile rows come in above it and push it along; find it again.
         find(shared)
         XCTAssertEqual(shared.value as? String, "1", "Shared Device didn't turn on")
-        // Read as Guest comes in above Shared Device (with Sync and
-        // Backup), off screen on an iPhone, and iOS 27 lists only rows
-        // near the screen.
-        let guest = element("settings.startGuest")
-        sleep(1)
-        for _ in 0..<4 where !guest.exists { app.swipeDown() }
-        XCTAssertTrue(guest.waitForExistence(slow: 5), "Read as Guest didn't come back:\n\(app.debugDescription)")
-        scrollTo(element("settings.manageProfiles"), up: true)
-        XCTAssertTrue(element("settings.manageProfiles").exists, "Manage Profiles didn't come back")
+        // The profile rows and Read as Guest come in under the switch, never
+        // above it (docs/DESIGN_GUIDE.md, "Switches add rows below
+        // themselves"; SettingsSwitchStabilityUITests checks nothing above
+        // it moves). iOS 27 lists only rows near the screen: look below.
+        for id in ["settings.switchProfile", "settings.manageProfiles", "settings.startGuest"] {
+            let row = element(id)
+            for _ in 0..<4 where !(row.exists && row.isHittable) { app.swipeUp() }
+            XCTAssertTrue(row.waitForExistence(slow: 5), "\(id) didn't come back:\n\(app.debugDescription)")
+            if shared.exists {
+                XCTAssertGreaterThan(row.frame.minY, shared.frame.maxY - 1, "\(id) came in above Shared Device")
+            }
+        }
 
         // Off again hides them without a relaunch.
-        scrollTo(shared)
+        find(shared)
         tapSwitch(shared)
         find(shared)
         XCTAssertEqual(shared.value as? String, "0", "Shared Device didn't turn off")
-        // Look where they were: rows off screen aren't listed on iOS 27.
-        for _ in 0..<4 { app.swipeDown() }
+        // Look where they were, under the switch.
+        for _ in 0..<4 { app.swipeUp() }
         XCTAssertFalse(element("settings.startGuest").waitForExistence(slow: 2))
         XCTAssertFalse(element("settings.manageProfiles").exists)
+        XCTAssertFalse(element("settings.switchProfile").exists)
     }
 
     func testSeveralProfilesKeepPickerAfterUpgrade() {
@@ -60,7 +63,10 @@ final class SharedDeviceUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-demoServers", "-sharedDevice"]
         app.launch()
         openSettings()
-        XCTAssertTrue(element("settings.switchProfile").waitForExistence(slow: 10),
+        // Under the Shared Device switch, near the end of the page.
+        let row = element("settings.switchProfile")
+        for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp() }
+        XCTAssertTrue(row.waitForExistence(slow: 10),
                       "Switch Profile missing with -sharedDevice")
     }
 
@@ -89,8 +95,8 @@ final class SharedDeviceUITests: XCTestCase {
         XCTAssertTrue(target.exists && target.isHittable, "Couldn't scroll to \(target):\n\(app.debugDescription)")
     }
 
-    /// Scrolls to an element that rows coming or going above it may have
-    /// pushed either way: down the page first, then back up.
+    /// Scrolls to an element wherever the page has been scrolled: down the
+    /// page first, then back up.
     private func find(_ target: XCUIElement) {
         sleep(1)
         for _ in 0..<4 where !(target.exists && target.isHittable) { app.swipeUp() }
