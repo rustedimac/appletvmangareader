@@ -65,7 +65,10 @@ EPUB Read Aloud (plan/epub-pdf-readers.md §6) isn't built yet. The bar has its
 slot: `ReadAloudSlot.shared.player` (`ReadAloudPlaying`). When Read Aloud
 lands it sets the player, and EPUBs on deck get back / play or pause /
 forward; play starts reading from where the reader stopped, also when nothing
-was playing. A bar narrower than 340 pt (iPad mini upright) shows play
+was playing. Back re-reads the sentence; pressed again within 2 s of the
+sentence starting (`ReadAloudBackRule.window`) it goes to the sentence before
+and reads on, like a music player's Back (John, 2026-12-06). Forward reads the
+next sentence. A bar narrower than 340 pt (iPad mini upright) shows play
 alone, so the title stays readable. `-demoReadAloud` installs a stand-in for tests and screenshots.
 
 ## Test hooks

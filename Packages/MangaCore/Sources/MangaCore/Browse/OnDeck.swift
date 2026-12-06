@@ -202,3 +202,28 @@ public final class OnDeckStore: @unchecked Sendable {
         backing.set(try? JSONEncoder().encode(Written(entries: all.entries, off: all.off)), forKey: Self.key)
     }
 }
+
+/// Read Aloud's Back button (John, 2026-12-06, after music players: Back
+/// restarts the track, a second press goes to the one before). Back re-reads
+/// the sentence being read; pressed again within `window` of that sentence
+/// starting (so a quick double press), it goes to the sentence before and
+/// reads on from there. Forward always reads the next sentence.
+public enum ReadAloudBackRule {
+    public enum Action: Equatable, Sendable {
+        /// Read the current sentence again from its start.
+        case restartSentence
+        /// Read the sentence before, and on from there.
+        case previousSentence
+    }
+
+    /// How soon after a sentence starts a Back press goes to the one before.
+    public static let window: TimeInterval = 2
+
+    /// - Parameter secondsIntoSentence: how long the current sentence has
+    ///   been read (since it started, or since Back restarted it); nil when
+    ///   nothing is being read, which re-reads the sentence where it stopped.
+    public static func action(secondsIntoSentence: TimeInterval?) -> Action {
+        guard let elapsed = secondsIntoSentence else { return .restartSentence }
+        return elapsed < window ? .previousSentence : .restartSentence
+    }
+}

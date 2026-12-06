@@ -132,15 +132,24 @@ private struct OnDeckTransport: View {
         let playing = player.isPlaying(entry)
         HStack(spacing: 0) {
             if skips {
-                button("Back", systemImage: "gobackward", id: "onDeck.readAloud.back") { player.skipBack() }
+                button("Back", systemImage: "gobackward", id: "onDeck.readAloud.back") { back() }
             }
             button(playing ? "Pause" : "Read Aloud", systemImage: playing ? "pause.fill" : "play.fill",
                    id: "onDeck.readAloud.play", large: true) {
                 if playing { player.pause() } else { player.play(entry) }
             }
             if skips {
-                button("Forward", systemImage: "goforward", id: "onDeck.readAloud.forward") { player.skipForward() }
+                button("Forward", systemImage: "goforward", id: "onDeck.readAloud.forward") { player.nextSentence() }
             }
+        }
+    }
+
+    /// Re-reads the sentence; a second press within
+    /// `ReadAloudBackRule.window` goes to the one before.
+    private func back() {
+        switch ReadAloudBackRule.action(secondsIntoSentence: player.secondsIntoSentence(entry)) {
+        case .restartSentence: player.restartSentence(entry)
+        case .previousSentence: player.previousSentence(entry)
         }
     }
 
@@ -172,9 +181,14 @@ protocol ReadAloudPlaying: AnyObject {
     /// Starts (or resumes) reading the book from where its reader stopped.
     func play(_ entry: OnDeckEntry)
     func pause()
-    /// Back and forward one sentence (or the player's own step).
-    func skipBack()
-    func skipForward()
+    /// How long the sentence being read has been playing (since it started,
+    /// or since Back restarted it); nil when nothing of this book plays.
+    /// `ReadAloudBackRule` turns it into Back's action.
+    func secondsIntoSentence(_ entry: OnDeckEntry) -> TimeInterval?
+    /// Each reads aloud from there on, starting playback if paused.
+    func restartSentence(_ entry: OnDeckEntry)
+    func previousSentence(_ entry: OnDeckEntry)
+    func nextSentence()
 }
 
 /// Where Read Aloud plugs into On Deck. Nil until Read Aloud exists, so the
@@ -234,6 +248,8 @@ final class DemoReadAloudPlayer: ReadAloudPlaying {
     func isPlaying(_ entry: OnDeckEntry) -> Bool { playing?.series == entry.series }
     func play(_ entry: OnDeckEntry) { playing = entry }
     func pause() { playing = nil }
-    func skipBack() {}
-    func skipForward() {}
+    func secondsIntoSentence(_ entry: OnDeckEntry) -> TimeInterval? { nil }
+    func restartSentence(_ entry: OnDeckEntry) { playing = entry }
+    func previousSentence(_ entry: OnDeckEntry) { playing = entry }
+    func nextSentence() {}
 }

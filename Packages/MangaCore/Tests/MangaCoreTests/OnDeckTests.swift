@@ -100,4 +100,18 @@ final class OnDeckTests: XCTestCase {
         XCTAssertEqual(reloaded.entry(profile: me), good)
         XCTAssertNil(reloaded.entry(profile: kid))
     }
+
+    /// John's rule (2026-12-06): Back re-reads the sentence; again within
+    /// about 2 s goes to the one before.
+    func testReadAloudBackRestartsThenGoesToThePreviousSentence() {
+        XCTAssertEqual(ReadAloudBackRule.window, 2)
+        XCTAssertEqual(ReadAloudBackRule.action(secondsIntoSentence: 5), .restartSentence)
+        XCTAssertEqual(ReadAloudBackRule.action(secondsIntoSentence: 2), .restartSentence, "the window's end restarts")
+        XCTAssertEqual(ReadAloudBackRule.action(secondsIntoSentence: 1.9), .previousSentence)
+        // A double press: the first restarts the sentence, so the second
+        // comes moments into it.
+        XCTAssertEqual(ReadAloudBackRule.action(secondsIntoSentence: 0.4), .previousSentence)
+        XCTAssertEqual(ReadAloudBackRule.action(secondsIntoSentence: 0), .previousSentence)
+        XCTAssertEqual(ReadAloudBackRule.action(secondsIntoSentence: nil), .restartSentence, "paused: re-read where it stopped")
+    }
 }
