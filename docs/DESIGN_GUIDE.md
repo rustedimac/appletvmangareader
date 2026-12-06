@@ -796,7 +796,7 @@ symbol) and genres/tags sit under the title block as one wrapping row of
 across them like any row. A title or author opens the choices panel with
 Search in App (the results, a shelf per server headed "Results for “…”",
 open on top of the series page, so Back returns to it with focus where it
-was; iPhone and iPad run it in the Search tab instead) and Search the Web
+was; iPhone and iPad do the same) and Search the Web
 on Phone (a QR code, since Apple TV has no browser); a tag opens every
 series with it on that server, and Back returns the same way. A description
 longer than two lines fades its second line and shows More; a click opens
