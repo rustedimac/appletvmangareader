@@ -690,6 +690,8 @@ final class AppModel {
     let libraryStats = LibraryStatsStore()
     /// Library names for the line under Home posters.
     let libraryNames = LibraryNameStore()
+    /// Chapter and page for Home's Continue Reading cards.
+    let continueCards = ContinueCardStore()
 
     /// `series` with any progress changed since it loaded.
     func withCurrentProgress(_ series: SeriesSummary) -> SeriesSummary {
