@@ -300,6 +300,8 @@ final class AppModel {
         trackers.removeProfile(id)
         // Their ink goes with them (docs/ANNOTATIONS.md).
         FileAnnotationStore.defaultRoot().map(FileAnnotationStore.init(root:))?.removeProfile(id)
+        // And their Word List (docs/WORD_LIST.md).
+        FileWordListStore.defaultRoot().map(FileWordListStore.init(root:))?.removeProfile(id)
         update { $0.removeProfile(id) }
         #if os(iOS)
         downloads?.removeOwner(id)
