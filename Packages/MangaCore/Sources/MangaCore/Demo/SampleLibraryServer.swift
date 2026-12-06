@@ -173,8 +173,14 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                               pageCount: Self.chapterCount(for: n) * 20,
                               chapterCount: Self.chapterCount(for: n))
         s.authors = Self.authors(for: n)
+        if Self.formatTags { s.format = n.isMultiple(of: 2) ? .pdf : .epub }
         return s
     }
+
+    /// Format tags on the covers (`-demoCoverTags`): odd series say
+    /// "EPUB", even ones "PDF", for checking the cover's bottom tags. Only
+    /// the listing changes; chapters still open as pictures.
+    public static var formatTags = false
 
     /// The series' writers: "Demo Author" for every series, or with
     /// `variedAuthors` made-up names, where every thirteenth series has
