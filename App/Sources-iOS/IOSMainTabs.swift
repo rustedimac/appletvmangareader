@@ -42,6 +42,7 @@ struct IOSMainTabs: View {
     /// room each tab keeps at its end. Shared by reference, so each tab's
     /// screen redraws when it changes.
     @State private var bottom = BottomChrome()
+    @State private var width: CGFloat = 0
 
     init(tab: Binding<String>) {
         _ = IPadMenuLayout.resetForUITesting
@@ -57,6 +58,10 @@ struct IOSMainTabs: View {
         tabs
             .environment(\.horizontalSizeClass, .compact)
             .environment(\.usesIPadTabMenu, usesMenu)
+            // Text that labels artwork and the reader's chrome goes one step
+            // up on a 13-inch iPad and an iPad mini in landscape.
+            .environment(\.isLargeCanvas, width >= LargeCanvas.minWidth)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .overlay {
                 if usesMenu {
                     // A full-size layer that ignores the keyboard, so the
