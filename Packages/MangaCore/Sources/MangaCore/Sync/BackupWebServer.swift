@@ -2,12 +2,16 @@ import Foundation
 #if canImport(Network)
 import Network
 #endif
+#if canImport(Security)
+import Security
+#endif
 
 /// The tiny HTTP side of "Back Up over Wi-Fi". tvOS has no Files app or
 /// AirDrop, so while the backup screen is open the Apple TV serves a page
 /// at `http://<tv-address>:<port>/<code>/` that any phone or computer on the
 /// same network can open to download the backup or upload one to restore.
-/// The code is random per session; anything else gets a 404.
+/// The code is random per session (`makeCode`); anything else gets a 404,
+/// and too many 404s stop the server (`WrongPathLimit`).
 public enum BackupHTTP {
     public struct Request: Equatable, Sendable {
         public var method: String
@@ -66,7 +70,9 @@ public enum BackupHTTP {
             guard let colon = line.firstIndex(of: ":") else { continue }
             headers[line[..<colon].lowercased()] = line[line.index(after: colon)...].trimmingCharacters(in: .whitespaces)
         }
-        let length = Int(headers["content-length"] ?? "0") ?? 0
+        // A missing header means no body. Anything else must be a plain
+        // number in 0...maxBody: a negative length would trap in prefix(_:).
+        guard let length = Int(headers["content-length"] ?? "0"), length >= 0 else { return .invalid(400) }
         guard length <= maxBody else { return .invalid(413) }
         let body = data[end.upperBound...]
         guard body.count >= length else { return .incomplete }
@@ -140,9 +146,63 @@ public enum BackupHTTP {
         """
     }
 
-    /// A random code for one backup session.
+    /// Letters for session codes: Crockford's base 32 in lowercase, which
+    /// leaves out i, l, o and u so nothing reads as 1 or 0 or another letter
+    /// when typed from the TV screen. 32 letters divide 256 evenly, so every
+    /// letter is equally likely and each carries 5 bits.
+    static let codeAlphabet = Array("0123456789abcdefghjkmnpqrstvwxyz")
+
+    /// A random code for one session: 16 letters (80 bits) from the system's
+    /// secure random source, in groups of four for reading off the screen,
+    /// such as `k7m2-p9qx-4hdt-wn3e`. Guards backup, phone setup and tracker
+    /// sign-in, which are served over plain HTTP on the local network.
     public static func makeCode() -> String {
-        String(format: "%06d", Int.random(in: 0..<1_000_000))
+        let letters = randomBytes(16).map { codeAlphabet[Int($0) % codeAlphabet.count] }
+        return stride(from: 0, to: letters.count, by: 4)
+            .map { String(letters[$0..<min($0 + 4, letters.count)]) }
+            .joined(separator: "-")
+    }
+
+    static func randomBytes(_ count: Int) -> [UInt8] {
+        var bytes = [UInt8](repeating: 0, count: count)
+        #if canImport(Security)
+        if SecRandomCopyBytes(kSecRandomDefault, count, &bytes) == errSecSuccess { return bytes }
+        #endif
+        // Linux, or SecRandomCopyBytes failed: the system generator is also a
+        // cryptographically secure source on every platform Swift runs on.
+        var generator = SystemRandomNumberGenerator()
+        for i in bytes.indices { bytes[i] = generator.next() }
+        return bytes
+    }
+
+    /// Wrong-path requests a session server answers before it stops. A phone
+    /// that scans the QR code makes none; a browser's icon requests are not
+    /// counted (see `WrongPathLimit.isBrowserAsset`).
+    public static let maxWrongPathRequests = 20
+}
+
+/// Counts requests that miss the session code (404s) and says when to stop
+/// serving, so the code can't be guessed by trying paths one after another.
+public struct WrongPathLimit: Sendable {
+    public let limit: Int
+    public private(set) var misses = 0
+
+    public init(limit: Int = BackupHTTP.maxWrongPathRequests) {
+        self.limit = limit
+    }
+
+    public var isExceeded: Bool { misses >= limit }
+
+    /// Records one answered request. Returns true once the server should stop.
+    public mutating func record(path: String, status: Int) -> Bool {
+        if status == 404, !Self.isBrowserAsset(path) { misses += 1 }
+        return isExceeded
+    }
+
+    /// Paths browsers ask for on their own when a page opens.
+    static func isBrowserAsset(_ path: String) -> Bool {
+        let path = path.split(separator: "?").first.map(String.init) ?? path
+        return path == "/favicon.ico" || path == "/robots.txt" || path.hasPrefix("/apple-touch-icon")
     }
 }
 
@@ -170,6 +230,16 @@ public final class BackupWebServer: @unchecked Sendable {
     public func stop() {
         server.stop()
     }
+
+    /// True once too many wrong-path requests stopped the page.
+    public var isLockedOut: Bool { server.isLockedOut }
+
+    /// Called once, on a background queue, if too many wrong-path requests
+    /// stop the page. Set it before `start`.
+    public var onLockout: (@Sendable () -> Void)? {
+        get { server.onLockout }
+        set { server.onLockout = newValue }
+    }
 }
 
 /// A minimal HTTP/1.1 server for pages the Apple TV serves to phones on the
@@ -179,10 +249,19 @@ public final class LocalHTTPServer: @unchecked Sendable {
     let handler: Handler
     private var listener: NWListener?
     private let queue = DispatchQueue(label: "LocalHTTPServer")
+    /// Only touched on `queue`.
+    private var wrongPaths: WrongPathLimit
+    /// Called once, on a background queue, when too many wrong-path
+    /// requests stopped the server.
+    public var onLockout: (@Sendable () -> Void)?
 
-    public init(handler: @escaping Handler) {
+    public init(maxWrongPathRequests: Int = BackupHTTP.maxWrongPathRequests, handler: @escaping Handler) {
         self.handler = handler
+        self.wrongPaths = WrongPathLimit(limit: maxWrongPathRequests)
     }
+
+    /// True once too many wrong-path requests stopped the server.
+    public var isLockedOut: Bool { queue.sync { wrongPaths.isExceeded } }
 
     /// Starts listening and returns the port. Tries `preferredPort` first
     /// (0 picks any free port).
@@ -229,6 +308,8 @@ public final class LocalHTTPServer: @unchecked Sendable {
     }
 
     private func handle(_ connection: NWConnection) {
+        // newConnectionHandler runs on `queue`.
+        guard !wrongPaths.isExceeded else { connection.cancel(); return }
         connection.start(queue: queue)
         receive(connection, buffer: Data())
     }
@@ -247,10 +328,23 @@ public final class LocalHTTPServer: @unchecked Sendable {
                 let handler = self.handler
                 Task {
                     let response = await handler(request)
-                    self.send(response, on: connection)
+                    self.queue.async {
+                        self.send(response, on: connection)
+                        self.count(path: request.path, status: response.status)
+                    }
                 }
             }
         }
+    }
+
+    /// Runs on `queue`. Stops listening once the wrong-path limit is hit, so
+    /// the session code can't be found by trying paths.
+    private func count(path: String, status: Int) {
+        let wasExceeded = wrongPaths.isExceeded
+        guard wrongPaths.record(path: path, status: status), !wasExceeded else { return }
+        listener?.cancel()
+        listener = nil
+        onLockout?()
     }
 
     private func send(_ response: BackupHTTP.Response, on connection: NWConnection) {
