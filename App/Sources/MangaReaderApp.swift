@@ -27,11 +27,19 @@ struct MangaReaderApp: App {
     var body: some Scene {
         WindowGroup {
             Group {
+                #if BOOK_BENCH
+                if BookBench.isEnabled {
+                    BookBench.RootView().ignoresSafeArea()
+                } else {
+                    RootView()
+                }
+                #else
                 if ReaderDemo.isEnabled {
                     ReaderDemo.RootView()
                 } else {
                     RootView()
                 }
+                #endif
             }
             .environment(model)
             .environment(cloudSync)

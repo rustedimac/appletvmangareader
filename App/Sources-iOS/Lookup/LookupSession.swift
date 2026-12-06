@@ -118,6 +118,25 @@ final class LookupSession {
     func chooseLanguage(_ language: String) {
         languageSetting = language
         onChooseLanguage?(language)
+        // A language with its own meanings brings them up: the download
+        // starts with the pick (a few MB), and the card switches when it lands.
+        if let code = LookupLanguage.jmdictCode(for: target), code != "eng", model.glosses(for: code) == nil,
+           !isGuest, !model.glossState(code).isBusy {
+            model.downloadGlosses(code)
+        }
+    }
+
+    /// A word chip's JLPT level (its best entry's), for its colour.
+    func jlptLevel(_ token: LookupToken) -> Int? {
+        guard let entry = token.match?.entry.id else { return nil }
+        return model.finder?.dictionary.jlpt(entry)
+    }
+
+    /// The dictionary's entries for the kanji in some text, for a word it doesn't know.
+    func kanji(in text: String) -> [KanjiInfo] {
+        guard let dictionary = model.finder?.dictionary else { return [] }
+        var seen: Set<Character> = []
+        return text.filter { JapaneseText.isKanji($0) && seen.insert($0).inserted }.compactMap { dictionary.kanji($0) }
     }
 
     /// The language results are shown in (`LookupLanguage.resolve`).
@@ -142,6 +161,7 @@ final class LookupSession {
     init(model: LookupModel? = nil, isGuest: Bool) {
         self.model = model ?? .shared
         self.isGuest = isGuest
+        LookupVoices.preload()
     }
 
     var isPanelPresented: Bool { selection != nil || needsDictionary }
@@ -496,9 +516,10 @@ final class LookupSession {
         translation = .none
         meaningTranslation = .none
         let text = bubble.text
-        let tokens = finder.segment(text)
+        // The page's furigana mends kanji recognition misread (卑猥 read as 卑潤).
+        let tokens = finder.segment(text, furigana: bubble.furigana ?? [])
         var next = Selection(page: page, bubble: bubble, tokens: tokens, furigana: WordFinder.furigana(tokens))
-        next.tokenIndex = Self.tokenIndex(in: tokens, bubble: bubble, x: x, y: y) ?? tokens.firstIndex(where: \.isWord)
+        next.tokenIndex = Self.tokenIndex(in: tokens, bubble: bubble, x: x, y: y) ?? tokens.firstIndex(where: \.isWord) ?? tokens.firstIndex(where: \.isUnknownJapanese)
         apply(next)
         translateForContext(text)
         if LookupModelPick.isOn, #available(iOS 26, *) { OnDeviceSensePicker.prewarm() }
@@ -524,7 +545,10 @@ final class LookupSession {
     /// The word token under a point; a tap on punctuation picks the nearest word.
     private static func tokenIndex(in tokens: [LookupToken], bubble: PageTextBubble, x: Double, y: Double) -> Int? {
         guard let character = bubble.characterIndex(atX: x, y: y) else { return nil }
-        if let exact = tokens.firstIndex(where: { $0.range.contains(character) && $0.isWord }) { return exact }
+        // A word the dictionary doesn't know is still the one under the finger.
+        if let exact = tokens.firstIndex(where: { $0.range.contains(character) && ($0.isWord || $0.isUnknownJapanese) }) {
+            return exact
+        }
         return tokens.indices.filter { tokens[$0].isWord }.min {
             distance(tokens[$0].range, character) < distance(tokens[$1].range, character)
         }
@@ -535,7 +559,8 @@ final class LookupSession {
     }
 
     func selectToken(_ index: Int) {
-        guard var current = selection, current.tokens.indices.contains(index), current.tokens[index].isWord else { return }
+        guard var current = selection, current.tokens.indices.contains(index),
+              current.tokens[index].isWord || current.tokens[index].isUnknownJapanese else { return }
         current.tokenIndex = index
         current.run = nil
         current.dragged = nil
@@ -726,7 +751,12 @@ final class LookupSession {
     func speakerSymbol(_ key: String) -> String { speaking == key ? "speaker.wave.2.fill" : "speaker.wave.2" }
 
     /// A Japanese voice is installed (it is on every device by default; a person can remove it).
-    static var canSpeak: Bool { LookupVoices.voice(for: LookupVoices.japanese) != nil }
+    /// Never blocks: until the voices are read (in the background) it
+    /// assumes the Japanese voice every device comes with.
+    static var canSpeak: Bool {
+        guard LookupVoices.installedIfLoaded != nil else { LookupVoices.preload(); return true }
+        return LookupVoices.voice(for: LookupVoices.japanese) != nil
+    }
 }
 
 /// Tells the session when an utterance ends, finished or stopped.
