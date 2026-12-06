@@ -25,6 +25,11 @@ public struct EPUBPackage: Hashable, Sendable {
     /// Every section is just a picture (comics and manga made into EPUBs,
     /// e.g. by Kindle Comic Converter). These read better as pages.
     public var imagePages: [URL]?
+    /// The unpacked EPUB's folder.
+    public var folder: URL
+    /// What the book says about how to read it: direction, fixed layout,
+    /// landmarks, print pages, narration, fonts (`EPUBDetails`).
+    public var details: EPUBDetails
 
     public var manifest: BookManifest {
         BookManifest(title: title, sectionCount: sections.count, toc: toc, isImageOnly: imagePages != nil)
@@ -59,9 +64,12 @@ public struct EPUBPackage: Hashable, Sendable {
             guard let url = Self.resolve(item.href, relativeTo: opfURL), Self.isInside(url, folder) else { continue }
             byID[item.id] = (url, item.mediaType, item.properties)
         }
+        // A spine item the app can't show (a foreign type) is replaced by
+        // its manifest fallback, when it names one that can be shown.
+        let extra = OPFDetails(opfData)
         sections = opf.spine.compactMap { idref in
-            byID[idref].map { Item(url: $0.url, mediaType: $0.type) }
-        }.filter { $0.mediaType.contains("html") || $0.mediaType.contains("xml") || $0.mediaType.hasPrefix("image/") }
+            extra.readableID(idref).flatMap { byID[$0] }.map { Item(url: $0.url, mediaType: $0.type) }
+        }
         guard !sections.isEmpty else { throw EPUBError.empty }
         title = opf.title ?? ""
         authors = opf.creators
@@ -79,6 +87,8 @@ public struct EPUBPackage: Hashable, Sendable {
         }
         toc = entries
         imagePages = Self.imageOnlyPages(sections)
+        self.folder = folder
+        details = EPUBDetails(opf: extra, opfURL: opfURL, folder: folder, sections: sections)
     }
 
     /// Section `index` as blocks, images pointing at files in the folder.
@@ -89,11 +99,92 @@ public struct EPUBPackage: Hashable, Sendable {
             return BookSection(index: index, blocks: [.image(url: item.url, alt: nil)])
         }
         guard let data = FileManager.default.contents(atPath: item.url.path) else { throw EPUBError.missing("section \(index + 1)") }
-        let parser = HTMLBookParser(resolveURL: { src in
+        let sections = self.sections
+        let folder = self.folder
+        let document = String(decoding: data, as: UTF8.self)
+        var parser = HTMLBookParser(resolveURL: { src in
             guard let url = Self.resolve(src, relativeTo: item.url) else { return nil }
             return url.isFileURL || url.scheme == "http" || url.scheme == "https" ? url : nil
+        }, resolveLink: { href in
+            // A link to another page of the book.
+            guard let url = Self.resolve(href, relativeTo: item.url), Self.isInside(url, folder),
+                  let target = sections.firstIndex(where: { Self.key($0.url) == Self.key(url) }) else { return nil }
+            return .place(section: target == index ? nil : target, anchor: Self.fragment(href))
         })
-        return parser.parse(Self.body(of: String(decoding: data, as: UTF8.self)), section: index)
+        let htmlAttributes = Self.htmlAttributes(of: document)
+        parser.stylesheet = Self.stylesheet(of: document, at: item.url, folder: folder)
+        parser.rootPath = [BookStylesheet.Element(name: "html", attributes: htmlAttributes ?? [:])]
+        var section = parser.parse(Self.body(of: document), section: index)
+        // `lang` and `dir` on the page's <html> apply when <body> has none.
+        if let html = htmlAttributes {
+            if section.language == nil, let lang = html["xml:lang"] ?? html["lang"], !lang.isEmpty { section.language = lang }
+            if html["dir"]?.lowercased() == "rtl" { section.isRightToLeft = true }
+        }
+        return section
+    }
+
+    /// The page's stylesheets in document order: linked files inside the
+    /// book and `<style>` blocks, each with its `@import`s first (one level).
+    static func stylesheet(of document: String, at url: URL, folder: URL) -> BookStylesheet {
+        var sheet = BookStylesheet()
+        let headEnd = document.range(of: "<body", options: .caseInsensitive)?.lowerBound ?? document.endIndex
+        let head = document[..<headEnd]
+
+        func addFile(_ href: String, base: URL, depth: Int) {
+            guard let file = resolve(href, relativeTo: base), file.isFileURL, isInside(file, folder),
+                  let data = FileManager.default.contents(atPath: file.path) else { return }
+            addCSS(String(decoding: data, as: UTF8.self), base: file, depth: depth)
+        }
+        func addCSS(_ css: String, base: URL, depth: Int) {
+            let one = BookStylesheet(css)
+            if depth == 0 { for target in one.imports { addFile(target, base: base, depth: 1) } }
+            sheet.add(css)
+        }
+
+        var rest = head[...]
+        while let open = rest.range(of: "<", options: .literal) {
+            let after = rest[open.upperBound...]
+            let lower = after.prefix(6).lowercased()
+            if lower.hasPrefix("link") {
+                let tagEnd = after.firstIndex(of: ">") ?? after.endIndex
+                var tokenizer = HTMLTokenizer(String(rest[open.lowerBound..<tagEnd]) + ">")
+                if case .start(_, let attributes, _)? = tokenizer.next(),
+                   (attributes["rel"] ?? "").lowercased().split(separator: " ").contains("stylesheet"),
+                   !(attributes["rel"] ?? "").lowercased().contains("alternate"),
+                   !Self.isPrintOnly(attributes["media"]),
+                   let href = attributes["href"], !href.isEmpty {
+                    addFile(href, base: url, depth: 0)
+                }
+                rest = after[tagEnd...]
+            } else if lower.hasPrefix("style") {
+                guard let bodyStart = after.firstIndex(of: ">") else { break }
+                let content = after[after.index(after: bodyStart)...]
+                let close = content.range(of: "</style", options: .caseInsensitive)
+                let css = String(content[..<(close?.lowerBound ?? content.endIndex)])
+                addCSS(css.replacingOccurrences(of: "<!--", with: " ").replacingOccurrences(of: "-->", with: " "), base: url, depth: 0)
+                rest = close.map { content[$0.upperBound...] } ?? content[content.endIndex...]
+            } else {
+                rest = after
+            }
+        }
+        return sheet
+    }
+
+    /// A `media` list that leaves the screen out (`print`, `speech`).
+    static func isPrintOnly(_ media: String?) -> Bool {
+        guard let media = media?.lowercased(), !media.trimmingCharacters(in: .whitespaces).isEmpty else { return false }
+        return !(media.contains("screen") || media.contains("all") || media.contains("("))
+    }
+
+    /// The attributes of the document's `<html>` element.
+    static func htmlAttributes(of document: String) -> [String: String]? {
+        for token in HTMLTokenizer(document) {
+            if case .start(let name, let attributes, _) = token {
+                if name == "html" { return attributes }
+                if name == "head" || name == "body" { return nil }
+            }
+        }
+        return nil
     }
 
     /// The `<body>` of an XHTML document, so the head's title and styles

@@ -17,7 +17,7 @@ app saves, the rules for changing it, and the tests that enforce them.
 | Tracker accounts, series links, queued tracker pushes (docs/TRACKERS.md) | UserDefaults `mangareader.trackers.v1` | `[String: TrackerProfileData]` | `trackers-v1.json` |
 | Tracker sign-ins, per profile and service | keychain (`com.rustedimac.MangaReader.trackers`, this device only) | `TrackerToken` | none (rebuilt by signing in again) |
 | iCloud offline queue | UserDefaults `mangareader.sync.journal.v1` | `SyncJournal` | `sync-journal-v1.json` |
-| Backup files people export | a file | `MangaBackup` | `backup-v1.json` |
+| Backup files people export | a file | `MangaBackup` | `backup-v1.json`, `backup-v2.json` (adds Home's Continue Reading style) |
 
 Reader settings that only some devices use (Apple Pencil Draws on iPad,
 Tap Zones, Orientation and Look Up on iPhone and iPad, Half Page Zoom on

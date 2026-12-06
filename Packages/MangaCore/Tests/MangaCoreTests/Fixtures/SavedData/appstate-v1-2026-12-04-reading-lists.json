@@ -140,6 +140,7 @@
             "recentlyUpdated",
             "caughtUp"
           ],
+          "continueReadingStyle": "card",
           "serverLabel": "onCover",
           "serverRows": "perServer"
         },

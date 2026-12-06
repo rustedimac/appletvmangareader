@@ -8,6 +8,9 @@ enum CollectionSection: String, CaseIterable, Identifiable {
     /// The profile's own lists of series (`ListsSection`).
     case lists
     case bookmarks
+    /// Words and phrases saved from Look Up (docs/WORD_LIST.md). iPhone
+    /// and iPad only, like Look Up.
+    case wordList
     case history
     case stats
 
@@ -16,11 +19,21 @@ enum CollectionSection: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
+    /// The sections this device shows: Apple TV has no Look Up, so no Word List.
+    static var available: [CollectionSection] {
+        #if os(tvOS)
+        allCases.filter { $0 != .wordList }
+        #else
+        allCases
+        #endif
+    }
+
     var title: String {
         switch self {
         case .favorites: "Favorites"
         case .lists: "Lists"
         case .bookmarks: "Bookmarks"
+        case .wordList: "Word List"
         case .history: "History"
         case .stats: "Stats"
         }
@@ -68,7 +81,7 @@ struct CollectionView: View {
                 .backScrollsToTop()
             }
             .screenMargins()
-            .groupedPageBackground(section == .lists || section == .bookmarks || section == .history)
+            .groupedPageBackground(section == .lists || section == .bookmarks || section == .wordList || section == .history)
             #if os(iOS)
             .browseBar("Collection", center: sectionsInBar ? barSections : nil,
                        showsActions: model.downloads?.canDownload == true) {
@@ -143,7 +156,7 @@ struct CollectionView: View {
     #if os(iOS)
     private var barSections: some View {
         Picker("Section", selection: $section) {
-            ForEach(CollectionSection.allCases) { s in
+            ForEach(CollectionSection.available) { s in
                 Text(s.title).tag(s).accessibilityIdentifier("collection.section.\(s.rawValue)")
             }
         }
@@ -154,14 +167,15 @@ struct CollectionView: View {
     #endif
 
     private var tabs: some View {
-        SectionTabBar(tabs: CollectionSection.allCases, selection: $section, title: \.title,
+        SectionTabBar(tabs: CollectionSection.available, selection: $section, title: \.title,
                       identifier: { "collection.section.\($0.rawValue)" }, focus: $focus,
                       focusKey: { "section.\($0.rawValue)" }, trackIdentifier: "collection.sections")
     }
 
-    /// The section tabs, or on an iPhone too narrow for all five pills,
-    /// the system segmented control, which
-    /// always fits and never hides a section off the edge.
+    /// The section tabs. On an iPhone too narrow for all the pills they
+    /// scroll sideways from window edge to window edge, with the open one
+    /// kept in view. The system segmented control was the fallback for
+    /// four, but at five it cut "Bookmarks" short.
     @ViewBuilder
     private var sectionPicker: some View {
         #if os(tvOS)
@@ -169,13 +183,14 @@ struct CollectionView: View {
         #else
         ViewThatFits(in: .horizontal) {
             tabs
-            Picker("Section", selection: $section) {
-                ForEach(CollectionSection.allCases) { s in
-                    Text(s.title).tag(s).accessibilityIdentifier("collection.section.\(s.rawValue)")
-                }
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) { tabs }
+                    .edgeToEdgeStrip()
+                    .onAppear { proxy.scrollTo(section.id, anchor: .center) }
+                    .onChange(of: section) { _, new in
+                        withAnimation { proxy.scrollTo(new.id, anchor: .center) }
+                    }
             }
-            .pickerStyle(.segmented)
-            .accessibilityIdentifier("collection.sections")
         }
         #endif
     }
@@ -186,6 +201,12 @@ struct CollectionView: View {
         case .favorites: FavoritesSection()
         case .lists: ListsSection(path: $path)
         case .bookmarks: BookmarksSection(path: $path)
+        case .wordList:
+            #if os(iOS)
+            WordListSection(path: $path)
+            #else
+            FavoritesSection()
+            #endif
         case .history: HistorySection(path: $path)
         case .stats: StatsSection()
         }
@@ -201,7 +222,7 @@ extension AppModel {
     var collectionSection: CollectionSection {
         guard !UITestingSeed.isUITesting else { return .favorites }
         return UserDefaults.standard.string(forKey: collectionSectionKey).flatMap(CollectionSection.init(rawValue:))
-            ?? .favorites
+            .flatMap { CollectionSection.available.contains($0) ? $0 : nil } ?? .favorites
     }
 
     /// Remembers the open section. A guest's choice isn't kept.

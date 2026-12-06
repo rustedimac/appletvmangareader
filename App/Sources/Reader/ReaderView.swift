@@ -50,6 +50,8 @@ struct ReaderView: View {
     @State private var chromeVisible = true
     /// The open chapter's ink (docs/ANNOTATIONS.md).
     @State private var annotations = ReaderAnnotations()
+    /// Swipe to close moves this whole reader, bars included.
+    @State private var closeDrag = ReaderCloseDrag()
     #endif
 
     /// The EPUB turned out to be pictures only (`BookManifest.isImageOnly`):
@@ -183,6 +185,9 @@ struct ReaderView: View {
             #endif
         }
         #if os(iOS)
+        // The page's swipe down (or the vertical reader's swipe right)
+        // moves and fades everything here together.
+        .readerCloseDragEffect(closeDrag)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .animation(.easeInOut(duration: 0.2), value: annotations.isAnnotating)
         .animation(.easeInOut(duration: 0.25), value: annotations.showsDemo)
@@ -347,6 +352,10 @@ struct ReaderView: View {
             session.holdConsumesRelease = false
             return
         }
+        // A finger that dragged the page (a swipe that sprang back, a
+        // short pull down) and lifted isn't a tap: it turned the page or
+        // toggled the bars as well (CI, 2026-12-05).
+        if session.dragSuppressesTap(location) { return }
         // A Pencil tap or stroke on the page draws; it doesn't turn.
         guard !session.isMenuPresented, !annotations.inkTouchIsRecent else { return }
         // A page that didn't load retries only from its Try Again button
@@ -486,7 +495,7 @@ struct ReaderPageTimerBadge: View {
                         PageTimerRing(progress: progress)
                         Text(text)
                     }
-                    .font(TextStyle.caption)
+                    .textStyle(.caption)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
                     .infoPlate(in: Capsule())

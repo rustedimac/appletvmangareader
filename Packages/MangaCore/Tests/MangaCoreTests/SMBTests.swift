@@ -1,11 +1,15 @@
 import XCTest
 @testable import MangaCore
 
-/// The SMB 2 client behind smb:// Folder servers (docs/FOLDERS.md): the
+/// The SMB client behind smb:// Folder servers (docs/FOLDERS.md): the
 /// NTLM pieces against the MS-NLMP worked example (section 4.2.4), SPNEGO
-/// framing, addresses and directory listings. The whole client was also
-/// run against Samba 4.19 (signing mandatory and off, SMB 2.0.2 and 2.1,
-/// guest, a 2,500-file folder, a 3 MB read), which CI doesn't have.
+/// framing, addresses, directory listings and SMB 3.1.1's cryptography
+/// (AES-CMAC against RFC 4493, GCM encryption, negotiate contexts). The
+/// whole client was also run against Samba 4.19, which CI doesn't have:
+/// SMB 2.0.2, 2.1 and 3.1.1, signing mandatory (HMAC, CMAC and GMAC),
+/// an encrypted share, guest, wrong passwords, a 50 MB read alongside
+/// listings, a dropped connection and a frozen one (`SMBLiveTests` runs
+/// against any share when given one).
 final class SMBTests: XCTestCase {
     func hex(_ s: String) -> Data {
         var out = Data()
@@ -176,5 +180,50 @@ final class SMBTests: XCTestCase {
         XCTAssertTrue(items[2].isDirectory)
         XCTAssertTrue(items[3].isHidden)
         XCTAssertEqual(items[1].modified?.timeIntervalSince1970 ?? 0, 1_795_946_400, accuracy: 0.001)
+    }
+
+    // MARK: SMB 3.1.1
+
+    func testAESCMACMatchesRFC4493() {
+        let key = hex("2b7e151628aed2a6abf7158809cf4f3c")
+        XCTAssertEqual(SMB3Crypto.cmac(key: key, Data()), hex("bb1d6929e95937287fa37d129b756746"))
+        XCTAssertEqual(SMB3Crypto.cmac(key: key, hex("6bc1bee22e409f96e93d7e117393172a")), hex("070a16b46b4d4144f79bdd9dd04a287c"))
+        XCTAssertEqual(SMB3Crypto.cmac(key: key, hex("6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411")),
+                       hex("dfa66747de9ae63030ca32611497c827"))
+        XCTAssertEqual(SMB3Crypto.cmac(key: key, hex("""
+            6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e51
+            30c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710
+            """)), hex("51f0bebf7e3b9d92fc49741779363cfe"))
+    }
+
+    func testEncryptionRoundTripAndTamperCheck() throws {
+        let key = Data(repeating: 7, count: 16)
+        let message = Data((0..<200).map { UInt8($0) })
+        let frame = try SMB3Crypto.encrypt(message, key: key, sessionID: 42)
+        XCTAssertEqual(frame.prefix(4), Data([0xFD, 0x53, 0x4D, 0x42]))
+        XCTAssertEqual(frame.count, 52 + message.count)
+        XCTAssertEqual(try SMB3Crypto.decrypt(frame, key: key), message)
+        var tampered = frame
+        tampered[60] ^= 1
+        XCTAssertThrowsError(try SMB3Crypto.decrypt(tampered, key: key))
+    }
+
+    func testKeyDerivationShape() {
+        let a = SMB3Crypto.kdf(key: Data(repeating: 1, count: 16), label: "SMBSigningKey", context: Data(count: 64))
+        let b = SMB3Crypto.kdf(key: Data(repeating: 1, count: 16), label: "SMBC2SCipherKey", context: Data(count: 64))
+        XCTAssertEqual(a.count, 16)
+        XCTAssertNotEqual(a, b)
+    }
+
+    func testNegotiateContextsRoundTrip() {
+        let contexts = SMB2Client.negotiateContexts()
+        // Preauth (8 + 38, padded to 48), encryption (8 + 4, padded to 16), signing (8 + 6).
+        XCTAssertEqual(contexts.count, 48 + 16 + 14)
+        let picked = SMB2Client.parseNegotiateContexts(Data(count: 8) + contexts, offset: 8, count: 3)
+        XCTAssertEqual(picked.cipher, SMB2Client.aes128GCM, "the first cipher offered")
+        XCTAssertEqual(picked.signing, 2, "the first signing algorithm offered (GMAC)")
+        let none = SMB2Client.parseNegotiateContexts(Data(), offset: 0, count: 0)
+        XCTAssertEqual(none.cipher, 0)
+        XCTAssertEqual(none.signing, 1, "AES-CMAC when the server names none")
     }
 }

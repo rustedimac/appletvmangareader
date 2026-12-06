@@ -5,17 +5,22 @@ import MangaCore
 
 /// How long a finger stays on Japanese text before Look Up opens. One
 /// setting for the whole app (Settings > Default Reader Settings >
-/// Japanese Look Up > Hold Time). Always longer than the page hold
-/// (`ReaderTouch.holdDuration`), whose release is swallowed so a hold never
-/// turns the page.
+/// Japanese Look Up > Hold Time). 0.5 s by default, like the system's own
+/// long press (John, 2026-12-05: the 0.8 s hold "takes too long"). Never
+/// shorter than the page hold (`ReaderTouch.holdDuration`, 0.4 s), whose
+/// release is swallowed so a hold never turns the page.
 enum LookupHold {
     static let key = "lookup.holdDuration"
-    static let standard = 0.8
-    static let options: [Double] = [0.6, 0.8, 1.2, 1.6]
+    static let standard = 0.5
+    static let options: [Double] = [0.4, 0.5, 0.6, 0.8, 1.0]
 
-    static var duration: Double {
-        let stored = UserDefaults.standard.double(forKey: key)
-        return options.contains(stored) ? stored : standard
+    static var duration: Double { nearest(UserDefaults.standard.double(forKey: key)) }
+
+    /// A saved value as one of `options`: unset is `standard`, and a value
+    /// from before 2026-12-05 (1.2 or 1.6 s) becomes the closest choice.
+    static func nearest(_ stored: Double) -> Double {
+        guard stored > 0 else { return standard }
+        return options.min { abs($0 - stored) < abs($1 - stored) } ?? standard
     }
 
     /// "0.8 seconds".

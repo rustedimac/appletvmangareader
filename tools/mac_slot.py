@@ -33,6 +33,10 @@ by hand) goes through this, so at most 4 run at once (see SLOTS), first come fir
       no queued or running job names it. Installed apps and their data pile
       up 5-8 GB per simulator otherwise. The CI jobs call this in their
       clean-up step; the date of each erase is kept in _ci/erased/<UDID>.
+  python3 ~/Developer/Agentic/_ci/mac_slot.py where derived|threads
+      Prints the folder to put DerivedData or a thread's work in: on the
+      external drive named in _ci/external while it is plugged in and has
+      room, else under ~/Developer/Agentic. Creates it. CI and threads use it.
   python3 tools/mac_slot.py auto-clean --install | --uninstall | --dry-run | --status
       The Mac's own hourly cleanup (docs/CI.md, "Automatic cleanup"). A
       launchd job runs it, so nobody has to approve each delete. It deletes
@@ -175,6 +179,55 @@ def free_gb():
     return max(plain, important) if important is not None else plain
 
 
+EXTERNAL_FILE = os.path.join(DIR, "external")
+EXTERNAL_MIN_FREE_GB = 20
+
+
+def external_root():
+    """The work folder on the external drive (the path in _ci/external, e.g.
+    /Volumes/Untitled/Developer/Agentic), or None while that drive isn't
+    plugged in, isn't writable or has under 20 GB free. John, 2026-12-06: the
+    drive stays plugged in, so this is only a safety net."""
+    try:
+        with open(EXTERNAL_FILE) as f:
+            root = os.path.expanduser(f.read().strip())
+    except OSError:
+        return None
+    if not root:
+        return None
+    parts = os.path.normpath(root).split(os.sep)
+    if len(parts) >= 3 and parts[1] == "Volumes" and not os.path.ismount(os.sep.join(parts[:3])):
+        return None  # drive not mounted: don't create the folder on the internal disk
+    try:
+        os.makedirs(root, exist_ok=True)
+        if not os.access(root, os.W_OK) or shutil.disk_usage(root).free / 1e9 < EXTERNAL_MIN_FREE_GB:
+            return None
+    except OSError:
+        return None
+    return root
+
+
+WHERE_KINDS = {"derived": "_derived", "threads": "_threads"}
+
+
+def where(kind):
+    """Folder for DerivedData ("derived") or thread work ("threads")."""
+    sub = WHERE_KINDS[kind]
+    root = external_root() or os.path.join(HOME, "Developer", "Agentic")
+    path = os.path.join(root, sub)
+    os.makedirs(path, exist_ok=True)
+    return path
+
+
+def work_roots():
+    """~/Developer/Agentic, plus the external work folder while it's there."""
+    roots = [os.path.join(HOME, "Developer", "Agentic")]
+    ext = external_root()
+    if ext and os.path.realpath(ext) != os.path.realpath(roots[0]):
+        roots.append(ext)
+    return roots
+
+
 def booted():
     try:
         out = subprocess.run(["xcrun", "simctl", "list", "devices", "booted", "-j"],
@@ -234,6 +287,44 @@ KEEP_UDIDS = ("07BBADF0", "4EBA8AC3", "05B57BD2", "A53651BB")
 KEEP_NAMES = re.compile(r"gamescanner|john|^CI |^Apple TV$|^LT |^ann-|^iPhone 18 Pro|^iPhone 17$|^iPad mini \(A1[0-9] Pro\)$|^iPad mini \(A20 Pro\)$", re.I)
 
 
+SIM_DEVICES = os.path.join(HOME, "Library", "Developer", "CoreSimulator", "Devices")
+
+
+def moved_sim_target(udid, devices=None):
+    """Where a simulator moved to another drive really lives. Its folder in
+    CoreSimulator/Devices is then a link to <drive>/.../Devices/<UDID>
+    (docs/CI.md, external drive). None for an ordinary simulator."""
+    link = os.path.join(devices or SIM_DEVICES, udid)
+    if not os.path.islink(link):
+        return None
+    target = os.path.realpath(link)
+    if os.path.basename(target).upper() != udid.upper() or os.path.basename(os.path.dirname(target)) != "Devices":
+        return None
+    return target
+
+
+def remove_moved_sim(udid, target, devices=None):
+    """After `simctl delete` removed a moved simulator's link, delete the data
+    it pointed at, or it stays on the drive. Only a folder named after the
+    UDID inside a Devices folder, and only once the link is gone."""
+    link = os.path.join(devices or SIM_DEVICES, udid)
+    if not target or os.path.lexists(link) or not os.path.isdir(target):
+        return False
+    if os.path.basename(target).upper() != udid.upper() or os.path.basename(os.path.dirname(target)) != "Devices":
+        return False
+    shutil.rmtree(target, ignore_errors=True)
+    return not os.path.exists(target)
+
+
+def simctl_delete(udid):
+    """`xcrun simctl delete`, plus the data of a simulator moved to another drive."""
+    target = moved_sim_target(udid)
+    r = subprocess.run(["xcrun", "simctl", "delete", udid], capture_output=True, text=True)
+    if r.returncode == 0 and target:
+        remove_moved_sim(udid, target)
+    return r
+
+
 def delete_sims(udids):
     """Delete simulators, refusing any a queued or running job needs, any
     booted one, and the protected ones. Exit 1 if any was refused."""
@@ -259,7 +350,7 @@ def delete_sims(udids):
             refused = 1
             print(f"kept {u}: {why}")
             continue
-        r = subprocess.run(["xcrun", "simctl", "delete", U], capture_output=True, text=True)
+        r = simctl_delete(U)
         print(f"deleted {u} ({name})" if r.returncode == 0 else f"failed {u} ({name}): {r.stderr.strip()}")
         refused |= r.returncode != 0
     return refused
@@ -831,27 +922,51 @@ def clone_info(path):
 
 def work_areas():
     """Thread work folders: one level under _threads, _wt, _dd, _tmp and
-    _derived, plus the _pr<N>-ci folders. Never GameScanner's."""
+    _derived, plus the _pr<N>-ci folders, in ~/Developer/Agentic and on the
+    external drive. Never GameScanner's."""
     out = []
-    for sub in ("_threads", "_wt", "_dd", "_tmp", "_derived"):
-        base = os.path.join(AGENTIC, sub)
-        try:
-            entries = sorted(os.scandir(base), key=lambda e: e.name)
-        except OSError:
-            continue
-        for e in entries:
-            if not e.is_dir(follow_symlinks=False):
+    for root in work_roots():
+        for sub in ("_threads", "_wt", "_dd", "_tmp", "_derived"):
+            base = os.path.join(root, sub)
+            try:
+                entries = sorted(os.scandir(base), key=lambda e: e.name)
+            except OSError:
                 continue
-            if sub == "_derived" and AC_SHARED_DD.match(e.name):
-                continue
-            out.append(e.path)
-    try:
-        for e in sorted(os.scandir(AGENTIC), key=lambda e: e.name):
-            if e.is_dir(follow_symlinks=False) and re.match(r"_pr\d+", e.name, re.I):
+            for e in entries:
+                if not e.is_dir(follow_symlinks=False):
+                    continue
+                if sub == "_derived" and AC_SHARED_DD.match(e.name):
+                    continue
                 out.append(e.path)
-    except OSError:
-        pass
+        try:
+            for e in sorted(os.scandir(root), key=lambda e: e.name):
+                if e.is_dir(follow_symlinks=False) and re.match(r"_pr\d+", e.name, re.I):
+                    out.append(e.path)
+        except OSError:
+            pass
     return [a for a in out if "gamescanner" not in a.lower()]
+
+
+def moved_shared_dd(now):
+    """Shared DerivedData left on the internal disk after its job moved to the
+    external drive: _derived/MangaReader* when the same name exists on the
+    drive, and nothing touched the internal one for a day. A cache: the next
+    build makes it again."""
+    ext = external_root()
+    if not ext:
+        return []
+    inner = os.path.join(HOME, "Developer", "Agentic", "_derived")
+    out = []
+    try:
+        names = sorted(os.listdir(inner))
+    except OSError:
+        return out
+    for n in names:
+        a, b = os.path.join(inner, n), os.path.join(ext, "_derived", n)
+        if (AC_SHARED_DD.match(n) and os.path.isdir(a) and not os.path.islink(a) and os.path.isdir(b)
+                and now - newest_mtime(a) >= 86400):
+            out.append((a, "moved to the external drive (%s)" % b))
+    return out
 
 
 def area_clones(area):
@@ -1173,7 +1288,12 @@ def self_update(st, dry):
         os.remove(tmp)
         return
     os.replace(tmp, installed)
-    ac_log("updated to the newest tools/mac_slot.py from main", dry)
+    # The queue copy every thread runs (~/Developer/Agentic/_ci/mac_slot.py)
+    # follows main too. Jobs already running keep the code they started with.
+    queue_copy = os.path.join(DIR, "mac_slot.py")
+    shutil.copyfile(installed, queue_copy + ".new")
+    os.replace(queue_copy + ".new", queue_copy)
+    ac_log("updated to the newest tools/mac_slot.py from main (auto-clean and the queue copy)", dry)
 
 
 def ac_clean(dry, why_now=""):
@@ -1204,8 +1324,8 @@ def ac_clean(dry, why_now=""):
         for path in build_output(a):
             real = os.path.realpath(path)
             reason = None
-            if os.path.islink(path) or not real.startswith(os.path.realpath(AGENTIC) + os.sep):
-                reason = "not a plain folder under ~/Developer/Agentic"
+            if os.path.islink(path) or not any(real.startswith(os.path.realpath(r) + os.sep) for r in work_roots()):
+                reason = "not a plain folder under ~/Developer/Agentic or the external work folder"
             elif "gamescanner" in real.lower():
                 reason = "GameScanner's"
             else:
@@ -1230,6 +1350,7 @@ def ac_clean(dry, why_now=""):
         if state[a][0] == "finished":
             extra += [(c, "checkout; " + why) for c, why in finished_checkouts(a, prs, now)]
     extra += old_device_support()
+    extra += moved_shared_dd(now)
     for path, why in extra:
         reason = ac_busy(path, procs, cwds)
         if reason:
@@ -1287,7 +1408,7 @@ def ac_clean(dry, why_now=""):
             continue
         ac_log("delete simulator %s (%s) (%s)" % (name, U, why), dry)
         if not dry:
-            r = subprocess.run(["xcrun", "simctl", "delete", U], capture_output=True, text=True)
+            r = simctl_delete(U)
             if r.returncode != 0:
                 ac_log("FAILED to delete simulator %s: %s" % (U, r.stderr.strip()))
             else:
@@ -1298,7 +1419,8 @@ def ac_clean(dry, why_now=""):
     waiting = sorted("%s (%s)" % (os.path.basename(a), w) for a, (v, w) in state.items() if v == "open" and build_output(a))
     if waiting:
         ac_log("waiting for their pull request: " + "; ".join(waiting), dry)
-    unknown = sorted(os.path.relpath(a, AGENTIC) for a, (v, w) in state.items() if v == "unknown" and build_output(a))
+    unknown = sorted((os.path.relpath(a, AGENTIC) if a.startswith(AGENTIC + os.sep) else a)
+                     for a, (v, w) in state.items() if v == "unknown" and build_output(a))
     if unknown:
         ac_log("no pull request found, left alone: " + ", ".join(unknown), dry)
     if unowned:
@@ -1612,6 +1734,20 @@ def ac_self_test():
         with open(os.path.join(t, "w", "repo", "x.txt"), "w") as f:
             f.write("99999999-2222-3333-4444-555555555555")
         assert area_udids(os.path.join(t, "w")) == {"11111111-2222-3333-4444-555555555555"}
+    global EXTERNAL_FILE
+    saved = EXTERNAL_FILE
+    with tempfile.TemporaryDirectory() as t:
+        EXTERNAL_FILE = os.path.join(t, "external")
+        assert external_root() is None  # no file
+        with open(EXTERNAL_FILE, "w") as f:
+            f.write("/Volumes/NoSuchDrive-mac-slot-test/Developer/Agentic\n")
+        assert external_root() is None and not os.path.exists("/Volumes/NoSuchDrive-mac-slot-test")
+        with open(EXTERNAL_FILE, "w") as f:
+            f.write(os.path.join(t, "ext"))
+        if shutil.disk_usage(t).free / 1e9 >= EXTERNAL_MIN_FREE_GB:
+            assert external_root() == os.path.join(t, "ext")
+            assert where("derived") == os.path.join(t, "ext", "_derived") and os.path.isdir(where("threads"))
+    EXTERNAL_FILE = saved
     p = ac_plist("/usr/bin/python3", "/x/mac_slot.py")
     assert p["StartInterval"] == 300 and p["ProgramArguments"][-2:] == ["auto-clean", "--tick"]
     print("auto-clean self-test passed")
@@ -1651,17 +1787,54 @@ def dd_self_test():
     return 0
 
 
+def moved_sim_self_test():
+    import tempfile
+    u = "0123ABCD-0000-4000-8000-00000000ABCD"
+    with tempfile.TemporaryDirectory() as t:
+        devices = os.path.join(t, "home", "Devices")
+        drive = os.path.join(t, "drive", "CoreSimulator", "Devices")
+        os.makedirs(devices)
+        os.makedirs(os.path.join(drive, u, "data"))
+        os.symlink(os.path.join(drive, u), os.path.join(devices, u))
+        other = "0123ABCD-0000-4000-8000-00000000FFFF"
+        os.makedirs(os.path.join(devices, other))
+        fails = []
+        target = moved_sim_target(u, devices)
+        if target != os.path.realpath(os.path.join(drive, u)):
+            fails.append("moved sim target not found: %r" % target)
+        if moved_sim_target(other, devices) is not None:
+            fails.append("ordinary sim reported as moved")
+        if remove_moved_sim(u, target, devices):
+            fails.append("removed drive data while the link still existed")
+        os.unlink(os.path.join(devices, u))  # what simctl delete does
+        if not remove_moved_sim(u, target, devices) or os.path.exists(target):
+            fails.append("drive data left behind after delete")
+        odd = os.path.join(t, "photos")
+        os.makedirs(odd)
+        if remove_moved_sim(u, odd, devices) or not os.path.isdir(odd):
+            fails.append("removed a folder that isn't a simulator")
+        for f in fails:
+            print("FAIL " + f)
+        if fails:
+            return 1
+    print("moved-simulator delete self-test passed")
+    return 0
+
+
 def main():
     if len(sys.argv) == 2 and sys.argv[1] == "self-test":
         # Runs on Linux in CI's UI lint job: a broken mac_slot.py would
         # otherwise merge and then fail every Mac job.
-        return dd_self_test() or ac_self_test()
+        return dd_self_test() or moved_sim_self_test() or ac_self_test()
     if len(sys.argv) == 3 and sys.argv[1] == "in-use":
         return in_use(sys.argv[2])
     if len(sys.argv) >= 3 and sys.argv[1] == "delete-sim":
         return delete_sims(sys.argv[2:])
     if len(sys.argv) >= 3 and sys.argv[1] == "erase-sims":
         return erase_sims(sys.argv[2:])
+    if len(sys.argv) == 3 and sys.argv[1] == "where" and sys.argv[2] in WHERE_KINDS:
+        print(where(sys.argv[2]))
+        return 0
     if len(sys.argv) >= 2 and sys.argv[1] == "auto-clean":
         return auto_clean(sys.argv[2:])
     if len(sys.argv) < 2 or sys.argv[1] not in ("run", "build", "status"):

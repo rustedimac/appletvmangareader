@@ -301,6 +301,8 @@ final class AppModel {
         trackers.removeProfile(id)
         // Their ink goes with them (docs/ANNOTATIONS.md).
         FileAnnotationStore.defaultRoot().map(FileAnnotationStore.init(root:))?.removeProfile(id)
+        // And their Word List (docs/WORD_LIST.md).
+        FileWordListStore.defaultRoot().map(FileWordListStore.init(root:))?.removeProfile(id)
         update { $0.removeProfile(id) }
         #if os(iOS)
         downloads?.removeOwner(id)
@@ -691,6 +693,8 @@ final class AppModel {
     let libraryStats = LibraryStatsStore()
     /// Library names for the line under Home posters.
     let libraryNames = LibraryNameStore()
+    /// Chapter and page for Home's Continue Reading cards.
+    let continueCards = ContinueCardStore()
 
     /// `series` with any progress changed since it loaded.
     func withCurrentProgress(_ series: SeriesSummary) -> SeriesSummary {

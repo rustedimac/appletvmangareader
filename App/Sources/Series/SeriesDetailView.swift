@@ -4,8 +4,8 @@ import MangaCore
 /// Cover, synopsis, genres, a favorite toggle, Continue/Start, and the
 /// chapter list. Chapters open the reader full screen. Each chapter row has
 /// a "…" button to its right (and the same items on a long press) with Mark
-/// as Read, Mark as Unread and Mark Previous as Read; the "More" button
-/// marks the whole series. The "…" button means none of this needs a long
+/// as Read, Mark as Unread and Mark Previous as Read; only the series "…"
+/// menu marks the whole series. The "…" button means none of this needs a long
 /// press, which is easy to miss on the remote and in the Simulator.
 struct SeriesDetailView: View {
     @Environment(AppModel.self) private var model
@@ -108,8 +108,11 @@ private struct SeriesDetailContent: View {
             VStack(alignment: .leading, spacing: platformValue(tv: 50, touch: Space.xl)) {
                 header
                 if let detail {
-                    SeriesBookmarksSection(series: series.ref, chapters: detail.chapters) { open($0, page: $1) }
-                    chapterList(shown(detail), all: detail)
+                    Group {
+                        SeriesBookmarksSection(series: series.ref, chapters: detail.chapters) { open($0, page: $1) }
+                        chapterList(shown(detail), all: detail)
+                    }
+                    .seriesColumn()
                 } else if let errorMessage {
                     BrowseMessage(title: "Couldn't load this series", message: errorMessage,
                                   systemImage: "exclamationmark.triangle") { Task { await load() } }
@@ -780,13 +783,11 @@ private struct SeriesDetailContent: View {
                 ForEach(chapters) { chapter in
                     let earlier = detail.chapters(before: chapter)
                     ChapterRow(chapter: chapter, group: showsGroups ? ReleaseGroups.name(of: chapter) : nil,
-                               seriesHasProgress: detail.hasProgress,
                                hasUnreadBefore: earlier.contains { !$0.isRead },
                                open: { open(chapter) },
                                markRead: { markRead([chapter]) },
                                markUnread: { markUnread([chapter]) },
-                               markPreviousRead: { markRead(earlier.filter { !$0.isRead }) },
-                               markSeriesUnread: { markUnread(nil) })
+                               markPreviousRead: { markRead(earlier.filter { !$0.isRead }) })
                         #if os(iOS)
                         .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
                         #endif
@@ -1043,14 +1044,12 @@ private struct ChapterRow: View {
     let chapter: Chapter
     /// The release group, when the series has more than one.
     let group: String?
-    let seriesHasProgress: Bool
     /// Some chapter before this one is unread.
     let hasUnreadBefore: Bool
     let open: () -> Void
     let markRead: () -> Void
     let markUnread: () -> Void
     let markPreviousRead: () -> Void
-    let markSeriesUnread: () -> Void
     #if os(iOS)
     @Environment(\.chapterDownload) private var download
     /// When a swipe last moved this row (`ChapterSwipeAction`).
@@ -1271,11 +1270,8 @@ private struct ChapterRow: View {
             }
             .accessibilityIdentifier("\(prefix).previousRead")
         }
-        Button(action: markSeriesUnread) {
-            Label("Mark Series as Unread", systemImage: "circle.dashed")
-        }
-        .disabled(!seriesHasProgress)
-        .accessibilityIdentifier("\(prefix).seriesUnread")
+        // Mark Series as Unread lives only in the series "…" menu
+        // (John, 2026-12-05), never on a chapter row.
         #if os(iOS)
         Section { downloadItems(prefix: prefix) }
         #endif
@@ -1360,6 +1356,35 @@ private struct LookupChoices: ViewModifier {
         let limit = 40
         guard text.count > limit else { return text }
         return String(text.prefix(limit - 1)).trimmingCharacters(in: .whitespaces) + "…"
+    }
+}
+#endif
+
+extension View {
+    /// iPhone and iPad: on a large canvas (`LargeCanvas`, a 13-inch iPad or
+    /// an iPad mini in landscape) the bookmarks strip and chapter card are at
+    /// most the readable form column, leading on the content margin, so they
+    /// line up with Settings' forms (888 pt rows read stretched on a 13-inch
+    /// iPad, 2026-12-02). Narrower windows and Apple TV don't change.
+    @ViewBuilder func seriesColumn() -> some View {
+        #if os(tvOS)
+        self
+        #else
+        modifier(SeriesColumn())
+        #endif
+    }
+}
+
+#if os(iOS)
+private struct SeriesColumn: ViewModifier {
+    @Environment(\.isLargeCanvas) private var isLargeCanvas
+
+    func body(content: Content) -> some View {
+        // Capped, then full width again, leading: the page's column keeps
+        // the window's width (a narrower column was centered, cover and all).
+        content
+            .frame(maxWidth: isLargeCanvas ? Size.formColumn : .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 #endif
