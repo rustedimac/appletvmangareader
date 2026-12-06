@@ -111,6 +111,9 @@ struct IOSMainTabs: View {
     /// no system tab bar and room at the bottom to scroll clear of the menu.
     private func screen<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
         content()
+            // Inside the tab's safe area, so it sits above the tab bar and
+            // the iPad menu's clearance below.
+            .undoBar()
             .environment(\.horizontalSizeClass, sizeClass)
             .environment(\.ipadTabMenuClearance,
                          usesMenu ? IPadTabMenuMetrics.clearance(menuLayout, count: menuItems.count) : 0)

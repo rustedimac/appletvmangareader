@@ -170,6 +170,30 @@ final class TapZonesUITests: XCTestCase {
         expectPage("2 / 6")
     }
 
+    /// The zones show at the first reader open after each launch, not
+    /// again for the next book in the same run, and again after a
+    /// relaunch (John, 2026-12-04).
+    func testOverlayShowsOncePerLaunch() {
+        launch(["-tapZoneOverlay", "-readerDemoCover"])
+        let overlay = element("reader.tapZones.overlay")
+        XCTAssertTrue(overlay.waitForExistence(timeout: 5), "No tap zone overlay at the first open")
+        point(0.5, 0.5).tap()
+        XCTAssertTrue(overlay.waitForNonExistence(timeout: 2), "A tap didn't put the zones away")
+        if !element("reader.chrome.close").exists { point(0.5, 0.5).tap() }
+        XCTAssertTrue(element("reader.chrome.close").waitForExistence(timeout: 5))
+        element("reader.chrome.close").tap()
+        let open = element("demo.openReader")
+        XCTAssertTrue(open.waitForExistence(timeout: 5), "Reader didn't close")
+        open.tap()
+        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 10), "Reader didn't open again")
+        sleep(2)
+        XCTAssertFalse(overlay.exists, "The zones showed again in the same launch")
+
+        app.terminate()
+        launch(["-tapZoneOverlay", "-readerDemoCover"])
+        XCTAssertTrue(overlay.waitForExistence(timeout: 5), "No tap zone overlay after a relaunch")
+    }
+
     func testInvertRowShowsInOptions() {
         launch(["-readerTapZones", "lShape"])
         element("reader.chrome.options").tap()

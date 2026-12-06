@@ -42,6 +42,8 @@ private struct SeriesDetailContent: View {
     @State private var newestFirst = false
     @State private var reader: ReaderRoute?
     @State private var markError: MarkError?
+    /// Apple TV: a change to many chapters' read marks waiting for OK.
+    @State private var confirmBulk: BulkMark?
     /// Which libraries/categories of its server the series is in.
     @State private var placement: SeriesPlacement?
     #if os(iOS)
@@ -86,6 +88,55 @@ private struct SeriesDetailContent: View {
         let id = UUID()
         var title: String
         var message: String
+    }
+
+    /// A change to many chapters' read marks at once. On iPhone and iPad it
+    /// happens right away with Undo at the bottom of the screen; on Apple
+    /// TV it asks first (docs/CONTROLS.md, "Undo and confirmations").
+    private enum BulkMark: Identifiable {
+        /// Chapters to mark read: every unread one, or the ones before a
+        /// chapter (Mark Previous as Read).
+        case read([Chapter], previous: Bool)
+        /// The whole series; the chapters that were read, to put back.
+        case seriesUnread(wasRead: [Chapter])
+
+        var id: String {
+            switch self {
+            case .read(let c, let previous): return "read-\(previous)-\(c.count)"
+            case .seriesUnread: return "unread"
+            }
+        }
+
+        static func chapters(_ n: Int) -> String { n == 1 ? "1 chapter" : "\(n) chapters" }
+
+        var notice: String {
+            switch self {
+            case .read(let c, _): return "Marked \(Self.chapters(c.count)) read"
+            case .seriesUnread: return "Marked the series unread"
+            }
+        }
+
+        var question: String {
+            switch self {
+            case .read(let c, true): return "Mark \(Self.chapters(c.count)) before this one as read?"
+            case .read: return "Mark the whole series as read?"
+            case .seriesUnread: return "Mark the whole series as unread?"
+            }
+        }
+
+        var message: String {
+            switch self {
+            case .read(let c, _): return "\(Self.chapters(c.count)) will show as read."
+            case .seriesUnread: return "Every chapter shows as unread and your place in the series is cleared."
+            }
+        }
+
+        var confirm: String {
+            switch self {
+            case .read: return "Mark as Read"
+            case .seriesUnread: return "Mark as Unread"
+            }
+        }
     }
     @FocusState private var focus: Field?
     #if os(iOS)
@@ -160,6 +211,15 @@ private struct SeriesDetailContent: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(markError?.message ?? "")
+        }
+        // Apple TV only: iPhone and iPad offer Undo instead of asking.
+        .alert(confirmBulk?.question ?? "", isPresented: Binding(get: { confirmBulk != nil }, set: { if !$0 { confirmBulk = nil } }),
+               presenting: confirmBulk) { mark in
+            Button(mark.confirm, role: .destructive) { perform(mark) }
+                .accessibilityIdentifier("series.bulk.confirm")
+            Button("Cancel", role: .cancel) {}
+        } message: { mark in
+            Text(mark.message)
         }
     }
 
@@ -617,14 +677,14 @@ private struct SeriesDetailContent: View {
         if let detail {
             Menu {
                 Button {
-                    markRead(detail.chapters.filter { !$0.isRead })
+                    bulk(.read(detail.chapters.filter { !$0.isRead }, previous: false))
                 } label: {
                     Label("Mark Series as Read", systemImage: "checkmark.circle")
                 }
                 .disabled(detail.chapters.allSatisfy(\.isRead))
                 .accessibilityIdentifier("series.more.read")
                 Button {
-                    markUnread(nil)
+                    bulk(.seriesUnread(wasRead: detail.chapters.filter(\.isRead)))
                 } label: {
                     Label("Mark Series as Unread", systemImage: "circle")
                 }
@@ -783,8 +843,8 @@ private struct SeriesDetailContent: View {
                                open: { open(chapter) },
                                markRead: { markRead([chapter]) },
                                markUnread: { markUnread([chapter]) },
-                               markPreviousRead: { markRead(earlier.filter { !$0.isRead }) },
-                               markSeriesUnread: { markUnread(nil) })
+                               markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) },
+                               markSeriesUnread: { bulk(.seriesUnread(wasRead: detail.chapters.filter(\.isRead))) })
                         #if os(iOS)
                         .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
                         #endif
@@ -968,6 +1028,37 @@ private struct SeriesDetailContent: View {
         }
         #endif
         reader = ReaderRoute(series: summary, chapters: detail.chapters, start: chapter, startPage: page)
+    }
+
+    /// A many-chapter change: Apple TV asks first, iPhone and iPad do it
+    /// and offer Undo.
+    private func bulk(_ mark: BulkMark) {
+        if Platform.isTV {
+            confirmBulk = mark
+        } else {
+            perform(mark)
+        }
+    }
+
+    private func perform(_ mark: BulkMark) {
+        let snapshot = model.progressSnapshot(series.ref)
+        let changed: [Chapter]
+        switch mark {
+        case .read(let chapters, _):
+            changed = chapters
+            markRead(chapters)
+        case .seriesUnread(let wasRead):
+            changed = wasRead
+            markUnread(nil)
+        }
+        guard !Platform.isTV else { return }
+        let libraryID = summary.libraryID
+        model.undoCenter.post(mark.notice) { [model] in
+            Task {
+                await model.restoreReadState(snapshot, chapters: changed, libraryID: libraryID)
+                await load()
+            }
+        }
     }
 
     /// Shows the chapters as read right away, then saves and reloads.
