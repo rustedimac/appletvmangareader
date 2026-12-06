@@ -22,7 +22,7 @@ final class PageTurnTiming {
     private var pages: [Int] = []
     private var started: CFTimeInterval = 0
 
-    private static let logPath = UserDefaults.standard.string(forKey: "turnTimingLog")
+    static let logPath = UserDefaults.standard.string(forKey: "turnTimingLog")
 
     /// A turn landed on `pages` (the new spread).
     func begin(pages: [Int]) {
@@ -63,7 +63,7 @@ final class PageTurnTiming {
         #endif
     }
 
-    private static func append(_ line: String, to path: String) {
+    static func append(_ line: String, to path: String) {
         let data = Data(line.utf8)
         if let handle = FileHandle(forWritingAtPath: path) {
             handle.seekToEndOfFile()

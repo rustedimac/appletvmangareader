@@ -1,10 +1,10 @@
 import XCTest
 
 /// IOS-21: the series page's title, authors and tags look things up
-/// (John, 2026-11-29). Search in App runs in the Search tab with the text
-/// in its field, and the tab the series page is on keeps it (John,
-/// 2026-11-30). Demo servers: every series is by "Demo Author" and tagged
-/// "Demo".
+/// (John, 2026-11-29). Search in App opens the results on top of the
+/// series page, like a tag, so Back returns to it (John, 2026-12-04; it
+/// used to switch to the Search tab). Demo servers: every series is by
+/// "Demo Author" and tagged "Demo".
 final class SeriesLookupUITests: XCTestCase {
     private var app: XCUIApplication!
 
@@ -48,32 +48,19 @@ final class SeriesLookupUITests: XCTestCase {
         XCTAssertFalse(results.exists)
     }
 
-    /// Results in the Search tab: the server shelves under the field.
-    private var searchPosters: XCUIElementQuery {
-        app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
-    }
-
-    private func tab(_ title: String) -> XCUIElement {
-        let inBar = app.tabBars.buttons[title]
-        if inBar.exists { return inBar }
-        let row = app.cells.matching(NSPredicate(format: "label == %@", title)).firstMatch
-        if row.exists && row.isHittable { return row }
-        return app.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
-    }
-
-    /// Search in App lands on the Search tab with `text` in the field and
-    /// results under it, then Home still shows the series page.
-    private func assertSearchTab(for text: String, file: StaticString = #filePath, line: UInt = #line) {
-        let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 10), "Search in App didn't open the Search tab", file: file, line: line)
-        XCTAssertEqual(field.value as? String, text, "the search isn't in the field to refine", file: file, line: line)
+    /// Search in App opens every server's results for `text` on top of
+    /// the series page, in the same tab (no Search field), and Back
+    /// returns to the series page.
+    private func assertResultsOnPage(for text: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(results.waitForExistence(timeout: 10), "Search in App didn't open the results page", file: file, line: line)
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'shelf.search.'"))
             .firstMatch.waitForExistence(timeout: 15), "No results for \(text)", file: file, line: line)
-        XCTAssertTrue(searchPosters.firstMatch.exists, file: file, line: line)
-        XCTAssertFalse(results.exists, "no separate results page any more", file: file, line: line)
-        tab("Home").tap()
-        XCTAssertTrue(app.buttons["series.title"].waitForExistence(timeout: 10),
-                      "Home lost the series page", file: file, line: line)
+        XCTAssertTrue(resultPosters.firstMatch.exists, file: file, line: line)
+        XCTAssertFalse(app.searchFields.firstMatch.exists, "Search in App switched to the Search tab", file: file, line: line)
+        app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch.tap()
+        XCTAssertTrue(app.buttons["series.title"].waitForExistence(timeout: 5),
+                      "Back didn't return to the series page", file: file, line: line)
+        XCTAssertFalse(results.exists, file: file, line: line)
     }
 
     /// The choices are always the popover pointing at what was tapped,
@@ -104,7 +91,7 @@ final class SeriesLookupUITests: XCTestCase {
         title.tap()
         assertChoicesPopover(under: title.frame)
         app.buttons["Search in App"].tap()
-        assertSearchTab(for: name)
+        assertResultsOnPage(for: name)
     }
 
     func testAuthorIsALinkAndFindsTheAuthorsSeries() {
@@ -116,7 +103,7 @@ final class SeriesLookupUITests: XCTestCase {
         assertChoicesPopover(under: meta.frame)
         app.buttons["Search in App"].tap()
         // Titles never contain "Demo Author": these are the author's series.
-        assertSearchTab(for: "Demo Author")
+        assertResultsOnPage(for: "Demo Author")
     }
 
     /// IOS-24: the cover enlarges over the dimmed page; a tap outside it

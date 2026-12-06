@@ -120,6 +120,17 @@ final class MultiScriptIndexTests: XCTestCase {
         XCTAssertEqual(AlphabetIndex.spokenName("漢"), "Kanji")
     }
 
+    /// Only letters with titles (John 2026-12-03), in index order, # only
+    /// when a title needs it.
+    func testIndexListsOnlyLettersWithTitles() {
+        let titles = ["Willow", "Amber", "나무 아래", "까마귀 정원", "ソラの手紙", "Amber Two"]
+        let present = AlphabetIndex.lettersPresent(in: titles)
+        XCTAssertEqual(present, ["A", "W", "ㄱ", "ㄴ", "さ"])
+        XCTAssertEqual(AlphabetIndex.letters(present: present), ["A", "W", "ㄱ", "ㄴ", "さ"])
+        XCTAssertEqual(AlphabetIndex.letters(present: AlphabetIndex.lettersPresent(in: ["100 Lanterns", "Zephyr"])), ["#", "Z"])
+        XCTAssertEqual(AlphabetIndex.letters(present: []), [])
+    }
+
     func testMixedCategorySortsInIndexOrder() {
         let titles = ["ソラの手紙", "나무 아래", "Willow", "あおい空", "고요한 바다", "100 Lanterns", "Amber", "ぎんいろ", "까마귀 정원"]
         let items = titles.enumerated().map { series("\($0.offset)", $0.element) }
