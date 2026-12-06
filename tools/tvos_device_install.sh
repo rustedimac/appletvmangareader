@@ -11,7 +11,7 @@
 # profiles are used instead) and iCloud sync.
 # With a paid team, run with PAID=1 (or the older FULL_ENTITLEMENTS=1) to
 # build from project-paid.yml instead: User Management, iCloud and push
-# (tools/paid_project.sh, docs/PAID_MEMBERSHIP.md).
+# (tools/paid_project.sh, docs/PAID_BUILD.md).
 #
 # Needs: Xcode signed in to the team's Apple ID, the Apple TV paired in
 # Xcode > Window > Devices and Simulators, and xcodegen. If xcodebuild says
