@@ -123,10 +123,19 @@ struct AlphabetJumpBar: View {
         .frame(width: max(AlphabetJumpMetrics.touchWidth,
                           AlphabetJumpMetrics.letterWidth * textScale + AlphabetJumpMetrics.edgeInset),
                alignment: .trailing)
-        .contentShape(Rectangle())
-        .gesture(DragGesture(minimumDistance: 0)
-            .updating($dragging) { _, state, _ in state = true }
-            .onChanged { touch(at: $0.location.y) })
+        // The touches go to a clear layer over the whole strip, not to the
+        // letters' column: with the column padded off the edge, the iPad
+        // 13" passed touches over the letters to the grid behind (only the
+        // strip's empty leading 2 pt caught them; 2026-12-06). The layer's
+        // frame is the strip's, so `y` is the same as the column's.
+        .overlay {
+            Color.clear
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0)
+                    .updating($dragging) { _, state, _ in state = true }
+                    .onChanged { touch(at: $0.location.y) })
+                .accessibilityHidden(true)
+        }
         .onChange(of: dragging) { _, isDragging in
             if !isDragging { touched = nil; onTouch(nil) }
         }
