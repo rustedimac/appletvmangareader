@@ -79,7 +79,7 @@ final class MarkUnreadUITests: XCTestCase {
     private func confirm(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5), "No confirmation. \(screen)", file: file, line: line)
-        let button = alert.buttons[title]
+        let button = alert.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
         XCTAssertTrue(press(.up, until: button, max: 3) || press(.down, until: button, max: 3),
                       "\(title) not reachable in the alert. \(screen)", file: file, line: line)
         remote.press(.select)
