@@ -151,6 +151,26 @@ final class BookReaderUITests: XCTestCase {
         XCTAssertTrue(page.label.contains("queer-looking party"), page.label)
     }
 
+    func testDownOpensContentsOnTheCurrentChapter() {
+        launch()
+        // Walk to section 2, as testCrossesSectionsAndChapters does.
+        for _ in 0..<10 where !pageValue.hasPrefix("2.") {
+            remote.press(.right)
+            Thread.sleep(forTimeInterval: 0.4)
+        }
+        XCTAssertTrue(pageValue.hasPrefix("2."), "Expected section 2, got \(pageValue)")
+        remote.press(.down)
+        XCTAssertTrue(element("book.menu").waitForExistence(timeout: 5), "Down didn't open the drawer")
+        wait(element("book.menu.tab.contents"), "isSelected == true")
+        Thread.sleep(forTimeInterval: 1)
+        // Section 2 is "The Pool of Tears", or "Nine Feet High" past its anchor.
+        XCTAssertFalse(element("book.toc.0").hasFocus, "The first chapter has focus on page \(pageValue)")
+        XCTAssertTrue(element("book.toc.1").hasFocus || element("book.toc.2").hasFocus,
+                      "Neither The Pool of Tears nor Nine Feet High has focus")
+        remote.press(.menu)
+        wait(element("book.menu"), "exists == false")
+    }
+
     /// Settings / Contents are tabs like the top bar, not radio options.
     func testSectionTabsLookLikeTheTopBar() {
         launch()

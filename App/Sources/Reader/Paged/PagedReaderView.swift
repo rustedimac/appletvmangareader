@@ -115,8 +115,8 @@ struct PagedReaderView: View {
                     slotView(slot.item, viewport: slot.viewport, transform: slot.transform, size: geo.size)
                         .offset(x: slot.x)
                 }
-                // Not while annotating: the tool palette can sit anywhere
-                // along the bottom, and the page bar steps aside then too.
+                // Not while annotating: Apple's tool picker docks along the
+                // bottom on iPhone, and the page bar steps aside then too.
                 if session.loadState == .loaded, session.pageCount > 0, !isAnnotating,
                    ReaderHUDPolicy.showsPageNumber(session) || viewport.isZoomed {
                     PageIndicator(session: session, viewport: viewport,
@@ -125,13 +125,18 @@ struct PagedReaderView: View {
                         .transition(.opacity)
                 }
                 #if os(iOS)
-                if session.edge == nil, settings.doubleTapZoom != .off {
+                // Not while a page on screen shows its failure card: the
+                // zones sit above the pages and would take the tap meant for
+                // its Try Again button.
+                if session.edge == nil, settings.doubleTapZoom != .off, session.visibleFailedPages.isEmpty {
                     doubleTapZones
                 }
                 // Above the double-tap zones, so the Pencil reaches the page
                 // everywhere; touches that don't draw pass through.
                 if let annotations, annotations.session != nil, session.edge == nil,
                    let spread = session.currentSpread, geo.size != .zero {
+                    // Rides the swipe down to close with the whole reader
+                    // (ReaderCloseDrag; John, 2026-12-05: it stayed put).
                     inkOverlay(annotations, spread: spread, size: geo.size)
                 }
                 #endif
@@ -847,6 +852,8 @@ struct PagedReaderView: View {
             ReaderScreenBrightness.shared.slideEnded()
         }
         dragSawPinch = true
+        // The first finger's line, drawn while annotating, isn't a stroke.
+        annotations?.cancelStroke()
         dragStart = nil
         touchPanning = false
         closeDrag?.cancel()
@@ -1179,7 +1186,9 @@ private struct PageImageView: View {
             .accessibilityValue(accessibilityText.value)
             .accessibilityHint(accessibilityText.hint)
             .accessibilityIdentifier(half.map { "reader.page.\(index).\($0.rawValue)" } ?? "reader.page.\(index)")
-            .overlay(alignment: .topLeading) { content.accessibilityHidden(true) }
+            // On touch screens a failed page's Try Again is a real button,
+            // so VoiceOver reaches it; otherwise the page element speaks.
+            .overlay(alignment: .topLeading) { content.accessibilityHidden(failure == nil || Platform.isTV) }
             #if os(iOS)
             .overlay(alignment: .topLeading) {
                 if let lookupPage {
@@ -1242,7 +1251,7 @@ private struct PageImageView: View {
                 .frame(width: imageSize.width, height: imageSize.height)
                 .offset(x: x, y: -crop.top * uncropped.height)
         } else if let failure {
-            PageFailureCard(page: index + 1, message: failure)
+            PageFailureCard(page: index + 1, message: failure) { session.retryPage(index) }
                 .frame(width: size.width, height: size.height)
         } else {
             ProgressView()
@@ -1335,12 +1344,15 @@ private struct PageImageView: View {
     }
 }
 
-/// Shown in place of a page that didn't load after automatic retries. The
-/// reader keeps focus (left/right still turn pages), so the Retry pill is
-/// drawn as the focused control and Select presses it.
+/// Shown in place of a page that didn't load after automatic retries, with
+/// one way to retry: the Try Again pill (John 2026-12-05: no "Tap to retry"
+/// line, no tap anywhere). On Apple TV the reader keeps focus (left/right
+/// still turn pages), so the pill is drawn as the focused control and
+/// Select presses it; on touch screens it's a real button.
 struct PageFailureCard: View {
     let page: Int
     let message: String
+    var retry: () -> Void = {}
 
     var body: some View {
         VStack(spacing: 16) {
@@ -1354,17 +1366,16 @@ struct PageFailureCard: View {
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
                 .lineLimit(3)
-            Text("Try Again")
-                .font(.headline)
-                .foregroundStyle(.black)
-                .padding(.horizontal, 36)
-                .padding(.vertical, 10)
-                .background(.white, in: Capsule())
-                // It acts (Select, or a tap, retries), so VoiceOver calls it a button.
+            #if os(tvOS)
+            pill
+                // Select presses it, so VoiceOver calls it a button.
                 .accessibilityAddTraits(.isButton)
-            Text(Platform.retryHint)
-                .font(TextStyle.detail)
-                .foregroundStyle(.secondary)
+            #else
+            Button(action: retry) { pill }
+                .buttonStyle(.plain)
+                .contentShape(Capsule())
+                .accessibilityIdentifier("reader.page.retry")
+            #endif
         }
         .foregroundStyle(.white)
         .minimumScaleFactor(platformValue(tv: 1, touch: 0.6)) // Apple TV text never shrinks below its size (DESIGN_GUIDE §4)
@@ -1372,6 +1383,15 @@ struct PageFailureCard: View {
         .background(Color(white: 0.12).opacity(0.92), in: RoundedRectangle(cornerRadius: Radius.card))
         .padding(16)
         .frame(maxWidth: 640)
+    }
+
+    private var pill: some View {
+        Text("Try Again")
+            .font(.headline)
+            .foregroundStyle(.black)
+            .padding(.horizontal, 36)
+            .padding(.vertical, 10)
+            .background(.white, in: Capsule())
     }
 }
 
