@@ -146,7 +146,20 @@ end of the chapter. With Reduce Motion the ring moves in small steps.
 | --- | --- |
 | Hold Play/Pause | Reader options |
 | Swipe or click left / right | Turn the page |
+| Click down | Contents, with the chapter you're in focused: Up / Down to the chapter before or after, click to open it. A swipe never opens it |
 | Menu (Back) | Close the options, then close the book |
+
+On a game controller L1 / R1 go to the previous / next chapter of the
+book (its Contents entries). On iPhone and iPad the bottom bar has
+Previous and Next Chapter either side of the chapter's name; tap the name
+for Contents.
+
+**PDFs with chapters.** When a PDF has an outline (its own chapter list),
+the reader options' Chapters tab lists them first ("In This Book"), and on
+iPhone and iPad the Pages panel shows the chapter you're in (tap it for
+that list) with Previous and
+Next Chapter. L1 / R1 on a controller move between the PDF's chapters, and
+past the first or last one open the previous or next book.
 
 ## Game controller (Xbox, PlayStation, MFi, 8BitDo)
 
@@ -373,10 +386,10 @@ While Annotate is on in the page reader (docs/ANNOTATIONS.md):
 | --- | --- |
 | Two-finger tap | Undo (never draws a dot, turns the page or zooms) |
 | Three-finger tap | Redo |
-| Palette Undo / Redo, Cmd-Z / Shift-Cmd-Z | Undo / Redo |
-| Touch and hold the eraser | Lasso |
-| Palette Layers | Pick the layer new ink goes to; "Layers…" opens the layers page |
-| Drag the palette's handle / Collapse | Move the tools anywhere / fold them to one button |
+| Top bar Undo / Redo, Cmd-Z / Shift-Cmd-Z | Undo / Redo |
+| Top bar Layers | Pick the layer new ink goes to, add a layer, hide or show each layer and the page itself; "Layers…" opens the layers page |
+| Apple's tool picker | Pens, highlighter, erasers, lasso, ruler, width, opacity and color (the system places it) |
+| Two-finger pinch or drag | Zoom and pan the page with its ink (one finger draws) |
 | Pencil double-tap or squeeze (iPad) | What Settings > Apple Pencil says |
 
 With the bars down and ink on the page (Annotate off), a small round

@@ -119,7 +119,26 @@ struct ReaderPageStrip: View {
     private func header(bookmarked: Set<Int>) -> some View {
         HStack(spacing: Space.s) {
             VStack(alignment: .leading, spacing: Space.xxs) {
-                Text("Pages").font(.headline)
+                if session.hasOutline {
+                    // A PDF with chapters of its own: the chapter you're
+                    // in, which opens Contents (the outline).
+                    Button {
+                        session.openContents()
+                    } label: {
+                        HStack(spacing: Space.xxs) {
+                            Image(systemName: "list.bullet").imageScale(.small)
+                            Text(session.currentOutlineStop?.title ?? "Contents").lineLimit(1)
+                        }
+                        .font(.headline)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Contents")
+                    .accessibilityValue(session.currentOutlineStop?.title ?? "")
+                    .accessibilityIdentifier("reader.scrubber.contents")
+                } else {
+                    Text("Pages").font(.headline)
+                }
                 Text(PageScrubber.label(page: current, pageCount: session.pageCount))
                     .font(.caption)
                     .monospacedDigit()
@@ -127,6 +146,10 @@ struct ReaderPageStrip: View {
                     .accessibilityIdentifier("reader.scrubber.label")
             }
             Spacer(minLength: Space.s)
+            if session.hasOutline {
+                outlineButton(forward: false)
+                outlineButton(forward: true)
+            }
             // A labeled filter, only when this chapter has bookmarks (John,
             // 2026-11-30: a bare bookmark icon read as "bookmark this page",
             // and with no bookmarks it was disabled, so a tap did nothing).
@@ -152,6 +175,23 @@ struct ReaderPageStrip: View {
         .gesture(DragGesture(minimumDistance: 6)
             .onChanged { onHeaderDrag($0.translation.height) }
             .onEnded { onHeaderDragEnd($0.translation.height, $0.predictedEndTranslation.height) })
+    }
+
+    /// Previous / Next Chapter of a PDF's outline.
+    private func outlineButton(forward: Bool) -> some View {
+        let target = session.outlineStop(forward: forward)
+        return Button {
+            session.goToOutline(forward: forward)
+        } label: {
+            Image(systemName: forward ? "forward.end.fill" : "backward.end.fill")
+                .font(.body.weight(.semibold))
+                .frame(width: Size.minTarget, height: Size.minTarget)
+                .contentShape(Rectangle())
+        }
+        .disabled(target == nil)
+        .accessibilityLabel(forward ? "Next Chapter" : "Previous Chapter")
+        .accessibilityValue(target?.title ?? "")
+        .accessibilityIdentifier(forward ? "reader.scrubber.nextChapter" : "reader.scrubber.previousChapter")
     }
 
     private func cell(_ page: Int, bookmarked: Bool, annotated: Bool) -> some View {

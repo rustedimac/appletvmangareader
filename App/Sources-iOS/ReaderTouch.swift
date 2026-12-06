@@ -56,6 +56,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     /// webtoon, the book reader).
     var isAnnotating: Bool? = nil
     var onAnnotate: () -> Void = {}
+    /// While annotating: Undo, Redo and Layers, in the bookmark's place
+    /// (John, 2026-12-05). Grouped bar buttons (`AnnotationBarButtons`).
+    var annotationButtons: AnyView? = nil
     let onClose: () -> Void
     @Binding var optionsPresented: Bool
     @ViewBuilder let options: () -> Options
@@ -70,9 +73,6 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     var panel: AnyView? = nil
     /// Closes `panel`: a tap anywhere outside it (SlideUpSheet.swift).
     var onPanelDismiss: () -> Void = {}
-    /// Fills the room between the top bar and the bottom bar's line and
-    /// floats there (the annotation tool palette), or nil.
-    var floating: AnyView? = nil
     // Internal, not private (see below).
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     // Internal, not private: a private property would make the memberwise init private.
@@ -145,7 +145,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // Two short lines fit the 44 pt row even at large text sizes.
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .padding(.horizontal, Space.xs)
-                if let isBookmarked {
+                if let annotationButtons {
+                    annotationButtons
+                } else if let isBookmarked {
                     barButton(isBookmarked ? "bookmark.fill" : "bookmark",
                               label: isBookmarked ? "Remove Bookmark" : "Bookmark This Page",
                               id: "reader.chrome.bookmark", grouped: true, action: onBookmark)
@@ -174,12 +176,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             .padding(.top, Glass.isAvailable ? Space.xs : 0)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("reader.chrome")
-            if let floating {
-                floating
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                Spacer(minLength: 0)
-            }
+            Spacer(minLength: 0)
             if let panel {
                 panel
                     // Its own glass group: in the bars' group the glass
@@ -195,11 +192,16 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                     // page bar rather than passing over it; under the bar
                     // either way.
                     .zIndex(-1)
-                    .transition(reduceMotion ? .opacity : .offset(y: Self.panelTravel).combined(with: .opacity))
+                    // The animation rides on the transition only: an
+                    // .animation on the bars also animated the strip's
+                    // first layout, so it opened a few pages off and
+                    // jumped to the current one (2026-12-05).
+                    .transition((reduceMotion ? AnyTransition.opacity
+                                              : .offset(y: Self.panelTravel).combined(with: .opacity))
+                                    .animation(panelAnimation))
             }
             bottom(AnyView(optionsButton))
         }
-        .animation(panelAnimation, value: panel != nil)
         .modifier(ReaderBottomBarPlacement())
         .glassGroup()
         .environment(\.colorScheme, .dark)
@@ -216,7 +218,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0)
     }
 
-    private var endsInButton: Bool { !optionsAtBottom || isBookmarked != nil || isAnnotating != nil }
+    private var endsInButton: Bool {
+        !optionsAtBottom || isBookmarked != nil || isAnnotating != nil || annotationButtons != nil
+    }
 
     /// Reader Options and its panel: a half-height sheet on an upright
     /// iPhone, a popover from the button elsewhere.
