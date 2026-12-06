@@ -1052,8 +1052,11 @@ then the drawer, and focus goes back to Sort & View.
   default for the profile, on the matching settings screen: reader settings
   in Default Reader Settings, library sort, grid order and filters in Library
   Defaults (linked from Settings, Customize Home and every Sort & View).
-- The narrower value only overrides; while it's unset, changing the global
-  default changes that series too.
+- The narrower value only overrides, one setting at a time: a series saves
+  only the settings changed for it (`ReaderSettingsOverride`, never a full
+  copy), so changing the global default changes every series that didn't
+  change that setting itself (John, 2026-12-06). Changing a setting back to
+  the default's value drops it from the series.
 - Wherever a narrower value is set, offer "Reset to Default" next to it, and
   show when the current values already match the default.
 - Use the same row names on both screens (`ReaderMenuItem.title`).

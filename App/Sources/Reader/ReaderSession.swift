@@ -680,13 +680,15 @@ final class ReaderSession {
 
     // MARK: Settings
 
-    /// Applies settings live and saves them for this series.
+    /// Applies settings live and saves what changed for this series (only
+    /// the changed settings become its own; the rest follow the default).
     func updateSettings(_ newSettings: ReaderSettings) {
         guard newSettings != settings else { return }
+        let old = settings
         settings = newSettings
         navigator.updateSettings(layoutSettings)
         guard !isTutorial else { return }
-        model.setReaderSettings(newSettings, for: series.ref)
+        model.recordReaderSettingsChange(from: old, to: newSettings, for: series)
     }
 
     /// Sets the auto-scroll / page-turn speed and saves it for the profile.
