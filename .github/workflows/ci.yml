@@ -223,7 +223,7 @@ jobs:
           xcodebuild -version
           free_gb=$(df -g /System/Volumes/Data | awk 'NR==2 {print $4}')
           echo "Free: ${free_gb} GB"
-          if [ "$free_gb" -lt 10 ]; then echo "::error::Under 10 GB free on the Mac"; exit 1; fi
+          if [ "$free_gb" -lt 5 ]; then echo "::error::Under 5 GB free on the Mac"; exit 1; fi
       - name: Install XcodeGen
         run: command -v xcodegen || brew install xcodegen
       - name: Generate project
@@ -407,7 +407,7 @@ jobs:
           xcodebuild -version
           free_gb=$(df -g /System/Volumes/Data | awk 'NR==2 {print $4}')
           echo "Free: ${free_gb} GB"
-          if [ "$free_gb" -lt 10 ]; then echo "::error::Under 10 GB free on the Mac"; exit 1; fi
+          if [ "$free_gb" -lt 5 ]; then echo "::error::Under 5 GB free on the Mac"; exit 1; fi
       - name: Install XcodeGen
         run: command -v xcodegen || brew install xcodegen
       - name: Generate project
