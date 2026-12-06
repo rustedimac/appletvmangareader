@@ -64,6 +64,11 @@ struct RootView: View {
                     // Time away isn't reading time.
                     model.stopReadingClock()
                     model.lockAll()
+                    // The Top Shelf cover sits above "Who's reading?": when
+                    // the profile it shows now needs the PIN again, close it
+                    // too, or coming back would show that profile's series
+                    // without the PIN.
+                    if model.isPickingProfile { link = nil }
                 }
                 if phase == .active {
                     // Back from another app the network may still be
