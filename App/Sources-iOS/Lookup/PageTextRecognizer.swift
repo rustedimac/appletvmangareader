@@ -1,5 +1,7 @@
 import CoreGraphics
 import Foundation
+import os
+import UIKit
 import Vision
 import MangaCore
 
@@ -62,21 +64,94 @@ actor PageTextRecognizer {
         running[key] = nil
     }
 
+    /// What a hold read, in two steps: `text` from the first read, ready
+    /// at once, and `refine` for the second read with the furigana painted
+    /// out (`cleanLines`), nil when the first read found no furigana.
+    /// Look Up opens on the first and switches to the second when it lands,
+    /// so a hold waits for one read, not two (John, 2026-12-05).
+    struct HeldRead: Sendable {
+        var text: PageText
+        var refine: (@Sendable () async throws -> PageText)?
+    }
+
     /// The text in one part of a page (`rect`, pixels from the top-left),
     /// for a hold on it: read now, never cached, in page fractions. Look Up
     /// reads only where a finger holds (John, 2026-12-02: "tap and hold
     /// should analyze the area tapped", like text selection in Photos).
     nonisolated func text(in rect: CGRect, pixelWidth width: Int, pixelHeight height: Int,
                           render: @Sendable (CGRect) -> CGImage?) async throws -> PageText {
+        let read = try await heldText(in: rect, pixelWidth: width, pixelHeight: height, render: render)
+        guard let refine = read.refine else { return read.text }
+        return try await refine()
+    }
+
+    /// `text(in:)` in its two steps (`HeldRead`). The first read's text
+    /// lines leave out the furigana it found (`separatingRuby`).
+    nonisolated func heldText(in rect: CGRect, pixelWidth width: Int, pixelHeight height: Int,
+                              render: @Sendable (CGRect) -> CGImage?) async throws -> HeldRead {
         let whole = CGRect(x: 0, y: 0, width: width, height: height)
         let rect = rect.integral.intersection(whole)
-        guard width > 0, height > 0, !rect.isEmpty, let piece = render(rect) else { return PageText(bubbles: []) }
+        guard width > 0, height > 0, !rect.isEmpty, let piece = render(rect) else { return HeldRead(text: PageText(bubbles: [])) }
         let pieceBox = TextBox(x: Double(rect.minX) / Double(width), y: Double(rect.minY) / Double(height),
                                width: Double(rect.width) / Double(width), height: Double(rect.height) / Double(height))
-        let read = try await Self.cleanLines(in: Self.enlarged(piece))
-        let lines = Self.inBalloons(read, of: piece).map { PageTextTiling.onPage($0, tile: pieceBox) }
+        let aspect = Double(width) / Double(height)
+        let onPage: @Sendable ([PageTextLine]) -> PageText = { read in
+            let lines = Self.inBalloons(read, of: piece).map { PageTextTiling.onPage($0, tile: pieceBox) }
+            return PageText(bubbles: PageTextGrouping.bubbles(from: lines, aspect: aspect))
+        }
+        let image = Self.enlarged(piece)
+        let first = try await Self.lines(in: image)
         try Task.checkCancellation()
-        return PageText(bubbles: PageTextGrouping.bubbles(from: lines, aspect: Double(width) / Double(height)))
+        let split = PageTextGrouping.separatingRuby(first, aspect: Double(image.width) / Double(image.height))
+        guard !split.ruby.isEmpty,
+              let masked = Self.whitened(image, boxes: split.ruby.map(\.box), keeping: split.text.map(\.box)) else {
+            return HeldRead(text: onPage(first))
+        }
+        // The furigana goes along, marked, in both steps: its reading mends
+        // misread kanji (`cleanLines`, 卑猥 read as 卑潤).
+        let furigana = split.ruby.map { line -> PageTextLine in
+            var line = line
+            line.isFurigana = true
+            return line
+        }
+        return HeldRead(text: onPage(split.text + furigana)) {
+            let clean = try await Self.lines(in: masked)
+            try Task.checkCancellation()
+            return onPage(clean + furigana)
+        }
+    }
+
+    /// Reads a few printed words once, off the main thread, so the system
+    /// loads its Japanese text recognition before the first hold instead
+    /// of during it (a reader page calls it when Look Up is on).
+    nonisolated static func warmUp() {
+        guard warming.withLock({ started in defer { started = true }; return !started }) else { return }
+        Task.detached(priority: .utility) {
+            let start = ContinuousClock.now
+            guard let image = Self.sampleWords() else { return }
+            _ = try? await Self.lines(in: image)
+            let ms = Int(start.duration(to: .now) / .milliseconds(1))
+            Self.warmLog.debug("warm-up read took \(ms) ms")
+        }
+    }
+
+    private static let warming = OSAllocatedUnfairLock(initialState: false)
+    private static let warmLog = Logger(subsystem: "com.rustedimac.MangaReader", category: "LookUp")
+
+    /// 日本語 drawn black on white, the size of a short speech line.
+    private static func sampleWords() -> CGImage? {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let size = CGSize(width: 240, height: 80)
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { context in
+            UIColor.white.setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            ("日本語" as NSString).draw(at: CGPoint(x: 20, y: 14), withAttributes: [
+                .font: UIFont.systemFont(ofSize: 44, weight: .bold), .foregroundColor: UIColor.black,
+            ])
+        }
+        return image.cgImage
     }
 
     /// The largest side a held area is enlarged to.
@@ -170,7 +245,14 @@ actor PageTextRecognizer {
         guard !split.ruby.isEmpty,
               let masked = whitened(image, boxes: split.ruby.map(\.box), keeping: split.text.map(\.box)) else { return first }
         try Task.checkCancellation()
-        return try await lines(in: masked)
+        // The furigana goes along, marked, for its reading: the page's own
+        // reading checks and mends the text (卑猥 read as 卑潤, John 2026-12-04).
+        let furigana = split.ruby.map { line -> PageTextLine in
+            var line = line
+            line.isFurigana = true
+            return line
+        }
+        return try await lines(in: masked) + furigana
     }
 
     /// A copy of the image with white over each box (page fractions from the

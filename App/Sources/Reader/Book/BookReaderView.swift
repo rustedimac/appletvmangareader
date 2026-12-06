@@ -7,9 +7,14 @@ import MangaCore
 /// text.
 ///
 /// Siri Remote (`ReaderControls.bookRemote`): left/right (click or swipe)
-/// turns the page. Holding Play/Pause opens the settings drawer, as in the
+/// turns the page. A click of Down (not a swipe) opens Contents on the
+/// current chapter. Holding Play/Pause opens the settings drawer, as in the
 /// image readers (`ReaderRemoteCatcher`). Menu closes the drawer, or saves
-/// progress and closes the book.
+/// progress and closes the book. Game controllers: L1/R1 previous and next
+/// chapter in the book (`GamepadMapping`).
+///
+/// iPhone/iPad: the bottom bar (`BookChapterBar`) has Previous and Next
+/// Chapter either side of the chapter's name, which opens Contents.
 struct BookReaderView: View {
     let series: SeriesSummary
     let chapters: [Chapter]
@@ -27,6 +32,13 @@ struct BookReaderView: View {
     @State private var unsupported = false
     #if os(iOS)
     @State private var chromeVisible = true
+    /// Swipe down moves this whole reader, bars included.
+    @State private var closeDrag = ReaderCloseDrag()
+
+    private var barCoversPosition: Bool {
+        guard let session else { return false }
+        return (chromeVisible || session.isMenuPresented) && BookChapterBar.shows(session)
+    }
     #endif
 
     var body: some View {
@@ -52,7 +64,7 @@ struct BookReaderView: View {
                     }
                     // Swipe down closes the book, as it closes the page
                     // reader (docs/CONTROLS.md, "Closing and going back").
-                    .swipeDownToClose(isEnabled: !session.isMenuPresented) { session.close(); dismiss() }
+                    .readerSwipeDownToClose(isEnabled: !session.isMenuPresented) { session.close(); dismiss() }
                     .ignoresSafeArea()
                     #endif
             } else if unsupported {
@@ -72,17 +84,21 @@ struct BookReaderView: View {
                                   optionsPresented: Binding(get: { session.isMenuPresented },
                                                             set: { session.isMenuPresented = $0 }),
                                   options: { BookReaderMenu(session: session).environment(model) },
-                                  bottom: { _ in EmptyView() })
+                                  bottom: { _ in
+                                      if BookChapterBar.shows(session) { BookChapterBar(session: session) }
+                                  })
             }
             #endif
         }
         #if os(iOS)
+        .readerCloseDragEffect(closeDrag)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .readerSystemOverlays(visible: chromeVisible)
         .bookReaderKeyboardShortcuts(session: session, chromeVisible: $chromeVisible,
                                      onClose: { session?.close(); dismiss() })
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onChange(of: barCoversPosition, initial: true) { _, covered in session?.positionLineCovered = covered }
         #else
         .ignoresSafeArea()
         #endif
@@ -128,9 +144,15 @@ struct BookReaderView: View {
             }
             let s = BookReaderSession(model: model, server: books, series: series, chapters: chapters, start: start)
             session = s
+            GameControllerHub.shared.push(owner: s, onButton: { [weak s] button in
+                s?.handleController(button)
+            }, onStick: { _, _ in })
             await s.start()
         }
-        .onDisappear { session?.close() }
+        .onDisappear {
+            session?.close()
+            if let session { GameControllerHub.shared.remove(owner: session) }
+        }
         // Home button or screen saver: save before tvOS may suspend the app.
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { session?.flushProgress() }
@@ -142,6 +164,8 @@ private struct BookReaderContent: View {
     let session: BookReaderSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var focused: Bool
+    /// Tells a click of Down from a swipe down (tvOS).
+    @State private var touchActivity = TouchSurfaceActivity()
 
     var body: some View {
         ZStack {
@@ -157,6 +181,11 @@ private struct BookReaderContent: View {
                 // Keep focus inside the drawer while it's open.
                 .disabled(session.isMenuPresented)
             #if os(tvOS)
+            // Never pans (books don't zoom); only watches touches and
+            // arrow presses for `handleMove`.
+            TouchSurfacePan(isEnabled: false, activity: touchActivity, onChanged: { _ in }, onEnded: {})
+                .frame(width: 0, height: 0)
+                .accessibilityHidden(true)
             if session.isMenuPresented {
                 BookReaderMenu(session: session)
                     .transition(.panelSlide(from: .trailing, reduceMotion: reduceMotion))
@@ -170,6 +199,22 @@ private struct BookReaderContent: View {
         switch direction {
         case .left: Task { await session.turn(forward: false) }
         case .right: Task { await session.turn(forward: true) }
+        case .down:
+            #if os(tvOS)
+            // Contents, like page thumbnails in the page reader: a press of
+            // Down on the Siri Remote, never a swipe, and not a controller's
+            // d-pad (which only navigates).
+            guard session.loadState == .loaded, !touchActivity.moveIsSwipe() else { return }
+            if GameControllerHub.shared.hasExtendedGamepad {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.06) {
+                    if !GameControllerHub.shared.dpadRecentlyActive { session.openContents() }
+                }
+            } else {
+                session.openContents()
+            }
+            #else
+            break
+            #endif
         default: break
         }
     }
@@ -195,7 +240,7 @@ private struct BookReaderSurface: View {
                 }
                 VStack {
                     Spacer()
-                    if session.loadState == .loaded {
+                    if session.loadState == .loaded, !session.positionLineCovered {
                         BookPositionLine(session: session)
                     }
                 }
@@ -257,7 +302,7 @@ private struct BookPositionLine: View {
             }
             Text(label).accessibilityIdentifier("book.position")
         }
-        .font(TextStyle.caption)
+        .textStyle(.caption)
         .foregroundStyle(Color(uiColor: session.settings.theme.secondaryColor))
         .frame(maxWidth: 1400)
     }

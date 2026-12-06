@@ -255,10 +255,10 @@ final class BrowseBarUITests: XCTestCase {
         let index = app.descendants(matching: .any)["library.jump"].firstMatch
         XCTAssertTrue(index.waitForExistence(timeout: 5), "No A–Z index:\n\(app.debugDescription)")
         let m: CGRect = app.descendants(matching: .any)["library.jump.M"].firstMatch.frame
-        // 9 pt left of the letter's centre: in the gap between the letters
+        // 7 pt left of the letter's centre: in the gap between the letters
         // and the grid, still in the touch area, off the glyph.
         let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
-        origin.withOffset(CGVector(dx: m.midX - 9, dy: m.midY)).tap()
+        origin.withOffset(CGVector(dx: m.midX - 7, dy: m.midY)).tap()
         checkTopRow(startsWith: "Meadow", "tap beside M")
         // No N titles: the next letter's.
         app.descendants(matching: .any)["library.jump.N"].firstMatch.tap()
@@ -293,8 +293,12 @@ final class BrowseBarUITests: XCTestCase {
                                      "The A–Z touch area \(area) covers a poster \(frame)")
         }
         let m: CGRect = app.descendants(matching: .any)["library.jump.M"].firstMatch.frame
+        // The letters keep clear of the screen edge (flush, they looked
+        // cut off on an iPad mini).
+        let width = app.windows.firstMatch.frame.width
+        XCTAssertLessThanOrEqual(m.maxX, width - 2, "Letters touch the screen edge: \(m) in \(width)")
         let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
-        origin.withOffset(CGVector(dx: m.midX - 9, dy: m.midY)).tap()
+        origin.withOffset(CGVector(dx: m.midX - 7, dy: m.midY)).tap()
         checkTopRow(startsWith: "Meadow", "grid, tap beside M")
         app.descendants(matching: .any)["library.jump.N"].firstMatch.tap()
         checkTopRow(startsWith: "Orbit", "grid, tap N")
@@ -397,8 +401,12 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertTrue(tabs.waitForExistence(timeout: 5), "Sort & View didn't open:\n\(app.debugDescription)")
         sleep(1)
         let window: CGRect = app.windows.firstMatch.frame
-        // Half height: the grid is still on screen above the sheet.
-        XCTAssertGreaterThan(tabs.frame.minY, window.height * 0.3, "The sheet opened full height: \(tabs.frame)")
+        // Not full height: the grid is still on screen above the sheet. An
+        // iPhone opens it at half height; an iPad opens a 600 pt card centred
+        // in the window (all six sort options, no scrolling), so on an iPad
+        // mini's 1133 pt window its tabs sit a little higher.
+        let floor: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? 0.2 : 0.3
+        XCTAssertGreaterThan(tabs.frame.minY, window.height * floor, "The sheet opened full height: \(tabs.frame)")
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
         XCTAssertTrue(poster.exists && poster.frame.minY < tabs.frame.minY, "No grid visible above the sheet")
 
@@ -448,23 +456,34 @@ final class BrowseBarUITests: XCTestCase {
         XCTAssertTrue(tabs.waitForExistence(timeout: 5), "Sort & View didn't open")
         sleep(1)
         let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
-        XCTAssertTrue(poster.exists && poster.frame.midY < tabs.frame.minY, "No poster above the sheet")
-        // Tap its centre by coordinate: the dimmed grid behind the sheet
-        // isn't hittable, so poster.tap() tries to scroll it first.
-        poster.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        let sheet: CGRect = app.drawnFrame("libraryOptions.sheet")
+        XCTAssertTrue(poster.exists && poster.frame.minY < sheet.minY, "No poster above the sheet")
+        // Tap by coordinate (the dimmed grid behind the sheet isn't
+        // hittable, so poster.tap() tries to scroll it first), on the part
+        // of the poster above the sheet: on an iPad mini the centred card
+        // covers the first poster's middle.
+        let frame: CGRect = poster.frame
+        let y: CGFloat = (frame.minY + min(frame.maxY, sheet.minY)) / 2
+        poster.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: (y - frame.minY) / frame.height)).tap()
         XCTAssertTrue(waitForNonExistence(tabs, timeout: 5), "A tap on the grid didn't close the sheet")
         XCTAssertTrue(options.waitForExistence(timeout: 3), "The tap that closed the sheet also opened a series")
         XCTAssertTrue(options.isHittable, "The tap that closed the sheet also opened a series")
     }
 
     /// A category with English, Korean and Japanese titles gets one index
-    /// with all three (John 2026-12-02), and its letters jump.
+    /// with all three (John 2026-12-02), listing only the letters its
+    /// titles start with (2026-12-03), and its letters jump.
     func testIndexCoversKoreanAndJapanese() {
         launch(["-demoMixedScripts"])
         openServer("Demo Kavita")
-        for letter in ["#", "A", "Z", "ㄱ", "ㅎ", "あ", "わ"] {
+        for letter in ["E", "Z", "ㄱ", "ㄴ", "ㅎ", "あ", "さ"] {
             XCTAssertTrue(app.descendants(matching: .any)["library.jump.\(letter)"].firstMatch.waitForExistence(timeout: 10),
                           "No \(letter) in the index")
+        }
+        // No titles start with these: not in the index.
+        for letter in ["#", "A", "ㄹ", "わ"] {
+            XCTAssertFalse(app.descendants(matching: .any)["library.jump.\(letter)"].firstMatch.exists,
+                           "\(letter) has no titles but is in the index")
         }
         let index: CGRect = app.descendants(matching: .any)["library.jump"].firstMatch.frame
         let z: CGRect = app.descendants(matching: .any)["library.jump.Z"].firstMatch.frame

@@ -236,12 +236,12 @@ struct ReaderDefaultsView: View {
                     $0.isEmpty ? "Device Language (\(LookupLanguage.name(LookupLanguage.resolve($0))))" : LookupLanguage.name($0)
                 }
                 .accessibilityIdentifier("readerDefaults.lookUpLanguage")
-                SettingsPicker("Hold Time", selection: $lookupHold, options: LookupHold.options,
+                SettingsPicker("Hold Time", selection: Binding(get: { LookupHold.nearest(lookupHold) }, set: { lookupHold = $0 }), options: LookupHold.options,
                                systemImage: "hand.tap") { LookupHold.label($0) }
                     .accessibilityIdentifier("readerDefaults.lookUpHold")
                 if LookupModelPick.isEligibleDevice {
                     Toggle(isOn: $lookupModelPick) {
-                        Label("Meaning by Apple Intelligence", systemImage: "apple.intelligence")
+                        Label("Apple Intelligence", systemImage: "apple.intelligence")
                     }
                     .accessibilityIdentifier("readerDefaults.lookUpModelPick")
                 }
@@ -260,7 +260,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Meaning by Apple Intelligence: Apple's on-device model reads the sentence and puts the meaning that likely fits first; nothing leaves this device." : ""))
+                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence: Apple's on-device model reads the sentence and puts the meaning that likely fits first; nothing leaves this device." : ""))
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for

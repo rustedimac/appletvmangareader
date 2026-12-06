@@ -98,7 +98,7 @@ or Mac version can read the same file.
    the project from `project-paid.yml`, which adds the iCloud container,
    CloudKit, push (`aps-environment`), the `remote-notification` background
    mode and `MR_ICLOUD_CONTAINER` to both apps, plus User Management on the
-   Apple TV app (docs/PAID_MEMBERSHIP.md). In Xcode, Signing & Capabilities
+   Apple TV app (docs/PAID_BUILD.md). In Xcode, Signing & Capabilities
    should now list iCloud (CloudKit, with the container ticked) and Push
    Notifications without errors. Plain `xcodegen generate` goes back to the
    free build.

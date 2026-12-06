@@ -146,7 +146,20 @@ end of the chapter. With Reduce Motion the ring moves in small steps.
 | --- | --- |
 | Hold Play/Pause | Reader options |
 | Swipe or click left / right | Turn the page |
+| Click down | Contents, with the chapter you're in focused: Up / Down to the chapter before or after, click to open it. A swipe never opens it |
 | Menu (Back) | Close the options, then close the book |
+
+On a game controller L1 / R1 go to the previous / next chapter of the
+book (its Contents entries). On iPhone and iPad the bottom bar has
+Previous and Next Chapter either side of the chapter's name; tap the name
+for Contents.
+
+**PDFs with chapters.** When a PDF has an outline (its own chapter list),
+the reader options' Chapters tab lists them first ("In This Book"), and on
+iPhone and iPad the Pages panel shows the chapter you're in (tap it for
+that list) with Previous and
+Next Chapter. L1 / R1 on a controller move between the PDF's chapters, and
+past the first or last one open the previous or next book.
 
 ## Game controller (Xbox, PlayStation, MFi, 8BitDo)
 
@@ -252,16 +265,29 @@ side, a swipe, a key or a page turner, never hides them or brings them back,
 so once they're up they stay up until you tap the middle again (John,
 2026-11-30). The same rule is meant for Apple TV's page number.
 
-**Swipe down to close** (page reader only). A swipe straight down in the
-middle half of the page pulls it down, shrinking and fading like the Photos viewer; let go far
-enough down (or quickly) and the reader closes, otherwise the page springs
-back. It only counts when the swipe leans clearly vertical (a slanted swipe
+**Swipe to turn** (page reader). The page follows the finger as soon as it
+moves (about a millimetre, the same start the swipe down to close has), with
+the next page beside it a 20 pt gap away, so the reader's background shows
+between them at any speed. Let go past a fifth of the width, or flick, and the
+next page slides in, carrying the flick's speed; flick back and it returns. A
+touch stops a page that's still sliding right where it is: the next swipe
+starts at once, so pages turn as fast as you can swipe, like Photos (John,
+2026-12-05). Rules: MangaCore `PageSwipe`; the recognizer and the slide:
+`App/Sources-iOS/PageSwipeRecognizer.swift`.
+
+**Swipe down to close** (page, PDF and book readers). A swipe straight down in the
+middle half of the page pulls the whole reader down with the finger, page and
+bars together, shrinking a little and fading so the screen it was opened from
+shows through, like closing a photo in Photos (John, 2026-12-04: the bars used
+to stay put until the release). Let go far enough down (or quickly) and the
+reader carries on down, fades out and closes; otherwise it springs back
+(`ReaderCloseDrag`). It only counts when the swipe leans clearly vertical (a slanted swipe
 turns the page), never while the page is zoomed in or bigger than the screen
 (on the left and right quarters an up-or-down slide sets the screen
 brightness instead, when Slide for Brightness is on; John, 2026-12-01)
 (there a drag pans), and not while Look Up is open. In the vertical reader, where a swipe
-down scrolls, **swipe right** to close instead: the strip slides with the
-finger and fades, and closes if you let go far enough (a third of the
+down scrolls, **swipe right** to close instead: the whole reader slides with the
+finger and fades, bars included, and closes if you let go far enough (a third of the
 screen) or quickly. A swipe that leans vertical scrolls as before.
 
 **Pinch to zoom** (page reader and the cover popup), like the Photos
@@ -360,10 +386,10 @@ While Annotate is on in the page reader (docs/ANNOTATIONS.md):
 | --- | --- |
 | Two-finger tap | Undo (never draws a dot, turns the page or zooms) |
 | Three-finger tap | Redo |
-| Palette Undo / Redo, Cmd-Z / Shift-Cmd-Z | Undo / Redo |
-| Touch and hold the eraser | Lasso |
-| Palette Layers | Pick the layer new ink goes to; "Layers…" opens the layers page |
-| Drag the palette's handle / Collapse | Move the tools anywhere / fold them to one button |
+| Top bar Undo / Redo, Cmd-Z / Shift-Cmd-Z | Undo / Redo |
+| Top bar Layers | Pick the layer new ink goes to, add a layer, hide or show each layer and the page itself; "Layers…" opens the layers page |
+| Apple's tool picker | Pens, highlighter, erasers, lasso, ruler, width, opacity and color (the system places it) |
+| Two-finger pinch or drag | Zoom and pan the page with its ink (one finger draws) |
 | Pencil double-tap or squeeze (iPad) | What Settings > Apple Pencil says |
 
 With the bars down and ink on the page (Annotate off), a small round
@@ -383,7 +409,7 @@ hold does nothing (John, 2026-11-30 / 2026-12-02).
 | Touch | Does |
 | --- | --- |
 | Tap anywhere, text included | What the tap zones say: turn the page or show the bars. A tap never looks anything up |
-| Hold Japanese text (0.8 s, Settings > Japanese Look Up > Hold Time) | The text under your finger is read, the bubble fills in while you hold, then the Look Up panel opens on it at the word under your finger (page and vertical reader, zoomed or not) |
+| Hold Japanese text (0.5 s, Settings > Japanese Look Up > Hold Time) | The text under your finger is read, a ring fills around your finger and the bubble fills in once its text is read, then the Look Up panel opens on it at the word under your finger (page and vertical reader, zoomed or not) |
 | Hold the page off text | Nothing (and the release doesn't turn the page) |
 | Hold Japanese text, then drag without lifting | Once the bubble starts filling in, moving the finger opens Look Up at once and carries the selection from the held word to the character under the finger: the card shows that whole run when the dictionary has it (ご機嫌 + 様 = ご機嫌様), else the word under the finger. The page doesn't turn, scroll or close meanwhile. A move before the bubble fills in is a normal swipe |
 | Hold another bubble, or tap a word chip in the panel | Shows that word's card |
@@ -397,7 +423,7 @@ Not on Apple TV. How it works: [LOOKUP.md](LOOKUP.md).
 | Siri Remote | Does |
 | --- | --- |
 | Click a chapter | Read it |
-| Move right to **…**, then click | Mark as Read, Mark as Unread, Mark Previous as Read, Mark Series as Unread |
+| Move right to **…**, then click | Mark as Read, Mark as Unread, Mark Previous as Read |
 | Hold Select on a chapter | The same items |
 | **More** (top of the page) | Mark Series as Read / Unread |
 

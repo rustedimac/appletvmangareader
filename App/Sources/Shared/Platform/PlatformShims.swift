@@ -103,8 +103,10 @@ enum Platform {
         #endif
     }
 
-    /// How to retry a page that didn't load.
-    static var retryHint: String { isTV ? "Press Select to retry" : "Tap to retry" }
+    /// VoiceOver hint for a page that didn't load. Apple TV only: the
+    /// focused Try Again pill takes Select there. Touch screens have a real
+    /// Try Again button instead (one way to retry, John 2026-12-05).
+    static var retryHint: String { isTV ? "Press Select to retry" : "" }
 }
 
 extension View {
@@ -150,6 +152,20 @@ extension GridDensity {
         case .list, .standard: return pad ? 150 : 100
         case .large: return pad ? 190 : 150
         }
+        #endif
+    }
+
+    /// Poster width in a window: on a large canvas (`LargeCanvas`, a 13-inch
+    /// iPad or an iPad mini in landscape) the default Grid steps up to
+    /// `LargeCanvas.gridPosterWidth`, so it reads in proportion to the
+    /// larger text there (John, 2026-12-02: "bigger posters only"). A
+    /// Large Grid someone picked stays as it is; so do iPhones and an iPad
+    /// mini in portrait.
+    func points(largeCanvas: Bool) -> CGFloat {
+        #if os(tvOS)
+        points
+        #else
+        largeCanvas && self != .large ? max(points, LargeCanvas.gridPosterWidth) : points
         #endif
     }
 

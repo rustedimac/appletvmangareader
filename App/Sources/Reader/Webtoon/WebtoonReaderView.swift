@@ -31,10 +31,11 @@ import MangaCore
 /// 200-page chapters and long binges stay light on memory.
 struct WebtoonReaderView: View {
     let session: ReaderSession
+    @Environment(\.imagePipeline) private var pipeline
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            WebtoonStripRepresentable(session: session, state: StripState(session: session))
+            WebtoonStripRepresentable(session: session, state: StripState(session: session), pipeline: pipeline)
                 .pictureAdjustments(session.settings.picture)
                 .ignoresSafeArea()
             if session.loadState == .loaded, session.pageCount > 0 {
@@ -87,15 +88,17 @@ struct StripState: Equatable {
 private struct WebtoonStripRepresentable: UIViewRepresentable {
     let session: ReaderSession
     let state: StripState
+    let pipeline: any ImageLoading
 
     func makeCoordinator() -> WebtoonStripController {
-        WebtoonStripController(session: session)
+        WebtoonStripController(session: session, pipeline: pipeline)
     }
 
     func makeUIView(context: Context) -> WebtoonContainerView {
         let controller = context.coordinator
         #if os(iOS)
         controller.onClose = context.environment.readerClose
+        controller.closeDrag = context.environment.readerCloseDrag
         #endif
         controller.sync()
         return controller.container
@@ -105,6 +108,7 @@ private struct WebtoonStripRepresentable: UIViewRepresentable {
         let controller = context.coordinator
         #if os(iOS)
         controller.onClose = context.environment.readerClose
+        controller.closeDrag = context.environment.readerCloseDrag
         #endif
         controller.sync()
         if !state.menuPresented {
@@ -133,7 +137,7 @@ private struct WebtoonIndicator: View {
                 .accessibilityLabel(text)
             ReaderTimeLeft(session: session)
         }
-        .font(TextStyle.caption)
+        .textStyle(.caption)
         .monospacedDigit()
         .padding(.horizontal, 16)
         .padding(.vertical, 6)
@@ -150,7 +154,7 @@ private struct AutoScrollBadge: View {
     var body: some View {
         let text = "Auto-scroll · \(WebtoonAutoScroll.label(level))"
         Label(text, systemImage: "play.fill")
-            .font(TextStyle.caption)
+            .textStyle(.caption)
             .monospacedDigit()
             .padding(.horizontal, 16)
             .padding(.vertical, 6)

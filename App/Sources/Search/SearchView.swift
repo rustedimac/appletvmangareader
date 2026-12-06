@@ -3,12 +3,10 @@ import MangaCore
 
 /// Searches every server at once for a title, an author or a genre
 /// (`SearchMatch`). Results are grouped by server, best match first.
-/// Search in App on an iPhone or iPad series page lands here
-/// (`SearchHandoff`) with its text in the field; Apple TV opens the
-/// results on top of the series page instead (`SeriesQuery.search`).
+/// A series page's Search in App doesn't come here: its results open on
+/// top of the series page (`SeriesQuery.search`), so Back returns to it.
 struct SearchView: View {
     @Environment(AppModel.self) private var model
-    @Environment(SearchHandoff.self) private var handoff: SearchHandoff?
     @State private var query = ""
     @State private var path = NavigationPath()
     @State private var results: [ServerSearchResults] = []
@@ -46,18 +44,12 @@ struct SearchView: View {
             #else
             .browseBar("Search")
             #endif
-            .seriesNavigation()
+            .seriesNavigation(path: $path)
         }
         #if os(iOS)
         .onDisappear { voice.stop() }
         #endif
         .resetsNavigationWhenLeft(path: $path)
-        .onChange(of: handoff?.request, initial: true) { _, request in
-            guard request != nil, let text = handoff?.take() else { return }
-            // Back to the results, with the new search in the field.
-            path = NavigationPath()
-            query = text
-        }
         .task(id: "\(model.contentKey)|\(query)") {
             // Results from before a server or library change are dropped.
             if searchedContentKey != model.contentKey { results = [] }

@@ -119,6 +119,14 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
     /// once at launch.
     public static var mixedScriptTitles = false
 
+    /// With `mixedScriptTitles`, the demo answers like Suwayomi: the exact
+    /// letters its titles start with. Otherwise nil, like Kavita.
+    public func titleIndexLetters(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<String>? {
+        guard Self.mixedScriptTitles else { return nil }
+        let ids = Array(1...seriesCount).filter { category.id != "short" || $0 % 3 == 0 }
+        return AlphabetIndex.lettersPresent(in: ids.map(Self.title(for:)))
+    }
+
     public static func title(for n: Int) -> String {
         if mixedScriptTitles {
             switch n % 3 {
@@ -173,8 +181,14 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
                               pageCount: Self.chapterCount(for: n) * 20,
                               chapterCount: Self.chapterCount(for: n))
         s.authors = Self.authors(for: n)
+        if Self.formatTags { s.format = n.isMultiple(of: 2) ? .pdf : .epub }
         return s
     }
+
+    /// Format tags on the covers (`-demoCoverTags`): odd series say
+    /// "EPUB", even ones "PDF", for checking the cover's bottom tags. Only
+    /// the listing changes; chapters still open as pictures.
+    public static var formatTags = false
 
     /// The series' writers: "Demo Author" for every series, or with
     /// `variedAuthors` made-up names, where every thirteenth series has
@@ -345,6 +359,22 @@ public final class SampleLibraryServer: MangaServer, @unchecked Sendable {
             store.progress[chapter.id] = (page, completed)
             store.lastReadSeries.removeAll { $0 == chapter.seriesRef.seriesID }
             store.lastReadSeries.insert(chapter.seriesRef.seriesID, at: 0)
+        }
+    }
+
+    /// Puts the first `count` series on Continue Reading, newest first, at
+    /// different places: odd series partway through a chapter, even ones
+    /// between two chapters (`-demoContinueReading`, for Home's Continue
+    /// Reading cards and their screenshots).
+    public func seedContinueReading(count: Int = 6) {
+        let series = Array(1...max(1, min(count, seriesCount)))
+        store.lock.withLock {
+            for n in series {
+                let current = min(Self.chapterCount(for: n), 2 + n % 3)
+                for c in 1..<current { store.progress["\(n)-\(c)"] = (19, true) }
+                if n % 2 == 1 { store.progress["\(n)-\(current)"] = (max(1, (n * 5 + 8) % 19), false) }
+            }
+            store.lastReadSeries = series.map(String.init)
         }
     }
 

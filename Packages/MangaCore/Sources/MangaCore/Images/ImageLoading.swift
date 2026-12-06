@@ -63,6 +63,13 @@ public protocol ImageLoading: Sendable {
 
     /// The original pixel size, if this URL has been downloaded before.
     func cachedPixelSize(for url: URL) -> PageSize?
+
+    /// The image's encoded bytes, from the preload or disk cache or one
+    /// shared, rate-limited download (with retries). For readers that decode
+    /// pages their own way (the vertical strip's column-width tiles), so a
+    /// page the chapter preloader already fetched isn't downloaded again.
+    /// `high` puts the download ahead of preloads (a page on screen).
+    func encodedData(for url: URL, server: MangaServer, high: Bool) async throws -> Data
 }
 
 public extension ImageLoading {

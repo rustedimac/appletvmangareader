@@ -20,8 +20,11 @@ struct SMBConnectionLost: Error {}
 /// by request, so a cover or a folder listing doesn't wait for a whole
 /// book to download.
 ///
-/// SMB 3 (AES signing and encryption) isn't spoken yet; servers set to
-/// require it get a clear error, and WebDAV is the way round it.
+/// SMB 3.1.1 too (MS-SMB2 3.1.4): pre-authentication integrity
+/// (SHA-512), keys from SP 800-108, AES-GMAC or AES-CMAC signing, and
+/// AES-128-GCM encryption for shares or servers that require it
+/// (`SMB3Crypto`). SMB 3.0 and 3.0.2 aren't offered: every server that
+/// speaks them also speaks 3.1.1 or 2.1.
 actor SMB2Client {
     let host: String
     let share: String
@@ -36,6 +39,16 @@ actor SMB2Client {
     private var signingKey: Data?
     private(set) var dialect: UInt16 = 0
     private var serverRequiresSigning = false
+    // SMB 3.1.1
+    private var preauthHash = Data(count: 64)
+    private var cipher: UInt16 = 0
+    /// 1 = AES-CMAC (the default), 2 = AES-GMAC.
+    private var signingAlgorithm: UInt16 = 1
+    private var encryptionKey: Data?
+    private var decryptionKey: Data?
+    /// Every request after sign-in goes encrypted (the session or the share
+    /// requires it).
+    private(set) var encrypting = false
     private var largeMTU = false
     private var maxRead = 65536
     private(set) var isGuest = false
@@ -81,7 +94,8 @@ actor SMB2Client {
         static let networkNameDeleted: UInt32 = 0xC000_00C9
     }
 
-    static let dialects: [UInt16] = [0x0202, 0x0210]
+    static let dialects: [UInt16] = [0x0202, 0x0210, 0x0311]
+    static let aes128GCM: UInt16 = 0x0002
     static let chunk = 65536
 
     init(host: String, share: String, username: String, password: String, stream: SMBStream) {
@@ -247,25 +261,86 @@ actor SMB2Client {
         w.u16(UInt16(Self.dialects.count))
         w.u16(1) // signing enabled
         w.u16(0)
-        w.u32(0)
+        w.u32(0x44) // large MTU, encryption
         w.bytes(SMBCrypto.random(16))
-        w.u64(0)
+        // SMB 3.1.1's negotiate contexts follow the dialects, 8-byte aligned
+        // from the start of the header.
+        let dialectsEnd = 64 + 36 + Self.dialects.count * 2
+        let contextsOffset = (dialectsEnd + 7) / 8 * 8
+        w.u32(UInt32(contextsOffset))
+        w.u16(3)
+        w.u16(0)
         for d in Self.dialects { w.u16(d) }
+        w.zeros(contextsOffset - dialectsEnd)
+        w.bytes(Self.negotiateContexts())
         let r = try await request(Command.negotiate, w.data)
         guard r.status == Status.success else {
             if r.status == Status.notSupported {
-                throw FolderError("This server only accepts SMB 3, which the app doesn't speak yet. Allow SMB 2 on the server, or use its WebDAV address.")
+                throw FolderError("This server only accepts SMB 3.0, which the app doesn't speak. Allow SMB 3.1.1 or SMB 2 on the server, or use its WebDAV address.")
             }
             throw Self.error(r.status, doing: "connecting")
         }
         let b = r.body
         dialect = r.message.le16(b + 4)
         guard Self.dialects.contains(dialect) else {
-            throw FolderError("This server only accepts SMB 3, which the app doesn't speak yet. Allow SMB 2 on the server, or use its WebDAV address.")
+            throw FolderError("This server only accepts SMB 3.0, which the app doesn't speak. Allow SMB 3.1.1 or SMB 2 on the server, or use its WebDAV address.")
         }
         serverRequiresSigning = r.message.le16(b + 2) & 0x2 != 0
-        largeMTU = dialect >= 0x0210 && r.message.le32(b + 24) & 0x4 != 0
+        largeMTU = dialect >= 0x0300 || (dialect >= 0x0210 && r.message.le32(b + 24) & 0x4 != 0)
         maxRead = max(Self.chunk, Int(r.message.le32(b + 32)))
+        if dialect == 0x0311 {
+            preauthHash = SMB3Crypto.sha512(Data(count: 64) + r.sent)
+            preauthHash = SMB3Crypto.sha512(preauthHash + r.message)
+            let offset = Int(r.message.le32(b + 60)), count = Int(r.message.le16(b + 6))
+            (cipher, signingAlgorithm) = Self.parseNegotiateContexts(r.message, offset: offset, count: count)
+        }
+    }
+
+    /// Pre-authentication integrity (SHA-512 with a salt), encryption
+    /// (AES-128-GCM) and signing (AES-GMAC, else AES-CMAC).
+    static func negotiateContexts() -> Data {
+        func context(_ type: UInt16, _ data: Data, last: Bool) -> Data {
+            var w = SMBWriter()
+            w.u16(type)
+            w.u16(UInt16(data.count))
+            w.u32(0)
+            w.bytes(data)
+            if !last { w.zeros((8 - w.data.count % 8) % 8) }
+            return w.data
+        }
+        var preauth = SMBWriter()
+        preauth.u16(1)
+        preauth.u16(32)
+        preauth.u16(1) // SHA-512
+        preauth.bytes(SMBCrypto.random(32))
+        var encryption = SMBWriter()
+        encryption.u16(1)
+        encryption.u16(aes128GCM)
+        var signing = SMBWriter()
+        signing.u16(2)
+        signing.u16(2) // AES-GMAC
+        signing.u16(1) // AES-CMAC
+        return context(1, preauth.data, last: false) + context(2, encryption.data, last: false)
+            + context(8, signing.data, last: true)
+    }
+
+    /// The cipher and signing algorithm the server picked (0 = no cipher;
+    /// AES-CMAC when it sent no signing context).
+    static func parseNegotiateContexts(_ message: Data, offset: Int, count: Int) -> (cipher: UInt16, signing: UInt16) {
+        var cipher: UInt16 = 0, signing: UInt16 = 1
+        var o = offset
+        for _ in 0..<count {
+            guard o + 8 <= message.count else { break }
+            let type = message.le16(o), length = Int(message.le16(o + 2))
+            let data = o + 8
+            switch type {
+            case 2 where length >= 4 && message.le16(data) >= 1: cipher = message.le16(data + 2)
+            case 8 where length >= 4 && message.le16(data) >= 1: signing = message.le16(data + 2)
+            default: break
+            }
+            o = (data + length + 7) / 8 * 8
+        }
+        return (cipher, signing)
     }
 
     private func signIn() async throws {
@@ -289,8 +364,15 @@ actor SMB2Client {
     private func sessionSetup(user: String, password: String) async throws {
         sessionID = 0
         signingKey = nil
+        encryptionKey = nil
+        decryptionKey = nil
+        encrypting = false
         var ntlm = NTLMClient(username: user, password: password)
         let first = try await sessionSetupRequest(SPNEGO.initToken(ntlm.negotiate()))
+        // SMB 3.1.1: every sign-in message but the last answer goes into
+        // the hash the keys are made from.
+        var hash = SMB3Crypto.sha512(preauthHash + first.sent)
+        hash = SMB3Crypto.sha512(hash + first.message)
         guard first.status == Status.moreProcessing else { throw Self.error(first.status, doing: "signing in") }
         sessionID = first.message.le64(40)
         guard let challenge = SPNEGO.ntlmToken(in: Self.securityBlob(first)) else {
@@ -300,10 +382,27 @@ actor SMB2Client {
         let anonymous = user.isEmpty && password.isEmpty
         let mic = anonymous ? nil : ntlm.mic(over: SPNEGO.mechTypeList)
         let second = try await sessionSetupRequest(SPNEGO.responseToken(auth, mic: mic))
+        hash = SMB3Crypto.sha512(hash + second.sent)
         guard second.status == Status.success else { throw Self.error(second.status, doing: "signing in") }
         let flags = second.message.le16(second.body + 2)
         isGuest = flags & 0x3 != 0
-        if serverRequiresSigning && !isGuest {
+        guard !isGuest else { return }
+        if dialect == 0x0311 {
+            // SMB 3.1.1 signs everything after sign-in (the tree connect
+            // must be), and encrypts when the server says so.
+            let key = ntlm.sessionKey
+            signingKey = SMB3Crypto.kdf(key: key, label: "SMBSigningKey", context: hash)
+            if cipher == Self.aes128GCM {
+                encryptionKey = SMB3Crypto.kdf(key: key, label: "SMBC2SCipherKey", context: hash)
+                decryptionKey = SMB3Crypto.kdf(key: key, label: "SMBS2CCipherKey", context: hash)
+            }
+            if flags & 0x4 != 0 {
+                guard encryptionKey != nil else {
+                    throw FolderError("This server requires encryption with a cipher the app doesn't have. Allow AES-128-GCM on the server, or use its WebDAV address.")
+                }
+                encrypting = true
+            }
+        } else if serverRequiresSigning {
             signingKey = ntlm.sessionKey
         }
     }
@@ -344,8 +443,16 @@ actor SMB2Client {
         }
         treeID = r.message.le32(36)
         let shareFlags = r.message.le32(r.body + 4)
-        if shareFlags & 0x8000 != 0 {
-            throw FolderError("This share requires SMB 3 encryption, which the app doesn't support yet. Turn encryption off for the share, or use its WebDAV address.")
+        if shareFlags & 0x8000 != 0 && !encrypting {
+            guard dialect == 0x0311 else {
+                throw FolderError("This share requires SMB 3 encryption, and the server won't speak SMB 3.1.1 with the app. Allow SMB 3.1.1 on the server, or use its WebDAV address.")
+            }
+            guard encryptionKey != nil else {
+                throw FolderError(isGuest
+                    ? "This share requires encryption, which needs a username and password. Add a login for this server."
+                    : "This share requires encryption with a cipher the app doesn't have. Allow AES-128-GCM on the server, or use its WebDAV address.")
+            }
+            encrypting = true
         }
     }
 
@@ -473,6 +580,8 @@ actor SMB2Client {
         var status: UInt32
         /// The whole SMB2 message, header first.
         var message: Data
+        /// The request it answers, as sent (before any encryption).
+        var sent = Data()
         var body: Int { 64 }
     }
 
@@ -493,7 +602,8 @@ actor SMB2Client {
         h.u32(0)
         h.u16(command)
         h.u16(credits < 256 ? 256 : 16)
-        h.u32(signingKey != nil ? 0x8 : 0)
+        let signs = signingKey != nil && !encrypting
+        h.u32(signs ? 0x8 : 0)
         h.u32(0)
         h.u64(id)
         h.u32(0xFEFF)
@@ -501,19 +611,35 @@ actor SMB2Client {
         h.u64(sessionID)
         h.zeros(16)
         var message = h.data + body
-        if let key = signingKey {
-            let signature = SMBCrypto.hmacSHA256(key: key, message).prefix(16)
+        if signs, let key = signingKey {
+            let signature: Data
+            if dialect < 0x0300 {
+                signature = SMBCrypto.hmacSHA256(key: key, message).prefix(16)
+            } else if signingAlgorithm == 2 {
+                signature = try SMB3Crypto.gmac(key: key, messageID: id, isResponse: false, message)
+            } else {
+                signature = SMB3Crypto.cmac(key: key, message)
+            }
             message.replaceSubrange(48..<64, with: signature)
         }
-        var frame = Data([0, UInt8((message.count >> 16) & 0xFF), UInt8((message.count >> 8) & 0xFF), UInt8(message.count & 0xFF)])
-        frame.append(message)
+        let wire = encrypting && encryptionKey != nil
+            ? try SMB3Crypto.encrypt(message, key: encryptionKey!, sessionID: sessionID)
+            : message
+        var frame = Data([0, UInt8((wire.count >> 16) & 0xFF), UInt8((wire.count >> 8) & 0xFF), UInt8(wire.count & 0xFF)])
+        frame.append(wire)
 
         do {
             try await stream.send(frame)
             while true {
                 let head = try await stream.receive(exactly: 4)
                 let length = Int(head[head.startIndex + 1]) << 16 | Int(head[head.startIndex + 2]) << 8 | Int(head[head.startIndex + 3])
-                let reply = try await stream.receive(exactly: length)
+                var reply = try await stream.receive(exactly: length)
+                if reply.starts(with: [0xFD, 0x53, 0x4D, 0x42]) {
+                    guard let key = decryptionKey, let plain = try? SMB3Crypto.decrypt(reply, key: key) else {
+                        throw FolderError("The server sent an encrypted answer the app couldn't open.")
+                    }
+                    reply = plain
+                }
                 guard reply.count >= 64, reply.starts(with: [0xFE, 0x53, 0x4D, 0x42]) else {
                     throw FolderError("The server sent something that isn't SMB 2.")
                 }
@@ -526,7 +652,7 @@ actor SMB2Client {
                     connected = false
                     throw SMBConnectionLost()
                 }
-                return Response(status: status, message: reply)
+                return Response(status: status, message: reply, sent: message)
             }
         } catch let error as FolderError {
             throw error

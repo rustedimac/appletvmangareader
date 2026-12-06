@@ -516,6 +516,12 @@ extension View {
 /// the secondary fill. 36 pt tall on screen, 44 pt to touch.
 struct ChipButtonStyle: ButtonStyle {
     let isSelected: Bool
+    /// A dashed outline: a chip for something uncertain (Look Up's words
+    /// the dictionary doesn't know).
+    var isTentative = false
+    /// A colour for the chip's kind (Look Up's JLPT levels): a light fill
+    /// and outline in it; the text stays primary, so it reads in both modes.
+    var tint: Color?
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -525,7 +531,20 @@ struct ChipButtonStyle: ButtonStyle {
             .padding(.horizontal, Space.l - Space.xxs)
             .frame(minHeight: ChipMetrics.height)
             .background(Capsule().fill(isSelected ? AnyShapeStyle(Color.accentColor)
-                                                  : AnyShapeStyle(Color(uiColor: .secondarySystemFill))))
+                                                  : tint.map { AnyShapeStyle($0.opacity(0.2)) }
+                                                    ?? AnyShapeStyle(Color(uiColor: .secondarySystemFill))))
+            .overlay {
+                if let tint, !isSelected { Capsule().strokeBorder(tint.opacity(0.75), lineWidth: 1) }
+            }
+            .overlay {
+                if isTentative {
+                    // The open one keeps its dashes too, in white just inside
+                    // the accent fill, so a lone unknown word still reads as one.
+                    Capsule().strokeBorder(isSelected ? Color.white.opacity(0.9) : Color.secondary,
+                                           style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        .padding(isSelected ? 2 : 0)
+                }
+            }
             .padding(.vertical, (Size.minTarget - ChipMetrics.height) / 2)
             .contentShape(Rectangle())
             .opacity(configuration.isPressed ? 0.6 : 1)
@@ -540,11 +559,28 @@ enum ChipMetrics {
 extension View {
     /// `ChipButtonStyle` on iPhone and iPad; nothing on tvOS (the TV keeps
     /// its focus buttons).
-    @ViewBuilder func chipStyle(selected: Bool = false) -> some View {
+    @ViewBuilder func chipStyle(selected: Bool = false, tentative: Bool = false, tint: Color? = nil) -> some View {
         #if os(tvOS)
         self
         #else
-        buttonStyle(ChipButtonStyle(isSelected: selected))
+        buttonStyle(ChipButtonStyle(isSelected: selected, isTentative: tentative, tint: tint))
         #endif
     }
 }
+
+#if os(iOS)
+/// A hit area at least `minWidth` × `minHeight`, centred on the view: the
+/// view's layout and look don't change, only where a touch lands. For small
+/// controls that can't be 44 pt tall without changing the design (a tag
+/// chip, a sort option): `.contentShape(MinTargetShape())`.
+struct MinTargetShape: Shape {
+    var minWidth: CGFloat = 0
+    var minHeight: CGFloat = Size.minTarget
+
+    func path(in rect: CGRect) -> Path {
+        let width = max(rect.width, minWidth)
+        let height = max(rect.height, minHeight)
+        return Path(CGRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height))
+    }
+}
+#endif

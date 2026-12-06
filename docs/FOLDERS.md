@@ -16,7 +16,7 @@ Code: `Packages/MangaCore/Sources/MangaCore/Folder/`. Tests:
 | --- | --- | --- |
 | `http://` / `https://` | `WebDAVSource`: `PROPFIND` (Depth 1) to list, `GET` to read, `Range` for parts of files. Optional login, Basic or Digest (`PasswordAuthTransport`). | Every device: Add Server → Folder, type the WebDAV address |
 | `file://` | `LocalFolderSource`: a folder on this device. **Choose a Folder in Files…** keeps a security-scoped bookmark per server (`FolderBookmarks`, UserDefaults, this device only) that `LocalFolderAccess`'s resolver opens; the saved address is just for the name. **Use the App's Own Folder** saves `file:///on-this-device/`, which stands for the app's Documents folder (shown in Files → On My iPhone → Manga Reader, since `UIFileSharingEnabled`), because its real path changes with app updates. | iPhone and iPad |
-| `smb://` | `SMBSource`: our own SMB 2 client (`Folder/SMB/`, see below). `smb://server/share/folder`; a Windows path (`\\server\share`) typed in the address becomes the same. Optional login (`DOMAIN\user` works); no login tries anonymous, then Guest. | Every device, Apple TV included |
+| `smb://` | `SMBSource`: our own SMB client (2.0.2, 2.1, 3.1.1) (`Folder/SMB/`, see below). `smb://server/share/folder`; a Windows path (`\\server\share`) typed in the address becomes the same. Optional login (`DOMAIN\user` works); no login tries anonymous, then Guest. | Every device, Apple TV included |
 
 Because it's a normal server type, everything else applies unchanged:
 profiles, **All Users / Only me**, the per-profile library picks, the
@@ -27,28 +27,84 @@ parental PIN, guest sessions and content filters.
 `FolderLayout`:
 
 - Each top-level folder is either a **library** (`MangaCategory.id` = its
-  path) or a series of its own, judged from its listing and its first
-  subfolder's (`FolderLibraryClient.isSeriesFolder`):
-  - no subfolders: a series when it holds books or pictures;
-  - a first subfolder holding books: a library (`Manga/Alpha/Vol 1.cbz`);
-  - a first subfolder of pictures: a series of chapter folders;
-  - otherwise: a series when it holds books or pictures itself.
+  path) or a series of its own, judged from its own listing
+  (`FolderLibraryClient.isSeriesFolder`):
+  - pictures lying in it: a series (they're its pages);
+  - no subfolders (extras folders aside): a series when it holds books;
+  - otherwise a series when at least half of its subfolders are named like
+    volumes or chapters (`FolderLayout.looksLikeChapterOrVolume`: "Vol 1",
+    "v01", "Chapter 3", "Ch.12", "c001", "Season 2", "#5", "第3話", "01화",
+    "6권 04화", "제5화", a bare number or range, or mdownloader's one-shot
+    label "General"), else a library of series.
 
-  With more than 20 top-level folders they're all taken as series without
-  looking inside (the usual `Manga/<series>` share, where probing would cost
-  a request per series). A top-level series split into volume folders of
-  archives reads as a library; point the server one folder higher or lower
-  if that happens.
+  Names decide, not what the first subfolder holds: `Manga/Aaa/001.jpg` is
+  a series of pictures in a library, `Beta/Chapter 1/001.jpg` a chapter of
+  a series, and only the names tell them apart. Name chapter and volume
+  folders with their numbers. With more than 20 top-level folders they're
+  all taken as series without looking inside (the usual `Manga/<series>`
+  share, where probing would cost a request per series).
 - Top-level series and loose books form one more library (id `/`), named
   after the server, or **Other** when there are real libraries too.
-- A folder in a library is a **series**. Its chapters, in natural order
-  ("Vol 2" before "Vol 10", extensions ignored):
-  - CBZ, ZIP, CBR, RAR, CB7 and 7Z archives, PDFs, EPUBs and TXT files;
-  - archives one folder down (`Vol 1/Ch 1.cbz` becomes "Vol 1 · Ch 1");
-  - each subfolder of pictures;
-  - pictures right in the series folder (other than its cover) as one
-    chapter.
+- A folder in a library is a **series**. Its chapters, in this order, each
+  group in natural name order ("Vol 2" before "Vol 10", extensions ignored):
+  1. what sits in subfolders (volumes): archives and other books one folder
+     down (`Vol 1/Ch 1.cbz` becomes "Vol 1 · Ch 1"), and picture folders two
+     down (`Vol 1/Chapter 1/001.jpg` becomes "Vol 1 · Chapter 1");
+  2. loose chapters: CBZ, ZIP, CBR, RAR, CB7 and 7Z archives, PDFs and EPUBs
+     in the series folder, each subfolder of pictures, and pictures right in
+     the series folder (other than its cover) as one chapter. New chapters
+     not yet gathered into a volume folder come after the volumes, as Kavita
+     orders them;
+  3. specials and extras: anything in a `Specials`, `Extras`, `Omake`,
+     `Bonus`, `SP`, `번외`, `외전` or `番外` folder.
+- TXT files are chapters only in a folder with nothing else to read. Next to
+  archives or pictures they're notes that came with them (`credits.txt`,
+  mdownloader's `source.txt` and `external_links.txt`), not chapters.
+- A picture chapter's `Extra` folder holds more of its pages, read after
+  the main ones (mdownloader's layout, which its CBZs keep too).
 - A book file lying directly in a library is a series of one.
+
+### Chapter numbers
+
+`FolderChapterName` reads volume and chapter numbers from each chapter's
+file or folder name (the series title taken off the front first), with
+Kavita's markers and the Korean rules of mdownloader, which writes the
+folders of John's library:
+
+| Name | Volume | Chapter | Title shown |
+| --- | --- | --- | --- |
+| `Alpha v01.cbz` | 1 | | Volume 1 |
+| `Beta c010.5.cbz` | | 10.5 | Chapter 10.5 |
+| `[Grp] Xi - c002 (v01) [Digital].cbz` | 1 | 2 | Volume 1 · Chapter 2 |
+| `Gamma 002.cbz` (a number alone at the end) | | 2 | Chapter 2 |
+| `Chapter 12 - The Storm.cbz` | | 12 | Chapter 12 - The Storm |
+| `Vol 1/Ch 3.cbz` (volume from the folder) | 1 | 3 | Volume 1 · Chapter 3 |
+| `01화`, `제5화`, `第12話`, `第三話` | | 1, 5, 12, 3 | as named |
+| `01.1화`, `1-2화`, `1화 중편` (parts) | | 1.1, 1.2, 1.2 | as named |
+| `08-09화`, `01,02화` (ranges) | | 8 (to 9), 1 (to 2) | as named |
+| `6권 04화` | 6 | 4 | as named |
+| `07화 번외편`, `Omake 1`, `SP01` (specials) | | none | as named |
+| `02화 (중복 2)` (mdownloader's second copy) | | 2 | as named |
+
+- A title is tidied to "Volume 1 · Chapter 3" only when the name holds
+  nothing but Latin markers and numbers; anything with words, and every
+  Korean or Japanese name, keeps its own text.
+- Four-digit years in brackets, tags without digits and the series
+  title's own digits ("Tower 99") never give numbers.
+- The chapter number becomes `Chapter.chapterNumber`, which release groups
+  match on and trackers fall back to when a title has no number. A special
+  has none, so it's never taken for another release of a chapter.
+- Order inside each group (volumes, loose chapters, extras): chapters with
+  a volume number first (a loose `Vol 1.cbz` reads with the volume
+  folders), then by volume and chapter number, a special right after the
+  chapter it's numbered with, unnumbered chapters last, then natural name
+  order. A subfolder that isn't a volume keeps its chapters together.
+- ComicInfo.xml `Number`/`Volume` inside each archive aren't read for this
+  (one ranged read per chapter); the names already carry them in
+  mdownloader's CBZ library (`01화.cbz`).
+- For mdownloader's future CBZ library (`<library>/<profile>/<series>/<chapter>.cbz`),
+  add the server at the CBZ library folder itself, so each profile tree is
+  a library.
 - Hidden files and NAS leftovers (`@eaDir`, `#recycle`, `$RECYCLE.BIN`,
   `__MACOSX`, `Thumbs.db`…) are skipped.
 
@@ -140,12 +196,13 @@ by the folder's modified date, so later launches only read changed folders.
 
 ## SMB
 
-`Folder/SMB/` is a small SMB 2 client written for the app, because the
+`Folder/SMB/` is a small SMB client written for the app, because the
 usual SMB libraries are LGPL, which doesn't suit an App Store app:
 
 - `SMB2Client` (an actor, one request at a time on one connection): SMB
-  2.0.2 and 2.1, NTLMv2 sign-in inside SPNEGO (`NTLM.swift`), HMAC-SHA256
-  signing when the server requires it, and only the reads a share needs:
+  2.0.2, 2.1 and 3.1.1, NTLMv2 sign-in inside SPNEGO (`NTLM.swift`),
+  HMAC-SHA256 signing on SMB 2 when the server requires it, and only the
+  reads a share needs:
   list a folder (`QUERY_DIRECTORY`), read a file or a byte range (`READ`,
   up to 1 MB at a time with SMB 2.1's large reads), its size.
 - `SMBSource` keeps the connection and opens a new one once when it drops.
@@ -165,15 +222,36 @@ usual SMB libraries are LGPL, which doesn't suit an App Store app:
 - `SMBCrypto`: MD4 and RC4 (NTLM's own algorithms, missing from CryptoKit)
   and the HMACs.
 
-Not spoken yet: SMB 3 (AES signing and encryption). A server set to SMB 3
-only, or a share with encryption required, gets an error saying so, with
-WebDAV as the way round. Windows, macOS file sharing, Samba, Synology,
-QNAP and TrueNAS all accept SMB 2 by default.
+### SMB 3.1.1
 
-Tested against Samba 4.19 with signing mandatory and off, SMB 2.0.2 and 2.1,
-a guest share, a 2,500-file folder and a 3 MB file read whole and in parts
-(`SMBTests` covers NTLM with the MS-NLMP worked example, SPNEGO, addresses
-and listings).
+Offered alongside 2.0.2 and 2.1; the server picks the newest it speaks
+(John chose to add it, 2026-12-03). All in our own code on CryptoKit,
+plus CommonCrypto for the one AES block CMAC needs (`SMB3Crypto`):
+
+- Negotiate contexts: pre-authentication integrity (SHA-512 with a
+  salt), the AES-128-GCM cipher, and signing with AES-GMAC, else
+  AES-CMAC (the default when a server names none, e.g. Windows 10).
+- Sign-in hashes every negotiate and session-setup message but the last
+  answer; the signing and cipher keys come from the NTLM session key and
+  that hash (SP 800-108, HMAC-SHA256). After sign-in every request is
+  signed, as 3.1.1 requires for the tree connect.
+- Encryption (TRANSFORM_HEADER, AES-128-GCM) when the session or the
+  share requires it: every request after that goes encrypted and answers
+  are checked and decrypted. Guests can't encrypt, so an encrypted share
+  without a login asks for one. A server offering only AES-CCM or
+  AES-256 says so.
+- SMB 3.0 and 3.0.2 aren't offered (CMAC signing with a different key
+  derivation, and CCM encryption): every server that has them also has
+  3.1.1 or 2.1. A server limited to 3.0 gets an error that says so.
+
+Tested against Samba 4.19: SMB 2.0.2, 2.1 and 3.1.1 with signing
+mandatory (HMAC-SHA256, AES-CMAC and AES-GMAC), a share with
+`server smb encrypt = required` (listing and a 50 MB read, byte for
+byte), guest, wrong passwords, a 50 MB read with listings in between, a
+dropped connection and a frozen one. `SMBTests` covers NTLM with the
+MS-NLMP worked example, SPNEGO, addresses, listings, AES-CMAC against
+RFC 4493, GCM round trips and negotiate contexts; `SMBLiveTests` runs
+against any share given in `MR_SMB_URL` (skipped otherwise).
 
 ## Progress
 
@@ -198,5 +276,5 @@ its bookmark.
 ## Not yet
 
 - Opening a file from another app's share sheet straight into the app.
-- SMB 3 (signing with AES-CMAC, encryption), and finding servers and
-  shares on the network instead of typing the address.
+- Finding servers and shares on the network instead of typing the
+  address.

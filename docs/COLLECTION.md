@@ -1,7 +1,7 @@
 # Collection: the reader's own things in one place
 
 The Collection tab holds everything that belongs to the reader rather than to
-a server: **Favorites**, **Bookmarks**, **History** and **Stats**, as sections
+a server: **Favorites**, **Bookmarks**, **Word List** (iPhone and iPad), **History** and **Stats**, as sections
 across the top of one screen (`SectionTabBar`, the reader menu's tabs). It
 replaces the separate Favorites and Bookmarks tabs on Apple TV, and the
 Favorites tab (with its Bookmarks button) on iPhone and iPad.
@@ -14,9 +14,10 @@ Settings > History and Stats > Clear History & Stats.
 
 - One tab named Collection: Apple TV Home, Library, Collection, Search,
   Settings; iPhone and iPad Home, Library, Collection, Settings, Search.
-- Section tabs (`SectionTabBar`) at the top of the content (an iPhone too
-  narrow for all four pills, about 395 pt, gets the system segmented control
-  instead, so no section hides off the edge), their track on
+- Section tabs (`SectionTabBar`) at the top of the content (on an iPhone too
+  narrow for all five pills, about 470 pt, they scroll sideways from edge
+  to edge with the open one kept in view; the segmented control that used
+  to stand in cut "Bookmarks" short at five), their track on
   the screen margin line that the posters and row cards below start on.
   Favorites keeps its sort bar under them (a row of options on Apple TV, one "Sort: …" menu on iPhone and iPad); Bookmarks its grouped row cards
   (iPhone/iPad: grouped background while Bookmarks is open).
@@ -38,6 +39,7 @@ Wi-Fi backup and restore carry the same records.
 | --- | --- | --- |
 | Favorites | `ProfileData.favorites` | none |
 | Bookmarks | `ProfileData.bookmarks` | none |
+| Word List (iPhone, iPad) | `WordList` files, one per profile (docs/WORD_LIST.md) | `Application Support/WordList/<profile>.json` |
 | History | `ProfileData.progress` (each series' position and `updatedAt`) | `activity.hiddenFromHistory`, `activity.historyClearedAt` |
 | Stats | progress (chapters read, series read and caught up), favorites, bookmarks | `activity.days` (the reading log), `activity.sessions` and `activity.seriesKeys` (the sittings) |
 

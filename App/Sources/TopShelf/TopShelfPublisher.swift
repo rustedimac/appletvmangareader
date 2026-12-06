@@ -30,24 +30,103 @@ final class TopShelfPublisher {
         self.model = model
     }
 
+    /// Publishes `delay` after the last call. A publish that is already
+    /// running isn't cancelled (that left the shelf on old content while
+    /// servers kept changing): it finishes, and one more follows.
     func schedule() {
         pending?.cancel()
         pending = Task { [weak self, delay] in
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled else { return }
-            await self?.publish()
+            self?.run()
         }
+    }
+
+    private var running = false
+    private var again = false
+
+    private func run() {
+        guard !running else {
+            again = true
+            return
+        }
+        running = true
+        Task { [weak self] in
+            await self?.publish()
+            self?.finished()
+        }
+    }
+
+    private func finished() {
+        running = false
+        if again {
+            again = false
+            schedule()
+        }
+    }
+
+    /// Each server's gate, reused for `gateLifetime` (progress saves
+    /// reschedule the publisher every few seconds while reading). Only a
+    /// server that is new, changed or due is asked again, and each gets
+    /// `gateTimeout`: one that doesn't answer is left off this publish
+    /// (fails closed) without holding up the others.
+    private var gateCache = TopShelfGateCache(lifetime: TopShelfPublisher.gateLifetime)
+    static let gateLifetime: TimeInterval = 10 * 60
+    static let gateTimeout: Duration = .seconds(15)
+
+    private func gates(for model: AppModel) async -> [UUID: SeriesGate] {
+        var out: [UUID: SeriesGate] = [:]
+        var asks: [(id: UUID, key: String, kind: String, client: any MangaServer, filter: ContentFilter)] = []
+        for server in model.servers {
+            let filter = TopShelfSafety.filter(model.contentFilter(for: server.id))
+            let key = model.contentKey(for: server) + "|" + filter.cacheKey
+            if let gate = gateCache.gate(for: server.id, key: key) {
+                out[server.id] = gate
+            } else {
+                asks.append((server.id, key, server.kind.rawValue, model.client(for: server), filter))
+            }
+        }
+        gateCache.keep(only: Set(model.servers.map(\.id)))
+        guard !asks.isEmpty else { return out }
+        let timeout = Self.gateTimeout
+        let answers = await withTaskGroup(of: (Int, Result<SeriesGate, any Error>?).self) { group in
+            for (i, ask) in asks.enumerated() {
+                let client = ask.client, filter = ask.filter
+                group.addTask {
+                    let result = await Deadline.race(timeout) { () async -> Result<SeriesGate, any Error> in
+                        do { return .success(try await client.seriesGate(for: filter)) } catch { return .failure(error) }
+                    }
+                    return (i, result)
+                }
+            }
+            var all: [Int: Result<SeriesGate, any Error>?] = [:]
+            for await (i, r) in group { all[i] = r }
+            return all
+        }
+        for (i, ask) in asks.enumerated() {
+            switch answers[i] ?? nil {
+            case .success(let gate)?:
+                gateCache.store(gate, for: ask.id, key: ask.key)
+                out[ask.id] = gate
+            case .failure(let error)?:
+                Self.log.error("Top Shelf left out a \(ask.kind, privacy: .public) server: \(error.localizedDescription, privacy: .public)")
+            case nil:
+                Self.log.error("Top Shelf left out a \(ask.kind, privacy: .public) server: no answer in time")
+            }
+        }
+        return out
     }
 
     func publish() async {
         // The Top Shelf shows the owner's reading, never a guest's.
         guard let model, !model.isGuest else { return }
-        // The Top Shelf follows the profile's content filter, and shows
-        // nothing for a profile that asks for its PIN to open.
+        // The Top Shelf follows the profile's content filter made stricter
+        // (`TopShelfSafety`: never adult or NSFW series, whatever the
+        // settings), and shows nothing for a profile that asks for its PIN.
         let profile = model.activeProfile.id
-        if model.hasContentFilter { await model.refreshHiddenSeries() }
+        let gates = await gates(for: model)
         guard !Task.isCancelled else { return }
-        let snapshot = TopShelfSnapshot.make(from: model.state, gates: model.contentGates,
+        let snapshot = TopShelfSnapshot.make(from: model.state, gates: gates,
                                              isPrivate: model.requiresPINToOpen(profile) && model.hasParentalPIN,
                                              homeContinueReading: model.homeContinueReading)
         guard snapshot != published else { return }

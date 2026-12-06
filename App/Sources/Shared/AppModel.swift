@@ -131,6 +131,9 @@ final class AppModel {
                                  deviceSettings: device)
             if ProcessInfo.processInfo.arguments.contains("-demoMixedScripts") { SampleLibraryServer.mixedScriptTitles = true }
             if ProcessInfo.processInfo.arguments.contains("-demoAuthors") { SampleLibraryServer.variedAuthors = true }
+            // `-demoCoverTags`: "EPUB"/"PDF" on every demo cover, beside the
+            // percentage read (turned on), for the cover-tag layout checks.
+            if ProcessInfo.processInfo.arguments.contains("-demoCoverTags") { SampleLibraryServer.formatTags = true }
             if ProcessInfo.processInfo.arguments.contains("-demoServers") { model.installDemoServers() }
             if ProcessInfo.processInfo.arguments.contains("-mockKomga") { model.installMockKomga() }
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }
@@ -143,6 +146,7 @@ final class AppModel {
             }
             if ProcessInfo.processInfo.arguments.contains("-liveServers") { model.installLiveServersFromEnvironment() }
             if ProcessInfo.processInfo.arguments.contains("-largePosters") { model.updateBrowse { $0.gridDensity = .large } }
+            if ProcessInfo.processInfo.arguments.contains("-demoCoverTags") { model.updateBrowse { $0.showsProgressPercent = true } }
             model.applyUITestingHomeLayout()
             #if os(iOS)
             model.installDownloads(uiTesting: true)
@@ -296,6 +300,8 @@ final class AppModel {
         trackers.removeProfile(id)
         // Their ink goes with them (docs/ANNOTATIONS.md).
         FileAnnotationStore.defaultRoot().map(FileAnnotationStore.init(root:))?.removeProfile(id)
+        // And their Word List (docs/WORD_LIST.md).
+        FileWordListStore.defaultRoot().map(FileWordListStore.init(root:))?.removeProfile(id)
         update { $0.removeProfile(id) }
         #if os(iOS)
         downloads?.removeOwner(id)
@@ -691,6 +697,8 @@ final class AppModel {
     let libraryStats = LibraryStatsStore()
     /// Library names for the line under Home posters.
     let libraryNames = LibraryNameStore()
+    /// Chapter and page for Home's Continue Reading cards.
+    let continueCards = ContinueCardStore()
 
     /// `series` with any progress changed since it loaded.
     func withCurrentProgress(_ series: SeriesSummary) -> SeriesSummary {

@@ -1,4 +1,5 @@
 import SwiftUI
+import QuartzCore
 import MangaCore
 
 /// Full-screen reader. Present it from series detail:
@@ -38,6 +39,8 @@ struct ReaderView: View {
     @Environment(\.imagePipeline) private var pipeline
     @Environment(\.displayScale) private var displayScale
     @State private var session: ReaderSession?
+    /// When this reader was asked for (the tap): "Chapter open" times from here.
+    @State private var requestedAt = CACurrentMediaTime()
     /// The first-open "Learn the controls?" question is showing.
     @State private var offeringTutorial = false
     /// The tutorial is open over this reader.
@@ -47,6 +50,8 @@ struct ReaderView: View {
     @State private var chromeVisible = true
     /// The open chapter's ink (docs/ANNOTATIONS.md).
     @State private var annotations = ReaderAnnotations()
+    /// Swipe to close moves this whole reader, bars included.
+    @State private var closeDrag = ReaderCloseDrag()
     #endif
 
     /// The EPUB turned out to be pictures only (`BookManifest.isImageOnly`):
@@ -146,12 +151,14 @@ struct ReaderView: View {
                                   onBookmark: { session.toggleBookmark() },
                                   isAnnotating: annotations.session == nil ? nil : annotations.isAnnotating,
                                   onAnnotate: { annotations.isAnnotating.toggle() },
+                                  annotationButtons: annotations.isAnnotating
+                                      ? AnyView(AnnotationBarButtons(annotations: annotations)) : nil,
                                   onClose: closeReader,
                                   optionsPresented: Binding(get: { session.isMenuPresented && session.overlay == .menu },
                                                             set: { session.isMenuPresented = $0 }),
                                   options: { ReaderMenu(session: session).environment(model).environment(annotations) },
                                   bottom: { options in
-                                      // The tool palette takes the bottom
+                                      // Apple's tool picker takes the bottom
                                       // while annotating (Options goes back
                                       // to the top bar then, and while the
                                       // page bar is clear).
@@ -170,11 +177,7 @@ struct ReaderView: View {
                                   panel: session.isMenuPresented && session.overlay == .scrubber
                                       ? AnyView(ReaderPagePanel(session: session).environment(annotations)) : nil,
                                   // A tap outside the panel only closes it.
-                                  onPanelDismiss: { session.isMenuPresented = false },
-                                  // The tool palette floats wherever it was
-                                  // dropped (John, 2026-12-03).
-                                  floating: annotations.isAnnotating
-                                      ? AnyView(AnnotationPaletteArea(annotations: annotations)) : nil)
+                                  onPanelDismiss: { session.isMenuPresented = false })
             }
             if UITestingSeed.isUITesting {
                 ReaderAnnotationsProbe(annotations: annotations)
@@ -182,6 +185,9 @@ struct ReaderView: View {
             #endif
         }
         #if os(iOS)
+        // The page's swipe down (or the vertical reader's swipe right)
+        // moves and fades everything here together.
+        .readerCloseDragEffect(closeDrag)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .animation(.easeInOut(duration: 0.2), value: annotations.isAnnotating)
         .animation(.easeInOut(duration: 0.25), value: annotations.showsDemo)
@@ -191,11 +197,9 @@ struct ReaderView: View {
             // A hidden page comes back with the next page (layers don't).
             annotations.hidesPage = false
         }
-        // The palette's "Layers…" and the demo row: open or close the options.
+        // The layer panel's "Layers…" and the demo row: open or close the options.
         .onChange(of: annotations.layersPageRequested) { _, requested in
-            guard requested, let session else { return }
-            session.isMenuPresented = false
-            DispatchQueue.main.async { session.isMenuPresented = true }
+            if requested { openRequestedOptions(attempt: 0) }
         }
         .onChange(of: annotations.showsDemo) { _, shows in
             if shows { session?.isMenuPresented = false }
@@ -251,6 +255,7 @@ struct ReaderView: View {
         }
         .task {
             guard session == nil else { return }
+            let taskAt = CACurrentMediaTime()
             guard let base = server ?? model.client(for: series.ref) else { return }
             #if os(iOS)
             // Downloaded chapters read from the device (docs/DOWNLOADS.md §5).
@@ -258,10 +263,15 @@ struct ReaderView: View {
             #else
             let client = base
             #endif
+            let clientAt = CACurrentMediaTime()
             let s = ReaderSession(model: model, server: client, series: series, chapters: chapters,
                                   start: start, startPage: startPage, tutorial: tutorial,
                                   pipeline: pipeline,
                                   thumbnailSize: ChapterPreloader.thumbnailSize(displayScale: displayScale))
+            s.openTiming.begin(at: requestedAt)
+            s.openTiming.mark("task", at: taskAt)
+            s.openTiming.mark("client", at: clientAt)
+            s.openTiming.mark("session")
             session = s
             if tutorial == nil, TutorialRecord.shouldOffer {
                 TutorialRecord.markOffered()
@@ -272,6 +282,7 @@ struct ReaderView: View {
             }, onStick: { [weak s] x, y in
                 s?.handleControllerStick(x: x, y: y)
             })
+            s.openTiming.mark("start")
             await s.start()
         }
         .onDisappear {
@@ -341,10 +352,14 @@ struct ReaderView: View {
             session.holdConsumesRelease = false
             return
         }
+        // A finger that dragged the page (a swipe that sprang back, a
+        // short pull down) and lifted isn't a tap: it turned the page or
+        // toggled the bars as well (CI, 2026-12-05).
+        if session.dragSuppressesTap(location) { return }
         // A Pencil tap or stroke on the page draws; it doesn't turn.
         guard !session.isMenuPresented, !annotations.inkTouchIsRecent else { return }
-        // A tap on a page that failed to load retries it first.
-        if session.retryVisibleFailedPages() { return }
+        // A page that didn't load retries only from its Try Again button
+        // (PageFailureCard); a tap elsewhere does what it always does.
         let settings = session.settings
         // Look Up open: a tap on the page closes it and does nothing else
         // (SlideUpSheet.swift). Text is looked up with a hold, never a tap
@@ -367,6 +382,21 @@ struct ReaderView: View {
             session.scrollStep(forward: forward)
         case .none:
             break
+        }
+    }
+
+    /// Opens the options for the layers page (`layersPageRequested`). A
+    /// popover that is still going away (the top bar's layer panel) can
+    /// swallow the presentation, so it tries again until the options take
+    /// the request (`ReaderMenu` clears it), at most three times.
+    private func openRequestedOptions(attempt: Int) {
+        guard let session, annotations.layersPageRequested, attempt < 3 else { return }
+        session.isMenuPresented = false
+        DispatchQueue.main.async {
+            session.isMenuPresented = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                openRequestedOptions(attempt: attempt + 1)
+            }
         }
     }
     #endif
@@ -465,7 +495,7 @@ struct ReaderPageTimerBadge: View {
                         PageTimerRing(progress: progress)
                         Text(text)
                     }
-                    .font(TextStyle.caption)
+                    .textStyle(.caption)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
                     .infoPlate(in: Capsule())

@@ -62,6 +62,9 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     #if os(iOS)
     /// Closes the reader: a swipe right (iPhone/iPad, `ReaderTouch.swipeRightCloses`).
     var onClose: () -> Void = {}
+    /// Moves the whole reader, bars included, with a swipe right
+    /// (ReaderCloseDrag.swift). Nil: the strip moves on its own.
+    var closeDrag: ReaderCloseDrag?
     /// What the current one-finger drag turned out to be.
     private enum PanKind { case undecided, scroll, close }
     private var panKind: PanKind = .undecided
@@ -82,10 +85,11 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     private let breakHeightPoints: CGFloat = 220
     private let endHeightPoints: CGFloat = 260
 
-    init(session: ReaderSession) {
+    init(session: ReaderSession, pipeline: any ImageLoading) {
         self.session = session
-        self.loader = WebtoonImageLoader(server: session.server,
-                                         retryPolicy: ReaderDemo.isEnabled ? ReaderDemo.retryPolicy : .images)
+        // The shared pipeline (the demo's in demo mode, with its retry
+        // policy), so pages the chapter preloader fetched aren't downloaded again.
+        self.loader = WebtoonImageLoader(server: session.server, pipeline: pipeline)
         // Layout settings: on a portrait iPhone/iPad the column fills the
         // width (ReaderTouch.effectiveWebtoonWidth). Same as settings on tvOS.
         self.settings = session.layoutSettings
@@ -318,6 +322,11 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
                 view.prepare(kind: item.kind, url: url, label: "Page \(page + 1)",
                              identifier: "reader.webtoon.page.\(segmentID).\(page)")
                 if view.frame != frame { view.frame = frame }
+                let kind = item.kind
+                view.onRetry = { [weak self, weak view] in
+                    guard let self, let view else { return }
+                    self.retry(kind, in: view)
+                }
                 if let message = failedPages[item.kind] {
                     if !view.isShowingFailure { view.showFailure(message, pageNumber: page + 1) }
                 } else {
@@ -567,14 +576,18 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             failedPages[kind] != nil && view.frame.intersection(visible).height > 1
         }
         guard !targets.isEmpty else { return false }
-        for (kind, view) in targets {
-            failedPages[kind] = nil
-            view.showPlaceholder()
-            if case .page(let segment, let page) = kind {
-                loadImage(into: view, segment: segment, page: page)
-            }
-        }
+        for (kind, view) in targets { retry(kind, in: view) }
         return true
+    }
+
+    /// Reloads one failed page (its Try Again button, or Select).
+    func retry(_ kind: WebtoonItemKind, in view: WebtoonPageView) {
+        guard failedPages[kind] != nil, pageViews[kind] === view else { return }
+        failedPages[kind] = nil
+        view.showPlaceholder()
+        if case .page(let segment, let page) = kind {
+            loadImage(into: view, segment: segment, page: page)
+        }
     }
 
     // MARK: Auto-scroll
@@ -709,7 +722,9 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     /// it owns the drag. Not while Look Up or the options are open.
     private func handleClosePan(_ pan: UIPanGestureRecognizer) -> Bool {
         let sv = scrollView
-        let t = pan.translation(in: container)
+        // In the window: the container moves with a close swipe
+        // (ReaderCloseDrag), so its own space would shrink the pull.
+        let t = pan.translation(in: nil)
         switch pan.state {
         case .began:
             panKind = .undecided
@@ -721,17 +736,23 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
             }
             guard panKind == .close else { return false }
             let dx = max(0, t.x)
-            sv.transform = CGAffineTransform(translationX: dx, y: 0)
-            sv.alpha = 1 - min(0.5, dx / max(1, container.bounds.width))
+            if let closeDrag {
+                closeDrag.pull(CGSize(width: dx, height: 0))
+            } else {
+                sv.transform = CGAffineTransform(translationX: dx, y: 0)
+                sv.alpha = 1 - min(0.5, dx / max(1, container.bounds.width))
+            }
             return true
         case .ended, .cancelled, .failed:
             guard panKind == .close else { panKind = .undecided; return false }
             panKind = .undecided
             if pan.state == .ended,
                ReaderTouch.swipeRightCloses(dx: Double(t.x), dy: Double(t.y),
-                                            velocity: Double(pan.velocity(in: container).x),
+                                            velocity: Double(pan.velocity(in: nil).x),
                                             width: Double(container.bounds.width)) {
-                onClose()
+                if let closeDrag { closeDrag.finish(close: onClose) } else { onClose() }
+            } else if let closeDrag {
+                closeDrag.cancel()
             } else {
                 UIView.animate(withDuration: 0.25, delay: 0, options: [.curveEaseOut]) {
                     sv.transform = .identity

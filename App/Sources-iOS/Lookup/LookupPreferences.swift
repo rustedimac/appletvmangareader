@@ -5,17 +5,22 @@ import MangaCore
 
 /// How long a finger stays on Japanese text before Look Up opens. One
 /// setting for the whole app (Settings > Default Reader Settings >
-/// Japanese Look Up > Hold Time). Always longer than the page hold
-/// (`ReaderTouch.holdDuration`), whose release is swallowed so a hold never
-/// turns the page.
+/// Japanese Look Up > Hold Time). 0.5 s by default, like the system's own
+/// long press (John, 2026-12-05: the 0.8 s hold "takes too long"). Never
+/// shorter than the page hold (`ReaderTouch.holdDuration`, 0.4 s), whose
+/// release is swallowed so a hold never turns the page.
 enum LookupHold {
     static let key = "lookup.holdDuration"
-    static let standard = 0.8
-    static let options: [Double] = [0.6, 0.8, 1.2, 1.6]
+    static let standard = 0.5
+    static let options: [Double] = [0.4, 0.5, 0.6, 0.8, 1.0]
 
-    static var duration: Double {
-        let stored = UserDefaults.standard.double(forKey: key)
-        return options.contains(stored) ? stored : standard
+    static var duration: Double { nearest(UserDefaults.standard.double(forKey: key)) }
+
+    /// A saved value as one of `options`: unset is `standard`, and a value
+    /// from before 2026-12-05 (1.2 or 1.6 s) becomes the closest choice.
+    static func nearest(_ stored: Double) -> Double {
+        guard stored > 0 else { return standard }
+        return options.min { abs($0 - stored) < abs($1 - stored) } ?? standard
     }
 
     /// "0.8 seconds".
@@ -77,10 +82,50 @@ enum LookupVoices {
         }
     }
 
+    /// `speechVoices()`, read once off the main thread and kept until the
+    /// installed voices change. Called from a view's body it could block
+    /// the main thread for minutes on a cold simulator (CI spindump on
+    /// PR #286: the panel's card hung in `canSpeak`).
+    private static let installedLock = NSLock()
+    nonisolated(unsafe) private static var installedCache: [AVSpeechSynthesisVoice]?
+    nonisolated(unsafe) private static var watching: NSObjectProtocol?
+
+    /// The installed voices: the cached list, or nil while it is being read.
+    static var installedIfLoaded: [AVSpeechSynthesisVoice]? {
+        installedLock.lock(); defer { installedLock.unlock() }
+        return installedCache
+    }
+
+    /// Reads the installed voices in the background (Look Up opening calls it).
+    static func preload() {
+        installedLock.lock()
+        let loaded = installedCache != nil
+        if watching == nil {
+            watching = NotificationCenter.default.addObserver(
+                forName: AVSpeechSynthesizer.availableVoicesDidChangeNotification, object: nil, queue: nil) { _ in
+                LookupVoices.installedLock.lock(); LookupVoices.installedCache = nil; LookupVoices.installedLock.unlock()
+                LookupVoices.preload()
+            }
+        }
+        installedLock.unlock()
+        guard !loaded else { return }
+        Task.detached(priority: .utility) {
+            let all = AVSpeechSynthesisVoice.speechVoices()
+            LookupVoices.installedLock.lock(); LookupVoices.installedCache = all; LookupVoices.installedLock.unlock()
+        }
+    }
+
+    private static var installed: [AVSpeechSynthesisVoice] {
+        if let cached = installedIfLoaded { return cached }
+        let all = AVSpeechSynthesisVoice.speechVoices()
+        installedLock.lock(); installedCache = all; installedLock.unlock()
+        return all
+    }
+
     /// The installed voices for a language, best quality first.
     static func voices(for language: String) -> [AVSpeechSynthesisVoice] {
         let wanted = LookupLanguage.normalized(language)
-        return AVSpeechSynthesisVoice.speechVoices()
+        return installed
             .filter { LookupLanguage.normalized($0.language) == wanted && !isSpecial($0) }
             .sorted {
                 $0.quality.rawValue != $1.quality.rawValue ? $0.quality.rawValue > $1.quality.rawValue

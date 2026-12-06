@@ -261,30 +261,60 @@ enum BookLayoutEngine {
                 if s.contains(.strikethrough) { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
                 let text = s.contains(.smallCaps) ? run.text.uppercased() : run.text
                 result.append(NSAttributedString(string: text, attributes: attributes))
+                if let reading = run.ruby, !reading.isEmpty {
+                    // Furigana: small and raised right after its word
+                    // (docs/EPUB3.md).
+                    attributes[.font] = baseFont(settings, size: fontSize * 0.5)
+                    attributes[.foregroundColor] = color.withAlphaComponent(0.75)
+                    attributes[.baselineOffset] = fontSize * 0.42
+                    attributes[.underlineStyle] = nil
+                    attributes[.strikethroughStyle] = nil
+                    result.append(NSAttributedString(string: reading, attributes: attributes))
+                }
             }
             return result
         }
 
-        for block in section.blocks {
+        for (index, block) in section.blocks.enumerated() {
             let isFirst = out.length == 0
             let piece: NSAttributedString
+            // The book's own spacing, indents and sizes, kept within
+            // limits so a stylesheet can't make a page unreadable.
+            let book = section.blockStyles[index]
+            func ems(_ value: Double?, _ range: ClosedRange<Double>, of base: CGFloat) -> CGFloat? {
+                value.map { CGFloat(min(max($0, range.lowerBound), range.upperBound)) * base }
+            }
+            let sideCap = columnSize.width * 0.25
+            let left = min(ems(book?.marginLeft, 0...8, of: size) ?? 0, sideCap)
+            let right = min(ems(book?.marginRight, 0...8, of: size) ?? 0, sideCap)
+            let textSize = size * CGFloat(min(max(book?.fontScale ?? 1, 0.75), 2.5))
+            let before = isFirst ? 0 : ems(book?.marginTop, 0...4, of: size) ?? 0
+            let after = ems(book?.marginBottom, 0...4, of: size)
+            let firstLine = max(0, left + (ems(book?.textIndent, -3...4, of: textSize) ?? 0))
             switch block {
             case .heading(let level, let r, _):
                 let scale: [CGFloat] = [1.6, 1.4, 1.25, 1.15, 1.05, 1.0]
                 let hSize = size * scale[min(max(level, 1), 6) - 1]
                 let p = paragraphStyle(alignment: .natural, spacingBefore: isFirst ? 0 : size * 1.2,
-                                       spacingAfter: size * 0.8, lineMultiple: 1.15)
+                                       spacingAfter: size * 0.8, indent: left, tail: right, lineMultiple: 1.15)
                 piece = runs(r, fontSize: hSize, bold: true, paragraph: p)
             case .paragraph(let r, let alignment, _):
                 let a: NSTextAlignment? = alignment == .center ? .center : alignment == .right ? .right : nil
-                piece = runs(r, fontSize: size, paragraph: paragraphStyle(alignment: a))
+                piece = runs(r, fontSize: textSize, paragraph: paragraphStyle(
+                    alignment: a, spacingBefore: before, spacingAfter: after, indent: left, firstIndent: firstLine, tail: right))
             case .quote(let r, _):
-                piece = runs(r, fontSize: size, paragraph: paragraphStyle(indent: size * 1.5, tail: size * 1.5))
+                // The book's margins replace the reader's quote inset.
+                let inset = book?.marginLeft == nil ? size * 1.5 : left
+                let tail = book?.marginRight == nil ? size * 1.5 : right
+                piece = runs(r, fontSize: textSize, paragraph: paragraphStyle(
+                    spacingBefore: before, spacingAfter: after, indent: inset,
+                    firstIndent: max(0, inset + (ems(book?.textIndent, -3...4, of: textSize) ?? 0)), tail: tail))
             case .listItem(let marker, let depth, let r):
-                let indent = CGFloat(max(1, depth)) * size * 1.6
+                let indent = CGFloat(max(1, depth)) * size * 1.6 + left
                 let p = NSMutableParagraphStyle()
-                p.setParagraphStyle(paragraphStyle(alignment: .natural, spacingAfter: size * 0.3, indent: indent,
-                                                   firstIndent: marker.isEmpty ? indent : indent - size * 1.2))
+                p.setParagraphStyle(paragraphStyle(alignment: .natural, spacingBefore: before, spacingAfter: after ?? size * 0.3,
+                                                   indent: indent, firstIndent: marker.isEmpty ? indent : indent - size * 1.2,
+                                                   tail: right))
                 p.tabStops = [NSTextTab(textAlignment: .natural, location: indent, options: [:])]
                 let line = NSMutableAttributedString()
                 if !marker.isEmpty {
@@ -292,10 +322,11 @@ enum BookLayoutEngine {
                         .font: baseFont(settings, size: size), .foregroundColor: textColor, .paragraphStyle: p,
                     ]))
                 }
-                line.append(runs(r, fontSize: size, paragraph: p))
+                line.append(runs(r, fontSize: textSize, paragraph: p))
                 piece = line
             case .preformatted(let text):
-                let p = paragraphStyle(alignment: .natural, lineMultiple: 1.1)
+                let p = paragraphStyle(alignment: .natural, spacingBefore: before, spacingAfter: after,
+                                       indent: left, tail: right, lineMultiple: 1.1)
                 piece = NSAttributedString(string: text, attributes: [
                     .font: UIFont.monospacedSystemFont(ofSize: size * 0.8, weight: .regular),
                     .foregroundColor: textColor, .paragraphStyle: p,
@@ -325,6 +356,38 @@ enum BookLayoutEngine {
                 } else {
                     piece = NSAttributedString(string: "")
                 }
+            case .table(let table):
+                // A line per row, cells set apart by a dot
+                // (docs/EPUB3.md).
+                let rowStyle = paragraphStyle(alignment: .natural, spacingAfter: size * 0.3)
+                let text = NSMutableAttributedString()
+                if !table.caption.isEmpty {
+                    text.append(runs(table.caption, fontSize: size * 0.9, italic: true,
+                                     paragraph: paragraphStyle(alignment: .center, spacingAfter: size * 0.3)))
+                }
+                for row in table.rows where row.contains(where: { !$0.runs.isEmpty }) {
+                    if text.length > 0 {
+                        text.append(NSAttributedString(string: "\n", attributes: text.attributes(at: text.length - 1, effectiveRange: nil)))
+                    }
+                    for (column, cell) in row.enumerated() {
+                        if column > 0 {
+                            text.append(runs([TextRun("  ·  ")], fontSize: size, paragraph: rowStyle, color: settings.theme.secondaryColor))
+                        }
+                        let line = cell.runs.map { run -> TextRun in
+                            var run = run
+                            run.text = run.text.replacingOccurrences(of: "\n", with: " ")
+                            return run
+                        }
+                        text.append(runs(line, fontSize: size, bold: cell.isHeader, paragraph: rowStyle))
+                    }
+                }
+                piece = text
+            case .media(let media):
+                // A label in the media's place (docs/EPUB3.md).
+                let kind = media.kind == .audio ? "Audio" : "Video"
+                let label = media.title.map { "\(kind): \($0)" } ?? kind
+                piece = runs([TextRun(label, style: .italic)], fontSize: size * 0.85,
+                             paragraph: paragraphStyle(alignment: .center), color: settings.theme.secondaryColor)
             }
             guard piece.length > 0 else {
                 offsets.append(out.length)

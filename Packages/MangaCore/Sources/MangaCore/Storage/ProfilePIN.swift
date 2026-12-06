@@ -165,7 +165,10 @@ public enum ProfilePIN {
 
 /// Wrong-PIN throttling: five free tries, then a lockout that starts at
 /// 30 seconds and doubles with each further miss, up to 15 minutes.
-public struct PINAttemptLimiter: Hashable, Sendable {
+///
+/// Saved in the `PINStore` beside the parental PIN (the Keychain on a real
+/// device), so force-quitting the app doesn't hand out five fresh tries.
+public struct PINAttemptLimiter: Codable, Hashable, Sendable {
     public static let freeAttempts = 5
     public static let firstLockout: TimeInterval = 30
     public static let maxLockout: TimeInterval = 15 * 60
@@ -174,6 +177,23 @@ public struct PINAttemptLimiter: Hashable, Sendable {
     public private(set) var lockedUntil: Date?
 
     public init() {}
+
+    init(failures: Int, lockedUntil: Date?) {
+        self.failures = max(0, failures)
+        self.lockedUntil = lockedUntil
+    }
+
+    enum CodingKeys: String, CodingKey { case failures, lockedUntil }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        failures = max(0, (try? c.decodeIfPresent(Int.self, forKey: .failures)) ?? 0)
+        lockedUntil = (try? c.decodeIfPresent(Date.self, forKey: .lockedUntil)) ?? nil
+    }
+
+    /// True when there's nothing worth saving (no misses since the last
+    /// right PIN).
+    public var isClear: Bool { failures == 0 && lockedUntil == nil }
 
     /// Seconds left before another try is allowed, or nil if allowed now.
     public func lockoutRemaining(now: Date = Date()) -> TimeInterval? {
@@ -192,6 +212,28 @@ public struct PINAttemptLimiter: Hashable, Sendable {
     public mutating func recordSuccess() {
         failures = 0
         lockedUntil = nil
+    }
+
+    /// The stricter of this and `other`: the most misses and the latest
+    /// lockout end. Used when the last save failed, so a Keychain that
+    /// can't be written never gives tries back.
+    ///
+    /// A lockout can never be longer than `maxLockout`, so one that ends
+    /// further out than that (the clock was set back) is cut to
+    /// `maxLockout` from `now` instead of locking for hours.
+    public func merged(with other: PINAttemptLimiter?, now: Date = Date()) -> PINAttemptLimiter {
+        var out = self
+        if let other {
+            out.failures = max(failures, other.failures)
+            switch (lockedUntil, other.lockedUntil) {
+            case let (a?, b?): out.lockedUntil = max(a, b)
+            case let (nil, b): out.lockedUntil = b
+            default: break
+            }
+        }
+        let latest = now.addingTimeInterval(Self.maxLockout)
+        if let until = out.lockedUntil, until > latest { out.lockedUntil = latest }
+        return out
     }
 }
 
@@ -254,10 +296,17 @@ public struct ButtonPINEntry: Hashable, Sendable {
     }
 }
 
-/// Stores each profile's `PINRecord`.
+/// Stores each profile's `PINRecord`, and the wrong-PIN count that goes
+/// with the parental PIN.
 public protocol PINStore: AnyObject, Sendable {
     func record(profile: UUID) -> PINRecord?
     func setRecord(_ record: PINRecord?, profile: UUID)
+    /// The saved wrong-PIN throttle, or nil when there's none.
+    func attemptLimiter() -> PINAttemptLimiter?
+    /// Saves the throttle; nil (or a clear one) removes it. Returns false
+    /// when it couldn't be saved.
+    @discardableResult
+    func setAttemptLimiter(_ limiter: PINAttemptLimiter?) -> Bool
 }
 
 public extension PINStore {
@@ -329,7 +378,11 @@ public extension PINStore {
     @discardableResult
     func setParentalPIN(_ pin: String?, kind: PINKind = .digits,
                         iterations: Int = ProfilePIN.defaultIterations) -> Bool {
-        setPIN(pin, kind: kind, profile: ParentalPIN.id, iterations: iterations)
+        guard setPIN(pin, kind: kind, profile: ParentalPIN.id, iterations: iterations) else { return false }
+        // Setting or removing the PIN is only reachable past the PIN gate or
+        // the forgotten-PIN server login, so the old misses no longer count.
+        setAttemptLimiter(nil)
+        return true
     }
 
     func verifyParental(_ pin: String) -> Bool { verify(pin, profile: ParentalPIN.id) }
@@ -337,6 +390,7 @@ public extension PINStore {
 
 public final class InMemoryPINStore: PINStore, @unchecked Sendable {
     private var values: [UUID: PINRecord] = [:]
+    private var limiter: PINAttemptLimiter?
     private let lock = NSLock()
 
     public init() {}
@@ -350,6 +404,18 @@ public final class InMemoryPINStore: PINStore, @unchecked Sendable {
         lock.lock(); defer { lock.unlock() }
         values[profile] = record
     }
+
+    public func attemptLimiter() -> PINAttemptLimiter? {
+        lock.lock(); defer { lock.unlock() }
+        return limiter
+    }
+
+    @discardableResult
+    public func setAttemptLimiter(_ limiter: PINAttemptLimiter?) -> Bool {
+        lock.lock(); defer { lock.unlock() }
+        self.limiter = limiter?.isClear == false ? limiter : nil
+        return true
+    }
 }
 
 #if canImport(Security)
@@ -357,40 +423,69 @@ public final class InMemoryPINStore: PINStore, @unchecked Sendable {
 /// and aren't synced. The parental PIN goes in the user-independent
 /// keychain (like shared servers), so every Apple TV user has the same one;
 /// old per-profile PINs were per user and are only read to carry them over.
+/// The wrong-PIN throttle sits beside the parental PIN, in the same
+/// keychain, so it outlives a force-quit and is shared by every user.
 public final class KeychainPINStore: PINStore, @unchecked Sendable {
     let service: String
+    /// Keychain account of the saved `PINAttemptLimiter`.
+    static let attemptsAccount = "parental.attempts"
 
     public init(service: String = "com.rustedimac.MangaReader.pins") {
         self.service = service
     }
 
     private func query(_ profile: UUID) -> [String: Any] {
+        query(account: profile.uuidString, userIndependent: profile == ParentalPIN.id)
+    }
+
+    private func query(account: String, userIndependent: Bool) -> [String: Any] {
         var q: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
                                 kSecAttrService as String: service,
-                                kSecAttrAccount as String: profile.uuidString]
+                                kSecAttrAccount as String: account]
         #if os(tvOS)
-        if profile == ParentalPIN.id { q[kSecUseUserIndependentKeychain as String] = true }
+        if userIndependent { q[kSecUseUserIndependentKeychain as String] = true }
         #endif
         return q
     }
 
-    public func record(profile: UUID) -> PINRecord? {
-        var q = query(profile)
+    private func read(_ base: [String: Any]) -> Data? {
+        var q = base
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         var result: AnyObject?
-        guard SecItemCopyMatching(q as CFDictionary, &result) == errSecSuccess,
-              let data = result as? Data else { return nil }
+        guard SecItemCopyMatching(q as CFDictionary, &result) == errSecSuccess else { return nil }
+        return result as? Data
+    }
+
+    @discardableResult
+    private func write(_ data: Data?, _ base: [String: Any]) -> Bool {
+        let deleted = SecItemDelete(base as CFDictionary)
+        guard let data else { return deleted == errSecSuccess || deleted == errSecItemNotFound }
+        var q = base
+        q[kSecValueData as String] = data
+        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        return SecItemAdd(q as CFDictionary, nil) == errSecSuccess
+    }
+
+    public func record(profile: UUID) -> PINRecord? {
+        guard let data = read(query(profile)) else { return nil }
         return try? JSONDecoder().decode(PINRecord.self, from: data)
     }
 
     public func setRecord(_ record: PINRecord?, profile: UUID) {
-        SecItemDelete(query(profile) as CFDictionary)
-        guard let record, let data = try? JSONEncoder().encode(record) else { return }
-        var q = query(profile)
-        q[kSecValueData as String] = data
-        q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        SecItemAdd(q as CFDictionary, nil)
+        write(record.flatMap { try? JSONEncoder().encode($0) }, query(profile))
+    }
+
+    public func attemptLimiter() -> PINAttemptLimiter? {
+        guard let data = read(query(account: Self.attemptsAccount, userIndependent: true)) else { return nil }
+        return try? JSONDecoder().decode(PINAttemptLimiter.self, from: data)
+    }
+
+    @discardableResult
+    public func setAttemptLimiter(_ limiter: PINAttemptLimiter?) -> Bool {
+        let keep = limiter?.isClear == false ? limiter : nil
+        return write(keep.flatMap { try? JSONEncoder().encode($0) },
+              query(account: Self.attemptsAccount, userIndependent: true))
     }
 }
 #endif

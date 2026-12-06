@@ -120,6 +120,17 @@ final class MultiScriptIndexTests: XCTestCase {
         XCTAssertEqual(AlphabetIndex.spokenName("漢"), "Kanji")
     }
 
+    /// Only letters with titles (John 2026-12-03), in index order, # only
+    /// when a title needs it.
+    func testIndexListsOnlyLettersWithTitles() {
+        let titles = ["Willow", "Amber", "나무 아래", "까마귀 정원", "ソラの手紙", "Amber Two"]
+        let present = AlphabetIndex.lettersPresent(in: titles)
+        XCTAssertEqual(present, ["A", "W", "ㄱ", "ㄴ", "さ"])
+        XCTAssertEqual(AlphabetIndex.letters(present: present), ["A", "W", "ㄱ", "ㄴ", "さ"])
+        XCTAssertEqual(AlphabetIndex.letters(present: AlphabetIndex.lettersPresent(in: ["100 Lanterns", "Zephyr"])), ["#", "Z"])
+        XCTAssertEqual(AlphabetIndex.letters(present: []), [])
+    }
+
     func testMixedCategorySortsInIndexOrder() {
         let titles = ["ソラの手紙", "나무 아래", "Willow", "あおい空", "고요한 바다", "100 Lanterns", "Amber", "ぎんいろ", "까마귀 정원"]
         let items = titles.enumerated().map { series("\($0.offset)", $0.element) }
@@ -375,6 +386,37 @@ final class HomeLayoutTests: XCTestCase {
                        "Up to Date goes back after New, which precedes it by default")
         XCTAssertEqual(layout.hidden, [.favorites])
         XCTAssertEqual(layout.visibleRows, [.newlyAdded, .caughtUp, .continueReading, .recentlyUpdated])
+    }
+}
+
+extension HomeLayoutTests {
+    /// Continue Reading is posters until Card is picked, the choice is saved
+    /// only when it isn't the default, and Reset Home Rows leaves it alone.
+    func testContinueReadingStyleDefaultsToPostersAndRoundTrips() throws {
+        var layout = HomeLayout()
+        XCTAssertEqual(layout.continueReadingStyle, .posters)
+        XCTAssertFalse(String(decoding: try JSONEncoder().encode(layout), as: UTF8.self).contains("continueReadingStyle"),
+                       "the default isn't written")
+
+        layout.continueReadingStyle = .card
+        XCTAssertFalse(layout.isDefault)
+        XCTAssertTrue(layout.rowsAreDefault, "the style isn't part of the row order")
+        let decoded = try JSONDecoder().decode(HomeLayout.self, from: JSONEncoder().encode(layout))
+        XCTAssertEqual(decoded.continueReadingStyle, .card)
+        XCTAssertEqual(decoded, layout)
+
+        layout.setHidden(.favorites, true)
+        layout.resetRows()
+        XCTAssertEqual(layout.continueReadingStyle, .card, "Reset Home Rows keeps the style")
+    }
+
+    func testContinueReadingStyleFromOlderOrNewerVersionsReadsAsPosters() throws {
+        let old = try JSONDecoder().decode(HomeLayout.self, from: Data(#"{"order":[],"hidden":[]}"#.utf8))
+        XCTAssertEqual(old.continueReadingStyle, .posters)
+        let future = try JSONDecoder().decode(HomeLayout.self,
+                                              from: Data(#"{"order":[],"hidden":[],"continueReadingStyle":"carousel"}"#.utf8))
+        XCTAssertEqual(future.continueReadingStyle, .posters)
+        XCTAssertEqual(ContinueReadingStyle.allCases.map(\.title), ["Posters", "Card"])
     }
 }
 
