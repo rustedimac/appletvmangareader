@@ -45,7 +45,7 @@ public struct LookupDictionaryManifest: Codable, Hashable, Sendable {
 
 public enum LookupDictionaryRelease {
     /// The fixed release the workflow keeps up to date.
-    public static let base = URL(string: "https://github.com/rustedimac/appletvmangareader/releases/download/learner-dict-latest/")!
+    public static let base = URL(string: "https://github.com/rustedimac/ato-reader-downloads/releases/download/learner-dict-latest/")!
     public static let manifestName = "learner-dict.json"
 
     public static var manifestURL: URL { base.appendingPathComponent(manifestName) }
