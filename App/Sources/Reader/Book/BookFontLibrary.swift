@@ -9,6 +9,9 @@ import MangaCore
 /// - Installed families are checked with `UIFont.fontNames(forFamilyName:)`.
 ///   Apple TV has fewer fonts than iPhone and iPad (no Mincho, no Korean
 ///   serif), so its lists are shorter.
+/// - The app ships Japanese and Korean book fonts (Koburi, Shippori and
+///   Zen Old Mincho; Nanum Myeongjo, MaruBuri, RIDIBatang, and Gowun
+///   Batang for quotes) on every device, registered on first use.
 /// - iPhone and iPad can download Apple's extra system fonts (Korean
 ///   Myeongjo, Chinese Song and Kai, Klee). A downloaded font has to be
 ///   registered again in every launch: asking for it again finishes at once,
@@ -37,6 +40,9 @@ final class BookFontLibrary {
         case .system: return true
         case .family(let family): return Self.hasFamily(family)
         case .downloadable(let family, _): return registered.contains(face.id) || Self.hasFamily(family)
+        case .bundled(let family, _):
+            Self.registerBundledFonts
+            return Self.hasFamily(family)
         }
     }
 
@@ -139,6 +145,20 @@ final class BookFontLibrary {
         }
     }
 
+    /// Registers the fonts the app ships (`App/Resources/Fonts`) for this
+    /// process, once, the first time a book asks for one. Registering only
+    /// maps the files; nothing is read until a glyph is drawn.
+    private static let registerBundledFonts: Void = {
+        for file in BookTypeface.allBundledFiles {
+            let name = (file as NSString).deletingPathExtension, ext = (file as NSString).pathExtension
+            guard let url = Bundle.main.url(forResource: name, withExtension: ext) else {
+                assertionFailure("Bundled font \(file) is missing from the app")
+                continue
+            }
+            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        }
+    }()
+
     private static func hasFamily(_ family: String) -> Bool {
         !UIFont.fontNames(forFamilyName: family).isEmpty
     }
@@ -153,9 +173,13 @@ final class BookFontLibrary {
     /// The body font for a book in `script`, in the picked typeface. Other
     /// scripts in the same text (a Japanese name in an English novel) fall
     /// back to their own picked typefaces, in that order.
+    ///
+    /// `quote` sets block quotes in the script's quote face when it has one
+    /// (Korean: Gowun Batang).
     func font(for script: BookScript, settings: BookSettings, size: CGFloat, bold: Bool = false,
-              italic: Bool = false) -> UIFont {
-        let primary = resolved(for: script, settings: settings)
+              italic: Bool = false, quote: Bool = false) -> UIFont {
+        var primary = resolved(for: script, settings: settings)
+        if quote, let face = BookTypeface.quoteTypeface(for: script), isAvailable(face) { primary = face }
         var descriptor = Self.descriptor(primary, size: size, bold: bold)
         let others = BookScript.allCases.filter { $0 != script && $0.isCJK }
             .map { resolved(for: $0, settings: settings) }
@@ -178,7 +202,7 @@ final class BookFontLibrary {
             var d = UIFont.systemFont(ofSize: size, weight: bold ? .semibold : .regular).fontDescriptor
             if serif, let s = d.withDesign(.serif) { d = s }
             return d
-        case .family(let family), .downloadable(let family, _):
+        case .family(let family), .downloadable(let family, _), .bundled(let family, _):
             let d = UIFontDescriptor(fontAttributes: [.family: family])
             // The family's bold face when it has one (Hiragino W6, …).
             if bold, let b = d.withSymbolicTraits(.traitBold) { return b }
