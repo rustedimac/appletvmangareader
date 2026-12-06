@@ -120,7 +120,7 @@ library.
 **Parental controls**
 
 - Content filters per profile: age rating, libraries, genres and tags
-- Content levels for genres, tags, ages and libraries: Visible, Not on Home, Blurred, Blurred and Locked or Hidden
+- Visible, Blurred or Hidden content levels for genres, tags and ages
 - Parental PIN, one for the household; reset with a Kavita/Komga admin login
 - Button PIN: blind PIN of remote presses that never shows on screen (Apple TV)
 
@@ -321,7 +321,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Content filters per profile: age rating, libraries, genres and tags | Yes | Yes | Yes | Shipped | #19 |  |
-| Content levels for genres, tags, ages and libraries: Visible, Not on Home, Blurred, Blurred and Locked or Hidden | Yes | Yes | Yes | Shipped | #121 #284 |  |
+| Visible, Blurred or Hidden content levels for genres, tags and ages | Yes | Yes | Yes | Shipped | #121 |  |
 | Parental PIN, one for the household; reset with a Kavita/Komga admin login | Yes | Yes | Yes | Shipped | #105 #128 |  |
 | Button PIN: blind PIN of remote presses that never shows on screen | Yes | n/a | n/a | Shipped | #122 |  |
 

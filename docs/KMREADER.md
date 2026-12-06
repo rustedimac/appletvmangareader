@@ -66,7 +66,7 @@ On Apple TV they read page books only (DIVINA, no EPUB or PDF), for Komga only, 
 | Go back to the page you were on after a jump | Yes (Apple TV, iPhone, iPad) | Partly (Apple TV: no) |  | Return after seeking, opening a bookmark or following a link: EPUB only |
 | Siri Remote: one input per action, hold Play/Pause for options, documented button map | Yes (Apple TV) | Partly (Apple TV: yes) |  | "Remote-first" reading on tvOS; no button map described |
 | Reader options change live while reading, per series with global defaults and reset | Yes (Apple TV, iPhone, iPad) | Partly (Apple TV: not stated) |  | The ⋯ menu changes direction, layout and cover handling for the session; defaults in Settings |
-| Content levels for genres, tags, ages and libraries: Visible, Not on Home, Blurred, Blurred and Locked or Hidden | Yes (Apple TV, iPhone, iPad) | Partly (Apple TV: not stated) |  | Only an unread-cover blur is stated; no content levels |
+| Visible, Blurred or Hidden content levels for genres, tags and ages | Yes (Apple TV, iPhone, iPad) | Partly (Apple TV: not stated) |  | Only an unread-cover blur is stated; no content levels |
 | Parental PIN, one for the household; reset with a Kavita/Komga admin login | Yes (Apple TV, iPhone, iPad) | Partly (Apple TV: not stated) |  | Device authentication (Face ID, passcode) per private server; no household PIN stated |
 | Built to tvOS HIG: focus engine, 60 pt safe area, choice panels from the right, value rows | Yes (Apple TV) | Partly (Apple TV: yes) |  | "TV-optimized browsing"; no details |
 
