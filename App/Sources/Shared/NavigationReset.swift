@@ -20,8 +20,6 @@ final class NavigationReset {
     /// (`reselect(_:)`).
     private(set) var reselections: [String: Int] = [:]
     @ObservationIgnored private var pending: [String: Task<Void, Never>] = [:]
-    /// Tabs left for a Search in App: they keep their screens.
-    @ObservationIgnored private var kept: Set<String> = []
 
     init(delay: Duration = UITestingSeed.navigationResetDelay ?? .seconds(10)) {
         self.delay = delay
@@ -46,7 +44,6 @@ final class NavigationReset {
         guard old != new else { return }
         pending[old]?.cancel()
         pending[old] = nil
-        if kept.remove(old) != nil { return }
         // iPhone and iPad keep a tab's screens while it's out of sight (iOS
         // convention); only Apple TV resets it.
         guard Self.resetsTabsLeft else { return }
@@ -55,12 +52,6 @@ final class NavigationReset {
             guard !Task.isCancelled else { return }
             self?.reset(old)
         }
-    }
-
-    /// The next time `tab` is left it keeps its screens (Search in App
-    /// leaves a series page for the Search tab; going back finds it).
-    func keep(_ tab: String) {
-        kept.insert(tab)
     }
 
     #if os(tvOS)

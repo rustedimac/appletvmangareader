@@ -66,6 +66,32 @@ final class KavitaPDFTests: XCTestCase {
         _ = try await client.pages(for: chapter(.pdf))
         XCTAssertEqual(mock.requested.filter { $0.path == "/api/Reader/pdf" }.count, before)
     }
+
+    /// John 2026-12-05: "Page 5 didn't load. The server doesn't have this
+    /// page." The image pipeline reads file URLs itself (offline downloads,
+    /// #155) and never reached `LocalPDFRenderer`, so every PDF page not
+    /// drawn yet failed as a missing file. The reader's own path must draw it.
+    func testImagePipelineDrawsPDFPagesNotDrawnYet() async throws {
+        let pages = try await client.pages(for: chapter(.pdf))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: pages[1].url.path), "not drawn yet")
+        let pipeline = ImagePipeline(transport: mock, diskDirectory: nil, watchesMemoryPressure: false)
+        let image = try await pipeline.load(pages[1].url, server: ImageStubServer(), targetSize: nil, scaling: .fit)
+        XCTAssertGreaterThan(image.pixelSize.width, image.pixelSize.height, "page 2 is the wide one")
+        let first = try await pipeline.load(pages[0].url, server: ImageStubServer(), targetSize: nil, scaling: .fit)
+        XCTAssertLessThan(first.pixelSize.width, first.pixelSize.height)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: pages[1].url.path), "kept once drawn")
+    }
+
+    func testAFileThatIsNotAPDFPageIsStillReportedMissing() async throws {
+        let missing = cacheDir.appendingPathComponent("nothing-here/p0004.jpg")
+        let pipeline = ImagePipeline(transport: mock, diskDirectory: nil, watchesMemoryPressure: false)
+        do {
+            _ = try await pipeline.load(missing, server: ImageStubServer(), targetSize: nil, scaling: .fit)
+            XCTFail("expected an error")
+        } catch {
+            XCTAssertEqual(error as? MangaError, .notFound)
+        }
+    }
     #endif
 
     func testOtherChaptersStillUseKavitaPageImages() async throws {
