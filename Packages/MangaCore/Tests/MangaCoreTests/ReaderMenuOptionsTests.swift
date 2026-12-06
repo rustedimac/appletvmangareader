@@ -2,6 +2,51 @@ import XCTest
 @testable import MangaCore
 
 final class ReaderMenuOptionsTests: XCTestCase {
+    /// The first screen is the everyday rows; the rest sit in closed groups.
+    func testPlanKeepsEverydayRowsFirst() {
+        let tv = ReaderMenuOptions.plan(for: ReaderSettings(mode: .paged, layout: .double))
+        XCTAssertEqual(tv.everyday, [.mode, .layout, .direction, .firstPageAlone, .fit])
+        XCTAssertEqual(tv.groups.map(\.group), [.display, .touch])
+        XCTAssertEqual(tv.groups[0].items, [.cropBorders, .background, .directionCue])
+        XCTAssertEqual(tv.groups[1].items, [.zoom, .keepZoom, .naturalScrolling])
+
+        let single = ReaderMenuOptions.plan(for: ReaderSettings(mode: .paged, layout: .single))
+        XCTAssertEqual(single.everyday, [.mode, .layout, .direction, .fit])
+        XCTAssertEqual(single.groups[0].items, [.cropBorders, .splitWidePages, .background, .directionCue])
+
+        let touch = ReaderMenuOptions.plan(for: ReaderSettings(mode: .paged, layout: .single), touch: true)
+        XCTAssertEqual(touch.everyday, [.mode, .layout, .direction, .fit])
+        XCTAssertEqual(touch.groups[0].items, [.splitWidePages, .cropBorders, .background, .directionCue, .orientationLock])
+        XCTAssertEqual(touch.groups[1].items.first, .tapZones)
+
+        // The vertical reader on Apple TV has no zoom rows: no empty group.
+        let webtoon = ReaderMenuOptions.plan(for: .webtoonDefault)
+        XCTAssertEqual(webtoon.everyday, [.mode, .webtoonWidth, .autoScroll])
+        XCTAssertEqual(webtoon.groups.map(\.group), [.display])
+    }
+
+    /// The plan only arranges rows: it never adds or drops one.
+    func testPlanHoldsEveryRowOnce() {
+        for mode in ReadingMode.allCases {
+            for layout in PageLayout.allCases {
+                for touch in [false, true] {
+                    let s = ReaderSettings(mode: mode, layout: layout)
+                    let plan = ReaderMenuOptions.plan(for: s, touch: touch)
+                    let rows = plan.everyday + plan.groups.flatMap(\.items)
+                    XCTAssertEqual(rows.count, Set(rows).count, "\(mode) \(layout) touch \(touch): a row twice")
+                    XCTAssertEqual(Set(rows), Set(ReaderMenuOptions.items(for: s, touch: touch)),
+                                   "\(mode) \(layout) touch \(touch)")
+                }
+            }
+        }
+    }
+
+    func testGroupTitles() {
+        XCTAssertEqual(ReaderMenuGroup.touch.title(touch: true), "Taps and Zoom")
+        XCTAssertEqual(ReaderMenuGroup.touch.title(touch: false), "Zoom")
+        XCTAssertEqual(ReaderMenuGroup.display.title(touch: true), "Page Display")
+    }
+
     func testPagedDoubleShowsPairingRows() {
         let s = ReaderSettings(mode: .paged, layout: .double)
         XCTAssertEqual(ReaderMenuOptions.items(for: s),

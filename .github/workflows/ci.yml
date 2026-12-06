@@ -56,7 +56,7 @@ jobs:
       tvos_where: ${{ steps.route.outputs.tvos_where }}
       ios_where: ${{ steps.route.outputs.ios_where }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 2
       - id: pick
@@ -100,7 +100,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: python3 tools/check_pinned_headers.py
       # Literal radii, fixed font sizes, off-table text styles, Section("…")
       # headers and "Retry" labels (see tools/check_design_tokens.py).
@@ -141,7 +141,7 @@ jobs:
     runs-on: ${{ (vars.MAC_RUNNER == 'on' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.core_where == 'mac'))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Select Xcode
         if: runner.environment == 'github-hosted'
         # The xcode-27 image (every GitHub-hosted run since 2026-12-06): its
@@ -195,7 +195,7 @@ jobs:
     # the last class at 120, so it is 180. See docs/CI.md.
     timeout-minutes: 180
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # A PR checks out GitHub's merge commit; its first parent is the
           # base, so HEAD^1..HEAD is exactly the PR's change.
@@ -326,7 +326,7 @@ jobs:
           exit $status
       - name: Upload results
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: xcodebuild-results
           path: build/
@@ -342,7 +342,7 @@ jobs:
           fi
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: tvos-screenshots
           path: build/screens/
@@ -382,7 +382,7 @@ jobs:
       group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'gh-main-ios' || format('ios-{0}', github.run_id) }}
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           # HEAD^1..HEAD is the PR's change (see the tvOS job).
           fetch-depth: 2
@@ -573,7 +573,7 @@ jobs:
           done
       - name: Upload screenshots
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ios-screenshots
           path: build/shots/
@@ -581,7 +581,7 @@ jobs:
           retention-days: 7
       - name: Upload results
         if: failure() || cancelled()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ios-results
           path: build/
@@ -607,7 +607,7 @@ jobs:
       issues: write
       actions: read
     steps:
-      - uses: actions/github-script@v7
+      - uses: actions/github-script@v9
         env:
           # A job Choose jobs picked but that skipped means one it needs
           # failed, so count it too. Jobs the change can't affect skip on
