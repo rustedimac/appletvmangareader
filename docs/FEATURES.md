@@ -14,7 +14,7 @@ it; see the end of this page).
 | Open PR | 3 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
-| Planned | 5 |
+| Planned | 6 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -273,6 +273,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | PDF chapters from the PDF's own outline: In This Book list, previous / next chapter | Yes | Yes | Yes | Open PR | #245 | Read from the PDF the device draws (Kavita, OPDS, Calibre, folders), even while it downloads; Komga fetches the file once in the background; kept per book |
 | Picture-only EPUBs open in the image readers | Yes | Yes | Yes | Shipped | #93 |  |
 | Footnote pop-ups, paragraph-exact Kavita resume | No | No | No | Planned | docs/BOOKS-AND-PDF.md |  |
+| Lightning-fast book opening: even very long EPUB chapters open and re-flow in a blink | No | No | No | Planned | #303 | Headline feature (John 2026-12-05). Engine per platform from the #303 device benchmark: WebKit on iPhone/iPad, TextKit 2 on Apple TV. Measured on a 249 KB chapter: iPhone 16 Pro opens in 83 ms (today 1667), iPad Air 13 in 67 ms (today 1200), Apple TV 4K in 469 ms (today 3086); text size change 123 / 126 / 474 ms. Engine PRs add an open-time budget test so it can't regress. |
 
 ### Picture and page tools
 
