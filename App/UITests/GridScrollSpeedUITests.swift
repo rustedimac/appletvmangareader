@@ -52,9 +52,12 @@ final class GridScrollSpeedUITests: XCTestCase {
         }
         let poster = app.buttons["poster.1"]
         XCTAssertTrue(poster.waitForExistence(timeout: 15), "No poster.1:\n\(app.debugDescription)")
-        for _ in 0..<6 where !poster.hasFocus {
+        // Stop at the first focused poster: one press too many scrolls the
+        // grid and poster.1 leaves the lazy grid.
+        let anyPoster = app.buttons.matching(NSPredicate(format: "hasFocus == true AND identifier BEGINSWITH 'poster.'")).firstMatch
+        for _ in 0..<6 where !anyPoster.exists {
             remote.press(.down)
-            Thread.sleep(forTimeInterval: 0.4)
+            Thread.sleep(forTimeInterval: 0.6)
         }
     }
 
