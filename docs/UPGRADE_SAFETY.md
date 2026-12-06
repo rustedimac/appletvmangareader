@@ -27,6 +27,14 @@ Pencil Draws survives a round trip through an iPhone or an Apple TV. The
 newest such field, `halfPageZoom`, is in
 `appstate-v1-2026-12-03-half-page-zoom.json`.
 
+A series' own reader settings (`readerOverrides`) hold only the settings
+changed for that series (`ReaderSettingsOverride`, since 2026-12-06). Older
+builds saved a full copy there; it still loads as is, and the app trims it
+once at launch (`AppState.adoptSparseReaderOverrides()`) to the settings that
+differ from the profile default, keeping mode and direction, so the series
+reads the same and later default changes reach it. The sparse shape is in
+`appstate-v1-2026-12-06-sparse-overrides.json`.
+
 Not covered on purpose, because they are rebuilt: the iCloud sync ledger
 (Caches), the Top Shelf snapshot (rewritten on every launch), image caches.
 Small flags (`mangareader.icloud.enabled`, reader hint counts) are plain

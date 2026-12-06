@@ -141,6 +141,11 @@ enum SavedFormats {
         // sepia over every page). Built on the authors fixture, so the
         // newest covers everything.
         "appstate-v1-2026-12-05-page-tint",
+        // A series' reader settings saved sparse: only the settings changed
+        // for it (overlap audit O-01, 2026-12-06), here Background and the
+        // picture's Page Tone, next to an older full copy. Built on the
+        // page-tint fixture, so the newest covers everything.
+        "appstate-v1-2026-12-06-sparse-overrides",
     ]
     static var newestAppState: String { appStateFixtures.last! }
 
@@ -315,6 +320,12 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.pencilDraws, .always)
         XCTAssertTrue(reader.halfPageZoom)
         XCTAssertEqual(s.profileData[me.uuidString]?.defaultReaderSettings.halfPageZoom, true)
+        // A sparse override: its two settings, the rest from the default.
+        let tideReader = s.readerSettings(for: tide, profile: me)
+        XCTAssertEqual(tideReader.background, .white)
+        XCTAssertEqual(tideReader.picture.tint, .warm)
+        XCTAssertEqual(tideReader.picture.tone, s.profileData[me.uuidString]?.defaultReaderSettings.picture.tone)
+        XCTAssertEqual(tideReader.mode, s.profileData[me.uuidString]?.defaultReaderSettings.mode)
     }
 
     /// Tap zones saved before the Mihon-style layouts keep what they did.
