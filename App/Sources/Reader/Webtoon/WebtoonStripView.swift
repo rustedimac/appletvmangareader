@@ -67,7 +67,12 @@ final class WebtoonContainerView: UIView {
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        if scrollView.frame != bounds { scrollView.frame = bounds }
+        // Bounds and center, never `frame`: the swipe-to-close drag moves
+        // and shrinks the strip with a transform, which a frame set here
+        // (the meter relays out four times a second) would undo.
+        if scrollView.bounds.size != bounds.size { scrollView.bounds.size = bounds.size }
+        let middle = CGPoint(x: bounds.midX, y: bounds.midY)
+        if scrollView.center != middle { scrollView.center = middle }
         if let meterView {
             let size = meterView.intrinsicContentSize
             let inset = safeAreaInsets
@@ -531,6 +536,9 @@ final class WebtoonScrollDriver {
 
     var isActive: Bool { link != nil }
 
+    /// Coasting after a swipe: a finger touching down stops it.
+    var isCoasting: Bool { flingVelocity != 0 }
+
     /// The display link's frame rate: the screen's full rate (120 Hz on
     /// ProMotion, 60 elsewhere). Without asking, a ProMotion screen may run
     /// a custom display link at 60 or lower, which reads as choppy next to
@@ -627,7 +635,11 @@ final class WebtoonScrollDriver {
         guard let scrollView else { stop(); return }
         if lastFrame > 0 { onFrame?(link.timestamp - lastFrame, link.targetTimestamp - link.timestamp) }
         lastFrame = link.timestamp
-        let now = CACurrentMediaTime()
+        // Positions are for the moment this frame reaches the screen, and
+        // steps are measured between those moments, so every frame moves by
+        // the same amount at a steady rate (the time this code happens to
+        // run at varies, which reads as judder at 120 Hz).
+        let now = link.targetTimestamp
         let dt = min(0.25, max(0, now - lastTick))
         lastTick = now
         let scale = max(1, scrollView.traitCollection.displayScale)
