@@ -91,13 +91,13 @@ PUBLIC "-//W3C//DTD SVG 1.1//EN"
  </g>
  <g id="Symbols">
   <g id="Black-S" transform="matrix(1 0 0 1 2888.14 696)">
-   <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary SFSymbolsPreviewWireframe" d="M7.4 -61.1295L81.4 -61.1295L81.4 -50.0295L7.4 -50.0295L7.4 -61.1295ZM18.5 -40.7795L70.3 -40.7795L70.3 -29.6795L18.5 -29.6795L18.5 -40.7795ZM29.6 -20.4295L59.2 -20.4295L59.2 -9.3295L29.6 -9.3295L29.6 -20.4295Z"/>
+   <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary SFSymbolsPreviewWireframe" d="M2.6825 -64.182L86.1175 -64.182L86.1175 -53.082L2.6825 -53.082L2.6825 -64.182ZM15.4475 -40.7795L73.3525 -40.7795L73.3525 -29.6795L15.4475 -29.6795L15.4475 -40.7795ZM28.2125 -17.377L60.5875 -17.377L60.5875 -6.277L28.2125 -6.277L28.2125 -17.377Z"/>
   </g>
   <g id="Regular-S" transform="matrix(1 0 0 1 1409.39 696)">
-   <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary SFSymbolsPreviewWireframe" d="M9.7125 -58.817L79.0875 -58.817L79.0875 -52.342L9.7125 -52.342L9.7125 -58.817ZM20.8125 -38.467L67.9875 -38.467L67.9875 -31.992L20.8125 -31.992L20.8125 -38.467ZM31.9125 -18.117L56.8875 -18.117L56.8875 -11.642L31.9125 -11.642L31.9125 -18.117Z"/>
+   <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary SFSymbolsPreviewWireframe" d="M4.995 -61.8695L83.805 -61.8695L83.805 -55.3945L4.995 -55.3945L4.995 -61.8695ZM17.76 -38.467L71.04 -38.467L71.04 -31.992L17.76 -31.992L17.76 -38.467ZM30.525 -15.0645L58.275 -15.0645L58.275 -8.5895L30.525 -8.5895L30.525 -15.0645Z"/>
   </g>
   <g id="Ultralight-S" transform="matrix(1 0 0 1 522.072 696)">
-   <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary SFSymbolsPreviewWireframe" d="M12.025 -56.5045L76.775 -56.5045L76.775 -54.6545L12.025 -54.6545L12.025 -56.5045ZM23.125 -36.1545L65.675 -36.1545L65.675 -34.3045L23.125 -34.3045L23.125 -36.1545ZM34.225 -15.8045L54.575 -15.8045L54.575 -13.9545L34.225 -13.9545L34.225 -15.8045Z"/>
+   <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary SFSymbolsPreviewWireframe" d="M7.3075 -59.557L81.4925 -59.557L81.4925 -57.707L7.3075 -57.707L7.3075 -59.557ZM20.0725 -36.1545L68.7275 -36.1545L68.7275 -34.3045L20.0725 -34.3045L20.0725 -36.1545ZM32.8375 -12.752L55.9625 -12.752L55.9625 -10.902L32.8375 -10.902L32.8375 -12.752Z"/>
   </g>
  </g>
 </svg>

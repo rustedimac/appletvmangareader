@@ -91,13 +91,13 @@ PUBLIC "-//W3C//DTD SVG 1.1//EN"
  </g>
  <g id="Symbols">
   <g id="Black-S" transform="matrix(1 0 0 1 2888.14 696)">
-   <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary SFSymbolsPreviewWireframe" d="M18.5 -68.9784L78.1489 -9.3295L70.3 -1.4806L10.6511 -61.1295L18.5 -68.9784ZM78.1489 -61.1295L18.5 -1.4806L10.6511 -9.3295L70.3 -68.9784L78.1489 -61.1295Z"/>
+   <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary SFSymbolsPreviewWireframe" d="M14.615 -72.8634L82.0339 -5.4445L74.185 2.4044L6.7661 -65.0145L14.615 -72.8634ZM82.0339 -65.0145L14.615 2.4044L6.7661 -5.4445L74.185 -72.8634L82.0339 -65.0145Z"/>
   </g>
   <g id="Regular-S" transform="matrix(1 0 0 1 1409.39 696)">
-   <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary SFSymbolsPreviewWireframe" d="M18.5 -65.708L74.8785 -9.3295L70.3 -4.751L13.9215 -61.1295L18.5 -65.708ZM74.8785 -61.1295L18.5 -4.751L13.9215 -9.3295L70.3 -65.708L74.8785 -61.1295Z"/>
+   <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary SFSymbolsPreviewWireframe" d="M14.615 -69.593L78.7635 -5.4445L74.185 -0.866L10.0365 -65.0145L14.615 -69.593ZM78.7635 -65.0145L14.615 -0.866L10.0365 -5.4445L74.185 -69.593L78.7635 -65.0145Z"/>
   </g>
   <g id="Ultralight-S" transform="matrix(1 0 0 1 522.072 696)">
-   <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary SFSymbolsPreviewWireframe" d="M18.5 -62.4376L71.6081 -9.3295L70.3 -8.0214L17.1919 -61.1295L18.5 -62.4376ZM71.6081 -61.1295L18.5 -8.0214L17.1919 -9.3295L70.3 -62.4376L71.6081 -61.1295Z"/>
+   <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary SFSymbolsPreviewWireframe" d="M14.615 -66.3226L75.4931 -5.4445L74.185 -4.1363L13.3069 -65.0145L14.615 -66.3226ZM75.4931 -65.0145L14.615 -4.1363L13.3069 -5.4445L74.185 -66.3226L75.4931 -65.0145Z"/>
   </g>
  </g>
 </svg>
