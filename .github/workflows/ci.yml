@@ -119,6 +119,8 @@ jobs:
       - run: python3 tools/check_secure_fields.py
       # Apple TV text at least body size in settings, 23 pt anywhere (tools/check_tv_text_size.py).
       - run: python3 tools/check_tv_text_size.py
+      # App icon and Top Shelf images: Apple sizes, opaque where required (tools/check_brand_assets.py).
+      - run: python3 tools/check_brand_assets.py
       # Every test class is named in docs/TESTING_GUIDE.md; check IDs unique.
       - run: python3 tools/check_testing_guide.py
       # The Mac's queue script compiles and its rules hold (tools/mac_slot.py).
