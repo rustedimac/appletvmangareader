@@ -42,7 +42,7 @@ struct StatsCalendar: View {
     }
 
     private func days(_ block: CalendarBlock) -> some View {
-        Grid(horizontalSpacing: StatsMetrics.cellGap, verticalSpacing: StatsMetrics.cellGap) {
+        SwiftUI.Grid(horizontalSpacing: StatsMetrics.cellGap, verticalSpacing: StatsMetrics.cellGap) {
             GridRow {
                 ForEach(weekdays.indices, id: \.self) { index in
                     Text(weekdays[index])
