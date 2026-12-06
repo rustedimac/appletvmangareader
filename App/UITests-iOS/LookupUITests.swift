@@ -330,12 +330,7 @@ final class LookupUITests: XCTestCase {
 
     /// Vertical Japanese and a conjugated verb: the card shows the
     /// dictionary form, how the printed form is built and a hiragana reading.
-    /// The system's text recognition reads vertical lines from iOS 26; on
-    /// iOS 18 it returns nothing for them (docs/LOOKUP.md, "Which iOS").
     func testVerticalBubbleShowsTheDictionaryForm() throws {
-        guard #available(iOS 26, *) else {
-            throw XCTSkip("iOS 18's text recognition doesn't read vertical Japanese; Look Up reads it from iOS 26")
-        }
         launchReader(["-readerLookUp", "1"])
         waitForPage()
         open(spot(.vertical))

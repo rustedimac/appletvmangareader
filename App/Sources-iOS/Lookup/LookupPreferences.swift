@@ -36,10 +36,7 @@ enum LookupModelPick {
     static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? standard }
 
     /// The device has Apple Intelligence (it may be off in Settings or still downloading).
-    static var isEligibleDevice: Bool {
-        if #available(iOS 26, *) { return OnDeviceSensePicker.isEligibleDevice }
-        return false
-    }
+    static var isEligibleDevice: Bool { OnDeviceSensePicker.isEligibleDevice }
 }
 
 /// The voices Look Up speaks with (docs/LOOKUP.md, "Voices").

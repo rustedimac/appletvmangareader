@@ -166,14 +166,8 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             // capsule's end gets the difference: the last glyph sits as far
             // from its end as Close's from the other. Ending in the title
             // (no buttons there), the text's own end inset.
-            // Before iOS 26 (edge-to-edge bars) the same holds against the
-            // page bar's ends: Close's glyph over Play's, the last button's
-            // over Options' (on iOS 18 Close sat 4 pt left of Play and the
-            // last button 8 pt right of Options).
-            .readerBarSurface(trailing: endsInButton ? ReaderBarMetrics.groupedEndInset : ReaderBarMetrics.textTrailing,
-                              fallback: EdgeInsets(top: 0, leading: ReaderBarMetrics.fallbackFullEnd, bottom: Space.xs,
-                                                   trailing: endsInButton ? ReaderBarMetrics.fallbackEnd : Space.s))
-            .padding(.top, Glass.isAvailable ? Space.xs : 0)
+            .readerBarSurface(trailing: endsInButton ? ReaderBarMetrics.groupedEndInset : ReaderBarMetrics.textTrailing)
+            .padding(.top, Space.xs)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("reader.chrome")
             Spacer(minLength: 0)
@@ -189,7 +183,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         .glassGroup()
         .environment(\.colorScheme, .dark)
         // On glass the system picks the label's vibrancy over the page.
-        .foregroundStyle(Glass.isAvailable ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
+        .foregroundStyle(.primary)
         .transition(.opacity)
     }
 
@@ -219,10 +213,8 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // minimum wider than an iPhone sheet pushed the
                 // rows past its left edge.
                 .frame(idealWidth: 420, idealHeight: 640)
-                // iOS 26: the system's Liquid Glass sheet/popover,
-                // which follows Clear/Tinted and Reduce Transparency.
-                // Older: solid, so the page doesn't show through.
-                .readerOptionsBackground()
+                // The system's Liquid Glass sheet/popover, which
+                // follows Clear/Tinted and Reduce Transparency.
                 // The reader is dark-backed whatever the system
                 // setting; a popover doesn't inherit the chrome's
                 // scheme, so set it on the presentation.
@@ -258,43 +250,25 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
 }
 
 extension View {
-    /// The reader's top and bottom bars. iOS/iPadOS 26: a floating Liquid
-    /// Glass capsule inset from the edges, as the system's own bars are,
-    /// following the device's Liquid Glass and transparency settings.
-    /// Older: an edge-to-edge system material.
+    /// The reader's top and bottom bars: a floating Liquid Glass capsule
+    /// inset from the edges, as the system's own bars are, following the
+    /// device's Liquid Glass and transparency settings.
     ///
-    /// On glass both bars are capsules exactly `ReaderBarMetrics.height`
+    /// Both bars are capsules exactly `ReaderBarMetrics.height`
     /// tall: a 44 pt button at either end sits `inset` from the edge,
     /// concentric with the capsule's end. `trailing` is wider where the bar
     /// ends in text (the page counter) rather than a button.
-    @ViewBuilder
     func readerBarSurface(leading: CGFloat = ReaderBarMetrics.inset,
-                          trailing: CGFloat = ReaderBarMetrics.inset,
-                          fallback: EdgeInsets) -> some View {
-        if Glass.isAvailable {
-            padding(.vertical, ReaderBarMetrics.inset)
-                .padding(.leading, leading)
-                .padding(.trailing, trailing)
-                .frame(minHeight: ReaderBarMetrics.height)
-                .glassChrome(in: Capsule())
-                // The bars' edges line up with the app's content margin
-                // (16 / 20 pt, `Layout.contentMargin`), the same line the
-                // large titles and form cards start on.
-                .modifier(ReaderBarSideInset())
-        } else {
-            padding(fallback)
-                .background(.ultraThinMaterial)
-        }
-    }
-
-    /// The options popover / sheet: the system's glass on iOS 26, else solid.
-    @ViewBuilder
-    func readerOptionsBackground() -> some View {
-        if Glass.isAvailable {
-            self
-        } else {
-            presentationBackground(Color(uiColor: .systemGroupedBackground))
-        }
+                          trailing: CGFloat = ReaderBarMetrics.inset) -> some View {
+        padding(.vertical, ReaderBarMetrics.inset)
+            .padding(.leading, leading)
+            .padding(.trailing, trailing)
+            .frame(minHeight: ReaderBarMetrics.height)
+            .glassChrome(in: Capsule())
+            // The bars' edges line up with the app's content margin
+            // (16 / 20 pt, `Layout.contentMargin`), the same line the
+            // large titles and form cards start on.
+            .modifier(ReaderBarSideInset())
     }
 }
 
@@ -311,12 +285,6 @@ enum ReaderBarMetrics {
     /// the button gave up, so its glyph is as far from the end as a 44 pt
     /// button's.
     static let groupedEndInset: CGFloat = inset + (Size.minTarget - groupedWidth) / 2
-    /// Before iOS 26 (edge-to-edge bars): from the screen's edge to a
-    /// grouped button at a bar's end.
-    static let fallbackEnd: CGFloat = Space.l
-    /// The same for a 44 pt button (Close): nearer the edge by half of what
-    /// a grouped button gave up, so the two glyphs sit on one line.
-    static let fallbackFullEnd: CGFloat = fallbackEnd - (Size.minTarget - groupedWidth) / 2
     /// Bottom bar: from the last glyph or text to the capsule's end.
     static let textTrailing: CGFloat = Space.l
     /// The bottom bar's lower edge sits this far above the home indicator
@@ -330,28 +298,24 @@ enum ReaderBarMetrics {
     static let largestGlyphSize: DynamicTypeSize = .xxLarge
 }
 
-/// iOS 26 glass: the bottom bar sits just above the home indicator instead
+/// The glass bottom bar sits just above the home indicator instead
 /// of a full safe-area inset above it (John, 2026-11-29: too much empty
 /// space under the bar). Screens without a home indicator keep `Space.s`.
 private struct ReaderBottomBarPlacement: ViewModifier {
     @State private var safeBottom: CGFloat = 0
 
     func body(content: Content) -> some View {
-        if Glass.isAvailable {
-            content
-                // With a home indicator (any bottom safe area): 8 pt above
-                // its 13 pt band, the same 21 pt on iPhone and iPad. The
-                // iPad's 20 pt safe area minus 13 left the bar under the
-                // indicator. No indicator (iPhone SE): 8 pt from the edge.
-                .padding(.bottom, safeBottom > 0 ? ReaderBarMetrics.homeIndicatorClearance + Space.s : Space.s)
-                .ignoresSafeArea(.container, edges: .bottom)
-                .background {
-                    Color.clear
-                        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { safeBottom = $0 }
-                }
-        } else {
-            content
-        }
+        content
+            // With a home indicator (any bottom safe area): 8 pt above
+            // its 13 pt band, the same 21 pt on iPhone and iPad. The
+            // iPad's 20 pt safe area minus 13 left the bar under the
+            // indicator. No indicator (iPhone SE): 8 pt from the edge.
+            .padding(.bottom, safeBottom > 0 ? ReaderBarMetrics.homeIndicatorClearance + Space.s : Space.s)
+            .ignoresSafeArea(.container, edges: .bottom)
+            .background {
+                Color.clear
+                    .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { safeBottom = $0 }
+            }
     }
 }
 
@@ -450,9 +414,7 @@ struct ReaderPageBar: View {
             }
         }
         .readerBarSurface(leading: ReaderBarMetrics.groupedEndInset,
-                          trailing: options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset,
-                          fallback: EdgeInsets(top: Space.s, leading: ReaderBarMetrics.fallbackEnd, bottom: Space.s,
-                                               trailing: ReaderBarMetrics.fallbackEnd))
+                          trailing: options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset)
         // While the slider moves, the page it would open.
         .overlay(alignment: .top) {
             if let dragging {

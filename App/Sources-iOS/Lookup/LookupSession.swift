@@ -456,7 +456,7 @@ final class LookupSession {
         next.tokenIndex = Self.tokenIndex(in: tokens, bubble: bubble, x: x, y: y) ?? tokens.firstIndex(where: \.isWord) ?? tokens.firstIndex(where: \.isUnknownJapanese)
         apply(next)
         translateForContext(text)
-        if LookupModelPick.isOn, #available(iOS 26, *) { OnDeviceSensePicker.prewarm() }
+        if LookupModelPick.isOn { OnDeviceSensePicker.prewarm() }
     }
 
     /// Translates the bubble into English in the background, once per text,
@@ -549,7 +549,7 @@ final class LookupSession {
     /// among the entries the sentence can't choose between. The card shows
     /// the grammar and translation pick until the answer comes.
     private func askModel(_ selection: Selection) {
-        guard LookupModelPick.isOn, #available(iOS 26, *), OnDeviceSensePicker.isAvailable, let token = selection.token else { return }
+        guard LookupModelPick.isOn, OnDeviceSensePicker.isAvailable, let token = selection.token else { return }
         let matches = selection.candidates
         let english = contextTranslations[selection.bubble.text]
         var group = LookupCandidates.undecided(matches, usage: token.usage, translation: english)

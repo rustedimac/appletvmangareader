@@ -43,7 +43,7 @@ struct BookReaderMenu: View {
             panel
                 .frame(width: 900)
                 .frame(maxHeight: .infinity, alignment: .top)
-                .glassChromePanel(fallback: .thickMaterial)
+                .glassChromePanel()
                 // A row's choices slide in over the drawer; the rows behind
                 // keep their place, so focus returns to the same row.
                 .choicePanel(isPresented: openSpec != nil) {

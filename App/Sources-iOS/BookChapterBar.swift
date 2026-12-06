@@ -56,7 +56,7 @@ struct BookChapterBar: View {
                 arrow(forward: true)
             }
         }
-        .readerBarSurface(fallback: EdgeInsets(top: Space.xs, leading: Space.s, bottom: Space.xs, trailing: Space.s))
+        .readerBarSurface()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.chapter.bar")
     }
