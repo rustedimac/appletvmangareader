@@ -438,7 +438,7 @@ final class LookupUITests: XCTestCase {
         waitForPage()
         open(spot(.horizontal))
         let saveWord = app.buttons["lookup.card.saveWord"]
-        XCTAssertTrue(saveWord.waitForExistence(timeout: 5), "No Save Word:\n\(app.debugDescription)")
+        XCTAssertTrue(saveWord.waitForExistence(slow: 5), "No Save Word:\n\(app.debugDescription)")
         XCTAssertEqual(saveWord.label, "Save Word")
         saveWord.tap()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Saved'"), object: saveWord)],
