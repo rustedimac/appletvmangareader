@@ -10,11 +10,17 @@ name: Look Up dictionary
 # CC BY-SA 4.0 (tools/learner-dict/NOTICE.md goes with it). Runs on Linux.
 on:
   workflow_dispatch:
+    inputs:
+      allow_shrink:
+        description: Publish to learner-dict-latest even if it has under 95% of the current entries
+        type: boolean
+        default: false
   schedule:
     - cron: "0 9 3 * *"   # the 3rd of each month
 
 permissions:
   contents: write
+  issues: write   # a failed or blocked build opens an issue (below)
 
 concurrency:
   group: learner-dict
@@ -72,6 +78,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ steps.build.outputs.version }}
+          ALLOW_SHRINK: ${{ inputs.allow_shrink && '1' || '0' }}
         run: |
           notes="Japanese Look Up dictionary for Manga Reader, built $VERSION. Licence: CC BY-SA 4.0, credits in NOTICE.md (JMdict and KANJIDIC2 © Electronic Dictionary Research and Development Group; Kanjium pitch accents; unofficial JLPT levels). Not an app release."
           files=(out/learner-dict.sqlite.gz out/learner-dict.json out/NOTICE.md out/learner-gloss-*.sqlite.gz out/learner-gloss-*.json)
@@ -81,6 +88,21 @@ jobs:
           else
             gh release create "learner-dict-$VERSION" "${files[@]}" --title "Look Up dictionary $VERSION" --notes "$notes" --latest=false
           fi
+          # Guard the release the app reads: a new build may not lose more than
+          # 5% of the entries the current one has (a broken source would
+          # otherwise go straight to every user). The dated release above
+          # still has it, for a look. Override: run by hand with the
+          # allow_shrink input.
+          if gh release download learner-dict-latest -p learner-dict.json -O prev.json 2>/dev/null; then
+            python3 - <<'PY'
+          import json, os, sys
+          old = int(json.load(open("prev.json"))["entries"])
+          new = int(json.load(open("out/learner-dict.json"))["entries"])
+          print(f"entries: latest {old}, new {new}")
+          if new < old * 0.95 and os.environ.get("ALLOW_SHRINK") != "1":
+              sys.exit(f"::error::new build has {new} entries, under 95% of the current {old}; not publishing to learner-dict-latest")
+          PY
+          fi
           # The fixed release the app reads. The database goes up before the
           # manifest, so the manifest never names a file that isn't there yet.
           if ! gh release view learner-dict-latest >/dev/null 2>&1; then
@@ -89,3 +111,24 @@ jobs:
           gh release upload learner-dict-latest out/learner-dict.sqlite.gz out/learner-gloss-*.sqlite.gz out/NOTICE.md --clobber
           gh release upload learner-dict-latest out/learner-dict.json out/learner-gloss-*.json --clobber
           gh release edit learner-dict-latest --notes "$notes"
+      # A failed or blocked monthly build opens (or comments on) an issue, so
+      # it's noticed without anyone approving each month. A green run closes it.
+      - name: Report failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="Look Up dictionary build failed"
+          body="The monthly Look Up dictionary build failed or was blocked, so learner-dict-latest was not updated (the app keeps the previous dictionary): $URL
+
+          A blocked publish means the new build had under 95% of the published entries. Check the sources; to publish anyway, run the workflow by hand with allow_shrink."
+          n=$(gh issue list --state open --search "in:title \"$title\"" --json number --jq '.[0].number')
+          if [ -n "$n" ]; then gh issue comment "$n" --body "$body"; else gh issue create --title "$title" --body "$body"; fi
+      - name: Close the failure issue
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh issue list --state open --search 'in:title "Look Up dictionary build failed"' --json number --jq '.[0].number')
+          [ -z "$n" ] || gh issue close "$n" --comment "Built and published ${{ steps.build.outputs.version }}."

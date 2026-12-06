@@ -410,8 +410,10 @@ def check_pr(base):
             names = subprocess.run(["git", "diff", "--name-only", base, "HEAD"], cwd=ROOT,
                                    capture_output=True, text=True, check=True).stdout.split()
         except subprocess.CalledProcessError as e:
-            print(f"features: can't diff against {base} ({e.stderr.strip()}); skipping the PR rule")
-            return []
+            # Fail, don't skip: skipping also dropped the rule against
+            # committing FEATURES.md/KMREADER.md (audit 2026-12-06).
+            return [f"can't diff against {base} ({e.stderr.strip()}), so the PR rules can't be checked.\n"
+                    "  The checkout needs the base commit (fetch-depth: 0); re-run once it's there."]
     errors = []
     generated = [n for n in names if n in GENERATED]
     if generated:
