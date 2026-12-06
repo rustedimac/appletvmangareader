@@ -236,7 +236,7 @@ struct SeriesListRow: View {
             // Information, not a control: plain secondary digits like a
             // mail count, no tinted capsule (the row itself is the button).
             Text("\(n)")
-                .font(TextStyle.caption.monospacedDigit())
+                .textStyle(.caption) { $0.monospacedDigit() }
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("\(n) unread")
         case .finished:

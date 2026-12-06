@@ -66,7 +66,7 @@ Dictionary Research and Development Group, used under the Group's licence,
 accents by Uros O. (CC BY-SA 4.0) and unofficial JLPT levels from Jonathan
 Waller's JLPT Resources (CC BY) as prepared by stephenmk (CC BY-SA 4.0). The
 dictionary file and the test fixture made from it are **CC BY-SA 4.0**, not
-under the app's licence; they ship as release assets with their own
+under the app's licence; they ship as release assets of `rustedimac/ato-reader-downloads` with their own
 `NOTICE.md`, never inside the app binary, and the app credits them under
 Japanese Look Up > Dictionary > Dictionary Sources.
 

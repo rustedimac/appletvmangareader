@@ -34,6 +34,8 @@ struct BookReaderView: View {
     @State private var unsupported = false
     #if os(iOS)
     @State private var chromeVisible = true
+    /// Swipe down moves this whole reader, bars included.
+    @State private var closeDrag = ReaderCloseDrag()
 
     private var barCoversPosition: Bool {
         guard let session else { return false }
@@ -76,7 +78,7 @@ struct BookReaderView: View {
                     }
                     // Swipe down closes the book, as it closes the page
                     // reader (docs/CONTROLS.md, "Closing and going back").
-                    .swipeDownToClose(isEnabled: !session.isMenuPresented && session.panel == nil) { session.close(); dismiss() }
+                    .readerSwipeDownToClose(isEnabled: !session.isMenuPresented && session.panel == nil) { session.close(); dismiss() }
                     .ignoresSafeArea()
                     #endif
             } else if unsupported {
@@ -116,6 +118,7 @@ struct BookReaderView: View {
             #endif
         }
         #if os(iOS)
+        .readerCloseDragEffect(closeDrag)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .readerSystemOverlays(visible: chromeVisible)
         .bookReaderKeyboardShortcuts(session: session, chromeVisible: $chromeVisible,
@@ -326,7 +329,7 @@ private struct BookPositionLine: View {
             }
             Text(label).accessibilityIdentifier("book.position")
         }
-        .font(TextStyle.caption)
+        .textStyle(.caption)
         .foregroundStyle(Color(uiColor: session.settings.theme.secondaryColor))
         .frame(maxWidth: 1400)
     }
