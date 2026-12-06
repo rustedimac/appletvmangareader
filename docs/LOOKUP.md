@@ -274,13 +274,15 @@ with every release of it. The test fixture
 (`Packages/MangaCore/Tests/MangaCoreTests/Fixtures/LookupDictionary`) is a
 small extract under the same licence.
 
-**Building and publishing.** `.github/workflows/learner-dict.yml` runs on
-the 3rd of each month (and by hand): `tools/learner-dict/fetch_sources.sh`
+**Building and publishing.** The `learner-dict.yml` workflow in the public
+repo `rustedimac/ato-reader-downloads` runs on the 3rd of each month (and by
+hand), with the builder from this repo: `tools/learner-dict/fetch_sources.sh`
 downloads the sources, `tools/learner-dict/build.py` builds
 `learner-dict.sqlite.gz`, `learner-dict.json` (the manifest) and
 `NOTICE.md`, a check opens the result, and the files go to a dated release
 `learner-dict-YYYYMMDD` and to the fixed release `learner-dict-latest` the
-app reads. The database is uploaded before the manifest, so the manifest
+app reads, both in that repo. (Releases up to 2026-12-04 are in this repo;
+builds that predate the move still read them.) The database is uploaded before the manifest, so the manifest
 never names a file that isn't there yet.
 
 To build one locally (about 10 s):
