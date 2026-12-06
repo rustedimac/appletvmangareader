@@ -250,14 +250,14 @@ final class DoubleTapZoomUITests: XCTestCase {
         XCTAssertTrue(level.waitForNonExistence(timeout: 3), "Zoom Level still shows with double tap off")
     }
 
-    /// Reading, Pages, Display, Taps and Zoom, Picture: in that order, every
+    /// Reading, Page Display, Taps and Zoom, Picture: in that order, every
     /// title on one leading line, and each row under its own title.
     func testOptionsAreGroupedUnderTitlesOnOneLine() {
         launch()
         openOptions()
-        let ids = ["reader.menu.section.reading", "reader.menu.section.pages", "reader.menu.section.display",
+        let ids = ["reader.menu.section.reading", "reader.menu.section.display",
                    "reader.menu.section.touch", "reader.menu.picture"]
-        let firstRows = ["reader.menu.mode", "reader.menu.layout", "reader.menu.fit", "reader.menu.tapZones",
+        let firstRows = ["reader.menu.mode", "reader.menu.cropBorders", "reader.menu.tapZones",
                          "reader.menu.picture.color"]
         var leading: CGFloat?
         var index = 0
@@ -285,5 +285,28 @@ final class DoubleTapZoomUITests: XCTestCase {
             attachScreenshot("options \(index)")
             index += 1
         }
+    }
+
+    /// A new install shows the everyday rows only: the groups are closed
+    /// until their title is tapped, and close again with another tap.
+    func testGroupsStartClosedAndOpenInPlace() {
+        launch(["-readerMenuGroups"])
+        openOptions()
+        XCTAssertTrue(element("reader.menu.mode").exists, "No Reading Mode on the first screen")
+        XCTAssertTrue(element("reader.menu.fit").exists, "No Page Fit on the first screen")
+        for row in ["reader.menu.cropBorders", "reader.menu.tapZones", "reader.menu.picture.color"] {
+            XCTAssertFalse(element(row).exists, "\(row) shows before its group is opened")
+        }
+        let display = element("reader.menu.section.display")
+        scrollTo(display)
+        XCTAssertEqual(display.value as? String, "Closed")
+        display.tap()
+        XCTAssertTrue(element("reader.menu.cropBorders").waitForExistence(timeout: 3), "Page Display didn't open")
+        XCTAssertEqual(display.value as? String, "Open")
+        XCTAssertFalse(element("reader.menu.tapZones").exists, "Opening Page Display opened Taps and Zoom")
+        attachScreenshot("options group open")
+        scrollTo(display)
+        display.tap()
+        XCTAssertTrue(element("reader.menu.cropBorders").waitForNonExistence(timeout: 3), "Page Display didn't close")
     }
 }

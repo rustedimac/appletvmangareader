@@ -51,6 +51,12 @@ public extension ReadingDirection {
 /// The anchor is a page, not a spread index. When page sizes arrive or
 /// settings change, the spreads are recomputed and the spread containing
 /// the anchor stays on screen.
+///
+/// Re-layouts in a row keep the spread from before the first one, until
+/// the reader turns a page. Without that, flipping First Page Alone on and
+/// off (or rotating between one and two pages) walked back a page each
+/// time: on (3,4), Off pairs page 3 as (2,3); On again pairs page 2 as
+/// (1,2); and so on to the cover. Now the second flip finds (3,4) again.
 public struct ReaderNavigator: Hashable, Sendable {
     public private(set) var sizes: [PageSize?]
     public private(set) var settings: ReaderSettings
@@ -58,6 +64,10 @@ public struct ReaderNavigator: Hashable, Sendable {
     public private(set) var spreadIndex: Int
     /// Non-nil while a chapter transition card is on screen.
     public private(set) var edge: ChapterEdge?
+    /// The spread on screen before the first of a run of re-layouts, kept
+    /// until the reader turns a page or jumps, so toggling a setting back
+    /// returns to exactly the same pages.
+    private var relayoutAnchor: Spread?
 
     public init(sizes: [PageSize?], settings: ReaderSettings, startPage: Int = 0) {
         self.sizes = sizes
@@ -65,6 +75,7 @@ public struct ReaderNavigator: Hashable, Sendable {
         self.layout = settings.layout(for: sizes)
         self.spreadIndex = 0
         self.edge = nil
+        self.relayoutAnchor = nil
         self.spreadIndex = layout.spreadIndex(containing: Self.clamp(startPage, count: sizes.count))
     }
 
@@ -105,6 +116,7 @@ public struct ReaderNavigator: Hashable, Sendable {
     // MARK: Turning pages
 
     public mutating func forward() -> PageTurnResult {
+        relayoutAnchor = nil
         guard !layout.spreads.isEmpty else { return .none }
         switch edge {
         case .end: return .leaveChapter(.end)
@@ -122,6 +134,7 @@ public struct ReaderNavigator: Hashable, Sendable {
     }
 
     public mutating func backward() -> PageTurnResult {
+        relayoutAnchor = nil
         guard !layout.spreads.isEmpty else { return .none }
         switch edge {
         case .start: return .leaveChapter(.start)
@@ -164,6 +177,7 @@ public struct ReaderNavigator: Hashable, Sendable {
     /// Jumps to the spread containing `page` and hides any transition card.
     public mutating func go(toPage page: Int) {
         edge = nil
+        relayoutAnchor = nil
         spreadIndex = layout.spreadIndex(containing: Self.clamp(page, count: pageCount))
     }
 
@@ -193,12 +207,14 @@ public struct ReaderNavigator: Hashable, Sendable {
     }
 
     private mutating func relayout() -> Bool {
-        let anchor = currentPage
-        let anchorSpread = currentSpread
         let newLayout = settings.layout(for: sizes)
         guard newLayout != layout else { return false }
+        // The spread from before this run of re-layouts, not the one the
+        // last re-layout landed on.
+        let anchorSpread = relayoutAnchor ?? currentSpread
+        relayoutAnchor = anchorSpread
         layout = newLayout
-        spreadIndex = layout.spreadIndex(keeping: anchorSpread, page: anchor)
+        spreadIndex = layout.spreadIndex(keeping: anchorSpread, page: anchorSpread?.first ?? 0)
         return true
     }
 

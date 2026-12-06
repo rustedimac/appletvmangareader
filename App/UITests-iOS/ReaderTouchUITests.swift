@@ -532,7 +532,7 @@ final class ReaderTouchUITests: XCTestCase {
     }
 
     /// A group whose values this series changed says "This Series" on its
-    /// title's line, at the rows' trailing line; Reset to Default clears it.
+    /// title row; Reset to Default clears it.
     func testChangedGroupSaysThisSeries() {
         launch()
         element("reader.chrome.options").tap()
@@ -540,19 +540,22 @@ final class ReaderTouchUITests: XCTestCase {
         let cue = element("reader.menu.directionCue")
         revealInOptions(cue)
         XCTAssertTrue(cue.isHittable, "No Direction Arrow row")
-        let before = element("reader.menu.section.display.changed").exists
+        // The group's title row carries the mark in its value ("Open,
+        // changed for this series"); on screen it is "This Series" before
+        // the row's chevron.
+        let display = element("reader.menu.section.display")
+        let changed = NSPredicate(format: "value CONTAINS 'changed for this series'")
+        let unchanged = NSPredicate(format: "NOT (value CONTAINS 'changed for this series')")
+        let before = (display.value as? String)?.contains("changed for this series") == true
         cue.tap()
-        let marked = element("reader.menu.section.display.changed")
         if !before {
-            XCTAssertTrue(marked.waitForExistence(timeout: 3), "Changing Direction Arrow didn't mark Display")
+            let exp = XCTNSPredicateExpectation(predicate: changed, object: display)
+            XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 3), .completed,
+                           "Changing Direction Arrow didn't mark Page Display")
         }
-        XCTAssertFalse(element("reader.menu.section.touch.changed").exists, "Taps and Zoom marked for a Display change")
-        let title: CGRect = element("reader.menu.section.display").frame
-        let row: CGRect = cue.frame
-        if marked.exists {
-            XCTAssertEqual(marked.frame.maxX, row.maxX, accuracy: 2, "This Series isn't on the rows' trailing line")
-            XCTAssertEqual(marked.frame.midY, title.midY, accuracy: 4, "This Series isn't on the title's line")
-        }
+        XCTAssertFalse((element("reader.menu.section.touch").value as? String)?.contains("changed") == true,
+                       "Taps and Zoom marked for a Page Display change")
+        XCTAssertEqual(display.frame.maxX, cue.frame.maxX, accuracy: 2, "The group's title row doesn't end on the rows' trailing line")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "reader-options-this-series"
         shot.lifetime = .keepAlways
@@ -560,7 +563,8 @@ final class ReaderTouchUITests: XCTestCase {
         let reset = app.buttons["reader.menu.resetToDefault"]
         revealInOptions(reset, tries: 14)
         reset.tap()
-        XCTAssertTrue(marked.waitForNonExistence(timeout: 3), "Reset to Default left Display marked")
+        let cleared = XCTNSPredicateExpectation(predicate: unchanged, object: display)
+        XCTAssertEqual(XCTWaiter().wait(for: [cleared], timeout: 3), .completed, "Reset to Default left Page Display marked")
     }
 
     /// Share Page sits at the options header's trailing end, a 44 pt target
@@ -678,6 +682,47 @@ final class ReaderTouchUITests: XCTestCase {
         let leftGap: CGFloat = b.minX - screen.minX
         let rightGap: CGFloat = screen.maxX - a.maxX
         XCTAssertEqual(leftGap, rightGap, accuracy: 1, "The pair isn't centred")
+    }
+
+    /// Flipping First Page Alone off and back on returns to the very pages
+    /// that were on screen, however many times (John 2026-12-03: each flip
+    /// used to walk back a page until the cover). The demo reads
+    /// 1 | 2–3 | 4 (wide) | 5–6; with it off, 1–2 | 3 | 4 | 5–6.
+    func testFirstPageAloneOffAndOnAgainKeepsThePages() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-readerLayout", "double"])
+        point(0.1, 0.5).tap()  // past the cover, to pages 2 and 3
+        XCTAssertTrue(element("reader.page.2").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("reader.chrome.options").waitForExistence(timeout: 3))
+        element("reader.chrome.options").tap()
+        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
+        let position = element("reader.menu.position")
+        let row = element("reader.menu.firstPageAlone")
+        revealInOptions(row)
+        XCTAssertTrue(row.exists, "No First Page Alone row:\n\(app.debugDescription)")
+        func expect(_ value: String, _ pages: String) {
+            let checks = [(row, NSPredicate(format: "value == %@", value)),
+                          (position, NSPredicate(format: "label == %@", pages))]
+            for (object, predicate) in checks {
+                let exp = XCTNSPredicateExpectation(predicate: predicate, object: object)
+                // 15 s: on GitHub's hosted Macs one query of the open options
+                // can take several seconds (it timed out at 5 s showing the
+                // right values).
+                XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 15), .completed,
+                               "Wanted First Page Alone \(value) on \(pages); row says \(row.value as? String ?? "?"), header says \(position.label)")
+            }
+        }
+        expect("On", "Pages 2–3 of 6")
+        for _ in 0..<3 {
+            row.tap()
+            expect("Off", "Pages 1–2 of 6")
+            row.tap()
+            expect("On", "Pages 2–3 of 6")
+        }
+        closeOptions()
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Options didn't close")
+        XCTAssertTrue(element("reader.page.1").exists && element("reader.page.2").exists,
+                      "Pages 2 and 3 aren't on screen:\n\(app.debugDescription)")
     }
 
     /// One page is the default on iPhone and iPad, sideways as well.

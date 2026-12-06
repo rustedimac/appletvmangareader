@@ -87,6 +87,15 @@ final class LookupSession {
     var translation: Translation = .none
     /// Bumped to ask the panel's translation task to run.
     private(set) var translationRequest = 0
+    /// Bubbles translated into English in the background, by their text, so
+    /// the card can lead with the meaning the translation uses
+    /// (`TranslationMatch`, docs/LOOKUP.md "Meaning in context"). Only with
+    /// Japanese and English already on the device; never asks to download.
+    @ObservationIgnored private var contextTranslations: [String: String] = [:]
+    /// Apple Intelligence's picks (`ModelPick`), by bubble text and word
+    /// range: the candidate entry and its sense.
+    @ObservationIgnored private var modelPicks: [String: (candidate: Int, sense: Int)] = [:]
+    @ObservationIgnored private var modelTask: Task<Void, Never>?
     /// The card's meanings machine-translated (languages JMdict has no meanings in).
     var meaningTranslation: Translation = .none
     private(set) var meaningTranslationRequest = 0
@@ -106,6 +115,25 @@ final class LookupSession {
     func chooseLanguage(_ language: String) {
         languageSetting = language
         onChooseLanguage?(language)
+        // A language with its own meanings brings them up: the download
+        // starts with the pick (a few MB), and the card switches when it lands.
+        if let code = LookupLanguage.jmdictCode(for: target), code != "eng", model.glosses(for: code) == nil,
+           !isGuest, !model.glossState(code).isBusy {
+            model.downloadGlosses(code)
+        }
+    }
+
+    /// A word chip's JLPT level (its best entry's), for its colour.
+    func jlptLevel(_ token: LookupToken) -> Int? {
+        guard let entry = token.match?.entry.id else { return nil }
+        return model.finder?.dictionary.jlpt(entry)
+    }
+
+    /// The dictionary's entries for the kanji in some text, for a word it doesn't know.
+    func kanji(in text: String) -> [KanjiInfo] {
+        guard let dictionary = model.finder?.dictionary else { return [] }
+        var seen: Set<Character> = []
+        return text.filter { JapaneseText.isKanji($0) && seen.insert($0).inserted }.compactMap { dictionary.kanji($0) }
     }
 
     /// The language results are shown in (`LookupLanguage.resolve`).
@@ -130,6 +158,7 @@ final class LookupSession {
     init(model: LookupModel? = nil, isGuest: Bool) {
         self.model = model ?? .shared
         self.isGuest = isGuest
+        LookupVoices.preload()
     }
 
     var isPanelPresented: Bool { selection != nil || needsDictionary }
@@ -421,16 +450,39 @@ final class LookupSession {
         translation = .none
         meaningTranslation = .none
         let text = bubble.text
-        let tokens = finder.segment(text)
+        // The page's furigana mends kanji recognition misread (卑猥 read as 卑潤).
+        let tokens = finder.segment(text, furigana: bubble.furigana ?? [])
         var next = Selection(page: page, bubble: bubble, tokens: tokens, furigana: WordFinder.furigana(tokens))
-        next.tokenIndex = Self.tokenIndex(in: tokens, bubble: bubble, x: x, y: y) ?? tokens.firstIndex(where: \.isWord)
+        next.tokenIndex = Self.tokenIndex(in: tokens, bubble: bubble, x: x, y: y) ?? tokens.firstIndex(where: \.isWord) ?? tokens.firstIndex(where: \.isUnknownJapanese)
         apply(next)
+        translateForContext(text)
+        if LookupModelPick.isOn, #available(iOS 26, *) { OnDeviceSensePicker.prewarm() }
+    }
+
+    /// Translates the bubble into English in the background, once per text,
+    /// then lets the card pick again with it.
+    private func translateForContext(_ text: String) {
+        guard contextTranslations[text] == nil else { return }
+        Task {
+            guard let english = await LookupTranslation.translateInstalled(text) else { return }
+            if contextTranslations.count > 40 { contextTranslations.removeAll() }
+            contextTranslations[text] = english
+            guard var current = selection, current.bubble.text == text else { return }
+            if current.candidate == 0, let better = TranslationMatch.betterCandidate(current.candidates, translation: english) {
+                current.candidate = better
+                selection = current
+            }
+            refreshCard()
+        }
     }
 
     /// The word token under a point; a tap on punctuation picks the nearest word.
     private static func tokenIndex(in tokens: [LookupToken], bubble: PageTextBubble, x: Double, y: Double) -> Int? {
         guard let character = bubble.characterIndex(atX: x, y: y) else { return nil }
-        if let exact = tokens.firstIndex(where: { $0.range.contains(character) && $0.isWord }) { return exact }
+        // A word the dictionary doesn't know is still the one under the finger.
+        if let exact = tokens.firstIndex(where: { $0.range.contains(character) && ($0.isWord || $0.isUnknownJapanese) }) {
+            return exact
+        }
         return tokens.indices.filter { tokens[$0].isWord }.min {
             distance(tokens[$0].range, character) < distance(tokens[$1].range, character)
         }
@@ -441,7 +493,8 @@ final class LookupSession {
     }
 
     func selectToken(_ index: Int) {
-        guard var current = selection, current.tokens.indices.contains(index), current.tokens[index].isWord else { return }
+        guard var current = selection, current.tokens.indices.contains(index),
+              current.tokens[index].isWord || current.tokens[index].isUnknownJapanese else { return }
         current.tokenIndex = index
         current.run = nil
         current.dragged = nil
@@ -454,6 +507,10 @@ final class LookupSession {
     func selectRun() {
         guard var current = selection, current.run != nil, current.candidate != 0 else { return }
         current.candidate = 0
+        if let english = contextTranslations[current.bubble.text],
+           let better = TranslationMatch.betterCandidate(current.candidates, translation: english) {
+            current.candidate = better
+        }
         apply(current)
     }
 
@@ -472,10 +529,73 @@ final class LookupSession {
     /// The selected word's card, with meanings in the target language when
     /// the dictionary has them (`LookupModel.glosses(for:)`).
     func refreshCard() {
-        guard let match = selection?.match, let finder = model.finder else { card = nil; return }
+        guard let selection, let match = selection.match, let finder = model.finder else { card = nil; return }
         let code = LookupLanguage.jmdictCode(for: target)
+        let picked = modelPicks[Self.modelKey(selection)]
         card = LookupCard(match: match, dictionary: finder.dictionary,
-                          meaningLanguage: code ?? "", glosses: code.flatMap { model.glosses(for: $0) })
+                          meaningLanguage: code ?? "", glosses: code.flatMap { model.glosses(for: $0) },
+                          usage: selection.token?.usage,
+                          translation: contextTranslations[selection.bubble.text],
+                          modelSense: picked?.candidate == selection.candidate ? picked?.sense : nil)
+        if picked == nil { askModel(selection) }
+    }
+
+    private static func modelKey(_ selection: Selection) -> String {
+        "\(selection.bubble.text)|\(selection.token?.range.lowerBound ?? -1)"
+    }
+
+    /// Asks Apple's on-device model which meaning fits (iOS 26, Apple
+    /// Intelligence on, `LookupModelPick` on), once per word of a bubble,
+    /// among the entries the sentence can't choose between. The card shows
+    /// the grammar and translation pick until the answer comes.
+    private func askModel(_ selection: Selection) {
+        guard LookupModelPick.isOn, #available(iOS 26, *), OnDeviceSensePicker.isAvailable, let token = selection.token else { return }
+        let matches = selection.candidates
+        let english = contextTranslations[selection.bubble.text]
+        var group = LookupCandidates.undecided(matches, usage: token.usage, translation: english)
+        if group.isEmpty { group = [selection.candidate] }
+        let options = ModelPick.options(matches, candidates: group, usage: token.usage)
+        guard options.count > 1 else { return }
+        let key = Self.modelKey(selection)
+        let sentence = selection.bubble.text
+        modelTask?.cancel()
+        modelTask = Task {
+            guard let result = await OnDeviceSensePicker.pick(sentence: sentence, surface: token.surface, options: options),
+                  !Task.isCancelled else { return }
+            Self.log.info("Model pick \(result.seconds, format: .fixed(precision: 2)) s, \(options.count) options")
+            if modelPicks.count > 200 { modelPicks.removeAll() }
+            modelPicks[key] = (result.option.candidate, result.option.sense)
+            guard var current = self.selection, Self.modelKey(current) == key else { return }
+            if current.candidate != result.option.candidate, group.contains(current.candidate) {
+                current.candidate = result.option.candidate
+                self.selection = current
+            }
+            refreshCard()
+        }
+    }
+
+    /// One of the entries the sentence can't choose between, for the card's
+    /// "any of these" list: how it is written and its first meaning.
+    struct SameReading: Equatable {
+        var candidate: Int
+        var word: String
+        var meaning: String
+    }
+
+    /// Entries equally likely for the selected word (`LookupCandidates`),
+    /// listed together on the card (John, 2026-12-03: "it can just show all
+    /// 3"). Empty when one stands alone.
+    var sameReading: [SameReading] {
+        guard let selection, let finder = model.finder else { return [] }
+        let candidates = selection.candidates
+        let english = contextTranslations[selection.bubble.text]
+        let glosses = LookupLanguage.jmdictCode(for: target).flatMap { model.glosses(for: $0) }
+        return LookupCandidates.undecided(candidates, usage: selection.token?.usage, translation: english).map { i in
+            let m = candidates[i]
+            let card = LookupCard(match: m, dictionary: finder.dictionary, meaningLanguage: LookupLanguage.jmdictCode(for: target) ?? "",
+                                  glosses: glosses)
+            return SameReading(candidate: i, word: card.word, meaning: card.senses.first?.glosses.prefix(3).joined(separator: "; ") ?? "")
+        }
     }
 
     /// The dictionary arrived while the panel was asking for it.
@@ -485,6 +605,7 @@ final class LookupSession {
 
     func dismiss() {
         stopSpeaking()
+        modelTask?.cancel()
         selection = nil
         card = nil
         selectionFrame = nil
@@ -564,7 +685,12 @@ final class LookupSession {
     func speakerSymbol(_ key: String) -> String { speaking == key ? "speaker.wave.2.fill" : "speaker.wave.2" }
 
     /// A Japanese voice is installed (it is on every device by default; a person can remove it).
-    static var canSpeak: Bool { LookupVoices.voice(for: LookupVoices.japanese) != nil }
+    /// Never blocks: until the voices are read (in the background) it
+    /// assumes the Japanese voice every device comes with.
+    static var canSpeak: Bool {
+        guard LookupVoices.installedIfLoaded != nil else { LookupVoices.preload(); return true }
+        return LookupVoices.voice(for: LookupVoices.japanese) != nil
+    }
 }
 
 /// Tells the session when an utterance ends, finished or stopped.

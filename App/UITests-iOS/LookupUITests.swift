@@ -45,6 +45,8 @@ final class LookupUITests: XCTestCase {
         case vertical
         /// HELLO, which isn't Japanese.
         case english
+        /// 結構おいしい, its 構.
+        case quite
     }
 
     /// A point on the first page over `text`. The page's own aspect turns
@@ -59,6 +61,7 @@ final class LookupUITests: XCTestCase {
         case .horizontal: point = CGVector(dx: 0.30, dy: 0.62 + (cell / 2 + padding) * aspect)
         case .vertical: point = CGVector(dx: 0.62 + padding + cell, dy: 0.08 + 0.8 * (5 * cell + 2 * padding) * aspect)
         case .english: point = CGVector(dx: 0.08 + padding + 2.5 * cell, dy: 0.40 + (cell / 2 + padding) * aspect)
+        case .quite: point = CGVector(dx: 0.04 + padding + 1.5 * cell, dy: 0.15 + (cell / 2 + padding) * aspect)
         }
         return page.coordinate(withNormalizedOffset: point)
     }
@@ -141,6 +144,29 @@ final class LookupUITests: XCTestCase {
         start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: -250)))
     }
 
+    /// Scrolls the reader options until `row` is fully on screen, a short
+    /// drag at a time, back down if a drag carried it past the top. On an
+    /// iPhone the options are a half-height sheet whose bottom edge cuts
+    /// rows off (isHittable alone passes such a row), and a fast runner's
+    /// swipe can fling the row out of view the other way. iPad's popover
+    /// reports an empty scroll-view frame, so the window stands in there.
+    private func scrollOptions(to row: XCUIElement) {
+        let menu = element("reader.menu")
+        for _ in 0..<24 {
+            let area = menu.frame.isEmpty ? window.frame : menu.frame
+            guard row.exists, !row.frame.isEmpty else { scrollOptionsUp(); continue }
+            if area.contains(row.frame) && row.isHittable { return }
+            let rows = menu.buttons.allElementsBoundByIndex
+            guard let anchor = rows.first(where: { !$0.frame.isEmpty && area.contains($0.frame) }) else {
+                scrollOptionsUp()
+                continue
+            }
+            let start = anchor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            let step: CGFloat = row.frame.midY > area.midY ? -120 : 120
+            start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: 0, dy: step)))
+        }
+    }
+
     /// The page is bookmarked: the top bar's button says so while the bars
     /// show, or the ribbon shows while they're hidden. (Reading the label of
     /// a button that isn't there fails the test, so check it's there first.)
@@ -190,7 +216,7 @@ final class LookupUITests: XCTestCase {
         }
         XCTAssertTrue(element("reader.menu").exists, "Options didn't open:\n\(app.debugDescription)")
         let row = element("reader.menu.lookUp")
-        for _ in 0..<8 where !(row.exists && row.isHittable) { scrollOptionsUp() }
+        scrollOptions(to: row)
         XCTAssertTrue(row.isHittable, "No Hold Text to Look Up row:\n\(app.debugDescription)")
         row.tap()
         closeOptions()
@@ -255,7 +281,9 @@ final class LookupUITests: XCTestCase {
     /// A language picked in the panel stays picked (John, 2026-12-03: it went
     /// back to English every time). The reader saves it as the default too.
     func testAPickedLanguageStaysPicked() {
-        launchReader(["-readerLookUp", "1"])
+        // The release is "unpublished": the pick's download of German
+        // meanings starts (and fails) without reaching the internet.
+        launchReader(["-readerLookUp", "1", "-lookupDictionaryRelease", "unpublished"])
         waitForPage()
         open(spot(.horizontal))
         let language = element("lookup.language")
@@ -266,6 +294,9 @@ final class LookupUITests: XCTestCase {
         german.tap()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Deutsch'"), object: language)],
                                         timeout: 3), .completed, "Language: \(String(describing: language.value))")
+        // Picking German brings up German meanings: their download starts at once (John, 2026-12-04).
+        XCTAssertTrue(element("lookup.card.downloadFailed").waitForExistence(timeout: 5),
+                      "Picking German didn't start its meanings' download:\n\(app.debugDescription)")
         closePanel()
         XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
         open(spot(.horizontal))
@@ -327,6 +358,39 @@ final class LookupUITests: XCTestCase {
         expectPage("1 / 6")
     }
 
+    /// Meaning in context, grammar layer: 結構 straight before an adjective
+    /// is the adverb, so "rather, quite" leads under "In this sentence
+    /// (likely)" and the other meanings are folded, one tap away.
+    func testMeaningThatFitsTheSentenceLeads() {
+        launchReader(["-readerLookUp", "1"])
+        waitForPage()
+        open(spot(.quite))
+        XCTAssertTrue(element("lookup.sentence").label.contains("結構"), "Sentence: \(element("lookup.sentence").label)")
+        let word = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '結構'")).firstMatch
+        XCTAssertTrue(word.waitForExistence(timeout: 3), "No 結構 word:\n\(element("lookup.words").debugDescription)")
+        word.tap()
+        XCTAssertTrue(element("lookup.card.inThisSentence").waitForExistence(timeout: 3), "No In this sentence:\n\(element("lookup.card").debugDescription)")
+        let senses = element("lookup.card.senses")
+        XCTAssertTrue(senses.label.contains("rather"), "Picked: \(senses.label)")
+        XCTAssertFalse(senses.label.contains("splendid"), "The other meanings start folded: \(senses.label)")
+        attachScreenshot("in-this-sentence")
+        // The fold's own button: the group's identifier can land on its parts,
+        // so find it by its label.
+        let others = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Other meanings'")).firstMatch
+        XCTAssertTrue(others.waitForExistence(timeout: 3), "No Other meanings:\n\(element("lookup.card").debugDescription)")
+        others.tap()
+        let unfolded = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'splendid'")).firstMatch
+        XCTAssertTrue(unfolded.waitForExistence(timeout: 3), "Other meanings didn't unfold:\n\(element("lookup.card").debugDescription)")
+        attachScreenshot("other-meanings")
+    }
+
+    private func attachScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
     /// The other bubble of the page: a word moves the highlight, the second
     /// tap picks the word under the finger, and closing the panel leaves the
     /// page where it was.
@@ -365,6 +429,47 @@ final class LookupUITests: XCTestCase {
         closePanel()
         XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
         expectPage("1 / 6")
+    }
+
+    /// Every Japanese word is a chip (John, 2026-12-04: one kanji pair was
+    /// plain text). The demo's second page prints 学長 with the furigana
+    /// がっこう (学校's reading): Look Up mends it to 学校 and says so; a
+    /// made-up name gets a dashed chip whose card says it isn't in the dictionary.
+    func testFuriganaMendsAWordAndUnknownWordsAreChips() {
+        launchReader(["-readerLookUp", "1"])
+        waitForPage()
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.1, dy: 0.5)).tap()
+        expectPage("2 / 6")
+        let page = element("reader.page.1")
+        XCTAssertTrue(page.waitForExistence(timeout: 5), "No second page:\n\(app.debugDescription)")
+        let aspect = page.frame.height > 0 ? page.frame.width / page.frame.height : 0.7
+        let cell = 0.062 * 1.25, padding = 0.062 * 0.7
+        // 学長に行く: its first two characters.
+        open(page.coordinate(withNormalizedOffset: CGVector(dx: 0.10 + padding + cell, dy: 0.44 + (cell / 2 + padding) * aspect)))
+        let mended = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '学校'")).firstMatch
+        XCTAssertTrue(mended.waitForExistence(timeout: 3), "学長 wasn't mended to 学校:\n\(app.debugDescription)")
+        mended.tap()
+        // Chips are coloured by JLPT level, and say the level to VoiceOver (John, 2026-12-05).
+        XCTAssertEqual(mended.value as? String, "JLPT N5")
+        let legend = app.buttons["lookup.words.legend"]
+        XCTAssertTrue(legend.exists, "No ⓘ for the word colours")
+        legend.tap()
+        XCTAssertTrue(element("lookup.words.legendText").waitForExistence(timeout: 3), "No word colour legend")
+        let outside = app.otherElements["PopoverDismissRegion"]
+        if outside.exists { outside.tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap() }
+        XCTAssertTrue(element("lookup.words.legendText").waitForNonExistence(timeout: 3), "The legend stayed")
+        let note = element("lookup.card.mended")
+        XCTAssertTrue(note.waitForExistence(timeout: 3), "No note on the mended word")
+        XCTAssertTrue(note.label.contains("学長") && note.label.contains("がっこう"), "Note: \(note.label)")
+        closePanel()
+        XCTAssertTrue(element("lookup.panel").waitForNonExistence(timeout: 5), "Panel didn't close")
+        // ピョンタ！: a name no dictionary has.
+        open(page.coordinate(withNormalizedOffset: CGVector(dx: 0.10 + padding + 1.5 * cell, dy: 0.12 + (cell / 2 + padding) * aspect)))
+        let unknown = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.unknown.'")).firstMatch
+        XCTAssertTrue(unknown.waitForExistence(timeout: 3), "No dashed chip for the name:\n\(app.debugDescription)")
+        unknown.tap()
+        XCTAssertTrue(element("lookup.card.unknown").waitForExistence(timeout: 3), "No card for the unknown word")
+        closePanel()
     }
 
     /// Hold then drag (John, 2026-12-04): a finger that held text and moves

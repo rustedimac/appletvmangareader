@@ -98,6 +98,32 @@ final class ImagePipelineTests: XCTestCase {
         XCTAssertEqual(ImagePipeline.cacheKey(URL(string: "http://s/p?x=1")!), "http://s/p?x=1")
     }
 
+    /// The vertical reader's bytes come through here: a page the
+    /// preloader (or the disk cache) already has isn't downloaded again,
+    /// and concurrent asks share one download.
+    func testEncodedDataUsesTheCachesAndSharesDownloads() async throws {
+        let transport = ImageTransport()
+        let url = "http://stub/strip/0"
+        let png = makePNG(width: 64, height: 400)
+        transport.serve(url, data: png)
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("enc-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let pipeline = ImagePipeline(transport: transport, diskDirectory: dir, watchesMemoryPressure: false)
+        let u = URL(string: url)!
+
+        async let a = pipeline.encodedData(for: u, server: server, high: true)
+        async let b = pipeline.encodedData(for: u, server: server, high: false)
+        let (first, second) = try await (a, b)
+        XCTAssertEqual(first, png)
+        XCTAssertEqual(second, png)
+        XCTAssertEqual(transport.count(url), 1, "concurrent asks share one download")
+
+        _ = try await pipeline.load(u, server: server, targetSize: nil)
+        _ = try await pipeline.encodedData(for: u, server: server, high: true)
+        XCTAssertEqual(transport.count(url), 1, "the paged reader and the strip share the disk cache")
+        XCTAssertEqual(pipeline.cachedPixelSize(for: u), PageSize(width: 64, height: 400))
+    }
+
     func testPrefetchReportsPixelSizes() async throws {
         let transport = ImageTransport()
         let urls = (0..<3).map { "http://stub/page/\($0)" }
