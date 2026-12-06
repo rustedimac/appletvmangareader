@@ -865,9 +865,10 @@ by `FavoritesSortUITests` and `BookmarksUITests`.
 
 Each chapter row has a "…" button on its right (reached by moving right,
 so no long press is needed) and the same items on a long press: "Mark as
-Read", "Mark as Unread", "Mark Previous as Read" and "Mark Series as
-Unread". The series "More" button offers "Mark Series as Read" and "Mark
-Series as Unread", and a poster's long-press "Mark Series as Unread".
+Read", "Mark as Unread" and "Mark Previous as Read". Whole-series marks
+are never on a chapter row (John, 2026-12-05): the series "…" menu offers
+"Mark Series as Read" and "Mark Series as Unread", and a poster's
+long-press "Mark Series as Unread".
 `AppModel.markRead` uses `MangaServer.markRead(chapters:libraryID:)`:
 Kavita's `mark-multiple-read`, Suwayomi's `updateChapters(isRead: true)`,
 and for the rest the default, which saves each chapter's progress as
