@@ -56,6 +56,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     /// webtoon, the book reader).
     var isAnnotating: Bool? = nil
     var onAnnotate: () -> Void = {}
+    /// While annotating: Undo, Redo and Layers, in the bookmark's place
+    /// (John, 2026-12-05). Grouped bar buttons (`AnnotationBarButtons`).
+    var annotationButtons: AnyView? = nil
     let onClose: () -> Void
     @Binding var optionsPresented: Bool
     @ViewBuilder let options: () -> Options
@@ -142,7 +145,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // Two short lines fit the 44 pt row even at large text sizes.
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .padding(.horizontal, Space.xs)
-                if let isBookmarked {
+                if let annotationButtons {
+                    annotationButtons
+                } else if let isBookmarked {
                     barButton(isBookmarked ? "bookmark.fill" : "bookmark",
                               label: isBookmarked ? "Remove Bookmark" : "Bookmark This Page",
                               id: "reader.chrome.bookmark", grouped: true, action: onBookmark)
@@ -188,7 +193,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         .transition(.opacity)
     }
 
-    private var endsInButton: Bool { !optionsAtBottom || isBookmarked != nil || isAnnotating != nil }
+    private var endsInButton: Bool {
+        !optionsAtBottom || isBookmarked != nil || isAnnotating != nil || annotationButtons != nil
+    }
 
     /// Reader Options and its panel: a half-height sheet on an upright
     /// iPhone, a popover from the button elsewhere.

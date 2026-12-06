@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ato Reader</title>
+<meta name="description" content="A manga, comic and book reader for Apple TV, iPhone and iPad that reads from your own Kavita, Komga, Suwayomi, Calibre and OPDS servers and from folders on your NAS.">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#191023">
+<link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="brand/favicon-16.png">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<!-- page:start -->
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="wrap top">
+  <a class="brand" href="#top" id="top" aria-label="Ato Reader home" aria-current="page"><img class="logo-d logo-head" src="brand/Ato_Mark_ato_only_v6_20.svg" width="77" height="35" alt=""><img class="logo-l logo-head" src="brand/Ato_Mark_ato_only_LIGHT_v6_20.svg" width="77" height="35" alt=""></a>
+  <nav class="nav" aria-label="Sections">
+    <a href="#reading">Reading</a>
+    <a href="#servers">Servers</a>
+    <a href="#features">Features</a>
+    <a href="#lookup">Look Up</a>
+    <a href="#privacy">Privacy</a>
+    <a href="#faq">Questions</a>
+  </nav>
+  <button class="theme" type="button" id="theme-toggle" aria-label="Switch between dark and light" hidden>
+    <svg class="panel" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="10"><circle cx="12" cy="12" r="4"/><path d="M19.6 12 L21 12 M17.37 17.37 L18.36 18.36 M12 19.6 L12 21 M6.63 17.37 L5.64 18.36 M4.4 12 L3 12 M6.63 6.63 L5.64 5.64 M12 4.4 L12 3 M17.37 6.63 L18.36 5.64"/></g></svg>
+  </button>
+</header>
+
+<main id="main">
+
+<section class="wrap hero" aria-labelledby="h-hero">
+  <div class="hero-copy">
+    <p class="eyebrow">For Apple TV, iPhone and iPad</p>
+    <h1 id="h-hero">Your library, on the <em class="em">biggest screen</em> in the house.</h1>
+    <p class="lede">Ato Reader reads the manga, comics and books on your own servers. Connect Kavita, Komga, Suwayomi, Calibre, any OPDS catalog or a folder on your NAS, then read in a seamless two-page spread or a vertical webtoon strip.</p>
+    <div class="cta">
+      <a class="btn btn-primary" href="#features">See every feature</a>
+      <a class="btn btn-ghost" href="#servers">Check your server</a>
+      <span class="status">In development. Not on the App Store yet.</span>
+    </div>
+  </div>
+
+  <div class="demo" id="demo" data-mode="paged" data-dir="rtl">
+    <div class="tv" role="img" aria-label="Illustration of a television showing two manga pages side by side with no gap between them.">
+      <div class="screen">
+        <div class="spreads" aria-hidden="true">
+          <div class="spread" data-pages="1–2">
+            <div class="pg">
+              <div class="pn lines" style="grid-area:1/1/5/9"><i class="bl" style="left:6%;top:12%;width:24%;height:62%"></i></div>
+              <div class="pn" style="grid-area:5/1/9/5"><i class="bl" style="left:14%;top:14%;width:52%;height:58%"></i></div>
+              <div class="pn tone" style="grid-area:5/5/9/9"></div>
+              <div class="pn black" style="grid-area:9/1/13/4"><i class="bl" style="left:18%;top:20%;width:62%;height:42%"></i></div>
+              <div class="pn grade" style="grid-area:9/4/13/9"><i class="bl" style="left:56%;top:40%;width:34%;height:48%"></i></div>
+            </div>
+            <div class="pg">
+              <div class="pn hatch" style="grid-area:1/1/7/4"></div>
+              <div class="pn" style="grid-area:1/4/4/9"><i class="bl" style="left:52%;top:12%;width:36%;height:70%"></i><i class="bl" style="left:10%;top:30%;width:30%;height:56%"></i></div>
+              <div class="pn tone-l" style="grid-area:4/4/7/9"></div>
+              <div class="pn lines" style="grid-area:7/1/13/9;--fx:34%;--fy:58%"><i class="bl" style="left:66%;top:10%;width:24%;height:40%"></i></div>
+            </div>
+          </div>
+          <div class="spread" data-pages="3–4" hidden>
+            <div class="pg">
+              <div class="pn" style="grid-area:1/1/4/6"><i class="bl" style="left:60%;top:14%;width:28%;height:68%"></i></div>
+              <div class="pn black" style="grid-area:1/6/4/9"></div>
+              <div class="pn tone" style="grid-area:4/1/9/9"><i class="bl" style="left:8%;top:12%;width:26%;height:46%"></i><i class="bl" style="left:62%;top:44%;width:28%;height:44%"></i></div>
+              <div class="pn grade" style="grid-area:9/1/13/5"></div>
+              <div class="pn hatch" style="grid-area:9/5/13/9"></div>
+            </div>
+            <div class="pg">
+              <div class="pn tone-l" style="grid-area:1/1/13/4"></div>
+              <div class="pn" style="grid-area:1/4/6/9"><i class="bl" style="left:48%;top:10%;width:40%;height:52%"></i></div>
+              <div class="pn lines" style="grid-area:6/4/9/9;--fx:50%;--fy:50%"></div>
+              <div class="pn" style="grid-area:9/4/13/9"><i class="bl" style="left:12%;top:22%;width:44%;height:56%"></i></div>
+            </div>
+          </div>
+          <div class="spread" data-pages="5" hidden>
+            <div class="pg wide">
+              <div class="pn lines" style="grid-area:1/1/9/17;--fx:50%;--fy:60%"><i class="bl" style="left:78%;top:8%;width:13%;height:44%"></i><i class="bl" style="left:8%;top:40%;width:12%;height:40%"></i></div>
+              <div class="pn black" style="grid-area:9/1/13/6"><i class="bl" style="left:20%;top:22%;width:50%;height:50%"></i></div>
+              <div class="pn tone" style="grid-area:9/6/13/12"></div>
+              <div class="pn" style="grid-area:9/12/13/17"><i class="bl" style="left:44%;top:16%;width:40%;height:62%"></i></div>
+            </div>
+          </div>
+        </div>
+        <div class="strip" id="strip" tabindex="-1" aria-hidden="true">
+          <div class="strip-inner" style="--u:0.42cqw">
+            <div class="wt wt-1"><i class="orb" style="left:18%;top:12%;width:36%;aspect-ratio:1"></i><i class="bl" style="left:44%;top:58%;width:46%;height:26%"></i></div>
+            <div class="wt wt-2"><i class="bl" style="left:8%;top:18%;width:52%;height:50%"></i><i class="bar" style="left:66%;top:0;width:10%;height:100%"></i></div>
+            <div class="wt wt-3"><i class="bar" style="left:0;top:62%;width:100%;height:9%"></i><i class="bl" style="left:40%;top:14%;width:50%;height:22%"></i></div>
+            <div class="wt wt-4"><i class="orb" style="left:60%;top:20%;width:26%;aspect-ratio:1"></i><i class="bl" style="left:8%;top:22%;width:42%;height:56%"></i></div>
+            <div class="wt wt-5"><i class="bar" style="left:14%;top:0;width:8%;height:100%"></i><i class="bl" style="left:36%;top:52%;width:52%;height:30%"></i></div>
+            <div class="wt wt-1"><i class="bl" style="left:10%;top:16%;width:48%;height:26%"></i><i class="orb" style="left:46%;top:54%;width:40%;aspect-ratio:1"></i></div>
+            <div class="wt wt-2"><i class="bl" style="left:38%;top:20%;width:52%;height:54%"></i></div>
+          </div>
+        </div>
+      </div>
+      <div class="tv-stand"></div>
+    </div>
+
+    <div class="controls" id="demo-controls" hidden>
+      <div class="seg" role="group" aria-label="Reader">
+        <button type="button" data-mode="paged" aria-pressed="true">Page turner</button>
+        <button type="button" data-mode="vertical" aria-pressed="false">Vertical scroll</button>
+      </div>
+      <div class="seg only-paged" role="group" aria-label="Reading direction">
+        <button type="button" data-dir="rtl" aria-pressed="true">Right to left</button>
+        <button type="button" data-dir="ltr" aria-pressed="false">Left to right</button>
+      </div>
+      <div class="turn only-paged">
+        <button type="button" id="turn-left" aria-label="Next pages"><svg class="panel" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5 L8.5 12 L15.5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="10"/></svg></button>
+        <span class="count" id="count" aria-live="polite">Pages 1–2 of 5</span>
+        <button type="button" id="turn-right" aria-label="Previous pages"><svg class="panel" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5 L15.5 12 L8.5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="10"/></svg></button>
+      </div>
+      <div class="turn only-vertical">
+        <button type="button" class="wide-btn" id="auto" aria-pressed="false">Start auto-scroll</button>
+      </div>
+    </div>
+    <p class="caption">Drawn in code for this page. It is not a screenshot, and the app comes with no manga of its own.</p>
+  </div>
+</section>
+
+<section class="promise" aria-label="What the app never does">
+  <div class="wrap">
+    <ul>
+      <li>No ads<span>Nothing between you and the page.</span></li>
+      <li>No tracking<span>No analytics, in the app or on this site.</span></li>
+      <li>No account<span>Sign in to your own servers only.</span></li>
+      <li>No subscription<span>To read your own library.</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="section" id="reading" aria-labelledby="h-reading">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Two readers</p>
+      <h2 id="h-reading">Turn pages, or scroll the strip.</h2>
+      <p class="lede">Manga and comics open as spreads. Webtoons open as one long strip. Each series remembers which one it uses, and every option changes live while you read.</p>
+    </div>
+    <div class="modes">
+      <div class="mode">
+        <h3>Page turner</h3>
+        <ul class="ticks">
+          <li><b>Two pages, no seam.</b> Spreads are drawn edge to edge, so a picture that crosses the fold stays whole.</li>
+          <li><b>Pairs that line up.</b> Wide pages show alone, and First Page Alone fixes a volume that pairs one page off.</li>
+          <li><b>Right to left or left to right</b>, per series, with a default you choose once.</li>
+          <li><b>Fit, zoom and crop.</b> Fit width, height or screen, zoom and pan, crop white borders, and split scanned double pages.</li>
+          <li><b>Know where you are.</b> A page scrubber with thumbnails, and the time left in the chapter at your own pace.</li>
+        </ul>
+      </div>
+      <div class="mode">
+        <h3>Vertical scroll</h3>
+        <ul class="ticks">
+          <li><b>One seamless strip.</b> Pages join with no gaps, the way a webtoon is drawn.</li>
+          <li><b>Auto-scroll</b> with named speed steps, so you can read hands-free from the couch.</li>
+          <li><b>PDFs work in both readers</b>, as pages or as a strip.</li>
+          <li><b>The next chapter is ready.</b> The whole chapter preloads, and the next one starts loading at 70%.</li>
+          <li><b>Progress is never lost.</b> It saves on every page and resumes at the exact spot.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section band" id="servers" aria-labelledby="h-servers">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Servers and sources</p>
+      <h2 id="h-servers">It reads what you already run.</h2>
+      <p class="lede">Add as many servers as you like, of any kind, and mix them. Each one can have a home address and a remote address, and the app switches between them by itself.</p>
+    </div>
+    <div class="rows">
+      <div class="row"><h3>Kavita</h3><p>Native client with each person's own progress, read state and Continue Reading. Reading lists, collections and smart filters too.</p><p class="sync"><b>Syncs</b> progress, read state and page bookmarks</p></div>
+      <div class="row"><h3>Komga</h3><p>Native client with each person's own progress and Continue Reading. Sign in with an API key or email and password. Komga 1.19 or newer.</p><p class="sync"><b>Syncs</b> progress and read state</p></div>
+      <div class="row"><h3>Suwayomi</h3><p>The Tachiyomi and Mihon server. Reads your library and categories. It does not browse online sources.</p><p class="sync"><b>Syncs</b> progress, read state and chapter bookmarks</p></div>
+      <div class="row"><h3>Calibre</h3><p>The Calibre content server, grouped by series. CBZ, EPUB, PDF and text.</p><p class="sync">Progress stays on the device</p></div>
+      <div class="row"><h3>OPDS 1.2 and 2.0</h3><p>Calibre-Web, Stump, Codex, Ubooquity and other catalogs, with page streaming through OPDS-PSE and DiViNa.</p><p class="sync">Reads any catalog that speaks OPDS</p></div>
+      <div class="row"><h3>Folders</h3><p>A plain share on your NAS over SMB or WebDAV. CBZ, CBR, RAR and CB7 archives. On iPhone and iPad, any folder in the Files app.</p><p class="sync">No server software needed</p></div>
+      <div class="row"><h3>Free Library</h3><p>Built in, so there is something to read before you add a server: public-domain comics from the Internet Archive, and Pepper&amp;Carrot by David Revoy (CC BY 4.0).</p><p class="sync">Zero setup, and you can remove it</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="features" aria-labelledby="h-features">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Features</p>
+      <h2 id="h-features">Everything it does, in one index.</h2>
+      <p class="lede">Built for a household with one big library and several readers. On every device unless a line says otherwise.</p>
+    </div>
+    <dl class="index">
+      <div><dt>Home and library</dt><dd><ul>
+        <li><b>Home rows</b> for Continue Reading, Recently Updated, Newly Added and Favorites, merged across servers or one set per server.</li>
+        <li><b>Filters</b> by status, read state and genre, with sort, poster size and defaults per library.</li>
+        <li><b>A to Z index</b> for big libraries, with Korean and Japanese titles in the same index.</li>
+        <li><b>Grid or list</b>, a shuffle button, and poster badges for unread counts and progress.</li>
+        <li><b>Search every server at once</b> by title, author or genre.</li>
+      </ul></dd></div>
+      <div><dt>Your collection</dt><dd><ul>
+        <li><b>Favorites</b> across all servers, sortable six ways.</li>
+        <li><b>Page bookmarks with notes</b>, and search across the notes.</li>
+        <li><b>History</b> of every series you read, newest first.</li>
+        <li><b>Reading stats:</b> time read, pages, chapters, streak and a 30-day chart.</li>
+        <li><b>AniList and MyAnimeList</b> tracking, if you sign in to them.</li>
+      </ul></dd></div>
+      <div><dt>Picture tools</dt><dd><ul>
+        <li><b>Brightness, contrast, grayscale and night mode</b>, saved per series.</li>
+        <li><b>Old-scan clean-up</b> on the device: whiten yellowed paper, restore faded ink, reduce noise, sharpen and upscale.</li>
+        <li><b>Background colour</b> around the page, your choice.</li>
+      </ul></dd></div>
+      <div><dt>Books</dt><dd><ul>
+        <li><b>EPUB and text books</b> with font, size, line spacing, one or two columns and a contents list.</li>
+        <li><b>Dark, Sepia and Light</b> page themes.</li>
+        <li><b>PDF</b> read as pages or as a vertical strip.</li>
+      </ul></dd></div>
+      <div><dt>Household</dt><dd><ul>
+        <li><b>Profiles</b> with a name, symbol and colour, each with its own progress and servers.</li>
+        <li><b>Guest session</b> for a visitor, which touches nobody's progress.</li>
+        <li><b>Content filters per profile</b> by age rating, library, genre and tag: Visible, Blurred or Hidden.</li>
+        <li><b>One parental PIN</b> for the household. On Apple TV it can be a pattern of remote presses that never shows on screen.</li>
+      </ul></dd></div>
+      <div><dt>Controls</dt><dd><ul>
+        <li><b>Siri Remote</b> with one input per action and a documented button map.</li>
+        <li><b>Game controllers:</b> shoulders turn pages, triggers change chapters, sticks scroll.</li>
+        <li><b>Bluetooth page turners and keyboards</b> on iPhone and iPad.</li>
+        <li><b>Per-series settings</b> everywhere, each with a global default and a reset.</li>
+      </ul></dd></div>
+      <div><dt>Offline<small>iPhone and iPad</small></dt><dd><ul>
+        <li><b>Download chapters or whole series</b> from any server and read with no network.</li>
+        <li><b>New chapters of favorites</b> can download by themselves.</li>
+        <li><b>A storage limit you set</b>, and progress that syncs when you are back online.</li>
+      </ul></dd></div>
+      <div><dt>Sync and backup</dt><dd><ul>
+        <li><b>Progress syncs back</b> to Kavita, Komga and Suwayomi.</li>
+        <li><b>Backup and restore</b> from a Wi-Fi page on Apple TV, or through Files on iPhone and iPad.</li>
+        <li><b>Top Shelf</b> shows Continue Reading on the Apple TV home screen.</li>
+      </ul></dd></div>
+    </dl>
+  </div>
+</section>
+
+<section class="section band" id="platforms" aria-labelledby="h-platforms">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Platforms</p>
+      <h2 id="h-platforms">One app on three screens.</h2>
+      <p class="lede">The same library, readers and profiles on Apple TV, iPad and iPhone. A few things belong to the device they suit.</p>
+    </div>
+    <div class="devices" aria-hidden="true">
+      <figure>
+        <div class="tv"><div class="screen"><div class="ui">
+          <div class="ui-label"></div>
+          <div class="ui-row"><div class="poster p1"><i style="width:60%"></i></div><div class="poster p2"><i style="width:25%"></i></div><div class="poster p3"><i style="width:80%"></i></div><div class="poster p4"><i style="width:45%"></i></div><div class="poster p5"><i style="width:10%"></i></div><div class="poster p6"><i style="width:70%"></i></div><div class="poster p1"></div></div>
+          <div class="ui-label" style="width:24cqw"></div>
+          <div class="ui-row"><div class="poster p4"></div><div class="poster p6"></div><div class="poster p5"></div><div class="poster p2"></div><div class="poster p3"></div><div class="poster p1"></div><div class="poster p4"></div></div>
+        </div></div><div class="tv-stand"></div></div>
+        <figcaption><b>Apple TV</b>Home rows, the Siri Remote and controllers</figcaption>
+      </figure>
+      <figure>
+        <div class="pad"><div class="screen"><div class="ui">
+          <div class="ui-label" style="width:26cqw;height:2.4cqw"></div>
+          <div class="ui-grid"><div class="poster p3"></div><div class="poster p1"><i style="width:40%"></i></div><div class="poster p5"></div><div class="poster p2"></div><div class="poster p6"><i style="width:75%"></i></div><div class="poster p4"></div><div class="poster p2"></div><div class="poster p4"></div><div class="poster p6"></div><div class="poster p1"></div><div class="poster p3"><i style="width:20%"></i></div><div class="poster p5"></div><div class="poster p5"></div><div class="poster p3"></div><div class="poster p1"></div><div class="poster p6"></div><div class="poster p2"></div><div class="poster p4"></div></div>
+        </div></div></div>
+        <figcaption><b>iPad</b>The library grid, downloads and Look Up</figcaption>
+      </figure>
+      <figure>
+        <div class="phone"><div class="screen">
+          <div class="wt wt-3"><i class="bl" style="left:36%;top:12%;width:54%;height:20%"></i><i class="bar" style="left:0;top:62%;width:100%;height:9%"></i></div>
+          <div class="wt wt-2"><i class="bl" style="left:8%;top:18%;width:52%;height:50%"></i></div>
+          <div class="wt wt-1"></div>
+        </div></div>
+        <figcaption><b>iPhone</b>The strip, in your pocket</figcaption>
+      </figure>
+    </div>
+    <div class="matrix-scroll">
+      <table class="matrix">
+        <caption class="sr">Features that differ by device</caption>
+        <thead><tr><th scope="col">Differs by device</th><th scope="col">Apple TV</th><th scope="col">iPad</th><th scope="col">iPhone</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Servers, both readers, books, profiles and parental controls</th><td><i class="dot"></i><span class="sr">Yes</span></td><td><i class="dot"></i><span class="sr">Yes</span></td><td><i class="dot"></i><span class="sr">Yes</span></td></tr>
+          <tr><th scope="row">Top Shelf row on the home screen</th><td><i class="dot"></i><span class="sr">Yes</span></td><td><i class="dash"></i><span class="sr">No</span></td><td><i class="dash"></i><span class="sr">No</span></td></tr>
+          <tr><th scope="row">Set up a server from your phone with a QR code</th><td><i class="dot"></i><span class="sr">Yes</span></td><td><i class="dash"></i><span class="sr">Not needed</span></td><td><i class="dash"></i><span class="sr">Not needed</span></td></tr>
+          <tr><th scope="row">Offline downloads</th><td><i class="dash"></i><span class="sr">No</span></td><td><i class="dot"></i><span class="sr">Yes</span></td><td><i class="dot"></i><span class="sr">Yes</span></td></tr>
+          <tr><th scope="row">Japanese Look Up and sentence translation</th><td><i class="dash"></i><span class="sr">No</span></td><td><i class="dot"></i><span class="sr">Yes</span></td><td><i class="dot"></i><span class="sr">Yes</span></td></tr>
+          <tr><th scope="row">Search by voice</th><td><i class="dash"></i><span class="sr">No</span></td><td><i class="dot"></i><span class="sr">Yes</span></td><td><i class="dot"></i><span class="sr">Yes</span></td></tr>
+          <tr><th scope="row">Folders from the Files app, USB drives included</th><td><i class="dash"></i><span class="sr">No</span></td><td><i class="dot"></i><span class="sr">Yes</span></td><td><i class="dot"></i><span class="sr">Yes</span></td></tr>
+          <tr><th scope="row">Bluetooth page turners and keyboards</th><td><i class="dash"></i><span class="sr">No</span></td><td><i class="dot"></i><span class="sr">Yes</span></td><td><i class="dot"></i><span class="sr">Yes</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="lookup" aria-labelledby="h-lookup">
+  <div class="wrap split">
+    <div>
+      <div class="head">
+        <p class="eyebrow">Look Up, on iPhone and iPad</p>
+        <h2 id="h-lookup">Hold a speech bubble to read it in Japanese.</h2>
+        <p class="lede">For readers learning Japanese from raw manga. There is no mode to turn on. Hold your finger on a bubble and the app reads only the text under it.</p>
+      </div>
+      <ul class="ticks">
+        <li><b>Readings and meanings</b> for each word, with how the word is built and its kanji.</li>
+        <li><b>Pitch and level.</b> The Tokyo pitch pattern is drawn over the reading, with a plain JLPT level.</li>
+        <li><b>Translate one sentence</b> into your language, on the device.</li>
+        <li><b>Nothing is read ahead.</b> Pages you have not held are never scanned, and nothing leaves the device.</li>
+      </ul>
+    </div>
+    <div class="phone lookup-phone" role="img" aria-label="Illustration of Look Up: a speech bubble with the Japanese sentence 吾輩は猫である, and a panel below showing the word 猫, read neko, meaning cat, with the sentence translated as I am a cat.">
+      <div class="screen" aria-hidden="true">
+        <div class="lk-page"><div class="lk-panel"><div class="lk-balloon"><p lang="ja"><span><b>吾</b><b>輩</b><b>は</b></span><span><b><mark>猫</mark></b><b>で</b><b>あ</b><b>る</b></span></p></div></div></div>
+        <div class="lk-sheet">
+          <div class="lk-words" lang="ja"><span>吾輩</span><span>は</span><span class="on">猫</span><span>である</span></div>
+          <div class="lk-head" lang="ja"><b>猫</b><span><i>ね</i>こ</span></div>
+          <div class="lk-meta">Noun · Common word · JLPT N5</div>
+          <div class="lk-def"><div>1. cat</div><span>Kanji 猫: cat. 11 strokes.</span></div>
+          <div class="lk-tr"><b>Translate Sentence</b><div>I am a cat.</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section band" id="privacy" aria-labelledby="h-privacy">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Privacy</p>
+      <h2 id="h-privacy">Your library is your business.</h2>
+      <p class="lede">The app talks to the servers you add and to nothing else, unless you connect a tracker yourself.</p>
+    </div>
+    <ul class="facts">
+      <li><h3>No account, no analytics, no ads</h3><p>There is nothing to sign up for, and the app carries no tracking or advertising code.</p></li>
+      <li><h3>Logins stay in the Keychain</h3><p>Server sign-ins are stored in the system Keychain only. For Kavita the app keeps a key you can revoke, never your password.</p></li>
+      <li><h3>No cloud AI</h3><p>Look Up, sentence translation and scan clean-up all run on the device. Pages are never sent to an outside service.</p></li>
+      <li><h3>Trackers only if you ask</h3><p>AniList and MyAnimeList are contacted only after you sign in to them, and only to update the series you link.</p></li>
+      <li><h3>Parents stay in charge</h3><p>Content filters and the household PIN are enforced on the device, per profile.</p></li>
+      <li><h3>This site is quiet too</h3><p>No cookies, no analytics, no fonts or scripts from other companies. It remembers your light or dark choice in your browser and nothing else.</p></li>
+    </ul>
+  </div>
+</section>
+
+<section class="section" id="faq" aria-labelledby="h-faq">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Questions</p>
+      <h2 id="h-faq">Before you ask.</h2>
+    </div>
+    <div class="faq">
+      <details><summary>Is it on the App Store yet?</summary><p>Not yet. The app is in development for Apple TV, iPhone and iPad. Release notes will appear on this page from the first public version.</p></details>
+      <details><summary>Does it come with manga?</summary><p>No. It reads the files you already have, on your own servers and folders. The built-in Free Library has public-domain comics from the Internet Archive and Pepper&amp;Carrot (CC BY 4.0), so you can try the readers before adding a server.</p></details>
+      <details><summary>Can it browse online sources or Suwayomi extensions?</summary><p>No. With Suwayomi it reads your library and categories. Browsing online sources is not planned.</p></details>
+      <details><summary>Does my progress sync?</summary><p>Yes, back to Kavita, Komga and Suwayomi, so other apps and devices see the same place. For Calibre the place is kept on the device. Sync between your own devices through iCloud is planned.</p></details>
+      <details><summary>Does it work away from home?</summary><p>Give a server a home address and a remote address and the app uses whichever answers. On iPhone and iPad you can also download chapters and read with no network.</p></details>
+      <details><summary>Which formats does it read?</summary><p>Image chapters from your server, CBZ, CBR, RAR and CB7 archives, PDF, EPUB and plain text.</p></details>
+      <details><summary>What does it cost?</summary><p>The price is not set. Reading your own library will not need an account or a subscription.</p></details>
+      <details><summary>Is there a Mac app?</summary><p>It is planned, after the iPhone, iPad and Apple TV versions are finished.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="section band" id="roadmap" aria-labelledby="h-roadmap">
+  <div class="wrap">
+    <div class="head">
+      <p class="eyebrow">Roadmap</p>
+      <h2 id="h-roadmap">What comes next.</h2>
+    </div>
+    <div class="road">
+      <section aria-labelledby="r-now"><h3 id="r-now">Being built</h3><ul>
+        <li>Apple Pencil notes over pages, in layers</li>
+        <li>Pick a release group per series</li>
+        <li>A floating tab menu on iPad</li>
+      </ul></section>
+      <section aria-labelledby="r-next"><h3 id="r-next">Planned</h3><ul>
+        <li>iCloud sync of profiles, servers, favorites, progress and bookmarks</li>
+        <li>Each Apple TV user gets a profile automatically</li>
+        <li>Mac app</li>
+        <li>Native Codex and Stump clients</li>
+      </ul></section>
+      <section aria-labelledby="r-no"><h3 id="r-no">Not planned</h3><ul>
+        <li>Panel-by-panel guided view</li>
+        <li>Browsing online sources</li>
+        <li>Cloud AI or page re-translation</li>
+      </ul></section>
+    </div>
+    <p class="note" id="changelog"><b>Release notes.</b> This space will list each version and what changed, starting with the first public release.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div><a class="brand" href="#top" aria-label="Ato Reader home"><img class="logo-d logo-foot" src="brand/Ato_Wordmark_v6_20.svg" width="92" height="64" alt=""><img class="logo-l logo-foot" src="brand/Ato_Wordmark_LIGHT_v6_20.svg" width="92" height="64" alt=""></a><p class="muted small" style="margin-top:12px;max-width:30em">A reader for the manga, comics and books on your own servers. For Apple TV, iPhone and iPad.</p></div>
+      <nav aria-label="Footer"><h2>On this page</h2><ul>
+        <li><a href="#reading">Reading</a></li><li><a href="#servers">Servers</a></li><li><a href="#features">Features</a></li><li><a href="#platforms">Platforms</a></li><li><a href="#lookup">Look Up</a></li><li><a href="#privacy">Privacy</a></li><li><a href="#faq">Questions</a></li><li><a href="#roadmap">Roadmap</a></li>
+      </ul></nav>
+      <div><h2>Contact</h2><p class="muted small">Contact and support details will be added before release.</p></div>
+    </div>
+    <div class="legal muted small">
+      <p>Type: DM Serif Display (Colophon Foundry) and Zen Kaku Gothic New (Yoshimichi Ohira), both under the SIL Open Font License 1.1 and served from this site. READER in the logo is set in Zen Kaku Gothic New. Every device and page shown is an illustration drawn in code, not a screenshot. The Japanese sample line is the opening of <span lang="ja">吾輩は猫である</span> by Natsume Sōseki (1905), which is in the public domain.</p>
+      <p>Japanese dictionary data in Look Up: JMdict and KANJIDIC2, property of the <a href="https://www.edrdg.org/">Electronic Dictionary Research and Development Group</a>, used under the <a href="https://www.edrdg.org/edrdg/licence.html">Group's licence</a> (CC BY-SA 4.0). The pitch accent notation, verb particle data, phonetics, homonyms and other additions or modifications to EDICT, KANJIDIC or KRADFILE were provided by Uros O. through his free database (<a href="https://github.com/mvf/kanjium">Kanjium</a>, CC BY-SA 4.0). JLPT levels are unofficial, from Jonathan Waller's <a href="https://www.tanos.co.uk/jlpt/">JLPT Resources</a> (CC BY), as prepared by stephenmk (CC BY-SA 4.0).</p>
+      <p>Apple TV, iPhone, iPad and Siri are trademarks of Apple Inc. Kavita, Komga, Suwayomi, Calibre, AniList and MyAnimeList belong to their owners. This app is independent and is not affiliated with or endorsed by any of them.</p>
+    </div>
+  </div>
+</footer>
+<!-- page:end -->
+<script src="js/site.js" defer></script>
+</body>
+</html>
