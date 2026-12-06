@@ -147,8 +147,13 @@ struct ReaderView: View {
                                   subtitleDetail: session.timeLeftLabel,
                                   isBookmarked: session.isTutorial ? nil : session.isShowingBookmarkedPage,
                                   onBookmark: { session.toggleBookmark() },
-                                  isAnnotating: annotations.session == nil ? nil : annotations.isAnnotating,
+                                  // Held in place (dimmed) while a paged chapter loads, so
+                                  // the bar's buttons don't shift when ink opens (John,
+                                  // 2026-12-06: Options sat in Annotate's spot until then).
+                                  isAnnotating: annotations.session != nil ? annotations.isAnnotating
+                                      : (annotateLoading(session) ? false : nil),
                                   onAnnotate: { annotations.isAnnotating.toggle() },
+                                  annotateEnabled: annotations.session != nil,
                                   annotationButtons: annotations.isAnnotating
                                       ? AnyView(AnnotationBarButtons(annotations: annotations)) : nil,
                                   onClose: closeReader,
@@ -169,7 +174,10 @@ struct ReaderView: View {
                                           }
                                       }
                                   },
-                                  optionsAtBottom: !annotations.isAnnotating && ReaderPageBar.shows(session),
+                                  // While a paged chapter loads, Options already sits where the
+                                  // page bar will put it, so the top bar doesn't change on load.
+                                  optionsAtBottom: !annotations.isAnnotating
+                                      && (ReaderPageBar.shows(session) || annotateLoading(session)),
                                   // Pages: a panel up to about the middle of the
                                   // screen, above the page bar (John, 2026-11-29).
                                   panel: session.isMenuPresented && session.overlay == .scrubber
@@ -327,6 +335,11 @@ struct ReaderView: View {
     private var annotationsKey: AnnotationsKey {
         AnnotationsKey(chapterID: session?.chapter.id, loaded: session?.loadState == .loaded,
                        profile: model.activeProfile.id, paged: session?.settings.mode == .paged)
+    }
+
+    /// A paged chapter still loading, whose ink opens once it loads.
+    private func annotateLoading(_ session: ReaderSession) -> Bool {
+        session.loadState == .loading && session.settings.mode == .paged && !session.isTutorial
     }
 
     private func openAnnotations() {
