@@ -16,24 +16,22 @@ is the public part of it.
 - Real, human-made works with a clear public-domain or Creative Commons
   licence only. Nothing AI-generated, no scanlations, no commercial manga
   titles or covers.
-- Non-commercial (NC) works and works whose licence or authorship is
-  unverified stay on the maintainer's machines: never in this repo, never in
-  the app, never in screenshots.
+- Only works whose licence allows commercial use and redistribution are
+  named here or added to the repo. Anything else stays in the maintainer's
+  catalogue in project files.
 - Anything third-party added to the repo or the app gets a row in
   [CREDITS.md](CREDITS.md) in the same PR.
 - Code-drawn test patterns are fine inside tests (they are not "content").
-- Pepper&Carrot is a licensed test sample but is **not** used on promotional
-  material (John, 2026-12-06). The bundled tutorial pages will be replaced
-  once John picks other samples.
-- Promotional material (website, App Store, demo videos): John picks which
-  samples appear. Don't choose one yourself.
+- The bundled tutorial pages (Pepper&Carrot) will be replaced once John
+  picks other samples.
+- Which samples appear on the website, App Store or demo videos is decided
+  in project files, not here.
 
 ## Public samples you can fetch
 
 | Sample | Type | Lang | Source | Licence | Good for testing | In repo / app? |
 |---|---|---|---|---|---|---|
 | IDPF EPUB 3 Samples (Haruko, Kusamakura, ガリ版の話, Israel Sailing, Moby-Dick + Media Overlays, Page Blanche, Sous le vent, SVG in Spine, The Voyage of Life, Hefty Water, Arabic Régime) | EPUB 3 | ja, en, fr, he, ar | `https://github.com/IDPF/epub3-samples/releases/download/20230704/<name>.epub` (curl works from the cloud container) | CC BY-SA 3.0 (Israel Sailing 2.5), credit line per book | Fixed-layout manga and comics, vertical text, furigana, narration, RTL | Not yet; downloaded by `tools/book-bench/fetch_books.py` |
-| IDPF `cc-shared-culture.epub` | EPUB 3, video/audio | en | same release | CC BY-NC-SA 3.0 US | Embedded media | **Never** (non-commercial): local testing only |
 | W3C epub-tests (209 small books) | EPUB 3 | various | `git clone https://github.com/w3c/epub-tests` | W3C Software and Document License | One EPUB feature per book | Not in repo; clone when needed |
 | Standard Ebooks | EPUB 3 | en | <https://standardebooks.org> | Public domain text, CC0 production | Clean classic EPUB 3 | Not yet |
 | Project Gutenberg texts (e.g. #11 Alice, #1342, #84, Moby-Dick, Ulysses) | EPUB, text | en | gutenberg.org (or `gutenberg.pglaf.org` mirror) | Public domain in the US; drop the PG header and name when reusing | Test servers' book library, long-chapter benchmark | Alice text in `DemoBook.swift`, `SampleBookFile.swift` |
