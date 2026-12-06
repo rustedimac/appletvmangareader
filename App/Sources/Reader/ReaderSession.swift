@@ -1091,7 +1091,17 @@ final class ReaderSession {
         // The view closes it on Menu and again on disappear.
         if !refreshedOnClose, !isTutorial {
             refreshedOnClose = true
+            noteOnDeck()
             model.refreshSeriesProgress(series.ref)
         }
+    }
+
+    /// Leaves the series On Deck (iPhone and iPad) unless the reader closed
+    /// at the end of the last chapter. Nothing when the chapter never loaded.
+    private func noteOnDeck() {
+        guard let progress = pendingProgress else { return }
+        model.noteReaderClosed(series: series, chapter: chapter, chapterCount: chapters.count,
+                               isLastChapter: nextChapterInList == nil, chapterFinished: progress.completed,
+                               page: progress.page, pageCount: pageCount)
     }
 }

@@ -1,0 +1,194 @@
+import XCTest
+
+/// On Deck (docs/ON_DECK.md): closing the reader before the end leaves a bar
+/// above the tab bar (iPhone) or on the menu's row (iPad); a tap opens the
+/// reader again, a sideways swipe puts it away, and Customize Home can turn
+/// it off. TESTING_GUIDE IOS-61.
+final class OnDeckUITests: XCTestCase {
+    private var app: XCUIApplication!
+    private static let tolerance: CGFloat = 1
+
+    override func setUp() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() {
+        XCUIDevice.shared.orientation = .portrait
+        super.tearDown()
+    }
+
+    private func launch(_ extra: [String] = []) {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-demoServers", "-demoProgress"] + extra
+        app.launch()
+    }
+
+    private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+    /// Each tab draws its own bar; the one on screen.
+    private var bar: XCUIElement { onScreen("onDeck.open") }
+    private var barFrame: CGRect { onScreen("onDeck").frame }
+
+    private func onScreen(_ id: String) -> XCUIElement {
+        let all = app.descendants(matching: .any).matching(identifier: id)
+        return all.allElementsBoundByIndex.first { $0.exists && $0.isHittable } ?? all.firstMatch
+    }
+    private var isPad: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+
+    /// Opens Home's first poster, reads from Continue and closes the reader
+    /// on its first page.
+    private func readAndClose() {
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+        XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home:\n\(app.debugDescription)")
+        poster.tap()
+        let read = element("series.continue")
+        XCTAssertTrue(read.waitForExistence(timeout: 10), "No Continue button:\n\(app.debugDescription)")
+        read.tap()
+        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 15), "Reader didn't open")
+        let close = element("reader.chrome.close")
+        if !close.waitForExistence(timeout: 3) {
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        XCTAssertTrue(close.waitForExistence(timeout: 5), "No Close button")
+        close.tap()
+        XCTAssertTrue(element("reader.paged").waitForNonExistence(timeout: 5), "Reader didn't close")
+    }
+
+    func testClosingMidChapterLeavesTheBarAndTapReopens() {
+        launch()
+        XCTAssertFalse(bar.exists, "Nothing should be On Deck before reading")
+        readAndClose()
+        XCTAssertTrue(bar.waitForExistence(timeout: 5), "No On Deck bar after closing mid-chapter:\n\(app.debugDescription)")
+        XCTAssertTrue(bar.label.contains("On Deck"), bar.label)
+        XCTAssertTrue(String(describing: bar.value ?? "").contains("Chapter 3"), "Value: \(String(describing: bar.value))")
+        checkPlacement()
+        bar.tap()
+        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 15), "Tapping On Deck didn't open the reader")
+    }
+
+    /// iPhone: just above the tab bar, lined up with it. iPad: on the
+    /// menu's line at the leading edge, never over the menu.
+    private func checkPlacement(file: StaticString = #filePath, line: UInt = #line) {
+        let window = app.windows.firstMatch.frame
+        let frame = barFrame
+        if isPad {
+            let search = app.buttons["ipadMenu.tab.search"].frame
+            let tabs = element("ipadMenu.tabs").frame
+            XCTAssertEqual(frame.midY, search.midY, accuracy: Self.tolerance, "Not on the menu's line",
+                           file: file, line: line)
+            XCTAssertEqual(frame.height, search.height, accuracy: Self.tolerance, "Not as tall as the menu",
+                           file: file, line: line)
+            XCTAssertEqual(frame.minX - window.minX, 20, accuracy: Self.tolerance, "Not 20 pt from the leading edge",
+                           file: file, line: line)
+            // The tabs' element starts 4 pt inside its glass.
+            XCTAssertLessThanOrEqual(frame.maxX, tabs.minX - 4 - 8, "Too close to the menu, or over it",
+                                     file: file, line: line)
+            XCTAssertGreaterThan(frame.width, 200, "The bar is too narrow to read", file: file, line: line)
+        } else {
+            // The tab bar's own frame runs the full width on iOS 26; its
+            // glass spans its buttons (the tabs and Search) plus a margin.
+            let tabBar = app.tabBars.firstMatch
+            let buttons = tabBar.buttons.allElementsBoundByIndex.map(\.frame).filter { !$0.isEmpty }
+            let glass = buttons.reduce(CGRect.null) { $0.union($1) }
+            XCTAssertFalse(glass.isNull, "No tab bar buttons", file: file, line: line)
+            XCTAssertLessThanOrEqual(frame.maxY, tabBar.frame.minY + Self.tolerance, "The bar overlaps the tab bar",
+                                     file: file, line: line)
+            XCTAssertEqual(frame.midX, glass.midX, accuracy: 2, "The bar isn't centered on the tab bar",
+                           file: file, line: line)
+            XCTAssertGreaterThanOrEqual(frame.minX, window.minX + 8, "The bar runs to the screen edge",
+                                        file: file, line: line)
+            XCTAssertLessThanOrEqual(frame.minX, glass.minX, "The bar starts inside the tab bar's first button",
+                                     file: file, line: line)
+            XCTAssertGreaterThanOrEqual(frame.maxX, glass.maxX, "The bar ends inside the tab bar's last button",
+                                        file: file, line: line)
+            XCTAssertLessThan(glass.minY - frame.maxY, 24, "The bar floats too far above the tab bar",
+                              file: file, line: line)
+        }
+    }
+
+    func testSwipeSidewaysPutsItAway() {
+        launch(["-demoOnDeck"])
+        XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")
+        let from = bar.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5))
+        let to = bar.coordinate(withNormalizedOffset: CGVector(dx: 1.3, dy: 0.5))
+        from.press(forDuration: 0.05, thenDragTo: to)
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "A sideways swipe didn't put the bar away")
+    }
+
+    /// Launched in each orientation: after a rotation the bar is drawn in
+    /// its new place, but XCUI keeps reporting the old width on iOS 26-27
+    /// (checked from screenshots, 2026-12-05), so each orientation gets its
+    /// own launch.
+    func testBothOrientationsKeepItsPlace() {
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            launch(["-demoOnDeck"])
+            XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")
+            sleep(2)
+            checkPlacement()
+            app.terminate()
+        }
+    }
+
+    /// A page's end scrolls clear of the bar: the last poster row ends above it.
+    func testPagesScrollClearOfTheBar() {
+        launch(["-demoOnDeck", "-uiTestingTab", "library"])
+        XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")
+        let server = app.buttons["library.server.Demo Kavita"]
+        XCTAssertTrue(server.waitForExistence(timeout: 10), "Library didn't open")
+        server.tap()
+        let posters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+        XCTAssertTrue(posters.firstMatch.waitForExistence(timeout: 10), "No posters")
+        // Swipe until the page stops moving (a long library on iPad mini
+        // takes many swipes).
+        var lastIDs: [String] = []
+        for _ in 0..<40 {
+            app.swipeUp(velocity: .fast)
+            let ids = posters.allElementsBoundByIndex.filter(\.isHittable).map(\.identifier)
+            if ids == lastIDs { break }
+            lastIDs = ids
+        }
+        sleep(1)
+        let lowest = posters.allElementsBoundByIndex.filter { $0.exists && !$0.frame.isEmpty }
+            .map(\.frame.maxY).max() ?? 0
+        // A poster cell's tap area reaches into the gap under it (IOS-55),
+        // so allow one row gap below the visible caption.
+        XCTAssertLessThanOrEqual(lowest, barFrame.minY + 16,
+                                 "The last posters end at \(lowest), under the bar at \(barFrame.minY)")
+    }
+
+    func testCustomizeHomeTurnsItOff() {
+        launch(["-demoOnDeck", "-uiTestingTab", "settings"])
+        XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")
+        let customize = app.buttons["settings.customizeHome"]
+        XCTAssertTrue(customize.waitForExistence(timeout: 10), "No Customize Home row")
+        customize.tap()
+        let toggle = app.switches["homeLayout.onDeck"]
+        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "No Show On Deck switch")
+        XCTAssertEqual(toggle.value as? String, "1")
+        toggle.switches.firstMatch.tap()
+        XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Turning On Deck off left the bar")
+    }
+
+    /// An EPUB on deck carries Read Aloud's controls when a Read Aloud player is set
+    /// (here a stand-in); play becomes pause. Back and forward need 340 pt.
+    func testEPUBShowsReadAloudControls() {
+        launch(["-demoOnDeck", "epub", "-demoReadAloud"])
+        XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")
+        let play = app.buttons["onDeck.readAloud.play"]
+        XCTAssertTrue(play.waitForExistence(timeout: 5), "No Read Aloud play button")
+        // A narrow bar (iPad mini upright) keeps play alone.
+        let wide = barFrame.width >= 340
+        XCTAssertEqual(app.buttons["onDeck.readAloud.back"].exists, wide, "Back, at width \(barFrame.width)")
+        XCTAssertEqual(app.buttons["onDeck.readAloud.forward"].exists, wide, "Forward, at width \(barFrame.width)")
+        XCTAssertEqual(play.label, "Read Aloud")
+        play.tap()
+        XCTAssertEqual(app.buttons["onDeck.readAloud.play"].label, "Pause")
+    }
+
+    func testNoReadAloudControlsWithoutReadAloud() {
+        launch(["-demoOnDeck", "epub"])
+        XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")
+        XCTAssertFalse(app.buttons["onDeck.readAloud.play"].exists, "Controls show without a Read Aloud player")
+    }
+}

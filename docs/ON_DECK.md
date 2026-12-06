@@ -1,0 +1,78 @@
+# On Deck (iPhone and iPad)
+
+John, 2026-12-05: "instead of a typical on deck (now reading) section on the
+home page, i'd like to take a apple music/spotify approach of reducing the
+viewer to the bottom row right above the menu in a widget form."
+
+## What it does
+
+- Closing the reader anywhere but the last page of the last chapter leaves
+  the series **On Deck**: a glass capsule with the cover, the title, and
+  "Author · where you stopped". Nothing else (no progress bar, no buttons),
+  except Read Aloud's controls for an EPUB when a Read Aloud player is set.
+- A tap opens the reader on that chapter at its saved page (through
+  `DeepLinkView`, which also asks for the PIN for a Blurred and Locked series).
+- A sideways swipe puts it away (VoiceOver: the "Remove from On Deck" action).
+- Finishing the last chapter takes it off. Opening another series replaces it.
+- Continue Reading on Home stays as it was: On Deck is the one book you just
+  closed, Continue Reading is the list of everything started.
+- Apple TV: not for now (John, 2026-12-05). Its readers don't record entries.
+
+## Where it sits
+
+- **iPhone** (and iPad in Split View, which has the system tab bar): as wide
+  as the tab bar and centered on it, `OnDeckMetrics.phoneGapAboveTabBar` over
+  it. The tab bar is measured (`TabBarProbe`): in landscape its safe area
+  starts higher than its top, and a fixed inset left the bar 40 pt up and
+  wider than the tab bar.
+  It is each tab's bottom safe-area inset, so every page scrolls its end
+  clear of it, as in Apple Music.
+- **iPad** (floating menu, `IPadTabMenu`): always the left of the bottom row
+  (John, 2026-12-05), on the menu's line and as tall as it, from the leading
+  edge (`IPadTabMenuMetrics.edge`). Its width is the room up to the menu's
+  measured frame (`BottomChrome.menuFrame`) less `groupGap`, at most
+  `padMaximumWidth`; on iPad mini upright that is about 272 pt and the text
+  truncates. Never above or over the menu, so tabs need no extra room.
+- Hidden while the keyboard is up, like the tab bar.
+
+## Where it says you are (`OnDeckLabel`)
+
+| The chapter | Shows |
+|---|---|
+| Has a chapter number | "Chapter 12" ("Vol. 3 · Ch. 12" when the title names a volume) |
+| A volume without a chapter number | "Volume 3" |
+| The only chapter (one-shot, PDF, single book) | "Page 42 of 180"; an EPUB shows its section title, else "42% read" |
+| Anything else | its own title ("Special") |
+
+## Rules it follows
+
+- **Content levels:** a Hidden series never shows; a Blurred one shows with
+  its cover blurred (`AppModel.onDeckCoverIsBlurred`), and opening it asks for
+  the PIN as its page does. A server that is gone or turned off for the
+  profile hides it.
+- **Profiles and guests:** one entry per profile, kept on this device
+  (`OnDeckStore`, UserDefaults key `mangareader.ondeck.v1`, not in `AppState`,
+  not synced). A guest's entry lives in memory and goes when the session ends.
+- **Setting:** Customize Home > On Deck > Show On Deck, per profile, on unless
+  turned off; turning it off also puts the current entry away.
+- **Light/Dark:** system glass and label colors only.
+- **Radius:** the bar is a capsule; the cover keeps its own small radius and
+  sits `coverMargin` from the top, the bottom and the curved end.
+
+## Read Aloud (EPUB)
+
+The bar has a slot for a Read Aloud player: `ReadAloudSlot.shared.player`
+(`ReadAloudPlaying`). None is set in the app today, so EPUBs on deck show no
+controls. With a player set, EPUBs on deck get back / play or pause / forward; play starts reading from where the reader stopped, also when nothing
+was playing. Back re-reads the sentence; pressed again within 2 s of that
+press (`ReadAloudBackRule.window`) it goes to the sentence before and reads on,
+like a music player's Back. The window counts only from a press, never from a
+sentence starting on its own (John, 2026-12-06). Forward reads the
+next sentence. A bar narrower than 340 pt (iPad mini upright) shows play
+alone, so the title stays readable. `-demoReadAloud` installs a stand-in for tests and screenshots.
+
+## Test hooks
+
+- `-demoOnDeck` puts Demo Kavita's series 1, chapter 3 On Deck; `-demoOnDeck epub`
+  marks it an EPUB. UI tests start with nothing On Deck (in-memory store).
+- MangaCore `OnDeckTests`, iOS `OnDeckUITests`, TESTING_GUIDE IOS-61.

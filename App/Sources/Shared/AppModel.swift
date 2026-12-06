@@ -688,6 +688,10 @@ final class AppModel {
     }
     /// Chapter counts for poster captions (see `SeriesCountStore`).
     let seriesCounts = SeriesCountStore()
+    /// The reader shrunk to a bar above the tab bar (iPhone and iPad, see
+    /// `OnDeckController`). UI tests start with none on deck.
+    let onDeck = OnDeckController(saved: OnDeckStore(
+        backing: UITestingSeed.isUITesting ? InMemoryKeyValueStore() : UserDefaultsStore()))
     /// Series counts under server names and on category buttons.
     let libraryStats = LibraryStatsStore()
     /// Library names for the line under Home posters.
