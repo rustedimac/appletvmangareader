@@ -35,8 +35,6 @@ NONE = (
     "tools/features.py",
     "tools/test-servers/",
     "tools/book-bench/",
-    "tools/make_brand_assets.py",
-    "tools/make_ios_icon.py",
     "tools/ci_changes.py",
     "tools/ci_route.py",
     "tools/mac_runner_setup.sh",
