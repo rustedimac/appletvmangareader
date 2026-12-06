@@ -22,8 +22,8 @@ public struct HTMLBookParser {
     /// unlinked.
     public var resolveLink: (String) -> BookLink.Target?
     /// Leave `<aside>` footnotes out of the page, for a reader that shows
-    /// them as pop-ups (`BookSection.notes`). Off until the reader does, so
-    /// no note becomes unreachable.
+    /// them as pop-ups (`BookSection.notes`). Off by default, so every note
+    /// stays on the page.
     public var popUpNotes = false
     /// The book's stylesheets for this page. When set, they decide bold,
     /// italic, alignment, indents, margins, sizes and hidden parts; the

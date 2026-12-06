@@ -1,29 +1,27 @@
 # EPUB 3 support
 
-The goal (John, 2026-12-04) is full EPUB 3 support, checked against real
-EPUB 3 test books. This page is the scoreboard: every part of EPUB 3, what
-the app does with it today, and how it is tested. Background on the book
-reader itself is in [BOOKS-AND-PDF.md](BOOKS-AND-PDF.md).
+What the app does with each part of EPUB 3 today, where the code is, and
+how it is tested. Background on the book reader itself is in
+[BOOKS-AND-PDF.md](BOOKS-AND-PDF.md).
 
 Apple TV has no WebKit, so the reader is a native one: `EPUBPackage` reads
 the book file, `HTMLBookParser` turns each page into blocks, and TextKit
-lays them out. Anything a browser does for free is built here, piece by
-piece.
+lays them out.
 
 ## Test books
 
 - **W3C EPUB 3 test books** ([w3c/epub-tests](https://github.com/w3c/epub-tests),
-  W3C licence): 209 small books, one feature each. Every one of them must
-  open. Unit tests in `EPUBDetailsTests` write books shaped like them.
+  W3C licence): 209 small books, one feature each. Every one of them
+  opens. Unit tests in `EPUBDetailsTests` write books shaped like them.
 - **Standard Ebooks** (CC0 public-domain editions) for real, full-length
   EPUB 3 books.
 - No commercial or AI-made books, in tests or screenshots.
 
 ## Scoreboard
 
-Status: **Shown** = works in the reader. **Read** = the app understands it
-(MangaCore, tested) but the reader doesn't use it yet. **Planned** = not
-started. **Out** = not supported on purpose.
+Status: **Shown** = works in the reader. **Read** = MangaCore understands
+it (tested); the reader doesn't use it. **Not supported** = on purpose.
+Parts not listed are not handled.
 
 | EPUB 3 part | Status | Where |
 |---|---|---|
@@ -41,35 +39,27 @@ started. **Out** = not supported on purpose.
 | Embedded fonts: which files, which are obfuscated | Read | `EPUBDetails.fonts`, `.encrypted` |
 | Accessibility metadata (`schema:*`, `conformsTo`) | Read | `EPUBDetails.accessibility` |
 | Scripted, MathML and SVG page flags | Read | `EPUBDetails.SpineItem` |
-| Furigana (ruby) | Shown, first form | `TextRun.ruby`. Drawn small and raised after its word; above the word (beside it in vertical text) with Show / Small / Hide is next |
-| Tables | Shown, first form | `BookBlock.table`. Rows with cells set apart; a real grid is next |
-| Links: inside the page, across the book, to the web; footnote references and note text | Read | `TextRun.link`, `BookSection.notes`. Tapping and pop-ups are next (`HTMLBookParser.popUpNotes`) |
+| Furigana (ruby) | Shown, first form | `TextRun.ruby`. Drawn small and raised right after its word |
+| Tables | Shown, first form | `BookBlock.table`. One line per row, cells set apart |
+| Links: inside the page, across the book, to the web; footnote references and note text | Read | `TextRun.link`, `BookSection.notes`, `HTMLBookParser.popUpNotes` |
 | Where every `id` sits (block, offset, length) | Read | `BookSection.anchors`: link targets, print pages, narration clips |
-| Audio and video with posters and caption tracks | Read | `BookBlock.media`. A label marks the spot; players are next |
+| Audio and video with posters and caption tracks | Read | `BookBlock.media`. The reader shows a label in its place |
 | Language per passage (`xml:lang`), right-to-left sections (`dir`) | Read | `TextRun.language`, `BookSection.language`, `.isRightToLeft` |
-| MathML | Read | The formula's spoken text (`alttext`) or its symbols as text; drawn formulas are planned |
-| The book's stylesheets | Shown, first form | `BookStylesheet` reads linked and `<style>` CSS (selectors, specificity, `@import`, shorthands). Applied: bold, italic, small caps, underline, raised and lowered text (on and off), alignment, hidden parts, list markers, first-line indents, margins, block sizes (`BookSection.blockStyles`), page direction and writing mode. Not yet: colours, line heights, inline sizes, page breaks in the layout, `text-transform` |
-| Embedded fonts applied | Planned | |
-| Vertical writing | Planned | |
-| Inline SVG drawings (and narration over SVG text) | Planned | |
-| Narration driving Read Aloud | Planned | |
-| Fixed-layout pages drawn (WebKit on iPhone and iPad, pictures on Apple TV) | Planned | |
-| JavaScript | Out | Never run: security, and Apple TV can't |
-| DRM (Adobe, LCP) | Out | Detected (`EPUBDetails.hasDRM`) so the app can say why a book won't open |
-| Multiple renditions, bindings, `epub:switch` | Out | Deprecated or unused; revisited if a test book needs it |
+| MathML | Read | The formula's spoken text (`alttext`) or its symbols as text |
+| The book's stylesheets | Shown, first form | `BookStylesheet` reads linked and `<style>` CSS (selectors, specificity, `@import`, shorthands). Applied: bold, italic, small caps, underline, raised and lowered text (on and off), alignment, hidden parts, list markers, first-line indents, margins, block sizes (`BookSection.blockStyles`), page direction and writing mode. Read but not drawn: colours, line heights, inline sizes, page breaks, `text-transform` |
+| JavaScript | Not supported | Never run: security, and Apple TV can't |
+| DRM (Adobe, LCP) | Not supported | Detected (`EPUBDetails.hasDRM`) so the app can say why a book won't open |
+| Multiple renditions, bindings, `epub:switch` | Not supported | Deprecated in EPUB 3.3 |
 
-## Notes for whoever builds on this
+## Notes
 
 - `EPUBDetails.spine` runs parallel to `EPUBPackage.sections`. Section
   numbers still count every spine item (they match Kavita's page numbers);
   page turning should walk `readingOrder`, and links may open the rest.
-- Reading direction: the app default stays left to right, and the person
-  can always change it. "Automatic" follows `pageProgression` and vertical
-  writing only when the book is detected as Japanese (John, 2026-12-04).
 - **Kavita** serves EPUBs one page at a time as HTML, without the package
-  file, so none of the "Read" rows reach a Kavita book yet. Fixed layout,
-  narration and direction on Kavita need the whole file downloaded (as
-  PDFs already are), or Kavita's own book-info to carry them.
+  file, so the package-level "Read" rows (fixed layout, narration,
+  direction, landmarks, print pages) don't reach Kavita books; the parser
+  rows do.
 - Narration clips point at element ids; `BookSection.anchors[id]` gives
   the block and the UTF-16 range in its `plainText` (furigana readings are
   not counted). 170 of the 176 clips in the W3C books resolve; the other 6

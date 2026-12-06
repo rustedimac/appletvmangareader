@@ -262,8 +262,8 @@ enum BookLayoutEngine {
                 let text = s.contains(.smallCaps) ? run.text.uppercased() : run.text
                 result.append(NSAttributedString(string: text, attributes: attributes))
                 if let reading = run.ruby, !reading.isEmpty {
-                    // Furigana: small and raised right after its word,
-                    // until it is drawn above the word (docs/EPUB3.md).
+                    // Furigana: small and raised right after its word
+                    // (docs/EPUB3.md).
                     attributes[.font] = baseFont(settings, size: fontSize * 0.5)
                     attributes[.foregroundColor] = color.withAlphaComponent(0.75)
                     attributes[.baselineOffset] = fontSize * 0.42
@@ -357,8 +357,8 @@ enum BookLayoutEngine {
                     piece = NSAttributedString(string: "")
                 }
             case .table(let table):
-                // A line per row, cells set apart by a dot, until tables
-                // are laid out as a grid (docs/EPUB3.md).
+                // A line per row, cells set apart by a dot
+                // (docs/EPUB3.md).
                 let rowStyle = paragraphStyle(alignment: .natural, spacingAfter: size * 0.3)
                 let text = NSMutableAttributedString()
                 if !table.caption.isEmpty {
@@ -383,7 +383,7 @@ enum BookLayoutEngine {
                 }
                 piece = text
             case .media(let media):
-                // A label where the player will sit (docs/EPUB3.md).
+                // A label in the media's place (docs/EPUB3.md).
                 let kind = media.kind == .audio ? "Audio" : "Video"
                 let label = media.title.map { "\(kind): \($0)" } ?? kind
                 piece = runs([TextRun(label, style: .italic)], fontSize: size * 0.85,
