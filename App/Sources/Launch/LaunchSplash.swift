@@ -25,25 +25,25 @@ struct LaunchSplash: View {
             VStack(spacing: LaunchSplashMetrics.markSpacing) {
                 Image(systemName: "books.vertical.fill") // system-symbol: launch splash stays Apple's (keep_system)
                     .font(.system(size: LaunchSplashMetrics.symbol, weight: .regular))
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                     .accessibilityHidden(true)
                 Text("Manga Reader")
                     .font(LaunchSplashMetrics.titleFont)
-                    .foregroundStyle(.white)
+                    .foregroundStyle(.primary)
                 ProgressView()
-                    .tint(.white)
+                    .tint(Color.primary)
                     .padding(.top, LaunchSplashMetrics.spinnerGap)
                 // Always laid out, so the mark doesn't move when it shows.
                 Text("Loading your servers…")
                     .font(LaunchSplashMetrics.captionFont)
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(.secondary)
                     .opacity(showsCaption ? 1 : 0)
                     .accessibilityHidden(!showsCaption)
             }
             .opacity(showsMark ? 1 : 0)
         }
-        // Dark like the launch screen in either appearance.
-        .environment(\.colorScheme, .dark)
+        // Light or dark with the app (Settings > Appearance), like the
+        // launch screen: `LaunchBackground` has a value for each.
         // A container, so UI tests find both it and the name inside it.
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("launchSplash")
