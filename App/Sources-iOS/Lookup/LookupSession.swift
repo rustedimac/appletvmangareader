@@ -82,8 +82,8 @@ final class LookupSession {
     /// How long the held bubble takes to fill in from `pressStart`.
     private(set) var pressDuration = LookupHold.standard
     /// How full the held bubble starts (0...1): the part of the hold that
-    /// passed while its text was read, so the bubble and the ring under the
-    /// finger (`LookupHoldRing`) fill in step.
+    /// passed while its text was read, so the bubble fills in at the
+    /// hold's own pace.
     private(set) var pressStart = 0.0
     /// The panel is open without a selection: the dictionary isn't on this device yet.
     private(set) var needsDictionary = false

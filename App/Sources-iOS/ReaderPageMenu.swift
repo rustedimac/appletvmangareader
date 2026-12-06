@@ -36,9 +36,6 @@ private struct ReaderPageMenu: ViewModifier {
     @State private var holdTask: Task<Void, Never>?
     /// The finger now down, while Look Up reads under it.
     @State private var press: Press?
-    /// The ring under the finger while a hold on the page may become Look
-    /// Up (`LookupHoldRing`), from the moment the finger comes down.
-    @State private var ring: HoldRing?
 
     /// One hold's state, shared with its task (a class, so the task sees a
     /// lift that happens while it reads).
@@ -92,7 +89,6 @@ private struct ReaderPageMenu: ViewModifier {
                         holdTask?.cancel()
                         holdTask = nil
                         press = nil
-                        ring = nil
                         session.lookup.endPress()
                         // A beat later, so the readers' own drag endings
                         // still see that the drag was Look Up's.
@@ -115,21 +111,6 @@ private struct ReaderPageMenu: ViewModifier {
                     guard session.holdConsumesRelease else { return }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { session.holdConsumesRelease = false }
                 }, including: gestureMask)
-            .overlay { ringLayer }
-    }
-
-    /// The ring at the finger, placed in this view's own space.
-    private var ringLayer: some View {
-        GeometryReader { geo in
-            if let ring {
-                let origin = geo.frame(in: .global).origin
-                LookupHoldRing(ring: ring)
-                    .position(x: ring.point.x - origin.x, y: ring.point.y - origin.y)
-                    .transition(.opacity)
-            }
-        }
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     /// While ink is being drawn, the page's own gestures stay out of the way.
@@ -159,17 +140,12 @@ private struct ReaderPageMenu: ViewModifier {
         let current = Press()
         press = current
         let hold = LookupSession.holdDuration
-        ring = HoldRing(point: point, start: .now, duration: hold)
         holdTask = Task { @MainActor in
             // A move, or a lift before the hold passed, cancels this task (`cancelPress`).
             let hit = await session.lookup.read(at: spot)
             current.reading = false
             Self.log.debug("hold: read at \(spot.x), \(spot.y) found \(hit == nil ? "nothing" : "a bubble", privacy: .public), cancelled \(Task.isCancelled), lifted \(current.lifted)")
-            guard let hit, !Task.isCancelled else {
-                // No text under the finger: the ring goes; the hold does nothing.
-                if !Task.isCancelled { ring = nil }
-                return
-            }
+            guard let hit, !Task.isCancelled else { return }
             if current.lifted {
                 // Held, then let go before the read finished: open now.
                 open(hit, after: current, consumesRelease: false)
@@ -200,7 +176,6 @@ private struct ReaderPageMenu: ViewModifier {
     /// finger still down) its release doesn't count as a tap on the page.
     private func open(_ hit: LookupSession.Hit, after press: Press, consumesRelease: Bool = true) {
         Self.log.debug("hold: Look Up opens \(Int(press.elapsed * 1000)) ms after the finger came down")
-        ring = nil
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         if consumesRelease { session.holdConsumesRelease = true }
         session.lookup.select(hit)
@@ -224,7 +199,6 @@ private struct ReaderPageMenu: ViewModifier {
         holdTask?.cancel()
         holdTask = nil
         press = nil
-        ring = nil
         session.lookup.endPress()
         session.lookup.releaseTouch()
     }
@@ -321,46 +295,4 @@ struct ActivitySheet: UIViewControllerRepresentable {
     }
 
     func updateUIViewController(_ controller: UIActivityViewController, context: Context) {}
-}
-
-/// One hold's ring: where the finger came down (global points), when, and
-/// the hold's length.
-struct HoldRing: Equatable {
-    var point: CGPoint
-    var start: Date
-    var duration: Double
-}
-
-/// A ring around the finger, wide enough to show past a fingertip, that
-/// fills in over the hold, so a hold shows it is working from the start,
-/// before the text under it has been read (John, 2026-12-05: "almost a
-/// second for the look up hold box to show up"). It waits `delay` before
-/// it shows, so a tap that turns the page never flashes it. With Reduce
-/// Motion it shows whole, without filling.
-struct LookupHoldRing: View {
-    let ring: HoldRing
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    /// A tap is shorter than this; a hold shows its ring after it.
-    static let delay = 0.15
-    static let diameter: CGFloat = 72
-    static let lineWidth: CGFloat = 4
-
-    var body: some View {
-        TimelineView(.animation) { context in
-            let elapsed = context.date.timeIntervalSince(ring.start)
-            let progress = reduceMotion ? 1 : min(1, max(0, elapsed / ring.duration))
-            ZStack {
-                Circle().stroke(Color.accentColor.opacity(0.25), lineWidth: Self.lineWidth)
-                Circle()
-                    .trim(from: 0, to: progress)
-                    .stroke(Color.accentColor, style: StrokeStyle(lineWidth: Self.lineWidth, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-            }
-            .frame(width: Self.diameter, height: Self.diameter)
-            .shadow(color: .black.opacity(0.25), radius: 3)
-            .opacity(elapsed < Self.delay ? 0 : min(1, (elapsed - Self.delay) / 0.08))
-        }
-        .accessibilityIdentifier("reader.lookup.holdRing")
-    }
 }
