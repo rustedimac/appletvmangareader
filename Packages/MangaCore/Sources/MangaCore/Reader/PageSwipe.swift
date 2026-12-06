@@ -2,8 +2,8 @@ import Foundation
 
 /// The paged reader's swipe to turn on touch screens (John, 2026-12-05,
 /// "like Photos"): the spread follows the finger with the next one right
-/// beside it, edge to edge with no gap (John, 2026-12-06: "complete
-/// seamless"), a swipe can start as soon as the finger moves,
+/// beside it, picture edge to picture edge with no gap (John, 2026-12-06:
+/// "complete seamless"), a swipe can start as soon as the finger moves,
 /// and a page still sliding in can be caught by the next touch, so pages
 /// flip as fast as the finger swipes. The app drives the slide with
 /// `SwipeSpring`; these are the rules it follows.
@@ -13,17 +13,37 @@ public enum PageSwipe {
     /// travel isn't lost: the page jumps to the finger when it starts.
     public static let startDistance = 6.0
 
-    /// From one spread's place to the next one's: one screen width, so the
-    /// spread sliding in touches the one sliding out.
+    /// From one spread's place to the next one's when both fill their
+    /// screen: one screen width, so the spread sliding in touches the one
+    /// sliding out.
     public static func pitch(width: Double) -> Double {
         max(0, width)
+    }
+
+    /// From one spread's place to its neighbor's on `side` so the pictures
+    /// themselves touch, not the screens around them: a page narrower than
+    /// the screen (Fit Height, an iPad, a phone sideways) brings its
+    /// neighbor in against its own edge, with none of the black beside
+    /// either page between them (John, 2026-12-06: "complete seamless").
+    /// `current` and `neighbor` are where each spread's picture is drawn
+    /// across its screen (points from the screen's left edge). Never less
+    /// than a point, so a turn always moves.
+    public static func pitch(toward side: ScreenDirection, current: ClosedRange<Double>,
+                             neighbor: ClosedRange<Double>) -> Double {
+        let pitch = side == .right ? current.upperBound - neighbor.lowerBound
+                                   : neighbor.upperBound - current.lowerBound
+        return pitch.isFinite ? max(1, pitch) : 1
     }
 
     /// Where the neighbor brought in by a swipe is drawn: to the right of
     /// the current spread while it moves left (`offset` < 0), else to the
     /// left, one `pitch` away.
+    public static func neighborX(offset: Double, pitch: Double) -> Double {
+        offset < 0 ? offset + pitch : offset - pitch
+    }
+
     public static func neighborX(offset: Double, width: Double) -> Double {
-        offset < 0 ? offset + pitch(width: width) : offset - pitch(width: width)
+        neighborX(offset: offset, pitch: pitch(width: width))
     }
 
     /// The side the neighbor on screen comes from: dragging left brings in
@@ -34,9 +54,14 @@ public enum PageSwipe {
         return nil
     }
 
-    /// The offset a turn toward `direction` slides the current spread to.
+    /// The offset a turn toward `direction` slides the current spread to:
+    /// where the neighbor, `pitch` away, is at its own place.
+    public static func target(_ direction: ScreenDirection, pitch: Double) -> Double {
+        direction == .right ? -pitch : pitch
+    }
+
     public static func target(_ direction: ScreenDirection, width: Double) -> Double {
-        direction == .right ? -pitch(width: width) : pitch(width: width)
+        target(direction, pitch: pitch(width: width))
     }
 
     /// Where a swipe goes when the finger lifts: the direction to turn, or
@@ -82,14 +107,22 @@ public enum PageSwipe {
     /// nearer its place than the old one is, the turn happens now and the
     /// finger holds the new spread where it is drawn (`offset` measured from
     /// the new spread); otherwise the turn is dropped and the finger holds
-    /// the old one. Either way nothing moves on screen.
+    /// the old one. Either way nothing moves on screen. `pitch` is how far
+    /// the pending neighbor sits from the current spread.
     public static func interrupt(offset: Double, pending: ScreenDirection?,
-                                 width: Double) -> (turn: ScreenDirection?, offset: Double) {
-        guard let pending, width > 0, offset.isFinite else { return (nil, offset.isFinite ? offset : 0) }
-        let target = target(pending, width: width)
+                                 pitch: Double) -> (turn: ScreenDirection?, offset: Double) {
+        guard let pending, pitch > 0, pitch.isFinite, offset.isFinite else {
+            return (nil, offset.isFinite ? offset : 0)
+        }
+        let target = target(pending, pitch: pitch)
         let remaining = offset - target
         guard abs(remaining) < abs(offset) else { return (nil, offset) }
         return (pending, remaining)
+    }
+
+    public static func interrupt(offset: Double, pending: ScreenDirection?,
+                                 width: Double) -> (turn: ScreenDirection?, offset: Double) {
+        interrupt(offset: offset, pending: pending, pitch: pitch(width: width))
     }
 }
 

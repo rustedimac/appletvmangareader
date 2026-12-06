@@ -19,6 +19,43 @@ final class PageSwipeTests: XCTestCase {
         }
     }
 
+    func testNarrowPagesTouchAtTheirOwnEdges() {
+        // iPad 13" upright (1032 wide), a page drawn 114 narrower than the
+        // screen, centered: 57...975. Its right neighbor, the same size,
+        // comes in against its edge, not the screen's (John, 2026-12-06:
+        // no black between the pages).
+        let page = 57.0...975.0
+        let pitch = PageSwipe.pitch(toward: .right, current: page, neighbor: page)
+        XCTAssertEqual(pitch, 918)
+        // Dragged 150 left: the current page's right edge is at 825, and
+        // the neighbor's left edge is there too.
+        let x = PageSwipe.neighborX(offset: -150, pitch: pitch)
+        XCTAssertEqual(x + page.lowerBound, -150 + page.upperBound)
+        // The turn slides the neighbor to its place.
+        XCTAssertEqual(PageSwipe.target(.right, pitch: pitch) + pitch, 0)
+        // Leftward the same: the neighbor's right edge on the page's left.
+        let left = PageSwipe.pitch(toward: .left, current: page, neighbor: page)
+        let lx = PageSwipe.neighborX(offset: 150, pitch: left)
+        XCTAssertEqual(lx + page.upperBound, 150 + page.lowerBound)
+        // Different widths: a wide spread beside a narrow page.
+        let wide = 0.0...1032.0, narrow = 200.0...832.0
+        XCTAssertEqual(PageSwipe.pitch(toward: .right, current: wide, neighbor: narrow), 832)
+        XCTAssertEqual(PageSwipe.pitch(toward: .left, current: wide, neighbor: narrow), 832)
+        XCTAssertEqual(PageSwipe.pitch(toward: .left, current: narrow, neighbor: wide), 832)
+        // Full-screen pages: the screen width, as before.
+        XCTAssertEqual(PageSwipe.pitch(toward: .right, current: wide, neighbor: wide), 1032)
+        // Never zero.
+        XCTAssertEqual(PageSwipe.pitch(toward: .right, current: 0...0, neighbor: 10...10), 1)
+    }
+
+    func testCatchUsesThePitch() {
+        // Sliding toward a narrow neighbor 918 away, caught at -600: past
+        // halfway, so the turn happens; the new page is held 318 right.
+        let caught = PageSwipe.interrupt(offset: -600, pending: .right, pitch: 918)
+        XCTAssertEqual(caught.turn, .right)
+        XCTAssertEqual(caught.offset, 318)
+    }
+
     func testShowingAndTarget() {
         XCTAssertEqual(PageSwipe.showing(offset: -1), .right)
         XCTAssertEqual(PageSwipe.showing(offset: 1), .left)

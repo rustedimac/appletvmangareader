@@ -47,9 +47,11 @@ final class PageSwipeUITests: XCTestCase {
         add(shot)
     }
 
-    /// Held mid-swipe both ways, in both orientations: the neighbor's edge
-    /// is the current spread's edge (no gap, no overlap) and the two are
-    /// the same size and on one line.
+    /// Held mid-swipe both ways, in both orientations: the neighbor's
+    /// picture starts where the current one's ends (no gap, no overlap),
+    /// even when a page is narrower than the screen (iPad, sideways), and
+    /// the two are on one line. On one side the neighbor is the chapter
+    /// card, which counts as the whole screen.
     func testNeighborTouchesTheCurrentSpread() {
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
             for hold in [-150, 150] {
@@ -62,11 +64,12 @@ final class PageSwipeUITests: XCTestCase {
                 let a = current.frame, b = neighbor.frame
                 let gap = hold < 0 ? b.minX - a.maxX : a.minX - b.maxX
                 XCTAssertEqual(gap, 0, accuracy: 0.5, "Gap \(gap) pt, \(orientation.rawValue) hold \(hold)")
-                XCTAssertEqual(a.size.width, b.size.width, accuracy: 0.5)
                 XCTAssertEqual(a.size.height, b.size.height, accuracy: 0.5)
                 XCTAssertEqual(a.minY, b.minY, accuracy: 0.5)
-                // The current spread is where the hold put it.
-                XCTAssertEqual(a.minX, CGFloat(hold), accuracy: 0.5)
+                // The current picture moved with the hold: it starts at or
+                // inside its screen, which starts at the hold.
+                XCTAssertGreaterThanOrEqual(a.minX, CGFloat(hold) - 0.5)
+                XCTAssertGreaterThan(a.width, 0)
                 attachScreenshot("mid-swipe \(orientation == .portrait ? "upright" : "sideways") \(hold)")
                 app.terminate()
             }
