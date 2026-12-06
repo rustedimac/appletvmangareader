@@ -68,9 +68,18 @@ struct ReaderView: View {
         }
     }
 
+    /// The page background (black, white, grey…).
+    private var backdrop: Color { session?.settings.background.color ?? .black }
+
     private var imageReader: some View {
         ZStack {
-            (session?.settings.background.color ?? .black).ignoresSafeArea()
+            #if os(iOS)
+            // The backdrop sits under the close drag, which fades it
+            // (`readerCloseDragEffect` below); this keeps the ZStack full size.
+            Color.clear.ignoresSafeArea()
+            #else
+            backdrop.ignoresSafeArea()
+            #endif
             if let session {
                 ReaderContent(session: session, onCancel: closeReader)
                     #if os(iOS)
@@ -187,7 +196,7 @@ struct ReaderView: View {
         #if os(iOS)
         // The page's swipe down (or the vertical reader's swipe right)
         // moves and fades everything here together.
-        .readerCloseDragEffect(closeDrag)
+        .readerCloseDragEffect(closeDrag, backdrop: backdrop)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .animation(.easeInOut(duration: 0.2), value: annotations.isAnnotating)
         .animation(.easeInOut(duration: 0.25), value: annotations.showsDemo)

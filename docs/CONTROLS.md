@@ -276,12 +276,13 @@ starts at once, so pages turn as fast as you can swipe, like Photos (John,
 `App/Sources-iOS/PageSwipeRecognizer.swift`.
 
 **Swipe down to close** (page, PDF and book readers). A swipe straight down in the
-middle half of the page pulls the whole reader down with the finger, page and
-bars together, shrinking a little and fading so the screen it was opened from
-shows through, like closing a photo in Photos (John, 2026-12-04: the bars used
-to stay put until the release). Let go far enough down (or quickly) and the
-reader carries on down, fades out and closes; otherwise it springs back
-(`ReaderCloseDrag`). It only counts when the swipe leans clearly vertical (a slanted swipe
+middle half of the page pulls the page and the bars (when they're up) down
+with the finger, shrinking a little, while the page background stays where it
+is and fades, so the screen the reader was opened from shows through, like
+closing a photo in Photos (John, 2026-12-04 and 2026-12-06). In the book
+reader the paper is the page, so it moves and fades with the text. Let go far
+enough down (or quickly) and the page carries on down until it's off the
+screen, then the reader closes; otherwise it springs back (`ReaderCloseDrag`). It only counts when the swipe leans clearly vertical (a slanted swipe
 turns the page), never while the page is zoomed in or bigger than the screen
 (on the left and right quarters an up-or-down slide sets the screen
 brightness instead, when Slide for Brightness is on; John, 2026-12-01)
