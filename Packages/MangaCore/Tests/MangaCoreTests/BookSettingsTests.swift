@@ -75,3 +75,88 @@ final class ChapterReadLabelTests: XCTestCase {
         XCTAssertEqual(chapter.readLabel, "Read")
     }
 }
+
+// MARK: Fonts per language, text color, language per series
+
+final class BookTypographyTests: XCTestCase {
+    func testLanguageTags() {
+        XCTAssertEqual(BookScript(languageTag: "ja"), .japanese)
+        XCTAssertEqual(BookScript(languageTag: "ko-KR"), .korean)
+        XCTAssertEqual(BookScript(languageTag: "zh-TW"), .chineseTraditional)
+        XCTAssertEqual(BookScript(languageTag: "zh_Hant_HK"), .chineseTraditional)
+        XCTAssertEqual(BookScript(languageTag: "zh-CN"), .chineseSimplified)
+        XCTAssertEqual(BookScript(languageTag: "zh"), .chineseSimplified)
+        XCTAssertEqual(BookScript(languageTag: "en-US"), .latin)
+        XCTAssertNil(BookScript(languageTag: " "))
+        XCTAssertNil(BookScript(languageTag: "und"))
+    }
+
+    func testDetectsScriptFromText() {
+        XCTAssertEqual(BookScript.detect(in: "吾輩は猫である。名前はまだ無い。どこで生れたかとんと見当がつかぬ。何でも薄暗いじめじめした所でニャーニャー泣いていた事だけは記憶している。"), .japanese)
+        XCTAssertEqual(BookScript.detect(in: "나는 고양이로소이다. 이름은 아직 없다. 어디서 태어났는지 도무지 짐작이 가지 않는다."), .korean)
+        XCTAssertEqual(BookScript.detect(in: "我们这个时代的人说话的时候，总是会对过去的事情还有很多想法。他们认为学习很重要。"), .chineseSimplified)
+        XCTAssertEqual(BookScript.detect(in: "我們這個時代的人說話的時候，總是會對過去的事情還有很多想法。他們認為學習很重要。"), .chineseTraditional)
+        XCTAssertEqual(BookScript.detect(in: "Alice was beginning to get very tired of sitting by her sister on the bank."), .latin)
+        // An English page quoting one Japanese name stays Latin.
+        XCTAssertEqual(BookScript.detect(in: "The letter was signed 山田 in a careful hand, and nobody in the village could read it."), .latin)
+        XCTAssertNil(BookScript.detect(in: "Chapter 1"))
+    }
+
+    func testEveryScriptHasChoicesAndLatinKeepsOldFont() {
+        for script in BookScript.allCases {
+            XCTAssertFalse(BookTypeface.choices(for: script).isEmpty, script.rawValue)
+            XCTAssertEqual(Set(BookTypeface.choices(for: script).map(\.id)).count, BookTypeface.choices(for: script).count)
+        }
+        // Saved before fonts per language: Sans Serif still reads Sans Serif.
+        let old = BookSettings(font: .sans)
+        XCTAssertEqual(old.typefaceID(for: .latin), "sans")
+        XCTAssertNil(old.typefaceID(for: .japanese))
+        let picked = old.withTypeface("ja.gothic", for: .japanese).withTypeface("serif", for: .latin)
+        XCTAssertEqual(picked.typefaceID(for: .japanese), "ja.gothic")
+        XCTAssertEqual(picked.font, .serif)
+        // A font id from another script is ignored.
+        XCTAssertNil(BookSettings(fonts: ["japanese": "serif"]).typefaceID(for: .japanese))
+    }
+
+    func testTextColorsArePerThemeAndReadable() {
+        for theme in BookTheme.allCases {
+            let choices = BookTextColor.choices(for: theme)
+            XCTAssertGreaterThanOrEqual(choices.count, 4, theme.rawValue)
+            for color in choices {
+                XCTAssertGreaterThanOrEqual(BookTextColor.contrast(color.rgb, theme.backgroundRGB), 7, "\(color.id) on \(theme)")
+            }
+            XCTAssertGreaterThanOrEqual(BookTextColor.contrast(theme.textRGB, theme.backgroundRGB), 7, theme.rawValue)
+        }
+        var s = BookSettings(theme: .sepia).withTextColor("brown", for: .sepia)
+        XCTAssertEqual(s.textColor(for: .sepia)?.id, "brown")
+        XCTAssertEqual(s.resolvedTextRGB.0, 0.33, accuracy: 0.001)
+        // Dark keeps its own until one is picked for it; brown isn't offered there.
+        s.theme = .dark
+        XCTAssertNil(s.textColor(for: .dark))
+        XCTAssertEqual(s.withTextColor("brown", for: .dark).textColors["dark"], nil)
+        // Theme resets.
+        XCTAssertNil(s.withTextColor(BookTextColor.themeID, for: .sepia).textColor(for: .sepia))
+    }
+
+    func testLanguageIsPerSeriesAndRoundTrips() throws {
+        let a = SeriesRef(serverID: UUID(), seriesID: "1")
+        let b = SeriesRef(serverID: UUID(), seriesID: "1")
+        let s = BookSettings().withLanguage(.korean, for: a).withTextColor("cream", for: .dark).withTypeface("ja.maru", for: .japanese)
+        XCTAssertEqual(s.language(for: a), .korean)
+        XCTAssertNil(s.language(for: b))
+        XCTAssertNil(s.withLanguage(nil, for: a).language(for: a))
+        let decoded = try JSONDecoder().decode(BookSettings.self, from: JSONEncoder().encode(s))
+        XCTAssertEqual(decoded, s)
+    }
+
+    func testEPUBDeclaredLanguage() {
+        let opf = Data("""
+        <package xmlns="http://www.idpf.org/2007/opf" xmlns:dc="http://purl.org/dc/elements/1.1/">
+          <metadata><dc:title>猫</dc:title><dc:language> ja </dc:language><dc:language>en</dc:language></metadata>
+          <manifest/><spine/>
+        </package>
+        """.utf8)
+        XCTAssertEqual(OPFDocument(opf).language, "ja")
+        XCTAssertEqual(OPFDocument(opf).title, "猫")
+    }
+}

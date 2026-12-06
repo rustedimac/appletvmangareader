@@ -86,7 +86,9 @@ struct BookReaderView: View {
                                   options: { BookReaderMenu(session: session).environment(model) },
                                   bottom: { _ in
                                       if BookChapterBar.shows(session) { BookChapterBar(session: session) }
-                                  })
+                                  },
+                                  // Light and Sepia pages wash out glass.
+                                  opaqueOptions: session.settings.theme != .dark)
             }
             #endif
         }
@@ -193,6 +195,8 @@ private struct BookReaderContent: View {
             #endif
         }
         .animation(.easeInOut(duration: 0.2), value: session.isMenuPresented)
+        // A font downloaded for this book (Settings > Font): lay out again.
+        .onChange(of: BookFontLibrary.shared.generation) { _, _ in session.fontsDidChange() }
     }
 
     private func handleMove(_ direction: RemoteMoveDirection) {
@@ -303,7 +307,7 @@ private struct BookPositionLine: View {
             Text(label).accessibilityIdentifier("book.position")
         }
         .textStyle(.caption)
-        .foregroundStyle(Color(uiColor: session.settings.theme.secondaryColor))
+        .foregroundStyle(Color(uiColor: session.settings.pageSecondaryColor))
         .frame(maxWidth: 1400)
     }
 
@@ -332,7 +336,7 @@ private struct BookEdgeCard: View {
                     .foregroundStyle(.secondary)
             }
         }
-        .foregroundStyle(Color(uiColor: session.settings.theme.textColor))
+        .foregroundStyle(Color(uiColor: session.settings.pageTextColor))
         .padding(80)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("book.edge")

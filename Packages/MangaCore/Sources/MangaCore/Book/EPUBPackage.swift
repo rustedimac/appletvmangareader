@@ -20,6 +20,8 @@ public struct EPUBPackage: Hashable, Sendable {
 
     public var title: String
     public var authors: [String]
+    /// The first `dc:language`, if any.
+    public var language: String?
     public var sections: [Item]
     public var toc: [BookTOCEntry]
     /// Every section is just a picture (comics and manga made into EPUBs,
@@ -27,7 +29,8 @@ public struct EPUBPackage: Hashable, Sendable {
     public var imagePages: [URL]?
 
     public var manifest: BookManifest {
-        BookManifest(title: title, sectionCount: sections.count, toc: toc, isImageOnly: imagePages != nil)
+        BookManifest(title: title, sectionCount: sections.count, toc: toc, isImageOnly: imagePages != nil,
+                     language: language)
     }
 
     public enum EPUBError: Error, LocalizedError, Equatable {
@@ -65,6 +68,7 @@ public struct EPUBPackage: Hashable, Sendable {
         guard !sections.isEmpty else { throw EPUBError.empty }
         title = opf.title ?? ""
         authors = opf.creators
+        language = opf.language
 
         // Table of contents: EPUB 3 nav first, then the NCX.
         let indexByPath = Dictionary(sections.enumerated().map { (Self.key($1.url), $0) }, uniquingKeysWith: { a, _ in a })
@@ -172,6 +176,7 @@ struct OPFDocument {
     struct ManifestItem { var id: String; var href: String; var mediaType: String; var properties: String }
     var title: String?
     var creators: [String] = []
+    var language: String?
     var manifest: [ManifestItem] = []
     var spine: [String] = []
     var tocID: String?
@@ -186,6 +191,7 @@ struct OPFDocument {
         parser.parse()
         title = delegate.title?.trimmingCharacters(in: .whitespacesAndNewlines)
         creators = delegate.creators.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        language = delegate.language.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.flatMap { $0.isEmpty ? nil : $0 }
         manifest = delegate.manifest
         spine = delegate.spine
         tocID = delegate.tocID
@@ -195,6 +201,7 @@ struct OPFDocument {
     private final class Delegate: NSObject, XMLParserDelegate {
         var title: String?
         var creators: [String] = []
+        var language: String?
         var manifest: [ManifestItem] = []
         var spine: [String] = []
         var tocID: String?
@@ -205,7 +212,7 @@ struct OPFDocument {
         func parser(_ parser: XMLParser, didStartElement elementName: String, namespaceURI: String?,
                     qualifiedName qName: String?, attributes: [String: String] = [:]) {
             switch XMLScan.local(elementName) {
-            case "title" where title == nil, "creator":
+            case "title" where title == nil, "creator", "language" where language == nil:
                 capturing = true
                 text = ""
             case "item":
@@ -235,6 +242,7 @@ struct OPFDocument {
             switch XMLScan.local(elementName) {
             case "title": title = text; capturing = false
             case "creator": creators.append(text); capturing = false
+            case "language": language = text; capturing = false
             default: break
             }
         }
