@@ -274,6 +274,25 @@ final class BrowseBarUITests: XCTestCase {
     /// The A–Z index in the default Grid layout: a tap beside a letter, a
     /// tap on an empty letter and a slide all land (John, 2026-12-01: the
     /// column registered no touch on his iPhone).
+    /// The A–Z index starts below the category chips and takes the room
+    /// they leave once they scroll away (the strip's bottom is followed
+    /// only while it is on screen, so scrolling the grid stays light).
+    func testIndexStartsBelowTheChipsAndRisesWhenTheyScrollAway() {
+        launch()
+        openServer("Demo Kavita")
+        let index = app.descendants(matching: .any)["library.jump"].firstMatch
+        XCTAssertTrue(index.waitForExistence(timeout: 5), "No A–Z index:\n\(app.debugDescription)")
+        let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category.'")).firstMatch
+        let before: CGRect = index.frame
+        let chips: CGRect = chip.frame
+        XCTAssertGreaterThanOrEqual(before.minY, chips.maxY - Self.tolerance, "The index \(before) starts over the chips \(chips)")
+        app.windows.firstMatch.swipeUp()
+        app.windows.firstMatch.swipeUp()
+        sleep(1)
+        let after: CGRect = index.frame
+        XCTAssertLessThan(after.minY, before.minY - Self.tolerance, "The index didn't rise once the chips scrolled away: \(before) → \(after)")
+    }
+
     func testIndexJumpsInTheGridLayoutByTouch() {
         launch()
         openServer("Demo Kavita")
