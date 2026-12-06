@@ -172,6 +172,17 @@ them ran three simulators at once. On the Mac:
   who needs one.
 - Check free space first (`df -h /System/Volumes/Data`); don't start a
   simulator run with less than 5 GB free.
+- **Simulators on the external drive** (John, 2026-12-06): idle CI and
+  thread simulators live on `/Volumes/Untitled/Developer/CoreSimulator/Devices`
+  (APFS). Each one's folder in `~/Library/Developer/CoreSimulator/Devices`
+  is a link to its folder there, so `simctl`, `xcodebuild` and the queue see
+  it as usual. To move one: shut it down, check `mac_slot.py in-use <udid>`
+  shows nothing, copy its UDID folder to the drive, link it back, then remove
+  the internal copy. `delete-sim` and auto-clean delete the drive copy too.
+  If the drive isn't mounted, moved simulators show as unavailable: plug it
+  back in, and never "clean them up" (see the `delete unavailable` rule
+  above). Build folders and checkouts may also go on the drive
+  (`/Volumes/Untitled/Developer/Agentic/_derived`, `_threads`).
 - **When your PR merges or closes, empty your `_threads/<name>` folder** of
   everything a rebuild can recreate: its `dd*` DerivedData, `.xcresult`
   bundles, `results/` and `products-*` folders, and its simulators (through
