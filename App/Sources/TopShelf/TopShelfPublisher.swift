@@ -119,10 +119,12 @@ final class TopShelfPublisher {
     }
 
     /// Publishes right away, without the usual delay: a guest session
-    /// starting or ending.
+    /// starting or ending. Like `schedule`, a publish already running isn't cancelled: one
+    /// more follows it, and `publish` checks for a guest again before it
+    /// writes.
     func publishNow() {
         pending?.cancel()
-        pending = Task { [weak self] in await self?.publish() }
+        run()
     }
 
     func publish() async {
@@ -141,6 +143,11 @@ final class TopShelfPublisher {
         let profile = model.activeProfile.id
         let gates = await gates(for: model)
         guard !Task.isCancelled else { return }
+        // A guest session may have started while the servers answered.
+        if model.isGuest {
+            await write(.empty)
+            return
+        }
         let snapshot = TopShelfSnapshot.make(from: model.state, gates: gates,
                                              isPrivate: model.requiresPINToOpen(profile) && model.hasParentalPIN,
                                              homeContinueReading: model.homeContinueReading)
