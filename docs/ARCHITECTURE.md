@@ -663,8 +663,10 @@ UI tests: `LibraryBrowsingUITests` (`-uiTesting -demoServers`; add
 
 The Library shows how many series each server and each library/category
 holds: "Kavita · 128 series · 3 libraries" under a server's name in the
-server list, "128 series · 3 libraries" at the top of its page (under the
-name on tvOS), and a count after each category button's name.
+server list, "128 series · 3 libraries" under the server's name on its
+tvOS page, and a count after each category button's name. iPhone and iPad
+have no stats line on the server page since the browse bar (c379494): the
+bar holds the name, and the chips carry the counts.
 
 - **API.** `MangaServer.seriesCount(in:)`, `seriesIDs(in:)` and
   `categoriesShareSeries` (`Browse/LibraryStats.swift`). The defaults count
@@ -675,10 +677,15 @@ name on tvOS), and a count after each category button's name.
   counts its cached category grid; OPDS, Calibre and Free Library list.
 - **Totals.** `LibraryStats.load` counts every imported category, a few at a
   time. Separate libraries (Kavita, Komga, Calibre) add up; where one series
-  can be in several categories (Suwayomi, OPDS sections, the demo server)
-  the total is the union of their ids. A category that fails shows no
-  count, and then the server shows no total rather than a partial one.
-- **Content filters.** `ContentFilteredServer` forwards all three. With
+  can be in several categories (Suwayomi, the demo server) the total is
+  the union of their ids. A category that fails shows no count, and then
+  the server shows no total rather than a partial one. OPDS has no total
+  at all (`countsServerTotal` false): its sections list folders (letters,
+  authors) beside books and a book's entry differs between sections, so
+  the union read "46 series" for a 10-book Calibre-Web (checked against
+  the local test servers, 2026-12-03). An OPDS row reads "OPDS · 29
+  sections"; each section keeps its own entry count.
+- **Content filters.** `ContentFilteredServer` forwards all four. With
   anything hidden it never uses the server's own total: it lists the
   category's ids and leaves the hidden ones out, so a count can't reveal how
   many series a filter hides. If the hidden ids can't load, the count

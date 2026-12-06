@@ -102,6 +102,24 @@ final class LibraryStatsTests: XCTestCase {
         XCTAssertEqual(stats.totalSeries, 90, "Every Third is inside All Series")
     }
 
+    /// OPDS sections mix folders and books, so they don't add up to a
+    /// number of series: sections keep their counts, the server has none.
+    func testServerThatCannotTotalShowsOnlyCategoryCounts() async throws {
+        let server = CountingServer(counts: ["a": 10, "b": 5], countsTotal: false)
+        let stats = try await LibraryStats.load(from: server)
+        XCTAssertEqual(stats.categories, ["a": 10, "b": 5])
+        XCTAssertNil(stats.totalSeries)
+        XCTAssertEqual(stats.summary(for: .opds), "2 sections")
+        let filtered = ContentFilteredServer.wrapping(server, filter: ContentFilter(hiddenGenres: ["X"]))
+        XCTAssertFalse(filtered.countsServerTotal, "the wrapper forwards the base's answer")
+    }
+
+    func testOPDSShowsNoServerTotal() {
+        let config = ServerConfig(kind: .opds, name: "OPDS", baseURL: URL(string: "http://opds.local/opds")!)
+        let client = OPDSClient(config: config, username: nil, password: nil, transport: MockTransport())
+        XCTAssertFalse(client.countsServerTotal)
+    }
+
     func testScopeLimitsCategories() async throws {
         let server = SampleLibraryServer(config: ServerConfig(kind: .kavita, name: "Demo", baseURL: URL(string: "http://demo")!),
                                          seriesCount: 90, latency: .zero, categoryScope: ["short"])
@@ -192,16 +210,19 @@ private final class CountingServer: MangaServer, @unchecked Sendable {
     let listed: [String: [String]]
     let hidden: Set<String>
     let hiddenFails: Bool
+    let countsTotal: Bool
 
     init(counts: [String: Int], failing: Set<String> = [], listed: [String: [String]] = [:],
-         hidden: Set<String> = [], hiddenFails: Bool = false) {
+         hidden: Set<String> = [], hiddenFails: Bool = false, countsTotal: Bool = true) {
         self.counts = counts
         self.failing = failing
         self.listed = listed
         self.hidden = hidden
         self.hiddenFails = hiddenFails
+        self.countsTotal = countsTotal
     }
 
+    var countsServerTotal: Bool { countsTotal }
     func validate() async throws -> String { "" }
     func categories() async throws -> [MangaCategory] {
         (Set(counts.keys).union(failing)).sorted().map { MangaCategory(id: $0, name: $0) }
