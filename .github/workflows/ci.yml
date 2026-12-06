@@ -154,7 +154,14 @@ jobs:
           xcodebuild -version
       - name: swift test
         working-directory: Packages/MangaCore
-        run: swift test
+        # On the Mac, compiles go through the queue's build lane (docs/CI.md:
+        # at most 2 at once, shared with every thread's builds).
+        run: |
+          if [ "${{ runner.environment }}" = "self-hosted" ]; then
+            python3 ../../tools/mac_slot.py build -- swift test
+          else
+            swift test
+          fi
 
   app:
     name: tvOS app build and UI tests
@@ -241,8 +248,12 @@ jobs:
           xcrun simctl list devices available -j > "$RUNNER_TEMP/sims.json" &
           sims_pid=$!
           # Stream results so a timed-out run still shows how far it got.
+          # On the Mac the compile goes through the queue's build lane
+          # (docs/CI.md: at most 2 compiles at once across CI and threads).
+          BUILD=()
+          [ "${{ runner.environment }}" = "self-hosted" ] && BUILD=(python3 tools/mac_slot.py build --lock "$DD" --)
           set +e
-          xcodebuild build-for-testing \
+          "${BUILD[@]}" xcodebuild build-for-testing \
             -project MangaReader.xcodeproj \
             -scheme MangaReader \
             -destination 'generic/platform=tvOS Simulator' \
@@ -413,8 +424,11 @@ jobs:
           [ -n "$MAC" ] && DD="$HOME/Developer/Agentic/_derived/MangaReader-ci-ios${N// /-}"
           xcrun simctl list devices available -j > "$RUNNER_TEMP/sims.json" &
           sims_pid=$!
+          # Mac: the queue's build lane, as in the tvOS job.
+          BUILD=()
+          [ -n "$MAC" ] && BUILD=(python3 tools/mac_slot.py build --lock "$DD" --)
           set +e
-          xcodebuild build-for-testing \
+          "${BUILD[@]}" xcodebuild build-for-testing \
             -project MangaReader.xcodeproj \
             -scheme MangaReaderiOS \
             -destination 'generic/platform=iOS Simulator' \
