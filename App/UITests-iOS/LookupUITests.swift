@@ -442,17 +442,17 @@ final class LookupUITests: XCTestCase {
         XCTAssertEqual(saveWord.label, "Save Word")
         saveWord.tap()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Saved'"), object: saveWord)],
-                                        timeout: 3), .completed, "Save Word says \(saveWord.label)")
+                                        timeout: 3 * ciSlow), .completed, "Save Word says \(saveWord.label)")
         saveWord.tap()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Save Word'"), object: saveWord)],
-                                        timeout: 3), .completed, "A second tap didn't remove it: \(saveWord.label)")
+                                        timeout: 3 * ciSlow), .completed, "A second tap didn't remove it: \(saveWord.label)")
 
         let savePhrase = app.buttons["lookup.savePhrase"]
         XCTAssertTrue(savePhrase.exists, "No Save Phrase")
         XCTAssertEqual(savePhrase.label, "Save Phrase")
         savePhrase.tap()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Saved'"), object: savePhrase)],
-                                        timeout: 3), .completed, "Save Phrase says \(savePhrase.label)")
+                                        timeout: 3 * ciSlow), .completed, "Save Phrase says \(savePhrase.label)")
         closePanel()
     }
 
