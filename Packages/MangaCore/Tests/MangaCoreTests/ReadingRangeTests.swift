@@ -110,3 +110,140 @@ final class ReadingRangeTests: XCTestCase {
         XCTAssertEqual(state.readingSummary(profile: UUID(), range: .week, today: date(5), calendar: calendar).activeDays, 0)
     }
 }
+
+/// The calendar and the day page built from the log (Collection > Stats).
+final class ReadingCalendarTests: XCTestCase {
+    private var calendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "America/New_York")!
+        c.locale = Locale(identifier: "en_US")
+        c.firstWeekday = 1
+        return c
+    }
+
+    private func date(_ day: Int, _ hour: Int = 12, _ minute: Int = 0, month: Int = 12) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour, minute: minute))!
+    }
+
+    private func log() -> ReadingActivity {
+        var a = ReadingActivity(deviceID: "tv")
+        a.add(ReadingDay(seconds: 600, pages: 10), at: date(20, month: 11), calendar: calendar)
+        a.add(ReadingDay(seconds: 2400, pages: 40), at: date(1), calendar: calendar)
+        a.add(ReadingDay(seconds: 60, pages: 1), at: date(5), calendar: calendar)
+        return a
+    }
+
+    func testAWeekIsOneRowStartingOnItsWeekday() {
+        // Nov 30 2026 is a Monday; the week view ends Sunday Dec 6.
+        let week = log().summary(.week, today: date(6), calendar: calendar)
+        let blocks = ReadingCalendar.blocks(week.days, byMonth: false, calendar: calendar)
+        XCTAssertEqual(blocks.count, 1)
+        XCTAssertNil(blocks[0].month)
+        XCTAssertEqual(blocks[0].weeks.map { $0.map { $0?.key.suffix(2) ?? "--" } },
+                       [["--", "30", "01", "02", "03", "04", "05"], ["06", "--", "--", "--", "--", "--", "--"]])
+    }
+
+    func testMondayFirstCalendarsStartOnMonday() {
+        var monday = calendar
+        monday.firstWeekday = 2
+        let week = log().summary(.week, today: date(6), calendar: monday)
+        XCTAssertEqual(ReadingCalendar.weeks(week.days, calendar: monday).map { $0.map { $0?.key.suffix(2) ?? "--" } },
+                       [["30", "01", "02", "03", "04", "05", "06"]])
+        XCTAssertEqual(ReadingCalendar.weekdaySymbols(calendar: monday), ["M", "T", "W", "T", "F", "S", "S"])
+        XCTAssertEqual(ReadingCalendar.weekdaySymbols(calendar: calendar), ["S", "M", "T", "W", "T", "F", "S"])
+    }
+
+    func testALongRangeIsOneBlockPerMonthNewestFirst() {
+        let all = log().summary(.all, today: date(6), calendar: calendar)
+        let blocks = ReadingCalendar.blocks(all.days, byMonth: true, calendar: calendar)
+        XCTAssertEqual(blocks.map(\.id), ["2026-12", "2026-11"])
+        XCTAssertEqual(blocks[0].month, date(1, 0))
+        // December starts on a Tuesday and the range ends on the 6th.
+        XCTAssertEqual(blocks[0].weeks.map { $0.map { $0?.key.suffix(2) ?? "--" } },
+                       [["--", "--", "01", "02", "03", "04", "05"], ["06", "--", "--", "--", "--", "--", "--"]])
+        // November is cut where the range starts (the 20th, a Friday).
+        XCTAssertEqual(blocks[1].weeks.first?.map { $0?.key.suffix(2) ?? "--" }, ["--", "--", "--", "--", "--", "20", "21"])
+        XCTAssertEqual(blocks[1].weeks.count, 3)
+        XCTAssertTrue(ReadingRange.all.showsMonths && ReadingRange.year.showsMonths)
+        XCTAssertFalse(ReadingRange.week.showsMonths || ReadingRange.month.showsMonths)
+    }
+
+    func testMonthsAddUpTheirDays() {
+        let all = log().summary(.all, today: date(6), calendar: calendar)
+        let months = ReadingCalendar.months(all.days, calendar: calendar)
+        XCTAssertEqual(months.map(\.month), [date(1, 0, month: 11), date(1, 0)])
+        XCTAssertEqual(months.map(\.reading.seconds), [600, 2460])
+        XCTAssertEqual(months.map(\.reading.pages), [10, 41])
+    }
+
+    func testShadesFollowTheBestDay() {
+        XCTAssertEqual(ReadingCalendar.level(.zero, best: 2400), 0)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 60), best: 2400), 1)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 600), best: 2400), 1)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 601), best: 2400), 2)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 1800), best: 2400), 3)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 2400), best: 2400), 4)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 9000), best: 2400), 4)
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(pages: 3), best: 2400), 1, "pages with no time still count")
+        XCTAssertEqual(ReadingCalendar.level(ReadingDay(seconds: 5), best: 0), 1)
+    }
+
+    // MARK: The day page
+
+    private let server = ServerConfig(kind: .kavita, name: "Shelf", baseURL: URL(string: "http://shelf.example")!)
+
+    private func series(_ id: String) -> SeriesSummary {
+        SeriesSummary(ref: SeriesRef(serverID: server.id, seriesID: id), title: "Series \(id)", coverURL: nil)
+    }
+
+    private func stateWithADay() -> (AppState, UUID) {
+        var state = AppState.initial()
+        let me = state.activeProfile!.id
+        state.servers.append(server)
+        for id in ["1", "2", "3"] {
+            state.recordProgress(series(id).ref, chapterID: "c1", page: 2, completed: false, profile: me,
+                                 now: date(5, 9), series: series(id))
+        }
+        // Series 2 in the morning, 1 at noon, 3 in the afternoon, 2 again at night.
+        let sittings: [(String, Int, Double)] = [("2", 8, 10), ("1", 12, 30), ("3", 15, 5), ("2", 21, 20)]
+        for (id, hour, minutes) in sittings {
+            state.recordReading(ReadingDay(seconds: minutes * 60, pages: Int(minutes), chapters: 1),
+                                series: series(id).ref, profile: me, at: date(5, hour, 30), calendar: calendar)
+        }
+        // Reading with no series (an older build's log) only counts toward the day.
+        state.recordReading(ReadingDay(seconds: 300, pages: 5), profile: me, at: date(5, 23), calendar: calendar)
+        return (state, me)
+    }
+
+    func testADayListsItsSeriesInTheOrderTheyWereOpened() {
+        let (state, me) = stateWithADay()
+        let day = state.dayReading(profile: me, gates: [:], on: date(5, 18), calendar: calendar)
+        XCTAssertEqual(day.day.key, "2026-12-05")
+        XCTAssertEqual(day.day.reading, ReadingDay(seconds: 70 * 60, pages: 70, chapters: 4))
+        XCTAssertEqual(day.series.map(\.series.ref.seriesID), ["2", "1", "3"])
+        XCTAssertEqual(day.series.map(\.reading.seconds), [1800.0, 1800.0, 300.0])
+        XCTAssertEqual(day.series.map(\.sittings), [2, 1, 1])
+        XCTAssertEqual(day.series.map(\.start), [8 * 60 + 20, 12 * 60, 15 * 60 + 25])
+    }
+
+    /// The rule Stats must never break: the day page names no hidden or
+    /// blurred series; the day's total still counts them.
+    func testADayNeverNamesHiddenOrBlurredSeries() {
+        var (state, me) = stateWithADay()
+        state.setContentRules(ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"], blurredGenres: ["Romance"])))
+        let gates = [server.id: SeriesGate(hidden: ["2"], blurred: ["3"])]
+        let day = state.dayReading(profile: me, gates: gates, on: date(5), calendar: calendar)
+        XCTAssertEqual(day.series.map(\.series.ref.seriesID), ["1"])
+        XCTAssertEqual(day.day.reading.seconds, 70 * 60)
+        XCTAssertTrue(state.dayReading(profile: me, gates: [:], on: date(5), calendar: calendar).series.isEmpty,
+                      "fails closed until the server's list of hidden series loads")
+    }
+
+    func testADayWithNothingReadIsEmpty() {
+        let (state, me) = stateWithADay()
+        let day = state.dayReading(profile: me, gates: [:], on: date(4), calendar: calendar)
+        XCTAssertTrue(day.day.reading.isEmpty)
+        XCTAssertTrue(day.series.isEmpty)
+        XCTAssertTrue(state.dayReading(profile: UUID(), gates: [:], on: date(5), calendar: calendar).series.isEmpty)
+    }
+}
