@@ -103,8 +103,10 @@ enum Platform {
         #endif
     }
 
-    /// How to retry a page that didn't load.
-    static var retryHint: String { isTV ? "Press Select to retry" : "Tap to retry" }
+    /// VoiceOver hint for a page that didn't load. Apple TV only: the
+    /// focused Try Again pill takes Select there. Touch screens have a real
+    /// Try Again button instead (one way to retry, John 2026-12-05).
+    static var retryHint: String { isTV ? "Press Select to retry" : "" }
 }
 
 extension View {

@@ -31,10 +31,11 @@ import MangaCore
 /// 200-page chapters and long binges stay light on memory.
 struct WebtoonReaderView: View {
     let session: ReaderSession
+    @Environment(\.imagePipeline) private var pipeline
 
     var body: some View {
         ZStack(alignment: .bottom) {
-            WebtoonStripRepresentable(session: session, state: StripState(session: session))
+            WebtoonStripRepresentable(session: session, state: StripState(session: session), pipeline: pipeline)
                 .pictureAdjustments(session.settings.picture)
                 .ignoresSafeArea()
             if session.loadState == .loaded, session.pageCount > 0 {
@@ -87,9 +88,10 @@ struct StripState: Equatable {
 private struct WebtoonStripRepresentable: UIViewRepresentable {
     let session: ReaderSession
     let state: StripState
+    let pipeline: any ImageLoading
 
     func makeCoordinator() -> WebtoonStripController {
-        WebtoonStripController(session: session)
+        WebtoonStripController(session: session, pipeline: pipeline)
     }
 
     func makeUIView(context: Context) -> WebtoonContainerView {
