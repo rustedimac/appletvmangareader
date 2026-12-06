@@ -102,16 +102,16 @@ final class OnDeckTests: XCTestCase {
     }
 
     /// John's rule (2026-12-06): Back re-reads the sentence; again within
-    /// about 2 s goes to the one before.
+    /// about 2 s of that press goes to the one before. A sentence starting
+    /// on its own doesn't start the window.
     func testReadAloudBackRestartsThenGoesToThePreviousSentence() {
+        let t = Date(timeIntervalSince1970: 1000)
         XCTAssertEqual(ReadAloudBackRule.window, 2)
-        XCTAssertEqual(ReadAloudBackRule.action(secondsIntoSentence: 5), .restartSentence)
-        XCTAssertEqual(ReadAloudBackRule.action(secondsIntoSentence: 2), .restartSentence, "the window's end restarts")
-        XCTAssertEqual(ReadAloudBackRule.action(secondsIntoSentence: 1.9), .previousSentence)
-        // A double press: the first restarts the sentence, so the second
-        // comes moments into it.
-        XCTAssertEqual(ReadAloudBackRule.action(secondsIntoSentence: 0.4), .previousSentence)
-        XCTAssertEqual(ReadAloudBackRule.action(secondsIntoSentence: 0), .previousSentence)
-        XCTAssertEqual(ReadAloudBackRule.action(secondsIntoSentence: nil), .restartSentence, "paused: re-read where it stopped")
+        XCTAssertEqual(ReadAloudBackRule.action(lastPress: nil, now: t), .restartSentence, "first press")
+        XCTAssertEqual(ReadAloudBackRule.action(lastPress: t, now: t + 0.4), .previousSentence, "double press")
+        XCTAssertEqual(ReadAloudBackRule.action(lastPress: t, now: t + 1.9), .previousSentence)
+        XCTAssertEqual(ReadAloudBackRule.action(lastPress: t, now: t + 2), .restartSentence, "the window's end restarts")
+        XCTAssertEqual(ReadAloudBackRule.action(lastPress: t, now: t + 30), .restartSentence)
+        XCTAssertEqual(ReadAloudBackRule.action(lastPress: t + 5, now: t), .restartSentence, "clock went back")
     }
 }

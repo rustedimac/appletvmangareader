@@ -203,11 +203,12 @@ public final class OnDeckStore: @unchecked Sendable {
     }
 }
 
-/// Read Aloud's Back button (John, 2026-12-06, after music players: Back
-/// restarts the track, a second press goes to the one before). Back re-reads
-/// the sentence being read; pressed again within `window` of that sentence
-/// starting (so a quick double press), it goes to the sentence before and
-/// reads on from there. Forward always reads the next sentence.
+/// Read Aloud's Back button (John, 2026-12-06, after music players). Back
+/// re-reads the sentence being read; pressed again within `window` of the
+/// last Back press, it goes to the sentence before and reads on from there
+/// (each further quick press steps back once more). The window counts only
+/// from a press of Back, never from a sentence starting on its own (John's
+/// pick). Forward always reads the next sentence.
 public enum ReadAloudBackRule {
     public enum Action: Equatable, Sendable {
         /// Read the current sentence again from its start.
@@ -216,14 +217,15 @@ public enum ReadAloudBackRule {
         case previousSentence
     }
 
-    /// How soon after a sentence starts a Back press goes to the one before.
+    /// How soon after a Back press another one goes to the sentence before.
     public static let window: TimeInterval = 2
 
-    /// - Parameter secondsIntoSentence: how long the current sentence has
-    ///   been read (since it started, or since Back restarted it); nil when
-    ///   nothing is being read, which re-reads the sentence where it stopped.
-    public static func action(secondsIntoSentence: TimeInterval?) -> Action {
-        guard let elapsed = secondsIntoSentence else { return .restartSentence }
-        return elapsed < window ? .previousSentence : .restartSentence
+    /// - Parameters:
+    ///   - lastPress: when Back was last pressed for this book, if ever.
+    ///   - now: this press.
+    public static func action(lastPress: Date?, now: Date) -> Action {
+        guard let lastPress else { return .restartSentence }
+        let since = now.timeIntervalSince(lastPress)
+        return since >= 0 && since < window ? .previousSentence : .restartSentence
     }
 }

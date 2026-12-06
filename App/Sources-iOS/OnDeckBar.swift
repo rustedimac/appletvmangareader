@@ -127,6 +127,7 @@ private struct OnDeckTransport: View {
     /// Back and forward too; a narrow bar (iPad mini upright) keeps play
     /// alone so the title stays readable.
     let skips: Bool
+    @State private var lastBack: Date?
 
     var body: some View {
         let playing = player.isPlaying(entry)
@@ -144,13 +145,15 @@ private struct OnDeckTransport: View {
         }
     }
 
-    /// Re-reads the sentence; a second press within
-    /// `ReadAloudBackRule.window` goes to the one before.
+    /// Re-reads the sentence; another press within
+    /// `ReadAloudBackRule.window` of this one goes to the one before.
     private func back() {
-        switch ReadAloudBackRule.action(secondsIntoSentence: player.secondsIntoSentence(entry)) {
+        let now = Date()
+        switch ReadAloudBackRule.action(lastPress: lastBack, now: now) {
         case .restartSentence: player.restartSentence(entry)
         case .previousSentence: player.previousSentence(entry)
         }
+        lastBack = now
     }
 
     private func button(_ title: String, systemImage: String, id: String, large: Bool = false,
@@ -181,10 +184,7 @@ protocol ReadAloudPlaying: AnyObject {
     /// Starts (or resumes) reading the book from where its reader stopped.
     func play(_ entry: OnDeckEntry)
     func pause()
-    /// How long the sentence being read has been playing (since it started,
-    /// or since Back restarted it); nil when nothing of this book plays.
-    /// `ReadAloudBackRule` turns it into Back's action.
-    func secondsIntoSentence(_ entry: OnDeckEntry) -> TimeInterval?
+    /// Back picks one of the first two by `ReadAloudBackRule`.
     /// Each reads aloud from there on, starting playback if paused.
     func restartSentence(_ entry: OnDeckEntry)
     func previousSentence(_ entry: OnDeckEntry)
@@ -248,7 +248,6 @@ final class DemoReadAloudPlayer: ReadAloudPlaying {
     func isPlaying(_ entry: OnDeckEntry) -> Bool { playing?.series == entry.series }
     func play(_ entry: OnDeckEntry) { playing = entry }
     func pause() { playing = nil }
-    func secondsIntoSentence(_ entry: OnDeckEntry) -> TimeInterval? { nil }
     func restartSentence(_ entry: OnDeckEntry) { playing = entry }
     func previousSentence(_ entry: OnDeckEntry) { playing = entry }
     func nextSentence() {}
