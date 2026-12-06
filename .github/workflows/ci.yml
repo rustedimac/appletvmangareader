@@ -245,7 +245,8 @@ jobs:
           DD="$RUNNER_TEMP/DerivedData"
           if [ "${{ runner.environment }}" = "self-hosted" ]; then
             # CI DerivedData, next to the shared ones (docs/CI.md).
-            DD="$HOME/Developer/Agentic/_derived/MangaReader-ci${N// /-}"
+            # On the external drive while it's plugged in (mac_slot.py where).
+            DD="$(python3 tools/mac_slot.py where derived)/MangaReader-ci${N// /-}"
           fi
           # Listing simulators the first time starts CoreSimulator, which
           # takes 2-3 minutes on these runners. Do it while the app compiles.
@@ -433,7 +434,7 @@ jobs:
           # names, runner "...-2" gets "CI Apple TV 2", MangaReader-ci-2 and so on.
           N=""; rn="${RUNNER_NAME##*-}"; case "$rn" in ""|*[!0-9]*) ;; *) N=" $rn";; esac
           DD="$RUNNER_TEMP/DerivedData"
-          [ -n "$MAC" ] && DD="$HOME/Developer/Agentic/_derived/MangaReader-ci-ios${N// /-}"
+          [ -n "$MAC" ] && DD="$(python3 tools/mac_slot.py where derived)/MangaReader-ci-ios${N// /-}"
           xcrun simctl list devices available -j > "$RUNNER_TEMP/sims.json" &
           sims_pid=$!
           # Mac: the queue's build lane, as in the tvOS job.
