@@ -148,6 +148,9 @@ public struct ProfileData: Codable, Hashable, Sendable {
     /// Release groups picked per series, and Fill Gaps (`ReleasePreferences`).
     /// Nil until changed.
     public var releases: ReleasePreferences? = nil
+    /// Search's recent list, its off switch and By Server or Merged
+    /// results (`SearchPreferences`). Nil until changed.
+    public var search: SearchPreferences? = nil
 
     public init(serverSettings: [String: ProfileServerSettings] = [:],
                 favorites: [Favorite] = [],
@@ -177,7 +180,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
 
     private enum CodingKeys: String, CodingKey {
         case serverSettings, favorites, progress, defaultReaderSettings, readerOverrides, bookSettings, bookmarks, favoritesSort, webtoonAutoScrollLevel, recentSeries, browse, welcomeCompleted,
-             contentFilter, requiresPINToOpen, downloads, activity, releases
+             contentFilter, requiresPINToOpen, downloads, activity, releases, search
     }
 
     // State saved by older versions lacks the newer fields.
@@ -206,6 +209,8 @@ public struct ProfileData: Codable, Hashable, Sendable {
         activity = try? c.decodeIfPresent(ReadingActivity.self, forKey: .activity)
         // A shape this build can't read puts every series on All Releases.
         releases = c.tolerant(.releases)
+        // A shape this build can't read costs the recent list, never the profile.
+        search = c.tolerant(.search)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -227,6 +232,7 @@ public struct ProfileData: Codable, Hashable, Sendable {
         try c.encodeIfPresent(downloads, forKey: .downloads)
         try c.encodeIfPresent(activity, forKey: .activity)
         try c.encodeIfPresent(releases, forKey: .releases)
+        try c.encodeIfPresent(search, forKey: .search)
     }
 }
 

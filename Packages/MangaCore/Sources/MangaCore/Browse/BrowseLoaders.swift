@@ -230,6 +230,20 @@ public enum CrossServerSearch {
             return out.compactMap { $0 }.filter { !$0.series.isEmpty || $0.errorMessage != nil }
         }
     }
+
+    /// Search's Merged option: every server's results as one list. Title
+    /// matches come first, best match first (`SearchMatch.rank`); the rest
+    /// (authors, genres) take turns from each server, so one server's long
+    /// list doesn't push the others down.
+    public static func merged(_ results: [ServerSearchResults], query: String) -> [SeriesSummary] {
+        var turns: [SeriesSummary] = []
+        let lists = results.map(\.series)
+        let longest = lists.map(\.count).max() ?? 0
+        for i in 0..<longest {
+            for list in lists where i < list.count { turns.append(list[i]) }
+        }
+        return SearchMatch.rank(SearchMatch.merge(turns), query: query)
+    }
 }
 
 func userMessage(_ error: Error) -> String {
