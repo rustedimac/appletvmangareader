@@ -131,7 +131,7 @@ library.
 
 **Apple TV system integration**
 
-- Top Shelf: Continue Reading on the Apple TV home screen (Apple TV)
+- Top Shelf: Continue Reading on the Apple TV home screen (never adult/NSFW) (Apple TV)
 
 **Look, accessibility and privacy**
 
@@ -141,6 +141,23 @@ library.
 
 - Each Apple TV user is a profile automatically
 - iCloud sync of profiles, servers, favorites, progress, bookmarks, settings
+
+**Credits**
+
+Japanese dictionary data: JMdict and KANJIDIC2, property of the Electronic
+Dictionary Research and Development Group, used under the Group's licence
+(CC BY-SA 4.0).
+
+The pitch accent notation, verb particle data, phonetics, homonyms and other
+additions or modifications to EDICT, KANJIDIC or KRADFILE were provided by
+Uros O. through his free database.
+
+JLPT levels are unofficial, from Jonathan Waller's JLPT Resources (CC BY), as
+prepared by stephenmk (CC BY-SA 4.0).
+
+Includes Pepper&Carrot by David Revoy (CC BY 4.0).
+
+Not affiliated with Kavita, Komga, Suwayomi or Calibre.
 
 ## Every feature
 
@@ -340,7 +357,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
-| Top Shelf: Continue Reading on the Apple TV home screen | Yes | n/a | n/a | Shipped | #33 #103 |  |
+| Top Shelf: Continue Reading on the Apple TV home screen (never adult/NSFW) | Yes | n/a | n/a | Shipped | #33 #103 #270 |  |
 | Built to tvOS HIG: focus engine, 60 pt safe area, choice panels from the right, value rows | Yes | n/a | n/a | Shipped | #102 #127 |  |
 | Deep links (mangareader://) | Yes | Yes | Yes | Shipped | #33 |  |
 

@@ -38,7 +38,7 @@ lib.downloads,Library and browsing,"Offline downloads on iPhone and iPad: chapte
 lib.autonew,Library and browsing,"Auto-download new chapters of favorites: on for all favorites in Settings, or per series in its Download menu (with reset to the default); checks when the app opens and in the background",-,Y,Y,shipped,#225,Y,"Only chapters added after it is turned on; at most 10 per series per check; follows Download over Cellular, storage limit and Low Data Mode; background app refresh (no entitlement). docs/DOWNLOADS.md 6e."
 lib.ipadmenu,Library and browsing,"iPad: tabs in a floating glass menu in the bottom right corner, horizontal or stacked (Settings > iPad > Menu); no sidebar; Collection sections centered in the top bar",-,-,Y,shipped,#213,N,"John 2026-12-01: trying both layouts on device; replaces the sidebar and the top tab bar"
 ser.detail,Series page,"Series page: cover, synopsis (2 lines, expand), genres and tags, chapter list with read state, Continue/Start",Y,Y,Y,shipped,#5 #115 #116,N,
-ser.lookup,Series page,"Tap title, author or tag to search in the app or on the web; Search in App opens over the series page so Back returns to it",Y,Y,Y,shipped,#115 #116 #241,N,
+ser.lookup,Series page,"Tap title, author or tag to search in the app (or on the web, iPhone and iPad); Search in App opens over the series page so Back returns to it; on Apple TV a click on the title or an author shows the results right away",Y,Y,Y,shipped,#115 #116 #241,N,
 ser.mark,Series page,"Mark chapters read or unread, chapter options button",Y,Y,Y,shipped,#11 #45,N,
 ser.progress,Series page,Series progress: chapters read and percent read,Y,Y,Y,shipped,#74 #115,N,
 ser.releases,Series page,"Release groups: each chapter names its scanlation team; series with several teams get a Release menu (All or one team, with chapter counts); reading follows the picked team, other teams fill its gaps, and the reader says when the next chapter is from another team",Y,Y,Y,shipped,#229,Y,"Suwayomi scanlator, Kavita/Komga ComicInfo Translator, Suwayomi download names in folders; per-series choice, Fill Gaps default in Customize Home"
@@ -124,7 +124,7 @@ sync.trackers,Sync and backup,"AniList and MyAnimeList trackers: per-profile sig
 sync.push,Sync and backup,Silent push so other devices update at once,Y,Y,Y,paid,#104,N,
 sync.backup,Sync and backup,"Backup and restore: Wi-Fi backup page (Apple TV), Files export/import (iPhone/iPad)",Y,Y,Y,shipped,#29 #86,Y,Same backup format both ways
 sync.upgrade,Sync and backup,Upgrade-safety tests: saved data from every past version still opens,Y,Y,Y,shipped,#70,N,
-tv.topshelf,Apple TV system integration,Top Shelf: Continue Reading on the Apple TV home screen,Y,-,-,shipped,#33 #103,Y,
+tv.topshelf,Apple TV system integration,Top Shelf: Continue Reading on the Apple TV home screen (never adult/NSFW),Y,-,-,shipped,#33 #103 #270,Y,
 tv.focus,Apple TV system integration,"Built to tvOS HIG: focus engine, 60 pt safe area, choice panels from the right, value rows",Y,-,-,shipped,#102 #127,N,
 tv.deeplink,Apple TV system integration,Deep links (mangareader://),Y,Y,Y,shipped,#33,N,
 sys.siri,Apple TV system integration,"Siri and Shortcuts: Continue reading, open any screen (Library, Favorites, Bookmarks, History, Stats, Search, Settings), how much you read today, check for new chapters, show unread, random manga",Y,Y,Y,open-pr,#257,Y,"App Shortcuts work with no setup (each phrase names the app); build your own wording in the Shortcuts app on iPhone and iPad. No always-listening microphone"
