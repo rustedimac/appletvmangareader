@@ -141,8 +141,12 @@ enum SavedFormats {
         // sepia over every page). Built on the authors fixture, so the
         // newest covers everything.
         "appstate-v1-2026-12-05-page-tint",
+        // Adds `continueReadingStyle` to the Home layout (Continue Reading as
+        // posters or cards). Built on the page-tint fixture, so the newest
+        // covers everything.
+        "appstate-v1-2026-12-06-continue-style",
         // Adds book reader fonts per language, text colors per theme and
-        // per-series language to bookSettings. Built on the page-tint
+        // per-series language to bookSettings. Built on the continue-style
         // fixture, so the newest covers everything.
         "appstate-v1-2026-12-04-book-fonts",
     ]
@@ -578,29 +582,40 @@ final class SavedDataUpgradeTests: XCTestCase {
         XCTAssertTrue(journal.pending.values.contains { $0.isDeleted })
     }
 
-    /// A backup file from this version restores into a fresh install.
+    /// A backup file restores into a fresh install: one exported by this
+    /// version (`backup-v2`) brings back everything, and an older one
+    /// (`backup-v1`, from before Home's Continue Reading style) everything
+    /// it holds, with Continue Reading as posters.
     func testBackupRestoresIntoAFreshInstall() throws {
-        let records = try MangaBackup.parse(SavedJSON.load("backup-v1"))
-        XCTAssertFalse(records.isEmpty)
-        let (saved, _) = try decodeState(SavedJSON.load(SavedFormats.newestAppState))
-        var fresh = AppState.initial()
-        let patch = MangaBackup.restorePatch(state: fresh, backup: records)
-        SyncMapper.apply(patch, to: &fresh)
+        for name in ["backup-v1", "backup-v2"] {
+            let records = try MangaBackup.parse(SavedJSON.load(name))
+            XCTAssertFalse(records.isEmpty, name)
+            let (saved, _) = try decodeState(SavedJSON.load(SavedFormats.newestAppState))
+            var fresh = AppState.initial()
+            let patch = MangaBackup.restorePatch(state: fresh, backup: records)
+            SyncMapper.apply(patch, to: &fresh)
 
-        XCTAssertEqual(Set(fresh.servers.map(\.id)), Set(saved.servers.map(\.id)))
-        XCTAssertTrue(Set(saved.profiles.map(\.name)).isSubset(of: Set(fresh.profiles.map(\.name))))
-        for profile in saved.profiles {
-            guard let restored = fresh.profiles.first(where: { $0.name == profile.name }) else { continue }
-            let before = saved.profileData[profile.id.uuidString] ?? ProfileData()
-            let after = fresh.profileData[restored.id.uuidString] ?? ProfileData()
-            XCTAssertEqual(Set(after.favorites.map(\.series.ref)), Set(before.favorites.map(\.series.ref)), profile.name)
-            for (key, p) in before.progress {
-                XCTAssertEqual(after.progress[key]?.chapterID, p.chapterID, "\(profile.name) \(key)")
-                XCTAssertEqual(after.progress[key]?.page, p.page, "\(profile.name) \(key)")
-                XCTAssertTrue(p.readChapterIDs.isSubset(of: after.progress[key]?.readChapterIDs ?? []), key)
+            XCTAssertEqual(Set(fresh.servers.map(\.id)), Set(saved.servers.map(\.id)), name)
+            XCTAssertTrue(Set(saved.profiles.map(\.name)).isSubset(of: Set(fresh.profiles.map(\.name))), name)
+            for profile in saved.profiles {
+                guard let restored = fresh.profiles.first(where: { $0.name == profile.name }) else { continue }
+                let before = saved.profileData[profile.id.uuidString] ?? ProfileData()
+                let after = fresh.profileData[restored.id.uuidString] ?? ProfileData()
+                XCTAssertEqual(Set(after.favorites.map(\.series.ref)), Set(before.favorites.map(\.series.ref)), profile.name)
+                for (key, p) in before.progress {
+                    XCTAssertEqual(after.progress[key]?.chapterID, p.chapterID, "\(profile.name) \(key)")
+                    XCTAssertEqual(after.progress[key]?.page, p.page, "\(profile.name) \(key)")
+                    XCTAssertTrue(p.readChapterIDs.isSubset(of: after.progress[key]?.readChapterIDs ?? []), key)
+                }
+                XCTAssertEqual(after.readerOverrides.keys.sorted(), before.readerOverrides.keys.sorted(), profile.name)
+                var expected = before.browse?.home
+                if name == "backup-v1", let restoredHome = after.browse?.home {
+                    // Not in a v1 backup: the restored layout keeps the default.
+                    XCTAssertEqual(restoredHome.continueReadingStyle, .posters, profile.name)
+                    expected?.continueReadingStyle = .posters
+                }
+                XCTAssertEqual(after.browse?.home, expected, "\(name) \(profile.name)")
             }
-            XCTAssertEqual(after.readerOverrides.keys.sorted(), before.readerOverrides.keys.sorted(), profile.name)
-            XCTAssertEqual(after.browse?.home, before.browse?.home, profile.name)
         }
     }
 
