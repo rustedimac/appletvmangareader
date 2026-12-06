@@ -170,7 +170,14 @@ actor PageTextRecognizer {
         guard !split.ruby.isEmpty,
               let masked = whitened(image, boxes: split.ruby.map(\.box), keeping: split.text.map(\.box)) else { return first }
         try Task.checkCancellation()
-        return try await lines(in: masked)
+        // The furigana goes along, marked, for its reading: the page's own
+        // reading checks and mends the text (卑猥 read as 卑潤, John 2026-12-04).
+        let furigana = split.ruby.map { line -> PageTextLine in
+            var line = line
+            line.isFurigana = true
+            return line
+        }
+        return try await lines(in: masked) + furigana
     }
 
     /// A copy of the image with white over each box (page fractions from the

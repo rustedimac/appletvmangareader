@@ -120,6 +120,17 @@ final class MultiScriptIndexTests: XCTestCase {
         XCTAssertEqual(AlphabetIndex.spokenName("漢"), "Kanji")
     }
 
+    /// Only letters with titles (John 2026-12-03), in index order, # only
+    /// when a title needs it.
+    func testIndexListsOnlyLettersWithTitles() {
+        let titles = ["Willow", "Amber", "나무 아래", "까마귀 정원", "ソラの手紙", "Amber Two"]
+        let present = AlphabetIndex.lettersPresent(in: titles)
+        XCTAssertEqual(present, ["A", "W", "ㄱ", "ㄴ", "さ"])
+        XCTAssertEqual(AlphabetIndex.letters(present: present), ["A", "W", "ㄱ", "ㄴ", "さ"])
+        XCTAssertEqual(AlphabetIndex.letters(present: AlphabetIndex.lettersPresent(in: ["100 Lanterns", "Zephyr"])), ["#", "Z"])
+        XCTAssertEqual(AlphabetIndex.letters(present: []), [])
+    }
+
     func testMixedCategorySortsInIndexOrder() {
         let titles = ["ソラの手紙", "나무 아래", "Willow", "あおい空", "고요한 바다", "100 Lanterns", "Amber", "ぎんいろ", "까마귀 정원"]
         let items = titles.enumerated().map { series("\($0.offset)", $0.element) }
@@ -454,6 +465,35 @@ final class BrowsePreferencesTests: XCTestCase {
         XCTAssertEqual(state.readerSettings(for: comic, profile: p), own)
         XCTAssertEqual(state.defaultReaderSettings(for: comic, profile: p).direction, .leftToRight,
                        "Reset to Default goes back to the library's style")
+    }
+
+    func testPdfAndEpubSeriesReadLeftToRightByDefault() {
+        var state = AppState.initial()
+        let p = state.activeProfile!.id
+        state.setDefaultReaderSettings(ReaderSettings(mode: .paged, direction: .rightToLeft), profile: p)
+        var pdf = series("4", "Atlas", library: "docs")
+        pdf.format = .pdf
+        var book = series("5", "Harbor", library: "docs")
+        book.format = .epub
+        let scan = series("6", "Ember", library: "docs")
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).mode, .paged)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).direction, .leftToRight)
+        XCTAssertEqual(state.readerSettings(for: book, profile: p).direction, .leftToRight)
+        XCTAssertEqual(state.readerSettings(for: scan, profile: p).direction, .rightToLeft,
+                       "image series keep the profile default")
+
+        state.updateBrowse(profile: p) {
+            $0.setOptions(LibraryOptions(readingStyle: .rightToLeft), for: LibraryKey(serverID: serverID, categoryID: "manga"))
+        }
+        var mangaPdf = series("7", "Quarry", library: "manga")
+        mangaPdf.format = .pdf
+        XCTAssertEqual(state.readerSettings(for: mangaPdf, profile: p).direction, .rightToLeft,
+                       "a library reading style wins over the PDF default")
+
+        state.setReaderSettings(ReaderSettings(mode: .paged, direction: .rightToLeft), for: pdf.ref, profile: p)
+        XCTAssertEqual(state.readerSettings(for: pdf, profile: p).direction, .rightToLeft, "a series' own settings win")
+        XCTAssertEqual(state.defaultReaderSettings(for: pdf, profile: p).direction, .leftToRight,
+                       "Reset to Default goes back to left to right")
     }
 
     func testDismissedContinueReadingReturnsWhenReadAgain() {

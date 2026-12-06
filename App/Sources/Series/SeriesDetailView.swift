@@ -46,11 +46,12 @@ private struct SeriesDetailContent: View {
     @State private var placement: SeriesPlacement?
     /// A tapped title or author waiting for Search in App / Search the Web.
     @State private var lookup: Lookup?
-    /// The genre page a tag opened, or (Apple TV) a Search in App's
-    /// results. On iPhone and iPad title and author lookups run in the
-    /// Search tab instead (`SearchHandoff`).
+    /// The genre page a tag opened, or a Search in App's results, on top
+    /// of this page so Back returns here (every platform; John 2026-12-04).
     @State private var query: SeriesQuery?
-    @Environment(SearchHandoff.self) private var searchHandoff: SearchHandoff?
+    /// Pushes `query` onto the tab's path; `query` is only the fallback
+    /// for a stack without one (`seriesNavigation(path:)`).
+    @Environment(\.openSeriesQuery) private var openSeriesQuery
     /// The cover enlarged over the page.
     @State private var showsCover = false
     /// The Tracking sheet (AniList / MyAnimeList links).
@@ -120,6 +121,8 @@ private struct SeriesDetailContent: View {
             }
             .tvPadding(.horizontal, 20)
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
+            // Apple TV: Back scrolls up from the chapters before it leaves.
+            .backScrollsToTop()
         }
         .screenMargins()
         #if os(iOS)
@@ -351,7 +354,7 @@ private struct SeriesDetailContent: View {
         #if os(iOS)
         if let genres = detail?.genres, !genres.isEmpty {
             // Each tag opens every series with it on this server.
-            TagChips(tags: genres) { query = .genre($0, serverID: series.ref.serverID) }
+            TagChips(tags: genres) { show(.genre($0, serverID: series.ref.serverID)) }
         }
         #else
         lookupChips
@@ -430,7 +433,10 @@ private struct SeriesDetailContent: View {
     /// to the view it should point at.
     private func lookupChoices(for source: Lookup.Source) -> LookupChoices {
         LookupChoices(lookup: $lookup, source: source,
-                      searchInApp: { searchHandoff?.search($0) },
+                      // On top of this page, like a tag, so Back returns
+                      // here (John 2026-12-04; was the Search tab). After
+                      // the popover's dismissal, which a push can't share.
+                      searchInApp: { text in DispatchQueue.main.async { show(.search(text)) } },
                       searchWeb: { if let url = Self.webSearchURL($0) { openURL(url) } })
     }
 
@@ -442,6 +448,11 @@ private struct SeriesDetailContent: View {
         var parts = URLComponents(string: "https://www.google.com/search")
         parts?.queryItems = [URLQueryItem(name: "q", value: text)]
         return parts?.url
+    }
+
+    /// Opens a tag's series or a search's results on top of this page.
+    private func show(_ next: SeriesQuery) {
+        if let openSeriesQuery { openSeriesQuery(next) } else { query = next }
     }
 
     #if os(tvOS)
@@ -456,7 +467,7 @@ private struct SeriesDetailContent: View {
                          focus: $focus, focusKey: { Field.chip($0.id) }) { chip in
                     switch chip.kind {
                     case .author: openLookup(chip.text, from: .chip(chip.id))
-                    case .tag: query = .genre(chip.text, serverID: series.ref.serverID)
+                    case .tag: show(.genre(chip.text, serverID: series.ref.serverID))
                     }
                 }
             }
@@ -518,7 +529,7 @@ private struct SeriesDetailContent: View {
                         // 2026-12-01: the Search tab's Back closed the app).
                         let text = lookup.text
                         closeLookup()
-                        DispatchQueue.main.async { query = .search(text) }
+                        DispatchQueue.main.async { show(.search(text)) }
                     }
                     lookupButton("Search the Web on Phone", systemImage: "qrcode", field: .lookupWeb,
                                  identifier: "series.lookup.web") {
@@ -1157,7 +1168,7 @@ private struct ChapterRow: View {
                             .lineLimit(2)
                             .foregroundStyle(chapter.isRead ? Color.secondary : Color.primary)
                         Text(touchDetail)
-                            .font(.caption)
+                            .font(TextStyle.detail)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
                     }
