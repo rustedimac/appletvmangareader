@@ -788,18 +788,20 @@ consistency audit checks new screens for the rest (docs/HIG_AUDIT.md).
 
 ### Text that acts, lookup chips (series page)
 
-On the Apple TV series page (John, 2026-11-29) the title and a long
-description are buttons drawn as plain text until they take focus, then a
-white platter like a focused system button (`LookupTextStyle`); the platter
-reaches past the text so the column still lines up. Authors (with a person
-symbol) and genres/tags sit under the title block as one wrapping row of
-66 pt chips (`TagChips`, `FlowLayout`, `Space.l` apart), so the remote moves
-across them like any row. A title or author opens the choices panel with
-Search in App (the results, a shelf per server headed "Results for “…”",
-open on top of the series page, so Back returns to it with focus where it
-was; iPhone and iPad do the same) and Search the Web
-on Phone (a QR code, since Apple TV has no browser); a tag opens every
-series with it on that server, and Back returns the same way. A description
+On the Apple TV series page (John, 2026-11-29) the title, the authors and a
+long description are buttons drawn as plain text until they take focus, then
+a white platter like a focused system button (`LookupTextStyle`); the
+platter reaches past the text so the column still lines up. Authors are
+link-colored names at the start of the detail line, "Demo Author ·
+Completed · 2 of 8 read", like iPhone and iPad (John, 2026-12-04: not
+chips). Genres/tags sit under the title block as one wrapping row of 66 pt
+chips (`TagChips`, `FlowLayout`, `Space.l` apart), so the remote moves
+across them like any row. A click on the title or an author searches this
+app only, no choices panel and no web search (John, 2026-12-04): the
+results, a shelf per server headed "Results for “…”", open on top of the
+series page, so Back returns to it with focus where it was (iPhone and
+iPad open results the same way from their choices). A tag opens
+every series with it on that server, and Back returns the same way. A description
 longer than two lines fades its second line and shows More; a click opens
 it in place and Less closes it. Text that fits stays plain, unfocusable
 text.
@@ -1084,9 +1086,10 @@ Transparency, Increase Contrast and Reduce Motion.
 - **Focus.** The system focus engine (lift, scale) stays. The brand focus
   is the lift plus a violet ring (prototype; Apple TV colour direction not
   final).
-- **Light and dark.** The tvOS app is dark only; iPhone and iPad follow the
-  system's light or dark setting. The reader is always dark-backed, with its
-  own page colors (`ReaderHost` and Top Shelf read links set it).
+- **Light and dark.** Settings > Display > Appearance: Automatic (the
+  device's setting), Light or Dark, on iPhone, iPad and Apple TV; rules in
+  "Light and dark" below. The reader is always dark-backed, with its own
+  page colors (`ReaderHost` and Top Shelf read links set it).
 - **Open:** our own radius scale for controls (until then, keep the
   control's shape and never mix radii in one row).
 
@@ -1094,6 +1097,44 @@ No user-selectable app themes: Settings > Theme (from Theme Lab) was removed
 on 2026-11-28 because it couldn't restyle Apple's own controls and screens
 mixed the theme with system platters. Section labels use
 `sectionLabelStyle()` or `SettingsHeader`, titles a text style.
+
+### Light and dark (`Shared/Design/Appearance.swift`)
+
+John (2026-12-04): "support dark mode, based on system settings". Settings >
+Display > Appearance is Automatic (the default: the device's own Light or
+Dark setting), Light or Dark, on iPhone, iPad and Apple TV. It is a setting
+of the device, not of a profile. The Apple TV app was locked to Dark from
+2026-11-25 until then.
+
+- **Every screen is built for both.** Text is `.primary` / `.secondary`
+  (or a `UIColor` label color), fills are system fills and grouped
+  backgrounds, chrome is the Glass.swift helpers. None of these need a
+  second value.
+- **No `.white` or `.black` for text or fills on the page.** They are right
+  only on a surface that is the same in both appearances: a cover and what
+  sits on it (tags, the progress bar's track), a scrim over the page, a
+  tinted button, a QR code's white card, a shadow, a mask, and the reader.
+  A focused Apple TV plate is white with black text in both, like the
+  system's, and needs a shadow so it has an edge on a light page.
+- **A custom color has a value for each**: `Color(light:dark:)`, defined
+  once with a name (`PosterPlaceholder`), or a color set with a Dark
+  variant (`LaunchBackground`). Give the contrast against its ground in
+  the comment: 4.5:1 for text, 3:1 for large text and for shapes.
+- **Tint on a light page**: system blue text on white is 4.0:1, which is
+  enough only at 17 pt semibold or larger. Smaller tinted text (a caption
+  link, a status word) uses `.primary` or `.secondary`, or sits on a filled
+  shape with white text.
+- **Never `preferredColorScheme` or `\.colorScheme` to set the app's
+  look**; `followsAppAppearance()` on the scene's root sets the window, so
+  sheets, popovers, alerts and the keyboard agree. The readers keep
+  `.preferredColorScheme(.dark)` on their own presentation.
+- **Check both**: every screen in Light and in Dark, on Apple TV, iPhone,
+  iPad 13-inch and iPad mini. UI tests pin one with `-uiTestingAppearance
+  light|dark`; unpinned tests follow the simulator (an Apple TV simulator
+  is Dark and can't be switched).
+- **Apple TV draws the page ground itself**, from the Apple TV's own
+  setting. A pinned Light or Dark draws its own flat ground behind the app
+  (`PinnedPageGround`); don't assume the system's gradient is there.
 
 ### Glass and transparency (`Shared/Design/Glass.swift`)
 
@@ -1160,7 +1201,7 @@ fixed translucent fill for chrome; those ignore every one of those settings.
 - [ ] Changes apply as they're made; no Save button (server form excepted).
 - [ ] Scrolling to the first item shows the title again.
 - [ ] Looks right with the largest Dynamic Type size and with Bold Text on.
-- [ ] On iPhone and iPad, looks right in both light and dark mode.
+- [ ] Looks right in both Light and Dark, on every platform ("Light and dark").
 - [ ] Floating chrome uses the Glass.swift helpers; reads with Reduce Transparency on and off.
 
 ## Layout tests
