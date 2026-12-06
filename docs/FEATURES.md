@@ -11,7 +11,7 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 121 |
-| Open PR | 3 |
+| Open PR | 4 |
 | In progress | 2 |
 | Built, off until paid membership | 3 |
 | Planned | 6 |
@@ -360,6 +360,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Top Shelf: Continue Reading on the Apple TV home screen (never adult/NSFW) | Yes | n/a | n/a | Shipped | #33 #103 #270 |  |
 | Built to tvOS HIG: focus engine, 60 pt safe area, choice panels from the right, value rows | Yes | n/a | n/a | Shipped | #102 #127 |  |
 | Deep links (mangareader://) | Yes | Yes | Yes | Shipped | #33 |  |
+| Siri and Shortcuts: Continue reading, open any screen (Library, Favorites, Bookmarks, History, Stats, Search, Settings), how much you read today, check for new chapters, show unread, random manga | Yes | Yes | Yes | Open PR | #257 | App Shortcuts work with no setup (each phrase names the app); build your own wording in the Shortcuts app on iPhone and iPad. No always-listening microphone |
 
 ### Look, accessibility and privacy
 
