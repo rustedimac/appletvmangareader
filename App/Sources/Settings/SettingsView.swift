@@ -122,7 +122,7 @@ struct SettingsView: View {
                     NavigationLink {
                         ControlsHelpView()
                     } label: {
-                        Label("Remote and Controller", panelImage: "appletvremote.gen4")
+                        Label("Remote and Controller", systemImage: "appletvremote.gen4") // system-symbol: hardware keeps Apple's glyph
                     }
                     .accessibilityIdentifier("settings.controls")
                     #endif

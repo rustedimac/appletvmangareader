@@ -764,7 +764,7 @@ struct ReaderControlsHint: View {
         ZStack {
             // Remote hints; touch screens show their controls at open instead.
             if Platform.isTV, visible, !session.isMenuPresented, session.notice == nil {
-                Label(ReaderControls.hint(for: session.settings.mode), panelImage: "appletvremote.gen4")
+                Label(ReaderControls.hint(for: session.settings.mode), systemImage: "appletvremote.gen4") // system-symbol: hardware keeps Apple's glyph
                     .font(.callout)
                     .padding(.horizontal, 28)
                     .padding(.vertical, 14)

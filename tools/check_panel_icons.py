@@ -25,6 +25,9 @@ Rules for App/Sources, App/Sources-iOS and TopShelf:
 2. map-asset: every Panel glyph the map or the code names ("panel.…") must
    exist as a symbolset in App/Resources/PanelIcons.xcassets, so no icon
    draws blank.
+3. hardware-kept: the map never lists a hardware picture (the Apple TV remote,
+   Apple Pencil, game controllers, keyboards, devices). Those keep Apple's
+   own symbols (John, 2026-12-06), like checkmarks and `person.*`.
 
 Exit code 1 lists each problem as path:line.
 """
@@ -39,6 +42,8 @@ CATALOG = "App/Resources/PanelIcons.xcassets"
 SWIFTUI_CALLEES = {"Label", "Button", "Tab", "Toggle", "Menu", "Picker",
                    "ContentUnavailableView", "LabeledContent"}
 MARK = "// system-symbol:"
+HARDWARE = re.compile(r'^(appletv|appletvremote|applepencil|gamecontroller|keyboard|iphone|ipad|ipod|'
+                      r'applewatch|airpods|homepod|macbook|macmini|macpro|display|tv\b|visionpro)')
 
 
 def strip(src):
@@ -127,6 +132,12 @@ def check_file(rel, problems):
 def check_assets(problems, swift_files):
     if not os.path.exists(os.path.join(ROOT, MAP_FILE)):
         problems.append(f"{MAP_FILE}: missing")
+    map_src = open(os.path.join(ROOT, MAP_FILE), encoding="utf-8").read() \
+        if os.path.exists(os.path.join(ROOT, MAP_FILE)) else ""
+    for m in re.finditer(r'^\s+"([^"]+)": "panel\.', map_src, re.M):
+        if HARDWARE.match(m.group(1)):
+            problems.append(f"{MAP_FILE}:{line_of(map_src, m.start())}: hardware-kept: {m.group(1)} is a "
+                            f"hardware picture and keeps Apple's symbol; remove it from the map")
     have = {d[:-len(".symbolset")] for d in os.listdir(os.path.join(ROOT, CATALOG))
             if d.endswith(".symbolset")}
     for rel in swift_files:

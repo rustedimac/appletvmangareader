@@ -20,13 +20,13 @@ import UIKit
 /// Source of the map: Panel icons v2.1 `sf_to_panel.json` (2026-12-06 size fix, 96 glyphs) (project files
 /// design/icons/panel-v2.1/).
 enum PanelSymbol {
-    /// SF Symbol name → Panel glyph asset name.
+    /// SF Symbol name → Panel glyph asset name. Hardware pictures (the Apple
+    /// TV remote, Apple Pencil, game controllers, devices) are never mapped:
+    /// they keep Apple's own symbols (John, 2026-12-06), and
+    /// tools/check_panel_icons.py fails if one is added here.
     static let map: [String: String] = [
         "antenna.radiowaves.left.and.right": "panel.globe",
         "apple.intelligence": "panel.wand",
-        "applepencil": "panel.pencil",
-        "applepencil.and.scribble": "panel.pencil",
-        "appletvremote.gen4": "panel.remote",
         "aqi.medium": "panel.noise",
         "arrow.clockwise": "panel.refresh",
         "arrow.counterclockwise": "panel.reset",

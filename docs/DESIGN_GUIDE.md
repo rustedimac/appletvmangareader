@@ -1069,7 +1069,7 @@ Transparency, Increase Contrast and Reduce Motion.
   - Code names an icon by its SF Symbol name and draws it through the
     router: `Image(panelName: "house")`, `Label("Home", panelImage: "house")`,
     `UIImage(panelName:)`. `PanelSymbol.map` (Shared/Design/PanelSymbols.swift)
-    turns 141 SF names into Panel glyphs, one meaning per glyph; a name it
+    turns 138 SF names into Panel glyphs, one meaning per glyph; a name it
     doesn't list draws Apple's symbol. A glyph that replaces no SF Symbol is
     named directly: `Label("Dictionary Sources", panelImage: "panel.dictionary")`.
     The app's own views that take `systemImage:` (settingsPage,
@@ -1078,8 +1078,10 @@ Transparency, Increase Contrast and Reduce Motion.
   - Icon trial: launch with `-panelIcons NO` and every icon draws Apple's
     symbol again (`PanelSymbol.isEnabled`), so one build shows both looks.
   - Apple's symbols stay only for system marks: checkmarks, chevrons,
-    warning, share/download arrows, plain arrows, minus, `person.*`, the
-    series status set, profile avatars and the launch splash. A deliberate
+    warning, share/download arrows, plain arrows, minus, `person.*` (except
+    person.2 and person.badge.key), the series status set, profile avatars,
+    the launch splash, and hardware pictures (the Apple TV remote, Apple
+    Pencil, game controllers, devices; John 2026-12-06). A deliberate
     system symbol ends its line with `// system-symbol: <reason>`.
   - `tools/check_panel_icons.py` (CI) fails on `Image(systemName:)`,
     `UIImage(systemName:)` or a SwiftUI `Label`/`Button`/`Tab`/`Toggle`/`Menu`
