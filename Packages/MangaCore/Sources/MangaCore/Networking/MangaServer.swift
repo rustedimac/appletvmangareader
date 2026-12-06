@@ -38,13 +38,13 @@ public protocol MangaServer: Sendable {
     /// server doesn't support it.
     func filterGenres(in category: MangaCategory) async throws -> [String]
 
-    /// Which quick-index groups (Latin, Korean, Japanese, kanji) a
-    /// category's titles under `filter` fall in, so the index shows only
-    /// those (`AlphabetIndex`). Nil when the server would have to list the
-    /// whole category to tell (the default); the app then looks at both
-    /// ends of the list and the pages it has loaded. Wrapper servers must
-    /// forward it.
-    func titleIndexGroups(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<AlphabetIndex.Group>?
+    /// The quick-index letters (`AlphabetIndex.letter(for:)`) of a
+    /// category's titles under `filter`, so the index lists only letters
+    /// that have titles (John 2026-12-03). Nil when the server would have
+    /// to list the whole category to tell (the default); the app then
+    /// shows every letter of the scripts it sees at both ends of the list
+    /// and in the pages it has loaded. Wrapper servers must forward it.
+    func titleIndexLetters(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<String>?
 
     /// Which reading lists, collections and smart filters this server can
     /// list (`ServerCollections.swift`). Default: none. Wrapper servers must
@@ -191,7 +191,7 @@ public extension MangaServer {
 
     func filterGenres(in category: MangaCategory) async throws -> [String] { [] }
 
-    func titleIndexGroups(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<AlphabetIndex.Group>? { nil }
+    func titleIndexLetters(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<String>? { nil }
 
     var collectionSupport: ServerCollectionSupport { [] }
 

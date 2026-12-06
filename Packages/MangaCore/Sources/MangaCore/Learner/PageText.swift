@@ -66,12 +66,28 @@ public struct PageTextLine: Codable, Hashable, Sendable {
     /// The speech balloon the line sits in (`BalloonFinder`), the same id for
     /// lines of one balloon in one read; nil when none was found.
     public var balloon: Int?
+    /// Furigana found by an earlier read of the same picture (the one the
+    /// furigana was then painted out of), carried along for its reading.
+    public var isFurigana: Bool?
 
     public init(text: String, box: TextBox, characterBoxes: [TextBox?], isVertical: Bool, confidence: Double = 1,
-                balloon: Int? = nil) {
+                balloon: Int? = nil, isFurigana: Bool? = nil) {
         self.text = text; self.box = box; self.characterBoxes = characterBoxes
         self.isVertical = isVertical; self.confidence = confidence; self.balloon = balloon
+        self.isFurigana = isFurigana
     }
+}
+
+/// Furigana printed beside some of a bubble's characters: the reading the
+/// page itself gives them. Kept out of the sentence, but used to check and
+/// mend what recognition read (`WordFinder.segment(_:hints:ruby:)`).
+public struct PageTextRuby: Codable, Hashable, Sendable {
+    /// Character offsets in the bubble's text the reading sits beside.
+    public var range: Range<Int>
+    /// The furigana, in hiragana.
+    public var reading: String
+
+    public init(range: Range<Int>, reading: String) { self.range = range; self.reading = reading }
 }
 
 public struct PageTextBubble: Codable, Hashable, Sendable, Identifiable {
@@ -79,6 +95,12 @@ public struct PageTextBubble: Codable, Hashable, Sendable, Identifiable {
     /// In reading order: vertical columns right to left, horizontal lines top to bottom.
     public var lines: [PageTextLine]
     public var box: TextBox
+    /// The page's furigana for this bubble, in text order (nil in pages read before version 6).
+    public var furigana: [PageTextRuby]?
+
+    public init(id: Int, lines: [PageTextLine], box: TextBox, furigana: [PageTextRuby]? = nil) {
+        self.id = id; self.lines = lines; self.box = box; self.furigana = furigana
+    }
 
     public var text: String { lines.map(\.text).joined() }
 
@@ -127,7 +149,8 @@ public struct PageText: Codable, Hashable, Sendable {
     /// 4: a vertical bubble in two parts reads its upper part first
     /// (`PageTextGrouping.columnOrder`).
     /// 5: lines in one drawn balloon form one bubble (`BalloonFinder`).
-    public static let currentVersion = 5
+    /// 6: bubbles keep the page's furigana (`PageTextBubble.furigana`).
+    public static let currentVersion = 6
 
     public var version: Int
     public var bubbles: [PageTextBubble]
@@ -223,8 +246,12 @@ public enum PageTextGrouping {
     /// caption's big lettering and the small narration beside it stay
     /// apart). Furigana is left out. `aspect` is the page's width over its height.
     public static func bubbles(from lines: [PageTextLine], aspect: Double) -> [PageTextBubble] {
-        let read = columnsFromRows(lines.map(withoutSpaces).filter { isLookUpText($0.text) }, aspect: aspect)
-        let lines = separatingRuby(read, aspect: aspect).text
+        let known = lines.filter { $0.isFurigana == true }.map(withoutSpaces)
+        let read = columnsFromRows(lines.filter { $0.isFurigana != true }.map(withoutSpaces).filter { isLookUpText($0.text) },
+                                   aspect: aspect)
+        var split = separatingRuby(read, aspect: aspect)
+        split.ruby += known
+        let lines = split.text
         let sizes = lines.map { glyphSize($0, aspect: aspect) }
         func similar(_ i: Int, _ j: Int) -> Bool {
             min(sizes[i], sizes[j]) >= 0.6 * max(sizes[i], sizes[j])
@@ -273,7 +300,47 @@ public enum PageTextGrouping {
         let ordered = unordered.sorted {
             abs($0.box.y - $1.box.y) > 0.0001 ? $0.box.y < $1.box.y : $0.box.x > $1.box.x
         }
-        return ordered.enumerated().map { PageTextBubble(id: $0.offset, lines: $0.element.lines, box: $0.element.box) }
+        return ordered.enumerated().map {
+            PageTextBubble(id: $0.offset, lines: $0.element.lines, box: $0.element.box,
+                           furigana: furigana(split.ruby, beside: $0.element.lines, aspect: aspect))
+        }
+    }
+
+    /// Where each furigana line sits in a bubble's text: the characters of
+    /// the line it is set beside (on a column's right, above a row) that it
+    /// runs alongside for at least a third of their length.
+    static func furigana(_ ruby: [PageTextLine], beside lines: [PageTextLine], aspect: Double) -> [PageTextRuby] {
+        func square(_ b: TextBox) -> TextBox { TextBox(x: b.x * aspect, y: b.y, width: b.width * aspect, height: b.height) }
+        var offsets: [Int] = []
+        var position = 0
+        for line in lines { offsets.append(position); position += line.characterBoxes.count }
+        var out: [PageTextRuby] = []
+        for note in ruby {
+            let r = square(note.box)
+            var best: (line: Int, gap: Double)?
+            for (index, line) in lines.enumerated() where line.isVertical == note.isVertical {
+                let b = square(line.box)
+                let size = glyphSize(line, aspect: aspect)
+                let gap = note.isVertical ? r.x - b.maxX : b.y - r.maxY
+                let along = note.isVertical ? min(r.maxY, b.maxY) - max(r.y, b.y) : min(r.maxX, b.maxX) - max(r.x, b.x)
+                let beside = note.isVertical ? r.midX > b.midX : r.midY < b.midY
+                guard beside, gap < 0.6 * size, along > 0 else { continue }
+                if best == nil || gap < best!.gap { best = (index, gap) }
+            }
+            guard let index = best?.line else { continue }
+            var characters: [Int] = []
+            for (k, box) in lines[index].characterBoxes.enumerated() {
+                guard let box else { continue }
+                let c = square(box)
+                let length = note.isVertical ? c.height : c.width
+                let shared = note.isVertical ? min(r.maxY, c.maxY) - max(r.y, c.y) : min(r.maxX, c.maxX) - max(r.x, c.x)
+                if length > 0, shared > length / 3 { characters.append(k) }
+            }
+            guard let first = characters.first, let last = characters.last else { continue }
+            let reading = JapaneseText.toHiragana(note.text)
+            out.append(PageTextRuby(range: (offsets[index] + first)..<(offsets[index] + last + 1), reading: reading))
+        }
+        return out.sorted { $0.range.lowerBound < $1.range.lowerBound }
     }
 }
 
