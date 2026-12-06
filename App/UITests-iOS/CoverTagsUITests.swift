@@ -97,8 +97,7 @@ final class CoverTagsUITests: XCTestCase {
     /// `prefix`.
     private func drawn(_ prefix: String) -> [CGRect] {
         let window: CGRect = app.windows.firstMatch.frame
-        return app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix))
-            .allElementsBoundByIndex.map(\.frame)
+        return app.frames(withIdentifierPrefix: prefix)
             .filter { $0.width > 1 && $0.height > 1 && window.contains(CGPoint(x: $0.midX, y: $0.midY)) }
     }
 

@@ -78,8 +78,7 @@ final class ReportedIssuesUITests: XCTestCase {
         // The letter is centered in a 16 pt column at the edge, so its own
         // frame ends a few points in.
         XCTAssertLessThanOrEqual(window.maxX - bar.maxX, 8, "Jump bar not at the trailing edge: \(bar)")
-        let posters: [CGRect] = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
-            .allElementsBoundByIndex.map { $0.frame }.filter { $0.width > 1 && window.intersects($0) }
+        let posters: [CGRect] = app.frames(withIdentifierPrefix: "poster.", type: .button).filter { $0.width > 1 && window.intersects($0) }
         XCTAssertFalse(posters.isEmpty, "No posters:\n\(app.debugDescription)")
         let left: CGFloat = posters.map { $0.minX }.min() ?? 0
         let right: CGFloat = posters.map { $0.maxX }.max() ?? 0

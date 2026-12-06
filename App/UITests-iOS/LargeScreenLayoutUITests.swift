@@ -302,8 +302,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
         let window: CGRect = app.windows.firstMatch.frame
-        let frames: [CGRect] = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
-            .allElementsBoundByIndex.map(\.frame)
+        let frames: [CGRect] = app.frames(withIdentifierPrefix: "poster.", type: .button)
             // The cover on screen: the button also holds the title under it
             // (the whole cell opens the series), which can run below the
             // window in iPhone landscape with Large posters.

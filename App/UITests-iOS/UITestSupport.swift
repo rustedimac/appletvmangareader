@@ -52,4 +52,23 @@ extension XCUIApplication {
         }
         return drawn
     }
+
+    /// The frames of every element whose identifier starts with `prefix`,
+    /// read from ONE snapshot of the app. Asking each match for its frame
+    /// re-queries the whole tree once per element, which on GitHub's slow
+    /// runners runs past XCUITest's query time limit ("Failed to get
+    /// matching snapshots: Timed out") on a screen full of posters.
+    /// `type` keeps only elements of that kind, like `app.buttons`.
+    func frames(withIdentifierPrefix prefix: String, type: XCUIElement.ElementType? = nil) -> [CGRect] {
+        guard let root = try? snapshot() else { return [] }
+        var found: [CGRect] = []
+        var stack: [XCUIElementSnapshot] = [root]
+        while let node = stack.popLast() {
+            if node.identifier.hasPrefix(prefix), type == nil || node.elementType == type {
+                found.append(node.frame)
+            }
+            stack.append(contentsOf: node.children)
+        }
+        return found
+    }
 }
