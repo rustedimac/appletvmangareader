@@ -33,7 +33,7 @@ The first job, *Choose jobs*, runs `tools/ci_changes.py` on Linux and skips the 
 
 | The PR changes | MangaCore tests | tvOS job | iOS job |
 |---|---|---|---|
-| Only docs, Markdown, `docs/features/*.csv`, `tools/check_*.py`, `tools/features.py` | skipped | skipped | skipped |
+| Only docs, Markdown, `tools/check_*.py` | skipped | skipped | skipped |
 | `App/Sources-iOS/`, `App/UITests-iOS/`, `App/iOS-Info.plist` | skipped | skipped | runs |
 | `App/UITests/`, `TopShelf/`, tvOS plists and entitlements, the smoke list | skipped | runs | skipped |
 | `App/Sources/`, `App/Resources/`, `project.yml` | skipped | runs | runs |
@@ -249,6 +249,34 @@ and folders, the runners' "CI ..." simulators, the stock simulators Xcode
 creates, and the shared `_derived/MangaReader*` folders. The protected list
 is `KEEP_UDIDS` / `KEEP_NAMES` in `tools/mac_slot.py`, the same one
 `delete-sim` uses.
+
+**Also, since 2026-12-06** (John: "make sure sims and unused items get
+deleted after the PR items get merged"):
+
+- **Detached checkouts** count: their PR is the one holding the checked-out
+  commit (`gh api repos/…/commits/<sha>/pulls`).
+- **Tagged names** count: "Index222 iPhone 18 Pro" or "LKP286 iPad mini" is
+  read as PR #222 or #286 (letters plus a 3- or 4-digit number at the start
+  of the name; device words like "iPhone16" don't count).
+- **A thread's own logs** name its simulators: UDIDs in the `.txt`, `.sh`,
+  `.log`, `.out` and `.env` files of its folder, two levels down (not inside
+  checkouts, DerivedData or result bundles).
+- **Finished checkouts go too**, once their tracked files are unchanged, their
+  HEAD commit is in a merged or closed PR (so nothing is only on the Mac), and
+  nobody touched them for 24 hours. Logs and screenshots beside them stay.
+- **Old device support copies** in `~/Library/Developer/Xcode/*
+  DeviceSupport`: a version older than the newest one of the same device
+  model, untouched for 14 days.
+- **Under 30 GB free it resets idle CI simulators** (`simctl erase`), biggest
+  first and only those over 3 GB, until there is 35 GB free. Each CI run
+  installs its app afresh, so nothing is lost. Each one at most every 6 hours.
+- **When the disk stays under 30 GB** after a pass, the Mac shows a
+  notification (at most every 3 hours): nothing more could be deleted safely,
+  so ask for a disk list.
+- **It updates itself** once an hour from `tools/mac_slot.py` on main, only
+  if the new copy passes its own self-test. A merged fix reaches the Mac
+  without running the installer again. Running the install command again is
+  still fine.
 
 **Hung jobs.** A job that holds a slot is stopped when its `xcodebuild` has
 done nothing for 15 minutes: the job and its simulator used under 5 seconds
