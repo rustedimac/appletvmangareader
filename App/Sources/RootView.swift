@@ -75,10 +75,6 @@ struct RootView: View {
                     Task { await model.reloadHomeIfDue(minimumAge: HomeRefreshPolicy.foregroundMinimumAge) }
                 }
             }
-            #if os(tvOS)
-            // The tvOS app is dark only; iPhone and iPad follow the system.
-            .preferredColorScheme(.dark)
-            #endif
     }
 
     /// Whether the main tabs are what's on screen (not the profile picker
