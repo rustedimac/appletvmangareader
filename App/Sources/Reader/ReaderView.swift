@@ -147,8 +147,10 @@ struct ReaderView: View {
                                   subtitleDetail: session.timeLeftLabel,
                                   isBookmarked: session.isTutorial ? nil : session.isShowingBookmarkedPage,
                                   onBookmark: { session.toggleBookmark() },
-                                  isAnnotating: annotations.session == nil ? nil : annotations.isAnnotating,
+                                  isAnnotating: annotations.session != nil ? annotations.isAnnotating
+                                      : annotatesOnceLoaded(session) ? false : nil,
                                   onAnnotate: { annotations.isAnnotating.toggle() },
+                                  annotateEnabled: annotations.session != nil,
                                   annotationButtons: annotations.isAnnotating
                                       ? AnyView(AnnotationBarButtons(annotations: annotations)) : nil,
                                   onClose: closeReader,
@@ -169,7 +171,10 @@ struct ReaderView: View {
                                           }
                                       }
                                   },
-                                  optionsAtBottom: !annotations.isAnnotating && ReaderPageBar.shows(session),
+                                  // While loading too, where the page bar arrives, so
+                                  // the top bar doesn't change once it does.
+                                  optionsAtBottom: !annotations.isAnnotating
+                                      && (ReaderPageBar.shows(session) || session.loadState == .loading),
                                   // Pages: a panel up to about the middle of the
                                   // screen, above the page bar (John, 2026-11-29).
                                   panel: session.isMenuPresented && session.overlay == .scrubber
@@ -327,6 +332,12 @@ struct ReaderView: View {
     private var annotationsKey: AnnotationsKey {
         AnnotationsKey(chapterID: session?.chapter.id, loaded: session?.loadState == .loaded,
                        profile: model.activeProfile.id, paged: session?.settings.mode == .paged)
+    }
+
+    /// A paged chapter still loading gets the Annotate button (disabled)
+    /// in its place, so the top bar doesn't change once the pages arrive.
+    private func annotatesOnceLoaded(_ session: ReaderSession) -> Bool {
+        session.loadState == .loading && session.settings.mode == .paged
     }
 
     private func openAnnotations() {
