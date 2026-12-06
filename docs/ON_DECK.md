@@ -9,7 +9,7 @@ viewer to the bottom row right above the menu in a widget form."
 - Closing the reader anywhere but the last page of the last chapter leaves
   the series **On Deck**: a glass capsule with the cover, the title, and
   "Author · where you stopped". Nothing else (no progress bar, no buttons),
-  except Read Aloud's controls for an EPUB once Read Aloud exists.
+  except Read Aloud's controls for an EPUB when a Read Aloud player is set.
 - A tap opens the reader on that chapter at its saved page (through
   `DeepLinkView`, which also asks for the PIN for a Blurred and Locked series).
 - A sideways swipe puts it away (VoiceOver: the "Remove from On Deck" action).
@@ -61,10 +61,9 @@ viewer to the bottom row right above the menu in a widget form."
 
 ## Read Aloud (EPUB)
 
-EPUB Read Aloud (plan/epub-pdf-readers.md §6) isn't built yet. The bar has its
-slot: `ReadAloudSlot.shared.player` (`ReadAloudPlaying`). When Read Aloud
-lands it sets the player, and EPUBs on deck get back / play or pause /
-forward; play starts reading from where the reader stopped, also when nothing
+The bar has a slot for a Read Aloud player: `ReadAloudSlot.shared.player`
+(`ReadAloudPlaying`). None is set in the app today, so EPUBs on deck show no
+controls. With a player set, EPUBs on deck get back / play or pause / forward; play starts reading from where the reader stopped, also when nothing
 was playing. Back re-reads the sentence; pressed again within 2 s of that
 press (`ReadAloudBackRule.window`) it goes to the sentence before and reads on,
 like a music player's Back. The window counts only from a press, never from a

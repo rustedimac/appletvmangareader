@@ -6,7 +6,7 @@ import MangaCore
 /// (iPhone) or on the floating menu's row (iPad). Cover, title, then the
 /// author and where the reader stopped; nothing else. A tap opens the reader
 /// there again; a sideways swipe puts it away. An EPUB adds Read Aloud's
-/// controls once Read Aloud exists (`ReadAloudSlot`). See docs/ON_DECK.md.
+/// controls when a Read Aloud player is set (`ReadAloudSlot`). See docs/ON_DECK.md.
 struct OnDeckBar: View {
     let entry: OnDeckEntry
     /// The bar's height: `OnDeckMetrics.phoneHeight` or `.padHeight`.
@@ -171,10 +171,10 @@ private struct OnDeckTransport: View {
     }
 }
 
-/// What the On Deck bar's Read Aloud controls drive. EPUB Read Aloud
-/// (plan/epub-pdf-readers.md §6) isn't built yet; when it lands it sets
-/// `ReadAloudSlot.shared.player`, and EPUBs on deck get the controls. Make
-/// the conforming type `@Observable` so the play button follows it.
+/// What the On Deck bar's Read Aloud controls drive: whatever player is set
+/// in `ReadAloudSlot.shared.player` (none in the app today, so EPUBs on deck
+/// show no controls). Make the conforming type `@Observable` so the play
+/// button follows it.
 @MainActor
 protocol ReadAloudPlaying: AnyObject {
     /// Whether this book can be read aloud (a voice for its language, a
@@ -191,7 +191,7 @@ protocol ReadAloudPlaying: AnyObject {
     func nextSentence()
 }
 
-/// Where Read Aloud plugs into On Deck. Nil until Read Aloud exists, so the
+/// Where Read Aloud plugs into On Deck. Nil while no player is set, so the
 /// bar shows no controls.
 @MainActor
 @Observable
@@ -232,7 +232,7 @@ enum OnDeckMetrics {
 
 /// UI tests and screenshots only (`-uiTesting -demoReadAloud`): a stand-in
 /// Read Aloud that just flips between playing and paused, so the bar's
-/// controls can be seen before EPUB Read Aloud exists.
+/// controls can be seen without a real player.
 @MainActor
 @Observable
 final class DemoReadAloudPlayer: ReadAloudPlaying {

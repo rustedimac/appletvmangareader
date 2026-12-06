@@ -170,7 +170,7 @@ final class OnDeckUITests: XCTestCase {
         XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Turning On Deck off left the bar")
     }
 
-    /// An EPUB on deck carries Read Aloud's controls when Read Aloud exists
+    /// An EPUB on deck carries Read Aloud's controls when a Read Aloud player is set
     /// (here a stand-in); play becomes pause. Back and forward need 340 pt.
     func testEPUBShowsReadAloudControls() {
         launch(["-demoOnDeck", "epub", "-demoReadAloud"])
@@ -189,6 +189,6 @@ final class OnDeckUITests: XCTestCase {
     func testNoReadAloudControlsWithoutReadAloud() {
         launch(["-demoOnDeck", "epub"])
         XCTAssertTrue(bar.waitForExistence(timeout: 15), "No seeded On Deck bar")
-        XCTAssertFalse(app.buttons["onDeck.readAloud.play"].exists, "Controls show before Read Aloud exists")
+        XCTAssertFalse(app.buttons["onDeck.readAloud.play"].exists, "Controls show without a Read Aloud player")
     }
 }
