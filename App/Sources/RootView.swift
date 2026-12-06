@@ -42,6 +42,11 @@ struct RootView: View {
             }
             .fullScreenCover(item: $link) { route in
                 DeepLinkHost(route: route)
+                    // tvOS gives a full-screen cover no background of its
+                    // own, so the screen that was open (a series page, the
+                    // tab bar) showed through the linked series page
+                    // (John, 2026-12-06). iPhone and iPad already draw this.
+                    .background(Color(uiColor: .systemBackground).ignoresSafeArea())
             }
             .onOpenURL { url in
                 if let parsed = DeepLink(url: url) { link = model.route(for: parsed) }
