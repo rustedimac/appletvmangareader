@@ -611,12 +611,12 @@ struct PitchAccentView: View {
                         .font(.subheadline)
                         .padding(.vertical, Space.xxs)
                         .overlay(alignment: pitch.pattern[index] ? .top : .bottom) {
-                            Rectangle().fill(Color.orange).frame(height: 1.5)
+                            Rectangle().fill(Color.secondary).frame(height: 1.5) // grey: not tappable, orange is reading progress (John 2026-12-06)
                         }
                         .overlay(alignment: .trailing) {
                             // The step between a high and a low mora.
                             if index + 1 < pitch.pattern.count, pitch.pattern[index] != pitch.pattern[index + 1] {
-                                Rectangle().fill(Color.orange).frame(width: 1.5)
+                                Rectangle().fill(Color.secondary).frame(width: 1.5)
                             }
                         }
                 }

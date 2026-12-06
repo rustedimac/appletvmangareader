@@ -96,12 +96,12 @@ RULE_SKIP_DIRS = {"screen-margin": ("App/Sources/Reader/", "App/Sources/Shared/D
 # (file, rule) -> problems allowed. Only for files open PRs are changing;
 # fix them once those PRs merge. Keep this list shrinking.
 # 2026-11-28 to 2026-12-06: empty (the reader cases were fixed after #67).
-# colour (rule 9, 2026-12-06): Look Up's pitch-accent lines are orange; the
+# colour (rule 9, 2026-12-06): the
 # avatar palette, the sepia book theme, the demo pages (ink palette, touch
 # marks), the JLPT level colours and an OCR mask draw literal hues.
 BASELINE = {
     ("App/Sources-iOS/AnnotationGestureDemo.swift", "colour"): 4,
-    ("App/Sources-iOS/Lookup/LookupPanel.swift", "colour"): 3,
+    ("App/Sources-iOS/Lookup/LookupPanel.swift", "colour"): 1,
     ("App/Sources-iOS/Lookup/PageTextRecognizer.swift", "colour"): 1,
     ("App/Sources/Profiles/ProfileAvatarView.swift", "colour"): 8,
     ("App/Sources/Reader/Book/BookLayoutEngine.swift", "colour"): 2,
