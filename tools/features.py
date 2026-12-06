@@ -4,6 +4,8 @@
 Sources (edit these, never the generated file):
   docs/features/features.csv         one row per feature, platform and status
   docs/features/store-intro.md       hand-written App Store intro paragraph
+  docs/features/store-credits.md     closing "Credits" lines of the App Store text (the
+                                     wording docs/CREDITS.md says each source asks for)
   docs/features/apps.csv             competing apps (App Store facts, date checked)
   docs/features/compare.csv          comparison matrix: our features vs those apps
   docs/features/recent-listings.csv  newer App Store readers for self-hosted servers
@@ -80,7 +82,13 @@ def load():
     matrix = read_csv("compare.csv")
     recent = read_csv("recent-listings.csv")
     intro = (DIR / "store-intro.md").read_text(encoding="utf-8").strip()
-    return features, apps, matrix, recent, intro
+    credits = (DIR / "store-credits.md").read_text(encoding="utf-8").strip()
+    return features, apps, matrix, recent, intro + "\n\n" + CREDITS_MARK + "\n\n" + credits
+
+
+# store-intro.md and store-credits.md travel together as one "intro" string so every
+# caller keeps its signature; render_md splits them so the credits close the store copy.
+CREDITS_MARK = "<!-- store-credits -->"
 
 
 def categories(features):
@@ -125,7 +133,8 @@ def render_md(features, apps, matrix, intro):
     w("")
     w("Draft copy, generated from the rows marked `store` = Y that have shipped.")
     w("")
-    w(intro)
+    intro, _, store_credits = intro.partition(CREDITS_MARK)
+    w(intro.strip())
     w("")
     for cat in categories(features):
         rows = [f for f in features if f["category"] == cat and f["store"] == "Y"
@@ -145,6 +154,11 @@ def render_md(features, apps, matrix, intro):
         w("")
         for f in paid:
             w(f"- {f['feature']}")
+        w("")
+    if store_credits.strip():
+        w("**Credits**")
+        w("")
+        w(store_credits.strip())
         w("")
     w("## Every feature")
     w("")
@@ -512,7 +526,7 @@ def write_html(path, features, apps, matrix, recent, intro):
         "apps": apps,
         "matrix": matrix,
         "recent": recent,
-        "intro": intro,
+        "intro": intro.replace(CREDITS_MARK, "").strip(),
         "status": STATUS,
         "platform": PLATFORM_VALUES,
         "matrixValues": MATRIX_VALUES,
