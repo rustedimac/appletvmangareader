@@ -9,7 +9,8 @@ Related pages: [CI.md](CI.md) (where automated tests run),
 [DESIGN_GUIDE.md](DESIGN_GUIDE.md) (layout rules the design checks enforce),
 [READER_CONTROLS.md](READER_CONTROLS.md) (what each button should do),
 [UPGRADE_SAFETY.md](UPGRADE_SAFETY.md) (saved data rules),
-[APPLE_TV_TESTING.md](APPLE_TV_TESTING.md) (installing on a real Apple TV).
+[APPLE_TV_TESTING.md](APPLE_TV_TESTING.md) (installing on a real Apple TV),
+[TEST_SAMPLES.md](TEST_SAMPLES.md) (real free samples for tests and demos, and which fixtures are made up).
 
 ## 1. Levels
 
@@ -25,8 +26,9 @@ severity S1 before going on.
 | L4 | Live servers in the simulator | maintainer's Mac, home network | ~30 min | the rows marked **S** below, by hand with the app the maintainer already set up |
 | L5 | Real Apple TV | living room | ~45 min | the rows marked **D** below |
 
-L0 to L3 use only fictional demo data (`-uiTesting`, `-readerDemo`, mock
-transports, the fixtures). L4 and L5 use real servers, so their notes stay
+L0 to L3 use only offline demo data (`-uiTesting`, `-readerDemo`, mock
+transports, the fixtures: made up, or real free samples listed in
+[TEST_SAMPLES.md](TEST_SAMPLES.md)). L4 and L5 use real servers, so their notes stay
 out of the repository (see section 5).
 
 ### Running L3 on the Mac
