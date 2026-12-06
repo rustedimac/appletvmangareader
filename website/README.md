@@ -43,14 +43,24 @@ No gradients (John, 2026-12-04: they read as "gamer-y"). Flat brand colors
 only: violet for things you can tap, orange for reading progress and small
 accents.
 
-The logo is the final v6.20 Medium set from the brand package (project
-files `design/logo/ato-brand-package/`, see its BRAND_GUIDE.md). `brand/`
-holds copies: never edit them, replace them from the package. Header:
-`Ato_Mark_ato_only` at 35 px tall; footer: `Ato_Wordmark` at 64 px (56 px
-minimum); `_LIGHT` files on the light theme. No hover effect on the logo;
-focus is a 2 px outline in the link colour. Favicons are resized from the
-package's `AppIcon_1024.png`. Ship `brand/FONT_LICENSE_Zen_Kaku_Gothic_New_OFL.txt`
-with the logo files.
+The logo is the final v6.40 Medium set. Take every file from the untouched
+handoff zip (project files `design/logo/handoff-zips/Ato_logo_v6_40_handoff.zip`,
+folder `v6_40/Medium/`), not from `design/logo/ato-brand-package/files/`: the
+project-files mount adds a C2PA block to images saved there. Guide:
+`design/logo/ato-brand-package/BRAND_GUIDE.md`. `brand/` keeps version-free
+names, so a new logo version replaces file contents and nothing else changes:
+
+| `brand/` file | From the zip |
+|---|---|
+| `Ato_Mark_ato_only.svg`, `Ato_Mark_ato_only_LIGHT.svg` | `brand/Ato_Mark_ato_only(_LIGHT)_v6_40.svg` |
+| `Ato_Wordmark.svg`, `Ato_Wordmark_LIGHT.svg` | `brand/Ato_Wordmark(_LIGHT)_v6_40.svg` |
+| `favicon.ico`, `favicon.svg`, `favicon-16.png`, `favicon-32.png`, `apple-touch-icon.png` | `web/` (same names) |
+
+Header: `Ato_Mark_ato_only` at 35 px tall; footer: `Ato_Wordmark` at 64 px
+(56 px minimum); `_LIGHT` files on the light theme. No hover effect on the
+logo; focus is a 2 px outline in the link colour. Ship
+`brand/FONT_LICENSE_Zen_Kaku_Gothic_New_OFL.txt` with the logo files (READER is
+Zen Kaku Gothic New; the "ato" lettering is John's own and needs no credit).
 
 Icons are Panel glyphs, our own set (project files `design/icons/panel-v2-violet/`):
 24 px grid, 2 px square-ended strokes, mitred joins, drawn inline at 22 px in
