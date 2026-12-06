@@ -537,8 +537,12 @@ struct ChipButtonStyle: ButtonStyle {
                 if let tint, !isSelected { Capsule().strokeBorder(tint.opacity(0.75), lineWidth: 1) }
             }
             .overlay {
-                if isTentative, !isSelected {
-                    Capsule().strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                if isTentative {
+                    // The open one keeps its dashes too, in white just inside
+                    // the accent fill, so a lone unknown word still reads as one.
+                    Capsule().strokeBorder(isSelected ? Color.white.opacity(0.9) : Color.secondary,
+                                           style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        .padding(isSelected ? 2 : 0)
                 }
             }
             .padding(.vertical, (Size.minTarget - ChipMetrics.height) / 2)
