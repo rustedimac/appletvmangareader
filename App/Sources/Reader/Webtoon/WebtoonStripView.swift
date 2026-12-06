@@ -49,6 +49,8 @@ final class WebtoonScrollView: UIScrollView {
 final class WebtoonContainerView: UIView {
     let scrollView = WebtoonScrollView()
     var onLayout: (() -> Void)?
+    /// The view joined or left a window (the pinch lives on the window).
+    var onWindow: ((UIWindow?) -> Void)?
     /// The frame-rate meter, when it's on (`FrameMeter`).
     var meterView: UIView? {
         didSet {
@@ -88,6 +90,7 @@ final class WebtoonContainerView: UIView {
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
+        onWindow?(window)
         if window != nil { requestFocus() }
     }
 

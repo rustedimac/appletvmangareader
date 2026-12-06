@@ -74,6 +74,11 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     private var zoom: CGFloat = 1
     private var zoomX: CGFloat = 0
     private var pinch: PinchZoom?
+    /// On the window, not the strip, like the page reader's `WindowPinch`:
+    /// on the strip it lost the touches of a pinch back out of a zoomed
+    /// strip on iPhone and iPad mini (CI, 2026-12-06). Only touches inside
+    /// the reader count (`gestureRecognizer(_:shouldReceive:)`).
+    private let pinchRecognizer = UIPinchGestureRecognizer()
     private var pinchLast: (scale: CGFloat, location: CGPoint, touches: Int) = (1, .zero, 0)
     /// The one-finger drag restarts from where it is (after a pinch).
     private var panRebase = false
@@ -133,9 +138,17 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
         pan.allowedPressTypes = []
         sv.addGestureRecognizer(pan)
         #if os(iOS)
-        let pinchRecognizer = UIPinchGestureRecognizer(target: self, action: #selector(handlePinch(_:)))
+        pinchRecognizer.addTarget(self, action: #selector(handlePinch(_:)))
         pinchRecognizer.delegate = self
-        sv.addGestureRecognizer(pinchRecognizer)
+        // The strip's own pan keeps its touches: it stands aside during a
+        // pinch and carries on from a finger left down afterwards.
+        pinchRecognizer.cancelsTouchesInView = false
+        container.onWindow = { [weak self] window in
+            guard let self else { return }
+            self.pinchRecognizer.view?.removeGestureRecognizer(self.pinchRecognizer)
+            window?.addGestureRecognizer(self.pinchRecognizer)
+        }
+        if let window = container.window { window.addGestureRecognizer(pinchRecognizer) }
         sv.zoomReport = { [weak self] in
             guard let self, self.isZoomed else { return nil }
             return String(format: "zoom=%.2f", self.zoom)
@@ -166,6 +179,9 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
 
     /// Stops the scroll driver and pending loads. Call when the view goes away.
     func teardown() {
+        #if os(iOS)
+        pinchRecognizer.view?.removeGestureRecognizer(pinchRecognizer)
+        #endif
         setAutoScroll(false)
         driver.stop()
         loader.cancelAll()
@@ -990,6 +1006,14 @@ extension WebtoonStripController: UIGestureRecognizerDelegate {
     /// and the strip neither scrolls nor closes.
     func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
         !session.lookup.holdsTouch
+    }
+
+    /// The window's pinch takes only touches inside the reader, so sheets
+    /// and other screens keep theirs.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        guard gestureRecognizer === pinchRecognizer else { return true }
+        guard container.window != nil, !session.isMenuPresented, !session.lookup.isPanelPresented else { return false }
+        return container.bounds.contains(touch.location(in: container))
     }
 
     /// The pinch and the one-finger drag both see the touches; `handlePan`
