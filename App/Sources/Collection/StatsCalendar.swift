@@ -143,7 +143,11 @@ extension StatsDayStyle {
     /// number readable on the strongest.
     static func opacity(_ level: Int) -> Double {
         let step = Double(min(max(level, 1), ReadingCalendar.levels))
-        return platformValue(tv: 0.02 + 0.08 * step, touch: 0.15 * step)
+        #if os(tvOS)
+        return 0.02 + 0.08 * step
+        #else
+        return 0.15 * step
+        #endif
     }
 }
 
