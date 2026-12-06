@@ -159,6 +159,24 @@ final class ReaderMenuUITests: XCTestCase {
         expectIndicator("2–3 / 6")
     }
 
+    /// Flipping First Page Alone off and back on returns to the very pages
+    /// that were on screen, however many times (John 2026-12-03: each flip
+    /// used to walk back a page until the cover).
+    func testFirstPageAloneOffAndOnAgainKeepsThePages() {
+        launch()
+        remote.press(.left)
+        expectIndicator("2–3 / 6")
+        openMenu()
+        for _ in 0..<3 {
+            menu.setToggle("firstPageAlone", on: false)
+            wait(menuItem("position"), "label == 'Pages 1–2 of 6'")
+            menu.setToggle("firstPageAlone", on: true)
+            wait(menuItem("position"), "label == 'Pages 2–3 of 6'")
+        }
+        closeMenu()
+        expectIndicator("2–3 / 6")
+    }
+
     func testDirectionLeftToRight() {
         launch()
         openMenu()
@@ -228,6 +246,35 @@ final class ReaderMenuUITests: XCTestCase {
         choose("chapter.demo-1")
         wait(element("reader.menu"), "exists == false")
         expectIndicator("4 / 6")
+    }
+
+    /// A PDF chapter with an outline gets a Contents tab; picking a row
+    /// jumps to its page. The outline loads in the background, so if the
+    /// menu was opened before it arrived, reopen it once.
+    func testPDFChaptersTabListsItsOwnChapters() {
+        launch(["-readerDemoPDF", "1"])
+        openMenu()
+        choose("tab.chapters")
+        if !menuItem("outline.0").waitForExistence(timeout: 10) {
+            closeMenu()
+            openMenu()
+            choose("tab.chapters")
+        }
+        // The PDF's own chapters come first; the one you're in is marked.
+        XCTAssertTrue(menuItem("outline.0").waitForExistence(timeout: 10), "No PDF chapters in the Chapters tab")
+        XCTAssertTrue(menuItem("outline.0").isSelected)
+        // Row 3 is "Landfall", page index 4: page 5, paired with 6 in Two Pages.
+        choose("outline.3")
+        wait(element("reader.menu"), "exists == false")
+        expectIndicator("5–6 / 6")
+    }
+
+    func testNoPDFChaptersWithoutOutline() {
+        launch()
+        openMenu()
+        choose("tab.chapters")
+        Thread.sleep(forTimeInterval: 2)
+        XCTAssertFalse(menuItem("outline.0").exists, "A demo without an outline lists PDF chapters")
     }
 
     /// The Settings tab has two leading lines only (docs/DESIGN_GUIDE.md,
@@ -328,5 +375,31 @@ final class ReaderMenuUITests: XCTestCase {
         wait(menuItem("tab.bookmarks"), "isSelected == true")
         XCTAssertFalse(menuItem("tab.settings").isSelected)
         XCTAssertFalse(menuItem("mode").exists)
+    }
+
+    /// A new install shows the everyday rows and Brightness; Page Display,
+    /// Zoom and Picture are closed until their title row is clicked, and
+    /// open in place.
+    func testGroupsStartClosedAndOpenInPlace() {
+        launch(["-readerMenuGroups"])
+        openMenu()
+        for id in ["mode", "layout", "direction", "fit", "picture.brightness.value",
+                   "section.display", "section.touch", "picture"] {
+            XCTAssertTrue(menuItem(id).exists, "No \(id) on the first screen")
+        }
+        for id in ["cropBorders", "zoom", "picture.color"] {
+            XCTAssertFalse(menuItem(id).exists, "\(id) shows before its group is opened")
+        }
+        menu.expectValue("section.display", "Closed")
+        choose("section.display")
+        XCTAssertTrue(menuItem("cropBorders").waitForExistence(timeout: 5), "Page Display didn't open")
+        menu.expectValue("section.display", "Open")
+        wait(menuItem("section.display"), "hasFocus == true")
+        XCTAssertFalse(menuItem("zoom").exists, "Opening Page Display opened Zoom")
+        // A row inside the group works as before.
+        menu.setToggle("cropBorders", on: true)
+        choose("section.display")
+        wait(menuItem("cropBorders"), "exists == false")
+        menu.expectValue("section.display", "Closed, changed for this series")
     }
 }

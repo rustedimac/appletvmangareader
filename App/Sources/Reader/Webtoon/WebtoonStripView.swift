@@ -173,13 +173,20 @@ final class WebtoonPageView: UIView {
         accessibilityValue = "loading"
         accessibilityLabel = pageLabel
         accessibilityHint = nil
+        isAccessibilityElement = true
         isShowingFailure = false
         failureView.isHidden = true
         spinner.startAnimating()
     }
 
+    /// Try Again on a touch screen (Apple TV retries with Select).
+    var onRetry: (() -> Void)? {
+        get { failureView.onRetry }
+        set { failureView.onRetry = newValue }
+    }
+
     /// The page couldn't be loaded even after automatic retries. The strip
-    /// keeps its place; Select retries the failed pages on screen.
+    /// keeps its place; Try Again (Select on Apple TV) retries.
     func showFailure(_ message: String, pageNumber: Int) {
         if !isShowingFailure { showPlaceholder() }
         isShowingFailure = true
@@ -188,7 +195,12 @@ final class WebtoonPageView: UIView {
         failureView.isHidden = false
         accessibilityValue = "failed"
         accessibilityLabel = "\(pageLabel) didn't load"
-        accessibilityHint = Platform.retryHint
+        accessibilityHint = Platform.retryHint.isEmpty ? nil : Platform.retryHint
+        #if !os(tvOS)
+        // VoiceOver reads the card's title and reason, then its Try Again
+        // button, instead of the page as one element.
+        isAccessibilityElement = false
+        #endif
         setNeedsLayout()
     }
 
@@ -199,6 +211,7 @@ final class WebtoonPageView: UIView {
         failureView.isHidden = true
         accessibilityLabel = pageLabel
         accessibilityHint = nil
+        isAccessibilityElement = true
         spinner.stopAnimating()
         backgroundColor = .clear
         accessibilityValue = "loaded"
@@ -248,7 +261,8 @@ final class WebtoonPageView: UIView {
     override func layoutSubviews() {
         super.layoutSubviews()
         spinner.center = CGPoint(x: bounds.midX, y: min(bounds.midY, 300))
-        let size = failureView.sizeThatFits(CGSize(width: min(bounds.width - 40, 760), height: bounds.height))
+        // As `PageFailureCard`: 16 pt from the edges, at most 640 pt wide.
+        let size = failureView.sizeThatFits(CGSize(width: min(bounds.width - 32, 640), height: bounds.height))
         failureView.frame = CGRect(x: (bounds.width - size.width) / 2, y: max(0, min(bounds.midY, 360) - size.height / 2),
                                    width: size.width, height: size.height)
         CATransaction.begin()
@@ -275,18 +289,28 @@ final class WebtoonPageView: UIView {
     }
 }
 
-/// "Page 4 didn't load", the reason, and a Retry pill drawn as the
-/// focused control: the strip holds focus, and Select retries.
+/// "Page 4 didn't load", the reason, and one way to retry: the Try Again
+/// pill (John 2026-12-05: no "Tap to retry" line). On Apple TV it's drawn
+/// as the focused control (the strip holds focus, and Select retries); on
+/// touch screens it's a real button.
 final class WebtoonPageFailureView: UIView {
     private let icon = UIImageView(image: UIImage(systemName: "exclamationmark.triangle"))
     private let titleLabel = UILabel()
     private let messageLabel = UILabel()
-    private let retryLabel = PaddedLabel()
     private let stack = UIStackView()
+    var onRetry: (() -> Void)?
 
     override init(frame: CGRect) {
         super.init(frame: frame)
-        isUserInteractionEnabled = false
+        // Only the Try Again button takes touches; the rest of the card
+        // lets them through to the strip.
+        isUserInteractionEnabled = !Platform.isTV
+        // The paged reader's card: a dark plate whatever the app's
+        // appearance, so its text reads on any page background.
+        overrideUserInterfaceStyle = .dark
+        backgroundColor = UIColor(white: 0.12, alpha: 0.92)
+        layer.cornerRadius = Radius.card
+        layer.cornerCurve = .continuous
         icon.tintColor = .secondaryLabel
         icon.contentMode = .scaleAspectFit
         icon.preferredSymbolConfiguration = UIImage.SymbolConfiguration(textStyle: .title2)
@@ -296,27 +320,49 @@ final class WebtoonPageFailureView: UIView {
         messageLabel.textColor = .secondaryLabel
         messageLabel.numberOfLines = 2
         for label in [titleLabel, messageLabel] { label.textAlignment = .center }
-        retryLabel.text = "Try Again"
-        retryLabel.font = .preferredFont(forTextStyle: .headline)
-        retryLabel.textColor = .black
-        retryLabel.backgroundColor = .white
-        retryLabel.layer.masksToBounds = true
-        retryLabel.textAlignment = .center
-        // It acts (Select, or a tap, retries), so VoiceOver calls it a button.
-        retryLabel.accessibilityTraits = .button
-        let hint = UILabel()
-        hint.text = Platform.retryHint
-        // TextStyle.detail in UIKit: body (29 pt) on Apple TV, caption on touch.
-        hint.font = .preferredFont(forTextStyle: Platform.isTV ? .body : .caption1)
-        hint.textColor = .secondaryLabel
+        let retry = makeRetryControl()
         stack.axis = .vertical
         stack.alignment = .center
-        stack.spacing = 14
-        [icon, titleLabel, messageLabel, retryLabel, hint].forEach(stack.addArrangedSubview)
+        stack.spacing = 16 // as PageFailureCard
+        [icon, titleLabel, messageLabel, retry].forEach(stack.addArrangedSubview)
         addSubview(stack)
     }
 
     required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    /// The white Try Again capsule, the same as the paged reader's
+    /// `PageFailureCard`.
+    private func makeRetryControl() -> UIView {
+        #if os(tvOS)
+        let label = PaddedLabel()
+        label.text = "Try Again"
+        label.font = .preferredFont(forTextStyle: .headline)
+        label.textColor = .black
+        label.backgroundColor = .white
+        label.layer.masksToBounds = true
+        label.textAlignment = .center
+        // Select presses it, so VoiceOver calls it a button.
+        label.accessibilityTraits = .button
+        return label
+        #else
+        var config = UIButton.Configuration.filled()
+        config.baseBackgroundColor = .white
+        config.baseForegroundColor = .black
+        config.cornerStyle = .capsule
+        config.contentInsets = NSDirectionalEdgeInsets(top: 10, leading: 36, bottom: 10, trailing: 36)
+        config.attributedTitle = AttributedString("Try Again", attributes: AttributeContainer(
+            [.font: UIFont.preferredFont(forTextStyle: .headline)]))
+        let button = UIButton(configuration: config, primaryAction: UIAction { [weak self] _ in self?.onRetry?() })
+        button.accessibilityIdentifier = "reader.webtoon.retry"
+        return button
+        #endif
+    }
+
+    /// Touches outside the button go to the strip (scrolling, the reader's taps).
+    override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
+        let hit = super.hitTest(point, with: event)
+        return hit is UIControl || hit?.superview is UIControl ? hit : nil
+    }
 
     func configure(title: String, message: String) {
         titleLabel.text = title
@@ -325,15 +371,18 @@ final class WebtoonPageFailureView: UIView {
     }
 
     override func sizeThatFits(_ size: CGSize) -> CGSize {
-        let fitted = stack.systemLayoutSizeFitting(CGSize(width: size.width, height: UIView.layoutFittingCompressedSize.height),
+        let fitted = stack.systemLayoutSizeFitting(CGSize(width: size.width - 2 * Self.inset, height: UIView.layoutFittingCompressedSize.height),
                                                    withHorizontalFittingPriority: .fittingSizeLevel,
                                                    verticalFittingPriority: .fittingSizeLevel)
-        return CGSize(width: min(size.width, max(fitted.width, 300)), height: fitted.height)
+        return CGSize(width: min(size.width, max(fitted.width + 2 * Self.inset, 300)), height: fitted.height + 2 * Self.inset)
     }
+
+    /// Room around the card's content, as `PageFailureCard`'s padding.
+    static let inset: CGFloat = 32
 
     override func layoutSubviews() {
         super.layoutSubviews()
-        stack.frame = bounds
+        stack.frame = bounds.insetBy(dx: Self.inset, dy: Self.inset)
     }
 }
 

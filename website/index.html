@@ -3,10 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Manga Reader</title>
+<title>Ato Reader</title>
 <meta name="description" content="A manga, comic and book reader for Apple TV, iPhone and iPad that reads from your own Kavita, Komga, Suwayomi, Calibre and OPDS servers and from folders on your NAS.">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#191023">
+<link rel="icon" type="image/png" sizes="32x32" href="brand/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="brand/favicon-16.png">
+<link rel="apple-touch-icon" href="brand/apple-touch-icon.png">
 <script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 <link rel="stylesheet" href="css/tokens.css">
 <link rel="stylesheet" href="css/site.css">
@@ -16,7 +19,7 @@
 <a class="skip" href="#main">Skip to content</a>
 
 <header class="wrap top">
-  <a class="brand" href="#top" id="top"><span class="logo-mark" aria-hidden="true"></span>Manga Reader</a>
+  <a class="brand" href="#top" id="top" aria-label="Ato Reader home" aria-current="page"><img class="logo-d logo-head" src="brand/Ato_Mark_ato_only_v6_20.svg" width="77" height="35" alt=""><img class="logo-l logo-head" src="brand/Ato_Mark_ato_only_LIGHT_v6_20.svg" width="77" height="35" alt=""></a>
   <nav class="nav" aria-label="Sections">
     <a href="#reading">Reading</a>
     <a href="#servers">Servers</a>
@@ -26,7 +29,7 @@
     <a href="#faq">Questions</a>
   </nav>
   <button class="theme" type="button" id="theme-toggle" aria-label="Switch between dark and light" hidden>
-    <svg viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 2a7 7 0 0 1 0 14z" fill="currentColor"/></svg>
+    <svg class="panel" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="10"><circle cx="12" cy="12" r="4"/><path d="M19.6 12 L21 12 M17.37 17.37 L18.36 18.36 M12 19.6 L12 21 M6.63 17.37 L5.64 18.36 M4.4 12 L3 12 M6.63 6.63 L5.64 5.64 M12 4.4 L12 3 M17.37 6.63 L18.36 5.64"/></g></svg>
   </button>
 </header>
 
@@ -36,7 +39,7 @@
   <div class="hero-copy">
     <p class="eyebrow">For Apple TV, iPhone and iPad</p>
     <h1 id="h-hero">Your library, on the <em class="em">biggest screen</em> in the house.</h1>
-    <p class="lede">Manga Reader reads the manga, comics and books on your own servers. Connect Kavita, Komga, Suwayomi, Calibre, any OPDS catalog or a folder on your NAS, then read in a seamless two-page spread or a vertical webtoon strip.</p>
+    <p class="lede">Ato Reader reads the manga, comics and books on your own servers. Connect Kavita, Komga, Suwayomi, Calibre, any OPDS catalog or a folder on your NAS, then read in a seamless two-page spread or a vertical webtoon strip.</p>
     <div class="cta">
       <a class="btn btn-primary" href="#features">See every feature</a>
       <a class="btn btn-ghost" href="#servers">Check your server</a>
@@ -112,9 +115,9 @@
         <button type="button" data-dir="ltr" aria-pressed="false">Left to right</button>
       </div>
       <div class="turn only-paged">
-        <button type="button" id="turn-left" aria-label="Next pages"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10.5 2.5 5 8l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        <button type="button" id="turn-left" aria-label="Next pages"><svg class="panel" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5 L8.5 12 L15.5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="10"/></svg></button>
         <span class="count" id="count" aria-live="polite">Pages 1–2 of 5</span>
-        <button type="button" id="turn-right" aria-label="Previous pages"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M5.5 2.5 11 8l-5.5 5.5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+        <button type="button" id="turn-right" aria-label="Previous pages"><svg class="panel" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5 L15.5 12 L8.5 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter" stroke-miterlimit="10"/></svg></button>
       </div>
       <div class="turn only-vertical">
         <button type="button" class="wide-btn" id="auto" aria-pressed="false">Start auto-scroll</button>
@@ -396,14 +399,15 @@
 <footer class="foot">
   <div class="wrap">
     <div class="foot-grid">
-      <div><a class="brand" href="#top"><span class="logo-mark" aria-hidden="true"></span>Manga Reader</a><p class="muted small" style="margin-top:12px;max-width:30em">A reader for the manga, comics and books on your own servers. For Apple TV, iPhone and iPad.</p></div>
+      <div><a class="brand" href="#top" aria-label="Ato Reader home"><img class="logo-d logo-foot" src="brand/Ato_Wordmark_v6_20.svg" width="92" height="64" alt=""><img class="logo-l logo-foot" src="brand/Ato_Wordmark_LIGHT_v6_20.svg" width="92" height="64" alt=""></a><p class="muted small" style="margin-top:12px;max-width:30em">A reader for the manga, comics and books on your own servers. For Apple TV, iPhone and iPad.</p></div>
       <nav aria-label="Footer"><h2>On this page</h2><ul>
         <li><a href="#reading">Reading</a></li><li><a href="#servers">Servers</a></li><li><a href="#features">Features</a></li><li><a href="#platforms">Platforms</a></li><li><a href="#lookup">Look Up</a></li><li><a href="#privacy">Privacy</a></li><li><a href="#faq">Questions</a></li><li><a href="#roadmap">Roadmap</a></li>
       </ul></nav>
       <div><h2>Contact</h2><p class="muted small">Contact and support details will be added before release.</p></div>
     </div>
     <div class="legal muted small">
-      <p>The name, mark and colours on this page are placeholders until the final logo. Every device and page shown is an illustration drawn in code, not a screenshot. The Japanese sample line is the opening of <span lang="ja">吾輩は猫である</span> by Natsume Sōseki (1905), which is in the public domain.</p>
+      <p>Type: DM Serif Display (Colophon Foundry) and Zen Kaku Gothic New (Yoshimichi Ohira), both under the SIL Open Font License 1.1 and served from this site. READER in the logo is set in Zen Kaku Gothic New. Every device and page shown is an illustration drawn in code, not a screenshot. The Japanese sample line is the opening of <span lang="ja">吾輩は猫である</span> by Natsume Sōseki (1905), which is in the public domain.</p>
+      <p>Japanese dictionary data in Look Up: JMdict and KANJIDIC2, property of the <a href="https://www.edrdg.org/">Electronic Dictionary Research and Development Group</a>, used under the <a href="https://www.edrdg.org/edrdg/licence.html">Group's licence</a> (CC BY-SA 4.0). The pitch accent notation, verb particle data, phonetics, homonyms and other additions or modifications to EDICT, KANJIDIC or KRADFILE were provided by Uros O. through his free database (<a href="https://github.com/mvf/kanjium">Kanjium</a>, CC BY-SA 4.0). JLPT levels are unofficial, from Jonathan Waller's <a href="https://www.tanos.co.uk/jlpt/">JLPT Resources</a> (CC BY), as prepared by stephenmk (CC BY-SA 4.0).</p>
       <p>Apple TV, iPhone, iPad and Siri are trademarks of Apple Inc. Kavita, Komga, Suwayomi, Calibre, AniList and MyAnimeList belong to their owners. This app is independent and is not affiliated with or endorsed by any of them.</p>
     </div>
   </div>

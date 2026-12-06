@@ -7,9 +7,10 @@ import MangaCore
 /// category bar (`ServerCollectionsView`).
 struct LibraryView: View {
     @Environment(AppModel.self) private var model
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Group {
                 if model.servers.isEmpty {
                     BrowseMessage(title: "No servers yet",
@@ -30,9 +31,9 @@ struct LibraryView: View {
             // The pushed value is a snapshot; show the server as it is now,
             // so an edit in Settings (address, login) applies right away.
             .navigationDestination(for: ServerConfig.self) { ServerLibraryView(server: model.state.server($0.id) ?? $0) }
-            .seriesNavigation()
+            .seriesNavigation(path: $path)
         }
-        .resetsNavigationWhenLeft()
+        .resetsNavigationWhenLeft(path: $path)
     }
 }
 
@@ -83,6 +84,7 @@ private struct ServerListView: View {
             .padding(.vertical, Space.l)
             #endif
             .frame(maxWidth: .infinity)
+            .backScrollsToTop()
         }
         .readableScrollColumn()
         .groupedPageBackground()
@@ -149,9 +151,9 @@ struct ServerLibraryView: View {
     /// middle of the page.
     @State private var touchedLetter: String?
     #endif
-    /// The scripts the selected category's titles are in, for the index's
-    /// letters (`AlphabetIndex.letters(for:)`); nil until its grid knows.
-    @State private var indexGroups: Set<AlphabetIndex.Group>?
+    /// The index's letters for the selected category: only those its
+    /// titles start with where that's known; nil until its grid knows.
+    @State private var indexLetters: [String]?
     /// iPhone/iPad: the bottom of the category strip in the page, so the
     /// A–Z index starts below it instead of over its trailing chips.
     @State private var stripBottom: CGFloat = 0
@@ -162,6 +164,9 @@ struct ServerLibraryView: View {
     /// Which icon button on the server's row has focus (its name shows
     /// beside the icons).
     @FocusState private var focusedOption: LibraryOption?
+    /// The library chip with focus; Back from down the grid puts it on
+    /// the first one.
+    @FocusState private var focusedCategory: MangaCategory.ID?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     #endif
     #if os(iOS)
@@ -186,7 +191,7 @@ struct ServerLibraryView: View {
             scrollContent(proxy)
                 .overlay(alignment: .trailing) {
                     if showsJumpBar {
-                        AlphabetJumpBar(letters: AlphabetIndex.letters(for: indexGroups ?? [])) { jump = LetterJump(letter: $0) }
+                        AlphabetJumpBar(letters: indexLetters ?? AlphabetIndex.letters) { jump = LetterJump(letter: $0) }
                             // Centred in a margin-wide box that starts at
                             // the grid's edge: padding by the box's whole
                             // width leaves a 0 pt view, so the box lies
@@ -215,9 +220,14 @@ struct ServerLibraryView: View {
                         // a stacked menu).
                         GeometryReader { space in
                             let bottom: CGFloat = menuClearance > 0 ? space.safeAreaInsets.bottom : 0
-                            AlphabetJumpBar(letters: AlphabetIndex.letters(for: indexGroups ?? []),
+                            AlphabetJumpBar(letters: indexLetters ?? AlphabetIndex.letters,
                                             available: space.size.height - bottom,
                                             onTouch: { touchedLetter = $0 }) { jump = LetterJump(letter: $0) }
+                                // The default size at most, like the system
+                                // section index: larger letters fill the
+                                // margin and touch the posters. VoiceOver
+                                // reads each letter instead.
+                                .dynamicTypeSize(...DynamicTypeSize.large)
                                 .padding(.bottom, bottom)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .trailing)
                         }
@@ -421,7 +431,7 @@ struct ServerLibraryView: View {
                         let seed = sort == .random ? model.shuffleSeed(server, selected) : 0
                         CategoryGridView(server: server, category: selected, options: options, filter: filter,
                                          display: model.libraryDisplay(server, selected), seed: seed,
-                                         jump: jump, indexGroups: $indexGroups, proxy: proxy)
+                                         jump: jump, indexLetters: $indexLetters, proxy: proxy)
                             // A new login, selection, sort, filter or shuffle
                             // reloads the grid from page 1.
                             .id("\(selected.id)|\(sort.rawValue)|\(seed)|\(filter.key)|\(loadedKey ?? "")")
@@ -429,12 +439,15 @@ struct ServerLibraryView: View {
                 }
             }
             .padding(.bottom, 60)
+            // Apple TV: Back scrolls up before it goes to the tab bar or
+            // back to the server list, onto the first library (top left).
+            .backScrollsToTop(focusTop: focusFirstCategory)
         }
     }
 
     /// The A–Z bar only makes sense when the grid is sorted by title.
     private var showsJumpBar: Bool {
-        guard loaded, errorMessage == nil, let selected, indexGroups != nil else { return false }
+        guard loaded, errorMessage == nil, let selected, indexLetters?.isEmpty == false else { return false }
         return (model.resolvedLibraryOptions(server, selected).sort ?? .default).isTitleOrder
     }
 
@@ -464,6 +477,10 @@ struct ServerLibraryView: View {
                     }
                     .controlSelected(isSelected)
                     .chipStyle(selected: isSelected)
+                    #if os(tvOS)
+                    // Back from down the grid lands on the first (top left).
+                    .focused($focusedCategory, equals: category.id)
+                    #endif
                     .accessibilityIdentifier("category.\(category.id)")
                     .accessibilityValue(isSelected ? "selected" : "")
                 }
@@ -578,6 +595,16 @@ struct ServerLibraryView: View {
     }
     #endif
 
+    /// Back from down the grid: focus on the first library chip.
+    private var focusFirstCategory: (() -> Void)? {
+        #if os(tvOS)
+        guard let first = categories.first?.id else { return nil }
+        return { focusedCategory = first }
+        #else
+        return nil
+        #endif
+    }
+
     #if os(tvOS)
     /// Closes Sort & View and puts focus back on its button.
     private func closeOptions() {
@@ -628,9 +655,15 @@ private struct CategoryGridView: View {
     /// The Random order's seed (`AppModel.shuffleSeed`); unused otherwise.
     let seed: UInt64
     let jump: LetterJump?
-    /// The index's scripts: what the server says the whole category has,
-    /// else both ends of the list, plus every page loaded so far.
-    @Binding var indexGroups: Set<AlphabetIndex.Group>?
+    /// The index's letters: exactly those the category's titles start
+    /// with when the server tells, else every
+    /// letter of the scripts at both ends of the list and in the loaded
+    /// pages.
+    @Binding var indexLetters: [String]?
+    /// `indexLetters` came from every title, not from scripts seen so far.
+    @State private var exactLetters = false
+    /// Fallback: the scripts seen so far.
+    @State private var seenGroups: Set<AlphabetIndex.Group> = []
     let proxy: ScrollViewProxy
 
     @State private var pager = LibraryPager<SeriesSummary>()
@@ -638,6 +671,13 @@ private struct CategoryGridView: View {
     /// by author, paged locally.
     @State private var shuffled: [SeriesSummary]?
     @State private var isJumping = false
+    #if os(iOS)
+    /// Where and when the index last scrolled.
+    @State private var lastJump: (ref: SeriesRef, at: Date)?
+    /// Series this close to the end of a loaded list are reached by
+    /// showing the end (two rows of an iPhone grid, so they're on screen).
+    private static let endRun = 6
+    #endif
     /// The jump in progress; a newer letter (sliding along the index)
     /// cancels it.
     @State private var jumpTask: Task<Void, Never>?
@@ -673,19 +713,25 @@ private struct CategoryGridView: View {
                     pager.retry()
                     Task { await loadMore() }
                 }
-            } else if pager.isLoading || isJumping {
+            } else if pager.isLoading || (isJumping && pager.hasMore) {
+                // A jump within the loaded series is instant: no spinner,
+                // which grew the grid's end each time a finger slid over
+                // the index and made it spring back (John 2026-12-03).
                 ProgressView().frame(maxWidth: .infinity).padding(40)
             }
         }
         .task {
-            indexGroups = nil
+            indexLetters = nil
             await loadMore()
-            await findIndexGroups()
+            await findIndexLetters()
         }
         .onChange(of: pager.items.count) { _, _ in
-            guard indexGroups != nil else { return }
+            guard indexLetters != nil, !exactLetters else { return }
             let loaded = AlphabetIndex.groups(in: pager.items.lazy.map(\.title))
-            if !loaded.isSubset(of: indexGroups ?? []) { indexGroups = (indexGroups ?? []).union(loaded) }
+            if !loaded.isSubset(of: seenGroups) {
+                seenGroups.formUnion(loaded)
+                indexLetters = AlphabetIndex.letters(for: seenGroups)
+            }
         }
         .onChange(of: jump) { _, request in
             guard let request else { return }
@@ -735,21 +781,24 @@ private struct CategoryGridView: View {
         }
     }
 
-    /// Which scripts the index shows. Servers that hold the whole category
-    /// (Suwayomi) answer exactly; others show what the first page and
-    /// the first page in the opposite title order hold (Korean and
-    /// Japanese sort after Latin, so a category with both ends shows
-    /// them), and grow as more pages load.
-    private func findIndexGroups() async {
-        var groups = AlphabetIndex.groups(in: pager.items.map(\.title))
-        guard sort.isTitleOrder else {
-            indexGroups = groups
+    /// Which letters the index shows. Servers that hold the whole
+    /// category (Suwayomi) name exactly the letters its titles start with.
+    /// Others (Kavita pages on the server) show every letter of the scripts
+    /// in the first page and the first page in the opposite title order
+    /// (Korean and Japanese sort after Latin), growing as pages load.
+    private func findIndexLetters() async {
+        let titles = pager.items.map(\.title)
+        let client = model.client(for: server)
+        // Exact letters stay put as pages load, so the column never shifts
+        // under a finger.
+        if sort.isTitleOrder, let exact = try? await client.titleIndexLetters(in: category, filter: filter) {
+            guard !Task.isCancelled else { return }
+            exactLetters = true
+            indexLetters = AlphabetIndex.letters(present: exact)
             return
         }
-        let client = model.client(for: server)
-        if let known = try? await client.titleIndexGroups(in: category, filter: filter) {
-            groups.formUnion(known)
-        } else if pager.hasMore {
+        var groups = AlphabetIndex.groups(in: titles)
+        if sort.isTitleOrder, pager.hasMore {
             let opposite: LibrarySort = sort == .titleAscending ? .titleDescending : .titleAscending
             if let page = try? await client.series(in: category, page: 1, pageSize: pager.pageSize,
                                                    sort: opposite, filter: filter) {
@@ -757,7 +806,8 @@ private struct CategoryGridView: View {
             }
         }
         guard !Task.isCancelled else { return }
-        indexGroups = groups.union(AlphabetIndex.groups(in: pager.items.map(\.title)))
+        seenGroups = groups.union(AlphabetIndex.groups(in: pager.items.map(\.title)))
+        indexLetters = AlphabetIndex.letters(for: seenGroups)
     }
 
     /// Loads pages until the letter is reached, then scrolls there and
@@ -791,13 +841,28 @@ private struct CategoryGridView: View {
         guard !Task.isCancelled, let target, pager.items.indices.contains(target) else { return }
         let ref = pager.items[target].ref
         #if os(iOS)
+        // Sliding over letters that all land on the same series: stay put.
+        // Scrolling there again each time bounced the grid, past its end
+        // near the bottom (John 2026-12-03).
+        // (A press after a pause always scrolls, in case the grid moved.)
+        if ref == lastJump?.ref, !loadedMore, Date().timeIntervalSince(lastJump?.at ?? .distantPast) < 0.6 {
+            lastJump = (ref, Date())
+            return
+        }
+        lastJump = (ref, Date())
+        // Near the end of a fully loaded list, a series can't reach the
+        // top: pin the last series to the bottom instead of asking for a
+        // spot past the end, which overshot and sprang back.
+        let nearEnd = !pager.hasMore && target >= pager.items.count - Self.endRun
+        let (scrollRef, anchor): (SeriesRef, UnitPoint) = nearEnd ? (pager.items[pager.items.count - 1].ref, .bottom)
+                                                                  : (ref, .top)
         // Like the system section index: straight there, no animation, as
         // the finger slides. Items from a page that just arrived aren't
         // laid out yet, so scroll again once they are.
-        proxy.scrollTo(ref, anchor: .top)
+        proxy.scrollTo(scrollRef, anchor: anchor)
         try? await Task.sleep(for: .milliseconds(loadedMore ? 300 : 80))
         guard !Task.isCancelled else { return }
-        proxy.scrollTo(ref, anchor: .top)
+        proxy.scrollTo(scrollRef, anchor: anchor)
         #else
         _ = loadedMore
         // Posters from a page that just arrived aren't laid out yet; give

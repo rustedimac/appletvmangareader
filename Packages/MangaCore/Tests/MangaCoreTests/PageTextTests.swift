@@ -121,6 +121,32 @@ final class PageTextTests: XCTestCase {
         XCTAssertEqual(Set(split.ruby.map(\.text)), ["しょうがくせい", "おれ", "ゆくえ"])
     }
 
+    /// The furigana left out of the sentence is kept with the bubble, on the
+    /// characters it sits beside, so its reading can check what was read.
+    func testABubbleKeepsItsFuriganaOnTheCharactersItSitsBeside() {
+        let lines = [
+            column("俺が小学生の時に", x: 0.60, y: 0.10, width: 0.04, charHeight: 0.04),
+            column("しょうがくせい", x: 0.645, y: 0.18, width: 0.018, charHeight: 0.018),  // beside 小学生 (2..<5)
+            column("おれ", x: 0.645, y: 0.10, width: 0.018, charHeight: 0.018),          // beside 俺 (0..<1)
+            column("いきなり", x: 0.55, y: 0.10, width: 0.04, charHeight: 0.04),
+        ]
+        let bubbles = PageTextGrouping.bubbles(from: lines, aspect: 0.7)
+        XCTAssertEqual(bubbles.count, 1)
+        XCTAssertEqual(bubbles[0].furigana, [PageTextRuby(range: 0..<1, reading: "おれ"),
+                                             PageTextRuby(range: 2..<5, reading: "しょうがくせい")])
+    }
+
+    /// Furigana from an earlier read (the text was read again with it painted
+    /// out) is marked and joins the bubble as furigana, never as text.
+    func testMarkedFuriganaFromAnEarlierReadNeverJoinsTheText() {
+        var ruby = column("ひわい", x: 0.645, y: 0.14, width: 0.018, charHeight: 0.024)
+        ruby.isFurigana = true
+        let lines = [column("この卑猥な", x: 0.60, y: 0.06, width: 0.04, charHeight: 0.04), ruby]
+        let bubbles = PageTextGrouping.bubbles(from: lines, aspect: 0.7)
+        XCTAssertEqual(bubbles.map(\.text), ["この卑猥な"])
+        XCTAssertEqual(bubbles[0].furigana, [PageTextRuby(range: 2..<4, reading: "ひわい")])
+    }
+
     /// Furigana above a horizontal line is left out too; small kana that
     /// stand on their own (a sound effect, a short line) are kept.
     func testFuriganaAboveARowIsLeftOutButSmallTextAloneStays() {
