@@ -255,10 +255,10 @@ final class BrowseBarUITests: XCTestCase {
         let index = app.descendants(matching: .any)["library.jump"].firstMatch
         XCTAssertTrue(index.waitForExistence(timeout: 5), "No A–Z index:\n\(app.debugDescription)")
         let m: CGRect = app.descendants(matching: .any)["library.jump.M"].firstMatch.frame
-        // 9 pt left of the letter's centre: in the gap between the letters
+        // 7 pt left of the letter's centre: in the gap between the letters
         // and the grid, still in the touch area, off the glyph.
         let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
-        origin.withOffset(CGVector(dx: m.midX - 9, dy: m.midY)).tap()
+        origin.withOffset(CGVector(dx: m.midX - 7, dy: m.midY)).tap()
         checkTopRow(startsWith: "Meadow", "tap beside M")
         // No N titles: the next letter's.
         app.descendants(matching: .any)["library.jump.N"].firstMatch.tap()
@@ -293,8 +293,12 @@ final class BrowseBarUITests: XCTestCase {
                                      "The A–Z touch area \(area) covers a poster \(frame)")
         }
         let m: CGRect = app.descendants(matching: .any)["library.jump.M"].firstMatch.frame
+        // The letters keep clear of the screen edge (flush, they looked
+        // cut off on an iPad mini).
+        let width = app.windows.firstMatch.frame.width
+        XCTAssertLessThanOrEqual(m.maxX, width - 2, "Letters touch the screen edge: \(m) in \(width)")
         let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
-        origin.withOffset(CGVector(dx: m.midX - 9, dy: m.midY)).tap()
+        origin.withOffset(CGVector(dx: m.midX - 7, dy: m.midY)).tap()
         checkTopRow(startsWith: "Meadow", "grid, tap beside M")
         app.descendants(matching: .any)["library.jump.N"].firstMatch.tap()
         checkTopRow(startsWith: "Orbit", "grid, tap N")
@@ -458,13 +462,19 @@ final class BrowseBarUITests: XCTestCase {
     }
 
     /// A category with English, Korean and Japanese titles gets one index
-    /// with all three (John 2026-12-02), and its letters jump.
+    /// with all three (John 2026-12-02), listing only the letters its
+    /// titles start with (2026-12-03), and its letters jump.
     func testIndexCoversKoreanAndJapanese() {
         launch(["-demoMixedScripts"])
         openServer("Demo Kavita")
-        for letter in ["#", "A", "Z", "ㄱ", "ㅎ", "あ", "わ"] {
+        for letter in ["E", "Z", "ㄱ", "ㄴ", "ㅎ", "あ", "さ"] {
             XCTAssertTrue(app.descendants(matching: .any)["library.jump.\(letter)"].firstMatch.waitForExistence(timeout: 10),
                           "No \(letter) in the index")
+        }
+        // No titles start with these: not in the index.
+        for letter in ["#", "A", "ㄹ", "わ"] {
+            XCTAssertFalse(app.descendants(matching: .any)["library.jump.\(letter)"].firstMatch.exists,
+                           "\(letter) has no titles but is in the index")
         }
         let index: CGRect = app.descendants(matching: .any)["library.jump"].firstMatch.frame
         let z: CGRect = app.descendants(matching: .any)["library.jump.Z"].firstMatch.frame
