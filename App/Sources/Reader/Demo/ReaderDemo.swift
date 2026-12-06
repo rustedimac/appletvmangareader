@@ -25,6 +25,8 @@ import MangaCore
 /// - `-readerPreload` turns on chapter preloading (docs/PRELOADING.md),
 ///   with `-preloadConditions constrained|limited` to fake a slow network
 /// - `-readerBook` opens the book reader on `DemoBookServer` instead
+/// - `-readerDemoPDF 1`: chapter 1 is a PDF with an outline (Contents tab,
+///   chapter buttons; `DemoMangaServer.pdfFileRequest`)
 /// - `-readerDemoJapanese 1`: chapter 1's first two pages carry drawn
 ///   Japanese text, vertical and horizontal, for Look Up (docs/LOOKUP.md),
 ///   and the first page a bubble of English ("HELLO");
@@ -200,7 +202,7 @@ struct DemoMangaServer: MangaServer {
     static let chapters: [Chapter] = layouts.indices.map { i in
         Chapter(id: "demo-\(i + 1)", seriesRef: seriesRef, title: "Chapter \(i + 1)",
                 number: Double(i + 1), pageCount: layouts[i].sizes.count,
-                format: i == 0 && downloadSeconds > 0 ? .pdf : nil)
+                format: i == 0 && (pdf || downloadSeconds > 0) ? .pdf : nil)
     }
     /// `-readerDemoDownload <seconds>`.
     static let downloadSeconds = UserDefaults.standard.double(forKey: "readerDemoDownload")
@@ -215,6 +217,8 @@ struct DemoMangaServer: MangaServer {
             if step < steps { try await Task.sleep(for: .milliseconds(200)) }
         }
     }
+    /// `-readerDemoPDF 1`: chapter 1 reads as a PDF with an outline.
+    static let pdf = UserDefaults.standard.string(forKey: "readerDemoPDF") == "1"
 
     func validate() async throws -> String { "Demo" }
     func categories() async throws -> [MangaCategory] { [] }
@@ -248,6 +252,33 @@ struct DemoMangaServer: MangaServer {
     func markUnread(chapters: [Chapter]) async throws {}
     func markSeriesUnread(_ seriesID: String) async throws {}
     func authorize(_ request: URLRequest) -> URLRequest { request }
+}
+
+extension DemoMangaServer: PDFFileSource {
+    /// A drawn PDF of chapter 1's page count whose outline is
+    /// `DemoMangaServer.outline`, written to a temporary file.
+    func pdfFileRequest(for chapter: Chapter) async throws -> URLRequest {
+        guard Self.pdf, chapter.id == Self.chapters[0].id else { throw MangaError.notFound }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("demo-outline.pdf")
+        var box = CGRect(x: 0, y: 0, width: 400, height: 600)
+        guard let ctx = CGContext(url as CFURL, mediaBox: &box, nil) else { throw MangaError.notFound }
+        for _ in Self.layouts[0].sizes {
+            ctx.beginPDFPage(nil)
+            ctx.endPDFPage()
+        }
+        func node(_ title: String, _ page: Int, _ children: [[String: Any]] = []) -> [String: Any] {
+            var n: [String: Any] = [kCGPDFOutlineTitle as String: title, kCGPDFOutlineDestination as String: page]
+            if !children.isEmpty { n[kCGPDFOutlineChildren as String] = children }
+            return n
+        }
+        // One-based pages: Opening 1, The Storm 3 (At Sea 4), Landfall 5.
+        let outline: [String: Any] = [kCGPDFOutlineChildren as String: [
+            node("Opening", 1), node("The Storm", 3, [node("At Sea", 4)]), node("Landfall", 5),
+        ]]
+        CGPDFContextSetOutline(ctx, outline as CFDictionary)
+        ctx.closePDF()
+        return URLRequest(url: url)
+    }
 }
 
 /// Answers `demo://` image requests with drawn pages.
