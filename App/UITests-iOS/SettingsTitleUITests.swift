@@ -15,7 +15,7 @@ final class SettingsTitleUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites"]
         app.launch()
-        XCTAssertTrue(tab("Home").waitForExistence(timeout: 15), "No Home tab:\n\(app.debugDescription)")
+        XCTAssertTrue(tab("Home").waitForExistence(slow: 15), "No Home tab:\n\(app.debugDescription)")
     }
 
     // MARK: Small titles on pushed pages
@@ -67,7 +67,7 @@ final class SettingsTitleUITests: XCTestCase {
     private func barTitleFrame(_ title: String) -> CGRect? {
         let text = app.navigationBars.staticTexts
             .matching(NSPredicate(format: "label == %@ AND identifier == 'browseBar.title'", title)).firstMatch
-        guard text.waitForExistence(timeout: 5) else { return nil }
+        guard text.waitForExistence(slow: 5) else { return nil }
         sleep(1)  // the title moves onto the content line after layout
         return text.frame
     }
@@ -81,14 +81,14 @@ final class SettingsTitleUITests: XCTestCase {
     /// segmented track), so there is no track to check there.
     func testServerTypePickerHasNoCard() throws {
         openFromSettings("settings.addServer")
-        XCTAssertTrue(app.textFields["serverEditor.name"].waitForExistence(timeout: 5), "Add Server didn't open")
+        XCTAssertTrue(app.textFields["serverEditor.name"].waitForExistence(slow: 5), "Add Server didn't open")
         sleep(1)
 
         var control = app.segmentedControls["serverEditor.kind"]
         if !control.exists {
             control = app.descendants(matching: .any)["serverEditor.kind"].firstMatch
         }
-        guard control.waitForExistence(timeout: 5) else {
+        guard control.waitForExistence(slow: 5) else {
             XCTFail("No Server Type picker:\n\(app.debugDescription)")
             return
         }
@@ -122,10 +122,10 @@ final class SettingsTitleUITests: XCTestCase {
     /// form scrolls down and back up.
     private func checkSmallTitle(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
         let bar = app.navigationBars[title]
-        XCTAssertTrue(bar.waitForExistence(timeout: 10), "\(title) didn't open:\n\(app.debugDescription)",
+        XCTAssertTrue(bar.waitForExistence(slow: 10), "\(title) didn't open:\n\(app.debugDescription)",
                       file: file, line: line)
         let text = bar.staticTexts[title]
-        XCTAssertTrue(text.waitForExistence(timeout: 5), "No title \"\(title)\" in the bar:\n\(app.debugDescription)",
+        XCTAssertTrue(text.waitForExistence(slow: 5), "No title \"\(title)\" in the bar:\n\(app.debugDescription)",
                       file: file, line: line)
         sleep(1)
         let before: CGRect = text.frame
@@ -140,7 +140,7 @@ final class SettingsTitleUITests: XCTestCase {
         sleep(1)
 
         let after = app.navigationBars[title].staticTexts[title]
-        XCTAssertTrue(after.waitForExistence(timeout: 5), "\(title): title gone after scrolling",
+        XCTAssertTrue(after.waitForExistence(slow: 5), "\(title): title gone after scrolling",
                       file: file, line: line)
         let afterFrame: CGRect = after.frame
         XCTAssertLessThan(afterFrame.height, Self.smallTitleHeight,
@@ -167,7 +167,7 @@ final class SettingsTitleUITests: XCTestCase {
 
     private func open(_ title: String) {
         let button = tab(title)
-        XCTAssertTrue(button.waitForExistence(timeout: 5), "No \(title) tab")
+        XCTAssertTrue(button.waitForExistence(slow: 5), "No \(title) tab")
         button.tap()
     }
 
@@ -202,7 +202,7 @@ final class SettingsTitleUITests: XCTestCase {
     /// be the sidebar's Edit, which put the sidebar into edit mode.
     private func goBack() {
         let back = app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch
-        if back.waitForExistence(timeout: 3) {
+        if back.waitForExistence(slow: 3) {
             back.tap()
         } else {
             app.navigationBars.buttons.matching(NSPredicate(format: "label == 'Settings' OR label == 'Back'")).firstMatch.tap()

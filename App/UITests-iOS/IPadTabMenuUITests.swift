@@ -15,7 +15,7 @@ final class IPadTabMenuUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites"]
         app.launch()
-        XCTAssertTrue(menu.waitForExistence(timeout: 15), "No iPad tab menu:\n\(app.debugDescription)")
+        XCTAssertTrue(menu.waitForExistence(slow: 15), "No iPad tab menu:\n\(app.debugDescription)")
     }
 
     override func tearDown() {
@@ -69,24 +69,24 @@ final class IPadTabMenuUITests: XCTestCase {
     func testTabsOpenAndPushedPagesKeepTheMenu() {
         tabButton("library").tap()
         let server = app.buttons["library.server.Demo Kavita"]
-        XCTAssertTrue(server.waitForExistence(timeout: 10), "Library didn't open")
+        XCTAssertTrue(server.waitForExistence(slow: 10), "Library didn't open")
         server.tap()
         let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category.'")).firstMatch
-        XCTAssertTrue(chip.waitForExistence(timeout: 10), "The server's library didn't open")
+        XCTAssertTrue(chip.waitForExistence(slow: 10), "The server's library didn't open")
         checkCorner(stacked: false)
         tabButton("collection").tap()
-        XCTAssertTrue(app.descendants(matching: .any)["collection.sections"].waitForExistence(timeout: 5),
+        XCTAssertTrue(app.descendants(matching: .any)["collection.sections"].waitForExistence(slow: 5),
                       "Collection didn't open")
         tabButton("settings").tap()
-        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(slow: 10),
                       "Settings didn't open")
         tabButton("search").tap()
         let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "Search didn't open")
+        XCTAssertTrue(field.waitForExistence(slow: 5), "Search didn't open")
         // With the keyboard up the menu stays at the bottom, under it,
         // instead of riding up over the results.
         field.tap()
-        if app.keyboards.firstMatch.waitForExistence(timeout: 5) {
+        if app.keyboards.firstMatch.waitForExistence(slow: 5) {
             let window: CGRect = app.windows.firstMatch.frame
             let search: CGRect = tabButton("search").frame
             XCTAssertGreaterThan(search.maxY, window.maxY - 60, "The menu rode up with the keyboard: \(search)")
@@ -94,15 +94,15 @@ final class IPadTabMenuUITests: XCTestCase {
             // The menu sits under the keyboard, so Home can only be tapped
             // once the keyboard has gone.
             let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.keyboards.firstMatch)
-            if XCTWaiter.wait(for: [gone], timeout: 5) != .completed {
+            if XCTWaiter.wait(for: [gone], timeout: 5 * ciSlow) != .completed {
                 app.keyboards.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'hide'")).firstMatch.tap()
             }
         }
         let hittable = expectation(for: NSPredicate(format: "hittable == true"), evaluatedWith: tabButton("home"))
-        XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 5), .completed, "Home isn't tappable")
+        XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 5 * ciSlow), .completed, "Home isn't tappable")
         tabButton("home").tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
-            .waitForExistence(timeout: 10), "Home didn't open")
+            .waitForExistence(slow: 10), "Home didn't open")
     }
 
     /// Settings > iPad > Menu > Stacked puts the tabs in a column, in both
@@ -113,10 +113,10 @@ final class IPadTabMenuUITests: XCTestCase {
         // hidden value copy under it.
         let row = app.buttons.matching(NSPredicate(format: "identifier == 'settings.ipadMenu' OR label == 'Menu'")).firstMatch
         for _ in 0..<8 where !(row.exists && row.isHittable) { app.swipeUp() }
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "No iPad Menu setting")
+        XCTAssertTrue(row.waitForExistence(slow: 5), "No iPad Menu setting")
         row.tap()
         let stacked = choice("Stacked")
-        XCTAssertTrue(stacked.waitForExistence(timeout: 5), "No Stacked choice")
+        XCTAssertTrue(stacked.waitForExistence(slow: 5), "No Stacked choice")
         stacked.tap()
         sleep(1)
         for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
@@ -127,8 +127,8 @@ final class IPadTabMenuUITests: XCTestCase {
         // A server's library: no A–Z letter under the stacked menu.
         tabButton("library").tap()
         let server = app.buttons["library.server.Demo Kavita"]
-        if server.waitForExistence(timeout: 10) { server.tap() }
-        XCTAssertTrue(app.buttons["library.jump.#"].waitForExistence(timeout: 10), "No A–Z index")
+        if server.waitForExistence(slow: 10) { server.tap() }
+        XCTAssertTrue(app.buttons["library.jump.#"].waitForExistence(slow: 10), "No A–Z index")
         sleep(1)
         let tabs: CGRect = menu.frame.union(tabButton("search").frame)
         let letters = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library.jump.'"))
@@ -142,14 +142,14 @@ final class IPadTabMenuUITests: XCTestCase {
     /// depending on the OS).
     private func choice(_ label: String) -> XCUIElement {
         let items = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label))
-        _ = items.firstMatch.waitForExistence(timeout: 5)
+        _ = items.firstMatch.waitForExistence(slow: 5)
         return items.allElementsBoundByIndex.first { $0.isHittable && $0.elementType != .staticText } ?? items.firstMatch
     }
 
     /// Scrolled to the end, Home's last posters sit clear of the menu.
     func testPageEndScrollsClearOfTheMenu() {
         let home = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
-        XCTAssertTrue(home.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(home.firstMatch.waitForExistence(slow: 10))
         for _ in 0..<10 { app.swipeUp() }
         sleep(1)
         let tabs: CGRect = menu.frame.union(tabButton("search").frame)

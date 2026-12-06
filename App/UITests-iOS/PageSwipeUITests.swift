@@ -22,7 +22,7 @@ final class PageSwipeUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDirectionCueOff", "1"] + extra
         app.launch()
-        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 15),
+        XCTAssertTrue(element("reader.paged").waitForExistence(slow: 15),
                       "Reader did not appear:\n\(app.debugDescription)")
     }
 
@@ -35,7 +35,7 @@ final class PageSwipeUITests: XCTestCase {
     private func expectPage(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
         let label = element("reader.chrome.pageNumber")
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", text), object: label)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow), .completed,
                        "Expected \(text), got \(label.exists ? label.label : "<no page number>")",
                        file: file, line: line)
     }
@@ -57,7 +57,7 @@ final class PageSwipeUITests: XCTestCase {
                 launch(["-uiTestingSwipeHold", "\(hold)"])
                 let current = element("reader.slot.current")
                 let neighbor = element("reader.slot.neighbor")
-                XCTAssertTrue(neighbor.waitForExistence(timeout: 5),
+                XCTAssertTrue(neighbor.waitForExistence(slow: 5),
                               "No neighbor drawn mid-swipe:\n\(app.debugDescription)")
                 let a = current.frame, b = neighbor.frame
                 let gap = hold < 0 ? b.minX - a.maxX : a.minX - b.maxX

@@ -21,8 +21,8 @@ final class BookChapterBarUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"]
         app.launch()
-        XCTAssertTrue(element("book.chapter.bar").waitForExistence(timeout: 15), "No chapter bar:\n\(app.debugDescription)")
-        XCTAssertTrue(element("book.page").waitForExistence(timeout: 15), "The book didn't load")
+        XCTAssertTrue(element("book.chapter.bar").waitForExistence(slow: 15), "No chapter bar:\n\(app.debugDescription)")
+        XCTAssertTrue(element("book.page").waitForExistence(slow: 15), "The book didn't load")
     }
 
     /// The PDF demo chapter (`-readerDemoPDF 1`) in the image reader, as
@@ -31,7 +31,7 @@ final class BookChapterBarUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDemoPDF", "1"]
         app.launch()
-        XCTAssertTrue(element("reader.chrome.pageNumber").waitForExistence(timeout: 15),
+        XCTAssertTrue(element("reader.chrome.pageNumber").waitForExistence(slow: 15),
                       "Reader did not appear:\n\(app.debugDescription)")
     }
 
@@ -41,7 +41,7 @@ final class BookChapterBarUITests: XCTestCase {
     private func wait(_ element: XCUIElement, _ format: String, timeout: TimeInterval = 8,
                       file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed,
                        "\(element) never matched \(format)", file: file, line: line)
     }
 
@@ -50,7 +50,7 @@ final class BookChapterBarUITests: XCTestCase {
     func testPreviousAndNextChapter() {
         launch()
         let previous = element("book.chapter.previous")
-        XCTAssertTrue(previous.waitForExistence(timeout: 5), "No Previous Chapter button")
+        XCTAssertTrue(previous.waitForExistence(slow: 5), "No Previous Chapter button")
         XCTAssertFalse(previous.isEnabled, "Previous Chapter is enabled on the first chapter")
         element("book.chapter.next").tap()
         wait(page, "value BEGINSWITH '2.'")
@@ -63,7 +63,7 @@ final class BookChapterBarUITests: XCTestCase {
         launch()
         element("book.chapter.contents").tap()
         let row = element("book.toc.0")
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "Contents didn't open")
+        XCTAssertTrue(row.waitForExistence(slow: 5), "Contents didn't open")
         wait(row, "isSelected == true", timeout: 5)
         element("book.toc.3").tap()
         wait(page, "value BEGINSWITH '3.'")
@@ -77,16 +77,16 @@ final class BookChapterBarUITests: XCTestCase {
         sleep(2)
         element("reader.chrome.pages").tap()
         let next = element("reader.scrubber.nextChapter")
-        XCTAssertTrue(next.waitForExistence(timeout: 10), "No Next Chapter button in the Pages panel:\n\(app.debugDescription)")
+        XCTAssertTrue(next.waitForExistence(slow: 10), "No Next Chapter button in the Pages panel:\n\(app.debugDescription)")
         XCTAssertFalse(element("reader.scrubber.previousChapter").isEnabled, "Previous Chapter is enabled on the first chapter")
         next.tap()
         wait(element("reader.chrome.pageNumber"), "label == '3 / 6'")
         // Jumping closes the panel, as picking a thumbnail does.
         element("reader.chrome.pages").tap()
-        XCTAssertTrue(element("reader.scrubber.contents").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("reader.scrubber.contents").waitForExistence(slow: 5))
         element("reader.scrubber.contents").tap()
         let row = element("reader.menu.outline.1")
-        XCTAssertTrue(row.waitForExistence(timeout: 5), "Contents didn't open")
+        XCTAssertTrue(row.waitForExistence(slow: 5), "Contents didn't open")
         wait(row, "isSelected == true", timeout: 5)
     }
 
