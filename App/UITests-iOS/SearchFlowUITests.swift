@@ -40,9 +40,10 @@ final class SearchFlowUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["shelf.search.Demo Kavita"].waitForExistence(timeout: 15), "Search showed no results")
         XCTAssertFalse(element("search.suggestions").exists)
 
-        // Cleared and selected again: the search is now a recent one.
-        app.buttons["Cancel"].firstMatch.tap()
+        // Emptied with the field still selected: the search is now a recent
+        // one. (iOS 26's search bar has no Cancel button to tap.)
         field.tap()
+        field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "Lantern".count))
         XCTAssertTrue(element("search.recent.Lantern").waitForExistence(timeout: 5), "the search wasn't kept as recent")
     }
 
