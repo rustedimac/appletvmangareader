@@ -171,6 +171,11 @@ enum SavedFormats {
         "profileData.*.progress.*.series.ref.seriesID",
         "profileData.*.recentSeries.*.ref", "profileData.*.recentSeries.*.ref.serverID",
         "profileData.*.recentSeries.*.ref.seriesID",
+        // A recent search is its kind and text (and a series by its ref);
+        // without them the entry is skipped (`SearchPreferences`).
+        "profileData.*.search.recents[].kind", "profileData.*.search.recents[].text",
+        "profileData.*.search.recents[].series.ref", "profileData.*.search.recents[].series.ref.serverID",
+        "profileData.*.search.recents[].series.ref.seriesID",
         // Where the profile is: without these there is no position.
         "profileData.*.progress.*.chapterID", "profileData.*.progress.*.page",
         "profileData.*.progress.*.pending[].chapterID", "profileData.*.progress.*.pending[].page",
@@ -195,6 +200,9 @@ enum SavedFormats {
         // dropped: the series follows the default again (a view choice,
         // not data).
         "profileData.*.browse.seriesBookmarksSection.*",
+        // A recent search of a kind this build doesn't know is skipped: the
+        // list is a convenience, and the rest of it stays.
+        "profileData.*.search.recents[].kind",
     ]
 
     /// A different unknown value for each string, so sets keep their size.
