@@ -4,8 +4,8 @@ import PencilKit
 import MangaCore
 
 /// The open book's annotation overlays on iPhone and iPad
-/// (docs/ANNOTATIONS.md). Owns the book's `AnnotationSession`, the tool
-/// palette's state (`AnnotationPalette`), and the ink waiting to be saved; the page overlays
+/// (docs/ANNOTATIONS.md). Owns the book's `AnnotationSession`, Apple's
+/// tool picker (`AnnotationToolPicker`), and the ink waiting to be saved; the page overlays
 /// (`SpreadInkOverlay`) read and write through it.
 ///
 /// Input rules: on iPad the Apple Pencil draws the moment it touches a page
@@ -18,7 +18,7 @@ import MangaCore
 /// session and bumps `revision` so the overlays reload.
 @MainActor @Observable
 final class ReaderAnnotations {
-    /// Annotate is on: the tool palette shows (and on iPhone a finger draws).
+    /// Annotate is on: the tool picker shows (and on iPhone a finger draws).
     var isAnnotating = false {
         didSet {
             if !isAnnotating { flush() }
@@ -32,7 +32,7 @@ final class ReaderAnnotations {
     /// The gesture demo is up (`AnnotationGestureDemo`): on the first
     /// Annotate for a profile, and when asked to show it again.
     var showsDemo = false
-    /// The palette's "Layers…" asks the reader to open the options on the
+    /// The layer panel's "Layers…" asks the reader to open the options on the
     /// layers page; the options push it and clear this.
     var layersPageRequested = false
     /// The layers page's Page row is off: plain white paper covers the
@@ -53,18 +53,18 @@ final class ReaderAnnotations {
     /// take every stroke off the page.
     private(set) var canvasesShowingInk = 0
 
-    /// The tool new ink is drawn with (`AnnotationPalette`), saved.
-    private(set) var tool = AnnotationPaletteStore.loadTool()
-    /// Where the tool palette sits, per orientation. Changed live while it
-    /// is dragged; saved when the drag ends.
-    var palettePlacement = AnnotationPaletteStore.loadPlacement()
-    /// The palette shows only its round button.
-    private(set) var paletteCollapsed = AnnotationPaletteStore.loadCollapsed()
-    /// The canvases that take strokes now; each gets `tool`.
+    /// Apple's tool picker (`AnnotationToolPicker`).
+    @ObservationIgnored let tools = AnnotationToolPicker()
+    /// The canvases that take strokes now; each follows the tool picker.
     @ObservationIgnored private let inputCanvases = NSHashTable<PKCanvasView>.weakObjects()
     /// The input canvas that is first responder: Undo and Redo use its
     /// undo manager.
-    @ObservationIgnored weak var activeCanvas: PKCanvasView?
+    @ObservationIgnored weak var activeCanvas: PKCanvasView? {
+        didSet { if let manager = activeCanvas?.undoManager { historyManager = manager } }
+    }
+    /// The last active canvas's history (the window's), so Clear This Page
+    /// registers on it while the options hold first responder.
+    @ObservationIgnored private weak var historyManager: UndoManager?
     @ObservationIgnored private var pending: [InkKey: PKDrawing] = [:]
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     /// The open chapter's page count, saved with the first ink.
@@ -307,7 +307,7 @@ final class ReaderAnnotations {
         if !before.isEmpty { registerRestore(before, named: "Clear Page") }
     }
 
-    /// Registers, on the palette's undo history, putting these pages' ink
+    /// Registers, on the undo history, putting these pages' ink
     /// back as it was; undoing registers the opposite, so Redo works too.
     private func registerRestore(_ drawings: [InkKey: PKDrawing], named name: String) {
         guard let manager = undoManager else { return }
@@ -378,69 +378,31 @@ final class ReaderAnnotations {
     /// A canvas that takes strokes appeared (or went away).
     func registerInputCanvas(_ canvas: PKCanvasView) {
         inputCanvases.add(canvas)
-        canvas.tool = tool.pkTool
+        tools.observe(canvas)
     }
 
     func unregisterInputCanvas(_ canvas: PKCanvasView) {
         inputCanvases.remove(canvas)
+        tools.stopObserving(canvas)
         if activeCanvas === canvas { activeCanvas = nil }
     }
 
-    func selectTool(_ kind: AnnotationTool.Kind) {
-        change(tool: { $0.select(kind) })
+    /// A pinch began: the stroke a first finger started is dropped, so
+    /// two-finger zoom never leaves a mark.
+    func cancelStroke() {
+        guard let canvas = activeCanvas, canvas.drawingGestureRecognizer.state != .possible else { return }
+        canvas.drawingGestureRecognizer.isEnabled = false
+        canvas.drawingGestureRecognizer.isEnabled = true
     }
 
-    func setInkColor(_ color: UIColor) {
-        change(tool: { $0.setColor(color) })
-    }
-
-    func setInkWidth(_ width: AnnotationTool.Width) {
-        change(tool: {
-            $0.width = width
-            if !$0.kind.isInking { $0.select($0.lastInking) }
-        })
-    }
-
-    private func change(tool edit: (inout AnnotationTool) -> Void) {
-        var new = tool
-        edit(&new)
-        guard new != tool else { return }
-        tool = new
-        AnnotationPaletteStore.save(new)
-        let pk = new.pkTool
-        for canvas in inputCanvases.allObjects { canvas.tool = pk }
-    }
-
-    /// The Apple Pencil's double-tap or squeeze while annotating, as the
-    /// person set it up in Settings > Apple Pencil.
-    func pencilAction(_ action: UIPencilPreferredAction) {
-        switch action {
-        case .switchEraser:
-            selectTool(tool.kind == .eraser ? tool.lastInking : .eraser)
-        case .switchPrevious:
-            selectTool(tool.previous)
-        case .showColorPalette, .showInkAttributes, .showContextualPalette:
-            setPaletteCollapsed(false)
-        default:
-            break
-        }
-    }
-
-    var undoManager: UndoManager? { activeCanvas?.undoManager }
+    /// The canvas's history, or while annotating the last canvas's, so the
+    /// top bar's Undo still works the moment the options close (before the
+    /// canvas is first responder again).
+    var undoManager: UndoManager? { activeCanvas?.undoManager ?? (isAnnotating ? historyManager : nil) }
 
     func undo() { undoManager?.undo() }
 
     func redo() { undoManager?.redo() }
-
-    func setPaletteCollapsed(_ collapsed: Bool) {
-        guard paletteCollapsed != collapsed else { return }
-        paletteCollapsed = collapsed
-        AnnotationPaletteStore.save(collapsed: collapsed)
-    }
-
-    func savePalettePlacement() {
-        AnnotationPaletteStore.save(palettePlacement)
-    }
 
     // MARK: Status
 

@@ -4,7 +4,7 @@ import MangaCore
 /// The quick show/hide button for annotations (John, 2026-12-02): a small
 /// see-through round button in the bottom trailing corner, shown when the
 /// page on screen has ink and nothing else is up (no bars, options or
-/// palette). A tap flips Show Annotations for the book, as the layers
+/// tool picker). A tap flips Show Annotations for the book, as the layers
 /// page's switch does.
 ///
 /// The visible circle is `ReaderAnnotationsToggle.diameter` wide inside a

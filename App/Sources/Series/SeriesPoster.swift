@@ -252,12 +252,6 @@ struct SeriesPoster: View {
                     blurred: model.isBlurred(series))
             .frame(width: width, height: width * 1.5)
             .clipped()
-            .overlay(alignment: .bottomLeading) {
-                if let badge = series.format?.badge {
-                    // Above the progress bar.
-                    FormatBadge(text: badge).padding(10).padding(.bottom, badges.progress == nil ? 0 : 8)
-                }
-            }
             .overlay(alignment: .topTrailing) { corner(badges.corner) }
             .overlay(alignment: .topLeading) {
                 if serverLabel == .onCover, let serverName { ServerTag(name: serverName, maxWidth: width * 0.62) }
@@ -265,13 +259,15 @@ struct SeriesPoster: View {
             .overlay(alignment: .bottom) {
                 if let progress = badges.progress { ProgressBadge(fraction: progress) }
             }
-            .overlay(alignment: .bottomTrailing) {
-                if showsPercent, let progress = badges.progress {
-                    CoverPercentBadge(fraction: progress)
-                        .padding(10)
-                        .padding(.bottom, 8)
-                        .accessibilityIdentifier("poster.coverPercent.\(series.ref.seriesID)")
-                }
+            .overlay(alignment: .bottom) {
+                // The format tag and the percentage share one row above the
+                // bar, so they can never cover each other (John,
+                // 2026-12-05: "EPUB" was cut off under "26%").
+                CoverBottomTags(format: series.format?.badge,
+                                percent: showsPercent ? badges.progress.map(PosterBadges.percentText) : nil,
+                                seriesID: series.ref.seriesID)
+                    .padding(.horizontal, PosterTagStyle.inset)
+                    .padding(.bottom, PosterTagStyle.inset + (badges.progress == nil ? 0 : ProgressBadge.height))
             }
     }
 
@@ -394,6 +390,8 @@ enum PosterTagStyle {
     static let height: CGFloat = platformValue(tv: 40, touch: 22)
     static let side: CGFloat = platformValue(tv: 12, touch: 6)
     static let inset: CGFloat = platformValue(tv: 10, touch: 6)
+    /// The least room between two tags on one edge.
+    static let gap: CGFloat = platformValue(tv: 8, touch: 4)
     static var opacity: Double {
         #if os(tvOS)
         0.7
@@ -442,6 +440,7 @@ enum ProgressBarStyle {
 
 /// A thin read-progress bar along the bottom of a cover.
 private struct ProgressBadge: View {
+    static let height: CGFloat = 8
     let fraction: Double
 
     var body: some View {
@@ -451,25 +450,68 @@ private struct ProgressBadge: View {
                 Rectangle().fill(ProgressBarStyle.fill).frame(width: geo.size.width * fraction)
             }
         }
-        .frame(height: 8)
+        .frame(height: Self.height)
     }
 }
 
-/// "40%" on the cover above the thin bar, on a dark plate so it reads on
-/// any cover art (same plate as `FormatBadge`).
-private struct CoverPercentBadge: View {
-    let fraction: Double
+/// The tags along a cover's bottom edge: the format ("PDF", "EPUB") on
+/// the leading side, the percentage read on the trailing side, side by
+/// side with at least `PosterTagStyle.gap` between them. On a cover too
+/// narrow for both on one line the percentage moves under the format,
+/// still on its own side. Neither tag is ever cut short.
+struct CoverBottomTags: View {
+    let format: String?
+    let percent: String?
+    let seriesID: String
 
     var body: some View {
-        Text(PosterBadges.percentText(fraction))
+        if format != nil || percent != nil {
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .bottom, spacing: 0) {
+                    formatTag
+                    Spacer(minLength: format != nil && percent != nil ? PosterTagStyle.gap : 0)
+                    percentTag
+                }
+                VStack(spacing: PosterTagStyle.gap) {
+                    HStack(spacing: 0) { formatTag; Spacer(minLength: 0) }
+                    HStack(spacing: 0) { Spacer(minLength: 0); percentTag }
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var formatTag: some View {
+        if let format {
+            FormatBadge(text: format, identifier: "poster.format.\(seriesID)")
+        }
+    }
+
+    @ViewBuilder private var percentTag: some View {
+        if let percent {
+            CoverTag(text: percent)
+                .accessibilityIdentifier("poster.coverPercent.\(seriesID)")
+        }
+    }
+}
+
+/// A small flat tag of text on a cover or row: the same inset on all four
+/// sides (John, 2026-12-05: the sides were much wider than the top and
+/// bottom), one line, never truncated.
+struct CoverTag: View {
+    let text: String
+
+    var body: some View {
+        Text(text)
             .font(TextStyle.badge.bold())
             .monospacedDigit()
             .lineLimit(1)
             .fixedSize()
-            .padding(.horizontal, 10) // margin-ok: inside a badge
-            .padding(.vertical, 4)
+            .padding(CoverTag.padding)
             .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: 0.75)
     }
+
+    /// Text to plate edge, the same on every side.
+    static let padding: CGFloat = Space.xxs
 }
 
 /// A thin progress bar under a row's text (List rows, reading lists),
@@ -660,14 +702,11 @@ struct BrowseMessage: View {
 /// of manga. Image content has no badge.
 struct FormatBadge: View {
     let text: String
+    var identifier = "format.badge"
 
     var body: some View {
-        Text(text)
-            .font(TextStyle.badge.bold())
-            .padding(.horizontal, 10) // margin-ok: inside a badge
-            .padding(.vertical, 4)
-            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: 0.75)
-            .accessibilityIdentifier("format.badge")
+        CoverTag(text: text)
+            .accessibilityIdentifier(identifier)
             .accessibilityLabel(text)
     }
 }
