@@ -232,7 +232,7 @@ jobs:
           # Each Mac runner has its own simulators and DerivedData, so jobs on
           # parallel runners never share one: the first runner keeps the plain
           # names, runner "...-2" gets "CI Apple TV 2", MangaReader-ci-2 and so on.
-          N=""; case "$RUNNER_NAME" in *-[0-9]) N=" ${RUNNER_NAME##*-}";; esac
+          N=""; rn="${RUNNER_NAME##*-}"; case "$rn" in ""|*[!0-9]*) ;; *) N=" $rn";; esac
           DD="$RUNNER_TEMP/DerivedData"
           if [ "${{ runner.environment }}" = "self-hosted" ]; then
             # CI DerivedData, next to the shared ones (docs/CI.md).
@@ -340,7 +340,7 @@ jobs:
       - name: Clean up the Mac
         if: always() && runner.environment == 'self-hosted'
         run: |
-          N=""; case "$RUNNER_NAME" in *-[0-9]) N=" ${RUNNER_NAME##*-}";; esac
+          N=""; rn="${RUNNER_NAME##*-}"; case "$rn" in ""|*[!0-9]*) ;; *) N=" $rn";; esac
           xcrun simctl shutdown "CI Apple TV$N" 2>/dev/null || true
           # Every 3 days, wipe the installs that pile up (docs/CI.md).
           python3 tools/mac_slot.py erase-sims "CI Apple TV$N" || true
@@ -417,7 +417,7 @@ jobs:
           # Each Mac runner has its own simulators and DerivedData, so jobs on
           # parallel runners never share one: the first runner keeps the plain
           # names, runner "...-2" gets "CI Apple TV 2", MangaReader-ci-2 and so on.
-          N=""; case "$RUNNER_NAME" in *-[0-9]) N=" ${RUNNER_NAME##*-}";; esac
+          N=""; rn="${RUNNER_NAME##*-}"; case "$rn" in ""|*[!0-9]*) ;; *) N=" $rn";; esac
           DD="$RUNNER_TEMP/DerivedData"
           [ -n "$MAC" ] && DD="$HOME/Developer/Agentic/_derived/MangaReader-ci-ios${N// /-}"
           xcrun simctl list devices available -j > "$RUNNER_TEMP/sims.json" &
@@ -572,7 +572,7 @@ jobs:
       - name: Clean up the Mac
         if: always() && runner.environment == 'self-hosted'
         run: |
-          N=""; case "$RUNNER_NAME" in *-[0-9]) N=" ${RUNNER_NAME##*-}";; esac
+          N=""; rn="${RUNNER_NAME##*-}"; case "$rn" in ""|*[!0-9]*) ;; *) N=" $rn";; esac
           for s in "CI iPhone" "CI iPad Pro 13" "CI iPad mini"; do xcrun simctl shutdown "$s$N" 2>/dev/null || true; done
           # Every 3 days, wipe the installs that pile up (docs/CI.md).
           python3 tools/mac_slot.py erase-sims "CI iPhone$N" "CI iPad Pro 13$N" "CI iPad mini$N" || true
