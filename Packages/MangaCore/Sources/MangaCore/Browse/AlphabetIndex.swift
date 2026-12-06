@@ -14,8 +14,10 @@ import Foundation
 /// client-sorted servers sort titles in (`areInIncreasingOrder`), so the
 /// list and the index agree.
 ///
-/// The column shows only the groups a category has (`letters(for:)`): an
-/// English category keeps plain `#` A–Z.
+/// The column lists only the letters a category's titles start with
+/// (`letters(present:)`, John 2026-12-03) when the server can tell
+/// (`MangaServer.titleIndexLetters`); otherwise every letter of the scripts
+/// seen so far (`letters(for:)`).
 public enum AlphabetIndex {
     /// A run of index letters for one script.
     public enum Group: Int, CaseIterable, Comparable, Sendable {
@@ -53,6 +55,17 @@ public enum AlphabetIndex {
     public static func letters(for groups: Set<Group>) -> [String] {
         let shown = groups.isEmpty ? [.latin] : groups.sorted()
         return [otherLetter] + shown.flatMap(\.letters)
+    }
+
+    /// The index letters `titles` start with.
+    public static func lettersPresent<S: Sequence>(in titles: S) -> Set<String> where S.Element == String {
+        Set(titles.map { letter(for: $0) })
+    }
+
+    /// The column for a category whose titles start with `present`: only
+    /// those letters, in index order.
+    public static func letters(present: Set<String>) -> [String] {
+        allLetters.filter(present.contains)
     }
 
     /// The groups `titles` fall in (titles under `#` add none).

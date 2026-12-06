@@ -5,8 +5,9 @@ import Foundation
 /// fresh install (and App Review) has something to read.
 ///
 /// The catalog lives in `catalog.json` next to this file. The app ships a
-/// copy and also fetches the latest one from the repository's main branch,
-/// so titles can be added without an app update. See
+/// copy and also fetches the latest one from the public downloads repo
+/// (rustedimac/ato-reader-downloads, synced from this file every hour), so
+/// titles can be added without an app update. See
 /// `docs/FREE_LIBRARY.md` for the rules an entry must meet.
 public enum FreeLibrary {
     /// Fixed id, so favorites and progress survive the server being
@@ -21,7 +22,7 @@ public enum FreeLibrary {
 
     /// Where the newest catalog is published.
     public static let remoteCatalogURL = URL(string:
-        "https://raw.githubusercontent.com/rustedimac/appletvmangareader/main/Packages/MangaCore/Sources/MangaCore/FreeLibrary/catalog.json")!
+        "https://raw.githubusercontent.com/rustedimac/ato-reader-downloads/main/free-library/catalog.json")!
 
     /// Shown on the Free Library screen in Settings.
     public static let about = """

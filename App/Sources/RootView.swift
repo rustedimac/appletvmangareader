@@ -11,13 +11,12 @@ struct RootView: View {
     @State private var link: DeepLinkRoute?
     /// Sends a tab back to its top screen after it's been out of sight.
     @State private var navigationReset = NavigationReset()
-    /// Search in App from a series page, for the Search tab.
-    @State private var searchHandoff = SearchHandoff()
     /// The splash is up until Home has loaded (`LaunchSplash`): from
     /// launch, and again after a profile is picked.
     @State private var splashPending = LaunchSplashPolicy.isEnabled
     /// Restarts the splash's time limit.
     @State private var splashRound = 0
+    private var shortcuts: ShortcutRouter { .shared }
 
     var body: some View {
         content
@@ -36,7 +35,10 @@ struct RootView: View {
             .onChange(of: model.activeProfile.id) { _, _ in armSplash() }
             .onChange(of: showsMainTabs) { _, shown in
                 if shown { armSplash() }
+                runShortcut()
             }
+            // Siri and Shortcuts (docs/SHORTCUTS.md).
+            .onChange(of: shortcuts.pending, initial: true) { _, _ in runShortcut() }
             .task(id: splashRound) {
                 // Never stuck: at most every server's timeout and a moment.
                 try? await Task.sleep(for: LaunchSplashPolicy.limit(serverTimeout: model.homeServerTimeout))
@@ -54,6 +56,7 @@ struct RootView: View {
                 model.startTopShelf()
                 #endif
                 if let test = UITestingSeed.openLink(in: model) { link = model.route(for: test) }
+                if let test = UITestingSeed.shortcut(in: model) { shortcuts.send(test) }
             }
             .onChange(of: scenePhase) { _, phase in
                 // PINs are asked for again after the app has been away.
@@ -72,10 +75,6 @@ struct RootView: View {
                     Task { await model.reloadHomeIfDue(minimumAge: HomeRefreshPolicy.foregroundMinimumAge) }
                 }
             }
-            #if os(tvOS)
-            // The tvOS app is dark only; iPhone and iPad follow the system.
-            .preferredColorScheme(.dark)
-            #endif
     }
 
     /// Whether the main tabs are what's on screen (not the profile picker
@@ -94,6 +93,28 @@ struct RootView: View {
         if model.hasNoNetwork { return true }
         #endif
         return false
+    }
+
+    /// Carries out a Siri or Shortcuts command. A screen waits until the
+    /// main tabs show (after "Who's reading?" and the welcome); a series or
+    /// chapter goes through the Top Shelf route, which closes the picker and
+    /// asks for a PIN where the profile needs one.
+    private func runShortcut() {
+        guard let command = shortcuts.pending else { return }
+        switch command.action {
+        case .open(let screen):
+            guard showsMainTabs else { return }
+            shortcuts.pending = nil
+            if let raw = screen.collectionSection, let section = CollectionSection(rawValue: raw) {
+                model.setCollectionSection(section)
+                shortcuts.collectionRequest = CollectionRequest(section: section)
+            }
+            tab = screen.tab
+        case .link(let deepLink):
+            guard !(model.showsWelcome || model.isBusyInWelcome) else { return }
+            shortcuts.pending = nil
+            link = model.route(for: deepLink)
+        }
     }
 
     /// Puts the splash back up for a Home that has yet to load, with a
@@ -120,15 +141,7 @@ struct RootView: View {
         } else {
             mainTabs
                 .environment(navigationReset)
-                .environment(searchHandoff)
                 .onChange(of: tab) { old, new in navigationReset.tabChanged(from: old, to: new) }
-                // Search in App: the Search tab runs it; the tab it came
-                // from stays on the series page.
-                .onChange(of: searchHandoff.request) { _, request in
-                    guard request != nil, tab != "search" else { return }
-                    navigationReset.keep(tab)
-                    tab = "search"
-                }
                 // Rebuild every tab for the newly picked profile.
                 .id(model.activeProfile.id)
                 // Which series the filter hides and blurs, for lists built
