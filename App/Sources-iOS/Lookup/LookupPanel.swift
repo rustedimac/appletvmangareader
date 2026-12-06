@@ -16,6 +16,7 @@ struct LookupPanel: View {
     /// No Japanese voice to speak with: Speak opens the Voice page, which
     /// says how to download one (John, 2026-12-02).
     @State private var showsVoiceSetup = false
+    @State private var savedWords = WordListModel.shared
 
     private var text: LookupText { lookup.text }
 
@@ -169,7 +170,10 @@ struct LookupPanel: View {
     /// know (names, sound effects, misreads) get a dashed outline and open
     /// their kanji. Punctuation stays out.
     private func words(_ selection: LookupSession.Selection) -> some View {
-        LookupFlowLayout(spacing: Space.s, lineSpacing: Space.s) {
+        // Dictionary entries already in the Word List: their chips carry its
+        // book, whatever spelling or reading they were saved under.
+        let saved = Set(savedWords.list.entries.compactMap { $0.kind == .word ? $0.entryID : nil })
+        return LookupFlowLayout(spacing: Space.s, lineSpacing: Space.s) {
             // Hold then drag picked a run the dictionary knows whole (ご機嫌様
             // over ご機嫌 + 様): it leads, selected, while its card shows.
             if let run = selection.run {
@@ -181,13 +185,25 @@ struct LookupPanel: View {
             ForEach(Array(selection.tokens.enumerated()), id: \.offset) { index, token in
                 if token.isWord || token.isUnknownJapanese {
                     let level = lookup.jlptLevel(token)
-                    Button(token.surface) { lookup.selectToken(index) }
+                    let isSaved = token.match.map { saved.contains($0.entry.id) } ?? false
+                    Button { lookup.selectToken(index) } label: {
+                        HStack(spacing: Space.xs) {
+                            Text(token.surface)
+                            if isSaved {
+                                Image(systemName: "character.book.closed.fill")
+                                    .font(.caption)
+                                    .accessibilityHidden(true)
+                            }
+                        }
+                    }
                         .chipStyle(selected: selection.tokenIndex == index, tentative: !token.isWord,
                                    tint: level.map(LookupWordColors.color))
                         .accessibilityIdentifier(token.isWord ? "lookup.word.\(index)" : "lookup.unknown.\(index)")
                         // Never colour alone: VoiceOver says the level too.
-                        .accessibilityValue(level.map { lookup.text(.jlpt, String($0)) }
-                                            ?? (token.isWord ? "" : lookup.text(.notInDictionaryShort)))
+                        .accessibilityValue([level.map { lookup.text(.jlpt, String($0)) }
+                                             ?? (token.isWord ? nil : lookup.text(.notInDictionaryShort)),
+                                             isSaved ? lookup.text(.saved) : nil]
+                                            .compactMap { $0 }.joined(separator: ", "))
                         .accessibilityAddTraits(selection.tokenIndex == index ? .isSelected : [])
                 }
             }
@@ -871,6 +887,14 @@ struct LookupWordColorsButton: View {
                 Capsule().strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1, dash: [4, 3])) // chrome-ok: sample chip in its legend
                     .frame(width: 28, height: 16)
                 Text(text(.notInDictionaryShort))
+                    .font(.callout)
+            }
+            .accessibilityElement(children: .combine)
+            HStack(spacing: Space.s) {
+                Image(systemName: "character.book.closed.fill")
+                    .font(.caption)
+                    .frame(width: 28, height: 16)
+                Text(text(.saved))
                     .font(.callout)
             }
             .accessibilityElement(children: .combine)
