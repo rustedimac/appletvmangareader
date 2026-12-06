@@ -143,7 +143,7 @@ extension StatsDayStyle {
 
 /// The calendar's blocks in as many equal columns as fit, each between
 /// `minWidth` and `maxWidth` wide, rows from the top, from the leading edge.
-private struct StatsBlockColumns: Layout {
+private struct StatsBlockColumns: SwiftUI.Layout {
     let minWidth: CGFloat
     let maxWidth: CGFloat
     let spacing: CGFloat
