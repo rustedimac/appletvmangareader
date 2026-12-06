@@ -183,6 +183,35 @@ final class HomeServerRowsUITests: XCTestCase {
         XCTAssertFalse(kavita.exists)
     }
 
+    /// See All on a row's header (John, 2026-12-06): Up from the posters
+    /// under it reaches it, Select opens the row as a grid with a poster in
+    /// focus, and Menu goes back to Home.
+    func testSeeAllOpensRowAsGrid() {
+        launch()
+        XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(timeout: 15))
+        let seeAll = app.buttons["shelf.seeAll.newlyAdded"]
+        XCTAssertTrue(seeAll.exists, "no See All on Newly Added")
+        let rowPosters = app.descendants(matching: .any)["shelfRow.newlyAdded"].buttons
+            .matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+        moveFocus(to: rowPosters.firstMatch)
+        // Along the row until the poster under See All, then Up.
+        for _ in 0..<12 where focusedPoster.exists && focusedPoster.frame.maxX < seeAll.frame.minX {
+            remote.press(.right)
+            Thread.sleep(forTimeInterval: 0.35)
+        }
+        remote.press(.up)
+        wait(seeAll, "hasFocus == true")
+
+        remote.press(.select)
+        XCTAssertTrue(app.staticTexts["homeGrid.title"].waitForExistence(timeout: 10), "See All didn't open the grid")
+        XCTAssertEqual(app.staticTexts["homeGrid.title"].label, "Newly Added")
+        XCTAssertTrue(focusedPoster.waitForExistence(timeout: 5), "no poster in focus on the grid")
+
+        remote.press(.menu)
+        XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].waitForExistence(timeout: 10), "Menu didn't go back to Home")
+        XCTAssertFalse(app.staticTexts["homeGrid.title"].exists)
+    }
+
     /// Customize Home > Continue Reading: posters by default; Card draws the
     /// row as wide cards that say the chapter and page, and Posters puts the
     /// covers back. The row keeps its place and title either way.
