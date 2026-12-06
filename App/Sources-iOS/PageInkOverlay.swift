@@ -40,6 +40,10 @@ struct SpreadInkOverlay: UIViewRepresentable {
     func makeUIView(context: Context) -> InkOverlayView {
         let view = InkOverlayView()
         view.backgroundColor = .clear
+        // Ink sits on the page's paper, not on the dark reader: in a dark
+        // trait PencilKit shows black ink as white and white as black (John,
+        // 2026-12-05). Exports already render light (AnnotatedPageRenderer).
+        view.overrideUserInterfaceStyle = .light
         view.clipsToBounds = true
         view.annotations = annotations
         context.coordinator.attach(to: view)
@@ -62,6 +66,18 @@ struct SpreadInkOverlay: UIViewRepresentable {
 final class InkOverlayView: UIView {
     weak var annotations: ReaderAnnotations?
     var acceptsInput = false
+    /// Called when the view's size changes. The first update can come
+    /// before the first layout (a reopened chapter), when every canvas
+    /// falls outside the zero bounds and hides; this places them again.
+    var onResize: (() -> Void)?
+    private var laidOutSize: CGSize = .zero
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.size != laidOutSize else { return }
+        laidOutSize = bounds.size
+        onResize?()
+    }
 
     override func hitTest(_ point: CGPoint, with event: UIEvent?) -> UIView? {
         guard acceptsInput, let annotations, event?.type == .touches,
@@ -76,15 +92,33 @@ final class InkOverlayView: UIView {
     }
 }
 
+/// A page's ink canvas. The lasso's menu loses Insert Space: it makes
+/// room in a notes page, which a manga page doesn't have (John,
+/// 2026-12-05). Moving, copying and deleting the selection stay.
+final class InkCanvasView: PKCanvasView {
+    /// No system three-finger editing gestures here: the app's own
+    /// three-finger tap is Redo (`InkUndoGestures`), and the system's tap
+    /// puts its undo/copy/paste bar over the reader's top bar, where it
+    /// takes the next tap.
+    override var editingInteractionConfiguration: UIEditingInteractionConfiguration { .none }
+
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        if NSStringFromSelector(action).lowercased().contains("insertspace") { return false }
+        return super.canPerformAction(action, withSender: sender)
+    }
+}
+
 /// Watches touches on the ink canvases without taking them, so the
 /// reader's own gestures can leave those touches alone.
 private final class InkTouchWatcher: UIGestureRecognizer {
-    var onChange: (Bool) -> Void = { _ in }
+    var onChange: (_ down: Bool, _ pencil: Bool) -> Void = { _, _ in }
     private var down = 0
+    private var pencil = false
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
         down += touches.count
-        onChange(true)
+        if touches.contains(where: { $0.type == .pencil }) { pencil = true }
+        onChange(true, pencil)
     }
 
     override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) { lift(touches.count) }
@@ -94,14 +128,16 @@ private final class InkTouchWatcher: UIGestureRecognizer {
     private func lift(_ count: Int) {
         down = max(0, down - count)
         guard down == 0 else { return }
-        onChange(false)
+        pencil = false
+        onChange(false, false)
         state = .failed
     }
 
     override func reset() {
         super.reset()
-        if down > 0 { onChange(false) }
+        if down > 0 { onChange(false, false) }
         down = 0
+        pencil = false
     }
 }
 
@@ -111,11 +147,14 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
     let annotations: ReaderAnnotations
 
     /// One canvas: a page's ink on a layer. `layer` is nil on the input
-    /// canvas until the first stroke makes the book's first layer.
+    /// canvas until the first stroke makes the book's first layer. Whether
+    /// a canvas takes strokes is not part of its key: the active layer
+    /// keeps the same canvas when Annotate or the options switch input on
+    /// or off, so its ink never blinks out while a new canvas draws it
+    /// (John, 2026-12-05).
     private struct CanvasKey: Hashable {
         var page: Int
         var layer: UUID?
-        var input: Bool
     }
 
     private final class Canvas {
@@ -123,6 +162,7 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
         let view: PKCanvasView
         var pageSize: PageSize?
         var revision = -1
+        var input = false
         init(key: CanvasKey, view: PKCanvasView) {
             self.key = key
             self.view = view
@@ -132,6 +172,10 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
     private var canvases: [CanvasKey: Canvas] = [:]
     private weak var container: InkOverlayView?
     private let pencil = UIPencilInteraction()
+    /// Two- and three-finger taps while annotating (`InkUndoGestures`).
+    private lazy var undoGestures = InkUndoGestures(
+        onUndo: { [weak self] in self?.gestureUndo(redo: false) },
+        onRedo: { [weak self] in self?.gestureUndo(redo: true) })
     /// Set while the overlay itself changes a drawing, so that isn't saved.
     private var loading = false
     private var firstResponder: PKCanvasView?
@@ -142,12 +186,15 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
 
     func attach(to view: InkOverlayView) {
         container = view
+        view.onResize = { [weak self] in self?.resized() }
         let watcher = InkTouchWatcher(target: nil, action: nil)
         watcher.cancelsTouchesInView = false
         watcher.delaysTouchesBegan = false
         watcher.delaysTouchesEnded = false
         watcher.delegate = self
-        watcher.onChange = { [weak self] down in self?.annotations.inkTouchChanged(down: down) }
+        watcher.onChange = { [weak self] down, pencil in
+            self?.annotations.inkTouchChanged(down: down, pencil: pencil)
+        }
         view.addGestureRecognizer(watcher)
         pencil.delegate = self
         view.addInteraction(pencil)
@@ -167,40 +214,46 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
         // gets a blank input canvas: its ink stays off the page until a
         // stroke shows the layer again (`ReaderAnnotations.inkChanged`).
         let active = annotations.activeLayerID.flatMap { layers.contains($0) ? $0 : nil }
-        var wanted: [(CanvasKey, InkPage)] = []
+        var wanted: [(key: CanvasKey, page: InkPage, input: Bool)] = []
         for page in pages {
-            for layer in layers where !(input && layer == active) {
-                wanted.append((CanvasKey(page: page.page, layer: layer, input: false), page))
+            for layer in layers {
+                wanted.append((CanvasKey(page: page.page, layer: layer), page, input && layer == active))
             }
-            if input {
-                wanted.append((CanvasKey(page: page.page, layer: active, input: true), page))
+            // Kept on the spread being read even while Annotate is off, so
+            // Annotate only switches it to input: a canvas made at that
+            // moment missed a stroke started right away (the first stroke
+            // of a book, before it has a layer).
+            if current, active == nil {
+                wanted.append((CanvasKey(page: page.page, layer: nil), page, input))
             }
         }
-        let keys = Set(wanted.map(\.0))
+        placedPages = Dictionary(pages.map { ($0.page, $0) }, uniquingKeysWith: { a, _ in a })
+        let keys = Set(wanted.map(\.key))
         for (key, canvas) in canvases where !keys.contains(key) {
-            if firstResponder === canvas.view { firstResponder = nil }
-            annotations.toolPicker.removeObserver(canvas.view)
-            canvas.view.removeFromSuperview()
-            canvases[key] = nil
+            remove(canvas)
         }
         var inputCanvas: PKCanvasView?
-        for (key, page) in wanted {
+        // Bottom layer first, the input canvas on top.
+        for (key, page, takesInput) in wanted.sorted(by: { !$0.input && $1.input }) {
             let canvas = canvases[key] ?? makeCanvas(key)
             canvas.pageSize = page.pageSize
+            setInput(canvas, takesInput)
             place(canvas.view, page: page, in: bounds)
             if canvas.revision != revision {
                 canvas.revision = revision
                 load(canvas)
             }
-            if key.input {
+            if takesInput {
                 canvas.view.drawingPolicy = annotations.fingerDraws ? .anyInput : .pencilOnly
                 if inputCanvas == nil { inputCanvas = canvas.view }
             }
-            // Bottom layer first, the input canvas on top.
             view.bringSubviewToFront(canvas.view)
         }
+        // While annotating the tool picker answers the Pencil's double-tap
+        // and squeeze itself (Settings > Apple Pencil).
         pencil.isEnabled = current && annotations.session != nil && !isAnnotating
-        showToolPicker(isAnnotating && input ? inputCanvas : nil)
+        undoGestures.update(window: view.window, active: current && isAnnotating && annotations.session != nil)
+        activate(isAnnotating && input ? inputCanvas : nil)
         reportInk()
     }
 
@@ -213,9 +266,50 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
 
     /// The spread being read (`update`'s `current`). Only its overlay reports.
     private var current = false
+    /// The last update's pages, to place the canvases again on a resize.
+    private var placedPages: [Int: InkPage] = [:]
+
+    /// The view was laid out at a new size: place every canvas again.
+    private func resized() {
+        guard let bounds = container?.bounds else { return }
+        for canvas in canvases.values {
+            if let page = placedPages[canvas.key.page] { place(canvas.view, page: page, in: bounds) }
+        }
+        reportInk()
+    }
+
+    private func remove(_ canvas: Canvas) {
+        if firstResponder === canvas.view {
+            canvas.view.resignFirstResponder()
+            firstResponder = nil
+        }
+        if annotations.activeCanvas === canvas.view { annotations.activeCanvas = nil }
+        annotations.unregisterInputCanvas(canvas.view)
+        canvas.view.delegate = nil
+        canvas.view.removeFromSuperview()
+        if canvases[canvas.key] === canvas { canvases[canvas.key] = nil }
+    }
+
+    /// Switches a canvas between taking strokes and showing them, keeping
+    /// the view (and the ink it already draws).
+    private func setInput(_ canvas: Canvas, _ input: Bool) {
+        guard canvas.input != input else { return }
+        canvas.input = input
+        canvas.view.isUserInteractionEnabled = input
+        if input {
+            annotations.registerInputCanvas(canvas.view)
+        } else {
+            if firstResponder === canvas.view {
+                canvas.view.resignFirstResponder()
+                firstResponder = nil
+            }
+            if annotations.activeCanvas === canvas.view { annotations.activeCanvas = nil }
+            annotations.unregisterInputCanvas(canvas.view)
+        }
+    }
 
     private func makeCanvas(_ key: CanvasKey) -> Canvas {
-        let view = PKCanvasView()
+        let view = InkCanvasView()
         view.backgroundColor = .clear
         view.isOpaque = false
         view.isScrollEnabled = false
@@ -228,13 +322,11 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
         view.contentInsetAdjustmentBehavior = .never
         view.minimumZoomScale = 0.01
         view.maximumZoomScale = 100
-        view.isUserInteractionEnabled = key.input
+        view.isUserInteractionEnabled = false
         view.accessibilityElementsHidden = true
-        if key.input {
-            view.delegate = self
-            view.tool = annotations.toolPicker.selectedTool
-            annotations.toolPicker.addObserver(view)
-        }
+        // Every canvas reports changes: an undo can reach a canvas that no
+        // longer takes strokes (the options opened after drawing).
+        view.delegate = self
         container?.addSubview(view)
         let canvas = Canvas(key: key, view: view)
         canvases[key] = canvas
@@ -252,7 +344,14 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
         view.isHidden = false
         if view.frame != visible { view.frame = visible }
         let scale = CGFloat(page.placement.scale)
+        // Locked at the page's scale: the canvas never zooms its ink on its
+        // own; the reader zooms page and ink together.
+        view.minimumZoomScale = min(view.minimumZoomScale, scale)
+        view.maximumZoomScale = max(view.maximumZoomScale, scale)
         if abs(view.zoomScale - scale) > 0.0001 { view.zoomScale = scale }
+        view.minimumZoomScale = scale
+        view.maximumZoomScale = scale
+        view.pinchGestureRecognizer?.isEnabled = false
         let size = CGSize(width: page.placement.width, height: page.placement.height)
         if view.contentSize != size { view.contentSize = size }
         // The canvas's top-left in the frame is (originX, originY), zero or
@@ -270,28 +369,45 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
         loading = false
     }
 
-    private func showToolPicker(_ canvas: PKCanvasView?) {
-        let picker = annotations.toolPicker
+    /// While annotating, the input canvas is first responder, so Undo and
+    /// Redo (and ⌘Z on a keyboard) reach its strokes. 
+    /// Apple's tool picker shows for it, only when it becomes the canvas
+    /// being drawn on: once the person hides the picker, it stays hidden
+    /// until Annotate turns on again or the page changes (showing it on
+    /// every update fought the person, the glitch of 2026-12-03).
+    private func activate(_ canvas: PKCanvasView?) {
+        let tools = annotations.tools
         if let canvas {
-            guard firstResponder !== canvas || !picker.isVisible else { return }
+            if annotations.activeCanvas !== canvas { annotations.activeCanvas = canvas }
+            guard firstResponder !== canvas else { return }
+            if let previous = firstResponder { tools.hide(for: previous) }
             firstResponder = canvas
-            picker.setVisible(true, forFirstResponder: canvas)
+            tools.show(for: canvas)
             canvas.becomeFirstResponder()
         } else if let previous = firstResponder {
-            picker.setVisible(false, forFirstResponder: previous)
+            tools.hide(for: previous)
             previous.resignFirstResponder()
+            if annotations.activeCanvas === previous { annotations.activeCanvas = nil }
             firstResponder = nil
         }
     }
 
     func tearDown() {
-        showToolPicker(nil)
+        activate(nil)
+        undoGestures.update(window: nil, active: false)
         for canvas in canvases.values {
-            annotations.toolPicker.removeObserver(canvas.view)
+            annotations.unregisterInputCanvas(canvas.view)
             canvas.view.delegate = nil
         }
         canvases = [:]
         annotations.flush()
+    }
+
+    /// A two- or three-finger tap. The touch counts as ink, so the reader's
+    /// tap zones leave it alone.
+    private func gestureUndo(redo: Bool) {
+        annotations.inkTouchChanged(down: false)
+        if redo { annotations.redo() } else { annotations.undo() }
     }
 
     // MARK: PKCanvasViewDelegate
@@ -305,6 +421,7 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
         if let layer, canvas.key.layer != layer {
             canvases[canvas.key] = nil
             canvas.key.layer = layer
+            if let other = canvases[canvas.key], other !== canvas { remove(other) }
             canvases[canvas.key] = canvas
         }
         reportInk()
@@ -313,7 +430,8 @@ final class InkOverlayCoordinator: NSObject, PKCanvasViewDelegate, UIPencilInter
     // MARK: UIPencilInteractionDelegate
 
     /// A double-tap or squeeze while not annotating turns Annotate on and
-    /// shows the tools. While annotating, the tool picker handles them.
+    /// shows the tools. While annotating this interaction is off and the
+    /// tool picker does what Settings > Apple Pencil says.
     func pencilInteraction(_ interaction: UIPencilInteraction,
                            didReceiveTap tap: UIPencilInteraction.Tap) {
         annotations.isAnnotating = true

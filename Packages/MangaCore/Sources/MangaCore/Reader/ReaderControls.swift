@@ -66,6 +66,7 @@ public enum ReaderControls {
     public static let bookRemote: [Entry] = [
         Entry(optionsInput, "Reader options"),
         Entry("Swipe or click left or right", "Turn the page"),
+        Entry("Click down", "Contents: jump to another chapter"),
         Entry("Menu (Back)", "Close the options, then close the book"),
     ]
 

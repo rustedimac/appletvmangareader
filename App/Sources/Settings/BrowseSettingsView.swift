@@ -68,14 +68,18 @@ struct BrowseSettingsView: View {
                     .accessibilityIdentifier("browse.density")
                 Toggle("Show Percentage Read", isOn: binding(\.showsProgressPercent))
                     .accessibilityIdentifier("browse.showsPercent")
+                Toggle("Show Author", isOn: binding(\.showsAuthor))
+                    .accessibilityIdentifier("browse.showsAuthor")
             } header: {
                 SettingsHeader("Posters")
             } footer: {
-                SettingsFooter("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages.")
+                SettingsFooter("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title in Library and Collection.")
             }
 
             Section {
-                Toggle("Fill Gaps from Other Releases", isOn: Binding(
+                // Short enough for one line on the narrowest iPhone (the series page's
+                // Release menu spells it out: Fill Gaps from Other Releases).
+                Toggle("Fill Release Gaps", isOn: Binding(
                     get: { model.fillsReleaseGapsDefault },
                     set: { model.setFillsReleaseGapsDefault($0) }))
                     .accessibilityIdentifier("browse.fillReleaseGaps")
@@ -115,7 +119,7 @@ struct BrowseSettingsView: View {
             } header: {
                 SettingsHeader("Libraries")
             } footer: {
-                SettingsFooter("The sort, filters and grid order for libraries that don't set their own in Sort & View.")
+                SettingsFooter("The sort, filters and shelf direction for libraries that don't set their own in Sort & View.")
             }
         }
         .formStyle(.grouped)
@@ -179,12 +183,16 @@ struct BrowseSettingsView: View {
                     model.updateBrowse { $0.showsProgressPercent.toggle() }
                 }
                 .accessibilityIdentifier("browse.showsPercent")
-                PanelFootnote("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages.")
+                PanelValueRow(title: "Show Author", isOn: model.browsePreferences.showsAuthor) {
+                    model.updateBrowse { $0.showsAuthor.toggle() }
+                }
+                .accessibilityIdentifier("browse.showsAuthor")
+                PanelFootnote("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title in Library and Collection.")
 
                 Text("Series Pages")
                     .sectionLabelStyle()
                     .padding(.top, Space.m)
-                PanelValueRow(title: "Fill Gaps from Other Releases", isOn: model.fillsReleaseGapsDefault) {
+                PanelValueRow(title: "Fill Release Gaps", isOn: model.fillsReleaseGapsDefault) {
                     model.setFillsReleaseGapsDefault(!model.fillsReleaseGapsDefault)
                 }
                 .accessibilityIdentifier("browse.fillReleaseGaps")
@@ -207,7 +215,7 @@ struct BrowseSettingsView: View {
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .accessibilityIdentifier("browse.libraryDefaults")
-                PanelFootnote("The sort, filters and grid order for libraries that don't set their own in Sort & View.")
+                PanelFootnote("The sort, filters and shelf direction for libraries that don't set their own in Sort & View.")
             }
             .padding(.vertical, 40)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -217,7 +225,7 @@ struct BrowseSettingsView: View {
     }
 
     /// Under the Series Pages settings (docs/RELEASE_GROUPS.md).
-    static let releasesFootnote = "A series with chapters from more than one release group gets a Release menu on its page. With one group picked, Fill Gaps from Other Releases reads another group's chapter wherever that group skipped one; turn it off to read only that group's. Reset Series Releases puts every series back on All Releases and this setting."
+    static let releasesFootnote = "A series with chapters from more than one release group gets a Release menu on its page. With one group picked, Fill Release Gaps reads another group's chapter wherever that group skipped one; turn it off to read only that group's. Reset Series Releases puts every series back on All Releases and this setting."
 
     /// A binding to one browse preference; writes go through
     /// `updateBrowse`, so they're saved and synced like every other change.

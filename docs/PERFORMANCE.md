@@ -1,0 +1,70 @@
+# Scrolling performance
+
+The vertical (webtoon) reader should scroll at the screen's full refresh
+rate: 120 Hz on ProMotion iPhones and iPads, 60 Hz elsewhere (and on Apple
+TV). This page says what keeps it there and how to measure it.
+
+## How the strip moves
+
+The strip is a `UIScrollView` with the system's own scrolling turned off
+(`WebtoonStripController`). Our pan recognizer moves it with the finger, and
+`WebtoonScrollDriver`'s `CADisplayLink` runs every other motion: the coast
+after a swipe, remote and tap-zone steps, holds, auto-scroll and the game
+controller stick. That means the system doesn't raise the frame rate for
+us the way it does for an ordinary scroll view, so:
+
+- **`CADisableMinimumFrameDurationOnPhone`** is set in the iOS Info.plist
+  (`project.yml`). Without it an iPhone caps custom display links at 60 Hz,
+  and the strip's coast after a swipe ran at half the rate of every other
+  app's scrolling. iPad doesn't need the key.
+- The driver's display link asks for the screen's maximum rate
+  (`preferredFrameRateRange`, minimum 80 on a 120 Hz screen).
+- While a finger drags the strip the display link keeps running
+  (`beginInteraction` / `endInteraction`), so the screen stays at 120 Hz
+  during the drag too, not only after letting go.
+
+## Keep the main thread free while scrolling
+
+At 120 Hz a frame is 8.3 ms. `scrollViewDidScroll` runs every frame, so:
+
+- `updateVisible` does its full pass (placing page views, starting loads,
+  size prefetches) only when the set of nearby items or the layout changed
+  (`VisibleKey`). Other frames only update the reading position.
+- The strip's UI-test diagnostics (`accessibilityValue`) are computed when
+  read, not built as a string on every offset change.
+- Pages are decoded off the main thread **into 32-bit BGRA, premultiplied,
+  sRGB** (`WebtoonImageLoader.decode`). Grayscale scans (most manga), CMYK,
+  16-bit PNGs and wide-gamut images are otherwise converted by Core
+  Animation on the main thread the first time the page is drawn: a hitch
+  each time a new page scrolls in.
+
+When adding anything to the reader: no work proportional to the number of
+pages per frame, no SwiftUI state that changes every frame, and no image
+work on the main thread.
+
+## Measuring
+
+**On a device:** Settings > Diagnostics > Frame Rate Meter. The vertical
+reader then shows, at the top, the refresh rate it actually ran at, frames
+per second while moving, the *hitch time ratio* (milliseconds of late
+frames per second of motion) and dropped frames, counted since the reader
+opened. Under 5 ms/s is smooth (white), 5 to 10 noticeable (yellow), over 10
+choppy (red). A ProMotion device should read 120 Hz.
+
+**In CI:** `WebtoonSmoothnessUITests` flings the demo strip with the meter
+on (`-frameMeter 1`) and prints a `FRAME METER:` line in the iOS job log.
+The CI simulator is a slow shared machine at 60 Hz, so its numbers compare
+runs with each other, not with a device. The math is in MangaCore
+(`FrameStats`, tested by `FrameStatsTests`).
+
+The meter counts the scroll driver's display-link callbacks. A late
+callback means the main thread was busy; a render-server hitch (GPU) isn't
+seen, so check Instruments' Animation Hitches template if the meter reads
+smooth but scrolling doesn't look it.
+
+## Results
+
+| Run | Where | Refresh | fps | Hitch time | Dropped |
+| --- | --- | --- | --- | --- | --- |
+| Before (PR #170, first commit) | CI iPhone simulator | see PR | | | |
+| After (PR #170) | CI iPhone simulator | see PR | | | |

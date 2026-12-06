@@ -4,8 +4,8 @@ import PencilKit
 import MangaCore
 
 /// The open book's annotation overlays on iPhone and iPad
-/// (docs/ANNOTATIONS.md). Owns the book's `AnnotationSession`, the shared
-/// tool picker, and the ink waiting to be saved; the page overlays
+/// (docs/ANNOTATIONS.md). Owns the book's `AnnotationSession`, Apple's
+/// tool picker (`AnnotationToolPicker`), and the ink waiting to be saved; the page overlays
 /// (`SpreadInkOverlay`) read and write through it.
 ///
 /// Input rules: on iPad the Apple Pencil draws the moment it touches a page
@@ -18,10 +18,28 @@ import MangaCore
 /// session and bumps `revision` so the overlays reload.
 @MainActor @Observable
 final class ReaderAnnotations {
-    /// Annotate is on: the tool palette shows (and on iPhone a finger draws).
+    /// Annotate is on: the tool picker shows (and on iPhone a finger draws).
     var isAnnotating = false {
-        didSet { if !isAnnotating { flush() } }
+        didSet {
+            if !isAnnotating { flush() }
+            // The first Annotate for this profile shows the gestures first.
+            if isAnnotating, !oldValue, let profile = session?.profile, AnnotationDemoRecord.shouldShow(profile: profile) {
+                AnnotationDemoRecord.markShown(profile: profile)
+                showsDemo = true
+            }
+        }
     }
+    /// The gesture demo is up (`AnnotationGestureDemo`): on the first
+    /// Annotate for a profile, and when asked to show it again.
+    var showsDemo = false
+    /// The layer panel's "Layers…" asks the reader to open the options on the
+    /// layers page; the options push it and clear this.
+    var layersPageRequested = false
+    /// The layers page's Page row is off: plain white paper covers the
+    /// page's picture so only the ink shows, for tracing (John,
+    /// 2026-12-02). Never saved; back on at the next page or spread, a
+    /// chapter change, closing and backgrounding (`ReaderView`).
+    var hidesPage = false
     /// The open book's index. Nil before a chapter loads, in the tutorial,
     /// and outside the page reader.
     private(set) var session: AnnotationSession?
@@ -35,7 +53,18 @@ final class ReaderAnnotations {
     /// take every stroke off the page.
     private(set) var canvasesShowingInk = 0
 
-    @ObservationIgnored let toolPicker = PKToolPicker()
+    /// Apple's tool picker (`AnnotationToolPicker`).
+    @ObservationIgnored let tools = AnnotationToolPicker()
+    /// The canvases that take strokes now; each follows the tool picker.
+    @ObservationIgnored private let inputCanvases = NSHashTable<PKCanvasView>.weakObjects()
+    /// The input canvas that is first responder: Undo and Redo use its
+    /// undo manager.
+    @ObservationIgnored weak var activeCanvas: PKCanvasView? {
+        didSet { if let manager = activeCanvas?.undoManager { historyManager = manager } }
+    }
+    /// The last active canvas's history (the window's), so Clear This Page
+    /// registers on it while the options hold first responder.
+    @ObservationIgnored private weak var historyManager: UndoManager?
     @ObservationIgnored private var pending: [InkKey: PKDrawing] = [:]
     @ObservationIgnored private var saveTask: Task<Void, Never>?
     /// The open chapter's page count, saved with the first ink.
@@ -48,6 +77,10 @@ final class ReaderAnnotations {
     /// finger draws) the reader's own gestures are switched off, so they
     /// can't take the stroke from the canvas (`blocksReaderGestures`).
     private(set) var inkTouchesDown = false
+    /// A Pencil is on an ink canvas now. A two-finger pinch zooms even
+    /// while fingers draw (the pinch cancels the finger's stroke), but
+    /// never while the Pencil is drawing.
+    @ObservationIgnored private(set) var pencilDown = false
 
     struct InkKey: Hashable {
         var layer: UUID
@@ -89,6 +122,7 @@ final class ReaderAnnotations {
                                     seriesTitle: reader.series.title, chapterTitle: reader.chapter.title,
                                     pageCount: reader.pageCount)
         pageCount = reader.pageCount
+        hidesPage = false
         revision += 1
     }
 
@@ -96,6 +130,7 @@ final class ReaderAnnotations {
         flush()
         session = nil
         isAnnotating = false
+        hidesPage = false
         revision += 1
     }
 
@@ -258,15 +293,53 @@ final class ReaderAnnotations {
     }
 
     /// Erases the active layer's ink on these pages (the spread on screen).
-    /// Can't be undone: the page asks first.
+    /// The page asks first; while annotating, Undo brings the ink back.
     func clearActiveLayer(pages: [Int]) {
         flush()
         guard var current = session, let active = current.book.activeLayerID else { return }
+        var before: [InkKey: PKDrawing] = [:]
         for page in pages where current.book.hasInk(layer: active, page: page) {
+            before[InkKey(layer: active, page: page)] = drawing(layer: active, page: page)
             current.setInk(nil, layer: active, page: page)
         }
         session = current
         revision += 1
+        if !before.isEmpty { registerRestore(before, named: "Clear Page") }
+    }
+
+    /// Registers, on the undo history, putting these pages' ink
+    /// back as it was; undoing registers the opposite, so Redo works too.
+    private func registerRestore(_ drawings: [InkKey: PKDrawing], named name: String) {
+        guard let manager = undoManager else { return }
+        manager.registerUndo(withTarget: self) { annotations in
+            annotations.restore(drawings, named: name)
+        }
+        manager.setActionName(name)
+    }
+
+    /// Puts ink back (an undo or a redo of Clear This Page), saved at once.
+    private func restore(_ drawings: [InkKey: PKDrawing], named name: String) {
+        guard let book = session?.book else { return }
+        var opposite: [InkKey: PKDrawing] = [:]
+        for (key, ink) in drawings where book.layer(key.layer) != nil {
+            opposite[key] = drawing(layer: key.layer, page: key.page)
+            pending[key] = ink
+        }
+        flush()
+        revision += 1
+        registerRestore(opposite, named: name)
+    }
+
+    /// Whether any layer, shown or hidden, has ink on these pages (saved
+    /// or waiting): the quick show/hide button appears only then.
+    func hasAnyInk(on pages: [Int]) -> Bool {
+        guard let book = session?.book else { return false }
+        return pages.contains { page in
+            book.layers.contains { layer in
+                if let waiting = pending[InkKey(layer: layer.id, page: page)] { return !waiting.strokes.isEmpty }
+                return book.hasInk(layer: layer.id, page: page)
+            }
+        }
     }
 
     /// Saves waiting ink, then changes the index and reloads the overlays.
@@ -288,8 +361,9 @@ final class ReaderAnnotations {
     // MARK: Touches
 
     /// A touch went down on (or lifted from) an ink canvas.
-    func inkTouchChanged(down: Bool) {
+    func inkTouchChanged(down: Bool, pencil: Bool = false) {
         if inkTouchesDown != down { inkTouchesDown = down }
+        pencilDown = down && pencil
         lastInkTouch = Date()
     }
 
@@ -298,6 +372,37 @@ final class ReaderAnnotations {
     var inkTouchIsRecent: Bool {
         inkTouchesDown || Date().timeIntervalSince(lastInkTouch) < 0.4
     }
+
+    // MARK: Tools
+
+    /// A canvas that takes strokes appeared (or went away).
+    func registerInputCanvas(_ canvas: PKCanvasView) {
+        inputCanvases.add(canvas)
+        tools.observe(canvas)
+    }
+
+    func unregisterInputCanvas(_ canvas: PKCanvasView) {
+        inputCanvases.remove(canvas)
+        tools.stopObserving(canvas)
+        if activeCanvas === canvas { activeCanvas = nil }
+    }
+
+    /// A pinch began: the stroke a first finger started is dropped, so
+    /// two-finger zoom never leaves a mark.
+    func cancelStroke() {
+        guard let canvas = activeCanvas, canvas.drawingGestureRecognizer.state != .possible else { return }
+        canvas.drawingGestureRecognizer.isEnabled = false
+        canvas.drawingGestureRecognizer.isEnabled = true
+    }
+
+    /// The canvas's history, or while annotating the last canvas's, so the
+    /// top bar's Undo still works the moment the options close (before the
+    /// canvas is first responder again).
+    var undoManager: UndoManager? { activeCanvas?.undoManager ?? (isAnnotating ? historyManager : nil) }
+
+    func undo() { undoManager?.undo() }
+
+    func redo() { undoManager?.redo() }
 
     // MARK: Status
 
@@ -315,7 +420,8 @@ final class ReaderAnnotations {
         }
         return "layers \(layers), active \(active), inked pages \(inked.count), annotating \(isAnnotating ? "on" : "off"), "
             + "visible \(visibleLayers.count), shown \(showsAnnotations ? "on" : "off"), "
-            + "ink on screen \(canvasesShowingInk), pencil \(pencilDraws ? "on" : "off")"
+            + "ink on screen \(canvasesShowingInk), pencil \(pencilDraws ? "on" : "off"), "
+            + "page \(hidesPage ? "hidden" : "shown")"
     }
 
     // MARK: Stores

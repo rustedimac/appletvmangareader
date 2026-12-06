@@ -59,7 +59,7 @@ extension SuwayomiClient {
 
     /// The whole category is in memory (the grid's cached answer when
     /// it's fresh), so the index knows every title.
-    public func titleIndexGroups(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<AlphabetIndex.Group>? {
+    public func titleIndexLetters(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<String>? {
         guard let id = Int(category.id) else { throw MangaError.notFound }
         let all: [SuwayomiGridManga]
         if let cached = await gridCache.get(categoryID: id) {
@@ -68,7 +68,7 @@ extension SuwayomiClient {
             all = try await fetchGrid(categoryID: id)
             await gridCache.set(all, categoryID: id)
         }
-        return AlphabetIndex.groups(in: all.lazy.filter { $0.manga.inLibrary != false && $0.matches(filter) }
+        return AlphabetIndex.lettersPresent(in: all.lazy.filter { $0.manga.inLibrary != false && $0.matches(filter) }
             .map { self.summary($0).title })
     }
 
@@ -138,7 +138,7 @@ struct SuwayomiGridManga: Decodable, @unchecked Sendable {
         case .recentlyAdded: raw = inLibraryAt?.value
         case .recentlyUpdated: raw = latestFetchedChapter?.fetchedAt?.value
         case .recentlyRead: raw = lastReadChapter?.lastReadAt?.value
-        case .titleAscending, .titleDescending, .random: raw = nil
+        case .titleAscending, .titleDescending, .authorAscending, .random: raw = nil
         }
         guard let raw, raw > 0 else { return nil }
         return Date(timeIntervalSince1970: raw > 1e11 ? raw / 1000 : raw)

@@ -12,7 +12,7 @@ Once John picks a scheme, the implementing PR updates `ReaderControls`
 (from PR #45) to match, and this file becomes the design record.
 
 Sources read: `main` at dd285e2, plus the branches of the open reader PRs
-#17 (fit/crop/zoom), #45 (one-click options, hint), #58 (First Page Alone),
+#17 (fit/crop/zoom), #45 (one-click options, hint), #58 (Cover on Its Own Page),
 #59 (menu tabs).
 
 ---
@@ -85,6 +85,11 @@ Handled in UIKit (`WebtoonStripController.handlePress`, own pan recognizer).
 | Swipe/click down | Open options | Open options |
 | Left/right | Turn page | Same |
 | Back | Close options, else close book (`BookReaderView.onExitCommand`, same cover risk) | Same |
+
+Since chapter navigation (2026-12-03): a click of Down (never a swipe) opens
+the drawer on Contents with the current chapter focused, like page
+thumbnails in the page reader; controller L1 / R1 go to the previous / next
+chapter of the book. The live map is in docs/CONTROLS.md.
 
 ### 1.5 Inside the reader options and page scrubber
 
@@ -179,7 +184,7 @@ Status: **A** available on main, **PR** in an open PR, **P** planned/proposed.
 | Mark chapter read | PR #45 (series page) | — | — | Options > Chapters "…" ; auto at end (exists) | Same |
 | Picture controls (brightness, contrast, colour, sharpen, upscale) | A (#35) | Options | Options | Options; maybe quick brightness in HUD | Same |
 | Split wide pages | A (#35) | Options | — | Options | — |
-| First Page Alone (incl. shift) | A, PR #58 | Options | — | Options | — |
+| Cover on Its Own Page (incl. shift) | A, PR #58 | Options | — | Options | — |
 | Layout single/double, direction, mode | A | Options | Options | Options | — |
 | Webtoon width | A | — | Options | Options | — |
 | Background colour | A | Options | Options | Options | — |

@@ -3,7 +3,7 @@ import XCTest
 /// Big-library browsing against the offline demo servers: sort options,
 /// the A–Z jump bar, right-to-left grids, poster size, a library's reading
 /// direction, and the customizable Home (hide/reorder rows, remove from
-/// Continue Reading, Caught Up). Demo titles cycle through eight words, so
+/// Continue Reading, Up to Date). Demo titles cycle through eight words, so
 /// in title order the grid holds every "Ember" series, then "Harbor", and
 /// so on (see `SampleLibraryServer`).
 final class LibraryBrowsingUITests: XCTestCase {
@@ -774,7 +774,7 @@ final class LibraryBrowsingUITests: XCTestCase {
         remote.press(.menu)
 
         selectTab("Home")
-        // Caught Up is the last row by default.
+        // Up to Date is the last row by default.
         scrollDown(until: app.staticTexts["shelf.caughtUp"])
     }
 

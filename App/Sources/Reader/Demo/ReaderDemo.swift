@@ -25,6 +25,8 @@ import MangaCore
 /// - `-readerPreload` turns on chapter preloading (docs/PRELOADING.md),
 ///   with `-preloadConditions constrained|limited` to fake a slow network
 /// - `-readerBook` opens the book reader on `DemoBookServer` instead
+/// - `-readerDemoPDF 1`: chapter 1 is a PDF with an outline (Contents tab,
+///   chapter buttons; `DemoMangaServer.pdfFileRequest`)
 /// - `-readerDemoJapanese 1`: chapter 1's first two pages carry drawn
 ///   Japanese text, vertical and horizontal, for Look Up (docs/LOOKUP.md),
 ///   and the first page a bubble of English ("HELLO");
@@ -32,6 +34,7 @@ import MangaCore
 ///   sets its target language
 /// - `-readerDemoPageFiles "<path>,<path>"`: chapter 1 shows these image
 ///   files instead (simulator screenshots of real, freely licensed pages)
+/// - `-readerDemoLatency <ms>`: page lists and pages arrive after this delay
 /// - `-readerDemoCover` presents the reader in a full-screen cover, as the
 ///   app does, over an "Open Reader" button
 /// - `-readerDemoDownload <seconds>`: chapter 1 is a PDF whose 120 MB file
@@ -47,6 +50,13 @@ enum ReaderDemo {
     }()
 
     static let server = DemoMangaServer()
+
+    /// `-readerDemoLatency <ms>`: each page list and page request waits this
+    /// long, like a LAN server (ChapterOpenSpeedUITests).
+    static func networkDelay() async throws {
+        let ms = UserDefaults.standard.integer(forKey: "readerDemoLatency")
+        if ms > 0 { try await Task.sleep(for: .milliseconds(ms)) }
+    }
 
     /// The shared pipeline's code with a transport that draws demo pages,
     /// and no disk cache, so the demo exercises the real image path.
@@ -192,7 +202,7 @@ struct DemoMangaServer: MangaServer {
     static let chapters: [Chapter] = layouts.indices.map { i in
         Chapter(id: "demo-\(i + 1)", seriesRef: seriesRef, title: "Chapter \(i + 1)",
                 number: Double(i + 1), pageCount: layouts[i].sizes.count,
-                format: i == 0 && downloadSeconds > 0 ? .pdf : nil)
+                format: i == 0 && (pdf || downloadSeconds > 0) ? .pdf : nil)
     }
     /// `-readerDemoDownload <seconds>`.
     static let downloadSeconds = UserDefaults.standard.double(forKey: "readerDemoDownload")
@@ -207,6 +217,8 @@ struct DemoMangaServer: MangaServer {
             if step < steps { try await Task.sleep(for: .milliseconds(200)) }
         }
     }
+    /// `-readerDemoPDF 1`: chapter 1 reads as a PDF with an outline.
+    static let pdf = UserDefaults.standard.string(forKey: "readerDemoPDF") == "1"
 
     func validate() async throws -> String { "Demo" }
     func categories() async throws -> [MangaCategory] { [] }
@@ -219,6 +231,7 @@ struct DemoMangaServer: MangaServer {
 
     func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         guard let i = Self.chapters.firstIndex(where: { $0.id == chapter.id }) else { throw MangaError.notFound }
+        try await ReaderDemo.networkDelay()
         if chapter.format == .pdf { try await Self.fakeDownload() }
         let layout = Self.layouts[i]
         return layout.sizes.enumerated().map { p, size in
@@ -241,11 +254,39 @@ struct DemoMangaServer: MangaServer {
     func authorize(_ request: URLRequest) -> URLRequest { request }
 }
 
+extension DemoMangaServer: PDFFileSource {
+    /// A drawn PDF of chapter 1's page count whose outline is
+    /// `DemoMangaServer.outline`, written to a temporary file.
+    func pdfFileRequest(for chapter: Chapter) async throws -> URLRequest {
+        guard Self.pdf, chapter.id == Self.chapters[0].id else { throw MangaError.notFound }
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("demo-outline.pdf")
+        var box = CGRect(x: 0, y: 0, width: 400, height: 600)
+        guard let ctx = CGContext(url as CFURL, mediaBox: &box, nil) else { throw MangaError.notFound }
+        for _ in Self.layouts[0].sizes {
+            ctx.beginPDFPage(nil)
+            ctx.endPDFPage()
+        }
+        func node(_ title: String, _ page: Int, _ children: [[String: Any]] = []) -> [String: Any] {
+            var n: [String: Any] = [kCGPDFOutlineTitle as String: title, kCGPDFOutlineDestination as String: page]
+            if !children.isEmpty { n[kCGPDFOutlineChildren as String] = children }
+            return n
+        }
+        // One-based pages: Opening 1, The Storm 3 (At Sea 4), Landfall 5.
+        let outline: [String: Any] = [kCGPDFOutlineChildren as String: [
+            node("Opening", 1), node("The Storm", 3, [node("At Sea", 4)]), node("Landfall", 5),
+        ]]
+        CGPDFContextSetOutline(ctx, outline as CFDictionary)
+        ctx.closePDF()
+        return URLRequest(url: url)
+    }
+}
+
 /// Answers `demo://` image requests with drawn pages.
 struct DemoImageTransport: HTTPTransport {
     func send(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         guard let url = request.url, url.scheme == DemoPageRenderer.scheme else { throw MangaError.notFound }
         try await DemoPageFaults.shared.apply(to: url)
+        try await ReaderDemo.networkDelay()
         let data = DemoPageRenderer.pngData(for: url)
         return (data, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
     }
@@ -307,17 +348,32 @@ enum DemoJapanesePage {
         /// The bubble's top-left corner, as fractions of the page.
         var x: CGFloat
         var y: CGFloat
+        /// Furigana over (rows) or beside (columns) some characters of the
+        /// first line: where it starts, how many characters, the reading.
+        var ruby: [(at: Int, count: Int, text: String)] = []
     }
 
     static let pages: [[Bubble]] = [
         [Bubble(columns: ["明日の材料", "を集めてる"], vertical: true, x: 0.62, y: 0.08),
          Bubble(columns: ["猫が魚を食べている"], vertical: false, x: 0.08, y: 0.62),
          Bubble(columns: ["ゴゴゴ"], vertical: false, x: 0.12, y: 0.86),
+         // 結構 before an adjective is the adverb "quite": the card puts
+         // that meaning under "In this sentence" (LookupUITests).
+         Bubble(columns: ["結構おいしい"], vertical: false, x: 0.04, y: 0.15),
          // Not Japanese: Look Up never reads it, a tap is a tap and a hold
          // bookmarks (LookupUITests).
          Bubble(columns: ["HELLO"], vertical: false, x: 0.08, y: 0.40)],
         [Bubble(columns: ["分かっています"], vertical: true, x: 0.70, y: 0.10),
-         Bubble(columns: ["必要な本を", "買っとく"], vertical: false, x: 0.10, y: 0.66)],
+         Bubble(columns: ["必要な本を", "買っとく"], vertical: false, x: 0.10, y: 0.66),
+         // A made-up name: no dictionary has it, so its chip is dashed.
+         Bubble(columns: ["ピョンタ！"], vertical: false, x: 0.10, y: 0.12),
+         // あつい is 暑い, 熱い or 厚い: the card lists all three.
+         Bubble(columns: ["あついね"], vertical: false, x: 0.10, y: 0.27),
+         // A real word printed in the wrong place on purpose (学長, head
+         // of a school) with the furigana of another (がっこう, 学校): Look
+         // Up mends it from the furigana, the way it mends a misread (John,
+         // 2026-12-04). A real word, so text recognition can't "correct" it.
+         Bubble(columns: ["学長に行く"], vertical: false, x: 0.10, y: 0.44, ruby: [(0, 2, "がっこう")])],
     ]
 
     static func pngData(page: Int, size: CGSize) -> Data {
@@ -340,6 +396,23 @@ enum DemoJapanesePage {
                 let frame = CGRect(x: origin.x, y: origin.y, width: inner.width + 2 * padding, height: inner.height + 2 * padding)
                 UIColor.white.setFill()
                 UIBezierPath(roundedRect: frame, cornerRadius: padding).fill()
+                let rubyFont = font.withSize(glyph * 0.42)
+                let rubyAttributes: [NSAttributedString.Key: Any] = [.font: rubyFont, .foregroundColor: UIColor.black]
+                for note in bubble.ruby {
+                    // Set small, centred along its characters, in the padding
+                    // above the row or right of the first column.
+                    let step = rubyFont.pointSize * 1.05
+                    let length = CGFloat(note.text.count) * step
+                    let along = CGFloat(note.at) * cell + (CGFloat(note.count) * cell - length) / 2
+                    for (n, character) in note.text.enumerated() {
+                        let kana = String(character) as NSString
+                        let point = bubble.vertical
+                            ? CGPoint(x: origin.x + padding + lines * cell, y: origin.y + padding + along + CGFloat(n) * step)
+                            : CGPoint(x: origin.x + padding + along + CGFloat(n) * step,
+                                      y: origin.y + padding - rubyFont.lineHeight * 1.05)
+                        kana.draw(at: point, withAttributes: rubyAttributes)
+                    }
+                }
                 for (line, text) in bubble.columns.enumerated() {
                     for (n, character) in text.enumerated() {
                         let string = String(character) as NSString

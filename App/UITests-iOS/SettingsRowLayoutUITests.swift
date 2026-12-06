@@ -26,6 +26,9 @@ final class SettingsRowLayoutUITests: XCTestCase {
         app.launch()
     }
 
+    /// Default Reader Settings: every row is one line tall. A toggle label
+    /// that wraps on an iPhone ("Meaning by Apple Intelligence" did) makes
+    /// its row taller than its neighbours, so keep labels short.
     func testReaderDefaultsRowsShareHeightAndTrailingEdge() {
         openSettingsPage("settings.readerDefaults", title: "Default Reader Settings")
         checkRows(page: "Default Reader Settings")
@@ -172,7 +175,7 @@ final class SettingsRowLayoutUITests: XCTestCase {
         // From the top of the page.
         for _ in 0..<6 { app.swipeDown() }
         sleep(1)
-        for _ in 0..<10 {
+        for _ in 0..<30 {
             let found = visibleRows()
             for row in found where !seen.contains(row.name) {
                 seen.insert(row.name)
@@ -181,7 +184,13 @@ final class SettingsRowLayoutUITests: XCTestCase {
             let signature = found.map { "\($0.name)@\(Int($0.frame.minY))" }.joined(separator: ",")
             if signature == lastSignature { break }
             lastSignature = signature
-            app.swipeUp()
+            // A third of the window at a time: a full swipe on a short
+            // iPhone (SE) went past Customize Home's value rows between
+            // two looks, and the test found no picker rows there.
+            let window = app.windows.firstMatch
+            window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62))
+                .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3)),
+                       withVelocity: .slow, thenHoldForDuration: 0.3)
             sleep(1)
         }
         for row in rows {
