@@ -82,10 +82,11 @@ final class WebtoonStripController: NSObject, UIScrollViewDelegate, WebtoonInput
     private let breakHeightPoints: CGFloat = 220
     private let endHeightPoints: CGFloat = 260
 
-    init(session: ReaderSession) {
+    init(session: ReaderSession, pipeline: any ImageLoading) {
         self.session = session
-        self.loader = WebtoonImageLoader(server: session.server,
-                                         retryPolicy: ReaderDemo.isEnabled ? ReaderDemo.retryPolicy : .images)
+        // The shared pipeline (the demo's in demo mode, with its retry
+        // policy), so pages the chapter preloader fetched aren't downloaded again.
+        self.loader = WebtoonImageLoader(server: session.server, pipeline: pipeline)
         // Layout settings: on a portrait iPhone/iPad the column fills the
         // width (ReaderTouch.effectiveWebtoonWidth). Same as settings on tvOS.
         self.settings = session.layoutSettings
