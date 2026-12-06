@@ -3,7 +3,7 @@ import XCTest
 /// On Deck (docs/ON_DECK.md): closing the reader before the end leaves a bar
 /// above the tab bar (iPhone) or on the menu's row (iPad); a tap opens the
 /// reader again, a sideways swipe puts it away, and Customize Home can turn
-/// it off. TESTING_GUIDE IOS-60.
+/// it off. TESTING_GUIDE IOS-61.
 final class OnDeckUITests: XCTestCase {
     private var app: XCUIApplication!
     private static let tolerance: CGFloat = 1

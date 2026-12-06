@@ -76,4 +76,4 @@ alone, so the title stays readable. `-demoReadAloud` installs a stand-in for tes
 
 - `-demoOnDeck` puts Demo Kavita's series 1, chapter 3 On Deck; `-demoOnDeck epub`
   marks it an EPUB. UI tests start with nothing On Deck (in-memory store).
-- MangaCore `OnDeckTests`, iOS `OnDeckUITests`, TESTING_GUIDE IOS-60.
+- MangaCore `OnDeckTests`, iOS `OnDeckUITests`, TESTING_GUIDE IOS-61.
