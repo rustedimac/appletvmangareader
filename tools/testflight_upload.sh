@@ -1,7 +1,7 @@
 #!/bin/sh
 # Archives the paid build and uploads it to App Store Connect for TestFlight.
 # Needs the paid Apple Developer Program membership; see
-# docs/PAID_MEMBERSHIP.md ("TestFlight").
+# docs/PAID_BUILD.md (activation checklist, step 6).
 #
 #   tools/testflight_upload.sh <TEAM_ID> [tvos|ios|both]
 #
