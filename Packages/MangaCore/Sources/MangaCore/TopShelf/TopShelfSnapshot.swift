@@ -70,11 +70,12 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
     /// aren't repeated under Favorites. Empty sections are left out.
     ///
     /// Only series the profile may see are listed: in its imported
-    /// libraries/categories and Visible by the content levels (Blurred stays
-    /// off). `gates` is `AppModel.contentGates` (`hidden` the older form,
-    /// server id to hidden series ids); with an
-    /// active filter, a server missing from it lists nothing (fails closed,
-    /// see `ContentVisibility`). A `isPrivate` profile (one that asks for
+    /// libraries/categories and Visible under `TopShelfSafety.filter` (the
+    /// content levels made stricter: no adult or NSFW series, whatever the
+    /// settings). `gates` must be each server's `seriesGate(for:)` for that
+    /// safety filter (`TopShelfPublisher`; `hidden` the older form,
+    /// server id to hidden series ids): a server missing from it lists
+    /// nothing (fails closed, see `ContentVisibility`). A `isPrivate` profile (one that asks for
     /// its PIN to open) shows nothing, since the Top Shelf is on screen for
     /// anyone.
     ///
@@ -84,9 +85,9 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
     /// not only those read in this app. It's merged with the local list by
     /// date, and series removed from Continue Reading on Home stay out.
     ///
-    /// `gates` (`AppModel.contentGates`), when given, replaces `hidden`:
-    /// Blurred series stay off the Top Shelf like Hidden ones, since it's on
-    /// screen for anyone and opens series without asking for the PIN.
+    /// `gates`, when given, replaces `hidden`. Blurred series stay off the
+    /// Top Shelf like Hidden ones, since it's on screen for anyone and opens
+    /// series without asking for the PIN.
     public static func make(from state: AppState, hidden: [UUID: Set<String>] = [:],
                             gates: [UUID: SeriesGate]? = nil, isPrivate: Bool = false,
                             homeContinueReading: [SeriesSummary] = [],
@@ -97,7 +98,8 @@ public struct TopShelfSnapshot: Codable, Hashable, Sendable {
         let gates = gates ?? hidden.mapValues { SeriesGate(hidden: $0) }
         func mayShow(_ s: SeriesSummary) -> Bool {
             state.serverSettings(profile: profile, server: s.ref.serverID).includes(s)
-                && ContentVisibility.level(of: s, filter: state.contentFilter(profile: profile, server: s.ref.serverID),
+                && ContentVisibility.level(of: s, filter: TopShelfSafety.filter(
+                                               state.contentFilter(profile: profile, server: s.ref.serverID)),
                                            gates: gates) == .visible
         }
 

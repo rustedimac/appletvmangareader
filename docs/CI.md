@@ -17,15 +17,15 @@ runs in the UI lint job).
 
 ### Where a PR's macOS jobs run (the Mac or GitHub)
 
-Since 2026-12-04 (John: "offloading CI works on mine, so we could run 3~4 on mine and 2~3 on github simultaneously"), *Choose jobs* also runs `tools/ci_route.py` for same-repository PRs while `MAC_RUNNER` is `on`. It counts the macOS jobs other runs already have running or waiting, then:
+Since 2026-12-04 (John: "offloading CI works on mine, so we could run 3~4 on mine and 2~3 on github simultaneously"), *Choose jobs* also runs `tools/ci_route.py` for same-repository PRs while `MAC_RUNNER` is `on`. Every job runs on exactly one side; GitHub and the Mac each run different jobs (John, 2026-12-06). Since 2026-12-06 (CI plan step 2) it sends each job to the side where it should **finish** first, not where fewer jobs wait:
 
-- **MangaCore unit tests** (plain `swift test`, no simulator) go to GitHub whenever fewer than 5 GitHub macOS jobs are running or waiting, so they never take a Mac runner.
-- **tvOS and iOS UI jobs** go to the Mac while fewer than 4 Mac jobs are running or waiting (one per runner). Otherwise they go to GitHub while fewer than 5 GitHub macOS jobs are (GitHub's free plan runs 5 macOS jobs at once).
+- **Finish time** = the side's line in minutes (every waiting macOS job's typical minutes, plus half for each running one, divided by its runners: the Mac's 3 simulator slots, GitHub's 5 free-plan jobs) + this job's own typical minutes there. Typical minutes, measured 2026-12-06: Mac MangaCore 2, tvOS smoke 25, iOS smoke 55; GitHub 3, 26 and 74. The Mac wins a tie. So MangaCore goes wherever it starts soonest, and a UI job only goes to GitHub when the Mac's line is long enough to make up for GitHub's slower machines.
+- **PR iOS jobs stay on the Mac** until iOS UI tests are reliable on GitHub (CI plan step 3; on 2026-12-06, 9 of 15 failed there on timing). The repo variable `CI_IOS_ON_GITHUB=on` lets the router weigh GitHub for them too, once it's passed to the step.
 - **A full UI suite stays on the Mac.** When the PR changes `project.yml` or the UI test helpers (`tools/select_ui_tests.py` picks the full suite), that job always queues for the Mac: on GitHub's VMs the full tvOS suite ran past the 3-hour job limit (PR #270, 2026-12-04: 247 tests passed in 3 hours, then the job was cancelled), and it takes about 25 minutes on the Mac.
-- **When both are full**, a job joins the shorter line: the side with fewer jobs per runner (running plus waiting, divided by 4 for the Mac or 5 for GitHub), the Mac on a tie. GitHub queues jobs over its limit itself. (John, 2026-12-04, "yes please": 89 jobs were waiting for the Mac while GitHub's runners sat idle, because the first version sent overflow back to the Mac.) Jobs already waiting don't move; only new runs are routed.
+- Jobs already waiting don't move; only new runs are routed. The *Choose jobs* log prints both lines in minutes. (Before step 2 the router counted jobs: the Mac first up to 4, then GitHub up to 5, then the line with fewer jobs per runner. That sent 74-minute iOS jobs to GitHub as readily as 3-minute MangaCore ones.)
 - A job sent to GitHub says so in its job summary ("Ran on GitHub's … runner") and runs on the `xcode-27` image (standard label, free for public repositories): newest released Xcode 27 and iOS/tvOS 27 simulators, so the same OS generation as the Mac (Xcode 27.2 on the image on 2026-12-04; the first offloaded run, PR #244, ran the tvOS smoke set there in 31 minutes, all 52 passing, and MangaCore in 3). The Mac-only steps (queue, disk check, CI simulators, clean-up) don't run there.
 - Merges to main keep tvOS and MangaCore on the Mac; their iOS job runs on GitHub's `xcode-27` image (since 2026-12-04; before, it ran on `macos-15` with Xcode 16 and iOS 18, where the iPad layout tests fail). Since 2026-12-06 the nightly and manual runs take the same path as merges (MangaCore and tvOS on the Mac, iOS on `xcode-27`), and fork PRs use `xcode-27`. Before that they ran on `macos-15` with Xcode 16, where the iOS app stopped compiling on 2026-12-04 and the full tvOS suite ran into the 3-hour limit, so the nightly checked nothing. If the job count can't be read, everything stays on the Mac.
-- The caps are `CI_MAC_CAP` and `CI_HOSTED_CAP` in `tools/ci_route.py` (`--self-test` checks the rules). They're separate from the Mac's simulator slot limit (`_ci/slots`), which stays John's call.
+- The runner counts are `CI_MAC_CAP` (3) and `CI_HOSTED_CAP` (5), and the typical minutes are `MINUTES`, all in `tools/ci_route.py` (`--self-test` checks the rules). Update `MINUTES` when job times change a lot. The Mac's simulator slot limit (`_ci/slots`) stays John's call.
 
 ### Which macOS jobs a PR runs
 
@@ -33,7 +33,7 @@ The first job, *Choose jobs*, runs `tools/ci_changes.py` on Linux and skips the 
 
 | The PR changes | MangaCore tests | tvOS job | iOS job |
 |---|---|---|---|
-| Only docs, Markdown, `docs/features/*.csv`, `tools/check_*.py`, `tools/features.py` | skipped | skipped | skipped |
+| Only docs, Markdown, `tools/check_*.py` | skipped | skipped | skipped |
 | `App/Sources-iOS/`, `App/UITests-iOS/`, `App/iOS-Info.plist` | skipped | skipped | runs |
 | `App/UITests/`, `TopShelf/`, tvOS plists and entitlements, the smoke list | skipped | runs | skipped |
 | `App/Sources/`, `App/Resources/`, `project.yml` | skipped | runs | runs |
@@ -172,6 +172,17 @@ them ran three simulators at once. On the Mac:
   who needs one.
 - Check free space first (`df -h /System/Volumes/Data`); don't start a
   simulator run with less than 5 GB free.
+- **Simulators on the external drive** (John, 2026-12-06): idle CI and
+  thread simulators live on `/Volumes/Untitled/Developer/CoreSimulator/Devices`
+  (APFS). Each one's folder in `~/Library/Developer/CoreSimulator/Devices`
+  is a link to its folder there, so `simctl`, `xcodebuild` and the queue see
+  it as usual. To move one: shut it down, check `mac_slot.py in-use <udid>`
+  shows nothing, copy its UDID folder to the drive, link it back, then remove
+  the internal copy. `delete-sim` and auto-clean delete the drive copy too.
+  If the drive isn't mounted, moved simulators show as unavailable: plug it
+  back in, and never "clean them up" (see the `delete unavailable` rule
+  above). Build folders and checkouts may also go on the drive
+  (`/Volumes/Untitled/Developer/Agentic/_derived`, `_threads`).
 - **When your PR merges or closes, empty your `_threads/<name>` folder** of
   everything a rebuild can recreate: its `dd*` DerivedData, `.xcresult`
   bundles, `results/` and `products-*` folders, and its simulators (through
@@ -188,6 +199,35 @@ them ran three simulators at once. On the Mac:
   `tmutil status`; thin only after the backup has finished (`Running = 0`
   and the latest backup on the server is newer than the snapshot), never
   while one is copying.
+
+### External drive for build output (since 2026-12-06)
+
+John, 2026-12-06: "/Volumes/Untitled/Developer is a safe folder to use", and
+the drive "stays plugged in even when the laptop is closed". It is a SanDisk
+Extreme SSD, APFS, on USB at 10 Gb/s (about 1 GB/s read), with about 800 GB
+free, while the internal disk keeps filling up.
+
+- `~/Developer/Agentic/_ci/external` holds the work folder on the drive:
+  `/Volumes/Untitled/Developer/Agentic`.
+- `python3 ~/Developer/Agentic/_ci/mac_slot.py where derived` prints where
+  DerivedData goes, and `... where threads` where a thread's work folder goes:
+  `_derived` / `_threads` on the drive while it is mounted, writable and has
+  20 GB free, otherwise the same folders under `~/Developer/Agentic`.
+- **CI** puts each runner's DerivedData there (`MangaReader-ci*`).
+- **Threads**: put new work in `$(python3 ~/Developer/Agentic/_ci/mac_slot.py where threads)/<name>`
+  and DerivedData in `$(... where derived)/<name>` (or under your thread
+  folder). The queue, `in-use` and the locks work the same on either disk.
+- **Simulators stay on the internal disk.** Xcode and the CI jobs use the
+  default simulator set; moving it to the drive would need a symlinked
+  `CoreSimulator/Devices`, which breaks every simulator at once if the drive is
+  missing at boot.
+- **If the drive is unplugged**, a job building on it fails (as with a full
+  disk), and the next job builds on the internal disk instead, with a full
+  rebuild. Nothing is created on the internal disk under `/Volumes/...`.
+- **The automatic cleanup** looks at both places. Once a runner's DerivedData
+  exists on the drive, the old internal `_derived/MangaReader*` folder of the
+  same name goes after a day without use.
+- Turn it off: delete `~/Developer/Agentic/_ci/external`.
 
 ### Automatic cleanup (hourly, no approval needed)
 
@@ -249,6 +289,35 @@ and folders, the runners' "CI ..." simulators, the stock simulators Xcode
 creates, and the shared `_derived/MangaReader*` folders. The protected list
 is `KEEP_UDIDS` / `KEEP_NAMES` in `tools/mac_slot.py`, the same one
 `delete-sim` uses.
+
+**Also, since 2026-12-06** (John: "make sure sims and unused items get
+deleted after the PR items get merged"):
+
+- **Detached checkouts** count: their PR is the one holding the checked-out
+  commit (`gh api repos/…/commits/<sha>/pulls`).
+- **Tagged names** count: "Index222 iPhone 18 Pro" or "LKP286 iPad mini" is
+  read as PR #222 or #286 (letters plus a 3- or 4-digit number at the start
+  of the name; device words like "iPhone16" don't count).
+- **A thread's own logs** name its simulators: UDIDs in the `.txt`, `.sh`,
+  `.log`, `.out` and `.env` files of its folder, two levels down (not inside
+  checkouts, DerivedData or result bundles).
+- **Finished checkouts go too**, once their tracked files are unchanged, their
+  HEAD commit is in a merged or closed PR (so nothing is only on the Mac), and
+  nobody touched them for 24 hours. Logs and screenshots beside them stay.
+- **Old device support copies** in `~/Library/Developer/Xcode/*
+  DeviceSupport`: a version older than the newest one of the same device
+  model, untouched for 14 days.
+- **Under 30 GB free it resets idle CI simulators** (`simctl erase`), biggest
+  first and only those over 3 GB, until there is 35 GB free. Each CI run
+  installs its app afresh, so nothing is lost. Each one at most every 6 hours.
+- **When the disk stays under 30 GB** after a pass, the Mac shows a
+  notification (at most every 3 hours): nothing more could be deleted safely,
+  so ask for a disk list.
+- **It updates itself** once an hour from `tools/mac_slot.py` on main, only
+  if the new copy passes its own self-test, and copies it to the queue's
+  `~/Developer/Agentic/_ci/mac_slot.py` too. A merged fix reaches the Mac
+  without running the installer again. Running the install command again is
+  still fine.
 
 **Hung jobs.** A job that holds a slot is stopped when its `xcodebuild` has
 done nothing for 15 minutes: the job and its simulator used under 5 seconds

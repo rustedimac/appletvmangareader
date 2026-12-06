@@ -10,9 +10,10 @@ import MangaCore
 //   button, so the swipe always works.
 // - Slide-up sheets and panels: drag down, or tap outside
 //   (`slideUpSheet()`, `TapOutsideToClose` in SlideUpSheet.swift).
-// - Things over the page that aren't sheets (the enlarged cover, the book
-//   reader): swipe down (`swipeDownToClose`). The page and vertical readers
-//   have their own (PagedReaderView, WebtoonStripController).
+// - Things over the page that aren't sheets: swipe down. The readers move
+//   whole, bars included (ReaderCloseDrag.swift: page, PDF and book readers
+//   swipe down, the vertical reader swipes right); the enlarged cover has
+//   its own (CoverViewer).
 // - Full-screen covers that aren't readers: a close button, top leading,
 //   where the system puts Cancel (`modalCloseButton`).
 // - Everything that closes also closes with Escape on a keyboard and on the
@@ -32,15 +33,6 @@ extension View {
                 .frame(width: 0, height: 0)
                 .accessibilityHidden(true)
         }
-    }
-
-    /// A swipe straight down moves the view with the finger, shrinking and
-    /// fading it like the Photos viewer, and closes it when let go far
-    /// enough down (or quickly), the same thresholds as the page reader
-    /// (MangaCore `ReaderTouch.swipeDownCloses`). A slanted or sideways
-    /// swipe is left alone. Taps still go through.
-    func swipeDownToClose(isEnabled: Bool = true, perform action: @escaping () -> Void) -> some View {
-        modifier(SwipeDownToClose(isEnabled: isEnabled, action: action))
     }
 
     /// A round close button (✕) at the top leading corner, for a full-screen
@@ -72,48 +64,5 @@ struct ModalCloseButton: View {
         .foregroundStyle(.primary)
         .background(.regularMaterial, in: Circle())
         .accessibilityLabel("Close")
-    }
-}
-
-private struct SwipeDownToClose: ViewModifier {
-    let isEnabled: Bool
-    let action: () -> Void
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var offset: CGFloat = 0
-    @State private var height: CGFloat = 0
-
-    /// 0 at rest, 1 a full screen down.
-    private var progress: CGFloat { height > 0 ? min(1, max(0, offset / height)) : 0 }
-    /// Shrinks to 80% a full screen down (not with Reduce Motion).
-    private var scale: CGFloat { reduceMotion ? 1 : 1 - progress * 0.2 }
-    private var fade: Double { 1 - Double(progress) * 0.6 }
-
-    func body(content: Content) -> some View {
-        content
-            .offset(y: offset)
-            .scaleEffect(scale)
-            .opacity(fade)
-            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { height = $0 }
-            .simultaneousGesture(drag, including: isEnabled ? .all : .subviews)
-            .onChange(of: isEnabled) { _, enabled in if !enabled { offset = 0 } }
-    }
-
-    private var drag: some Gesture {
-        DragGesture(minimumDistance: 12)
-            .onChanged { value in
-                let dx = Double(value.translation.width), dy = Double(value.translation.height)
-                offset = ReaderTouch.isCloseDrag(dx: dx, dy: dy) ? value.translation.height : 0
-            }
-            .onEnded { value in
-                if ReaderTouch.swipeDownCloses(dx: Double(value.translation.width),
-                                               dy: Double(value.translation.height),
-                                               velocity: Double(value.velocity.height),
-                                               height: Double(height)) {
-                    action()
-                } else {
-                    withAnimation(.spring(duration: 0.25)) { offset = 0 }
-                }
-            }
     }
 }

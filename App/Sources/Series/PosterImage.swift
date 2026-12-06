@@ -19,12 +19,12 @@ struct PosterImage: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(white: 0.28), Color(white: 0.16)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [PosterPlaceholder.top, PosterPlaceholder.bottom], startPoint: .top, endPoint: .bottom)
             if !blurred {
                 Text(title)
-                    .font(TextStyle.caption)
+                    .textStyle(.caption)
                     .multilineTextAlignment(.center)
-                    .foregroundStyle(.white.opacity(0.7))
+                    .foregroundStyle(PosterPlaceholder.text)
                     .padding(16)
             }
             if url != nil {

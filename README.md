@@ -66,7 +66,7 @@ Dictionary Research and Development Group, used under the Group's licence,
 accents by Uros O. (CC BY-SA 4.0) and unofficial JLPT levels from Jonathan
 Waller's JLPT Resources (CC BY) as prepared by stephenmk (CC BY-SA 4.0). The
 dictionary file and the test fixture made from it are **CC BY-SA 4.0**, not
-under the app's licence; they ship as release assets with their own
+under the app's licence; they ship as release assets of `rustedimac/ato-reader-downloads` with their own
 `NOTICE.md`, never inside the app binary, and the app credits them under
 Japanese Look Up > Dictionary > Dictionary Sources.
 
@@ -131,9 +131,5 @@ then Settings → iCloud Sync and Backup offers a Wi‑Fi backup page you open
 from a phone or computer. See [docs/ICLOUD.md](docs/ICLOUD.md).
 
 Every remote and controller button is listed in [docs/CONTROLS.md](docs/CONTROLS.md) (and in the app under Settings > Remote and Controller).
-
-Every feature, per platform and status, is listed in [docs/FEATURES.md](docs/FEATURES.md)
-(generated from `docs/features/features.csv` by `tools/features.py`; it is also the
-source for the App Store description, so feature PRs update it).
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is organized.

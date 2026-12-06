@@ -236,7 +236,7 @@ struct ReaderDefaultsView: View {
                     $0.isEmpty ? "Device Language (\(LookupLanguage.name(LookupLanguage.resolve($0))))" : LookupLanguage.name($0)
                 }
                 .accessibilityIdentifier("readerDefaults.lookUpLanguage")
-                SettingsPicker("Hold Time", selection: $lookupHold, options: LookupHold.options,
+                SettingsPicker("Hold Time", selection: Binding(get: { LookupHold.nearest(lookupHold) }, set: { lookupHold = $0 }), options: LookupHold.options,
                                systemImage: "hand.tap") { LookupHold.label($0) }
                     .accessibilityIdentifier("readerDefaults.lookUpHold")
                 if LookupModelPick.isEligibleDevice {

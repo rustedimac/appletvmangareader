@@ -127,7 +127,11 @@ way whichever button it was. After the last press it checks by itself.
   a direction counts once and never repeats; a second report within 80 ms is
   treated as the same click.
 - **Focus can't move** while the screen is up (an arrow press that moved the
-  highlight to the tab bar would give that press away).
+  highlight to the tab bar would give that press away). The screen takes
+  the remote by itself when it opens, also when it is pushed from a
+  settings row such as Add Server (it asks again until the push has
+  settled), and takes it straight back if focus ever lands elsewhere, so a
+  press can't reach the tab bar or switch tabs.
 - **Setting it**: choose the type and length, press the sequence, press it
   again to confirm. A mismatch starts the choice over. Menu goes back to the
   type and length.
