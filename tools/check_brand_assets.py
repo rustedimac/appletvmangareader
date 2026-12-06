@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """App icon and Top Shelf images are the Ato logo files, at Apple's sizes.
 
-The images come from the logo package (design/logo/ato-brand-package/files/
-exports/ in the project files, v6.40 Medium), copied unchanged. This check
+The images come from John's v6.40 handoff zip (project files
+design/logo/handoff-zips/Ato_logo_v6_40_handoff.zip, v6_40/Medium/exports/),
+copied unchanged. Don't copy from the package folder: the project-files mount
+adds a C2PA block to images saved there, so those copies differ. This check
 keeps them right without needing that package:
 
 - every image has the exact pixel size Xcode expects;
