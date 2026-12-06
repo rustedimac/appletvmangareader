@@ -14,8 +14,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TVOS = ("MangaReaderUITests", "App/UITests/", "tools/ui_smoke_tests.txt",
-        # Changes here can break any UI test, so they get the full suite.
-        {"App/UITests/UITestHelpers.swift", "project.yml"})
+        # Changes here can break any UI test, so they get the full suite
+        # (so does any shared helper file in the UI test folder, below).
+        {"project.yml"})
 IOS = ("MangaReaderiOSUITests", "App/UITests-iOS/", "tools/ios_ui_smoke_tests.txt",
        {"project.yml"})
 
@@ -30,8 +31,14 @@ def main() -> int:
         ["git", "diff", "--name-only", base, "HEAD"],
         cwd=ROOT, check=True, capture_output=True, text=True,
     ).stdout.split()
-    if FULL_SUITE_PATHS & set(changed):
-        print("Full suite: the PR changes " + ", ".join(sorted(FULL_SUITE_PATHS & set(changed))), file=sys.stderr)
+    # Shared test code (any Swift file in the UI test folder that isn't a
+    # *UITests.swift class, e.g. UITestHelpers, MenuRowDriver,
+    # SectionTabAssertions, UITestSupport) can break any test: full suite.
+    shared = {p for p in changed if p.startswith(UITESTS) and p.endswith(".swift")
+              and not p.endswith("UITests.swift")}
+    if (FULL_SUITE_PATHS & set(changed)) or shared:
+        print("Full suite: the PR changes " + ", ".join(sorted((FULL_SUITE_PATHS & set(changed)) | shared)),
+              file=sys.stderr)
         return 0
     classes = [
         line.strip()

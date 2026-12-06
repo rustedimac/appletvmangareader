@@ -109,6 +109,10 @@ private struct ReaderLookupPresentation: ViewModifier {
                     .presentationBackgroundInteraction(.enabled(upThrough: .fraction(LookupPanelMetrics.sheetFraction))) // sheet-ok: bubbles stay tappable
                     .presentationDragIndicator(.visible)
                     .presentationBackground(Color(.systemGroupedBackground))
+                    // Dark like the reader under it: a sheet doesn't take
+                    // the cover's scheme (ReaderDarkAppearance), so set it
+                    // on the presentation, as Reader Options does.
+                    .preferredColorScheme(.dark)
             }
         }
         .onChange(of: lookup?.selection?.bubble) { old, new in
