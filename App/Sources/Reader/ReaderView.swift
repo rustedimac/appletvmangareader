@@ -174,7 +174,10 @@ struct ReaderView: View {
                                           }
                                       }
                                   },
-                                  optionsAtBottom: !annotations.isAnnotating && ReaderPageBar.shows(session),
+                                  // While a paged chapter loads, Options already sits where the
+                                  // page bar will put it, so the top bar doesn't change on load.
+                                  optionsAtBottom: !annotations.isAnnotating
+                                      && (ReaderPageBar.shows(session) || annotateLoading(session)),
                                   // Pages: a panel up to about the middle of the
                                   // screen, above the page bar (John, 2026-11-29).
                                   panel: session.isMenuPresented && session.overlay == .scrubber

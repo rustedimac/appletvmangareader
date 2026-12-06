@@ -127,7 +127,9 @@ stroke.
 - Ink sits above the picture controls, so filters never recolor it.
 - The top bar's Annotate button turns Annotate on and keeps the bar up.
   While a paged chapter loads it holds its place, dimmed, so the bar's
-  buttons don't shift when the ink opens (John, 2026-12-06).
+  buttons don't shift when the ink opens (John, 2026-12-06). Options waits
+  at the bottom, where the page bar puts it, so the top bar is the same
+  before and after the pages arrive.
   While Annotate is off, a Pencil double-tap or squeeze turns it on; while
   on, the tool picker answers them as Settings > Apple Pencil says.
 - The tools are Apple's own `PKToolPicker` (`AnnotationToolPicker`), as in
