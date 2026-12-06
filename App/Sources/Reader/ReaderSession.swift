@@ -258,6 +258,11 @@ final class ReaderSession {
          pipeline: (any ImageLoading)? = nil, thumbnailSize: CGSize = .zero) {
         self.model = model
         self.server = server
+        // Lists like Recently Updated and Continue Reading don't say a
+        // series' format; the chapter does. Fill it in so PDFs open left to
+        // right and Reset to Default goes back there (#247).
+        var series = series
+        if series.format == nil, let format = start.format, format != .images { series.format = format }
         self.series = series
         // Reading follows the release picked for the series: its chapters,
         // with other groups' filling its gaps (docs/RELEASE_GROUPS.md).

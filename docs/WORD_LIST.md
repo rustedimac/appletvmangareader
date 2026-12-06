@@ -1,8 +1,6 @@
 # Word List (단어장): words and phrases saved from Look Up
 
-iPhone and iPad (Look Up isn't on Apple TV). Asked for by John on 2026-12-03;
-the full plan, with what comes later, is in the project files at
-`plan/word-list.md`.
+iPhone and iPad (Look Up isn't on Apple TV).
 
 ## Using it
 
@@ -57,6 +55,4 @@ saved over it. Deleting a profile deletes its list.
 A guest's list lives in memory and ends with the guest session. UI tests use
 memory unless they pass `-wordListPersist`.
 
-Not yet in the JSON backup or iCloud: that comes with the next slice (a
-`wordList` record kind), and iCloud waits for the paid membership like
-everything else.
+The Word List is not in the JSON backup or iCloud sync.
