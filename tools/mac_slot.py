@@ -13,6 +13,8 @@ by hand) goes through this, so at most 4 run at once (see SLOTS), first come fir
       Same queue, separate lane for compiles (xcodebuild build-for-testing,
       swift build, swift test): at most 2 at once (BUILD_SLOTS), so parallel
       threads don't swamp the CPU. A build waits only for other builds.
+  python3 tools/mac_slot.py self-test
+      Checks the --dd guard and auto-clean rules (runs on Linux, in CI).
   python3 ~/Developer/Agentic/_ci/mac_slot.py status
       Shows running and waiting jobs, booted simulators and free disk.
   python3 ~/Developer/Agentic/_ci/mac_slot.py in-use <path | simulator UDID>
@@ -426,6 +428,31 @@ def shutdown(sims):
         subprocess.run(["xcrun", "simctl", "shutdown", udid], capture_output=True)
 
 
+# A throwaway --dd is deleted when the run ends, so it must be a DerivedData
+# folder and nothing else: `--dd .` or `--dd ~` would have removed a checkout
+# or the home folder (audit 2026-12-06).
+DD_MARKERS = ("Build", "Logs", "ModuleCache.noindex", "Index.noindex", "SourcePackages", "info.plist",
+              "CompilationCache.noindex")
+NOT_DD = (".git", "project.yml", "Package.swift", "MangaReader.xcodeproj")
+
+
+def dd_refusal(dd, cwd, home=HOME):
+    """Why --dd DIR must not be deleted (None when it may be)."""
+    d = os.path.realpath(dd)
+    guarded = [os.path.realpath(p) for p in (cwd, home, os.path.join(home, "Developer"),
+                                             os.path.join(home, "Developer", "Agentic"), DIR)]
+    if d == os.sep or any(g == d or g.startswith(d.rstrip(os.sep) + os.sep) for g in guarded):
+        return "it is or holds the working folder, the home folder or the CI folder"
+    if not os.path.isdir(d):
+        return None
+    names = set(os.listdir(d))
+    if names & set(NOT_DD) or any(n.endswith(".xcodeproj") for n in names):
+        return "it looks like a checkout, not a DerivedData folder"
+    if names and not names & set(DD_MARKERS):
+        return "it doesn't look like a DerivedData folder (no Build, Logs or ModuleCache.noindex)"
+    return None
+
+
 def run(argv, kind="test"):
     sims, dd, check, locks = [], None, True, []
     while argv and argv[0] != "--":
@@ -445,6 +472,11 @@ def run(argv, kind="test"):
                  "       mac_slot.py build [--dd DIR] -- <command...>")
     cmd = argv[1:]
     cwd = os.getcwd()
+    if dd and kind == "test":
+        why = dd_refusal(dd, cwd)
+        if why and (os.path.realpath(dd) == os.sep or "working folder" in why or "checkout" in why):
+            sys.exit(f"mac_slot: refusing --dd {dd}: {why}. --dd is a throwaway DerivedData that is "
+                     "deleted afterwards; use --lock for a folder to keep.")
     if kind == "build" and dd:
         # A build that deleted its own output when it ended left the next
         # test run with no app (2026-12-01, PR #186's runs). Keep it.
@@ -472,9 +504,12 @@ def run(argv, kind="test"):
             # Keep it while any other queued or running job names it.
             with Queue() as q:
                 others = [j for j in q.q["jobs"] if overlaps(j.get("dds", []), [os.path.realpath(dd)])]
+            why = dd_refusal(dd, cwd)
             if others:
                 print(f"mac_slot: #{ticket} kept {dd}: job #{others[0]['ticket']} still needs it",
                       file=sys.stderr, flush=True)
+            elif why:
+                print(f"mac_slot: #{ticket} kept {dd}: {why}", file=sys.stderr, flush=True)
             else:
                 shutil.rmtree(dd, ignore_errors=True)
 
@@ -1303,7 +1338,44 @@ def ac_self_test():
     return 0
 
 
+def dd_self_test():
+    import tempfile
+    with tempfile.TemporaryDirectory() as t:
+        home = os.path.join(t, "home")
+        repo = os.path.join(home, "Developer", "Agentic", "repo")
+        os.makedirs(os.path.join(repo, ".git"))
+        dd = os.path.join(home, "Developer", "Agentic", "_derived", "x")
+        os.makedirs(os.path.join(dd, "Build"))
+        odd = os.path.join(t, "photos")
+        os.makedirs(odd)
+        open(os.path.join(odd, "a.jpg"), "w").close()
+        empty = os.path.join(t, "empty")
+        os.makedirs(empty)
+        cases = [
+            (repo, repo, False),            # --dd . inside a checkout
+            (os.path.dirname(repo), repo, False),  # a parent of the working folder
+            (home, t, False),               # the home folder
+            (os.sep, t, False),             # /
+            (odd, repo, False),             # a folder that isn't DerivedData
+            (repo, t, False),               # a checkout elsewhere
+            (dd, repo, True),               # a real DerivedData
+            (empty, repo, True),            # an empty one (xcodebuild hadn't written yet)
+            (os.path.join(t, "missing"), repo, True),
+        ]
+        bad = [(p, c, ok) for p, c, ok in cases if (dd_refusal(p, c, home) is None) != ok]
+        for p, c, ok in bad:
+            print(f"FAIL dd_refusal({p!r}, cwd={c!r}) should {'allow' if ok else 'refuse'}: {dd_refusal(p, c, home)}")
+        if bad:
+            return 1
+    print("--dd guard self-test passed")
+    return 0
+
+
 def main():
+    if len(sys.argv) == 2 and sys.argv[1] == "self-test":
+        # Runs on Linux in CI's UI lint job: a broken mac_slot.py would
+        # otherwise merge and then fail every Mac job.
+        return dd_self_test() or ac_self_test()
     if len(sys.argv) == 3 and sys.argv[1] == "in-use":
         return in_use(sys.argv[2])
     if len(sys.argv) >= 3 and sys.argv[1] == "delete-sim":
