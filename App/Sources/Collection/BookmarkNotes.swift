@@ -74,7 +74,7 @@ struct BookmarkNoteEditor: View {
                     Button {
                         dismiss()
                     } label: {
-                        Label("Close", systemImage: "xmark")
+                        Label("Close", panelImage: "xmark")
                     }
                     .accessibilityIdentifier("bookmarkNote.close")
                 }
@@ -114,7 +114,7 @@ struct BookmarkSearchField: View {
 
     var body: some View {
         HStack(spacing: Space.xs) {
-            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            Image(panelName: "magnifyingglass").foregroundStyle(.secondary)
             TextField("Search notes and chapters", text: $query)
                 .font(SettingsFieldFont.text)
                 .characterLimit(.search, text: $query)
@@ -125,7 +125,7 @@ struct BookmarkSearchField: View {
                 Button {
                     query = ""
                 } label: {
-                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    Image(panelName: "xmark.circle.fill").foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Clear Search")

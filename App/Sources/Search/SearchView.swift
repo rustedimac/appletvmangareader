@@ -108,7 +108,7 @@ struct SearchView: View {
             voice.toggle { query = $0 }
         } label: {
             Label(voice.isListening ? "Stop Listening" : "Search by Voice",
-                  systemImage: voice.isListening ? "waveform" : "mic")
+                  panelImage: voice.isListening ? "waveform" : "mic")
                 .symbolEffect(.variableColor.iterative, isActive: voice.isListening)
         }
         .help("Search by Voice")

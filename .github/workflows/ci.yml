@@ -121,6 +121,8 @@ jobs:
       - run: python3 tools/check_tv_text_size.py
       # Every test class is named in docs/TESTING_GUIDE.md; check IDs unique.
       - run: python3 tools/check_testing_guide.py
+      # Icons draw through the Panel router, never an SF Symbol directly (tools/check_panel_icons.py).
+      - run: python3 tools/check_panel_icons.py
 
   core-tests:
     name: MangaCore unit tests

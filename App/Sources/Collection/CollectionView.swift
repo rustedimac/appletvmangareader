@@ -71,7 +71,7 @@ struct CollectionView: View {
                 // download, so they don't see it.
                 if model.downloads?.canDownload == true {
                     Button { showsDownloads = true } label: {
-                        Label("Downloads", systemImage: "arrow.down.circle")
+                        Label("Downloads", panelImage: "arrow.down.circle")
                     }
                     .accessibilityIdentifier("collection.downloads")
                 }

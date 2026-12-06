@@ -339,7 +339,7 @@ private struct SeriesDetailContent: View {
             // categories the series is in there.
             // Wraps (only after a dot) into the room beside the cover
             // instead of cutting off (John, 2026-11-29).
-            Label(MetaLine.wrapping(location), systemImage: server.kind.symbolName)
+            Label(MetaLine.wrapping(location), panelImage: server.kind.symbolName)
                 .foregroundStyle(.secondary)
                 .lineLimit(3)
                 .accessibilityElement(children: .ignore)
@@ -492,7 +492,7 @@ private struct SeriesDetailContent: View {
     private var lookupPanel: some View {
         if let lookup {
             VStack(alignment: .leading, spacing: Space.s) {
-                Image(systemName: "magnifyingglass")
+                Image(panelName: "magnifyingglass")
                     .font(.title2)
                     .foregroundStyle(.secondary)
                     .accessibilityHidden(true)
@@ -550,7 +550,7 @@ private struct SeriesDetailContent: View {
     private func lookupButton(_ title: String, systemImage: String, field: Field, identifier: String,
                               action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: systemImage)
+            Label(title, panelImage: systemImage)
                 .lineLimit(1)
                 .padding(.vertical, RowMetrics.textInset)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -611,7 +611,7 @@ private struct SeriesDetailContent: View {
             Button {
                 open(action.chapter)
             } label: {
-                Label(action.label, systemImage: "play.fill")
+                Label(action.label, panelImage: "play.fill")
                     .lineLimit(1)
                     #if os(iOS)
                     .frame(maxWidth: sizeClass == .compact ? .infinity : nil)
@@ -631,7 +631,7 @@ private struct SeriesDetailContent: View {
         return Button {
             model.toggleFavorite(summary)
         } label: {
-            Label(favorite ? "Favorited" : "Favorite", systemImage: favorite ? "heart.fill" : "heart")
+            Label(favorite ? "Favorited" : "Favorite", panelImage: favorite ? "heart.fill" : "heart")
         }
         .accessibilityIdentifier("series.favorite")
         .accessibilityValue(favorite ? "on" : "off")
@@ -643,7 +643,7 @@ private struct SeriesDetailContent: View {
             Button {
                 newestFirst.toggle()
             } label: {
-                Label(newestFirst ? "Newest First" : "Oldest First", systemImage: "arrow.up.arrow.down")
+                Label(newestFirst ? "Newest First" : "Oldest First", panelImage: "arrow.up.arrow.down")
             }
             .accessibilityIdentifier("series.sort")
         }
@@ -656,14 +656,14 @@ private struct SeriesDetailContent: View {
                 Button {
                     markRead(detail.chapters.filter { !$0.isRead })
                 } label: {
-                    Label("Mark Series as Read", systemImage: "checkmark.circle")
+                    Label("Mark Series as Read", panelImage: "checkmark.circle")
                 }
                 .disabled(detail.chapters.allSatisfy(\.isRead))
                 .accessibilityIdentifier("series.more.read")
                 Button {
                     markUnread(nil)
                 } label: {
-                    Label("Mark Series as Unread", systemImage: "circle")
+                    Label("Mark Series as Unread", panelImage: "circle")
                 }
                 .disabled(!detail.hasProgress)
                 .accessibilityIdentifier("series.more.unread")
@@ -672,7 +672,7 @@ private struct SeriesDetailContent: View {
                     Button {
                         showsTracking = true
                     } label: {
-                        Label("Tracking", systemImage: "chart.line.uptrend.xyaxis")
+                        Label("Tracking", panelImage: "chart.line.uptrend.xyaxis")
                     }
                     .accessibilityIdentifier("series.more.tracking")
                 }
@@ -686,23 +686,23 @@ private struct SeriesDetailContent: View {
                 ZStack {
                     // fixedSize first: proposed zero width, a label would
                     // wrap a letter per line and grow very tall.
-                    Label("Favorite", systemImage: "heart")
+                    Label("Favorite", panelImage: "heart")
                         .lineLimit(1)
                         .fixedSize()
                         .hidden()
                         .frame(width: 0)
-                    Label("Oldest First", systemImage: "arrow.up.arrow.down")
+                    Label("Oldest First", panelImage: "arrow.up.arrow.down")
                         .lineLimit(1)
                         .fixedSize()
                         .hidden()
                         .frame(width: 0)
-                    Image(systemName: "ellipsis")
+                    Image(panelName: "ellipsis")
                         .frame(minWidth: SeriesActionMetrics.moreGlyphWidth)
                 }
                 .accessibilityElement()
                 .accessibilityLabel("More")
                 #else
-                Label("More", systemImage: "ellipsis")
+                Label("More", panelImage: "ellipsis")
                 #endif
             }
             .accessibilityIdentifier("series.more")
@@ -746,7 +746,7 @@ private struct SeriesDetailContent: View {
                         Button {
                             model.setFillsReleaseGaps(nil, for: ref)
                         } label: {
-                            Label("Reset Fill Gaps", systemImage: "arrow.uturn.backward")
+                            Label("Reset Fill Gaps", panelImage: "arrow.uturn.backward")
                         }
                         .accessibilityIdentifier("series.release.fillGaps.reset")
                     }
@@ -754,7 +754,7 @@ private struct SeriesDetailContent: View {
             } label: {
                 #if os(tvOS)
                 // Its whole name: a cut-off "All Releas…" read as broken.
-                Label(picked ?? "All Releases", systemImage: "person.2")
+                Label(picked ?? "All Releases", panelImage: "person.2")
                     .lineLimit(1)
                     .fixedSize()
                 #else
@@ -764,7 +764,7 @@ private struct SeriesDetailContent: View {
                     Text(picked ?? "All Releases")
                         .lineLimit(1)
                         .truncationMode(.tail)
-                    Image(systemName: "chevron.up.chevron.down")
+                    Image(panelName: "chevron.up.chevron.down")
                         .imageScale(.small)
                 }
                 .font(.callout.weight(.semibold))
@@ -866,7 +866,7 @@ private struct SeriesDetailContent: View {
                     Button {
                         downloads.download(choice, of: detail)
                     } label: {
-                        Label(choice.title, systemImage: "arrow.down.circle")
+                        Label(choice.title, panelImage: "arrow.down.circle")
                     }
                     .disabled(offline || picked.allSatisfy { downloads.rowState(for: $0).isOnDevice })
                     .accessibilityIdentifier("series.download.\(Self.identifier(choice))")
@@ -881,13 +881,13 @@ private struct SeriesDetailContent: View {
                 Button(role: .destructive) {
                     confirmsDeleteDownloads = true
                 } label: {
-                    Label("Delete Downloads", systemImage: "trash")
+                    Label("Delete Downloads", panelImage: "trash")
                 }
                 .disabled(downloads.entries(of: series.ref).isEmpty)
                 .accessibilityIdentifier("series.download.delete")
             }
         } label: {
-            Label("Download", systemImage: "arrow.down.circle")
+            Label("Download", panelImage: "arrow.down.circle")
         }
         .accessibilityIdentifier("series.download")
     }
@@ -907,7 +907,7 @@ private struct SeriesDetailContent: View {
                 Text(value.title).tag(Optional(value))
             }
         } label: {
-            Image(systemName: "clock.arrow.circlepath")
+            Image(panelName: "clock.arrow.circlepath")
             Text("Remove After Reading")
             Text(choice.isOverride ? choice.value.title : "Default (\(choice.profileDefault.title))")
         }
@@ -918,7 +918,7 @@ private struct SeriesDetailContent: View {
             Button {
                 model.setRemoveAfterReading(nil, for: ref)
             } label: {
-                Label("Reset Remove After Reading", systemImage: "arrow.uturn.backward")
+                Label("Reset Remove After Reading", panelImage: "arrow.uturn.backward")
             }
             .accessibilityIdentifier("series.download.removeAfterReading.reset")
         }
@@ -937,7 +937,7 @@ private struct SeriesDetailContent: View {
                 Text(KeepNextUnread.title(count)).tag(Optional(count))
             }
         } label: {
-            Image(systemName: "arrow.down.to.line.circle")
+            Image(panelName: "arrow.down.to.line.circle")
             Text("Keep Next Chapters Downloaded")
             Text(choice.subtitle)
         }
@@ -948,7 +948,7 @@ private struct SeriesDetailContent: View {
             Button {
                 model.setKeepNextUnread(nil, for: ref, detail: detail)
             } label: {
-                Label("Reset Keep Next Chapters Downloaded", systemImage: "arrow.uturn.backward")
+                Label("Reset Keep Next Chapters Downloaded", panelImage: "arrow.uturn.backward")
             }
             .accessibilityIdentifier("series.download.keepNextUnread.reset")
         }
@@ -970,7 +970,7 @@ private struct SeriesDetailContent: View {
             Text(AutoDownloadNew.title(true)).tag(Optional(true))
             Text(AutoDownloadNew.title(false)).tag(Optional(false))
         } label: {
-            Image(systemName: "sparkles")
+            Image(panelName: "sparkles")
             Text("Auto-Download New Chapters")
             Text(subtitle)
         }
@@ -982,7 +982,7 @@ private struct SeriesDetailContent: View {
             Button {
                 model.setAutoDownloadNew(nil, for: ref, detail: detail)
             } label: {
-                Label("Reset Auto-Download New Chapters", systemImage: "arrow.uturn.backward")
+                Label("Reset Auto-Download New Chapters", panelImage: "arrow.uturn.backward")
             }
             .accessibilityIdentifier("series.download.autoNew.reset")
         }
@@ -1126,7 +1126,7 @@ private struct ChapterRow: View {
             Button(action: tapped) {
                 #if os(tvOS)
                 HStack(spacing: 24) {
-                    Image(systemName: icon)
+                    Image(panelName: icon)
                         .checkMarkStyle(!chapter.isRead)
                         .frame(width: 40)
                     Text(chapter.title)
@@ -1157,7 +1157,7 @@ private struct ChapterRow: View {
                 // Touch: the details go under the title so long titles
                 // keep their room on a phone.
                 HStack(spacing: Space.m) {
-                    Image(systemName: icon)
+                    Image(panelName: icon)
                         .checkMarkStyle(!chapter.isRead)
                         .frame(width: Size.icon)
                     VStack(alignment: .leading, spacing: Space.xxs) {
@@ -1250,11 +1250,11 @@ private struct ChapterRow: View {
             switch download.state {
             case .none:
                 if download.canDownload {
-                    Button(action: download.download) { Label("Download", systemImage: "arrow.down.circle") }
+                    Button(action: download.download) { Label("Download", panelImage: "arrow.down.circle") }
                         .accessibilityIdentifier("\(prefix).download")
                 }
             case .failed, .paused:
-                Button(action: download.retry) { Label("Retry Download", systemImage: "arrow.clockwise") }
+                Button(action: download.retry) { Label("Retry Download", panelImage: "arrow.clockwise") }
                     .accessibilityIdentifier("\(prefix).retryDownload")
                 deleteDownloadItem(prefix: prefix, download: download)
             case .queued, .downloading, .downloaded:
@@ -1265,7 +1265,7 @@ private struct ChapterRow: View {
 
     private func deleteDownloadItem(prefix: String, download: ChapterDownloadContext) -> some View {
         Button(role: .destructive, action: download.delete) {
-            Label(download.state == .downloaded ? "Delete Download" : "Stop Download", systemImage: "trash")
+            Label(download.state == .downloaded ? "Delete Download" : "Stop Download", panelImage: "trash")
         }
         .accessibilityIdentifier("\(prefix).deleteDownload")
     }
@@ -1278,7 +1278,7 @@ private struct ChapterRow: View {
         Menu {
             items(prefix: "chapter.actions")
         } label: {
-            Label("Chapter Options", systemImage: "ellipsis")
+            Label("Chapter Options", panelImage: "ellipsis")
                 .labelStyle(.iconOnly)
         }
         .accessibilityIdentifier("chapterOptions.\(chapter.id)")
@@ -1290,24 +1290,24 @@ private struct ChapterRow: View {
     private func items(prefix: String) -> some View {
         if chapter.readState != .read {
             Button(action: markRead) {
-                Label("Mark as Read", systemImage: "checkmark.circle")
+                Label("Mark as Read", panelImage: "checkmark.circle")
             }
             .accessibilityIdentifier("\(prefix).read")
         }
         if chapter.readState != .unread {
             Button(action: markUnread) {
-                Label("Mark as Unread", systemImage: "circle")
+                Label("Mark as Unread", panelImage: "circle")
             }
             .accessibilityIdentifier("\(prefix).unread")
         }
         if hasUnreadBefore {
             Button(action: markPreviousRead) {
-                Label("Mark Previous as Read", systemImage: "text.badge.checkmark")
+                Label("Mark Previous as Read", panelImage: "text.badge.checkmark")
             }
             .accessibilityIdentifier("\(prefix).previousRead")
         }
         Button(action: markSeriesUnread) {
-            Label("Mark Series as Unread", systemImage: "circle.dashed")
+            Label("Mark Series as Unread", panelImage: "circle.dashed")
         }
         .disabled(!seriesHasProgress)
         .accessibilityIdentifier("\(prefix).seriesUnread")

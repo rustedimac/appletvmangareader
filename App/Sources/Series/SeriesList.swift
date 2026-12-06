@@ -151,7 +151,7 @@ struct SeriesListRow: View {
                     }
                 }
             } label: {
-                Label("Mark Series as Unread", systemImage: "circle")
+                Label("Mark Series as Unread", panelImage: "circle")
             }
             .accessibilityIdentifier("poster.menu.seriesUnread")
         }
@@ -240,7 +240,7 @@ struct SeriesListRow: View {
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("\(n) unread")
         case .finished:
-            Image(systemName: "checkmark.circle.fill")
+            Image(panelName: "checkmark.circle.fill")
                 .foregroundStyle(.secondary)
                 .accessibilityLabel("Finished")
         case .none:

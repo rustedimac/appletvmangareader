@@ -163,7 +163,7 @@ private extension View {
         toolbar {
             ToolbarItem(placement: .topBarLeading) {
                 Button(action: action) {
-                    Label("Close", systemImage: "xmark")
+                    Label("Close", panelImage: "xmark")
                 }
                 .accessibilityIdentifier("deepLink.close")
             }

@@ -46,7 +46,7 @@ struct LookupPanel: View {
         .overlay(alignment: .topTrailing) {
             if let onClose {
                 Button(action: onClose) {
-                    Image(systemName: "xmark")
+                    Image(panelName: "xmark")
                         .font(.body.weight(.semibold))
                         .frame(width: Size.minTarget, height: Size.minTarget)
                         .contentShape(Rectangle())
@@ -108,7 +108,7 @@ struct LookupPanel: View {
                     Button {
                         UIPasteboard.general.string = selection.bubble.text
                     } label: {
-                        Label(text(.copySentence), systemImage: "doc.on.doc")
+                        Label(text(.copySentence), panelImage: "doc.on.doc")
                     }
                 }
                 .accessibilityElement(children: .ignore)
@@ -124,7 +124,7 @@ struct LookupPanel: View {
                         showsVoiceSetup = true
                     }
                 } label: {
-                    Label(text(.speak), systemImage: lookup.speakerSymbol("sentence"))
+                    Label(text(.speak), panelImage: lookup.speakerSymbol("sentence"))
                 }
                 .accessibilityAddTraits(lookup.speaking == "sentence" ? .isSelected : [])
                 .accessibilityIdentifier("lookup.speakSentence")
@@ -132,7 +132,7 @@ struct LookupPanel: View {
                     Button {
                         lookup.requestTranslation()
                     } label: {
-                        Label(text(.translateSentence), systemImage: "translate")
+                        Label(text(.translateSentence), panelImage: "translate")
                     }
                     .accessibilityIdentifier("lookup.translate")
                 }
@@ -342,7 +342,7 @@ struct LookupCardView: View {
                     .accessibilityIdentifier("lookup.card.form")
             }
             if let mended {
-                Label(mended, systemImage: "text.viewfinder")
+                Label(mended, panelImage: "text.viewfinder")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -392,7 +392,7 @@ struct LookupCardView: View {
                     Button {
                         lookup.speak(card.reading ?? card.word, key: "word")
                     } label: {
-                        Image(systemName: lookup.speakerSymbol("word"))
+                        Image(panelName: lookup.speakerSymbol("word"))
                             .frame(width: Size.minTarget, height: Size.minTarget)
                             .contentShape(Rectangle())
                     }
@@ -419,7 +419,7 @@ struct LookupCardView: View {
                         Button {
                             showsLevelNote.toggle()
                         } label: {
-                            Image(systemName: "info.circle")
+                            Image(panelName: "info.circle")
                                 .font(.caption)
                                 .frame(width: Size.minTarget, height: Size.minTarget)
                                 .contentShape(Rectangle())
@@ -562,7 +562,7 @@ struct LookupCardView: View {
                             .foregroundStyle(.secondary)
                             .multilineTextAlignment(.leading)
                             .frame(maxWidth: .infinity, alignment: .leading)
-                        Image(systemName: "checkmark")
+                        Image(panelName: "checkmark")
                             .font(.subheadline.weight(.semibold))
                             .opacity(row.candidate == candidate ? 1 : 0)
                     }
@@ -685,7 +685,7 @@ struct LookupDictionaryStatus: View {
                 }
                 .accessibilityIdentifier("lookup.dictionary.installing")
             case .installed:
-                Label("Dictionary installed", systemImage: "checkmark.circle")
+                Label("Dictionary installed", panelImage: "checkmark.circle")
                     .font(.subheadline)
                     .accessibilityIdentifier("lookup.dictionary.installed")
             }
@@ -796,7 +796,7 @@ struct LookupWordColorsButton: View {
         Button {
             showsLegend.toggle()
         } label: {
-            Image(systemName: "info.circle")
+            Image(panelName: "info.circle")
                 .font(.body)
                 .foregroundStyle(.secondary)
                 .frame(width: Size.minTarget, height: Size.minTarget)

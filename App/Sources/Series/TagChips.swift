@@ -67,7 +67,7 @@ struct TagChips<FocusKey: Hashable>: View {
             ForEach(chips) { chip in
                 Button { onSelect(chip) } label: {
                     if chip.kind == .author {
-                        Label(chip.text, systemImage: "person.fill")
+                        Label(chip.text, panelImage: "person.fill")
                     } else {
                         Text(chip.text)
                     }

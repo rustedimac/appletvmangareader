@@ -31,7 +31,7 @@ struct BookChapterBar: View {
             } label: {
                 VStack(spacing: 0) {
                     HStack(spacing: Space.xxs) {
-                        Image(systemName: "list.bullet")
+                        Image(panelName: "list.bullet")
                             .imageScale(.small)
                             .accessibilityHidden(true)
                         Text(title).lineLimit(1)
@@ -76,7 +76,7 @@ struct BookChapterBar: View {
         return Button {
             Task { await session.goToChapter(forward: forward) }
         } label: {
-            Image(systemName: forward ? "forward.end.fill" : "backward.end.fill")
+            Image(panelName: forward ? "forward.end.fill" : "backward.end.fill")
                 .font(.body.weight(.semibold))
                 .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
                 .frame(width: Size.minTarget, height: Size.minTarget)

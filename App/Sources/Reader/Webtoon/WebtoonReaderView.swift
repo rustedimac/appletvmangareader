@@ -151,7 +151,7 @@ private struct AutoScrollBadge: View {
 
     var body: some View {
         let text = "Auto-scroll · \(WebtoonAutoScroll.label(level))"
-        Label(text, systemImage: "play.fill")
+        Label(text, panelImage: "play.fill")
             .font(TextStyle.caption)
             .monospacedDigit()
             .padding(.horizontal, 16)

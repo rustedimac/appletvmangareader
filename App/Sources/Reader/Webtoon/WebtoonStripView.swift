@@ -294,7 +294,7 @@ final class WebtoonPageView: UIView {
 /// as the focused control (the strip holds focus, and Select retries); on
 /// touch screens it's a real button.
 final class WebtoonPageFailureView: UIView {
-    private let icon = UIImageView(image: UIImage(systemName: "exclamationmark.triangle"))
+    private let icon = UIImageView(image: UIImage(panelName: "exclamationmark.triangle"))
     private let titleLabel = UILabel()
     private let messageLabel = UILabel()
     private let stack = UIStackView()

@@ -118,7 +118,7 @@ struct BookReaderMenu: View {
             VStack(alignment: .leading, spacing: Space.s) {
                 row("Text Size") {
                     Button { set(settings.smaller()) } label: {
-                        Image(systemName: "textformat.size.smaller").lineHeightLabel()
+                        Image(panelName: "textformat.size.smaller").lineHeightLabel()
                     }
                     .disabled(!settings.canShrink)
                     .focused($focus, equals: "size.smaller")
@@ -129,7 +129,7 @@ struct BookReaderMenu: View {
                         .frame(minWidth: ReaderMenu.MenuMetrics.stepperValue)
                         .accessibilityIdentifier("book.menu.size.value")
                     Button { set(settings.larger()) } label: {
-                        Image(systemName: "textformat.size.larger").lineHeightLabel()
+                        Image(panelName: "textformat.size.larger").lineHeightLabel()
                     }
                     .disabled(!settings.canGrow)
                     .focused($focus, equals: "size.larger")
@@ -253,7 +253,7 @@ private struct BookContentsPane: View {
                             }
                         } label: {
                             HStack(spacing: 16) {
-                                Image(systemName: stop.index == currentID ? "bookmark.fill" : "text.alignleft")
+                                Image(panelName: stop.index == currentID ? "bookmark.fill" : "text.alignleft")
                                     .frame(width: 36)
                                 Text(stop.entry.title).lineLimit(1)
                                 Spacer(minLength: 0)

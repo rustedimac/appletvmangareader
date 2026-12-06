@@ -69,7 +69,7 @@ struct RemoteImage: View {
         } else if failed || url == nil || server == nil {
             ZStack {
                 Rectangle().fill(.quaternary)
-                Image(systemName: url == nil ? "photo" : "exclamationmark.triangle")
+                Image(panelName: url == nil ? "photo" : "exclamationmark.triangle")
                     .font(.title)
                     .foregroundStyle(.secondary)
             }

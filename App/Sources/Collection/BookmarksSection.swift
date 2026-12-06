@@ -101,7 +101,7 @@ struct BookmarksSection: View {
         Button {
             noteTarget = BookmarkNoteTarget(bookmark: bookmark)
         } label: {
-            Image(systemName: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
+            Image(panelName: bookmark.note.isEmpty ? "square.and.pencil" : "note.text")
                 .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
         }
         #if os(iOS)
@@ -116,7 +116,7 @@ struct BookmarksSection: View {
             Task { await open(bookmark) }
         } label: {
             HStack(spacing: BookmarkRowMetrics.spacing) {
-                Image(systemName: "bookmark.fill").foregroundStyle(.red)
+                Image(panelName: "bookmark.fill").foregroundStyle(.red)
                     // Leading, so the icon starts on the series heading's line.
                     .frame(width: BookmarkRowMetrics.iconWidth, alignment: .leading)
                 VStack(alignment: .leading, spacing: Space.xxs) {

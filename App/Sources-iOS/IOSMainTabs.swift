@@ -74,26 +74,26 @@ struct IOSMainTabs: View {
 
     private var tabs: some View {
         TabView(selection: $tab) {
-            Tab("Home", systemImage: "house", value: "home") {
+            Tab("Home", image: "panel.home", value: "home") {
                 screen { HomeView() }
             }
             .accessibilityIdentifier("tab.home")
-            Tab("Library", systemImage: "books.vertical", value: "library") {
+            Tab("Library", image: "panel.library", value: "library") {
                 screen { LibraryView() }
             }
             // A server that can't load (Home leaves it out).
             .badge(model.serversWithIssues.isEmpty ? nil : Text("!"))
             .accessibilityIdentifier("tab.library")
-            Tab("Collection", systemImage: "heart.text.square", value: CollectionSection.tab) {
+            Tab("Collection", image: "panel.collection", value: CollectionSection.tab) {
                 screen { CollectionView() }
             }
             .accessibilityIdentifier("tab.collection")
             // Never a sixth tab: Bookmarks is a Collection section.
-            Tab("Settings", systemImage: "gearshape", value: "settings") {
+            Tab("Settings", image: "panel.settings", value: "settings") {
                 screen { SettingsView() }
             }
             .accessibilityIdentifier("tab.settings")
-            Tab("Search", systemImage: "magnifyingglass", value: "search", role: .search) {
+            Tab("Search", image: "panel.search", value: "search", role: .search) {
                 screen { SearchView() }
             }
             .accessibilityIdentifier("tab.search")

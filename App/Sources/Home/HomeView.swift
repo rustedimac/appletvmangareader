@@ -24,7 +24,7 @@ struct HomeView: View {
                     content
                     #if os(tvOS)
                     NavigationLink(value: Route.customize) {
-                        Label("Customize Home", systemImage: "rectangle.grid.1x2")
+                        Label("Customize Home", panelImage: "rectangle.grid.1x2")
                     }
                     .accessibilityIdentifier("home.customize")
                     // Down from any poster in the last row reaches it.
@@ -40,7 +40,7 @@ struct HomeView: View {
             .browseBar("Home", actionCount: showsProfileButton ? 2 : 1) {
                 // iPhone/iPad: in the bar instead of at the end of Home.
                 NavigationLink(value: Route.customize) {
-                    Label("Customize Home", systemImage: "rectangle.grid.1x2")
+                    Label("Customize Home", panelImage: "rectangle.grid.1x2")
                 }
                 .accessibilityIdentifier("home.customize")
                 if showsProfileButton {
