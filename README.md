@@ -132,8 +132,4 @@ from a phone or computer. See [docs/ICLOUD.md](docs/ICLOUD.md).
 
 Every remote and controller button is listed in [docs/CONTROLS.md](docs/CONTROLS.md) (and in the app under Settings > Remote and Controller).
 
-Every feature, per platform and status, is listed in [docs/FEATURES.md](docs/FEATURES.md)
-(generated from `docs/features/features.csv` by `tools/features.py`; it is also the
-source for the App Store description, so feature PRs update it).
-
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how the code is organized.
