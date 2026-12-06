@@ -133,6 +133,7 @@ look.a11y,"Look, accessibility and privacy","Follows Reduce Motion, Reduce Trans
 look.privacy,"Look, accessibility and privacy","No ads, no tracking, no account; privacy manifests; logins in the Keychain only",Y,Y,Y,shipped,#109,Y,
 look.limits,"Look, accessibility and privacy",Character limits on every text field,Y,Y,Y,shipped,#115,N,
 look.version,"Look, accessibility and privacy","Version, build and commit at the bottom of Settings",Y,Y,Y,shipped,#115,N,
+look.credits,"Look, accessibility and privacy","Acknowledgements in Settings > About: every outside source the app uses, with its licence, links and full licence texts; built from docs/CREDITS.md",Y,Y,Y,in-progress,,N,"Look rollout step 7; tools/check_credits.py keeps the screen in step with docs/CREDITS.md"
 look.mac,"Look, accessibility and privacy",Mac app,-,-,-,planned,sheet,N,John 2026-11-30: wanted eventually; on the iOS target seam
 no.downloads,Not built by choice,Browsing online sources (Suwayomi extensions) and Apple TV downloads,N,N,N,not-planned,requirements,N,John: not wanted; iPhone/iPad downloads are lib.downloads
 no.favsync,Not built by choice,Favorites written to server lists (Want to Read etc.),N,N,N,not-planned,requirements,N,Favorites are app-only by design

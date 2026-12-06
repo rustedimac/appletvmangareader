@@ -1,0 +1,192 @@
+{
+  "generatedBy": "tools/check_credits.py from docs/CREDITS.md; do not edit",
+  "items": [
+    {
+      "group": "Japanese Look Up",
+      "title": "JMdict and KANJIDIC2",
+      "by": "Electronic Dictionary Research and Development Group",
+      "licence": "CC BY-SA 4.0",
+      "text": "This app uses the JMdict and KANJIDIC2 dictionary files. These files are the property of the Electronic Dictionary Research and Development Group, and are used in conformance with the Group's licence.",
+      "id": "jmdict-and-kanjidic2",
+      "links": [
+        {
+          "label": "EDRDG licence",
+          "url": "https://www.edrdg.org/edrdg/licence.html"
+        },
+        {
+          "label": "JMdict project",
+          "url": "https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project"
+        }
+      ],
+      "platforms": [
+        "ios"
+      ],
+      "opens": "dictionary-sources"
+    },
+    {
+      "group": "Japanese Look Up",
+      "title": "Pitch accents",
+      "by": "Uros O. (Kanjium)",
+      "licence": "CC BY-SA 4.0",
+      "text": "The pitch accent notation, verb particle data, phonetics, homonyms and other additions or modifications to EDICT, KANJIDIC or KRADFILE were provided by Uros O. through his free database.",
+      "id": "kanjium",
+      "links": [
+        {
+          "label": "Kanjium",
+          "url": "https://github.com/mvf/kanjium"
+        }
+      ],
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "group": "Japanese Look Up",
+      "title": "JLPT levels",
+      "by": "Jonathan Waller; prepared by stephenmk",
+      "licence": "CC BY and CC BY-SA 4.0",
+      "text": "JLPT levels are unofficial. They come from Jonathan Waller's JLPT Resources (CC BY), as prepared by stephenmk (CC BY-SA 4.0).",
+      "id": "jlpt",
+      "links": [
+        {
+          "label": "JLPT Resources",
+          "url": "https://www.tanos.co.uk/jlpt/"
+        },
+        {
+          "label": "yomitan-jlpt-vocab",
+          "url": "https://github.com/stephenmk/yomitan-jlpt-vocab"
+        }
+      ],
+      "platforms": [
+        "ios"
+      ]
+    },
+    {
+      "group": "Books",
+      "title": "Pepper&Carrot",
+      "by": "David Revoy",
+      "licence": "CC BY 4.0",
+      "text": "The Pepper&Carrot series in the Free Library and the pages of the reading tutorial are by David Revoy, shown unchanged. Translations by the Pepper&Carrot community.",
+      "id": "pepper-carrot",
+      "links": [
+        {
+          "label": "Pepper&Carrot",
+          "url": "https://www.peppercarrot.com"
+        },
+        {
+          "label": "CC BY 4.0",
+          "url": "https://creativecommons.org/licenses/by/4.0/"
+        }
+      ],
+      "platforms": [
+        "ios",
+        "tvos"
+      ]
+    },
+    {
+      "group": "Books",
+      "title": "Internet Archive",
+      "by": "Internet Archive",
+      "licence": "Public domain (US)",
+      "text": "The Free Library's classic comics are scans from the Internet Archive, published in the US in 1930 or earlier. They may still be under copyright in other countries.",
+      "id": "internet-archive",
+      "links": [
+        {
+          "label": "Internet Archive",
+          "url": "https://archive.org"
+        }
+      ],
+      "platforms": [
+        "ios",
+        "tvos"
+      ]
+    },
+    {
+      "group": "Software",
+      "title": "libarchive",
+      "by": "Tim Kientzle and others",
+      "licence": "BSD 2-Clause",
+      "text": "Opens CBR, RAR, CB7 and 7z files.",
+      "id": "libarchive",
+      "links": [
+        {
+          "label": "libarchive",
+          "url": "https://www.libarchive.org"
+        }
+      ],
+      "platforms": [
+        "ios",
+        "tvos"
+      ],
+      "licenceText": "The libarchive distribution as a whole is Copyright by Tim Kientzle\nand is subject to the copyright notice reproduced at the bottom of\nthis file.\n\nEach individual file in this distribution should have a clear\ncopyright/licensing statement at the beginning of the file.  If any do\nnot, please let me know and I will rectify it.  The following is\nintended to summarize the copyright status of the individual files;\nthe actual statements in the files are controlling.\n\n* Except as listed below, all C sources (including .c and .h files)\n  and documentation files are subject to the copyright notice reproduced\n  at the bottom of this file.\n\n* The following source files are also subject in whole or in part to\n  a 3-clause UC Regents copyright; please read the individual source\n  files for details:\n   libarchive/archive_read_support_filter_compress.c\n   libarchive/archive_write_add_filter_compress.c\n   libarchive/mtree.5\n\n* The following source files are in the public domain:\n   libarchive/archive_getdate.c\n\n* The following source files are triple-licensed with the ability to choose\n  from CC0 1.0 Universal, OpenSSL or Apache 2.0 licenses:\n   libarchive/archive_blake2.h\n   libarchive/archive_blake2_impl.h\n   libarchive/archive_blake2s_ref.c\n   libarchive/archive_blake2sp_ref.c\n\n* The build files---including Makefiles, configure scripts,\n  and auxiliary scripts used as part of the compile process---have\n  widely varying licensing terms.  Please check individual files before\n  distributing them to see if those restrictions apply to you.\n\nI intend for all new source code to use the license below and hope over\ntime to replace code with other licenses with new implementations that\ndo use the license below.  The varying licensing of the build scripts\nseems to be an unavoidable mess.\n\n\nCopyright (c) 2003-2018 <author(s)>\nAll rights reserved.\n\nRedistribution and use in source and binary forms, with or without\nmodification, are permitted provided that the following conditions\nare met:\n1. Redistributions of source code must retain the above copyright\n   notice, this list of conditions and the following disclaimer\n   in this position and unchanged.\n2. Redistributions in binary form must reproduce the above copyright\n   notice, this list of conditions and the following disclaimer in the\n   documentation and/or other materials provided with the distribution.\n\nTHIS SOFTWARE IS PROVIDED BY THE AUTHOR(S) ``AS IS'' AND ANY EXPRESS OR\nIMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED WARRANTIES\nOF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.\nIN NO EVENT SHALL THE AUTHOR(S) BE LIABLE FOR ANY DIRECT, INDIRECT,\nINCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT\nNOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,\nDATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY\nTHEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT\n(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF\nTHIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE."
+    },
+    {
+      "group": "Software",
+      "title": "liblzma (XZ Utils)",
+      "by": "Lasse Collin and the XZ Utils contributors",
+      "licence": "0BSD",
+      "text": "Unpacks LZMA compression inside CB7 and 7z files.",
+      "id": "xz-utils",
+      "links": [
+        {
+          "label": "XZ Utils",
+          "url": "https://tukaani.org/xz/"
+        }
+      ],
+      "platforms": [
+        "ios",
+        "tvos"
+      ],
+      "licenceText": "XZ Utils Licensing\n==================\n\n    Different licenses apply to different files in this package. Here\n    is a summary of which licenses apply to which parts of this package:\n\n      - liblzma is under the BSD Zero Clause License (0BSD).\n\n      - The command line tools xz, xzdec, lzmadec, and lzmainfo are\n        under 0BSD except that, on systems that don't have a usable\n        getopt_long, GNU getopt_long is compiled and linked in from the\n        'lib' directory. The getopt_long code is under GNU LGPLv2.1+.\n\n      - The scripts to grep, diff, and view compressed files have been\n        adapted from GNU gzip. These scripts (xzgrep, xzdiff, xzless,\n        and xzmore) are under GNU GPLv2+. The man pages of the scripts\n        are under 0BSD; they aren't based on the man pages of GNU gzip.\n\n      - Most of the XZ Utils specific documentation that is in\n        plain text files (like README, INSTALL, PACKAGERS, NEWS,\n        and ChangeLog) are under 0BSD unless stated otherwise in\n        the file itself. The files xz-file-format.txt and\n        lzma-file-format.xt are in the public domain but may\n        be distributed under the terms of 0BSD too.\n\n      - Translated messages and man pages are under 0BSD except that\n        some old translations are in the public domain.\n\n      - Test files and test code in the 'tests' directory, and\n        debugging utilities in the 'debug' directory are under\n        the BSD Zero Clause License (0BSD).\n\n      - The GNU Autotools based build system contains files that are\n        under GNU GPLv2+, GNU GPLv3+, and a few permissive licenses.\n        These files don't affect the licensing of the binaries being\n        built.\n\n      - The 'extra' directory contains files that are under various\n        free software licenses. These aren't built or installed as\n        part of XZ Utils.\n\n    The following command may be helpful in finding per-file license\n    information. It works on xz.git and on a clean file tree extracted\n    from a release tarball.\n\n        sh build-aux/license-check.sh -v\n\n    For the files under the BSD Zero Clause License (0BSD), if\n    a copyright notice is needed, the following is sufficient:\n\n        Copyright (C) The XZ Utils authors and contributors\n\n    If you copy significant amounts of 0BSD-licensed code from XZ Utils\n    into your project, acknowledging this somewhere in your software is\n    polite (especially if it is proprietary, non-free software), but\n    it is not legally required by the license terms. Here is an example\n    of a good notice to put into \"about box\" or into documentation:\n\n        This software includes code from XZ Utils <https://tukaani.org/xz/>.\n\n    The following license texts are included in the following files:\n      - COPYING.0BSD: BSD Zero Clause License\n      - COPYING.LGPLv2.1: GNU Lesser General Public License version 2.1\n      - COPYING.GPLv2: GNU General Public License version 2\n      - COPYING.GPLv3: GNU General Public License version 3\n\n    If you have questions, don't hesitate to ask for more information.\n    The contact information is in the README file."
+    },
+    {
+      "group": "Services",
+      "title": "AniList",
+      "by": "AniList",
+      "licence": "AniList API terms",
+      "text": "Tracker sync uses the AniList API. AniList does not endorse this app.",
+      "id": "anilist",
+      "links": [
+        {
+          "label": "AniList",
+          "url": "https://anilist.co"
+        }
+      ],
+      "platforms": [
+        "ios",
+        "tvos"
+      ]
+    },
+    {
+      "group": "Services",
+      "title": "MyAnimeList",
+      "by": "MyAnimeList",
+      "licence": "MyAnimeList API licence",
+      "text": "Tracker sync uses the MyAnimeList API. MyAnimeList does not endorse this app.",
+      "id": "myanimelist",
+      "links": [
+        {
+          "label": "MyAnimeList",
+          "url": "https://myanimelist.net"
+        }
+      ],
+      "platforms": [
+        "ios",
+        "tvos"
+      ]
+    },
+    {
+      "group": "Services",
+      "title": "Servers",
+      "by": "Their projects",
+      "licence": "Trademarks of their owners",
+      "text": "Kavita, Komga, Suwayomi, Calibre and OPDS are named only to say which servers the app can read from. This app is independent and is not affiliated with or endorsed by any of them.",
+      "id": "server-names",
+      "links": [],
+      "platforms": [
+        "ios",
+        "tvos"
+      ]
+    }
+  ]
+}

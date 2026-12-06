@@ -151,6 +151,17 @@ struct SettingsView: View {
                 }
                 #endif
 
+                // Credits for everything the app uses from others
+                // (docs/CREDITS.md), for guests too.
+                Section(settingsHeader: "About") {
+                    NavigationLink {
+                        AcknowledgementsView()
+                    } label: {
+                        Label("Acknowledgements", systemImage: "heart.text.square")
+                    }
+                    .accessibilityIdentifier("settings.acknowledgements")
+                }
+
                 // Which build this is, last on the page (John, 2026-11-29).
                 Section {} footer: {
                     SettingsFooter(AppVersionLabel.text(info: Bundle.main.infoDictionary))
