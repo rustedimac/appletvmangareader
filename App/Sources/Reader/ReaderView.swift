@@ -149,12 +149,14 @@ struct ReaderView: View {
                                   onBookmark: { session.toggleBookmark() },
                                   isAnnotating: annotations.session == nil ? nil : annotations.isAnnotating,
                                   onAnnotate: { annotations.isAnnotating.toggle() },
+                                  annotationButtons: annotations.isAnnotating
+                                      ? AnyView(AnnotationBarButtons(annotations: annotations)) : nil,
                                   onClose: closeReader,
                                   optionsPresented: Binding(get: { session.isMenuPresented && session.overlay == .menu },
                                                             set: { session.isMenuPresented = $0 }),
                                   options: { ReaderMenu(session: session).environment(model).environment(annotations) },
                                   bottom: { options in
-                                      // The tool palette takes the bottom
+                                      // Apple's tool picker takes the bottom
                                       // while annotating (Options goes back
                                       // to the top bar then, and while the
                                       // page bar is clear).
@@ -173,11 +175,7 @@ struct ReaderView: View {
                                   panel: session.isMenuPresented && session.overlay == .scrubber
                                       ? AnyView(ReaderPagePanel(session: session).environment(annotations)) : nil,
                                   // A tap outside the panel only closes it.
-                                  onPanelDismiss: { session.isMenuPresented = false },
-                                  // The tool palette floats wherever it was
-                                  // dropped (John, 2026-12-03).
-                                  floating: annotations.isAnnotating
-                                      ? AnyView(AnnotationPaletteArea(annotations: annotations)) : nil)
+                                  onPanelDismiss: { session.isMenuPresented = false })
             }
             if UITestingSeed.isUITesting {
                 ReaderAnnotationsProbe(annotations: annotations)
@@ -194,11 +192,9 @@ struct ReaderView: View {
             // A hidden page comes back with the next page (layers don't).
             annotations.hidesPage = false
         }
-        // The palette's "Layers…" and the demo row: open or close the options.
+        // The layer panel's "Layers…" and the demo row: open or close the options.
         .onChange(of: annotations.layersPageRequested) { _, requested in
-            guard requested, let session else { return }
-            session.isMenuPresented = false
-            DispatchQueue.main.async { session.isMenuPresented = true }
+            if requested { openRequestedOptions(attempt: 0) }
         }
         .onChange(of: annotations.showsDemo) { _, shows in
             if shows { session?.isMenuPresented = false }
@@ -353,8 +349,8 @@ struct ReaderView: View {
         }
         // A Pencil tap or stroke on the page draws; it doesn't turn.
         guard !session.isMenuPresented, !annotations.inkTouchIsRecent else { return }
-        // A tap on a page that failed to load retries it first.
-        if session.retryVisibleFailedPages() { return }
+        // A page that didn't load retries only from its Try Again button
+        // (PageFailureCard); a tap elsewhere does what it always does.
         let settings = session.settings
         // Look Up open: a tap on the page closes it and does nothing else
         // (SlideUpSheet.swift). Text is looked up with a hold, never a tap
@@ -377,6 +373,21 @@ struct ReaderView: View {
             session.scrollStep(forward: forward)
         case .none:
             break
+        }
+    }
+
+    /// Opens the options for the layers page (`layersPageRequested`). A
+    /// popover that is still going away (the top bar's layer panel) can
+    /// swallow the presentation, so it tries again until the options take
+    /// the request (`ReaderMenu` clears it), at most three times.
+    private func openRequestedOptions(attempt: Int) {
+        guard let session, annotations.layersPageRequested, attempt < 3 else { return }
+        session.isMenuPresented = false
+        DispatchQueue.main.async {
+            session.isMenuPresented = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+                openRequestedOptions(attempt: attempt + 1)
+            }
         }
     }
     #endif

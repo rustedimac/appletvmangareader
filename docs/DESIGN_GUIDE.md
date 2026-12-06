@@ -508,7 +508,14 @@ With Show Percentage Read on, a started poster carries its percentage
 (`BrowsePreferences.showsProgressPercent`; one global switch in Settings and
 in every library's Sort & View). On a poster it is a
 badge in the cover's bottom right corner, above the thin bar, on the same
-dark plate as the format badge. List rows keep their bar and number on the
+dark plate as the format badge. The format tag (bottom left) and the
+percentage share one row (`CoverBottomTags`): at least `PosterTagStyle.gap`
+apart, the same `PosterTagStyle.inset` from the cover edge as the unread
+count (so the percentage's trailing edge lines up with the count's), and on
+a cover too narrow for both the percentage drops under the format, still on
+the right. Neither tag ever truncates. Every text tag (`CoverTag`, also the
+chapter rows' format tag) has the same padding on all four sides (John,
+2026-12-05). List rows keep their bar and number on the
 detail line. The series page adds "(42%)" after
 "17 of 40 read" on its detail line under the title (`PosterBadges.readPercent`,
 measured the same way as the poster) under the same setting, and updates
@@ -791,7 +798,8 @@ chips (`TagChips`, `FlowLayout`, `Space.l` apart), so the remote moves
 across them like any row. A click on the title or an author searches this
 app only, no choices panel and no web search (John, 2026-12-04): the
 results, a shelf per server headed "Results for “…”", open on top of the
-series page, so Back returns to it with focus where it was. A tag opens
+series page, so Back returns to it with focus where it was (iPhone and
+iPad open results the same way from their choices). A tag opens
 every series with it on that server, and Back returns the same way. A description
 longer than two lines fades its second line and shows More; a click opens
 it in place and Less closes it. Text that fits stays plain, unfocusable

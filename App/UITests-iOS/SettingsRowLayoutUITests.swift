@@ -26,6 +26,9 @@ final class SettingsRowLayoutUITests: XCTestCase {
         app.launch()
     }
 
+    /// Default Reader Settings: every row is one line tall. A toggle label
+    /// that wraps on an iPhone ("Meaning by Apple Intelligence" did) makes
+    /// its row taller than its neighbours, so keep labels short.
     func testReaderDefaultsRowsShareHeightAndTrailingEdge() {
         openSettingsPage("settings.readerDefaults", title: "Default Reader Settings")
         checkRows(page: "Default Reader Settings")

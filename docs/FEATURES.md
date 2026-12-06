@@ -11,10 +11,10 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 121 |
-| Open PR | 1 |
+| Open PR | 3 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
-| Planned | 5 |
+| Planned | 6 |
 | Not planned | 4 |
 
 ## App Store summary
@@ -55,7 +55,7 @@ library.
 
 - Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults
 - Sort and View: sort options, poster size, per-library defaults with Reset
-- A to Z jump index for big libraries, with Korean (ㄱ–ㅎ) and Japanese (kana rows, kanji by reading) in one index
+- A to Z jump index for big libraries, with Korean (ㄱ–ㅎ) and Japanese (kana rows, kanji by reading) in one index, listing only letters that have titles
 - Sort by author, and the author under poster titles in Library and Collection (Show Author, on by default)
 - Offline downloads on iPhone and iPad: chapters or whole series from any server, storage limit, read with no network, progress and bookmarks sync when back online (iPhone, iPad)
 - Auto-download new chapters of favorites: on for all favorites in Settings, or per series in its Download menu (with reset to the default); checks when the app opens and in the background (iPhone, iPad)
@@ -188,7 +188,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Library: server, then libraries/categories, then poster grid with infinite paging | Yes | Yes | Yes | Shipped | #5 | iPhone/iPad: posters grow to fill each row, gaps stay small and even |
 | Filters: status (ongoing, completed, hiatus, cancelled), read state, genre; Library Defaults | Yes | Yes | Yes | Shipped | #56 |  |
 | Sort and View: sort options, poster size, per-library defaults with Reset | Yes | Yes | Yes | Shipped | #27 #116 | Live preview drawer on Apple TV, sheet on iPhone |
-| A to Z jump index for big libraries, with Korean (ㄱ–ㅎ) and Japanese (kana rows, kanji by reading) in one index | Yes | Yes | Yes | Shipped | #27 #116 | Korean/Japanese titles sorted before or after the Latin ones don't throw off the letters |
+| A to Z jump index for big libraries, with Korean (ㄱ–ㅎ) and Japanese (kana rows, kanji by reading) in one index, listing only letters that have titles | Yes | Yes | Yes | Shipped | #27 #116 | Korean/Japanese titles sorted before or after the Latin ones don't throw off the letters |
 | List layout as well as poster grid | Yes | Yes | Yes | Shipped | #123 #141 | Every library starts in Grid; List per library or as the profile default |
 | Shuffle button for a random order | Yes | Yes | Yes | Shipped | #123 #141 |  |
 | Sort by author, and the author under poster titles in Library and Collection (Show Author, on by default) | Yes | Yes | Yes | Shipped | #228 | Kavita, Suwayomi, Komga, OPDS, Calibre and Free Library authors; series without one sort last |
@@ -204,7 +204,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Series page: cover, synopsis (2 lines, expand), genres and tags, chapter list with read state, Continue/Start | Yes | Yes | Yes | Shipped | #5 #115 #116 |  |
-| Tap title, author or tag to search in the app or on the web; Search in App runs in the Search tab (iPhone, iPad) or opens over the series page so Back returns to it (Apple TV) | Yes | Yes | Yes | Shipped | #115 #116 |  |
+| Tap title, author or tag to search in the app or on the web; Search in App opens over the series page so Back returns to it | Yes | Yes | Yes | Shipped | #115 #116 #241 |  |
 | Mark chapters read or unread, chapter options button | Yes | Yes | Yes | Shipped | #11 #45 |  |
 | Series progress: chapters read and percent read | Yes | Yes | Yes | Shipped | #74 #115 |  |
 | Release groups: each chapter names its scanlation team; series with several teams get a Release menu (All or one team, with chapter counts); reading follows the picked team, other teams fill its gaps, and the reader says when the next chapter is from another team | Yes | Yes | Yes | Shipped | #229 | Suwayomi scanlator, Kavita/Komga ComicInfo Translator, Suwayomi download names in folders; per-series choice, Fill Gaps default in Customize Home |
@@ -268,9 +268,12 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | EPUB and text books: font, size, line spacing, Dark/Sepia/Light, one or two columns, contents | Yes | Yes | Yes | Shipped | #22 #93 | Settings per profile, like a Kindle |
+| EPUB chapter navigation: previous / next chapter and jump from Contents, on top of page turning | Yes | Yes | Yes | Open PR | #245 | iPhone/iPad bottom bar; Apple TV Down opens Contents; controller L1/R1 |
 | PDF read as pages in the page and vertical readers | Yes | Yes | Yes | Shipped | #22 #95 #248 | Kavita PDFs open after the first page's few hundred KB while the rest downloads behind (whole download with a progress bar and Cancel when a server has no ranges), then open at once; pages drawn sharp on the device |
+| PDF chapters from the PDF's own outline: In This Book list, previous / next chapter | Yes | Yes | Yes | Open PR | #245 | Read from the PDF the device draws (Kavita, OPDS, Calibre, folders), even while it downloads; Komga fetches the file once in the background; kept per book |
 | Picture-only EPUBs open in the image readers | Yes | Yes | Yes | Shipped | #93 |  |
 | Footnote pop-ups, paragraph-exact Kavita resume | No | No | No | Planned | docs/BOOKS-AND-PDF.md |  |
+| Lightning-fast book opening: even very long EPUB chapters open and re-flow in a blink | No | No | No | Planned | #303 | Headline feature (John 2026-12-05). Engine per platform from the #303 device benchmark: WebKit on iPhone/iPad, TextKit 2 on Apple TV. Measured on a 249 KB chapter: iPhone 16 Pro opens in 83 ms (today 1667), iPad Air 13 in 67 ms (today 1200), Apple TV 4K in 469 ms (today 3086); text size change 123 / 126 / 474 ms. Engine PRs add an open-time budget test so it can't regress. |
 
 ### Picture and page tools
 
@@ -280,11 +283,11 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Page Tone: warm cream or sepia reading tint on every page, per series with a global default | Yes | Yes | Yes | Shipped | #224 | Paged and vertical readers; live GPU effect, combines with Night (Invert) |
 | Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series | Yes | Yes | Yes | Shipped | #35 #149 | Paged reader only; changes only scans with yellowed or gray paper, color art keeps its darks; no AI service, nothing leaves the device |
 | Whole-chapter preload, next chapter at 70%, last 3 chapters kept | Yes | Yes | Yes | Shipped | #6 #9 #120 |  |
-| Failed pages retry in place, never kick you out of the chapter | Yes | Yes | Yes | Shipped | #23 |  |
+| Failed pages retry in place, never kick you out of the chapter | Yes | Yes | Yes | Shipped | #23 | One Try Again button on the failed page (Select on Apple TV); a tap elsewhere keeps its usual job |
 | Progress never lost: saved every page, exact resume, survives upgrades | Yes | Yes | Yes | Shipped | #21 #70 |  |
 | Natural (number-aware) sort for pages, chapters and files | Yes | Yes | Yes | Shipped | #23 |  |
-| Apple Pencil ink over CBZ and PDF pages in up to 3 layers you can show, hide, rename and delete, with undo and redo (palette, two- and three-finger taps), a layer menu on the palette, a corner show/hide button, the page hidden under the ink for tracing and a first-use gesture demo, shared with the page or exported as a PDF; on iPad the Pencil draws the moment it touches (or only while annotating), Annotate on iPhone | n/a | Yes | Yes | In progress | #138 #146 #190 | Ink, layers page, Apple Pencil Draws, Share Page with ink, PDF export of annotated pages and the Pages strip mark in the page reader; the app's own tool palette (pen, marker, eraser, lasso, color, width, undo) stays where it is dropped, per orientation, and collapses to a button |
-| Japanese Look Up: hold a bubble any time (nothing to turn on, nothing read ahead: the hold reads just the text under your finger; hold then drag to carry the selection along the sentence or across a compound) for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language | n/a | Yes | Yes | Shipped | #143 #174 | JMdict/KANJIDIC2 dictionary downloaded on first use; meanings in 8 more JMdict languages as optional downloads, others machine-translated on device; panel labels in 14 languages; best installed Japanese voice with picker and rate; vertical text needs iOS 26; saved words and Anki later |
+| Apple Pencil ink over CBZ and PDF pages in up to 3 layers you can show, hide, rename and delete, with Apple's own tool picker, undo and redo (top bar, two- and three-finger taps), a quick layer panel on the top bar (add, pick and hide layers and the page), pinch and pan that move page and ink together, a corner show/hide button, the page hidden under the ink for tracing and a first-use gesture demo, shared with the page or exported as a PDF; on iPad the Pencil draws the moment it touches (or only while annotating), Annotate on iPhone | n/a | Yes | Yes | In progress | #138 #146 #190 | Ink, layers page, Apple Pencil Draws, Share Page with ink, PDF export of annotated pages and the Pages strip mark in the page reader; Apple's PKToolPicker for tools; Undo, Redo and Layers on the top bar while annotating; ink locked to the page's zoom |
+| Japanese Look Up: hold a bubble any time (nothing to turn on, nothing read ahead: the hold reads just the text under your finger; hold then drag to carry the selection along the sentence or across a compound) for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language | n/a | Yes | Yes | Shipped | #143 #174 | JMdict/KANJIDIC2 dictionary downloaded on first use; meanings in 8 more JMdict languages as optional downloads (picking one downloads it), others machine-translated on device automatically; every word a chip coloured by JLPT level, unknown words dashed with their kanji; page furigana mends misread kanji; panel labels in 14 languages; best installed Japanese voice with picker and rate; vertical text needs iOS 26; saved words and Anki later |
 | Look Up reads slang and words stretched for emphasis (すげー, あっっつい, すご〜い, おいしぃ) as the plain word, and the card says so ("あっっつい = あつい, stretched for emphasis") | n/a | Yes | Yes | Shipped | #252 | Only tried when the printed form is not a word; an extra っ only on adjectives, adverbs and exclamations |
 | Look Up leads with the meaning that fits the sentence ("In this sentence (likely)"), other meanings folded one tap away: from how the word is used (noun, adverb, with する, な-adjective) | n/a | Yes | Yes | Shipped | #254 #255 #256 | Grammar layer on every device; translation match and Apple on-device model come next; nothing leaves the device |
 
