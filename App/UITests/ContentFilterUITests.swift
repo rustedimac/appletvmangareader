@@ -200,15 +200,32 @@ final class ContentFilterUITests: XCTestCase {
         XCTAssertTrue(focus(horror, .down, maxPresses: 30))
         remote.press(.select)
         let hidden = app.element("settingsPicker.option.Hidden")
-        XCTAssertTrue(hidden.waitForExistence(timeout: 10), "the Visible / Blurred / Hidden choices didn't open")
-        XCTAssertTrue(app.element("settingsPicker.option.Blurred").exists)
+        XCTAssertTrue(hidden.waitForExistence(timeout: 10), "the level choices didn't open")
+        for level in ["Visible", "Not on Home", "Blurred", "Blurred and Locked"] {
+            XCTAssertTrue(app.element("settingsPicker.option.\(level)").exists, "no \(level) choice")
+        }
         select(hidden, .down)
         XCTAssertTrue(waitUntil(horror, "value == 'Hidden'"))
     }
 
-    /// Blurred without a parental PIN asks for one first: there'd be
-    /// nothing to ask for when the series opens.
-    func testBlurringAGenreAsksForAPINFirst() {
+    /// Blurred and Locked without a parental PIN asks for one first:
+    /// there'd be nothing to ask for when the series opens.
+    func testLockingAGenreAsksForAPINFirst() {
+        let app = launch(["-demoServers", "-uiTestingTab", "settings"])
+        select(app.element("settings.content"))
+        let horror = app.element("content.genre.Horror")
+        XCTAssertTrue(scrollTo(horror), "demo genres didn't load")
+        XCTAssertTrue(focus(horror, .down, maxPresses: 30))
+        remote.press(.select)
+        let locked = app.element("settingsPicker.option.Blurred and Locked")
+        XCTAssertTrue(locked.waitForExistence(timeout: 10))
+        select(locked, .down)
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10), "no prompt to set a PIN first")
+        XCTAssertEqual(horror.value as? String, "Visible", "Blurred and Locked applied without a parental PIN")
+    }
+
+    /// Blurred (cover only) needs no parental PIN: it applies right away.
+    func testBlurringAGenreNeedsNoPIN() {
         let app = launch(["-demoServers", "-uiTestingTab", "settings"])
         select(app.element("settings.content"))
         let horror = app.element("content.genre.Horror")
@@ -218,8 +235,8 @@ final class ContentFilterUITests: XCTestCase {
         let blurred = app.element("settingsPicker.option.Blurred")
         XCTAssertTrue(blurred.waitForExistence(timeout: 10))
         select(blurred, .down)
-        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 10), "no prompt to set a PIN first")
-        XCTAssertEqual(horror.value as? String, "Visible", "Blurred applied without a parental PIN")
+        XCTAssertTrue(waitUntil(horror, "value == 'Blurred'"), "Blurred didn't apply")
+        XCTAssertFalse(app.alerts.firstMatch.exists, "Blurred asked for a parental PIN")
     }
 
     /// Seed "blurred": Horror (every fifth demo series) is Blurred behind
@@ -262,6 +279,43 @@ final class ContentFilterUITests: XCTestCase {
         XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10), "the PIN didn't open the series")
     }
 
+    /// Seed "coverBlurred": Horror is Blurred (cover only). With a parental
+    /// PIN set, its series still open without it; they stay off Home.
+    func testCoverBlurredGenreOpensWithoutThePIN() {
+        let app = launch(["-demoServers", "-uiTestingSeed", "coverBlurred", "-uiTestingTab", "search"])
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        for _ in 0..<3 where !((field.value as? String) ?? "").contains("Lantern") {
+            remote.press(.down)
+            usleep(800_000)
+            field.typeText("Lantern")
+            usleep(500_000)
+        }
+        XCTAssertTrue(((field.value as? String) ?? "").contains("Lantern"), "the search field never took the query")
+        let poster = app.buttons.matching(identifier: "poster.35").firstMatch
+        XCTAssertTrue(poster.waitForExistence(timeout: 15))
+        let value = poster.value as? String ?? ""
+        XCTAssertTrue(value.hasPrefix("blurred"), "poster 35 isn't blurred")
+        XCTAssertFalse(value.contains("PIN"), "a cover-only Blurred poster says it needs the PIN")
+
+        let anyPoster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.' AND hasFocus == true")).firstMatch
+        for _ in 0..<4 where !anyPoster.exists {
+            remote.press(.down)
+            usleep(500_000)
+        }
+        XCTAssertTrue(focus(poster, .right, maxPresses: 8))
+        remote.press(.select)
+        XCTAssertTrue(app.element("series.title").waitForExistence(timeout: 10), "the series didn't open")
+        XCTAssertFalse(app.element("pin.title").exists, "a cover-only Blurred series asked for the PIN")
+    }
+
+    func testCoverBlurredGenreLeavesHome() {
+        let app = launch(["-demoServers", "-uiTestingSeed", "coverBlurred", "-uiTestingTab", "home"])
+        XCTAssertTrue(app.buttons.matching(identifier: "poster.89").firstMatch.waitForExistence(timeout: 15))
+        XCTAssertFalse(app.buttons.matching(identifier: "poster.90").firstMatch.exists)
+        XCTAssertFalse(app.buttons.matching(identifier: "poster.85").firstMatch.exists)
+    }
+
     /// Blurred series never show on Home. Demo Recently Updated lists 90,
     /// 89, 88…; 90 and 85 are Horror.
     func testBlurredGenreLeavesHome() {
@@ -275,7 +329,7 @@ final class ContentFilterUITests: XCTestCase {
     /// genres of ticked libraries. Demo "Every Third" (short) has only
     /// Adventure series, so unticking "All Series" on both demo servers
     /// takes Comedy and Mystery off the list.
-    /// A whole library or category is Visible, Blurred or Hidden too, for
+    /// A whole library or category has a level too, for
     /// every profile; a Hidden one's genres leave the genre list.
     func testHidingALibraryDropsItsGenres() {
         let app = launch(["-demoServers", "-uiTestingTab", "settings"])

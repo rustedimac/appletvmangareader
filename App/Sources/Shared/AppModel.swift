@@ -976,9 +976,8 @@ final class AppModel {
         contentGates = loaded
     }
 
-    /// Series from local data that may show where the reader opens straight
-    /// away (Continue Reading kept here, Up to Date, Bookmarks): neither
-    /// Hidden nor Blurred.
+    /// Series from local data that may show on Home (Continue Reading
+    /// kept here, Up to Date): only Visible ones.
     func visibleSeries(_ series: [SeriesSummary]) -> [SeriesSummary] {
         visibleSeries(series, upTo: .visible)
     }
@@ -994,33 +993,54 @@ final class AppModel {
                                          upTo: level)
     }
 
-    /// Visible, Blurred or Hidden for the active profile. A series a
-    /// filtered client marked `isBlurred` is Blurred; otherwise the loaded
+    /// The series' level for the active profile. A series a filtered
+    /// client marked (`filterLevel`) is at least that; otherwise the loaded
     /// gates decide (a server not loaded yet counts as Hidden, so callers
     /// treat anything but `.visible` as gated).
     func contentLevel(of series: SeriesSummary) -> ContentLevel {
         let filter = contentFilter(for: series.ref.serverID)
         guard filter.isActive else { return .visible }
         let local = ContentVisibility.level(of: series, filter: filter, gates: contentGates)
-        return series.isBlurred ? max(local, .blurred) : local
+        return max(local, series.filterLevel)
     }
 
-    /// Whether a poster or page preview of this series is blurred and
-    /// opening it asks for the parental PIN.
-    /// Server lists mark their Blurred series themselves (`isBlurred`);
-    /// series from local data are only listed once their server's gate
-    /// has loaded, so a missing gate doesn't blur a whole server's posters.
-    func isBlurred(_ series: SeriesSummary) -> Bool {
+    /// The level of a series that's already listed, for how to show it.
+    /// Server lists mark their series themselves (`filterLevel`); series
+    /// from local data are only listed once their server's gate has
+    /// loaded, so a missing gate counts as Visible here (it doesn't blur a
+    /// whole server's posters).
+    func listedLevel(of series: SeriesSummary) -> ContentLevel {
         let filter = contentFilter(for: series.ref.serverID)
-        guard filter.blursAnything else { return false }
-        if series.isBlurred || filter.categoryLevel(of: series) != .visible { return true }
-        return (contentGates[series.ref.serverID]?.level(of: series.ref.seriesID) ?? .visible) != .visible
+        guard filter.keepsAnythingOffHome else { return .visible }
+        let gate = contentGates[series.ref.serverID]?.level(of: series.ref.seriesID) ?? .visible
+        return max(series.filterLevel, filter.categoryLevel(of: series), gate)
+    }
+
+    /// Whether a poster or page preview of this series is blurred
+    /// (Blurred, or Blurred and Locked).
+    func isBlurred(_ series: SeriesSummary) -> Bool { listedLevel(of: series).blursCover }
+
+    /// Whether opening this series asks for the parental PIN first:
+    /// Blurred and Locked, with a PIN set (without one there's nothing to
+    /// ask for, so it opens).
+    func asksPIN(toOpen series: SeriesSummary) -> Bool {
+        hasParentalPIN && listedLevel(of: series).asksPIN
+    }
+
+    /// Whether a listed series may show on Home: only Visible ones.
+    func showsOnHome(_ series: SeriesSummary) -> Bool { listedLevel(of: series) == .visible }
+
+    /// What VoiceOver says about a listed series' cover, or "".
+    func blurNote(_ series: SeriesSummary) -> String {
+        let level = listedLevel(of: series)
+        guard level.blursCover else { return "" }
+        return level.asksPIN && hasParentalPIN ? "blurred, needs the parental PIN" : "blurred"
     }
 
     /// The active profile's bookmarks, leaving out series its content
-    /// filter hides.
+    /// filter hides or locks (a bookmark opens the reader directly).
     var visibleBookmarks: [Bookmark] {
-        let allowed = Set(visibleSeries(bookmarks.map(\.series)).map(\.ref))
+        let allowed = Set(visibleSeries(bookmarks.map(\.series), upTo: .strictestOpen).map(\.ref))
         return bookmarks.filter { allowed.contains($0.series.ref) }
     }
 

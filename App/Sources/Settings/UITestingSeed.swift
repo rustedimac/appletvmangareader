@@ -9,7 +9,9 @@ import MangaCore
 /// - `-uiTestingSeed pins`: parental PIN 1111; "Me" asks for it on open,
 ///   "Kid" doesn't; Horror is hidden (for every profile).
 /// - `-uiTestingSeed blurred`: parental PIN 1111, the Horror genre Blurred
-///   (every fifth demo series) for every profile
+///   and Locked (every fifth demo series) for every profile
+/// - `-uiTestingSeed coverBlurred`: parental PIN 1111, the Horror genre
+///   Blurred (cover only, opens without the PIN) for every profile
 /// - `-uiTestingSeed filtered`: the Horror genre hidden for every profile
 ///   (use with `-demoServers`; Horror is every fifth demo series).
 /// - `-uiTestingSeed multiAddress`: a Kavita server with a home and a remote address.
@@ -89,6 +91,8 @@ enum UITestingSeed {
             if let me = s.profiles.first { s.setRequiresPINToOpen(true, profile: me.id) }
         case "blurred":
             s.setContentRules(ContentRules(filter: ContentFilter(blurredGenres: ["Horror"])))
+        case "coverBlurred":
+            s.setContentRules(ContentRules(filter: ContentFilter(mildGenres: ["Horror": .coverBlurred])))
         case "filtered":
             s.setContentRules(ContentRules(filter: ContentFilter(hiddenGenres: ["Horror"])))
         case "onlyMe":
@@ -129,7 +133,7 @@ enum UITestingSeed {
     static func seedPINs(_ state: AppState, into pins: PINStore) {
         guard isUITesting else { return }
         switch value(after: "-uiTestingSeed") {
-        case "pins", "blurred": pins.setParentalPIN("1111")
+        case "pins", "blurred", "coverBlurred": pins.setParentalPIN("1111")
         case "buttonPIN": pins.setParentalPIN(buttonPIN, kind: .buttons)
         default: break
         }

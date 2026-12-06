@@ -12,10 +12,11 @@ struct SeriesDetailView: View {
     let series: SeriesSummary
 
     var body: some View {
-        // A series the profile's filter blurs asks for the parental PIN on
-        // every visit before any of it (cover, chapters, pages) loads. With
-        // no parental PIN set there's nothing to ask for, so it opens.
-        if model.isBlurred(series) && model.hasParentalPIN {
+        // A Blurred and Locked series asks for the parental PIN on every
+        // visit before any of it (cover, chapters, pages) loads. With no
+        // parental PIN set there's nothing to ask for, so it opens; so do
+        // Blurred (cover only) and Not on Home series.
+        if model.asksPIN(toOpen: series) {
             PINGate(reason: "Enter the parental PIN to open \(series.title).") {
                 SeriesDetailContent(series: series)
             }

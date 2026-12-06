@@ -6,7 +6,7 @@ import MangaCore
 /// no cover.
 ///
 /// `blurred` is for series a profile's content filter blurs
-/// (`ContentLevel.blurred`): the cover is blurred past recognition, with
+/// (`ContentLevel.blursCover`): the cover is blurred past recognition, with
 /// nothing on top (no lock), so only the title (under the poster) tells
 /// what it is. The title card is left out too, since it would sit unblurred.
 struct PosterImage: View {
