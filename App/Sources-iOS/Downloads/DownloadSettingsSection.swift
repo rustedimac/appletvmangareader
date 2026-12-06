@@ -31,7 +31,7 @@ struct DownloadSettingsRow: View {
                 DownloadSettingsPage()
             } label: {
                 HStack {
-                    Label("Downloads", systemImage: "arrow.down.circle")
+                    Label("Downloads", panelImage: "arrow.down.circle")
                     Spacer()
                     Text(DownloadSize.label(downloads.downloadedBytes))
                         .font(TextStyle.detail)

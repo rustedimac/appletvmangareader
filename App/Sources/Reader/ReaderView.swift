@@ -586,7 +586,7 @@ struct ReaderHUD: View {
                     .accessibilityIdentifier("reader.hud.title")
                 ReaderClock()
                 HStack(spacing: 12) {
-                    Image(systemName: "playpause.fill")
+                    Image(panelName: "playpause.fill")
                     Text(ReaderControls.hudHint)
                 }
                 .font(.callout)
@@ -658,7 +658,7 @@ struct ReaderBookmarkOverlay: View {
         ZStack {
             // iPhone/iPad: `ReaderBookmarkRibbon`, inside the safe area.
             if Platform.isTV, session.isShowingBookmarkedPage, !session.isMenuPresented {
-                Image(systemName: "bookmark.fill")
+                Image(panelName: "bookmark.fill")
                     .font(.system(size: 44))
                     .foregroundStyle(.red)
                     .shadow(radius: 4)
@@ -670,7 +670,7 @@ struct ReaderBookmarkOverlay: View {
             }
             // iPhone/iPad: `ReaderNoticeBanner`, placed against the bars.
             if Platform.isTV, let notice = session.notice {
-                Label(notice.text, systemImage: notice.systemImage)
+                Label(notice.text, panelImage: notice.systemImage)
                     .font(.callout)
                     .padding(.horizontal, 28)
                     .padding(.vertical, 14)
@@ -702,7 +702,7 @@ struct ReaderNoticeBanner: View {
     let belowTopBar: Bool
 
     var body: some View {
-        Label(notice.text, systemImage: notice.systemImage)
+        Label(notice.text, panelImage: notice.systemImage)
             .font(.callout)
             .lineLimit(2)
             .multilineTextAlignment(.center)
@@ -732,7 +732,7 @@ struct ReaderBookmarkRibbon: View {
     @State private var safeTop: CGFloat = 0
 
     var body: some View {
-        Image(systemName: "bookmark.fill")
+        Image(panelName: "bookmark.fill")
             .font(.system(size: Self.size))
             .foregroundStyle(.red)
             .shadow(color: .black.opacity(0.3), radius: 2)
@@ -764,7 +764,7 @@ struct ReaderControlsHint: View {
         ZStack {
             // Remote hints; touch screens show their controls at open instead.
             if Platform.isTV, visible, !session.isMenuPresented, session.notice == nil {
-                Label(ReaderControls.hint(for: session.settings.mode), systemImage: "appletvremote.gen4")
+                Label(ReaderControls.hint(for: session.settings.mode), systemImage: "appletvremote.gen4") // system-symbol: hardware keeps Apple's glyph
                     .font(.callout)
                     .padding(.horizontal, 28)
                     .padding(.vertical, 14)

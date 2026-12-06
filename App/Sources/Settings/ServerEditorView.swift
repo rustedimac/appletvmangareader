@@ -173,7 +173,7 @@ struct ServerEditorView: View {
                                    saveLabel: editing == nil ? "Add Server" : "Save",
                                    receive: receiveFromPhone)
                 } label: {
-                    Label("Set Up from Your Phone", systemImage: "qrcode")
+                    Label("Set Up from Your Phone", panelImage: "qrcode")
                 }
                 .accessibilityIdentifier("serverEditor.phoneSetup")
             } footer: {
@@ -197,7 +197,7 @@ struct ServerEditorView: View {
                         Button {
                             draft.alternateAddresses.append("")
                         } label: {
-                            Label("Add Another Address", systemImage: "plus")
+                            Label("Add Another Address", panelImage: "plus")
                         }
                         .accessibilityIdentifier("serverEditor.addAddress")
                     }
@@ -322,8 +322,8 @@ struct ServerEditorView: View {
         switch test {
         case .idle: EmptyView()
         case .running: ProgressView()
-        case .success: Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-        case .failure: Image(systemName: "xmark.octagon.fill").foregroundStyle(.red)
+        case .success: Image(panelName: "checkmark.circle.fill").foregroundStyle(.green)
+        case .failure: Image(panelName: "xmark.octagon.fill").foregroundStyle(.red)
         }
     }
 
@@ -458,7 +458,7 @@ struct ServerEditorView: View {
                 let folderName = url == LocalFolderAccess.onThisDeviceURL ? "Manga Reader Folder" : url.lastPathComponent
                 // One element read as the name: the folder symbol's own
                 // label ("Move") isn't read.
-                Label(folderName, systemImage: "folder")
+                Label(folderName, panelImage: "folder")
                     .lineLimit(1)
                     .accessibilityElement(children: .ignore)
                     .accessibilityLabel(folderName)

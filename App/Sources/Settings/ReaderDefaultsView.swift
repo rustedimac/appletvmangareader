@@ -241,20 +241,20 @@ struct ReaderDefaultsView: View {
                     .accessibilityIdentifier("readerDefaults.lookUpHold")
                 if LookupModelPick.isEligibleDevice {
                     Toggle(isOn: $lookupModelPick) {
-                        Label("Apple Intelligence", systemImage: "apple.intelligence")
+                        Label("Apple Intelligence", panelImage: "apple.intelligence")
                     }
                     .accessibilityIdentifier("readerDefaults.lookUpModelPick")
                 }
                 NavigationLink {
                     LookupVoiceSettingsView()
                 } label: {
-                    Label("Voice", systemImage: "speaker.wave.2")
+                    Label("Voice", panelImage: "speaker.wave.2")
                 }
                 .accessibilityIdentifier("readerDefaults.lookUpVoice")
                 NavigationLink {
                     LookupSettingsView()
                 } label: {
-                    Label("Dictionary", systemImage: "character.book.closed")
+                    Label("Dictionary", panelImage: "character.book.closed")
                 }
                 .accessibilityIdentifier("readerDefaults.lookUpDictionary")
             } header: {

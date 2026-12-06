@@ -37,7 +37,7 @@ struct BlindPINPadView: View {
     var body: some View {
         VStack(spacing: 44) {
             VStack(spacing: 14) {
-                Image(systemName: "lock.fill")
+                Image(panelName: "lock.fill")
                     .font(.system(size: 50))
                     .foregroundStyle(.secondary)
                 Text(title)
@@ -112,7 +112,7 @@ struct BlindPINPadView: View {
         Button {
             press(button, at: ProcessInfo.processInfo.systemUptime)
         } label: {
-            Image(systemName: symbol)
+            Image(panelName: symbol)
                 .frame(width: Size.minTarget, height: Size.minTarget)
         }
         .buttonStyle(.bordered)
