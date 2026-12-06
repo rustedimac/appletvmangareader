@@ -26,6 +26,9 @@ struct ReaderMenu: View {
     @Environment(AppModel.self) private var model
     @State private var tab: Tab = .settings
     @FocusState private var focus: String?
+    /// The groups that are open under the everyday rows (`ReaderMenuGroup`
+    /// raw values). They stay as they were left, on this device.
+    @State private var openGroups = ReaderMenuGroups.initial
     #if os(iOS)
     /// The open chapter's ink (docs/ANNOTATIONS.md). Nil in the book reader;
     /// its session is nil in the tutorial and the vertical reader.
@@ -51,6 +54,7 @@ struct ReaderMenu: View {
         }
     }
 
+
     private var settings: ReaderSettings { session.settings }
 
     var body: some View {
@@ -63,6 +67,9 @@ struct ReaderMenu: View {
                 .navigationTitle("Options")
                 .toolbar(.hidden, for: .navigationBar)
                 .containerBackground(.clear, for: .navigation)
+                // The top bar Layers panel's "Layers…" opens the options on the layers page.
+                .onAppear { openRequestedLayers() }
+                .onChange(of: annotations?.layersPageRequested) { _, _ in openRequestedLayers() }
                 .navigationDestination(for: ReaderMenuPage.self) { page in
                     switch page {
                     case .layers:
@@ -77,11 +84,25 @@ struct ReaderMenu: View {
         #endif
     }
 
+    #if os(iOS)
+    private func openRequestedLayers() {
+        guard let annotations, annotations.layersPageRequested else { return }
+        annotations.layersPageRequested = false
+        if pages.last != .layers { pages = [.layers] }
+    }
+    #endif
+
     private var menu: some View {
         layout
             .tvFocusSection()
             .defaultFocus($focus, initialFocus)
-            .onAppear { setFocus(initialFocus) }
+            .onAppear {
+                if session.menuTab == Tab.chapters.rawValue {
+                    tab = .chapters
+                } else {
+                    setFocus(initialFocus)
+                }
+            }
             // Menu closes an open list of choices first, then the drawer
             // (`ReaderSession.back()`). `ReaderRemoteCatcher` takes Menu while
             // the drawer is open, so this works whatever has focus, even none;
@@ -168,7 +189,16 @@ struct ReaderMenu: View {
                     case .settings:
                         settingsPane
                     case .chapters:
-                        ChapterListPane(session: session, focus: $focus, proxy: proxy)
+                        if session.hasOutline {
+                            // A PDF with chapters of its own: those first
+                            // (where you are, focused), then the series'
+                            // books. Four tabs didn't fit an iPhone sheet.
+                            OutlineListPane(session: session, focus: $focus, proxy: proxy)
+                            ChapterListPane(session: session, focus: $focus, proxy: proxy,
+                                            title: "All Chapters", focusesCurrent: false)
+                        } else {
+                            ChapterListPane(session: session, focus: $focus, proxy: proxy)
+                        }
                     case .bookmarks:
                         BookmarkListPane(session: session, focus: $focus)
                     }
@@ -187,10 +217,21 @@ struct ReaderMenu: View {
                 guard key?.hasPrefix("tab.") == true else { return }
                 withAnimation { proxy.scrollTo(Self.topID, anchor: .top) }
             }
+            #if os(iOS)
+            // Opened while annotating: straight to the Annotations group
+            // (John, 2026-12-03), opened and at the top of what shows. The
+            // group isn't saved as open for next time.
+            .onAppear {
+                guard annotations?.isAnnotating == true else { return }
+                openGroups.insert(ReaderMenuGroup.annotations.rawValue)
+                DispatchQueue.main.async { proxy.scrollTo(Self.annotationsID, anchor: .top) }
+            }
+            #endif
         }
     }
 
     private static let topID = "reader.menu.top"
+    private static let annotationsID = "reader.menu.annotations.group"
 
     /// The drawer's spacing on the TV canvas, and the touch values for the
     /// iPhone sheet and iPad popover (iOS form margins, 44 pt targets).
@@ -333,39 +374,32 @@ struct ReaderMenu: View {
     /// Steppers (column width, auto-scroll, brightness, contrast) keep
     /// their − value + buttons.
     private var settingsPane: some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            #if os(tvOS)
-            ForEach(ReaderMenuOptions.items(for: settings)) { item in
+        let plan = ReaderMenuOptions.plan(for: settings, touch: !Platform.isTV)
+        return VStack(alignment: .leading, spacing: Space.s) {
+            // The first screen: what people change while reading. The rest
+            // sits in groups that open in place (John, 2026-12-04), the
+            // same on Apple TV, iPhone and iPad.
+            #if os(iOS)
+            sectionTitle(ReaderMenuSection.reading.title, identifier: "reader.menu.section.reading",
+                         changed: ReaderMenuOptions.differs(plan.everyday, settings: settings, defaults: seriesDefaults))
+            #endif
+            ForEach(plan.everyday) { item in
                 row(item)
             }
-            if settings.mode == .paged {
-                stepperSection("Page Timer") { playControls }
-            }
+            #if os(tvOS)
+            // iPhone and iPad use the screen's own brightness instead.
+            pictureRow(.brightness)
+            #endif
             Divider().padding(.vertical, Space.s)
-            #else
-            // iPhone/iPad: titled groups (Reading, Pages, Display, Taps and
-            // Zoom, Vertical Scroll), each closed by a divider like Picture below, so the
-            // list reads as groups however long it grows.
-            ForEach(ReaderMenuOptions.touchSections(for: settings)) { group in
-                sectionTitle(group.section.title, identifier: "reader.menu.section.\(group.id)",
-                             changed: ReaderMenuOptions.differs(group.items, settings: settings, defaults: seriesDefaults))
-                ForEach(group.items.filter { $0 != .orientationLock || Platform.canLockOrientation }) { item in
-                    row(item)
-                }
-                // The page timer turns pages: with the page rows, as
-                // Auto-Scroll sits with the vertical reader's.
-                if group.section == .pages {
-                    stepperSection("Page Timer") { playControls }
-                    PanelFootnote(playCaption)
-                }
-                Divider().padding(.vertical, Space.s)
+            ForEach(plan.groups) { group in
+                settingsGroup(group)
             }
+            #if os(iOS)
             // The page reader's ink, its own group between the reading
             // rows and Picture (settings stay grouped, John): never in the
             // tutorial or the vertical reader.
             if let annotations, annotations.session != nil {
                 annotationsPane(annotations)
-                Divider().padding(.vertical, Space.s)
             }
             #endif
             picturePane
@@ -383,6 +417,68 @@ struct ReaderMenu: View {
             }
         }
         .padding(.top, MenuMetrics.paneTop)
+    }
+
+    /// One closed group of setting rows: its title row, and its rows while
+    /// it is open.
+    @ViewBuilder
+    private func settingsGroup(_ group: ReaderMenuOptions.Plan.Group) -> some View {
+        groupHeader(group.group,
+                    changed: ReaderMenuOptions.differs(group.items, settings: settings, defaults: seriesDefaults))
+        if openGroups.contains(group.group.rawValue) {
+            ForEach(group.items.filter { $0 != .orientationLock || Platform.canLockOrientation }) { item in
+                row(item)
+            }
+            // The page timer turns pages: with the page rows, as
+            // Auto-Scroll sits with the vertical reader's.
+            if group.group == .display, settings.mode == .paged {
+                stepperSection("Page Timer") { playControls }
+                #if os(iOS)
+                PanelFootnote(playCaption)
+                #endif
+            }
+        }
+    }
+
+    /// A group's title as a row: a click or tap opens the group in place
+    /// and closes it again. The chevron points down while it is closed and
+    /// up while it is open. `changed`: the series has its own value for
+    /// one of the group's rows, so "This Series" sits before the chevron
+    /// (Reset to Default clears it). Never in the tutorial, which saves
+    /// nothing.
+    private func groupHeader(_ group: ReaderMenuGroup, changed: Bool = false) -> some View {
+        let isOpen = openGroups.contains(group.rawValue)
+        let marked = changed && !session.isTutorial
+        let title = group.title(touch: !Platform.isTV)
+        return Button {
+            if isOpen { openGroups.remove(group.rawValue) } else { openGroups.insert(group.rawValue) }
+            ReaderMenuGroups.save(openGroups)
+        } label: {
+            HStack(spacing: Space.s) {
+                Text(title)
+                    .font(.headline)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+                if marked {
+                    Text("This Series")
+                        .font(TextStyle.detail)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                Image(systemName: isOpen ? "chevron.up" : "chevron.down")
+                    .font(.body.weight(.semibold))
+                    .imageScale(.small)
+                    .foregroundStyle(.secondary)
+                    .accessibilityHidden(true)
+            }
+            .padding(.vertical, RowMetrics.textInset)
+            .frame(maxWidth: .infinity, minHeight: RowMetrics.minHeight, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .focused($focus, equals: "group.\(group.rawValue)")
+        .accessibilityLabel(title)
+        .accessibilityValue((isOpen ? "Open" : "Closed") + (marked ? ", changed for this series" : ""))
+        .accessibilityIdentifier(ReaderMenuGroups.identifier(group))
     }
 
     @ViewBuilder
@@ -564,6 +660,10 @@ struct ReaderMenu: View {
             case .color:
                 return spec(key, item.title, PictureColorMode.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: picture.color) { set(\.picture.color, $0) }
+            case .tint:
+                return spec(key, item.title, PageTint.allCases.map { ($0, $0.rawValue, $0.title) },
+                            selected: picture.tint,
+                            footnote: PictureFootnotes.tint) { set(\.picture.tint, $0) }
             case .tone:
                 return spec(key, item.title, PictureTone.allCases.map { ($0, $0.rawValue, $0.title) },
                             selected: picture.tone,
@@ -841,22 +941,27 @@ struct ReaderMenu: View {
     private func annotationsPane(_ annotations: ReaderAnnotations) -> some View {
         let _ = annotations.revision
         return VStack(alignment: .leading, spacing: Space.s) {
-            sectionTitle("Annotations", identifier: "reader.menu.annotations",
-                         changed: ReaderMenuOptions.differs(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad),
-                                                            settings: settings, defaults: seriesDefaults))
-            PanelValueRow(title: "Show Annotations", isOn: annotations.showsAnnotations) {
-                annotations.setShowsAnnotations(!annotations.showsAnnotations)
-            }
-            .accessibilityIdentifier("reader.menu.showAnnotations")
-            PanelValueRow(title: "Layers", value: annotations.layersSummary) { pages.append(.layers) }
-                .accessibilityIdentifier("reader.menu.layers")
-            ForEach(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad)) { item in
-                pickerRow(.setting(item))
-                PanelFootnote("Always draws the moment the Pencil touches a page. While Annotating draws only while Annotate is on.",
-                              leading: MenuMetrics.footnoteLeading)
-                    .accessibilityIdentifier("reader.menu.\(item.rawValue).hint")
+            groupHeader(.annotations,
+                        changed: ReaderMenuOptions.differs(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad),
+                                                           settings: settings, defaults: seriesDefaults))
+            if openGroups.contains(ReaderMenuGroup.annotations.rawValue) {
+                PanelValueRow(title: "Show Annotations", isOn: annotations.showsAnnotations) {
+                    annotations.setShowsAnnotations(!annotations.showsAnnotations)
+                }
+                .accessibilityIdentifier("reader.menu.showAnnotations")
+                PanelValueRow(title: "Layers", value: annotations.layersSummary) { pages.append(.layers) }
+                    .accessibilityIdentifier("reader.menu.layers")
+                PanelValueRow(title: "Show Annotation Gestures", value: "") { annotations.showsDemo = true }
+                    .accessibilityIdentifier("reader.menu.annotationGestures")
+                ForEach(ReaderMenuOptions.annotationItems(for: settings, pad: Platform.isPad)) { item in
+                    pickerRow(.setting(item))
+                    PanelFootnote("Always draws the moment the Pencil touches a page. While Annotating draws only while Annotate is on.",
+                                  leading: MenuMetrics.footnoteLeading)
+                        .accessibilityIdentifier("reader.menu.\(item.rawValue).hint")
+                }
             }
         }
+        .id(Self.annotationsID)
     }
     #endif
 
@@ -868,31 +973,33 @@ struct ReaderMenu: View {
     /// layout settings in the same pane.
     private var picturePane: some View {
         VStack(alignment: .leading, spacing: Space.s) {
-            sectionTitle("Picture", identifier: "reader.menu.picture",
-                         changed: picture.onThisDevice != seriesDefaults.picture.onThisDevice)
-            // iPhone and iPad: no Brightness row; a slide up or down on
-            // the page sets the screen's brightness (ReaderBrightness.swift).
-            ForEach(ReaderMenuOptions.pictureItems(for: settings, brightness: Platform.isTV)) { item in
-                pictureRow(item)
+            groupHeader(.picture, changed: picture.onThisDevice != seriesDefaults.picture.onThisDevice)
+            if openGroups.contains(ReaderMenuGroup.picture.rawValue) {
+                // Brightness isn't here: Apple TV has it with the everyday
+                // rows, and on iPhone and iPad a slide up or down on the
+                // page sets the screen's brightness (ReaderBrightness.swift).
+                ForEach(ReaderMenuOptions.pictureItems(for: settings, brightness: false)) { item in
+                    pictureRow(item)
+                }
+                Button {
+                    // iPhone and iPad have no Brightness row; the value saved
+                    // for Apple TV stays as it is.
+                    var reset = PictureSettings.default
+                    if !Platform.isTV { reset.brightness = picture.brightness }
+                    set(\.picture, reset)
+                } label: {
+                    Text("Reset Picture").lineLimit(1).padding(.vertical, RowMetrics.textInset)
+                }
+                    .disabled(picture.onThisDevice.isDefault)
+                    .font(.callout)
+                    .focused($focus, equals: "picture.reset")
+                    .accessibilityIdentifier("reader.menu.picture.reset")
+                    // A full-width section, so pressing down from any option
+                    // above (even the right-most) lands here rather than on
+                    // the defaults buttons further down.
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .tvFocusSection()
             }
-            Button {
-                // iPhone and iPad have no Brightness row; the value saved
-                // for Apple TV stays as it is.
-                var reset = PictureSettings.default
-                if !Platform.isTV { reset.brightness = picture.brightness }
-                set(\.picture, reset)
-            } label: {
-                Text("Reset Picture").lineLimit(1).padding(.vertical, RowMetrics.textInset)
-            }
-                .disabled(picture.onThisDevice.isDefault)
-                .font(.callout)
-                .focused($focus, equals: "picture.reset")
-                .accessibilityIdentifier("reader.menu.picture.reset")
-                // A full-width section, so pressing down from any option
-                // above (even the right-most) lands here rather than on
-                // the defaults buttons further down.
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .tvFocusSection()
         }
     }
 
@@ -917,6 +1024,12 @@ struct ReaderMenu: View {
             }
         case .color, .tone, .sharpen:
             pickerRow(.picture(item))
+        case .tint:
+            pickerRow(.picture(item))
+            #if os(iOS)
+            // The system pop-up menu has no room for the footnote.
+            PanelFootnote(PictureFootnotes.tint, leading: MenuMetrics.footnoteLeading)
+            #endif
         case .denoise:
             pickerRow(.picture(item))
             #if os(iOS)
@@ -1015,15 +1128,21 @@ private struct ChapterListPane: View {
     let session: ReaderSession
     var focus: FocusState<String?>.Binding
     let proxy: ScrollViewProxy
+    /// A heading over the list (when the PDF's own chapters come first).
+    var title: String? = nil
+    /// Scroll to and focus the open chapter when the pane appears.
+    var focusesCurrent = true
 
     var body: some View {
         LazyVStack(alignment: .leading, spacing: 16) {
+            if let title { PaneHeading(title: title) }
             ForEach(session.chapters) { chapter in
                 row(chapter).id(chapter.id)
             }
         }
         .padding(.top, ReaderMenu.MenuMetrics.paneTop)
         .onAppear {
+            guard focusesCurrent else { return }
             let current = session.chapter.id
             proxy.scrollTo(current, anchor: .center)
             DispatchQueue.main.async { focus.wrappedValue = "chapter.\(current)" }
@@ -1054,6 +1173,66 @@ private struct ChapterListPane: View {
         .focused(focus, equals: "chapter.\(chapter.id)")
         .accessibilityAddTraits(isCurrent ? .isSelected : [])
         .accessibilityIdentifier("reader.menu.chapter.\(chapter.id)")
+    }
+}
+
+/// A small heading inside the Chapters tab.
+private struct PaneHeading: View {
+    let title: String
+
+    var body: some View {
+        Text(title)
+            .font(.callout.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// A PDF's outline (its own chapters). Picking one opens its first page
+/// and closes the options; the chapter you're in is marked and focused.
+private struct OutlineListPane: View {
+    let session: ReaderSession
+    var focus: FocusState<String?>.Binding
+    let proxy: ScrollViewProxy
+
+    var body: some View {
+        let stops = session.outlineStops
+        let current = session.currentOutlineStop?.index ?? stops.first?.index
+        LazyVStack(alignment: .leading, spacing: 16) {
+            PaneHeading(title: "In This Book")
+            ForEach(stops, id: \.index) { stop in
+                Button {
+                    session.jump(toPage: stop.page)
+                } label: {
+                    HStack(spacing: 20) {
+                        Text(stop.title).lineLimit(1)
+                        Spacer(minLength: 20)
+                        if stop.index == current {
+                            Text("Reading").foregroundStyle(.secondary)
+                        } else {
+                            Text("\(stop.page + 1)").monospacedDigit().foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.leading, CGFloat(min(stop.level, 4)) * platformValue(tv: 36, touch: 16))
+                    .font(.callout)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .id("outline.\(stop.index)")
+                .focused(focus, equals: "outline.\(stop.index)")
+                .accessibilityAddTraits(stop.index == current ? .isSelected : [])
+                .accessibilityIdentifier("reader.menu.outline.\(stop.index)")
+            }
+        }
+        .padding(.top, ReaderMenu.MenuMetrics.paneTop)
+        .onAppear {
+            guard let current else { return }
+            // The first chapter is already in view: centring it would scroll
+            // the menu's title row away in a short landscape popover.
+            if current != stops.first?.index {
+                proxy.scrollTo("outline.\(current)", anchor: .center)
+            }
+            DispatchQueue.main.async { focus.wrappedValue = "outline.\(current)" }
+        }
     }
 }
 
@@ -1243,3 +1422,36 @@ enum ReaderMenuPage: Hashable {
     case layers
 }
 #endif
+
+/// Which groups of the reader options are open (`ReaderMenuGroup`). Kept
+/// on this device, so a group someone uses stays open for them.
+enum ReaderMenuGroups {
+    static let key = "readerMenu.openGroups"
+
+    /// UI tests start with every group open, so a test reaches any row
+    /// without opening its group first; `-readerMenuGroups` starts them
+    /// closed, as on a new install. Tests never read or write the saved
+    /// value.
+    static var initial: Set<String> {
+        let arguments = ProcessInfo.processInfo.arguments
+        if arguments.contains("-uiTesting") {
+            return arguments.contains("-readerMenuGroups") ? [] : Set(ReaderMenuGroup.allCases.map(\.rawValue))
+        }
+        let saved = UserDefaults.standard.string(forKey: key) ?? ""
+        return Set(saved.split(separator: ",").map(String.init))
+    }
+
+    static func save(_ open: Set<String>) {
+        guard !ProcessInfo.processInfo.arguments.contains("-uiTesting") else { return }
+        UserDefaults.standard.set(open.sorted().joined(separator: ","), forKey: key)
+    }
+
+    /// The title rows keep the identifiers the group titles had.
+    static func identifier(_ group: ReaderMenuGroup) -> String {
+        switch group {
+        case .display, .touch: return "reader.menu.section.\(group.rawValue)"
+        case .annotations: return "reader.menu.annotations"
+        case .picture: return "reader.menu.picture"
+        }
+    }
+}

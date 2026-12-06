@@ -12,7 +12,7 @@ Once John picks a scheme, the implementing PR updates `ReaderControls`
 (from PR #45) to match, and this file becomes the design record.
 
 Sources read: `main` at dd285e2, plus the branches of the open reader PRs
-#17 (fit/crop/zoom), #45 (one-click options, hint), #58 (First Page Alone),
+#17 (fit/crop/zoom), #45 (one-click options, hint), #58 (Cover on Its Own Page),
 #59 (menu tabs).
 
 ---
@@ -86,6 +86,11 @@ Handled in UIKit (`WebtoonStripController.handlePress`, own pan recognizer).
 | Left/right | Turn page | Same |
 | Back | Close options, else close book (`BookReaderView.onExitCommand`, same cover risk) | Same |
 
+Since chapter navigation (2026-12-03): a click of Down (never a swipe) opens
+the drawer on Contents with the current chapter focused, like page
+thumbnails in the page reader; controller L1 / R1 go to the previous / next
+chapter of the book. The live map is in docs/CONTROLS.md.
+
 ### 1.5 Inside the reader options and page scrubber
 
 | Input | Reader options (drawer) | Page scrubber ("Pages" button, #35) |
@@ -143,7 +148,6 @@ exactly like the remote. The reader listens directly to the rest.
 | Apple HIG | Use taps for showing info, not for actions; ignore accidental taps; Back opens the parent screen, in games Back opens a pause menu | | Back = one level up | Media: play/pause; games: secondary button | [HIG: Remotes](https://developer.apple.com/design/human-interface-guidelines/remotes) |
 | Netflix / Plex (tvOS) | Any click or touch shows the controls; they fade after a few seconds | Timeout or Back | Back hides the controls before leaving | Play/pause | From general use, not re-checked for this doc |
 | Mihon / Kindle / Kavita web (touch) | Tap the middle of the page shows the menu + progress bar; page number is a setting (Mihon: "Show page number") | Tap again, or turn the page | Closes the menu first | n/a | Mobile apps; no Kindle on tvOS |
-| tvOS comic readers (KMReader for Komga, theXReader) | KMReader advertises "tvOS remote controls" but doesn't document them; theXReader is new and undocumented | | | | [KMReader](https://everpcpc.github.io/KMReader), [theXReader](https://forums.plex.tv/t/thexreader-app-comic-book-reader/941252) |
 
 **What they agree on:** the content is clean by default; a light touch shows a
 HUD that fades by itself; Back always peels one layer (HUD, panel, menu)
@@ -179,7 +183,7 @@ Status: **A** available on main, **PR** in an open PR, **P** planned/proposed.
 | Mark chapter read | PR #45 (series page) | — | — | Options > Chapters "…" ; auto at end (exists) | Same |
 | Picture controls (brightness, contrast, colour, sharpen, upscale) | A (#35) | Options | Options | Options; maybe quick brightness in HUD | Same |
 | Split wide pages | A (#35) | Options | — | Options | — |
-| First Page Alone (incl. shift) | A, PR #58 | Options | — | Options | — |
+| Cover on Its Own Page (incl. shift) | A, PR #58 | Options | — | Options | — |
 | Layout single/double, direction, mode | A | Options | Options | Options | — |
 | Webtoon width | A | — | Options | Options | — |
 | Background colour | A | Options | Options | Options | — |

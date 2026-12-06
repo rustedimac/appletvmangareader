@@ -130,6 +130,10 @@ final class AppModel {
                                  sharedServers: InMemorySharedServerStore(UITestingSeed.sharedServers()),
                                  deviceSettings: device)
             if ProcessInfo.processInfo.arguments.contains("-demoMixedScripts") { SampleLibraryServer.mixedScriptTitles = true }
+            if ProcessInfo.processInfo.arguments.contains("-demoAuthors") { SampleLibraryServer.variedAuthors = true }
+            // `-demoCoverTags`: "EPUB"/"PDF" on every demo cover, beside the
+            // percentage read (turned on), for the cover-tag layout checks.
+            if ProcessInfo.processInfo.arguments.contains("-demoCoverTags") { SampleLibraryServer.formatTags = true }
             if ProcessInfo.processInfo.arguments.contains("-demoServers") { model.installDemoServers() }
             if ProcessInfo.processInfo.arguments.contains("-mockKomga") { model.installMockKomga() }
             if ProcessInfo.processInfo.arguments.contains("-mockOPDS") { model.installMockOPDS() }
@@ -142,6 +146,7 @@ final class AppModel {
             }
             if ProcessInfo.processInfo.arguments.contains("-liveServers") { model.installLiveServersFromEnvironment() }
             if ProcessInfo.processInfo.arguments.contains("-largePosters") { model.updateBrowse { $0.gridDensity = .large } }
+            if ProcessInfo.processInfo.arguments.contains("-demoCoverTags") { model.updateBrowse { $0.showsProgressPercent = true } }
             model.applyUITestingHomeLayout()
             #if os(iOS)
             model.installDownloads(uiTesting: true)
@@ -183,7 +188,8 @@ final class AppModel {
         // A guest's state lives in memory only: never saved, synced to
         // iCloud, shared with other Apple TV users or put on the Top Shelf.
         guard guestSession == nil else { return }
-        stateStore.save(state)
+        // Off the main thread: a page turn saves the whole state.
+        stateStore.saveInBackground(state)
         for observer in stateObservers { observer(old, state) }
         onStateChange?()
     }
@@ -777,7 +783,7 @@ final class AppModel {
     func seriesDetail(_ ref: SeriesRef) async throws -> SeriesDetail {
         let detail = try await resolvedSeriesDetail(ref)
         #if os(iOS)
-        // From the server (not the saved copy): Keep Next Unread tops up.
+        // From the server (not the saved copy): Keep Next Chapters Downloaded tops up.
         if downloads?.isShowingSavedCopy(ref) == false {
             keepNextUnread(in: detail)
             // And favorites download chapters added since the last check.
@@ -973,7 +979,7 @@ final class AppModel {
     }
 
     /// Series from local data that may show where the reader opens straight
-    /// away (Continue Reading kept here, Caught Up, Bookmarks): neither
+    /// away (Continue Reading kept here, Up to Date, Bookmarks): neither
     /// Hidden nor Blurred.
     func visibleSeries(_ series: [SeriesSummary]) -> [SeriesSummary] {
         visibleSeries(series, upTo: .visible)

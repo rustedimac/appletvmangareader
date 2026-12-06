@@ -102,6 +102,21 @@ enum UITestingSeed {
         case "multiAddress":
             s.addServer(ServerConfig(kind: .kavita, name: "Home Kavita", baseURL: URL(string: "http://kavita.test")!,
                                      alternateURLs: [URL(string: "https://kavita-remote.test")!]))
+        case "heavyReader":
+            // A heavy reader's saved state (about 170 KB of JSON): 200 series
+            // with 60 read chapters each (PageTurnSpeedUITests).
+            guard let me = s.activeProfileID else { return nil }
+            let server = UUID(uuidString: "00000000-0000-0000-0000-00000000AB01")!
+            let start = Date(timeIntervalSince1970: 1_780_000_000)
+            for n in 0..<200 {
+                let ref = SeriesRef(serverID: server, seriesID: "\(1000 + n)")
+                let series = SeriesSummary(ref: ref, title: "Series number \(n) with a longer title",
+                                           coverURL: URL(string: "http://kavita.test/api/image/series-cover?seriesId=\(1000 + n)"))
+                for c in 0..<60 {
+                    s.recordProgress(ref, chapterID: "\(n * 1000 + c)", page: 0, completed: true, profile: me,
+                                     now: start.addingTimeInterval(Double(n * 60 + c)), series: series)
+                }
+            }
         default:
             return nil
         }

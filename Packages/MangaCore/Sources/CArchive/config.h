@@ -1,6 +1,8 @@
 /* Hand-written libarchive configuration for MangaCore's read-only build
  * (RAR, RAR5, ZIP and 7z readers only) on Apple platforms and Linux test
- * runs. No iconv, OpenSSL, lzma, bzip2, zstd, lz4, xml, ACLs or xattrs. */
+ * runs. LZMA/LZMA2 (most 7z and CB7 files) come from the CLZMA target, a
+ * decoder-only XZ Utils liblzma. No iconv, OpenSSL, bzip2, zstd, lz4, xml,
+ * ACLs or xattrs. */
 #ifndef MANGACORE_LIBARCHIVE_CONFIG_H
 #define MANGACORE_LIBARCHIVE_CONFIG_H
 
@@ -28,6 +30,8 @@
 #define HAVE_PTHREAD_H 1
 #define HAVE_ZLIB_H 1
 #define HAVE_LIBZ 1
+#define HAVE_LZMA_H 1
+#define HAVE_LIBLZMA 1
 
 #define HAVE_DECL_SIZE_MAX 1
 #define HAVE_DECL_SSIZE_MAX 0

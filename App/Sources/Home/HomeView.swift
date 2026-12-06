@@ -2,7 +2,7 @@ import SwiftUI
 import MangaCore
 
 /// Home rows in the profile's order (`HomeLayout`): Continue Reading,
-/// Favorites, Recently Updated, Newly Added and Caught Up by default.
+/// Favorites, Recently Updated, Newly Added and Up to Date by default.
 /// Server feeds are merged into one row each across servers (`HomeMerge`),
 /// or get one row per server if the profile picked that. Home appears
 /// whole: every server is loaded (each gets a few seconds,
@@ -40,6 +40,8 @@ struct HomeView: View {
                     #endif
                 }
                 .padding(.bottom, 60)
+                // Apple TV: Back scrolls up before it goes to the tab bar.
+                .backScrollsToTop()
             }
             .screenMargins()
             .browseBar("Home", actionCount: showsProfileButton ? 2 : 1) {
@@ -58,7 +60,7 @@ struct HomeView: View {
                     .accessibilityIdentifier("home.switchProfile")
                 }
             }
-            .seriesNavigation()
+            .seriesNavigation(path: $path)
             .navigationDestination(for: Route.self) { _ in BrowseSettingsView() }
         }
         .fullScreenCover(item: $reader, onDismiss: {
@@ -129,7 +131,7 @@ struct HomeView: View {
         // A server that can't load (or doesn't answer in time) shows nothing
         // here: the Library tab gets a "!" badge and its rows say what's
         // wrong (`ServerIssue`). While the servers load, the local rows
-        // (Favorites, Caught Up) wait too, so Home appears whole.
+        // (Favorites, Up to Date) wait too, so Home appears whole.
         if !isLoading {
             ForEach(model.homeLayout.visibleRows) { kind in
                 rows(for: kind)

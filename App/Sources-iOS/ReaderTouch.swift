@@ -56,6 +56,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
     /// webtoon, the book reader).
     var isAnnotating: Bool? = nil
     var onAnnotate: () -> Void = {}
+    /// While annotating: Undo, Redo and Layers, in the bookmark's place
+    /// (John, 2026-12-05). Grouped bar buttons (`AnnotationBarButtons`).
+    var annotationButtons: AnyView? = nil
     let onClose: () -> Void
     @Binding var optionsPresented: Bool
     @ViewBuilder let options: () -> Options
@@ -142,7 +145,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // Two short lines fit the 44 pt row even at large text sizes.
                 .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                 .padding(.horizontal, Space.xs)
-                if let isBookmarked {
+                if let annotationButtons {
+                    annotationButtons
+                } else if let isBookmarked {
                     barButton(isBookmarked ? "bookmark.fill" : "bookmark",
                               label: isBookmarked ? "Remove Bookmark" : "Bookmark This Page",
                               id: "reader.chrome.bookmark", grouped: true, action: onBookmark)
@@ -161,8 +166,13 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             // capsule's end gets the difference: the last glyph sits as far
             // from its end as Close's from the other. Ending in the title
             // (no buttons there), the text's own end inset.
+            // Before iOS 26 (edge-to-edge bars) the same holds against the
+            // page bar's ends: Close's glyph over Play's, the last button's
+            // over Options' (on iOS 18 Close sat 4 pt left of Play and the
+            // last button 8 pt right of Options).
             .readerBarSurface(trailing: endsInButton ? ReaderBarMetrics.groupedEndInset : ReaderBarMetrics.textTrailing,
-                              fallback: EdgeInsets(top: 0, leading: Space.s, bottom: Space.xs, trailing: Space.s))
+                              fallback: EdgeInsets(top: 0, leading: ReaderBarMetrics.fallbackFullEnd, bottom: Space.xs,
+                                                   trailing: endsInButton ? ReaderBarMetrics.fallbackEnd : Space.s))
             .padding(.top, Glass.isAvailable ? Space.xs : 0)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("reader.chrome")
@@ -183,7 +193,9 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
         .transition(.opacity)
     }
 
-    private var endsInButton: Bool { !optionsAtBottom || isBookmarked != nil || isAnnotating != nil }
+    private var endsInButton: Bool {
+        !optionsAtBottom || isBookmarked != nil || isAnnotating != nil || annotationButtons != nil
+    }
 
     /// Reader Options and its panel: a half-height sheet on an upright
     /// iPhone, a popover from the button elsewhere.
@@ -299,6 +311,12 @@ enum ReaderBarMetrics {
     /// the button gave up, so its glyph is as far from the end as a 44 pt
     /// button's.
     static let groupedEndInset: CGFloat = inset + (Size.minTarget - groupedWidth) / 2
+    /// Before iOS 26 (edge-to-edge bars): from the screen's edge to a
+    /// grouped button at a bar's end.
+    static let fallbackEnd: CGFloat = Space.l
+    /// The same for a 44 pt button (Close): nearer the edge by half of what
+    /// a grouped button gave up, so the two glyphs sit on one line.
+    static let fallbackFullEnd: CGFloat = fallbackEnd - (Size.minTarget - groupedWidth) / 2
     /// Bottom bar: from the last glyph or text to the capsule's end.
     static let textTrailing: CGFloat = Space.l
     /// The bottom bar's lower edge sits this far above the home indicator
@@ -433,7 +451,8 @@ struct ReaderPageBar: View {
         }
         .readerBarSurface(leading: ReaderBarMetrics.groupedEndInset,
                           trailing: options == nil ? ReaderBarMetrics.textTrailing : ReaderBarMetrics.groupedEndInset,
-                          fallback: EdgeInsets(top: Space.s, leading: Space.l, bottom: Space.s, trailing: Space.l))
+                          fallback: EdgeInsets(top: Space.s, leading: ReaderBarMetrics.fallbackEnd, bottom: Space.s,
+                                               trailing: ReaderBarMetrics.fallbackEnd))
         // While the slider moves, the page it would open.
         .overlay(alignment: .top) {
             if let dragging {
@@ -448,7 +467,9 @@ struct ReaderPageBar: View {
 
     /// The bar is clear while the chapter loads and on its end cards; the
     /// reader puts Options back in the top bar then.
-    static func shows(_ session: ReaderSession) -> Bool { session.loadState == .loaded && session.edge == nil }
+    static func shows(_ session: ReaderSession) -> Bool {
+        session.loadState == .loaded && session.download == nil && session.edge == nil
+    }
 
     private var playing: Bool { session.isAutoScrolling || session.isAutoTurning }
 }

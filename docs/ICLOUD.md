@@ -16,7 +16,7 @@ people can move their data with **Back Up and Restore over Wi‑Fi**.
 | Favorites | Which profile is active on this device |
 | Reading progress: position and every read/unread chapter | |
 | Default reader settings and per-series reader settings (picture controls and split pages included) | |
-| Home rows (order, hidden, merged or per-server rows, where posters name their server), poster size, poster caption, per-library sort, filters, reading direction and grid order; Library Defaults; Continue Reading removals; Caught Up | |
+| Home rows (order, hidden, merged or per-server rows, where posters name their server), poster size, poster caption, per-library sort, filters, reading direction and grid order; Library Defaults; Continue Reading removals; Up to Date | |
 | Whether the profile finished the first-run welcome (its Free Library picks travel as the library choice above) | Content filters (a parental control behind each device's PIN) |
 | Bookmarks (each page with its note; whether this device's server has confirmed it stays local) | Where you are inside an EPUB/text chapter (the chapter itself syncs) |
 | Book (EPUB/text) settings, Favorites sort, webtoon auto-scroll speed | |
@@ -98,7 +98,7 @@ or Mac version can read the same file.
    the project from `project-paid.yml`, which adds the iCloud container,
    CloudKit, push (`aps-environment`), the `remote-notification` background
    mode and `MR_ICLOUD_CONTAINER` to both apps, plus User Management on the
-   Apple TV app (docs/PAID_MEMBERSHIP.md). In Xcode, Signing & Capabilities
+   Apple TV app (docs/PAID_BUILD.md). In Xcode, Signing & Capabilities
    should now list iCloud (CloudKit, with the container ticked) and Push
    Notifications without errors. Plain `xcodegen generate` goes back to the
    free build.

@@ -80,6 +80,9 @@ final class ReaderSession {
     private(set) var settings: ReaderSettings
     private(set) var navigator: ReaderNavigator
     private(set) var loadState: LoadState = .loading
+    /// While `loadState` is `.loading`: how far a whole-file download has
+    /// got (a Kavita PDF the first time it's opened), for the progress bar.
+    private(set) var download: DownloadStatus?
     /// The in-reader menu (workstream G) is showing, or the page scrubber
     /// (`overlay` says which). Either one takes focus from the page.
     var isMenuPresented = false {
@@ -95,10 +98,17 @@ final class ReaderSession {
                 overlay = .menu
                 scrubberFromMenu = false
                 menuPicker = nil
+                menuTab = nil
                 note(.closeOptions)
             }
         }
     }
+    /// A tab the options should open on (the Pages panel's chapter name
+    /// opens Chapters). Nil: the menu's own choice. Cleared on close.
+    var menuTab: String?
+    /// The open PDF's outline (`PDFOutlineLoader`), empty while it loads,
+    /// for PDFs without one and for everything that isn't a PDF.
+    private(set) var pdfOutline: [PDFOutlineEntry] = []
     /// The reader menu row whose choices are open in the drawer, if any.
     /// Menu (Back) closes it before it closes the drawer.
     var menuPicker: ReaderMenuPicker?
@@ -156,6 +166,10 @@ final class ReaderSession {
     private(set) var pageFailures: [Int: String] = [:]
     /// Bumped per page by `retryVisibleFailedPages`; page views reload on a change.
     private(set) var pageRetryTokens: [Int: Int] = [:]
+    /// The "Page turn" timing marker (docs/MEASURING.md).
+    @ObservationIgnored let turnTiming = PageTurnTiming()
+    /// The "Chapter open" timing marker (docs/MEASURING.md).
+    @ObservationIgnored let openTiming = ChapterOpenTiming()
     /// A short message shown over the page, such as "Bookmarked".
     var notice: ReaderNotice?
     /// Asks the webtoon strip to scroll to a page (opening a bookmark).
@@ -233,6 +247,11 @@ final class ReaderSession {
          pipeline: (any ImageLoading)? = nil, thumbnailSize: CGSize = .zero) {
         self.model = model
         self.server = server
+        // Lists like Recently Updated and Continue Reading don't say a
+        // series' format; the chapter does. Fill it in so PDFs open left to
+        // right and Reset to Default goes back there (#247).
+        var series = series
+        if series.format == nil, let format = start.format, format != .images { series.format = format }
         self.series = series
         // Reading follows the release picked for the series: its chapters,
         // with other groups' filling its gaps (docs/RELEASE_GROUPS.md).
@@ -251,6 +270,7 @@ final class ReaderSession {
         self.navigator = ReaderNavigator(pageCount: 0, settings: settings)
         self.autoScrollLevel = WebtoonAutoScroll.nearestStep(model.autoScrollLevel)
         self.paceBook = ReaderPace.book(for: model, tutorial: tutorial != nil)
+        openTiming.begin()
         if tutorial == nil, ChapterPreloadSettings.load().enabled,
            let pipeline = pipeline as? ImagePipeline, let cache = pipeline.chapterCache {
             let preloader = ChapterPreloader(pipeline: pipeline, cache: cache, server: server,
@@ -283,6 +303,8 @@ final class ReaderSession {
 
     func reportPageLoaded(_ page: Int) {
         if pageFailures[page] != nil { pageFailures[page] = nil }
+        turnTiming.shown(page)
+        openTiming.shown(page)
     }
 
     /// Failed pages on screen right now.
@@ -297,11 +319,15 @@ final class ReaderSession {
     func retryVisibleFailedPages() -> Bool {
         let failed = visibleFailedPages
         guard !failed.isEmpty else { return false }
-        for page in failed {
-            pageFailures[page] = nil
-            pageRetryTokens[page, default: 0] += 1
-        }
+        for page in failed { retryPage(page) }
         return true
+    }
+
+    /// Reloads one page that didn't load (its Try Again button).
+    func retryPage(_ page: Int) {
+        guard pageFailures[page] != nil else { return }
+        pageFailures[page] = nil
+        pageRetryTokens[page, default: 0] += 1
     }
     /// Non-nil while a chapter transition card is showing.
     var edge: ChapterEdge? { navigator.edge }
@@ -350,10 +376,13 @@ final class ReaderSession {
     func load(chapter: Chapter, startPage: Int? = nil) async {
         flushProgress()
         loadTask?.cancel()
+        // The first chapter's open is timed from init (the tap).
+        if !openTiming.isTiming { openTiming.begin() }
         self.chapter = chapter
         isAutoScrolling = false
         stopAutoTurn()
         loadState = .loading
+        download = nil
         pages = []
         sizes = [:]
         crops = [:]
@@ -361,8 +390,11 @@ final class ReaderSession {
         navigator = ReaderNavigator(pageCount: 0, settings: layoutSettings)
         lastSaved = nil
         lastLocal = nil
+        pdfOutline = []
         let prefetched = preloader?.pageList(for: chapter.id)
+        openTiming.mark("load")
         let task = Task { [server] in
+            self.openTiming.mark("run")
             do {
                 if let prefetched, !prefetched.isEmpty {
                     // Fetched while the last chapter was being read.
@@ -372,13 +404,24 @@ final class ReaderSession {
                 // A slow or briefly unreachable server gets a few tries
                 // before the chapter shows its error card (which has Retry).
                 let policy = ReaderDemo.isEnabled ? ReaderDemo.retryPolicy : RetryPolicy.pageLists
-                let loaded = try await policy.run { _ in try await server.pages(for: chapter) }
+                let progress = DownloadProgress { [weak self] received, expected in
+                    Task { @MainActor in self?.noteDownload(received: received, expected: expected, chapter: chapter) }
+                }
+                // A PDF is downloaded whole for as long as that takes (the
+                // request's own idle timeout still catches a stall); a limit
+                // on the whole attempt would cut a big one off.
+                let isPDF = chapter.format == .pdf
+                let loaded = try await DownloadProgress.$current.withValue(progress) {
+                    try await policy.run(timingEachAttempt: !isPDF) { _ in try await server.pages(for: chapter) }
+                }
                 try Task.checkCancellation()
+                self.openTiming.mark("fetched")
                 self.apply(pages: loaded, chapter: chapter, startPage: startPage)
             } catch is CancellationError {
             } catch {
-                guard self.chapter.id == chapter.id else { return }
-                self.loadState = .failed(error.localizedDescription)
+                guard self.chapter.id == chapter.id, !Task.isCancelled else { return }
+                self.download = nil
+                self.loadState = .failed(ConnectionErrorText.message(for: error))
             }
         }
         loadTask = task
@@ -389,8 +432,17 @@ final class ReaderSession {
         await load(chapter: chapter, startPage: initialPage)
     }
 
+    private func noteDownload(received: Int64, expected: Int64?, chapter: Chapter) {
+        guard self.chapter.id == chapter.id, loadState == .loading else { return }
+        let status = DownloadStatus(received: received, expected: expected)
+        // Page lists are a few KB; only a book file gets the bar.
+        guard status.isWorthShowing else { return }
+        download = status
+    }
+
     private func apply(pages loaded: [PageDescriptor], chapter: Chapter, startPage: Int?) {
         guard self.chapter.id == chapter.id else { return }
+        download = nil
         let ordered = loaded.sorted { $0.index < $1.index }
         pages = ordered
         var known: [Int: PageSize] = [:]
@@ -400,8 +452,10 @@ final class ReaderSession {
         let sizeList: [PageSize?] = (0..<ordered.count).map { known[$0] }
         navigator = ReaderNavigator(sizes: sizeList, settings: layoutSettings, startPage: resume)
         clearPageReturn()
+        openTiming.listed(openingOn: navigator.currentPage)
         loadState = .loaded
         preloader?.open(chapter, pages: ordered, at: navigator.currentPage)
+        loadOutline(chapter: chapter, pages: ordered)
         notePaceAfterMove()
         if ReaderHUDPolicy.pinned { showHUD() }
         showDirectionCueOnOpen()
@@ -477,6 +531,47 @@ final class ReaderSession {
 
     /// Opens the next or previous chapter at its first page (a game
     /// controller's triggers). Does nothing past either end of the list.
+    // MARK: PDF chapters (outline)
+
+    /// Reads the PDF's outline in the background (it may download the file
+    /// once, `PDFOutlineLoader`); the Chapters tab's "In This Book" list and the chapter buttons
+    /// appear when it arrives.
+    private func loadOutline(chapter: Chapter, pages: [PageDescriptor]) {
+        guard chapter.format == .pdf, !isTutorial else { return }
+        let server = self.server
+        Task { [weak self] in
+            let outline = await PDFOutlineLoader.shared.outline(for: chapter, pages: pages, server: server)
+            guard let self, self.chapter.id == chapter.id else { return }
+            self.pdfOutline = outline
+        }
+    }
+
+    var outlineStops: [PDFOutlineNav.Stop] { PDFOutlineNav.stops(pdfOutline, pageCount: pageCount) }
+    /// The PDF has two or more chapters to move between.
+    var hasOutline: Bool { PDFOutlineNav.hasChapters(outlineStops) }
+    var currentOutlineStop: PDFOutlineNav.Stop? { PDFOutlineNav.current(in: outlineStops, page: currentPage) }
+
+    func outlineStop(forward: Bool) -> PDFOutlineNav.Stop? {
+        let stops = outlineStops
+        guard PDFOutlineNav.hasChapters(stops) else { return nil }
+        return forward ? PDFOutlineNav.next(in: stops, page: currentPage)
+                       : PDFOutlineNav.previous(in: stops, page: currentPage)
+    }
+
+    /// Opens the start of the next or previous chapter of this PDF.
+    func goToOutline(forward: Bool) {
+        guard let stop = outlineStop(forward: forward) else { return }
+        jump(toPage: stop.page)
+    }
+
+    /// Opens the options on the Chapters tab, where a PDF's own chapters
+    /// come first.
+    func openContents() {
+        overlay = .menu
+        menuTab = "chapters"
+        isMenuPresented = true
+    }
+
     func jumpChapter(forward: Bool) {
         hideDirectionCue()
         guard let target = forward ? nextChapterInList : previousChapterInList else { return }
@@ -503,6 +598,7 @@ final class ReaderSession {
     private func handle(_ result: PageTurnResult) {
         switch result {
         case .moved, .showTransition:
+            if case .moved = result, edge == nil { turnTiming.begin(pages: visiblePages) } else { turnTiming.end() }
             notePageTurnForReturn()
             note(.turnPage)
             progressChanged()
@@ -867,7 +963,14 @@ final class ReaderSession {
             lastGamepadMenu = CACurrentMediaTime()
             isMenuPresented.toggle()
         case .jumpChapter(let forward):
-            jumpChapter(forward: forward)
+            // In a PDF with chapters of its own, L1/R1 move between those,
+            // as in the book reader; at either end they open the next or
+            // previous book.
+            if hasOutline, outlineStop(forward: forward) != nil {
+                goToOutline(forward: forward)
+            } else {
+                jumpChapter(forward: forward)
+            }
         case .turnPage(let direction):
             if settings.mode == .webtoon {
                 webtoonInput?.jumpPage(forward: direction == .right)

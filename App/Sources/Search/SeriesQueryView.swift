@@ -1,11 +1,11 @@
 import SwiftUI
 import MangaCore
 
-/// What a tapped genre or tag on a series page opens (John, 2026-11-29).
-/// On iPhone and iPad a tapped title or author searches in the Search tab
-/// instead (`SearchHandoff`, John 2026-11-30). On Apple TV Search in App
-/// opens `.search` on top of the series page, so Back returns to it
-/// (John, 2026-12-01: Back from the Search tab closed the app).
+/// What a tapped genre or tag on a series page opens (John, 2026-11-29),
+/// and a tapped title or author's Search in App (`.search`), on top of the
+/// series page so Back returns to it. Every platform: Apple TV since
+/// 2026-12-01 (Back from the Search tab closed the app), iPhone and iPad
+/// since 2026-12-04 (they used to switch to the Search tab, John).
 enum SeriesQuery: Hashable, Identifiable {
     /// Every series with this genre or tag on one server.
     case genre(String, serverID: UUID)
@@ -16,8 +16,44 @@ enum SeriesQuery: Hashable, Identifiable {
 
     var title: String {
         switch self {
-        case .genre(let text, _), .search(let text): return text
+        case .genre(let text, _): return text
+        #if os(iOS)
+        // In quotes, so a title search's bar doesn't read as the series
+        // page itself (the series name alone did, 2026-12-04).
+        case .search(let text): return "“\(text)”"
+        #else
+        case .search(let text): return text
+        #endif
         }
+    }
+}
+
+extension EnvironmentValues {
+    /// Pushes a `SeriesQuery` onto the enclosing NavigationStack's path,
+    /// set by every tab stack (`seriesNavigation(path:)`). An item-based
+    /// destination (`navigationDestination(item:)`) can't be used: a
+    /// poster in the results pushes a value onto the path, and SwiftUI
+    /// keeps the item page on top of it, so the series opened and the
+    /// results came straight back while the pushes piled up underneath
+    /// (John, 2026-12-03).
+    @Entry var openSeriesQuery: ((SeriesQuery) -> Void)? = nil
+}
+
+extension View {
+    /// Registers series detail and a series page's tag and search results
+    /// as value destinations of the NavigationStack on `path`. Put it on
+    /// the stack's root view.
+    func seriesNavigation(path: Binding<NavigationPath>) -> some View {
+        let open: (SeriesQuery) -> Void = { path.wrappedValue.append($0) }
+        // Set on each destination too: a pushed page doesn't always get
+        // the environment of the root it was registered on.
+        return navigationDestination(for: SeriesSummary.self) {
+            SeriesDetailView(series: $0).environment(\.openSeriesQuery, open)
+        }
+        .navigationDestination(for: SeriesQuery.self) {
+            SeriesQueryView(query: $0).environment(\.openSeriesQuery, open)
+        }
+        .environment(\.openSeriesQuery, open)
     }
 }
 
@@ -30,8 +66,14 @@ struct SeriesQueryView: View {
 
     @State private var results: [ServerSearchResults] = []
     @State private var loaded = false
-    /// Apple TV: the poster focus starts on once the results are in.
-    @FocusState private var focusedPoster: SeriesRef?
+    #if os(tvOS)
+    /// The first result takes focus once the results are in, so Back goes
+    /// back a page instead of leaving the app from the tab bar (John,
+    /// 2026-12-03). Only once: coming back from a series keeps focus on
+    /// the poster that opened it.
+    @FocusState private var focused: SeriesRef?
+    @State private var focusedFirst = false
+    #endif
 
     var body: some View {
         ScrollView(.vertical) {
@@ -46,6 +88,7 @@ struct SeriesQueryView: View {
                 content
             }
             .padding(.bottom, platformValue(tv: 60, touch: Space.xl))
+            .backScrollsToTop()
         }
         .screenMargins()
         .browseBar(query.title, titled: true)
@@ -79,7 +122,7 @@ struct SeriesQueryView: View {
                     }
                 } else if !group.series.isEmpty {
                     SeriesShelf(title: "\(group.server.name) (\(group.series.count))", series: group.series,
-                                identifier: "search.\(group.server.name)")
+                                identifier: "search.\(group.server.name)", focus: resultFocus)
                 }
             }
         } else {
@@ -88,13 +131,33 @@ struct SeriesQueryView: View {
                     BrowseMessage(title: "Couldn't load \(group.server.name)", message: error,
                                   systemImage: "exclamationmark.triangle")
                 } else {
-                    SeriesGrid(series: group.series, focus: $focusedPoster)
+                    SeriesGrid(series: group.series, focus: resultFocus)
                 }
             }
         }
     }
 
+    private var resultFocus: FocusState<SeriesRef?>.Binding? {
+        #if os(tvOS)
+        $focused
+        #else
+        nil
+        #endif
+    }
+
     #if os(tvOS)
+    /// Moves focus to the first result, once, after the grid has laid out.
+    private func focusFirstResult() async {
+        guard !focusedFirst,
+              let first = results.first(where: { $0.errorMessage == nil && !$0.series.isEmpty })?.series.first
+        else { return }
+        focusedFirst = true
+        // tvOS drops a focus change made in the pass the posters appear.
+        try? await Task.sleep(for: .milliseconds(150))
+        guard !Task.isCancelled else { return }
+        focused = first.ref
+    }
+
     /// "Tag · Server", or "Results for “…”".
     private var heading: String {
         switch query {
@@ -130,12 +193,7 @@ struct SeriesQueryView: View {
         }
         loaded = true
         #if os(tvOS)
-        // The page opens on a spinner, which can't hold focus, and tvOS
-        // doesn't place focus again when the posters arrive: with nothing
-        // focused, Menu left the app instead of going back (2026-12-02).
-        if let first = results.lazy.flatMap(\.series).first?.ref {
-            DispatchQueue.main.async { focusedPoster = first }
-        }
+        await focusFirstResult()
         #endif
     }
 }

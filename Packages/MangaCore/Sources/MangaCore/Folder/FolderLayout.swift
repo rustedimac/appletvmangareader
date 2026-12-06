@@ -9,11 +9,16 @@ import FoundationNetworking
 /// - Each top-level folder that holds only folders is a library. When the
 ///   root itself holds series (or loose books), those form one more
 ///   library, named after the server (or "Other" next to real libraries).
+///   A top-level folder is a series rather than a library when pictures
+///   lie in it, or when most of its subfolders are named like volumes or
+///   chapters ("Vol 1", "Chapter 3", "01화").
 /// - A folder inside a library is a series. Its archives (CBZ, ZIP, CBR,
 ///   RAR, CB7, 7Z), PDFs, EPUBs and text files are its chapters, and so is
-///   each subfolder of images. Archives one subfolder down count too
-///   ("Vol 1/Chapter 1.cbz"). Pictures directly in the series folder are
-///   one chapter.
+///   each subfolder of images. Books and picture folders one subfolder
+///   down count too ("Vol 1/Chapter 1.cbz", "Vol 1/Chapter 1/001.jpg"),
+///   and come before loose chapters, with specials and extras last.
+///   Pictures directly in the series folder are one chapter. Text files
+///   are chapters only where there's nothing else to read.
 /// - A book file directly in a library is a series of one.
 /// - Hidden files and NAS system folders (@eaDir, #recycle…) are skipped.
 public enum FolderLayout {
@@ -86,7 +91,50 @@ public enum FolderLayout {
 
     /// A folder whose own files make it a series (books or pictures).
     static func holdsReadables(_ children: [FolderEntry]) -> Bool {
-        visible(children).contains { $0.isDirectory == false && (kind(of: $0).isBook || kind(of: $0) == .image) }
+        !books(in: children).isEmpty || !pictures(in: children).isEmpty
+    }
+
+    /// The pictures lying in a folder, a series' cover picture excluded.
+    static func pictures(in children: [FolderEntry]) -> [FolderEntry] {
+        visible(children).filter { !$0.isDirectory && kind(of: $0) == .image && !isCover($0) }
+    }
+
+    /// The book files lying in a folder. A text file only counts when the
+    /// folder holds nothing else to read: next to archives or pictures it's
+    /// a note that came with them (`source.txt`, `credits.txt`, a
+    /// downloader's `external_links.txt`), not a chapter.
+    static func books(in children: [FolderEntry]) -> [FolderEntry] {
+        let files = visible(children).filter { !$0.isDirectory && kind(of: $0).isBook }
+        let comics = files.filter { kind(of: $0) != .text }
+        let hasPictures = visible(children).contains { !$0.isDirectory && kind(of: $0) == .image }
+        return comics.isEmpty && !hasPictures ? files : comics
+    }
+
+    /// Folder names that read as a volume or chapter of one series rather
+    /// than a series of its own: "Vol 1", "v01", "Chapter 3", "Ch.12",
+    /// "c001", "Season 2", "#5", "第3話", "01화", "6권 04화", "제5화", or
+    /// just a number ("12", "08-09", "1,2"). The same markers Kavita and the
+    /// mdownloader naming rules read.
+    static func looksLikeChapterOrVolume(_ name: String) -> Bool {
+        let text = NaturalSort.droppingTags(name)
+        let patterns = [
+            #"(?i)(^|[\s_\-.])(vol(ume)?|v|ch(ap(ter)?)?|c|ep(isode)?|part|season|s|tome|t|book|#)\.?\s*\d"#,
+            #"第\s*[0-9０-９〇一二三四五六七八九十百千]+\s*[話话章巻卷回集部]"#,
+            #"[0-9０-９]+\s*(화|話|话|권|巻|卷|편|회|章|集)"#,
+            #"제\s*[0-9]+"#,
+            #"^[\s\d.,~\-]+$"#,
+            // mdownloader's label for a one-shot's only chapter.
+            #"(?i)^\s*(general|단편|one-?shot)\s*$"#,
+        ]
+        return patterns.contains { text.range(of: $0, options: .regularExpression) != nil }
+    }
+
+    /// Extras that sit beside a series' chapters, or beside a chapter's
+    /// pages (mdownloader's `Extra/`): specials, omake, bonus pages.
+    static func isExtras(_ name: String) -> Bool {
+        name.trimmingCharacters(in: .whitespaces)
+            .range(of: #"(?i)^(specials?|extras?|omake|bonus|sp|番外編?|おまけ|번외편?|외전|특별편?)$"#,
+                   options: .regularExpression) != nil
     }
 
     /// Natural order by name ("Vol 2" before "Vol 10"), extensions ignored.
@@ -244,5 +292,13 @@ struct FolderTransport: HTTPTransport {
         guard let url = request.url, url.scheme == FolderURL.scheme else { return try await inner.send(request) }
         let data = try await handler(url)
         return (data, HTTPURLResponse(url: url, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+    }
+
+    func download(_ request: URLRequest, to file: URL) async throws -> HTTPURLResponse {
+        // Folder files come whole from the source (capped by its size check).
+        guard let url = request.url, url.scheme == FolderURL.scheme else { return try await inner.download(request, to: file) }
+        let (data, response) = try await send(request)
+        try data.write(to: file)
+        return response
     }
 }

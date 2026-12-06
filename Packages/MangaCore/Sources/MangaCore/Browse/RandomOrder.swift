@@ -43,21 +43,8 @@ public enum RandomOrder {
     public static func load(seed: UInt64, maxItems: Int = maxItems, pageSize: Int = loadPageSize,
                             fetch: (_ page: Int, _ pageSize: Int) async throws -> Paged<SeriesSummary>)
         async throws -> (series: [SeriesSummary], truncated: Bool) {
-        var all: [SeriesSummary] = []
-        var seen = Set<String>()
-        var page = 1
-        var hasMore = true
-        while hasMore, all.count < maxItems {
-            try Task.checkCancellation()
-            let result = try await fetch(page, pageSize)
-            for item in result.items where seen.insert(item.ref.storageKey).inserted {
-                all.append(item)
-            }
-            hasMore = result.hasMore && !result.items.isEmpty
-            page += 1
-        }
-        let truncated = hasMore || all.count > maxItems
-        return (shuffled(Array(all.prefix(maxItems)), seed: seed), truncated)
+        let all = try await WholeCategory.load(maxItems: maxItems, pageSize: pageSize, fetch: fetch)
+        return (shuffled(all.series, seed: seed), all.truncated)
     }
 
     /// One page (from 1) of an already shuffled list.

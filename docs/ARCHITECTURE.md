@@ -195,7 +195,7 @@ OPDS (verified against Komga 1.30.2 and Stump)
 ## Double-page spreads
 
 `SpreadLayout` pairs pages. Wide images are always alone; pairing restarts
-after one. The first page is alone by default (cover). First Page Alone is
+after one. The first page is alone by default (cover). Cover on Its Own Page is
 the only pairing control: flipping it per series is how a book whose pairs come
 out wrong is fixed. The old "Shift by one" (`shiftPairing`) did exactly the
 same thing, so it was folded in: `PagePairing.swift` reads and writes it as
@@ -454,7 +454,7 @@ is disabled so focus can't leave the drawer. Two tabs:
 
 - Settings: one row per setting, options side by side. Which rows show
   comes from `ReaderMenuOptions.items(for:)` (paged: layout, direction,
-  in two-page layout First Page Alone, then page fit, crop borders and
+  in two-page layout Cover on Its Own Page, then page fit, crop borders and
   click-to-zoom level; vertical: column width and auto-scroll speed).
   Every change goes through `session.updateSettings(_:)` and is
   saved for the series. "Set as Default" copies the settings to the
@@ -629,7 +629,7 @@ hold the accessors.
   `AppModel.reloadHome` puts them all in at once (`HomeSnapshot.apply`).
   Queued progress and content-filter lists get at most 2 s first
   (`Deadline.waitAtMost`). While a key has no rows yet, Home shows only a
-  spinner (Favorites and Caught Up wait too); a background reload keeps
+  spinner (Favorites and Up to Date wait too); a background reload keeps
   the old rows until the new set is in. `LaunchSplash` (RootView) covers
   the first load at launch and after a profile is picked, starting as the
   launch screen's `LaunchBackground` color; it never stays past the
@@ -648,7 +648,7 @@ hold the accessors.
   looked up in `categories()` (`MangaServer.placement(for:detail:)`).
   Long-press a Continue Reading poster to remove it; it comes back once the
   profile reads it again (`dismissedContinueReading` vs local progress).
-- **Caught Up.** Series detail calls `AppModel.noteSeriesDetail`: a series
+- **Up to Date.** Series detail calls `AppModel.noteSeriesDetail`: a series
   with every chapter read joins the row (newest first, at most 30), and
   leaves it when detail shows an unread chapter or a Home feed lists it with
   unread chapters.
@@ -701,8 +701,10 @@ See [BOOKS-AND-PDF.md](BOOKS-AND-PDF.md) for what each backend serves.
 - `ContentFormat` (`images`, `pdf`, `epub`, `text`) is on `SeriesSummary`
   and `Chapter` (nil means images). Kavita maps its `MangaFormat`. Posters
   and chapter rows show a `FormatBadge` for PDF/EPUB/TXT only.
-- PDFs read in the image readers: Kavita renders their pages
-  (`extractPdf=true`).
+- PDFs read in the image readers. Kavita PDFs are downloaded once
+  (`api/Reader/pdf`) and drawn on the device like OPDS ones
+  (`KavitaClient.pdfPages(for:)`, `LocalPDFRenderer`), with a progress bar
+  (`DownloadProgress`); see BOOKS-AND-PDF.md for why not `extractPdf=true`.
 - `ReaderView` hands chapters whose format `isText` to
   `Reader/Book/BookReaderView`. The backend must conform to `BookProviding`
   (`bookManifest(for:)`, `bookSection(_:of:)`); `KavitaClient` does, through
@@ -890,7 +892,7 @@ back up.
 
 ## Top Shelf
 
-`MangaReaderTopShelf` (a `tv-app-extension` target, sources in `TopShelf/`)
+`MangaReaderTopShelf` (an `app-extension` target, never XcodeGen's `tv-app-extension`, whose old TVML entry point exits before loading the content provider; sources in `TopShelf/`)
 shows two sections for the active profile: Continue Reading (the same series
 as Home's Continue Reading row: local progress merged by date with the
 syncing servers' Continue Reading feeds, minus series removed from the row
@@ -902,6 +904,15 @@ on Home) and Favorites (favorites with new chapters first, labelled
   profiles' reading never shows, the profile's content filter and library
   choices apply (failing closed while hidden ids aren't loaded), and a guest
   never publishes. `TopShelfTests` covers each rule.
+- **Never adult or NSFW, whatever the settings** (John, 2026-12-04).
+  `TopShelfSafety.filter` makes each server's filter stricter for the Top
+  Shelf only: adult genre/tag names (`TopShelfSafety.adultTerms`: Adult,
+  Hentai, Ecchi, Smut, Mature, 18+ and similar) hidden, age ratings above
+  Teen hidden (Suwayomi NSFW sources count as X18+), Blurred treated as
+  Hidden. The publisher asks every server for that gate
+  (`AppModel.topShelfGates`, cached 10 min per content key); a server that
+  can't answer (offline, or no genre data such as plain OPDS) puts nothing
+  on the Top Shelf.
 - **Storage (tvOS writes only to Caches).** tvOS lets an app write only to
   `Library/Caches` and UserDefaults, in the App Group container too. The
   snapshot is JSON in the App Group's UserDefaults (suite
