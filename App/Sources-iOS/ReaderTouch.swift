@@ -101,7 +101,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // Not a Button: a button merges its label for accessibility,
                 // and the time left needs to stay its own element.
                 VStack(spacing: 0) {
-                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text(title).textStyle(.readerTitle) { $0.weight(.semibold) }.lineLimit(1)
                         .accessibilityAddTraits(.isButton)
                         .accessibilityHint("Shows the full title")
                         .accessibilityAction { showsFullTitle = true }
@@ -119,7 +119,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                                     .accessibilityIdentifier("reader.chrome.timeLeft")
                             }
                         }
-                        .font(.caption2)
+                        .textStyle(.readerSubtitle)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -179,18 +179,43 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
             Spacer(minLength: 0)
             if let panel {
                 panel
+                    // Its own glass group: in the bars' group the glass
+                    // ignored the fade and cut out in one frame.
+                    .glassGroup()
                     .padding(.bottom, Space.s)
-                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                    // Its glass fades in and out with it. In the bars' glass
+                    // group the default morph merged it into the page bar on
+                    // closing, so it vanished at once (John, 2026-12-04),
+                    // and the glass ignored an animated opacity.
+                    .glassMaterializes()
+                    // A short slide, so it has faded before reaching the
+                    // page bar rather than passing over it; under the bar
+                    // either way.
+                    .zIndex(-1)
+                    // The animation rides on the transition only: an
+                    // .animation on the bars also animated the strip's
+                    // first layout, so it opened a few pages off and
+                    // jumped to the current one (2026-12-05).
+                    .transition((reduceMotion ? AnyTransition.opacity
+                                              : .offset(y: Self.panelTravel).combined(with: .opacity))
+                                    .animation(panelAnimation))
             }
             bottom(AnyView(optionsButton))
         }
-        .animation(reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0), value: panel != nil)
         .modifier(ReaderBottomBarPlacement())
         .glassGroup()
         .environment(\.colorScheme, .dark)
         // On glass the system picks the label's vibrancy over the page.
         .foregroundStyle(Glass.isAvailable ? AnyShapeStyle(.primary) : AnyShapeStyle(.white))
         .transition(.opacity)
+    }
+
+    /// How far the panel slides as it comes and goes: about the gap and
+    /// half the page bar under it.
+    private static var panelTravel: CGFloat { Space.s + Size.minTarget / 2 }
+
+    private var panelAnimation: Animation {
+        reduceMotion ? .easeInOut(duration: 0.15) : .spring(duration: 0.3, bounce: 0)
     }
 
     private var endsInButton: Bool {
@@ -325,6 +350,9 @@ enum ReaderBarMetrics {
     static let homeIndicatorClearance: CGFloat = 13
     /// iPad (regular width): the bars are centered and no wider than this.
     static let regularMaxWidth: CGFloat = Size.formColumn
+    /// A large canvas (`LargeCanvas`: a 13-inch iPad, an iPad mini in
+    /// landscape): wider bars for the larger title and counter there.
+    static let largeCanvasMaxWidth: CGFloat = 820
     /// Bar glyphs grow with Dynamic Type up to here, then stay inside
     /// their 44 pt targets.
     static let largestGlyphSize: DynamicTypeSize = .xxLarge
@@ -360,11 +388,21 @@ struct ReaderBarSideInset: ViewModifier {
     @State private var width: CGFloat = 0
 
     func body(content: Content) -> some View {
+        let largeCanvas = width >= LargeCanvas.minWidth
         content
-            // iPad: a centered bar at most the readable column wide, clear
-            // of the window controls and the resize corner.
-            .frame(maxWidth: sizeClass == .regular ? ReaderBarMetrics.regularMaxWidth : .infinity)
+            // The bars' title and counter step up on a large canvas, from
+            // the reader's own width (it can open outside the tab view).
+            .environment(\.isLargeCanvas, largeCanvas)
+            // iPad: a centered bar at most the readable column wide (wider
+            // on a large canvas), clear of the window controls and the
+            // resize corner.
+            .frame(maxWidth: sizeClass == .regular
+                ? (largeCanvas ? ReaderBarMetrics.largeCanvasMaxWidth : ReaderBarMetrics.regularMaxWidth)
+                : .infinity)
             .padding(.horizontal, Layout.contentMargin(width: width, sizeClass: sizeClass))
+            // Centered in the reader's whole width, which is what's measured
+            // (the capped bar itself was 740 pt, never a large canvas).
+            .frame(maxWidth: .infinity)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }
@@ -492,7 +530,7 @@ struct PageCounter: View {
                 .accessibilityLabel(Text(verbatim: "\(page) / \(count)"))
                 .accessibilityIdentifier("reader.chrome.pageNumber")
         }
-        .font(.footnote.monospacedDigit())
+        .textStyle(.readerCounter) { $0.monospacedDigit() }
         .lineLimit(1)
         .fixedSize()
         // Large text sizes would squeeze the slider to nothing.
