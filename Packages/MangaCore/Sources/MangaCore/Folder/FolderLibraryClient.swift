@@ -186,6 +186,8 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         var detail = SeriesDetail(summary: head, synopsis: info?.summary, authors: authors, genres: genres,
                                   status: nil, chapters: chapters)
         detail.latestChapterAt = chapters.compactMap(\.updatedAt).max()
+        detail.tags = info?.tags
+        detail.ageRating = info?.ageRating
         return detail
     }
 

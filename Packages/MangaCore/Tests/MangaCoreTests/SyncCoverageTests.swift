@@ -18,6 +18,9 @@ final class SyncCoverageTests: XCTestCase {
         // Collection tab: readingDay (per day and device), historyHidden,
         // historyCleared. Only its own device id stays local.
         "activity",
+        // Collection > Lists: readingList (one record per list, with its
+        // series' titles) and readingListSort (the default sort).
+        "readingLists",
     ]
 
     /// `ProfileData` fields that stay on this device by design.
@@ -100,7 +103,7 @@ final class SyncCoverageTests: XCTestCase {
         let kinds = Set(SyncMapper.payloads(from: state).values.map { $0.kind })
         for kind in [SyncKind.serverSettings, .favorite, .progress, .readerDefaults, .readerOverride, .browse,
                      .bookmark, .bookSettings, .favoritesSort, .autoScroll,
-                     .readingDay, .historyHidden, .historyCleared] {
+                     .readingDay, .historyHidden, .historyCleared, .readingList, .readingListSort] {
             XCTAssertTrue(kinds.contains(kind), "no \(kind) record")
         }
     }
@@ -220,6 +223,13 @@ final class SyncCoverageTests: XCTestCase {
                                         days: ["2026-11-30": ["device-a": ReadingDay(seconds: 600, pages: 40, chapters: 2)]],
                                         hiddenFromHistory: [ref.storageKey: Date(timeIntervalSince1970: 1_700_000_100)],
                                         historyClearedAt: Date(timeIntervalSince1970: 1_700_000_000))
+        data.readingLists = ReadingLists(
+            lists: [ReadingList(name: "Fixture List",
+                                items: [ReadingListItem(ref: ref, addedAt: Date(timeIntervalSince1970: 1_700_000_200))],
+                                sort: .shuffled(seed: 7), createdAt: Date(timeIntervalSince1970: 1_700_000_100),
+                                modifiedAt: Date(timeIntervalSince1970: 1_700_000_200))],
+            series: [ref.storageKey: series],
+            defaultSort: ReadingListSort(key: .title, ascending: true))
         return data
     }
 

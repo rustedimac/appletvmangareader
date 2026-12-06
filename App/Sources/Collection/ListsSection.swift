@@ -1,0 +1,346 @@
+import SwiftUI
+import MangaCore
+
+/// Collection > Lists: the profile's own lists of series, like playlists.
+/// New List sits above the rows; each row shows a cover from the list, its
+/// name and how many series it holds, and opens the list's page. Holding
+/// select (long press on iPhone and iPad) offers Rename, Duplicate and
+/// Delete. Lives inside `CollectionView`'s scroll view and navigation
+/// stack, whose path the rows push onto.
+struct ListsSection: View {
+    @Environment(AppModel.self) private var model
+    @Binding var path: NavigationPath
+    @State private var prompt: ListNamePrompt?
+    @State private var deleting: ReadingList?
+
+    var body: some View {
+        let lists = model.readingLists
+        VStack(alignment: .leading, spacing: platformValue(tv: Space.m, touch: Space.s)) {
+            newListButton
+                // Not beside the delete alert below: two alerts on one view
+                // can leave one of them unable to show.
+                .listNamePrompt($prompt)
+            if lists.isEmpty {
+                BrowseMessage(title: "No lists yet",
+                              message: "Make a list for anything you want to find fast, then add series to it from a series page or by holding a poster.",
+                              systemImage: "list.bullet.rectangle")
+            } else {
+                RowCard(tvSpacing: 12, separatorLeading: ListRowMetrics.coverWidth + Space.m) {
+                    ForEach(lists) { row($0) }
+                }
+                .tvFocusSection()
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("lists.rows")
+            }
+        }
+        // On the screen margin line with the section tabs; the button sits
+        // about where Favorites' sort row does.
+        .padding(.top, platformValue(tv: Space.s, touch: Space.s))
+        .padding(.bottom, platformValue(tv: 30, touch: Space.l))
+        .alert("Delete \u{201C}\(deleting?.name ?? "")\u{201D}?",
+               isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
+               presenting: deleting) { list in
+            Button("Delete List", role: .destructive) { model.deleteList(list.id) }
+                .accessibilityIdentifier("lists.delete.confirm")
+            Button("Cancel", role: .cancel) {}
+        } message: { _ in
+            Text("The series stay in your libraries and in Favorites.")
+        }
+    }
+
+    private var newListButton: some View {
+        HStack(spacing: Space.m) {
+            Button {
+                prompt = .new(adding: nil)
+            } label: {
+                Label("New List", systemImage: "plus")
+                    .font(.callout)
+                    .lineLimit(1)
+            }
+            .accessibilityIdentifier("lists.new")
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: platformValue(tv: 0, touch: Size.minTarget))
+        #if os(iOS)
+        // In line with the row text inside the card below.
+        .padding(.horizontal, RowCardMetrics.inset)
+        #else
+        .padding(.vertical, 20)
+        .tvFocusSection()
+        #endif
+    }
+
+    private func row(_ list: ReadingList) -> some View {
+        let count = model.listCount(list.id)
+        let cover = model.listCover(list.id)
+        return Button {
+            path.append(ReadingListRoute(id: list.id))
+        } label: {
+            HStack(spacing: Space.m) {
+                ListCover(series: cover)
+                Text(list.name)
+                    .lineLimit(ListRowMetrics.nameLines)
+                    .layoutPriority(1)
+                Spacer(minLength: Space.s)
+                Text(count == 1 ? "1 series" : "\(count) series")
+                    .font(.callout)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, platformValue(tv: 0, touch: Space.xs))
+            .rowChevron()
+        }
+        .listRowButtonStyle()
+        .accessibilityIdentifier("lists.list.\(list.name)")
+        .accessibilityLabel(list.name)
+        .accessibilityValue(count == 1 ? "1 series" : "\(count) series")
+        .contextMenu {
+            Button {
+                prompt = .rename(list.id)
+            } label: {
+                Label("Rename", systemImage: "pencil")
+            }
+            .accessibilityIdentifier("lists.menu.rename")
+            Button {
+                model.duplicateList(list.id)
+            } label: {
+                Label("Duplicate", systemImage: "plus.square.on.square")
+            }
+            .accessibilityIdentifier("lists.menu.duplicate")
+            Button(role: .destructive) {
+                deleting = list
+            } label: {
+                Label("Delete List", systemImage: "trash")
+            }
+            .accessibilityIdentifier("lists.menu.delete")
+        }
+    }
+}
+
+enum ListRowMetrics {
+    /// Cover thumbnail width (2:3 covers), as in History.
+    static let coverWidth: CGFloat = HistoryMetrics.coverWidth
+    #if os(tvOS)
+    static let nameLines = 1
+    #else
+    static let nameLines = 2
+    #endif
+}
+
+/// The small cover that stands for a list: the first series the profile
+/// may see unblurred, or a plain list symbol while the list is empty.
+private struct ListCover: View {
+    @Environment(AppModel.self) private var model
+    let series: SeriesSummary?
+
+    var body: some View {
+        Group {
+            if let series {
+                PosterImage(url: series.coverURL, server: model.client(for: series.ref), title: "")
+            } else {
+                ZStack {
+                    Color.secondary.opacity(0.18)
+                    Image(systemName: "list.bullet")
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+        .frame(width: ListRowMetrics.coverWidth, height: ListRowMetrics.coverWidth * 1.5)
+        .clipShape(RoundedRectangle(cornerRadius: Radius.small))
+        .accessibilityHidden(true)
+    }
+}
+
+/// One list's page: its name and count, the sort row with Shuffle, and the
+/// series as posters (or rows, following the profile's layout). Blurred
+/// series are drawn blurred; Hidden ones aren't here at all. Holding a
+/// poster offers Add to List, where unticking this list removes it.
+struct ListPage: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let id: UUID
+    @State private var prompt: ListNamePrompt?
+    @State private var confirmsDelete = false
+
+    var body: some View {
+        ScrollView(.vertical) {
+            if let list = model.readingList(id) {
+                VStack(alignment: .leading, spacing: 0) {
+                    header(list)
+                        .listNamePrompt($prompt)
+                    let series = model.listSeries(id)
+                    if series.isEmpty {
+                        BrowseMessage(title: list.items.isEmpty ? "Nothing in this list yet" : "Nothing to show",
+                                      message: list.items.isEmpty
+                                          ? "Open a series and choose Add to List, or hold a poster anywhere in the app."
+                                          : "The series in this list are hidden for this profile.",
+                                      systemImage: "list.bullet.rectangle")
+                            .emptyStateFocus()
+                    } else {
+                        ListSortBar(id: id)
+                        ListGrid(id: id, series: series)
+                    }
+                }
+                .padding(.bottom, Space.xl)
+            }
+        }
+        .screenMargins()
+        .task(id: model.contentFilterKey) { await model.refreshHiddenSeries() }
+        .alert("Delete \u{201C}\(model.readingList(id)?.name ?? "")\u{201D}?", isPresented: $confirmsDelete) {
+            Button("Delete List", role: .destructive) {
+                dismiss()
+                model.deleteList(id)
+            }
+            .accessibilityIdentifier("list.delete.confirm")
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The series stay in your libraries and in Favorites.")
+        }
+    }
+
+    private func header(_ list: ReadingList) -> some View {
+        let count = model.listCount(id)
+        return HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+            VStack(alignment: .leading, spacing: Space.xs) {
+                Text(list.name)
+                    .font(.title3.bold())
+                    .lineLimit(2)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("list.title")
+                Text(count == 1 ? "1 series" : "\(count) series")
+                    .font(TextStyle.detail)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .accessibilityIdentifier("list.count")
+            }
+            Spacer(minLength: Space.s)
+            Menu {
+                Button {
+                    prompt = .rename(id)
+                } label: {
+                    Label("Rename", systemImage: "pencil")
+                }
+                .accessibilityIdentifier("list.more.rename")
+                Button {
+                    model.duplicateList(id)
+                } label: {
+                    Label("Duplicate", systemImage: "plus.square.on.square")
+                }
+                .accessibilityIdentifier("list.more.duplicate")
+                Button(role: .destructive) {
+                    confirmsDelete = true
+                } label: {
+                    Label("Delete List", systemImage: "trash")
+                }
+                .accessibilityIdentifier("list.more.delete")
+            } label: {
+                Label("More", systemImage: "ellipsis")
+                    #if os(iOS)
+                    .labelStyle(.iconOnly)
+                    .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
+                    #endif
+            }
+            .accessibilityIdentifier("list.more")
+        }
+        .padding(.top, platformValue(tv: 20, touch: Space.s))
+        .tvFocusSection()
+    }
+}
+
+/// The list's series in its order. Its own view, so the sort it depends on
+/// is read here (see `FavoritesGrid`).
+private struct ListGrid: View {
+    @Environment(AppModel.self) private var model
+    let id: UUID
+    let series: [SeriesSummary]
+
+    var body: some View {
+        let sort = model.listSort(id)
+        SeriesGrid(series: series, showsServer: model.servers.count > 1)
+            .accessibilityElement(children: .contain)
+            .accessibilityIdentifier("list.grid")
+            .accessibilityValue(series.map(\.ref.seriesID).joined(separator: ","))
+            .environment(\.currentReadingList, id)
+            // Rebuild on a new order: LazyVGrid can keep stale cell
+            // positions when every item moves at once.
+            .id(sort)
+    }
+}
+
+/// Sort row above a list's posters, the same on iPhone, iPad and Apple TV:
+/// a "Sort: Title" menu, the direction button (not for Random) and Shuffle,
+/// which switches to Random and deals a new order each press. The choice is
+/// saved with the list; Use Default in the menu goes back to the profile's
+/// default sort for lists.
+struct ListSortBar: View {
+    @Environment(AppModel.self) private var model
+    let id: UUID
+
+    var body: some View {
+        let sort = model.listSort(id)
+        HStack(spacing: platformValue(tv: Space.l, touch: Space.m)) {
+            Menu {
+                Picker("Sort", selection: Binding(get: { sort.key },
+                                                  set: { key in change { $0.key == key ? $0 : $0.selecting(key) } })) {
+                    ForEach(ReadingListSortKey.allCases) { key in
+                        Text(key.title).tag(key)
+                    }
+                }
+                if model.listHasOwnSort(id) {
+                    Button {
+                        let model = self.model, id = self.id
+                        Task { @MainActor in model.setListSort(nil, list: id) }
+                    } label: {
+                        Label("Use Default", systemImage: "arrow.uturn.backward")
+                    }
+                    .accessibilityIdentifier("list.sort.default")
+                }
+            } label: {
+                Label("Sort: \(sort.key.title)", systemImage: "chevron.up.chevron.down")
+                    .font(.callout)
+                    .lineLimit(1)
+            }
+            .accessibilityIdentifier("list.sort.menu")
+            .accessibilityValue(sort.key.rawValue)
+            if let direction = sort.directionLabel {
+                Button {
+                    change { $0.reversed() }
+                } label: {
+                    Label(direction, systemImage: sort.ascending ? "arrow.up" : "arrow.down")
+                        .font(.callout)
+                        .lineLimit(1)
+                }
+                .accessibilityIdentifier("list.sort.direction")
+                .accessibilityValue(sort.ascending ? "ascending" : "descending")
+            }
+            Button {
+                let model = self.model, id = self.id
+                Task { @MainActor in model.shuffleList(id) }
+            } label: {
+                Label("Shuffle", systemImage: "shuffle")
+                    .font(.callout)
+                    .lineLimit(1)
+            }
+            .accessibilityIdentifier("list.shuffle")
+            .accessibilityValue(sort.seed.map(String.init) ?? "")
+            Spacer(minLength: 0)
+        }
+        #if os(tvOS)
+        .padding(.vertical, 20)
+        .tvFocusSection()
+        #else
+        .frame(minHeight: Size.minTarget)
+        .padding(.vertical, Space.s)
+        #endif
+    }
+
+    /// Writes the new sort after the press's own update pass, reading the
+    /// current sort then, so quick presses build on each other (see
+    /// `FavoritesSortBar.changeSort`).
+    private func change(_ change: @escaping (ReadingListSort) -> ReadingListSort) {
+        let model = self.model, id = self.id
+        Task { @MainActor in model.setListSort(change(model.listSort(id)), list: id) }
+    }
+}

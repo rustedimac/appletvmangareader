@@ -108,6 +108,11 @@ struct KavitaSeriesMetadataDTO: Decodable {
     var genres: [KavitaGenreDTO]?
     var writers: [KavitaPersonDTO]?
     var publicationStatus: Int?
+    var tags: [KavitaGenreDTO]?
+    /// A language code ("en"), empty when not set.
+    var language: String?
+    /// `AgeRating`'s raw value.
+    var ageRating: Int?
     /// Comma-separated URLs.
     var webLinks: String?
 }
