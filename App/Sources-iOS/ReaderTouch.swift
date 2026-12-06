@@ -101,7 +101,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // Not a Button: a button merges its label for accessibility,
                 // and the time left needs to stay its own element.
                 VStack(spacing: 0) {
-                    Text(title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Text(title).textStyle(.readerTitle) { $0.weight(.semibold) }.lineLimit(1)
                         .accessibilityAddTraits(.isButton)
                         .accessibilityHint("Shows the full title")
                         .accessibilityAction { showsFullTitle = true }
@@ -119,7 +119,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                                     .accessibilityIdentifier("reader.chrome.timeLeft")
                             }
                         }
-                        .font(.caption2)
+                        .textStyle(.readerSubtitle)
                     }
                 }
                 .frame(maxWidth: .infinity)
@@ -325,6 +325,9 @@ enum ReaderBarMetrics {
     static let homeIndicatorClearance: CGFloat = 13
     /// iPad (regular width): the bars are centered and no wider than this.
     static let regularMaxWidth: CGFloat = Size.formColumn
+    /// A large canvas (`LargeCanvas`: a 13-inch iPad, an iPad mini in
+    /// landscape): wider bars for the larger title and counter there.
+    static let largeCanvasMaxWidth: CGFloat = 820
     /// Bar glyphs grow with Dynamic Type up to here, then stay inside
     /// their 44 pt targets.
     static let largestGlyphSize: DynamicTypeSize = .xxLarge
@@ -360,11 +363,21 @@ struct ReaderBarSideInset: ViewModifier {
     @State private var width: CGFloat = 0
 
     func body(content: Content) -> some View {
+        let largeCanvas = width >= LargeCanvas.minWidth
         content
-            // iPad: a centered bar at most the readable column wide, clear
-            // of the window controls and the resize corner.
-            .frame(maxWidth: sizeClass == .regular ? ReaderBarMetrics.regularMaxWidth : .infinity)
+            // The bars' title and counter step up on a large canvas, from
+            // the reader's own width (it can open outside the tab view).
+            .environment(\.isLargeCanvas, largeCanvas)
+            // iPad: a centered bar at most the readable column wide (wider
+            // on a large canvas), clear of the window controls and the
+            // resize corner.
+            .frame(maxWidth: sizeClass == .regular
+                ? (largeCanvas ? ReaderBarMetrics.largeCanvasMaxWidth : ReaderBarMetrics.regularMaxWidth)
+                : .infinity)
             .padding(.horizontal, Layout.contentMargin(width: width, sizeClass: sizeClass))
+            // Centered in the reader's whole width, which is what's measured
+            // (the capped bar itself was 740 pt, never a large canvas).
+            .frame(maxWidth: .infinity)
             .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
     }
 }
@@ -492,7 +505,7 @@ struct PageCounter: View {
                 .accessibilityLabel(Text(verbatim: "\(page) / \(count)"))
                 .accessibilityIdentifier("reader.chrome.pageNumber")
         }
-        .font(.footnote.monospacedDigit())
+        .textStyle(.readerCounter) { $0.monospacedDigit() }
         .lineLimit(1)
         .fixedSize()
         // Large text sizes would squeeze the slider to nothing.
