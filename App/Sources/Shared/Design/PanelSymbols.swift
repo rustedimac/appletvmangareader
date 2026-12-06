@@ -169,7 +169,9 @@ enum PanelSymbol {
     /// critique"): launch with `-panelIcons NO` (an Xcode scheme argument or
     /// `simctl launch … -panelIcons NO`) and every icon draws Apple's symbol
     /// again, so the same build shows both looks. On by default.
-    static let isEnabled: Bool = UserDefaults.standard.object(forKey: "panelIcons") as? Bool ?? true
+    /// (`bool(forKey:)` reads the launch argument's "NO"/"0"/"false" string.)
+    static let isEnabled: Bool = UserDefaults.standard.object(forKey: "panelIcons") == nil
+        || UserDefaults.standard.bool(forKey: "panelIcons")
 
     /// Apple's symbol for a name the code gives as a Panel glyph
     /// ("panel.dictionary"), used when the trial turns Panel off.
