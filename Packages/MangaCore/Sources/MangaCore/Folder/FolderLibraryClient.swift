@@ -12,7 +12,9 @@ import FoundationNetworking
 ///   book reader. Folders of pictures are read page by page.
 /// - Covers are a cover picture in the series folder, else the first page
 ///   of the first chapter, read from the archive with ranged reads
-///   (`RangedZip`) instead of fetching the whole file.
+///   (`RangedZip`) instead of fetching the whole file. PDFs and EPUBs get
+///   a cover made on device (`BookCovers`): page 1 drawn, or the EPUB's
+///   cover picture.
 /// - Content filters read ComicInfo.xml (genres, tags, age rating) from a
 ///   series folder or its first archive. A series without one is unrated,
 ///   so "hide unrated" decides. Read metadata is kept in Caches
@@ -24,6 +26,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     public let categoryScope: Set<String>?
     let archives: LocalArchiveCache
     let metadataStore: FolderMetadataStore?
+    let coverStore: BookCoverStore?
     let state = FolderState()
     let routes: FolderRoutes
 
@@ -34,12 +37,13 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
 
     public init(config: ServerConfig, source: FolderSource, categoryScope: Set<String>? = nil,
                 archives: LocalArchiveCache = .shared, metadataStore: FolderMetadataStore? = .shared,
-                routes: FolderRoutes = .shared) {
+                coverStore: BookCoverStore? = .shared, routes: FolderRoutes = .shared) {
         self.config = config
         self.source = source
         self.categoryScope = categoryScope
         self.archives = archives
         self.metadataStore = metadataStore
+        self.coverStore = coverStore
         self.routes = routes
         let serverID = config.id
         // Held strongly: the image pipeline asks for covers long after the
@@ -64,8 +68,13 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         var parts: [String] = []
         if folders > 0 { parts.append("\(folders) folder\(folders == 1 ? "" : "s")") }
         if books > 0 { parts.append("\(books) book\(books == 1 ? "" : "s")") }
-        guard !parts.isEmpty else { return "Connected, but the folder is empty." }
-        return "Connected (\(parts.joined(separator: " and ")))"
+        var guestNote = ""
+        if let smb = source as? SMBSource, (try? await smb.signedInAsGuestDespiteLogin()) == true {
+            guestNote = " Signed in as Guest: the server didn't accept that login, so you'll see only what guests may."
+        }
+        guard !parts.isEmpty else { return "Connected, but the folder is empty.\(guestNote)" }
+        let connected = "Connected (\(parts.joined(separator: " and ")))"
+        return guestNote.isEmpty ? connected : connected + "." + guestNote
     }
 
     public func categories() async throws -> [MangaCategory] {
@@ -107,19 +116,23 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     }
 
     /// Whether a top-level folder is a series (rather than a library of
-    /// series), from its own listing and its first subfolder's:
-    /// - no subfolders: a series when it holds books or pictures;
-    /// - a first subfolder with books: a library ("Manga/Alpha/Vol 1.cbz");
-    /// - a first subfolder of pictures: a series of chapter folders;
-    /// - otherwise: a series when it holds books or pictures itself.
+    /// series), from its own listing alone:
+    /// - pictures lying in it: a series (its pages);
+    /// - no subfolders (extras aside): a series when it holds books;
+    /// - otherwise a series when at least half of its subfolders are named
+    ///   like volumes or chapters ("Delta/Vol 01/", "Beta/Chapter 1/",
+    ///   "계절푸름/01화/"), else a library of series ("Manga/Alpha/").
+    ///
+    /// Names decide, not what the first subfolder holds: "Manga/Aaa/001.jpg"
+    /// is a series of pictures in a library, "Beta/Chapter 1/001.jpg" a
+    /// chapter of a series, and only the names tell them apart.
     func isSeriesFolder(_ folder: FolderEntry) async throws -> Bool {
         let children = FolderLayout.visible(try await listing(folder.path))
-        let direct = FolderLayout.holdsReadables(children)
-        guard let first = FolderLayout.sorted(children.filter(\.isDirectory)).first else { return direct }
-        let inside = FolderLayout.visible(try await listing(first.path))
-        if inside.contains(where: { FolderLayout.kind(of: $0).isBook }) { return false }
-        if inside.contains(where: { FolderLayout.kind(of: $0) == .image }) { return true }
-        return direct
+        if !FolderLayout.pictures(in: children).isEmpty { return true }
+        let subfolders = children.filter { $0.isDirectory && !FolderLayout.isExtras($0.name) }
+        guard !subfolders.isEmpty else { return FolderLayout.holdsReadables(children) }
+        let chapterLike = subfolders.filter { FolderLayout.looksLikeChapterOrVolume($0.name) }.count
+        return chapterLike * 2 >= subfolders.count
     }
 
     public func series(in category: MangaCategory, page: Int, pageSize: Int) async throws -> Paged<SeriesSummary> {
@@ -185,9 +198,9 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
     public func pages(for chapter: Chapter) async throws -> [PageDescriptor] {
         guard let id = FolderItemID(chapter.id) else { throw MangaError.notFound }
         if !id.isFile {
-            // A folder of pictures.
-            let images = FolderLayout.sorted(FolderLayout.visible(try await listing(id.path))
-                .filter { FolderLayout.kind(of: $0) == .image })
+            // A folder of pictures, then any extra pages in its Extra folder
+            // (mdownloader keeps them there; its CBZs put them last too).
+            let images = try await pictureFolderPages(id.path)
             guard !images.isEmpty else { throw FolderError("This folder has no pictures.") }
             return images.enumerated().map { index, entry in
                 PageDescriptor(index: index, url: fileURL(entry))
@@ -266,7 +279,15 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         return FolderSeries(entry: entry, categoryID: parent.isEmpty ? folderRootCategoryID : parent)
     }
 
-    /// A series' chapters in reading order.
+    /// A series' chapters in reading order:
+    /// 1. what sits in subfolders (volumes): "Vol 1/Ch 1.cbz",
+    ///    "Vol 1/Chapter 1/001.jpg";
+    /// 2. loose chapters: books and picture folders right in the series
+    ///    folder (new chapters not yet gathered into a volume come after
+    ///    the volumes, as Kavita orders them);
+    /// 3. specials and extras ("Specials/", "Extras/", "Omake/").
+    /// Each group in natural name order. Text files are left out when
+    /// there's anything else to read.
     func chapters(of series: FolderSeries) async throws -> [Chapter] {
         let ref = ref(series.id.rawValue)
         if series.id.isFile {
@@ -275,49 +296,182 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
                             updatedAt: series.modified, format: kind.contentFormat)]
         }
         struct Item {
+            enum Group: Int { case volume, loose, extras }
+            var group: Group
             var sortKey: String
             var id: FolderItemID
             var title: String
             var modified: Date?
             var format: ContentFormat?
+            /// Found in a subfolder (so its name isn't a downloader's
+            /// "<group>_<chapter>").
+            var nested: Bool
+            /// The folder names and file name the chapter's numbers are
+            /// read from: ["Vol 1", "Ch 3"], ["01화"]. Empty for pictures
+            /// lying in the series folder.
+            var nameParts: [String] = []
+            var isText: Bool { format == .text }
         }
+        func book(_ entry: FolderEntry, group: Item.Group, sortKey: String, title: String, nested: Bool,
+                  in folder: FolderEntry? = nil) -> Item {
+            Item(group: group, sortKey: sortKey, id: FolderItemID(path: entry.path, isFile: true), title: title,
+                 modified: entry.modified, format: FolderLayout.kind(of: entry).contentFormat, nested: nested,
+                 nameParts: (folder.map { [$0.name] } ?? []) + [entry.baseName])
+        }
+        func pictureFolder(_ entry: FolderEntry, group: Item.Group, sortKey: String, title: String, nested: Bool,
+                           in volume: FolderEntry? = nil) -> Item {
+            Item(group: group, sortKey: sortKey, id: FolderItemID(path: entry.path, isFile: false), title: title,
+                 modified: entry.modified, format: .images, nested: nested,
+                 nameParts: (volume.map { [$0.name] } ?? []) + [entry.name])
+        }
+
         var items: [Item] = []
         let entries = FolderLayout.visible(try await listing(series.id.path))
-        for entry in entries where !entry.isDirectory && FolderLayout.kind(of: entry).isBook {
-            items.append(Item(sortKey: entry.name, id: FolderItemID(path: entry.path, isFile: true), title: entry.baseName,
-                              modified: entry.modified, format: FolderLayout.kind(of: entry).contentFormat))
+        for entry in FolderLayout.books(in: entries) {
+            items.append(book(entry, group: .loose, sortKey: entry.name, title: entry.baseName, nested: false))
         }
         // Pictures right in the series folder (not just its cover) are one
         // chapter.
-        let pictures = entries.filter { FolderLayout.kind(of: $0) == .image && !FolderLayout.isCover($0) }
+        let pictures = FolderLayout.pictures(in: entries)
         if !pictures.isEmpty {
-            items.append(Item(sortKey: "", id: FolderItemID(path: series.id.path, isFile: false), title: series.title,
-                              modified: pictures.compactMap(\.modified).max(), format: .images))
+            items.append(Item(group: .loose, sortKey: "", id: FolderItemID(path: series.id.path, isFile: false),
+                              title: series.title, modified: pictures.compactMap(\.modified).max(), format: .images,
+                              nested: false))
         }
         let folders = entries.filter(\.isDirectory)
         let inside = try await concurrentMap(folders) { [self] folder in FolderLayout.visible(try await listing(folder.path)) }
+        // Subfolders of volume folders, listed one level further down.
+        var deeper: [(volume: FolderEntry, folder: FolderEntry)] = []
         for (folder, children) in zip(folders, inside) {
-            let books = children.filter { !$0.isDirectory && FolderLayout.kind(of: $0).isBook }
-            for book in books {
-                items.append(Item(sortKey: folder.name + "/" + book.name, id: FolderItemID(path: book.path, isFile: true),
-                                  title: "\(folder.name) · \(book.baseName)", modified: book.modified,
-                                  format: FolderLayout.kind(of: book).contentFormat))
+            let extras = FolderLayout.isExtras(folder.name)
+            if children.contains(where: { !$0.isDirectory && FolderLayout.kind(of: $0) == .image }) {
+                // A chapter of pictures (an Extra folder inside it holds
+                // more of its pages, not a chapter).
+                items.append(pictureFolder(folder, group: extras ? .extras : .loose, sortKey: folder.name, title: folder.name,
+                                           nested: false))
+                continue
             }
-            if books.isEmpty, children.contains(where: { FolderLayout.kind(of: $0) == .image }) {
-                items.append(Item(sortKey: folder.name, id: FolderItemID(path: folder.path, isFile: false), title: folder.name,
-                                  modified: folder.modified, format: .images))
+            let group: Item.Group = extras ? .extras : .volume
+            for entry in FolderLayout.books(in: children) {
+                items.append(book(entry, group: group, sortKey: folder.name + "/" + entry.name,
+                                  title: "\(folder.name) · \(entry.baseName)", nested: true, in: folder))
+            }
+            deeper += children.filter(\.isDirectory).map { (folder, $0) }
+        }
+        let deeperChildren = try await concurrentMap(deeper) { [self] pair in
+            FolderLayout.visible(try await listing(pair.folder.path))
+        }
+        for ((volume, folder), children) in zip(deeper, deeperChildren) {
+            let group: Item.Group = FolderLayout.isExtras(volume.name) || FolderLayout.isExtras(folder.name) ? .extras : .volume
+            let key = volume.name + "/" + folder.name
+            if children.contains(where: { !$0.isDirectory && FolderLayout.kind(of: $0) == .image }) {
+                items.append(pictureFolder(folder, group: group, sortKey: key, title: "\(volume.name) · \(folder.name)",
+                                           nested: true, in: volume))
+                continue
+            }
+            for entry in FolderLayout.books(in: children) {
+                items.append(book(entry, group: group, sortKey: key + "/" + entry.name,
+                                  title: "\(volume.name) · \(entry.baseName)", nested: true, in: volume))
             }
         }
-        let ordered = items.sorted { NaturalSort.areInIncreasingOrder($0.sortKey, $1.sortKey, options: .fileName) }
-        return ordered.enumerated().map { index, item in
+        if items.contains(where: { !$0.isText }) { items.removeAll(where: \.isText) }
+
+        struct Named {
+            var item: Item
+            var group: String?
+            var parsed: FolderChapterName
+            var title: String
+            var folderKey = ""
+            var order: ChapterOrder {
+                // A loose book with a volume number ("Vol 1.cbz") reads
+                // with the volume folders.
+                let g: Item.Group = item.group == .loose && parsed.volume != nil && !item.sortKey.isEmpty ? .volume : item.group
+                return ChapterOrder(group: g.rawValue, folderKey: folderKey, sortKey: item.sortKey, parsed: parsed)
+            }
+        }
+        let named: [Named] = items.map { item in
             // Suwayomi/Mihon downloads: "<group>_<chapter name>", right in
             // the series folder (not "Folder · file" from a subfolder).
-            let name = item.sortKey.contains("/") ? DownloadedChapterName(group: nil, title: item.title)
-                : DownloadedChapterName(item.title)
-            return Chapter(id: item.id.rawValue, seriesRef: ref, title: name.title, number: Double(index + 1),
-                           pageCount: 0, updatedAt: item.modified, format: item.format,
-                           group: name.group, chapterNumber: name.group == nil ? nil : name.chapterNumber)
+            guard let last = item.nameParts.last else {
+                return Named(item: item, group: nil, parsed: FolderChapterName(""), title: item.title)
+            }
+            let download = item.nested ? DownloadedChapterName(group: nil, title: last) : DownloadedChapterName(last)
+            var parsed = FolderChapterName(download.title, seriesTitle: series.title)
+            var title = parsed.title
+            var folderKey = ""
+            if item.nameParts.count > 1 {
+                // "Vol 1/Ch 3.cbz": the volume comes from the folder.
+                let folder = FolderChapterName(item.nameParts[0], seriesTitle: series.title)
+                if parsed.volume == nil, folder.volume != nil {
+                    parsed.volume = folder.volume
+                    title = folder.title + " · " + title
+                } else if parsed.volume == nil || folder.volume != parsed.volume {
+                    title = folder.title + " · " + title
+                }
+                if folder.isSpecial { parsed.isSpecial = true }
+                // A subfolder that isn't a volume ("Sigma/", "Artbook/")
+                // keeps its chapters together.
+                if folder.volume == nil, !folder.isSpecial { folderKey = item.nameParts[0] }
+            }
+            if item.group == .extras { parsed.isSpecial = true }
+            return Named(item: item, group: download.group, parsed: parsed, title: title.isEmpty ? item.title : title,
+                         folderKey: folderKey)
         }
+        let ordered = named.sorted { a, b in Self.readsBefore(a.order, b.order) }
+        return ordered.enumerated().map { index, entry in
+            Chapter(id: entry.item.id.rawValue, seriesRef: ref, title: entry.title, number: Double(index + 1),
+                    pageCount: 0, updatedAt: entry.item.modified, format: entry.item.format,
+                    group: entry.group, chapterNumber: entry.parsed.releaseNumber)
+        }
+    }
+
+    /// What a series' chapters are ordered by (`readsBefore`).
+    struct ChapterOrder {
+        /// 0 volumes, 1 loose chapters, 2 extras.
+        var group: Int
+        /// A non-volume subfolder's name, so its chapters stay together.
+        var folderKey: String
+        var sortKey: String
+        var parsed: FolderChapterName
+    }
+
+    /// Reading order within a series: by group (volumes, loose chapters,
+    /// extras); then a non-volume subfolder's chapters together; then
+    /// chapters with a volume number before those without, as Kavita does;
+    /// then by volume and chapter number, a special after the chapter it's
+    /// numbered with; chapters with no number after numbered ones; then
+    /// natural name order. Pictures lying in the series folder (sort key
+    /// "") come first in their group.
+    static func readsBefore(_ a: ChapterOrder, _ b: ChapterOrder) -> Bool {
+        if a.group != b.group { return a.group < b.group }
+        if a.sortKey.isEmpty != b.sortKey.isEmpty { return a.sortKey.isEmpty }
+        if a.folderKey != b.folderKey {
+            return NaturalSort.areInIncreasingOrder(a.folderKey, b.folderKey, options: .fileName)
+        }
+        let pa = a.parsed, pb = b.parsed
+        if pa.hasNumbers != pb.hasNumbers { return pa.hasNumbers }
+        if pa.hasNumbers {
+            if (pa.volume == nil) != (pb.volume == nil) { return pa.volume != nil }
+            if let va = pa.volume, let vb = pb.volume, va != vb { return va < vb }
+            let ca = pa.chapter ?? -1, cb = pb.chapter ?? -1
+            if ca != cb { return ca < cb }
+            if pa.isSpecial != pb.isSpecial { return !pa.isSpecial }
+        }
+        return NaturalSort.areInIncreasingOrder(a.sortKey, b.sortKey, options: .fileName)
+    }
+
+    /// A picture chapter's pages: its pictures, then those in an Extra
+    /// folder inside it.
+    func pictureFolderPages(_ path: String) async throws -> [FolderEntry] {
+        let children = FolderLayout.visible(try await listing(path))
+        func images(_ list: [FolderEntry]) -> [FolderEntry] {
+            FolderLayout.sorted(list.filter { !$0.isDirectory && FolderLayout.kind(of: $0) == .image })
+        }
+        var pages = images(children)
+        for extra in FolderLayout.sorted(children.filter { $0.isDirectory && FolderLayout.isExtras($0.name) }) {
+            pages += images(FolderLayout.visible(try await listing(extra.path)))
+        }
+        return pages
     }
 
     // MARK: Mapping
@@ -347,7 +501,8 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
             }
         }
         switch sort {
-        case .titleAscending, .recentlyRead, .random: return list.sorted(by: byTitle)
+        // Author: the app sorts the loaded list (`AuthorOrder`).
+        case .titleAscending, .recentlyRead, .random, .authorAscending: return list.sorted(by: byTitle)
         case .titleDescending: return list.sorted { byTitle($1, $0) }
         case .recentlyAdded, .recentlyUpdated:
             return list.sorted { a, b in
@@ -390,37 +545,65 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
             guard let page = images.first else { throw MangaError.notFound }
             return try await source.read(page.path, range: nil)
         }
-        guard FolderLayout.kind(of: FolderEntry(name: FolderPath.name(id.path), path: id.path, isDirectory: false)) == .archive else {
-            throw MangaError.notFound
+        let kind = FolderLayout.kind(of: FolderEntry(name: FolderPath.name(id.path), path: id.path, isDirectory: false))
+        if kind == .pdf || kind == .epub {
+            return try await bookCover(id.path, kind: kind, version: series.version)
         }
+        guard kind == .archive else { throw MangaError.notFound }
         if let zip = try? await rangedZip(id.path) {
             guard let page = zip.imageEntries.first else { throw MangaError.notFound }
             return try await zip.extract(page)
         }
-        // CBR/RAR or CB7: the first page is near the start of the file.
-        guard let page = try await archiveStart(id.path).cover else { throw MangaError.notFound }
+        // CBR/RAR or CB7: unpacked from the start of the file, so kept
+        // like PDF and EPUB covers.
+        let key = BookCoverStore.key(server: config.id.uuidString, path: id.path, version: series.version)
+        if let known = coverStore?.cover(for: key) { return known }
+        guard let page = try await archiveStart(id.path, comicInfo: false).cover else { throw MangaError.notFound }
+        coverStore?.store(page, for: key)
         return page
     }
 
-    /// The first page and ComicInfo.xml of a RAR or 7z archive, read from
-    /// its first few MB (more if needed, up to `archivePrefixLimit`) rather
-    /// than the whole file.
-    func archiveStart(_ path: String) async throws -> (cover: Data?, comicInfo: Data?) {
+    /// A PDF's first page or an EPUB's cover picture (`BookCovers`), from
+    /// `coverStore` when it was made before.
+    func bookCover(_ path: String, kind: FolderLayout.ItemKind, version: String?) async throws -> Data {
+        let key = BookCoverStore.key(server: config.id.uuidString, path: path, version: version)
+        if let known = coverStore?.cover(for: key) { return known }
         let size = try await source.size(of: path)
-        var length = Self.archivePrefixStart
-        while true {
-            let isWhole = length >= size
-            let data = try await source.read(path, range: 0..<min(size, length))
-            let found = LibArchive.coverAndComicInfo(data, isWhole: isWhole)
-            if found.cover != nil || isWhole || length >= Self.archivePrefixLimit { return found }
-            length *= 4
+        let read: BookCovers.Reader = { [source] range in try await source.read(path, range: range) }
+        let cover: Data?
+        if kind == .pdf {
+            cover = await BookCovers.pdfCover(size: size, read: read)
+        } else {
+            cover = try await BookCovers.epubCover(try await RangedZip.open(size: size, read: read))
         }
+        guard let cover else { throw MangaError.notFound }
+        coverStore?.store(cover, for: key)
+        return cover
     }
 
-    /// The first read of a RAR or 7z for its cover.
-    static let archivePrefixStart = 4 * 1024 * 1024
-    /// The most read for a cover before giving up.
-    static let archivePrefixLimit = 64 * 1024 * 1024
+    /// The first page and (with `comicInfo`) ComicInfo.xml of a RAR or 7z
+    /// archive. A small one is read whole; a bigger one through
+    /// `ShareReader`, so only what libarchive looks at is fetched (a 7z's
+    /// header at the end and its first pages, a RAR's start), up to
+    /// `archiveReadLimit`.
+    func archiveStart(_ path: String, comicInfo: Bool) async throws -> (cover: Data?, comicInfo: Data?) {
+        let size = try await source.size(of: path)
+        if size <= Self.archiveWholeReadLimit {
+            return LibArchive.coverAndComicInfo(try await source.read(path, range: nil), isWhole: true)
+        }
+        let file = ShareReader(size: size, limit: Self.archiveReadLimit, minimumRead: Self.archiveReadAhead) { [source] range in
+            try await source.read(path, range: range)
+        }
+        return await ShareReader.blocking { LibArchive.coverAndComicInfo(file, comicInfo: comicInfo) }
+    }
+
+    /// RAR and 7z files up to this size are read whole for their cover.
+    static let archiveWholeReadLimit = 4 * 1024 * 1024
+    /// The most read from a bigger one before giving up.
+    static let archiveReadLimit = 64 * 1024 * 1024
+    /// Reads of a big RAR or 7z are at least this long (libarchive reads
+    /// in small pieces; each read is a request to the share).
+    static let archiveReadAhead = 1024 * 1024
 
     func rangedZip(_ path: String) async throws -> RangedZip {
         let size = try await source.size(of: path)
@@ -465,7 +648,7 @@ public final class FolderLibraryClient: MangaServer, DownloadsBookFiles, @unchec
         }
         // CBR/RAR or CB7: ComicInfo.xml is usually near the start. A damaged
         // file, or one where it isn't found, is unrated.
-        guard let xml = try? await archiveStart(archivePath).comicInfo else { return ComicInfo() }
+        guard let xml = try? await archiveStart(archivePath, comicInfo: true).comicInfo else { return ComicInfo() }
         return ComicInfo.parse(xml) ?? ComicInfo()
     }
 

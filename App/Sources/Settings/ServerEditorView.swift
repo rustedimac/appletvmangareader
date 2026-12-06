@@ -158,7 +158,7 @@ struct ServerEditorView: View {
                         EmptyView()
                     }
                 } header: {
-                    SettingsHeader("Login for \(model.activeProfile.name)")
+                    SettingsHeader("Sign-In for \(model.activeProfile.name)")
                 } footer: {
                     SettingsFooter(loginFooter)
                         .accessibilityIdentifier("serverEditor.loginFooter")

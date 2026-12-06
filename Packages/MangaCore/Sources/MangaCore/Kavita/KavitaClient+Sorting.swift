@@ -82,7 +82,7 @@ extension KavitaClient {
     static func sortOptions(_ sort: LibrarySort) -> KavitaFilterV2.SortOptions {
         switch sort {
         // Random loads in title order and shuffles locally (`RandomOrder`).
-        case .titleAscending, .random: return .init(sortField: KavitaFilterV2.Sort.sortName, isAscending: true)
+        case .titleAscending, .random, .authorAscending: return .init(sortField: KavitaFilterV2.Sort.sortName, isAscending: true)
         case .titleDescending: return .init(sortField: KavitaFilterV2.Sort.sortName, isAscending: false)
         case .recentlyAdded: return .init(sortField: KavitaFilterV2.Sort.createdDate, isAscending: false)
         case .recentlyUpdated: return .init(sortField: KavitaFilterV2.Sort.lastChapterAdded, isAscending: false)

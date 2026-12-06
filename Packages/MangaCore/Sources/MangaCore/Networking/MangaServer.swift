@@ -38,13 +38,13 @@ public protocol MangaServer: Sendable {
     /// server doesn't support it.
     func filterGenres(in category: MangaCategory) async throws -> [String]
 
-    /// Which quick-index groups (Latin, Korean, Japanese, kanji) a
-    /// category's titles under `filter` fall in, so the index shows only
-    /// those (`AlphabetIndex`). Nil when the server would have to list the
-    /// whole category to tell (the default); the app then looks at both
-    /// ends of the list and the pages it has loaded. Wrapper servers must
-    /// forward it.
-    func titleIndexGroups(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<AlphabetIndex.Group>?
+    /// The quick-index letters (`AlphabetIndex.letter(for:)`) of a
+    /// category's titles under `filter`, so the index lists only letters
+    /// that have titles (John 2026-12-03). Nil when the server would have
+    /// to list the whole category to tell (the default); the app then
+    /// shows every letter of the scripts it sees at both ends of the list
+    /// and in the pages it has loaded. Wrapper servers must forward it.
+    func titleIndexLetters(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<String>?
 
     /// Which reading lists, collections and smart filters this server can
     /// list (`ServerCollections.swift`). Default: none. Wrapper servers must
@@ -91,6 +91,12 @@ public protocol MangaServer: Sendable {
     /// The default loads series detail; clients with a lighter request
     /// override it.
     func chapterCount(seriesID: String) async throws -> SeriesCount
+
+    /// `series` (all from `category`) with `SeriesSummary.authors` filled
+    /// in where the listing left them out, for the Author sort
+    /// (`AuthorOrder`). The default returns them as they are: every
+    /// listing but Kavita's already says. Wrapper servers must forward it.
+    func withAuthors(_ series: [SeriesSummary], in category: MangaCategory) async throws -> [SeriesSummary]
 
     /// Page URLs (and sizes, when the server knows them) for a chapter.
     func pages(for chapter: Chapter) async throws -> [PageDescriptor]
@@ -158,12 +164,16 @@ public extension MangaServer {
 
     func chapterCount(seriesID: String) async throws -> SeriesCount {
         let detail = try await seriesDetail(seriesID)
-        return SeriesCount(chapters: detail.chapters, seriesFormat: detail.summary.format)
+        var count = SeriesCount(chapters: detail.chapters, seriesFormat: detail.summary.format)
+        count.authors = detail.authors
+        return count
     }
 
     func series(in category: MangaCategory, page: Int, pageSize: Int, sort: LibrarySort) async throws -> Paged<SeriesSummary> {
         try await series(in: category, page: page, pageSize: pageSize)
     }
+
+    func withAuthors(_ series: [SeriesSummary], in category: MangaCategory) async throws -> [SeriesSummary] { series }
 
     var libraryFilterSupport: LibraryFilterSupport { [] }
 
@@ -174,7 +184,7 @@ public extension MangaServer {
 
     func filterGenres(in category: MangaCategory) async throws -> [String] { [] }
 
-    func titleIndexGroups(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<AlphabetIndex.Group>? { nil }
+    func titleIndexLetters(in category: MangaCategory, filter: LibraryFilter) async throws -> Set<String>? { nil }
 
     var collectionSupport: ServerCollectionSupport { [] }
 

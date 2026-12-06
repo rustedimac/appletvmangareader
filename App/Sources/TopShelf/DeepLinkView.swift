@@ -71,6 +71,8 @@ struct DeepLinkView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var detail: SeriesDetail?
     @State private var errorMessage: String?
+    /// The series page's own stack (a tag's series, a series from there).
+    @State private var path = NavigationPath()
 
     var body: some View {
         Group {
@@ -96,9 +98,9 @@ struct DeepLinkView: View {
     private func content(_ detail: SeriesDetail) -> some View {
         switch link {
         case .series:
-            NavigationStack {
+            NavigationStack(path: $path) {
                 SeriesDetailView(series: summary(detail))
-                    .seriesNavigation()
+                    .seriesNavigation(path: $path)
                     .deepLinkCloseItem { dismiss() }
             }
         case .read(_, let chapterID, let page, _):
@@ -126,8 +128,9 @@ struct DeepLinkView: View {
                         page: Int?) -> some View {
         ReaderView(series: series, chapters: detail.chapters, start: chapter,
                    startPage: chapter.id == chapterID ? page : nil)
-            // Always dark, like ReaderHost.
-            .preferredColorScheme(.dark)
+            // Always dark, like ReaderHost, without flipping the screen
+            // behind the cover.
+            .readerDarkAppearance()
     }
 
     /// The server's summary, with the library id and cover the profile

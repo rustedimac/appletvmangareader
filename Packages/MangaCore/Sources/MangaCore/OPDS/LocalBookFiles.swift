@@ -153,6 +153,37 @@ public enum LocalPDFRenderer {
         return data
     }
 
+    /// For the image pipeline, which reads file URLs itself: the JPEG for a
+    /// PDF page URL, drawn now on a dispatch queue if it isn't yet (a PDF
+    /// still downloading makes CoreGraphics wait on the network, which must
+    /// not hold Swift concurrency's few threads). Nil when `url` isn't a PDF
+    /// page. While the PDF is still downloading, a page whose pieces didn't
+    /// arrive is tried again a few times, then reported as a failed
+    /// download (retryable), never as a missing page.
+    public static func drawnPage(at url: URL,
+                                 sleep: @Sendable (TimeInterval) async throws -> Void = RetryPolicy.taskSleep) async throws -> Data? {
+        guard url.isFileURL, pageIndex(url) != nil else { return nil }
+        let delays: [TimeInterval] = [0.5, 1.5]
+        for attempt in 0...delays.count {
+            try Task.checkCancellation()
+            let data = await withCheckedContinuation { continuation in
+                DispatchQueue.global(qos: .userInitiated).async {
+                    continuation.resume(returning: renderedPage(at: url))
+                }
+            }
+            if let data { return data }
+            let folder = url.deletingLastPathComponent()
+            // A finished `book.pdf` that can't draw this page won't do
+            // better next time.
+            guard RangedPDF.file(for: folder) != nil else { break }
+            if attempt < delays.count { try await sleep(delays[attempt]) }
+        }
+        if RangedPDF.file(for: url.deletingLastPathComponent()) != nil {
+            throw URLError(.cannotLoadFromNetwork)
+        }
+        throw MangaError.decoding("The PDF page couldn't be drawn.")
+    }
+
     /// One page at a time: CoreGraphics PDF documents aren't safe to draw
     /// from several threads, and pages are drawn as they're needed anyway.
     private static let lock = NSLock()
@@ -210,7 +241,13 @@ public enum LocalPDFRenderer {
         ctx.setFillColor(red: 1, green: 1, blue: 1, alpha: 1)
         ctx.fill(rect)
         ctx.interpolationQuality = .high
-        ctx.concatenate(page.getDrawingTransform(.cropBox, rect: rect, rotate: 0, preserveAspectRatio: true))
+        // `getDrawingTransform` only ever shrinks a page, never enlarges it,
+        // so a 595-point page asked for at 1000 pixels would sit small in
+        // the middle of a white canvas. Scale first, then let it place the
+        // page (crop box origin, rotation) at its own size.
+        ctx.scaleBy(x: CGFloat(scale), y: CGFloat(scale))
+        let natural = CGRect(x: 0, y: 0, width: w, height: h)
+        ctx.concatenate(page.getDrawingTransform(.cropBox, rect: natural, rotate: 0, preserveAspectRatio: true))
         ctx.drawPDFPage(page)
         return ctx.makeImage()
     }

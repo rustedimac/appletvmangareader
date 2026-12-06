@@ -12,6 +12,7 @@ struct ReaderDefaultsView: View {
     private static let steps: [Double] = [0.5, 0.75, 0.9]
     #if os(iOS)
     @AppStorage(LookupHold.key) private var lookupHold = LookupHold.standard
+    @AppStorage(LookupModelPick.key) private var lookupModelPick = LookupModelPick.standard
     #endif
 
     private var settings: Binding<ReaderSettings> {
@@ -102,6 +103,10 @@ struct ReaderDefaultsView: View {
                 SettingsPicker(PictureMenuItem.color.title, selection: settings.picture.color,
                                options: PictureColorMode.allCases, systemImage: "paintpalette") { $0.title }
                     .accessibilityIdentifier("readerDefaults.color")
+                SettingsPicker(PictureMenuItem.tint.title, selection: settings.picture.tint,
+                               options: PageTint.allCases, systemImage: "drop.halffull",
+                               footnote: PictureFootnotes.tint) { $0.title }
+                    .accessibilityIdentifier("readerDefaults.tint")
                 SettingsPicker(PictureMenuItem.tone.title, selection: settings.picture.tone,
                                options: PictureTone.allCases, systemImage: "doc.plaintext",
                                footnote: PictureFootnotes.tone) { $0.title }
@@ -121,8 +126,8 @@ struct ReaderDefaultsView: View {
                 SettingsHeader("Picture")
             } footer: {
                 SettingsFooter(Platform.isTV
-                     ? "Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen."
-                     : "Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill the screen.")
+                     ? "Page Tone tints every page in both readers. Scan Clean-Up, Noise Reduction, Sharpen and Upscaling apply in the paged reader and work on this device; Scan Clean-Up only changes old scans with yellowed or gray paper. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen."
+                     : "Page Tone tints every page in both readers. Scan Clean-Up, Noise Reduction, Sharpen and Upscaling apply in the paged reader and work on this device; Scan Clean-Up only changes old scans with yellowed or gray paper. Sharp (Lanczos) enlarges low-resolution scans to fill the screen.")
             }
 
             Section(settingsHeader: "Vertical Scroll") {
@@ -249,6 +254,12 @@ struct ReaderDefaultsView: View {
                 SettingsPicker("Hold Time", selection: $lookupHold, options: LookupHold.options,
                                systemImage: "hand.tap") { LookupHold.label($0) }
                     .accessibilityIdentifier("readerDefaults.lookUpHold")
+                if LookupModelPick.isEligibleDevice {
+                    Toggle(isOn: $lookupModelPick) {
+                        Label("Apple Intelligence", systemImage: "apple.intelligence")
+                    }
+                    .accessibilityIdentifier("readerDefaults.lookUpModelPick")
+                }
                 NavigationLink {
                     LookupVoiceSettingsView()
                 } label: {
@@ -264,7 +275,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Japanese Look Up")
             } footer: {
-                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once.")
+                SettingsFooter("Hold a finger on Japanese text in a page to see the words of that speech bubble with their readings and meanings; only the text you hold is read. Taps still turn pages, and a hold anywhere else does nothing. Translate Into is the language for sentence translations, meanings and the panel's labels; a series you change it for keeps its own. It needs a dictionary, downloaded once." + (LookupModelPick.isEligibleDevice ? " Apple Intelligence: Apple's on-device model reads the sentence and puts the meaning that likely fits first; nothing leaves this device." : ""))
             }
 
             // Annotations (docs/ANNOTATIONS.md): the Pencil setting is for
@@ -306,6 +317,10 @@ struct ReaderDefaultsView: View {
                 SettingsPicker(PictureMenuItem.color.title, selection: settings.picture.color,
                                options: PictureColorMode.allCases, systemImage: "paintpalette") { $0.title }
                     .accessibilityIdentifier("readerDefaults.color")
+                SettingsPicker(PictureMenuItem.tint.title, selection: settings.picture.tint,
+                               options: PageTint.allCases, systemImage: "drop.halffull",
+                               footnote: PictureFootnotes.tint) { $0.title }
+                    .accessibilityIdentifier("readerDefaults.tint")
                 SettingsPicker(PictureMenuItem.tone.title, selection: settings.picture.tone,
                                options: PictureTone.allCases, systemImage: "doc.plaintext",
                                footnote: PictureFootnotes.tone) { $0.title }
@@ -324,7 +339,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader("Picture")
             } footer: {
-                SettingsFooter("Page Tone, Noise Reduction, Sharpen and Upscaling apply in the paged reader and clean up old scans on this device. Whiten Paper turns yellowed paper white; Restore Faded Scan also darkens faded ink. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
+                SettingsFooter("Page Tone tints every page in both readers. Scan Clean-Up, Noise Reduction, Sharpen and Upscaling apply in the paged reader and work on this device; Scan Clean-Up only changes old scans with yellowed or gray paper. Sharp (Lanczos) enlarges low-resolution scans to fill a 4K screen.")
             }
             #endif
 

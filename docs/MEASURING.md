@@ -17,7 +17,11 @@ builds.
 | Disk cache read | `DiskImageCache.data(for:)` | Reading a cached page from Caches |
 | Image decode | `ImageDecoder.decode` | ImageIO downsample plus the display-format copy |
 | Border crop | `PageCropCache.crop` | Finding a page's white or black margins |
-| Picture clean-up | `PictureProcessor.process` | Page Tone, Noise Reduction, upscale and sharpen on the GPU |
+| Picture clean-up | `PictureProcessor.process` | Scan Clean-Up, Noise Reduction, upscale and sharpen on the GPU |
+| Page turn | `PageTurnTiming` (from `ReaderSession`) | A press or tap to the new spread's images being set on screen (the next frame draws them); ends early if another turn starts first |
+| Chapter open | `ChapterOpenTiming` (from `ReaderSession`) | Opening a chapter to its opening spread's images being set on screen; also chapter changes in the reader. The `-turnTimingLog` line backdates the first open to the tap and splits it: `task` (the reader's task runs), `client`, `session`, `start`, `load`, `run` (the page-list task runs on the main actor), `fetched` (page list back), `list` (page list applied) |
+| Page list | `ChapterOpenTiming` | From the page-list request to the list being applied |
+| State save | `StateStore.write` | Encoding and storing the whole saved state, on its background queue (every page turn records the page) |
 
 To record: Xcode > Product > Profile, pick **Time Profiler** or **Animation
 Hitches**, add the **Points of Interest** instrument, then read or scroll a
@@ -29,6 +33,26 @@ table.
 `ImageDecodePerformanceTests` (MangaCore) decodes a code-drawn grayscale
 page with `XCTClockMetric` and `XCTMemoryMetric`. There are no baselines:
 compare runs on the same machine (the Mac queue), not with a device.
+
+`StateSaveSpeedTests` (MangaCore) times one page turn's state work on a
+heavy reader's state (200 series, 60 read chapters each, about 170 KB of
+JSON) and prints `TURN-STATE` lines.
+
+`PageTurnSpeedUITests` (tvOS and iOS UI tests) turn 15 pages of the demo
+reader with real scanned pages, steadily, quickly, and with Crop Borders,
+and print `TURN-SPEED` lines (median, 90th percentile, slowest, turns cut
+short by the next one). The app writes one line per turn to the file given
+by `-turnTimingLog <path>`; the tests use `build/turn-timing/` in the clone.
+
+`ChapterOpenSpeedUITests` (tvOS and iOS UI tests) open the demo reader's
+first chapter three launches over: once cold, then closed and reopened
+twice, on the first page and resuming mid-chapter, with page lists and pages
+answering at once or after 40 ms (`-readerDemoLatency <ms>`, like a LAN
+server). They print `OPEN-SPEED` lines (cold and warm median and slowest,
+and the cold page-list time) and write `open` lines to
+`build/turn-timing/`. Under XCUITest the app's first open also loads the
+accessibility bundles on a background thread, which slows the cold page
+list; compare cold opens only with each other.
 
 ## Display format
 

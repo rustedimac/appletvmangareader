@@ -20,6 +20,49 @@ public enum PictureTone: String, Codable, CaseIterable, Sendable, Identifiable {
     }
 }
 
+/// A reading tint over every page: warm cream paper or sepia, for long
+/// or night reading. Unlike `PictureTone` (which only changes old scans
+/// with yellowed paper) it shows on every page, in both readers, as a
+/// live view effect: grayscale for sepia, then each channel multiplied.
+public enum PageTint: String, Codable, CaseIterable, Sendable, Identifiable {
+    /// The page's own colors.
+    case original
+    /// White paper turns a soft cream; colors stay.
+    case warm
+    /// Brown and cream, like an old print (pages turn black and white
+    /// first, then take the tone).
+    case sepia
+
+    public var id: String { rawValue }
+    public var title: String {
+        switch self {
+        case .original: return "Original"
+        case .warm: return "Warm"
+        case .sepia: return "Sepia"
+        }
+    }
+
+    /// Whether the page turns black and white before the tint.
+    public var desaturates: Bool { self == .sepia }
+
+    /// Red, green and blue multipliers (0...1). White paper becomes this
+    /// color; black stays black.
+    public var multiplier: [Double] {
+        switch self {
+        case .original: return [1, 1, 1]
+        case .warm: return [1, 0.94, 0.82]
+        case .sepia: return [1, 0.89, 0.70]
+        }
+    }
+
+    /// What an sRGB-encoded color becomes, the same arithmetic as the
+    /// view effect (SwiftUI `grayscale` then `colorMultiply`).
+    public func apply(_ rgb: [Double]) -> [Double] {
+        let base = desaturates ? Array(repeating: PageToneAnalysis.luma(rgb), count: 3) : rgb
+        return (0..<3).map { min(1, max(0, base[$0] * multiplier[$0])) }
+    }
+}
+
 /// Smoothing for scan grain and JPEG blocks on old or heavily compressed
 /// scans (Core Image noise reduction).
 public enum PictureDenoise: String, Codable, CaseIterable, Sendable, Identifiable {
@@ -157,6 +200,15 @@ public enum PageToneAnalysis {
     static let fadedGamma = 1.15
     /// Ink lighter than this counts as faded.
     static let fadedInk = 0.12
+    /// A pixel this far from neutral (after the paper's own tint, scaled
+    /// to the pixel's brightness, is taken out) counts as colored.
+    static let colorfulDistance = 0.12
+    /// A page with more colored pixels than this is color art, not a
+    /// faded black-and-white scan: Restore Faded Scan leaves its ink
+    /// alone (pulling a color page's darkest tones down to black crushed
+    /// skies and skin; measured on Pepper&Carrot pages at 0.14 to 0.75,
+    /// manga and old scans at 0.00).
+    static let colorfulPageShare = 0.10
 
     /// Rec. 601 brightness of a 0...1 color.
     static func luma(_ c: [Double]) -> Double { c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114 }
@@ -235,7 +287,8 @@ public enum PageToneAnalysis {
             levels.paper = [1, 1, 1]
             levels.white = 1
         }
-        if tone == .restoreFaded {
+        if tone == .restoreFaded, colorfulShare(rgba: rgba, width: width, height: height, stride: stride,
+                                                paper: paper) <= colorfulPageShare {
             // Ink: the darkest few percent, less the very darkest specks,
             // with the paper's tint taken out as for every pixel. One
             // neutral level, so a color page's darkest pixels (a blue sky,
@@ -255,8 +308,31 @@ public enum PageToneAnalysis {
             // (screentones would only get heavier).
             levels.gamma = levels.black > fadedInk ? fadedGamma : 1
         }
-        // Tiny changes aren't worth re-rendering the page for.
+        // Tiny changes aren't worth re-rendering the page for. Paper that
+        // is already white (most digital releases) comes out here: Whiten
+        // Paper has nothing to do on such pages.
         let change = max(abs(1 - levels.white), levels.black, levels.tint.map(abs).max() ?? 0)
         return change < 0.01 && levels.gamma == 1 ? .identity : levels
+    }
+
+    /// The share of pixels with real color: their own tint, less the
+    /// paper's tint scaled to their brightness (so paper and gray ink on
+    /// yellowed paper count as neutral), is over `colorfulDistance`.
+    static func colorfulShare(rgba: [UInt8], width: Int, height: Int, stride: Int, paper: [Double]) -> Double {
+        let paperLuma = max(0.01, luma(paper))
+        let tint = paper.map { $0 - paperLuma }
+        var colored = 0
+        for y in 0..<height {
+            var i = y * stride
+            for _ in 0..<width {
+                let c = [Double(rgba[i]) / 255, Double(rgba[i + 1]) / 255, Double(rgba[i + 2]) / 255]
+                let l = luma(c)
+                let scale = l / paperLuma
+                let distance = (0..<3).map { abs((c[$0] - l) - tint[$0] * scale) }.max() ?? 0
+                if distance > colorfulDistance { colored += 1 }
+                i += 4
+            }
+        }
+        return Double(colored) / Double(max(1, width * height))
     }
 }

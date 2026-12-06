@@ -158,8 +158,8 @@ final class BrowseBarUITests: XCTestCase {
         tag.tap()
         sleep(2)
         for _ in 0..<2 {
-            let back = app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch
-            XCTAssertTrue(back.waitForExistence(timeout: 5), "No back button:\n\(app.debugDescription)")
+            let back = app.backButton()
+            XCTAssertTrue(back.exists, "No back button:\n\(app.debugDescription)")
             back.tap()
             sleep(1)
         }
@@ -196,7 +196,7 @@ final class BrowseBarUITests: XCTestCase {
             XCTAssertTrue(poster.waitForExistence(timeout: 10), "No posters")
             poster.tap()
             XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(timeout: 10), "No series page")
-            app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch.tap()
+            app.backButton().tap()
             XCTAssertTrue(app.buttons["category.all"].waitForExistence(timeout: 10), "Didn't get back to the library")
             sleep(1)
             checkTitleAndChips(name, "back from a series")
@@ -255,9 +255,10 @@ final class BrowseBarUITests: XCTestCase {
         let index = app.descendants(matching: .any)["library.jump"].firstMatch
         XCTAssertTrue(index.waitForExistence(timeout: 5), "No A–Z index:\n\(app.debugDescription)")
         let m: CGRect = app.descendants(matching: .any)["library.jump.M"].firstMatch.frame
-        // 20 pt left of the letter's centre: in the touch area, off the glyph.
+        // 7 pt left of the letter's centre: in the gap between the letters
+        // and the grid, still in the touch area, off the glyph.
         let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
-        origin.withOffset(CGVector(dx: m.midX - 20, dy: m.midY)).tap()
+        origin.withOffset(CGVector(dx: m.midX - 7, dy: m.midY)).tap()
         checkTopRow(startsWith: "Meadow", "tap beside M")
         // No N titles: the next letter's.
         app.descendants(matching: .any)["library.jump.N"].firstMatch.tap()
@@ -278,9 +279,26 @@ final class BrowseBarUITests: XCTestCase {
         openServer("Demo Kavita")
         let index = app.descendants(matching: .any)["library.jump"].firstMatch
         XCTAssertTrue(index.waitForExistence(timeout: 5), "No A–Z index:\n\(app.debugDescription)")
+        // The touch area is the screen's edge strip: it never reaches over
+        // the last poster column (John 2026-12-04: a 44 pt area caught
+        // poster taps).
+        let area: CGRect = index.frame
+        let window: CGRect = app.windows.firstMatch.frame
+        XCTAssertLessThanOrEqual(area.width, 16 + Self.tolerance, "The A–Z touch area is too wide: \(area)")
+        let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
+        for i in 0..<min(poster.count, 12) {
+            let frame: CGRect = poster.element(boundBy: i).frame
+            guard frame.width > 0, frame.maxX <= window.maxX else { continue }
+            XCTAssertLessThanOrEqual(frame.maxX, area.minX + Self.tolerance,
+                                     "The A–Z touch area \(area) covers a poster \(frame)")
+        }
         let m: CGRect = app.descendants(matching: .any)["library.jump.M"].firstMatch.frame
+        // The letters keep clear of the screen edge (flush, they looked
+        // cut off on an iPad mini).
+        let width = app.windows.firstMatch.frame.width
+        XCTAssertLessThanOrEqual(m.maxX, width - 2, "Letters touch the screen edge: \(m) in \(width)")
         let origin = app.windows.firstMatch.coordinate(withNormalizedOffset: .zero)
-        origin.withOffset(CGVector(dx: m.midX - 20, dy: m.midY)).tap()
+        origin.withOffset(CGVector(dx: m.midX - 7, dy: m.midY)).tap()
         checkTopRow(startsWith: "Meadow", "grid, tap beside M")
         app.descendants(matching: .any)["library.jump.N"].firstMatch.tap()
         checkTopRow(startsWith: "Orbit", "grid, tap N")
@@ -301,7 +319,7 @@ final class BrowseBarUITests: XCTestCase {
         if UIDevice.current.userInterfaceIdiom == .pad {
             origin.withOffset(CGVector(dx: 12, dy: window.frame.midY)).tap()
         } else {
-            let sheet: CGRect = app.descendants(matching: .any)["libraryOptions.sheet"].firstMatch.frame
+            let sheet: CGRect = app.drawnFrame("libraryOptions.sheet")
             origin.withOffset(CGVector(dx: sheet.midX, dy: sheet.minY + 6))
                 .press(forDuration: 0.1, thenDragTo: origin.withOffset(CGVector(dx: sheet.midX, dy: window.frame.maxY - 10)))
         }
@@ -444,13 +462,19 @@ final class BrowseBarUITests: XCTestCase {
     }
 
     /// A category with English, Korean and Japanese titles gets one index
-    /// with all three (John 2026-12-02), and its letters jump.
+    /// with all three (John 2026-12-02), listing only the letters its
+    /// titles start with (2026-12-03), and its letters jump.
     func testIndexCoversKoreanAndJapanese() {
         launch(["-demoMixedScripts"])
         openServer("Demo Kavita")
-        for letter in ["#", "A", "Z", "ㄱ", "ㅎ", "あ", "わ"] {
+        for letter in ["E", "Z", "ㄱ", "ㄴ", "ㅎ", "あ", "さ"] {
             XCTAssertTrue(app.descendants(matching: .any)["library.jump.\(letter)"].firstMatch.waitForExistence(timeout: 10),
                           "No \(letter) in the index")
+        }
+        // No titles start with these: not in the index.
+        for letter in ["#", "A", "ㄹ", "わ"] {
+            XCTAssertFalse(app.descendants(matching: .any)["library.jump.\(letter)"].firstMatch.exists,
+                           "\(letter) has no titles but is in the index")
         }
         let index: CGRect = app.descendants(matching: .any)["library.jump"].firstMatch.frame
         let z: CGRect = app.descendants(matching: .any)["library.jump.Z"].firstMatch.frame
@@ -630,7 +654,7 @@ final class BrowseBarUITests: XCTestCase {
     private func revealInSheet(_ element: XCUIElement, up: Bool = false) -> Bool {
         let tabs = app.segmentedControls["libraryOptions.tabs"]
         for _ in 0..<6 {
-            if element.waitForExistence(timeout: 1) && element.isHittable { return true }
+            if element.waitForExistence(timeout: 1) && element.isHittable && isBelowTabs(element) { return true }
             let low = tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 7))
             let high = tabs.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 2))
             if up {
@@ -639,7 +663,16 @@ final class BrowseBarUITests: XCTestCase {
                 low.press(forDuration: 0.05, thenDragTo: high)
             }
         }
-        return element.exists && element.isHittable
+        return element.exists && element.isHittable && isBelowTabs(element)
+    }
+
+    /// Rows scroll under the sheet's tabs (a tab opens where the last one
+    /// was scrolled to), and iOS 18 still calls a row there hittable: a
+    /// tap on it lands on the header.
+    private func isBelowTabs(_ element: XCUIElement) -> Bool {
+        let tabs: CGRect = app.segmentedControls["libraryOptions.tabs"].buttons.element(boundBy: 0).frame
+        let frame: CGRect = element.frame
+        return frame.minY >= tabs.maxY
     }
 
     private func waitForValue(_ element: XCUIElement, _ value: String, timeout: TimeInterval = 5) -> Bool {

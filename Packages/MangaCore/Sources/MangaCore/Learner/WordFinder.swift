@@ -28,10 +28,19 @@ public struct LookupToken: Sendable, Equatable, Identifiable {
     public var alternatives: [WordMatch]
     /// Reading of the printed (inflected) form, in hiragana.
     public var surfaceReading: String?
+    /// How the word is used in the sentence (SenseFit), when the grammar tells.
+    public var usage: WordUsage? = nil
+
+    /// What recognition read here when the page's furigana showed it was
+    /// misread and `surface` is the mended text (卑潤 for 卑猥); nil otherwise.
+    public var misread: String?
 
     public var id: Int { range.lowerBound }
     /// A word the reader can look up (not punctuation or an unknown run).
     public var isWord: Bool { match != nil }
+    /// Japanese the dictionary doesn't know (a name, a rare word, a
+    /// misread): still a badge in the panel, with its kanji.
+    public var isUnknownJapanese: Bool { match == nil && JapaneseText.hasJapanese(surface) }
 }
 
 public struct RubySpan: Sendable, Equatable {
@@ -98,26 +107,48 @@ public struct WordFinder: Sendable {
         return false
     }
 
+    /// Parts of speech a word stretched with an extra っ can have: the
+    /// emphasis goes on adjectives, adverbs and exclamations (あっつい,
+    /// すっごく, ほんっと), never on verbs, where っ is grammar (勝った).
+    static let emphasisPartsOfSpeech: Set<String> = ["adj-i", "adj-ix", "adj-na", "adv", "adv-to", "int"]
+    /// Entries that are only grammar pieces; a stretched spelling is never one of them.
+    static let grammarOnly: Set<String> = ["prt", "suf", "pref", "ctr", "n-suf", "n-pref", "aux", "aux-v", "cop"]
+
     /// Every dictionary match for exactly this printed string, best first.
+    /// When there is none, the string is tried as a word stretched for
+    /// emphasis (Deinflector.stretchedSpellings): あっっつい is あつい.
     public func lookup(_ surface: String, afterDigit: Bool = false) -> [WordMatch] {
-        if Self.looksLikeSoundEffect(surface) { return [] }
+        let soundEffect = Self.looksLikeSoundEffect(surface)
+        let plain = soundEffect ? [] : lookup(surface, afterDigit: afterDigit, stretched: false)
+        if !plain.isEmpty { return plain }
+        // すごいいい looks like a sound effect (three kana running) but is a stretched word; ドドド stays one.
+        if soundEffect, !surface.contains(where: JapaneseText.isHiragana) { return [] }
+        if Deinflector.stretchedSpellings(surface).isEmpty { return [] }
+        return lookup(surface, afterDigit: afterDigit, stretched: true)
+    }
+
+    private func lookup(_ surface: String, afterDigit: Bool, stretched: Bool) -> [WordMatch] {
         let chars = Array(surface)
         let katakanaOnly = !chars.contains(where: { !JapaneseText.isKatakana($0) })
         var out: [WordMatch] = []
         var seenEntries: Set<Int> = []
         var variants: [(String, [DeinflectionStep])] = [(surface, [])]
         let hiragana = JapaneseText.toHiragana(surface)
-        if hiragana != surface { variants.append((hiragana, [DeinflectionStep(Deinflector.katakanaSpelling)])) }
+        if hiragana != surface, !stretched { variants.append((hiragana, [DeinflectionStep(Deinflector.katakanaSpelling)])) }
+        let sokuonCount = surface.filter { "っッ".contains($0) }.count
 
         for (variant, prefix) in variants {
-            for d in Deinflector.deinflect(variant) {
+            for d in Deinflector.deinflect(variant, stretched: stretched) {
+                // The second pass only adds stretched readings; the plain ones were already tried.
+                let stretch = d.steps.first { $0.name == Deinflector.stretched }
+                if stretched, stretch == nil { continue }
                 if d.need != .all && d.need.isDisjoint(with: .dictionary) { continue }
                 // A katakana spelling of a native word (オレ, メシ) is looked up as it is, never deinflected.
                 if !prefix.isEmpty, !d.steps.isEmpty, !surface.contains(where: JapaneseText.isHiragana) { continue }
                 // A bare 未然形 (書か, あら) is not a word by itself.
                 if d.steps.last?.name == Deinflector.irrealisStem { continue }
                 // 勉強しなければ: a noun that takes する. The noun is the dictionary entry.
-                if d.need.contains(.vs), d.text.hasSuffix("する"), d.text.count > 2 {
+                if !stretched, d.need.contains(.vs), d.text.hasSuffix("する"), d.text.count > 2 {
                     let noun = String(d.text.dropLast(2))
                     for hit in dictionary.hits(noun) where !hit.isKana || !JapaneseText.hasKanji(noun) {
                         guard let entry = dictionary.entry(hit.entry), entry.allPartsOfSpeech.contains("vs"),
@@ -141,6 +172,12 @@ public struct WordFinder: Sendable {
                     // The ee sound change only makes sense for i-adjectives and ない / たい forms.
                     if d.steps.contains(where: { $0.name == Deinflector.colloquialSound }),
                        classes.isDisjoint(with: .adjI), !entry.allPartsOfSpeech.contains("aux") { continue }
+                    if let stretch {
+                        let pos = entry.allPartsOfSpeech
+                        if d.text.count < 2 || pos.isSubset(of: Self.grammarOnly) { continue }
+                        let droppedSokuon = (stretch.spelling ?? "").filter { "っッ".contains($0) }.count < sokuonCount
+                        if droppedSokuon, pos.isDisjoint(with: Self.emphasisPartsOfSpeech) { continue }
+                    }
                     guard seenEntries.insert(entry.id).inserted else { continue }
                     let score = self.score(entry: entry, hit: hit, deinflection: d, prefixSteps: prefix.count,
                                            surface: surface, afterDigit: afterDigit)
@@ -186,7 +223,11 @@ public struct WordFinder: Sendable {
         func wordCharacter(_ c: Character) -> Bool { JapaneseText.isJapanese(c) || c.isLetter || c.isNumber }
         guard start < chars.count, wordCharacter(chars[start]) else { return nil }
         var end = start
-        while end < chars.count, end - start < maxWordLength, wordCharacter(chars[end]) || chars[end] == "ー" { end += 1 }
+        // A word runs on through long marks, and through a wave dash inside it (すご〜い).
+        func stretchMark(_ i: Int) -> Bool {
+            chars[i] == "ー" || ("〜～".contains(chars[i]) && i + 1 < chars.count && JapaneseText.isJapanese(chars[i + 1]))
+        }
+        while end < chars.count, end - start < maxWordLength, wordCharacter(chars[end]) || stretchMark(end) { end += 1 }
         var best: (length: Int, matches: [WordMatch], quality: Double)?
         var length = end - start
         while length >= 1 {
@@ -205,7 +246,18 @@ public struct WordFinder: Sendable {
 
     /// The words of a bubble, in order. Everything between words (punctuation,
     /// sound effects, unknown runs) comes back as tokens without a match.
-    public func segment(_ text: String, hints: TokenizerHints? = nil) -> [LookupToken] {
+    public func segment(_ text: String, hints: TokenizerHints? = nil, furigana: [PageTextRuby] = []) -> [LookupToken] {
+        let mended = mend(text, furigana: furigana)
+        guard mended.fixes.isEmpty else {
+            // Same length, so every offset (and the page's character boxes) still holds.
+            let original = Array(text)
+            return segment(mended.text, hints: hints).map { token in
+                var token = token
+                let printed = String(original[token.range])
+                if printed != token.surface { token.misread = printed }
+                return token
+            }
+        }
         let hints = hints ?? .system(for: text)
         let chars = Array(text)
         var out: [LookupToken] = []
@@ -247,7 +299,78 @@ public struct WordFinder: Sendable {
             out.append(makeToken(chars, i, l, chosen, hints))
             i += l
         }
+        return Self.applyUsage(out)
+    }
+
+    /// Notes how each word is used (SenseFit.usage) and, when the best entry
+    /// has no sense of that kind but another candidate has, puts that one
+    /// first: 大分 before a verb is だいぶ (an adverb), not the place name.
+    static func applyUsage(_ tokens: [LookupToken]) -> [LookupToken] {
+        var out = tokens
+        for i in out.indices {
+            guard let usage = SenseFit.usage(of: out, at: i), let top = out[i].match else { continue }
+            out[i].usage = usage
+            guard !SenseFit.entryFits(top.entry, usage: usage),
+                  let n = out[i].alternatives.firstIndex(where: { SenseFit.entryFits($0.entry, usage: usage) }) else { continue }
+            let better = out[i].alternatives.remove(at: n)
+            out[i].alternatives.insert(top, at: 0)
+            out[i].match = better
+            if let reading = surfaceReading(surface: out[i].surface, lemma: better.lemma, lemmaReading: better.reading) {
+                out[i].surfaceReading = reading
+            }
+        }
         return out
+    }
+
+    /// The text with kanji that the page's furigana shows were misread put
+    /// right: where the printed reading isn't a reading of what recognition
+    /// read, but is the reading of a word of the same length that shares
+    /// the other kanji (卑潤 beside ひわい is 卑猥). Nothing changes where the
+    /// reading fits, or where no single word fits it.
+    public func mend(_ text: String, furigana: [PageTextRuby]) -> (text: String, fixes: [Range<Int>]) {
+        var chars = Array(text)
+        var fixes: [Range<Int>] = []
+        var index = 0
+        let notes = furigana.filter { $0.range.lowerBound >= 0 && $0.range.upperBound <= chars.count && !$0.reading.isEmpty }
+            .sorted { $0.range.lowerBound < $1.range.lowerBound }
+        while index < notes.count {
+            // Notes side by side (one per kanji, or split by recognition) read as one.
+            var range = notes[index].range
+            var reading = notes[index].reading
+            var next = index + 1
+            while next < notes.count, notes[next].range.lowerBound == range.upperBound {
+                range = range.lowerBound..<notes[next].range.upperBound
+                reading += notes[next].reading
+                next += 1
+            }
+            index = next
+            let span = Array(chars[range])
+            guard span.count >= 2, span.allSatisfy(JapaneseText.isKanji) else { continue }
+            let printed = String(span)
+            // The reading fits what was read: nothing to mend.
+            if lookup(printed).contains(where: { m in m.entry.readings.contains { JapaneseText.toHiragana($0.text) == reading } }) {
+                continue
+            }
+            var best: (form: [Character], shared: Int, common: Bool)?
+            for hit in dictionary.hits(reading) where hit.isKana {
+                guard let entry = dictionary.entry(hit.entry) else { continue }
+                for form in entry.kanji {
+                    let candidate = Array(form.text)
+                    guard candidate.count == span.count, candidate.allSatisfy(JapaneseText.isKanji) else { continue }
+                    let shared = zip(candidate, span).filter { $0 == $1 }.count
+                    // At most one kanji in two misread.
+                    guard shared >= 1, shared * 2 >= span.count, shared < span.count else { continue }
+                    let common = entry.isCommon || form.common
+                    if best == nil || (shared, common ? 1 : 0) > (best!.shared, best!.common ? 1 : 0) {
+                        best = (candidate, shared, common)
+                    }
+                }
+            }
+            guard let best else { continue }
+            chars.replaceSubrange(range, with: best.form)
+            fixes.append(range)
+        }
+        return (String(chars), fixes)
     }
 
     private func makeToken(_ chars: [Character], _ i: Int, _ l: Int, _ matches: [WordMatch], _ hints: TokenizerHints) -> LookupToken {

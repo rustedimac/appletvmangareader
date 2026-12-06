@@ -25,6 +25,23 @@ enum LookupHold {
     }
 }
 
+/// Apple Intelligence picks the meaning that fits the sentence (docs/LOOKUP.md,
+/// "Meaning in context"). One setting for the whole app, on by default; only
+/// shown and used on a device with Apple Intelligence (iOS 26). Nothing
+/// leaves the device.
+enum LookupModelPick {
+    static let key = "lookup.modelPick"
+    static let standard = true
+
+    static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? standard }
+
+    /// The device has Apple Intelligence (it may be off in Settings or still downloading).
+    static var isEligibleDevice: Bool {
+        if #available(iOS 26, *) { return OnDeviceSensePicker.isEligibleDevice }
+        return false
+    }
+}
+
 /// The voices Look Up speaks with (docs/LOOKUP.md, "Voices").
 ///
 /// Apps can use the voices `AVSpeechSynthesisVoice.speechVoices()` lists:
@@ -60,10 +77,50 @@ enum LookupVoices {
         }
     }
 
+    /// `speechVoices()`, read once off the main thread and kept until the
+    /// installed voices change. Called from a view's body it could block
+    /// the main thread for minutes on a cold simulator (CI spindump on
+    /// PR #286: the panel's card hung in `canSpeak`).
+    private static let installedLock = NSLock()
+    nonisolated(unsafe) private static var installedCache: [AVSpeechSynthesisVoice]?
+    nonisolated(unsafe) private static var watching: NSObjectProtocol?
+
+    /// The installed voices: the cached list, or nil while it is being read.
+    static var installedIfLoaded: [AVSpeechSynthesisVoice]? {
+        installedLock.lock(); defer { installedLock.unlock() }
+        return installedCache
+    }
+
+    /// Reads the installed voices in the background (Look Up opening calls it).
+    static func preload() {
+        installedLock.lock()
+        let loaded = installedCache != nil
+        if watching == nil {
+            watching = NotificationCenter.default.addObserver(
+                forName: AVSpeechSynthesizer.availableVoicesDidChangeNotification, object: nil, queue: nil) { _ in
+                LookupVoices.installedLock.lock(); LookupVoices.installedCache = nil; LookupVoices.installedLock.unlock()
+                LookupVoices.preload()
+            }
+        }
+        installedLock.unlock()
+        guard !loaded else { return }
+        Task.detached(priority: .utility) {
+            let all = AVSpeechSynthesisVoice.speechVoices()
+            LookupVoices.installedLock.lock(); LookupVoices.installedCache = all; LookupVoices.installedLock.unlock()
+        }
+    }
+
+    private static var installed: [AVSpeechSynthesisVoice] {
+        if let cached = installedIfLoaded { return cached }
+        let all = AVSpeechSynthesisVoice.speechVoices()
+        installedLock.lock(); installedCache = all; installedLock.unlock()
+        return all
+    }
+
     /// The installed voices for a language, best quality first.
     static func voices(for language: String) -> [AVSpeechSynthesisVoice] {
         let wanted = LookupLanguage.normalized(language)
-        return AVSpeechSynthesisVoice.speechVoices()
+        return installed
             .filter { LookupLanguage.normalized($0.language) == wanted && !isSpecial($0) }
             .sorted {
                 $0.quality.rawValue != $1.quality.rawValue ? $0.quality.rawValue > $1.quality.rawValue

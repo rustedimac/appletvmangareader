@@ -37,6 +37,17 @@ final class TrackerProgressTests: XCTestCase {
         XCTAssertTrue(TrackerProgress.target(finished: [chapter("Chapter 3", read: false)]).isEmpty)
     }
 
+    func testTitleWithoutANumberFallsBackToTheChapterNumber() {
+        // A Folder server's "The Storm" file, numbered 12 from its name.
+        var storm = chapter("The Storm")
+        storm.chapterNumber = 12
+        XCTAssertEqual(TrackerProgress.target(finished: [chapter("Chapter 3"), storm]), .init(chapters: 12))
+        // The title still wins where it has a number.
+        var titled = chapter("Chapter 4")
+        titled.chapterNumber = 40
+        XCTAssertEqual(TrackerProgress.target(finished: [titled]), .init(chapters: 4))
+    }
+
     func testUpdateNeverLowersAndMovesStatus() {
         typealias T = TrackerProgress.Target
         // Not on the list: added as Reading.

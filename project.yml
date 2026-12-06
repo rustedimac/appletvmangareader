@@ -64,9 +64,10 @@ targets:
         UILaunchScreen:
           UIColorName: LaunchBackground
         UIRequiredDeviceCapabilities: [arm64]
-        # Always dark: the app is designed dark, and following the system let
-        # screens flip to light mid-edit (Add Server, 2026-11-25).
-        UIUserInterfaceStyle: Dark
+        # No UIUserInterfaceStyle: the app follows Settings > Display >
+        # Appearance (Automatic, Light, Dark), set on the window
+        # (Shared/Design/Appearance.swift). It was locked to Dark from
+        # 2026-11-25 to 2026-12-04.
         # iCloud sync turns on when this is an iCloud container id. Empty by
         # default so builds without a paid Apple Developer membership work;
         # see docs/ICLOUD.md.
@@ -151,6 +152,10 @@ targets:
         # shown at the bottom of Settings with the version and build.
         MRGitCommit: ""
         UIApplicationSupportsIndirectInputEvents: true
+        # Lets our own display links (the vertical reader's scroll driver)
+        # run at 120 Hz on ProMotion iPhones; without it iPhone caps them at
+        # 60 (docs/PERFORMANCE.md). iPad doesn't need the key.
+        CADisableMinimumFrameDurationOnPhone: true
         # Split View and Slide Over on iPad.
         UIRequiresFullScreen: false
         # Background app refresh checks favorites for new chapters
@@ -217,7 +222,11 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
   MangaReaderTopShelf:
-    type: tv-app-extension
+    # A plain app extension (NSExtensionMain). XcodeGen's `tv-app-extension`
+    # is the old TVML product type: its _TVExtensionMain entry point exits
+    # (status 3) before loading a TVTopShelfContentProvider, so the Top
+    # Shelf showed only the static image (2026-12-03, simulator and device).
+    type: app-extension
     platform: tvOS
     sources:
       - TopShelf

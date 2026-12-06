@@ -20,13 +20,16 @@ struct WebtoonPageImage: @unchecked Sendable {
 /// Webtoon pages need different handling from the paged reader's: they're
 /// decoded to the column's width (not the screen's height, which would make
 /// a tall strip blurry), and very tall strips are split into tiles that fit
-/// in a GPU texture. Downloads are coalesced and kept in a memory cache so a
-/// size probe ahead of the reader doesn't cost a second download when the
-/// page scrolls into view. Kept in the webtoon folder; the fetch step can
-/// move to the shared image pipeline once it lands.
+/// in a GPU texture. The bytes come from the shared image pipeline
+/// (`ImageLoading.encodedData`): the same disk and preload caches, retries
+/// and download slots as the paged reader, so a page the chapter preloader
+/// already fetched isn't downloaded again. They're also kept in a small
+/// memory cache, so a size probe ahead of the reader doesn't cost a disk
+/// read again when the page scrolls into view.
 @MainActor
 final class WebtoonImageLoader {
     private let server: MangaServer
+    private let pipeline: any ImageLoading
     private let dataCache = NSCache<NSURL, NSData>()
     private let imageCache = NSCache<NSString, ImageBox>()
     private var pixelSizes: [URL: PageSize] = [:]
@@ -41,12 +44,9 @@ final class WebtoonImageLoader {
         init(_ image: WebtoonPageImage) { self.image = image }
     }
 
-    /// Per-attempt timeout and automatic retries for downloads.
-    private let retryPolicy: RetryPolicy
-
-    init(server: MangaServer, retryPolicy: RetryPolicy = .images) {
+    init(server: MangaServer, pipeline: any ImageLoading) {
         self.server = server
-        self.retryPolicy = retryPolicy
+        self.pipeline = pipeline
         dataCache.totalCostLimit = 96 << 20
         imageCache.totalCostLimit = 160 << 20
     }
@@ -60,7 +60,7 @@ final class WebtoonImageLoader {
     /// The page decoded for a column `displayWidth` device pixels wide.
     func image(_ url: URL, displayWidth: Int) async throws -> WebtoonPageImage {
         if let hit = cachedImage(url, displayWidth: displayWidth) { return hit }
-        let data = try await self.data(url)
+        let data = try await self.data(url, high: true)
         let size = try await pixelSize(of: data, url: url)
         let height = WebtoonGeometry.pageHeightPixels(size, columnPixels: displayWidth, estimate: 0)
         let plan = WebtoonTilePlan(source: size, displayWidth: displayWidth, displayHeight: height)
@@ -77,7 +77,11 @@ final class WebtoonImageLoader {
     /// The original pixel size, downloading the page if needed.
     func pixelSize(_ url: URL) async throws -> PageSize {
         if let known = pixelSizes[url] { return known }
-        let data = try await self.data(url)
+        if let known = pipeline.cachedPixelSize(for: url) {
+            pixelSizes[url] = known
+            return known
+        }
+        let data = try await self.data(url, high: false)
         return try await pixelSize(of: data, url: url)
     }
 
@@ -115,25 +119,12 @@ final class WebtoonImageLoader {
 
     // MARK: Internals
 
-    private func data(_ url: URL) async throws -> Data {
+    private func data(_ url: URL, high: Bool) async throws -> Data {
         if let hit = dataCache.object(forKey: url as NSURL) { return hit as Data }
         if let running = downloads[url] { return try await running.value }
-        let request = server.imageRequest(url)
-        let policy = retryPolicy
-        // Timeouts, dropped connections and 5xx are retried before the page
-        // shows as failed; the user can then retry it by hand.
+        let pipeline = pipeline, server = server
         let task = Task<Data, Error>.detached(priority: .userInitiated) {
-            try await policy.run { _ in
-                if url.scheme == DemoPageRenderer.scheme {
-                    try await DemoPageFaults.shared.apply(to: url)
-                    return DemoPageRenderer.pngData(for: url)
-                }
-                let (body, response) = try await URLSession.shared.data(for: request)
-                if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-                    throw MangaError.http(status: http.statusCode, body: "")
-                }
-                return body
-            }
+            try await pipeline.encodedData(for: url, server: server, high: high)
         }
         downloads[url] = task
         defer { downloads[url] = nil }
@@ -171,6 +162,12 @@ final class WebtoonImageLoader {
     /// Decodes `data` as `plan` says: downsampled with ImageIO, redrawn to
     /// the exact plan size when the page is split, then cut into tiles
     /// (crops share the decoded bitmap).
+    ///
+    /// The result is always 32-bit BGRA, premultiplied, sRGB: the format
+    /// the GPU shows as is. Grayscale or CMYK scans, 16-bit PNGs and
+    /// wide-gamut images would otherwise be converted by Core Animation on
+    /// the main thread when the page first scrolls into view, a visible
+    /// stutter each time (docs/PERFORMANCE.md, `DisplayReady`).
     nonisolated static func decode(_ data: Data, plan: WebtoonTilePlan) throws -> [CGImage] {
         guard let source = CGImageSourceCreateWithData(data as CFData, nil) else {
             throw MangaError.decoding("Not an image")
@@ -184,23 +181,16 @@ final class WebtoonImageLoader {
         guard let decoded = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
             throw MangaError.decoding("Couldn't decode image")
         }
-        guard plan.requiresExactSize else { return [decoded] }
+        guard plan.requiresExactSize else {
+            return [DisplayReady.isReady(decoded) ? decoded : try redraw(decoded, width: decoded.width, height: decoded.height)]
+        }
 
         let w = plan.decodeWidth, h = plan.decodeHeight
         let exact: CGImage
-        if decoded.width == w && decoded.height == h {
+        if decoded.width == w && decoded.height == h && DisplayReady.isReady(decoded) {
             exact = decoded
         } else {
-            guard let ctx = CGContext(data: nil, width: w, height: h, bitsPerComponent: 8, bytesPerRow: 0,
-                                      space: CGColorSpace(name: CGColorSpace.sRGB)!,
-                                      bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue
-                                          | CGBitmapInfo.byteOrder32Little.rawValue) else {
-                throw MangaError.decoding("Couldn't allocate image")
-            }
-            ctx.interpolationQuality = .high
-            ctx.draw(decoded, in: CGRect(x: 0, y: 0, width: w, height: h))
-            guard let image = ctx.makeImage() else { throw MangaError.decoding("Couldn't draw image") }
-            exact = image
+            exact = try redraw(decoded, width: w, height: h)
         }
         return try plan.tiles.map { tile in
             guard let crop = exact.cropping(to: CGRect(x: 0, y: tile.sourceY, width: w, height: tile.sourceHeight)) else {
@@ -208,5 +198,13 @@ final class WebtoonImageLoader {
             }
             return crop
         }
+    }
+
+    /// `image` drawn into a display-format bitmap (`DisplayReady`) of the given size.
+    nonisolated static func redraw(_ image: CGImage, width w: Int, height h: Int) throws -> CGImage {
+        guard let drawn = DisplayReady.redraw(image, width: w, height: h) else {
+            throw MangaError.decoding("Couldn't draw image")
+        }
+        return drawn
     }
 }
