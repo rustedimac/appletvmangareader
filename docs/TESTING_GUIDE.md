@@ -78,7 +78,7 @@ server behaviour is worth a look.
 | ID | Lvl | Check | Pass when | Covered by |
 | --- | --- | --- | --- | --- |
 | LCH-01 | A | Launch the app | Tab bar shows Home, Library, Collection, Search, Settings (five, all fit); no crash | `SmokeUITests`, `TabBarVisibilityUITests` |
-| LCH-02 | A | Empty install | Welcome offers Free Library collections, Add a server, Restore a backup; picking collections lands on Home with them; removing every source brings Welcome back; the intro at the top is plain text (no platter, never focused) | `WelcomeUITests`, `WelcomeTests` |
+| LCH-02 | A | Empty install | Welcome offers Free Library collections, Add a server, Restore a backup; picking collections lands on Home with them; removing every source brings Welcome back; the intro at the top is plain text (no platter, never focused); with a parental PIN, Add a server and Restore a backup ask for it first | `WelcomeUITests`, `WelcomeTests` |
 | LCH-03 | A | Install with servers | Welcome never shows | `WelcomeUITests` |
 | LCH-04 | A | Welcome, Add a server instead of Start Reading | Only that server is added; the Free Library is left out (also when it was installed at launch), stays out after relaunch, and Settings offers Add the Free Library | `WelcomeUITests`, `WelcomeTests` |
 | LCH-05 | A | Version line | The bottom of Settings (Apple TV, iPhone, iPad) reads "Version 0.1.0 (build) · commit": the real bundle version and build, and the short git commit stamped by the "Stamp git commit" build phase ("+" when built with uncommitted changes); plain text, selectable on iPhone/iPad | `AppVersionLabelTests`, then a look on each device |
@@ -264,7 +264,7 @@ server behaviour is worth a look.
 
 | ID | Lvl | Check | Pass when | Covered by |
 | --- | --- | --- | --- | --- |
-| TOP-01 | A | Top Shelf links | Series link opens the series; Read link opens the reader and Menu returns; skips Who's reading; asks a PIN where set; hidden series don't open | `TopShelfLinkUITests`, `TopShelfTests` |
+| TOP-01 | A | Top Shelf links | Series link opens the series; Read link opens the reader and Menu returns; skips Who's reading; asks a PIN where set; hidden series don't open; a server hidden from the profile doesn't open; a link for another profile asks "Switch to …?" (Cancel stays, a guest session ends only once the profile opens); a link opened with the PIN closes when the app goes to the background | `TopShelfLinkUITests`, `TopShelfTests`, `DeepLinkGateTests` |
 | TOP-02 | D | Top Shelf and icon | Top Shelf shows Continue Reading (same series as Home's row, covers) with the app in the top row; nothing for a profile that asks for its PIN to open; icon parallax | manual, `TopShelfTests` |
 
 ### 3.11 Design and accessibility

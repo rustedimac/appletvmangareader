@@ -8,38 +8,50 @@ struct DeepLinkRoute: Identifiable {
     /// A profile that asks for its PIN to open: the link waits for the PIN
     /// before switching to it.
     var unlocking: UUID? = nil
+    /// Another profile than the one on screen: the link asks before
+    /// switching to it (`DeepLinkGate`).
+    var confirming: UUID? = nil
 }
 
 extension AppModel {
-    /// Prepares the app for a link: switches to the profile it was made for
-    /// (if it still exists) and closes "Who's reading?". Returns the route
-    /// to present, or nil when the link's server is gone. A profile that
-    /// asks for its PIN isn't opened yet; the route asks for the PIN first.
+    /// Prepares the app for a link (`DeepLinkGate`): switches to the profile
+    /// it was made for (if it still exists) and closes "Who's reading?".
+    /// Returns the route to present, or nil when the link's server is gone
+    /// or hidden from that profile. A profile that asks for its PIN, or a
+    /// switch away from the profile on screen, isn't opened yet: the route
+    /// asks first. A guest session ends only once the profile opens.
     func route(for link: DeepLink) -> DeepLinkRoute? {
-        guard state.server(link.ref.serverID) != nil else { return nil }
-        // Top Shelf links belong to a real profile.
-        if isGuest { endGuestSession(showPicker: false) }
-        var target = activeProfile.id
-        if let profile = link.profile, state.profiles.contains(where: { $0.id == profile }) {
-            target = profile
-        }
-        if needsPINToOpen(target) {
+        // The owner's state, also while a guest reads: Top Shelf links
+        // belong to a real profile.
+        let saved = savedState
+        let onScreen = isGuest ? (saved.activeProfile?.id ?? activeProfile.id) : activeProfile.id
+        switch DeepLinkGate.decide(link, state: saved, onScreen: onScreen, isPickingProfile: isPickingProfile,
+                                   isGuest: isGuest, isLocked: { self.isLocked($0) }) {
+        case .reject:
+            return nil
+        case .unlock(let target):
             return DeepLinkRoute(link: link, unlocking: target)
+        case .confirm(let target):
+            return DeepLinkRoute(link: link, confirming: target)
+        case .open(let target):
+            openForLink(target)
+            return DeepLinkRoute(link: link)
         }
-        openForLink(target)
-        return DeepLinkRoute(link: link)
     }
 
-    /// Switches to the link's profile and closes "Who's reading?".
+    /// Ends a guest session, switches to the link's profile and closes
+    /// "Who's reading?".
     func openForLink(_ profile: UUID) {
+        if isGuest { endGuestSession(showPicker: false) }
         if profile != activeProfile.id || isPickingProfile {
             pickProfile(profile)
         }
     }
 }
 
-/// Asks for the parental PIN when the profile a link belongs to needs it, then shows the link.
-/// Menu goes back to where the app was, without switching profiles.
+/// Asks for the parental PIN when the profile a link belongs to needs it,
+/// or to confirm a switch to another profile, then shows the link. Menu
+/// (or ✕) goes back to where the app was, without switching profiles.
 struct DeepLinkHost: View {
     let route: DeepLinkRoute
 
@@ -49,16 +61,72 @@ struct DeepLinkHost: View {
 
     var body: some View {
         if let profile = route.unlocking, !unlocked {
-            let name = model.state.profiles.first { $0.id == profile }?.name
+            let name = profileName(profile)
             ParentalPINEntry(message: name.map { "\($0) asks for the parental PIN to open." } ?? "This profile asks for the parental PIN to open.",
                              opening: profile) {
                 model.openForLink(profile)
                 unlocked = true
             }
             .modalExit(identifier: "deepLink.close") { dismiss() }
+        } else if let profile = route.confirming, !unlocked {
+            DeepLinkSwitchConfirm(profile: model.savedState.profiles.first { $0.id == profile },
+                                  onSwitch: {
+                                      model.openForLink(profile)
+                                      unlocked = true
+                                  },
+                                  onCancel: { dismiss() })
         } else {
             DeepLinkView(link: route.link)
         }
+    }
+
+    private func profileName(_ id: UUID) -> String? {
+        model.savedState.profiles.first { $0.id == id }?.name
+    }
+}
+
+/// "Switch to Dad?": a Top Shelf item made for another profile than the
+/// one on screen. Cancel (or Menu, or ✕) goes back without switching.
+struct DeepLinkSwitchConfirm: View {
+    let profile: Profile?
+    let onSwitch: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        let name = profile?.name ?? "this profile"
+        VStack(spacing: Space.l) {
+            if let profile {
+                ProfileAvatarView(profile: profile, size: Size.heroSymbol)
+                    .accessibilityHidden(true)
+            }
+            Text("Switch to \(name)?")
+                .font(.title2.bold())
+                .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("deepLink.switch.title")
+            Text("This item belongs to \(name). Opening it switches to their profile.")
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: Size.messageText)
+                .fixedSize(horizontal: false, vertical: true)
+            VStack(spacing: Space.m) {
+                Button(action: onSwitch) {
+                    Text("Switch to \(name)").frame(minWidth: Size.minTarget * 4)
+                }
+                .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("deepLink.switch.confirm")
+                Button(role: .cancel, action: onCancel) {
+                    Text("Cancel").frame(minWidth: Size.minTarget * 4)
+                }
+                .buttonStyle(.bordered)
+                .accessibilityIdentifier("deepLink.switch.cancel")
+            }
+            .padding(.top, Space.s)
+        }
+        .padding(Space.xl)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .centeredFocusRow()
+        .modalExit(identifier: "deepLink.close", perform: onCancel)
     }
 }
 
