@@ -37,7 +37,7 @@ is the public part of it.
 | W3C epub-tests (209 small books) | EPUB 3 | various | `git clone https://github.com/w3c/epub-tests` | W3C Software and Document License | One EPUB feature per book | Not in repo; clone when needed |
 | Standard Ebooks | EPUB 3 | en | <https://standardebooks.org> | Public domain text, CC0 production | Clean classic EPUB 3 | Not yet |
 | Project Gutenberg texts (e.g. #11 Alice, #1342, #84, Moby-Dick, Ulysses) | EPUB, text | en | gutenberg.org (or `gutenberg.pglaf.org` mirror) | Public domain in the US; drop the PG header and name when reusing | Test servers' book library, long-chapter benchmark | Alice text in `DemoBook.swift`, `SampleBookFile.swift` |
-| Tenniel's Alice illustrations (PG #114) | GIF 320–644 px | — | <https://www.gutenberg.org/ebooks/114> | Public domain | Small real pictures for EPUB fixtures | Planned (see Fixtures) |
+| Tenniel's Alice illustrations (PG #114) | GIF 320–644 px | — | <https://www.gutenberg.org/ebooks/114> | Public domain | Small real pictures for EPUB fixtures | `Fixtures/book-text.epub`, `book-pictures.epub` |
 | Free Library catalog (Internet Archive comics, illustrated books, Weird Tales, Amazing Stories) | IIIF page scans | en | `Packages/MangaCore/Sources/MangaCore/FreeLibrary/catalog.json`, rules in [FREE_LIBRARY.md](FREE_LIBRARY.md) | Public domain (US) | Old scans, big series, IIIF paging | Catalog only; images stream |
 | National Diet Library items marked インターネット公開（保護期間満了）, e.g. 岡本一平 1918/1927 | Page scans | ja | `https://dl.ndl.go.jp/pid/<id>` | Public domain | Pre-war RTL manga, two-page spreads | Not in repo (packaged on the maintainer's PC) |
 | 공유마당 기증저작물 webtoons (자유이용 or CC BY) | Long strip | ko | `https://gongu.copyright.or.kr` | Free use with credit, or CC BY | Real long-strip webtoon, very tall slices | Not in repo (packaged on the maintainer's PC) |
@@ -61,13 +61,13 @@ Status of every fixture and demo source (inventory 2026-12-06).
 | `Fixtures/libarchive/rar4.rar`, `rar5.rar` | libarchive's own test archives | BSD 2-clause |
 | `MangaCore/Demo/SampleBookFile.swift`, `App/Sources/Reader/Demo/DemoBook.swift` | Alice's Adventures in Wonderland text (1865) | Public domain |
 | `App/Resources/Tutorial/*.jpg` | Pepper&Carrot Ep 1 pages 1–3 | CC BY 4.0 (to be replaced, John) |
+| `Fixtures/book-text.epub` | Alice, opening of chapters I and II, with Tenniel's White Rabbit; EPUB 3 nav with a nested anchor, landmarks, a space in a file name, CSS | Public domain. Rebuild with `tools/fixtures/make_book_epubs.py` |
+| `Fixtures/book-pictures.epub` | Two Tenniel illustrations as picture pages, EPUB 2 NCX | Public domain. Same script |
 
 ### Made up, and what to do with each
 
 | Fixture | Made-up content | Plan |
 |---|---|---|
-| `Fixtures/book-text.epub` | "The Lamp Keeper", invented two-chapter text, 8-byte image | **Replace** with an Alice excerpt (chapters I–II) and a real Tenniel picture, same structure (EPUB 3 nav, nested anchor, space in a file name, landmarks, CSS). |
-| `Fixtures/book-pictures.epub` | "Test Pictures", two 5-byte "JPEGs" | **Replace** with two Tenniel illustrations, same EPUB 2 NCX structure. |
 | Komga, OPDS 1/2, Stump, Calibre-Web, Codex JSON/XML (`komga-*.json`, `opds1-*.xml`, `opds2-*.json`) | Invented series ("Lantern Courier", "Paper Moon Post", "Harbor Lights") in real server response shapes | **Keep for now.** These test response parsing; titles are labels. Renaming them to public-domain titles touches about 50 files and 80 assertions that many open PRs also edit, so it waits until the PR queue is short. |
 | `Fixtures/Calibre/*.json` | Calibre library metadata ("Test_Library", "The Lamp Keeper") | Keep with the server fixtures above. |
 | `Fixtures/pages-deflated.cbz`, `pages-stored.cbz` | Text bytes named `.jpg`/`.png` | **Keep.** They test ZIP ordering, junk folders and storage modes, not pictures. |
