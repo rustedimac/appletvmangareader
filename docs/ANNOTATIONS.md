@@ -101,7 +101,7 @@ CloudKit asset (records are limited to 1 MB).
 ## Reader (iPhone and iPad)
 
 `ReaderAnnotations` (App/Sources-iOS) owns the open chapter's
-`AnnotationSession`, the tool palette's state and the ink waiting to be
+`AnnotationSession`, Apple's tool picker and the ink waiting to be
 saved. `ReaderView` opens it once a chapter loads in the page reader
 (never in the tutorial or the vertical reader) and saves on page turns,
 chapter changes, closing and backgrounding, and a second after the last
@@ -125,34 +125,60 @@ stroke.
   SwiftUI gestures otherwise win the touch and cancel the stroke.
 - A spread sliding in during a swipe shows its ink, display only.
 - Ink sits above the picture controls, so filters never recolor it.
-- The top bar's Annotate button shows the tool palette and keeps the bar
-  up; the page bar steps aside for the palette. While Annotate is off,
-  a Pencil double-tap or squeeze turns it on; while on, they do what
-  Settings > Apple Pencil says (eraser, previous tool, show the palette).
-- The tool palette is the app's own (`AnnotationPalette.swift`), not the
-  system's `PKToolPicker`: on iPhone the system palette only docks at the
-  bottom (iOS 27 morphs it between a pill, a circle and the full bar while
-  it's dragged) and on iPad it only snaps to edges. Ours is a glass capsule
-  as tall as the reader's bars: a drag handle, Pen, Marker, Eraser (touch
-  and hold for Lasso: a small corner tick marks the hold, and the button
-  shows the lasso while it is the tool), Color and Width, Layers, Undo,
-  Redo, and Collapse (to a round button showing the tool). Lasso moved
-  under the eraser so Layers fits a 361 pt iPhone. Layers opens a menu:
-  the layers top first, the active one checked, each with its eye, then
-  "Layers…", which opens the options on the layers page
-  (`layersPageRequested`). Drag it by the handle or the capsule; it stays where it is
-  dropped. The place is kept per orientation as fractions of the room
-  between the top bar (8 pt below it) and the bottom bar's line, inside the
-  bars' side margins, so it never leaves the screen and an edge stays an
-  edge when the window or the palette changes size. Tool, color, width,
-  place and collapsed are saved in UserDefaults (reset at launch in UI tests
-  unless `-annotationPaletteKeep`). The input canvas is first responder
-  while annotating, so Undo/Redo and ⌘Z reach its strokes.
+- The top bar's Annotate button turns Annotate on and keeps the bar up.
+  While Annotate is off, a Pencil double-tap or squeeze turns it on; while
+  on, the tool picker answers them as Settings > Apple Pencil says.
+- The tools are Apple's own `PKToolPicker` (`AnnotationToolPicker`), as in
+  Markup (John, 2026-12-05: "Apple already provides all the annotation
+  tools"; this replaced the app's own palette from PR #249). It brings the
+  pens, highlighter, pixel and object erasers, lasso, ruler, widths,
+  opacity and colors, and remembers them (`stateAutosaveName`, a separate
+  name under `-uiTesting`). The system places it: docked at the bottom on
+  iPhone, floating and snapping to the edges on iPad. It shows when
+  Annotate turns on or the page being drawn on changes, and is never shown
+  again after the person hides it. `colorUserInterfaceStyle` is light so
+  colors match the light-drawn ink.
+- Widths follow the page, as in Photos' Markup (checked on iOS 27.2,
+  2026-12-05: a line drawn zoomed in is as thick on the image as one drawn
+  at fit). Each canvas's zoom is locked to the page's scale, so PencilKit
+  keeps widths in page terms by itself; nothing is scaled.
+- Undo taps and other gestures: only the canvases' drawing waits for the
+  two- and three-finger taps to fail (no dot from a tap); the taps wait for
+  the window pinch to fail, so two moving fingers zoom; buttons and the
+  reader's taps never wait.
+- While annotating the top bar's bookmark makes room for Undo, Redo and
+  Layers (`AnnotationBarButtons`), beside the options button (John,
+  2026-12-05). Layers opens the quick layer panel (`AnnotationLayersPanel`):
+  the layers top first, each with an eye to hide or show it and a tap on
+  the name to draw on it (the active one checked; picking one closes the
+  panel), then the manga page itself as a row with its own eye (hidden for
+  tracing, back on the next page, `hidesPage`), then Add Layer (up to 3)
+  and "Layers…", which opens the options on the layers page
+  (`layersPageRequested`).
+- Zoom moves page and ink together, never the ink alone (John,
+  2026-12-05). Each canvas's own zoom is locked to the page's scale and its
+  pinch is off. Two fingers pinch and pan the page with the reader's pinch
+  (PR #220, `PinchRecognizer` on the window) while one finger draws; the
+  first finger's line is cancelled when the pinch begins
+  (`ReaderAnnotations.cancelStroke()`). A Pencil stroke never starts a
+  pinch.
+- One canvas per page and layer, whether or not it takes strokes: the
+  active layer keeps its canvas when Annotate or the reader options turn
+  input on or off, so its ink never blinks while a new canvas draws it.
+  The overlay places its canvases again when it is first laid out (a
+  reopened chapter's first update comes before layout), and it rides the
+  swipe-down-to-close with its page (John, 2026-12-05).
+- The ink overlay is always drawn in the light appearance: in the dark
+  reader PencilKit otherwise shows black ink as white and white as black
+  (John, 2026-12-05). Exports already render light.
+- The input canvas is first responder while annotating, so the picker
+  shows and Undo/Redo and ⌘Z reach its strokes.
 - Undo gestures while annotating (`InkUndoGestures`, on the window): a
   two-finger tap is Undo and a three-finger tap Redo, through the same
-  history as the palette's buttons (`ReaderAnnotations.undo()` /
-  `redo()`). Every other gesture waits for them to fail, so the tap never
-  draws a dot, turns the page or zooms. Clear This Page registers its own
+  history as the top bar's buttons (`ReaderAnnotations.undo()` /
+  `redo()`). The canvases' drawing waits for them to fail, so the tap never
+  draws a dot; they wait for the window pinch, so moving fingers zoom
+  (see above). Clear This Page registers its own
   step on that history, so it can be undone while annotating.
 - The gesture demo (`AnnotationGestureDemo`, steps in MangaCore
   `AnnotationDemo`): the first time a profile turns Annotate on, one step
@@ -221,12 +247,12 @@ and squeeze. The simulator and UI tests draw with a finger.
 
 - **Corner button** (`ReaderAnnotationsToggle`, John 2026-12-02): when a
   page on screen has ink on any layer (shown or hidden) and nothing else is
-  up (bars, options, Pages panel, palette), a small see-through round
+  up (bars, options, Pages panel, tool picker), a small see-through round
   button sits in the bottom trailing corner: "pencil.tip.crop.circle"
   while ink shows, "pencil.slash" while hidden. A tap flips Show
   Annotations for the book. A 36 pt dark glass circle in a 44 pt target,
-  its edges on the bars' side margin. Never while annotating (the palette
-  is up and the page pill steps aside then) or while the page is hidden.
+  its edges on the bars' side margin. Never while annotating (the tools
+  are up then) or while the page is hidden.
   The vertical reader has no ink yet, so it never shows there.
 - **Page row** (John, 2026-12-02, for tracing): the layers page lists
   "Page" under the bottom layer with the same eye. Off, plain white paper
