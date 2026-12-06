@@ -44,7 +44,7 @@ final class LaunchSplashUITests: XCTestCase {
         // the splash goes away.
         if splash(app).exists { attachScreenshot(app, name: "Splash") }
         let row = app.staticTexts["shelf.recentlyUpdated"]
-        XCTAssertTrue(row.waitForExistence(timeout: 15), "Home never loaded")
+        XCTAssertTrue(row.waitForExistence(slow: 15), "Home never loaded")
         // Whole: the other server feed is in at the same time.
         XCTAssertTrue(app.staticTexts["shelf.newlyAdded"].exists, "Home showed one row before the rest")
         // Gone soon after Home is whole. 10 s, not 3, for GitHub's xcode-27
@@ -65,11 +65,11 @@ final class LaunchSplashUITests: XCTestCase {
         app.launch()
                 let library = tabButton("Library", in: app)
         waitUntilGone(splash(app), timeout: 8)
-        XCTAssertTrue(library.waitForExistence(timeout: 5))
+        XCTAssertTrue(library.waitForExistence(slow: 5))
         attachScreenshot(app, name: "Home with no server in time")
         library.tap()
         let row = app.buttons["library.server.Demo Kavita"]
-        XCTAssertTrue(row.waitForExistence(timeout: 10), "No Demo Kavita row in Library:\n\(app.debugDescription)")
+        XCTAssertTrue(row.waitForExistence(slow: 10), "No Demo Kavita row in Library:\n\(app.debugDescription)")
         let flagged = NSPredicate(format: "value BEGINSWITH %@", "Can't connect")
         let wait = XCTNSPredicateExpectation(predicate: flagged, object: row)
         XCTAssertEqual(XCTWaiter().wait(for: [wait], timeout: 15), .completed,

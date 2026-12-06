@@ -14,12 +14,12 @@ final class BookmarkNotesUITests: XCTestCase {
 
     func testAddNoteThenFindItBySearching() {
         let row = app.buttons["bookmark.1-2.4"]
-        XCTAssertTrue(row.waitForExistence(timeout: 15), "No bookmarks:\n\(app.debugDescription)")
+        XCTAssertTrue(row.waitForExistence(slow: 15), "No bookmarks:\n\(app.debugDescription)")
         XCTAssertTrue(app.buttons["bookmark.2-1.0"].exists)
 
         app.buttons["bookmark.note.1-2.4"].tap()
         let field = app.descendants(matching: .any)["bookmarkNote.field"].firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "The note editor didn't open")
+        XCTAssertTrue(field.waitForExistence(slow: 5), "The note editor didn't open")
         field.tap()
         field.typeText("Harbor chase")
         app.buttons["bookmarkNote.close"].tap()
@@ -30,11 +30,11 @@ final class BookmarkNotesUITests: XCTestCase {
         XCTAssertTrue(search.exists)
         search.tap()
         search.typeText("chase")
-        XCTAssertTrue(row.waitForExistence(timeout: 5))
+        XCTAssertTrue(row.waitForExistence(slow: 5))
         XCTAssertTrue(waitForGone(app.buttons["bookmark.2-1.0"]), "Search didn't filter by the note")
 
         app.buttons["bookmarks.search.clear"].tap()
-        XCTAssertTrue(app.buttons["bookmark.2-1.0"].waitForExistence(timeout: 5), "Clearing the search didn't bring rows back")
+        XCTAssertTrue(app.buttons["bookmark.2-1.0"].waitForExistence(slow: 5), "Clearing the search didn't bring rows back")
     }
 
     private func waitForGone(_ element: XCUIElement) -> Bool {

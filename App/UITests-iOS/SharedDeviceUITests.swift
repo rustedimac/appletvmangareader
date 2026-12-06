@@ -33,7 +33,7 @@ final class SharedDeviceUITests: XCTestCase {
         let guest = element("settings.startGuest")
         sleep(1)
         for _ in 0..<4 where !guest.exists { app.swipeDown() }
-        XCTAssertTrue(guest.waitForExistence(timeout: 5), "Read as Guest didn't come back:\n\(app.debugDescription)")
+        XCTAssertTrue(guest.waitForExistence(slow: 5), "Read as Guest didn't come back:\n\(app.debugDescription)")
         scrollTo(element("settings.manageProfiles"), up: true)
         XCTAssertTrue(element("settings.manageProfiles").exists, "Manage Profiles didn't come back")
 
@@ -44,7 +44,7 @@ final class SharedDeviceUITests: XCTestCase {
         XCTAssertEqual(shared.value as? String, "0", "Shared Device didn't turn off")
         // Look where they were: rows off screen aren't listed on iOS 27.
         for _ in 0..<4 { app.swipeDown() }
-        XCTAssertFalse(element("settings.startGuest").waitForExistence(timeout: 2))
+        XCTAssertFalse(element("settings.startGuest").waitForExistence(slow: 2))
         XCTAssertFalse(element("settings.manageProfiles").exists)
     }
 
@@ -52,7 +52,7 @@ final class SharedDeviceUITests: XCTestCase {
         // Two saved profiles and no choice made yet: Shared Device starts on.
         app.launchArguments = ["-uiTesting", "-uiTestingSeed", "profiles"]
         app.launch()
-        XCTAssertTrue(element("profilePicker.Kid").waitForExistence(timeout: 15),
+        XCTAssertTrue(element("profilePicker.Kid").waitForExistence(slow: 15),
                       "\"Who's reading?\" didn't show with two profiles:\n\(app.debugDescription)")
     }
 
@@ -60,7 +60,7 @@ final class SharedDeviceUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-demoServers", "-sharedDevice"]
         app.launch()
         openSettings()
-        XCTAssertTrue(element("settings.switchProfile").waitForExistence(timeout: 10),
+        XCTAssertTrue(element("settings.switchProfile").waitForExistence(slow: 10),
                       "Switch Profile missing with -sharedDevice")
     }
 
@@ -72,14 +72,14 @@ final class SharedDeviceUITests: XCTestCase {
 
     private func openSettings() {
         let inBar = app.tabBars.buttons["Settings"]
-        if inBar.waitForExistence(timeout: 15) {
+        if inBar.waitForExistence(slow: 15) {
             inBar.tap()
         } else {
             let other = app.buttons.matching(NSPredicate(format: "label == 'Settings'")).firstMatch
-            XCTAssertTrue(other.waitForExistence(timeout: 5), "No Settings tab:\n\(app.debugDescription)")
+            XCTAssertTrue(other.waitForExistence(slow: 5), "No Settings tab:\n\(app.debugDescription)")
             other.tap()
         }
-        XCTAssertTrue(element("settings.readerDefaults").waitForExistence(timeout: 10), "Settings didn't open")
+        XCTAssertTrue(element("settings.readerDefaults").waitForExistence(slow: 10), "Settings didn't open")
     }
 
     private func scrollTo(_ target: XCUIElement, up: Bool = false) {

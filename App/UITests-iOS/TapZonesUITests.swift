@@ -15,7 +15,7 @@ final class TapZonesUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-readerDemo"] + extra
         app.launch()
-        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 15),
+        XCTAssertTrue(element("reader.paged").waitForExistence(slow: 15),
                       "Reader did not appear:\n\(app.debugDescription)")
     }
 
@@ -119,7 +119,7 @@ final class TapZonesUITests: XCTestCase {
         XCTAssertTrue(element("reader.chrome").waitForNonExistence(timeout: 3), "A tap should hide the controls")
         sleep(1)
         point(0.92, 0.78).tap()
-        XCTAssertTrue(element("reader.chrome").waitForExistence(timeout: 3), "A tap should show the controls")
+        XCTAssertTrue(element("reader.chrome").waitForExistence(slow: 3), "A tap should show the controls")
         expectPage("1 / 6")
     }
 
@@ -128,7 +128,7 @@ final class TapZonesUITests: XCTestCase {
     func testOverlayShowsAtFirstOpenAndOnChange() {
         launch(["-tapZoneOverlay", "-readerTapZones", "lShape"])
         let overlay = element("reader.tapZones.overlay")
-        XCTAssertTrue(overlay.waitForExistence(timeout: 5), "No tap zone overlay at first open:\n\(app.debugDescription)")
+        XCTAssertTrue(overlay.waitForExistence(slow: 5), "No tap zone overlay at first open:\n\(app.debugDescription)")
         // L-shape: Previous twice, Menu, Next twice (as in Mihon).
         let labels = (0..<5).map { element("reader.tapZones.area.\($0)").label }
         XCTAssertEqual(labels, ["Previous", "Next", "Menu", "Previous", "Next"], "\(app.debugDescription)")
@@ -137,17 +137,17 @@ final class TapZonesUITests: XCTestCase {
 
         // Change the layout from the options: the overlay shows Kindle.
         element("reader.chrome.options").tap()
-        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
+        XCTAssertTrue(element("reader.menu").waitForExistence(slow: 5), "Options didn't open")
         let row = element("reader.menu.tapZones")
         revealInOptions(row)
         row.tap()
         let kindle = app.buttons["Kindle"].firstMatch
-        XCTAssertTrue(kindle.waitForExistence(timeout: 3), "No pop-up menu:\n\(app.debugDescription)")
+        XCTAssertTrue(kindle.waitForExistence(slow: 3), "No pop-up menu:\n\(app.debugDescription)")
         kindle.tap()
         // Picking a layout closes the options by itself (John, 2026-11-30),
         // and the overlay shows the new zones over the whole page.
         XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Picking Tap Zones didn't close the options")
-        XCTAssertTrue(overlay.waitForExistence(timeout: 5), "No overlay after changing the layout")
+        XCTAssertTrue(overlay.waitForExistence(slow: 5), "No overlay after changing the layout")
         XCTAssertEqual(element("reader.tapZones.area.0").label, "Menu")
     }
 
@@ -157,7 +157,7 @@ final class TapZonesUITests: XCTestCase {
     func testATapPutsTheOverlayAwayAndDoesNothingElse() {
         launch(["-tapZoneOverlay", "-readerTapZones", "lShape"])
         let overlay = element("reader.tapZones.overlay")
-        XCTAssertTrue(overlay.waitForExistence(timeout: 5), "No tap zone overlay at first open")
+        XCTAssertTrue(overlay.waitForExistence(slow: 5), "No tap zone overlay at first open")
         let barsUp = element("reader.chrome").exists
         // The bottom band goes forward in L-shape.
         point(0.5, 0.78).tap()
@@ -173,21 +173,21 @@ final class TapZonesUITests: XCTestCase {
     func testInvertRowShowsInOptions() {
         launch(["-readerTapZones", "lShape"])
         element("reader.chrome.options").tap()
-        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
+        XCTAssertTrue(element("reader.menu").waitForExistence(slow: 5), "Options didn't open")
         let row = element("reader.menu.tapZoneInvert")
         revealInOptions(row)
         XCTAssertTrue(row.exists, "No Invert Tap Zones row:\n\(app.debugDescription)")
         XCTAssertEqual(app.buttons["reader.menu.tapZoneInvert"].value as? String, "None")
         row.tap()
         let both = app.buttons["Both"].firstMatch
-        XCTAssertTrue(both.waitForExistence(timeout: 3), "No pop-up menu:\n\(app.debugDescription)")
+        XCTAssertTrue(both.waitForExistence(slow: 3), "No pop-up menu:\n\(app.debugDescription)")
         both.tap()
         // Picking closes the options so the zones show on the page; the row
         // has the new value when they open again.
         XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Picking Invert didn't close the options")
         if !element("reader.chrome.options").exists { point(0.5, 0.5).tap() }
         element("reader.chrome.options").tap()
-        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open again")
+        XCTAssertTrue(element("reader.menu").waitForExistence(slow: 5), "Options didn't open again")
         revealInOptions(row)
         XCTAssertEqual(app.buttons["reader.menu.tapZoneInvert"].value as? String, "Both")
     }
@@ -201,7 +201,7 @@ final class TapZonesUITests: XCTestCase {
         func openRow(_ id: String) -> XCUIElement {
             if !element("reader.chrome.options").exists { point(0.5, 0.5).tap() }
             element("reader.chrome.options").tap()
-            XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
+            XCTAssertTrue(element("reader.menu").waitForExistence(slow: 5), "Options didn't open")
             sleep(1)
             let row = app.buttons[id]
             // Drag the panel: iOS 27.2 can refuse swipeUp() on the options.
@@ -218,7 +218,7 @@ final class TapZonesUITests: XCTestCase {
         XCTAssertEqual(invert.value as? String, "Horizontal")
         invert.tap()
         let horizontal = app.buttons["Horizontal"].firstMatch
-        XCTAssertTrue(horizontal.waitForExistence(timeout: 3), "No pop-up menu:\n\(app.debugDescription)")
+        XCTAssertTrue(horizontal.waitForExistence(slow: 3), "No pop-up menu:\n\(app.debugDescription)")
         XCTAssertTrue(horizontal.isEnabled)
         XCTAssertFalse(app.buttons["Vertical"].firstMatch.isEnabled, "Vertical does nothing with Right and Left")
         XCTAssertFalse(app.buttons["Both"].firstMatch.isEnabled, "Both is Horizontal with Right and Left")
@@ -229,7 +229,7 @@ final class TapZonesUITests: XCTestCase {
         let zones = openRow("reader.menu.tapZones")
         zones.tap()
         let edge = app.buttons["Edge"].firstMatch
-        XCTAssertTrue(edge.waitForExistence(timeout: 3), "No pop-up menu:\n\(app.debugDescription)")
+        XCTAssertTrue(edge.waitForExistence(slow: 3), "No pop-up menu:\n\(app.debugDescription)")
         XCTAssertFalse(app.buttons["Default"].exists, "Default is the same as Right and Left")
         edge.tap()
         XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5), "Picking Tap Zones didn't close the options")
@@ -237,7 +237,7 @@ final class TapZonesUITests: XCTestCase {
         XCTAssertEqual(again.value as? String, "None")
         again.tap()
         let vertical = app.buttons["Vertical"].firstMatch
-        XCTAssertTrue(vertical.waitForExistence(timeout: 3), "No pop-up menu:\n\(app.debugDescription)")
+        XCTAssertTrue(vertical.waitForExistence(slow: 3), "No pop-up menu:\n\(app.debugDescription)")
         XCTAssertTrue(vertical.isEnabled)
         XCTAssertFalse(app.buttons["Horizontal"].firstMatch.isEnabled, "Horizontal does nothing with Edge")
         XCTAssertFalse(app.buttons["Both"].firstMatch.isEnabled, "Both is Vertical with Edge")

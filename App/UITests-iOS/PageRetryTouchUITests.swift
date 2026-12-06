@@ -22,14 +22,14 @@ final class PageRetryTouchUITests: XCTestCase {
             + (webtoon ? ["-readerMode", "webtoon"] : [])
         app.launch()
         let reader = element(webtoon ? "reader.webtoon.strip" : "reader.paged")
-        XCTAssertTrue(reader.waitForExistence(timeout: 15), "Reader did not appear:\n\(app.debugDescription)")
+        XCTAssertTrue(reader.waitForExistence(slow: 15), "Reader did not appear:\n\(app.debugDescription)")
     }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
 
     private func wait(_ element: XCUIElement, value: String, timeout: TimeInterval = 15,
                       file: StaticString = #filePath, line: UInt = #line) {
-        XCTAssertTrue(element.waitForExistence(timeout: 10), "\(element) missing", file: file, line: line)
+        XCTAssertTrue(element.waitForExistence(slow: 10), "\(element) missing", file: file, line: line)
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
         XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
                        "\(element) never became \(value); value is \(String(describing: element.value))",
@@ -51,7 +51,7 @@ final class PageRetryTouchUITests: XCTestCase {
         wait(page, value: "failed")
         XCTAssertFalse(app.staticTexts["Tap to retry"].exists, "no second retry hint")
         let button = element("reader.page.retry").firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 5), "Try Again is a real button")
+        XCTAssertTrue(button.waitForExistence(slow: 5), "Try Again is a real button")
 
         // A tap on the page above the card (below the top bar) doesn't retry.
         app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.28)).tap()
@@ -68,12 +68,12 @@ final class PageRetryTouchUITests: XCTestCase {
         launch(faults: "1.0=fail999")
         wait(element("reader.page.0"), value: "failed")
         let button = element("reader.page.retry").firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        XCTAssertTrue(button.waitForExistence(slow: 5))
         attachScreenshot("paged-failure-portrait")
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2) // the rotation settles before the picture
         wait(element("reader.page.0"), value: "failed")
-        XCTAssertTrue(button.waitForExistence(timeout: 5))
+        XCTAssertTrue(button.waitForExistence(slow: 5))
         XCTAssertFalse(app.staticTexts["Tap to retry"].exists)
         attachScreenshot("paged-failure-landscape")
     }
@@ -83,7 +83,7 @@ final class PageRetryTouchUITests: XCTestCase {
         // While it shows the card, VoiceOver (and so XCUITest) sees the
         // card's text and its Try Again button rather than the page.
         let button = app.buttons["reader.webtoon.retry"].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 15), "Try Again is a real button:\n\(app.debugDescription)")
+        XCTAssertTrue(button.waitForExistence(slow: 15), "Try Again is a real button:\n\(app.debugDescription)")
         XCTAssertTrue(app.staticTexts["Page 1 didn't load"].exists)
         XCTAssertFalse(app.staticTexts["Tap to retry"].exists, "no second retry hint")
         attachScreenshot("webtoon-failure-portrait")
@@ -94,10 +94,10 @@ final class PageRetryTouchUITests: XCTestCase {
     func testVerticalFailureCardInLandscape() {
         launch(faults: "1.0=fail999", webtoon: true)
         let button = app.buttons["reader.webtoon.retry"].firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 15))
+        XCTAssertTrue(button.waitForExistence(slow: 15))
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(2) // the rotation settles before the picture
-        XCTAssertTrue(button.waitForExistence(timeout: 15))
+        XCTAssertTrue(button.waitForExistence(slow: 15))
         attachScreenshot("webtoon-failure-landscape")
     }
 }

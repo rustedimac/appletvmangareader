@@ -55,7 +55,7 @@ final class ChapterOpenSpeedUITests: XCTestCase {
                                    "-readerDemoPageFiles", Self.pageFiles.joined(separator: ","),
                                    "-turnTimingLog", log]
             app.launch()
-            XCTAssertTrue(element("demo.openReader").waitForExistence(timeout: 15))
+            XCTAssertTrue(element("demo.openReader").waitForExistence(slow: 15))
             for _ in 0..<3 {
                 Thread.sleep(forTimeInterval: 1)
                 element("demo.openReader").tap()
@@ -63,9 +63,9 @@ final class ChapterOpenSpeedUITests: XCTestCase {
                 Thread.sleep(forTimeInterval: 1.5)
                 let close = element("reader.chrome.close")
                 if !close.exists { app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
-                XCTAssertTrue(close.waitForExistence(timeout: 5))
+                XCTAssertTrue(close.waitForExistence(slow: 5))
                 close.tap()
-                XCTAssertTrue(element("demo.openReader").waitForExistence(timeout: 10))
+                XCTAssertTrue(element("demo.openReader").waitForExistence(slow: 10))
             }
             let opens = Self.opens(log)
             if let first = opens.first { cold.append(first.ms); lists.append(first.list) }

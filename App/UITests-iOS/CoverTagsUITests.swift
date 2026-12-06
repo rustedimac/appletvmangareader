@@ -59,7 +59,7 @@ final class CoverTagsUITests: XCTestCase {
     private func checkTags(_ when: String) {
         let first = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'poster.coverPercent.'"))
             .firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 15), "No percentages on the covers (\(when)):\n\(app.debugDescription)")
+        XCTAssertTrue(first.waitForExistence(slow: 15), "No percentages on the covers (\(when)):\n\(app.debugDescription)")
         sleep(1)
         let percents = drawn("poster.coverPercent.")
         let formats = drawn("poster.format.")
@@ -104,13 +104,13 @@ final class CoverTagsUITests: XCTestCase {
 
     private func openServer(_ name: String) {
         let library = tab("Library")
-        XCTAssertTrue(library.waitForExistence(timeout: 15), "No Library tab")
+        XCTAssertTrue(library.waitForExistence(slow: 15), "No Library tab")
         library.tap()
         let server = app.buttons["library.server.\(name)"]
-        XCTAssertTrue(server.waitForExistence(timeout: 10), "No server list:\n\(app.debugDescription)")
+        XCTAssertTrue(server.waitForExistence(slow: 10), "No server list:\n\(app.debugDescription)")
         server.tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
-            .waitForExistence(timeout: 10), "No posters")
+            .waitForExistence(slow: 10), "No posters")
         sleep(1)
     }
 

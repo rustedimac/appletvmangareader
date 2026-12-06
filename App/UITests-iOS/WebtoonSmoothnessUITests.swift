@@ -22,7 +22,7 @@ final class WebtoonSmoothnessUITests: XCTestCase {
                                "-readerTapZones", "disabled"]
         app.launch()
         let strip = element("reader.webtoon.strip")
-        XCTAssertTrue(strip.waitForExistence(timeout: 15), "Reader did not appear:\n\(app.debugDescription)")
+        XCTAssertTrue(strip.waitForExistence(slow: 15), "Reader did not appear:\n\(app.debugDescription)")
         // The meter's numbers ride on the strip's value ("…; meter: frames=…").
         func meterReport() -> String? {
             let value = strip.value as? String ?? ""

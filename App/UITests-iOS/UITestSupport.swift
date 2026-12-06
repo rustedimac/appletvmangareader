@@ -1,5 +1,24 @@
 import XCTest
 
+/// How much longer waits may take on this machine. GitHub's macOS VMs run
+/// UI tests 3 to 9 times slower than the maintainer's Mac (docs/CI.md), so
+/// CI sets `TEST_RUNNER_CI_SLOW=3` there; xcodebuild hands it to the tests
+/// as `CI_SLOW`. Waits only: a check that something does NOT appear just
+/// waits longer, and nothing about what is checked changes.
+let ciSlow: TimeInterval = {
+    let raw = ProcessInfo.processInfo.environment["CI_SLOW"] ?? ""
+    guard let value = TimeInterval(raw), value >= 1 else { return 1 }
+    return value
+}()
+
+extension XCUIElement {
+    /// `waitForExistence(timeout:)`, scaled by `ciSlow` on slow CI machines.
+    @discardableResult
+    func waitForExistence(slow timeout: TimeInterval) -> Bool {
+        waitForExistence(timeout: timeout * ciSlow)
+    }
+}
+
 /// Lookups that differ between the iOS versions the UI tests run on: the
 /// newest iOS on the Mac and on GitHub's Xcode 27 runner, iOS 18 on the
 /// nightly run (Xcode 16). The app's deployment target is iOS 18.
@@ -10,7 +29,7 @@ extension XCUIApplication {
     /// edge.
     func backButton(timeout: TimeInterval = 5) -> XCUIElement {
         let named = navigationBars.buttons.matching(identifier: "BackButton").firstMatch
-        if named.waitForExistence(timeout: timeout) { return named }
+        if named.waitForExistence(slow: timeout) { return named }
         let first = navigationBars.buttons.element(boundBy: 0)
         if first.exists {
             let frame: CGRect = first.frame

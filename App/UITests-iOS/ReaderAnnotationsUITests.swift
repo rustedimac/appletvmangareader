@@ -18,7 +18,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-readerDemo", "-annotationFingerDraws"] + extra
         app.launch()
         let reader = element(extra.contains("webtoon") ? "reader.webtoon.strip" : "reader.paged")
-        XCTAssertTrue(reader.waitForExistence(timeout: 15), "Reader did not appear:\n\(app.debugDescription)")
+        XCTAssertTrue(reader.waitForExistence(slow: 15), "Reader did not appear:\n\(app.debugDescription)")
     }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
@@ -49,7 +49,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         expectPage("1 / 6")
         expectStatus(containing: "layers 0")
         let annotate = element("reader.chrome.annotate")
-        XCTAssertTrue(annotate.waitForExistence(timeout: 5), "No Annotate button:\n\(app.debugDescription)")
+        XCTAssertTrue(annotate.waitForExistence(slow: 5), "No Annotate button:\n\(app.debugDescription)")
         XCTAssertEqual(annotate.label, "Annotate")
         annotate.tap()
         expectStatus(containing: "annotating on")
@@ -57,7 +57,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         // Apple's tool picker brings the tools; the top bar swaps the
         // bookmark for Undo, Redo and Layers (AnnotationBarButtons).
         for id in ["reader.annotations.undo", "reader.annotations.redo", "reader.annotations.layers"] {
-            XCTAssertTrue(element(id).waitForExistence(timeout: 5), "No \(id) on the top bar:\n\(app.debugDescription)")
+            XCTAssertTrue(element(id).waitForExistence(slow: 5), "No \(id) on the top bar:\n\(app.debugDescription)")
         }
         XCTAssertFalse(element("reader.chrome.bookmark").exists, "The bookmark makes room while annotating")
         XCTAssertTrue(element("reader.chrome.options").exists, "The options button stays while annotating")
@@ -73,7 +73,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         expectStatus(containing: "annotating off")
         expectPage("1 / 6")
         XCTAssertTrue(element("reader.annotations.undo").waitForNonExistence(timeout: 5), "Undo should go with Annotate")
-        XCTAssertTrue(element("reader.chrome.bookmark").waitForExistence(timeout: 3), "The bookmark should come back")
+        XCTAssertTrue(element("reader.chrome.bookmark").waitForExistence(slow: 3), "The bookmark should come back")
     }
 
     // MARK: Helpers
@@ -99,7 +99,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
     func testFingersTurnPagesAfterAnnotating() {
         launch()
         let annotate = element("reader.chrome.annotate")
-        XCTAssertTrue(annotate.waitForExistence(timeout: 5))
+        XCTAssertTrue(annotate.waitForExistence(slow: 5))
         annotate.tap()
         point(0.3, 0.4).press(forDuration: 0.1, thenDragTo: point(0.7, 0.6))
         expectStatus(containing: "inked pages 1")
@@ -119,10 +119,10 @@ final class ReaderAnnotationsUITests: XCTestCase {
     /// and its options have no Annotations group.
     func testWebtoonHasNoAnnotateButton() {
         launch(["-readerMode", "webtoon"])
-        XCTAssertTrue(element("reader.chrome.close").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("reader.chrome.close").waitForExistence(slow: 5))
         XCTAssertFalse(element("reader.chrome.annotate").exists)
         openOptions()
-        XCTAssertTrue(element("reader.menu.picture").waitForExistence(timeout: 3))
+        XCTAssertTrue(element("reader.menu.picture").waitForExistence(slow: 3))
         XCTAssertFalse(element("reader.menu.annotations").exists, "Webtoon options shouldn't offer annotations")
         XCTAssertFalse(element("reader.menu.layers").exists)
     }
@@ -139,7 +139,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         add.tap()
         add.tap()
         let top = layerRow(1)
-        XCTAssertTrue(top.waitForExistence(timeout: 3), "No second layer:\n\(app.debugDescription)")
+        XCTAssertTrue(top.waitForExistence(slow: 3), "No second layer:\n\(app.debugDescription)")
         XCTAssertEqual(top.label, "Layer 2")
         XCTAssertEqual(top.value as? String, "active", "A new layer becomes the active one")
         // The newest layer is listed first (it draws on top).
@@ -148,10 +148,10 @@ final class ReaderAnnotationsUITests: XCTestCase {
         // Rename from the context menu; typing stops at the limit.
         top.press(forDuration: 1.2)
         let rename = app.buttons["Rename"].firstMatch
-        XCTAssertTrue(rename.waitForExistence(timeout: 3), "No context menu:\n\(app.debugDescription)")
+        XCTAssertTrue(rename.waitForExistence(slow: 3), "No context menu:\n\(app.debugDescription)")
         rename.tap()
         let field = app.textFields["reader.layers.name"]
-        XCTAssertTrue(field.waitForExistence(timeout: 3), "No name field:\n\(app.debugDescription)")
+        XCTAssertTrue(field.waitForExistence(slow: 3), "No name field:\n\(app.debugDescription)")
         XCTAssertEqual(field.value as? String, "Layer 2")
         sleep(1)  // the field takes focus once the page has appeared
         if !(field.value(forKey: "hasKeyboardFocus") as? Bool ?? false) { field.tap() }
@@ -178,16 +178,16 @@ final class ReaderAnnotationsUITests: XCTestCase {
             // frame is empty"); the context menu deletes the same way.
             layerRow(1).press(forDuration: 1.2)
             let delete = app.buttons["Delete"].firstMatch
-            XCTAssertTrue(delete.waitForExistence(timeout: 3), "No context menu:\n\(app.debugDescription)")
+            XCTAssertTrue(delete.waitForExistence(slow: 3), "No context menu:\n\(app.debugDescription)")
             delete.tap()
         } else {
             layerRow(1).swipeLeft()
             let delete = app.buttons["reader.layers.delete.1"]
-            XCTAssertTrue(delete.waitForExistence(timeout: 3), "No swipe actions:\n\(app.debugDescription)")
+            XCTAssertTrue(delete.waitForExistence(slow: 3), "No swipe actions:\n\(app.debugDescription)")
             delete.tap()
         }
         let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 3), "Delete didn't ask first")
+        XCTAssertTrue(alert.waitForExistence(slow: 3), "Delete didn't ask first")
         XCTAssertTrue(alert.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "can't be undone")).firstMatch.exists,
                       "The confirmation should say it can't be undone:\n\(alert.debugDescription)")
         alert.buttons["Delete Layer"].tap()
@@ -205,7 +205,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         openLayers()
         let add = app.buttons["reader.layers.add"]
         for _ in 0..<3 { add.tap() }
-        XCTAssertTrue(layerRow(2).waitForExistence(timeout: 3))
+        XCTAssertTrue(layerRow(2).waitForExistence(slow: 3))
         XCTAssertFalse(add.isEnabled, "Add Layer should be off at the limit")
         XCTAssertEqual(app.staticTexts["reader.layers.limit"].label, "Up to 3 layers.")
         closeOptions()
@@ -222,12 +222,12 @@ final class ReaderAnnotationsUITests: XCTestCase {
         openLayers()
         let clear = app.buttons["reader.layers.clearPage"]
         reveal(clear)
-        XCTAssertTrue(clear.waitForExistence(timeout: 3), "No Clear This Page:\n\(app.debugDescription)")
+        XCTAssertTrue(clear.waitForExistence(slow: 3), "No Clear This Page:\n\(app.debugDescription)")
         XCTAssertEqual(clear.label, "Clear This Page")
         XCTAssertTrue(clear.isEnabled)
         clear.tap()
         let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 3), "Clear didn't ask first")
+        XCTAssertTrue(alert.waitForExistence(slow: 3), "Clear didn't ask first")
         alert.buttons["Clear Page"].tap()
         let off = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == false"), object: clear)
         XCTAssertEqual(XCTWaiter().wait(for: [off], timeout: 3), .completed, "Nothing left to clear")
@@ -270,7 +270,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         XCTAssertEqual(row.value as? String, "Always")
         row.tap()
         let choice = app.buttons["While Annotating"].firstMatch
-        XCTAssertTrue(choice.waitForExistence(timeout: 3), "No pop-up menu:\n\(app.debugDescription)")
+        XCTAssertTrue(choice.waitForExistence(slow: 3), "No pop-up menu:\n\(app.debugDescription)")
         choice.tap()
         expectValue(row, "While Annotating")
         sleep(2)  // the first tap after a menu closes can be eaten
@@ -291,7 +291,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         drawStroke()
         openPages()
         let first = element("reader.scrubber.page.0")
-        XCTAssertTrue(first.waitForExistence(timeout: 5), "No thumbnail for page 1:\n\(app.debugDescription)")
+        XCTAssertTrue(first.waitForExistence(slow: 5), "No thumbnail for page 1:\n\(app.debugDescription)")
         expectValue(first, "Annotated")
         XCTAssertNotEqual(element("reader.scrubber.page.1").value as? String, "Annotated",
                           "Page 2 has no ink")
@@ -305,7 +305,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
                       app.staticTexts["reader.layers.export.footer"].label)
         export.tap()
         let sheet = app.otherElements["ActivityListView"].firstMatch
-        let shown = sheet.waitForExistence(timeout: 10) || app.navigationBars["UIActivityContentView"].waitForExistence(timeout: 2)
+        let shown = sheet.waitForExistence(slow: 10) || app.navigationBars["UIActivityContentView"].waitForExistence(slow: 2)
         XCTAssertTrue(shown || app.buttons["Copy"].exists, "Export didn't open the share sheet:\n\(app.debugDescription)")
         // iOS 27.2 shows the file name as an Other element
         // (LP.CaptionBar.TopCaption), not a StaticText, and only once the
@@ -321,23 +321,23 @@ final class ReaderAnnotationsUITests: XCTestCase {
 
         // Hide the only layer: nothing left to export or mark.
         let eye = element("reader.layers.visibility.0")
-        XCTAssertTrue(eye.waitForExistence(timeout: 5), "Back on the layers page:\n\(app.debugDescription)")
+        XCTAssertTrue(eye.waitForExistence(slow: 5), "Back on the layers page:\n\(app.debugDescription)")
         eye.tap()
         expectValue(eye, "hidden")
         XCTAssertFalse(export.isEnabled, "Export should be off with no shown ink")
         XCTAssertTrue(app.staticTexts["reader.layers.export.footer"].label.hasPrefix("Nothing to export"))
         closeOptions()
         openPages()
-        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        XCTAssertTrue(first.waitForExistence(slow: 5))
         XCTAssertNotEqual(first.value as? String, "Annotated", "A hidden layer's page shouldn't be marked")
     }
 
     private func openPages() {
         let pages = element("reader.chrome.pages")
         if !pages.exists { point(0.5, 0.5).tap() }
-        XCTAssertTrue(pages.waitForExistence(timeout: 5), "No Pages button on the bar")
+        XCTAssertTrue(pages.waitForExistence(slow: 5), "No Pages button on the bar")
         pages.tap()
-        XCTAssertTrue(element("reader.scrubber").waitForExistence(timeout: 5), "Pages didn't open")
+        XCTAssertTrue(element("reader.scrubber").waitForExistence(slow: 5), "Pages didn't open")
         sleep(1)
     }
 
@@ -351,8 +351,8 @@ final class ReaderAnnotationsUITests: XCTestCase {
         // The sheet's own button first: the reader's Close (under the
         // sheet) has the same label and comes first on iOS 18.
         let header = app.buttons["header.closeButton"].firstMatch
-        let close = header.waitForExistence(timeout: 2) ? header : app.buttons["Close"].firstMatch
-        if close.waitForExistence(timeout: 2) {
+        let close = header.waitForExistence(slow: 2) ? header : app.buttons["Close"].firstMatch
+        if close.waitForExistence(slow: 2) {
             close.tap()
         } else {
             app.otherElements["ActivityListView"].firstMatch.swipeDown(velocity: .fast)
@@ -365,7 +365,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
     /// Annotate on and one stroke, leaving Annotate on.
     private func strokeWhileAnnotating() {
         let annotate = element("reader.chrome.annotate")
-        XCTAssertTrue(annotate.waitForExistence(timeout: 5), "No Annotate button:\n\(app.debugDescription)")
+        XCTAssertTrue(annotate.waitForExistence(slow: 5), "No Annotate button:\n\(app.debugDescription)")
         annotate.tap()
         expectStatus(containing: "annotating on")
         point(0.3, 0.4).press(forDuration: 0.1, thenDragTo: point(0.7, 0.55))
@@ -394,13 +394,13 @@ final class ReaderAnnotationsUITests: XCTestCase {
         reveal(clear)
         clear.tap()
         let alert = app.alerts.firstMatch
-        XCTAssertTrue(alert.waitForExistence(timeout: 3), "Clear didn't ask first")
+        XCTAssertTrue(alert.waitForExistence(slow: 3), "Clear didn't ask first")
         alert.buttons["Clear Page"].tap()
         sleep(1)
         closeOptions()
         expectStatus(containing: "inked pages 0")
         let undo = element("reader.annotations.undo")
-        XCTAssertTrue(undo.waitForExistence(timeout: 3), "No Undo on the top bar:\n\(app.debugDescription)")
+        XCTAssertTrue(undo.waitForExistence(slow: 3), "No Undo on the top bar:\n\(app.debugDescription)")
         undo.tap()
         expectStatus(containing: "inked pages 1")
         expectStatus(containing: "ink on screen 1")
@@ -421,7 +421,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         XCTAssertFalse(toggle.exists, "The toggle hides while the bars are up")
         point(0.5, 0.5).tap()
         XCTAssertTrue(element("reader.chrome").waitForNonExistence(timeout: 3), "Bars didn't hide")
-        XCTAssertTrue(toggle.waitForExistence(timeout: 3), "No toggle with ink and the bars down:\n\(app.debugDescription)")
+        XCTAssertTrue(toggle.waitForExistence(slow: 3), "No toggle with ink and the bars down:\n\(app.debugDescription)")
         XCTAssertEqual(toggle.label, "Hide Annotations")
         let screen: CGRect = window.frame, frame: CGRect = toggle.frame
         XCTAssertGreaterThan(frame.midX, screen.midX, "The toggle belongs in the trailing corner")
@@ -433,7 +433,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         toggle.tap()
         expectStatus(containing: "shown on, ink on screen 1")
         point(0.5, 0.5).tap()
-        XCTAssertTrue(element("reader.chrome").waitForExistence(timeout: 3))
+        XCTAssertTrue(element("reader.chrome").waitForExistence(slow: 3))
         XCTAssertTrue(toggle.waitForNonExistence(timeout: 3), "The toggle should hide with the bars up")
     }
 
@@ -450,10 +450,10 @@ final class ReaderAnnotationsUITests: XCTestCase {
         element("reader.chrome.annotate").tap()
         expectStatus(containing: "annotating on")
         let layers = element("reader.annotations.layers")
-        XCTAssertTrue(layers.waitForExistence(timeout: 5), "No Layers on the top bar:\n\(app.debugDescription)")
+        XCTAssertTrue(layers.waitForExistence(slow: 5), "No Layers on the top bar:\n\(app.debugDescription)")
         layers.tap()
         let first = app.buttons["Layer 1"].firstMatch
-        XCTAssertTrue(first.waitForExistence(timeout: 3), "No layer menu:\n\(app.debugDescription)")
+        XCTAssertTrue(first.waitForExistence(slow: 3), "No layer menu:\n\(app.debugDescription)")
         first.tap()
         expectStatus(containing: "active Layer 1")
         XCTAssertTrue(element("reader.annotations.layersPanel").waitForNonExistence(timeout: 3),
@@ -462,7 +462,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         // The panel adds layers and hides them, and the page itself.
         layers.tap()
         let addLayer = element("reader.annotations.addLayer")
-        XCTAssertTrue(addLayer.waitForExistence(timeout: 3), "No Add Layer:\n\(app.debugDescription)")
+        XCTAssertTrue(addLayer.waitForExistence(slow: 3), "No Add Layer:\n\(app.debugDescription)")
         addLayer.tap()
         expectStatus(containing: "layers 3, active Layer 3")
         XCTAssertFalse(addLayer.isEnabled, "Three layers is the limit")
@@ -478,9 +478,9 @@ final class ReaderAnnotationsUITests: XCTestCase {
 
         layers.tap()
         let open = app.buttons["Layers…"].firstMatch
-        XCTAssertTrue(open.waitForExistence(timeout: 3), "No Layers… item:\n\(app.debugDescription)")
+        XCTAssertTrue(open.waitForExistence(slow: 3), "No Layers… item:\n\(app.debugDescription)")
         open.tap()
-        XCTAssertTrue(app.buttons["reader.layers.add"].waitForExistence(timeout: 5),
+        XCTAssertTrue(app.buttons["reader.layers.add"].waitForExistence(slow: 5),
                       "Layers… didn't open the layers page:\n\(app.debugDescription)")
     }
 
@@ -506,10 +506,10 @@ final class ReaderAnnotationsUITests: XCTestCase {
 
         openOptions()
         let share = app.buttons["reader.menu.share"]
-        XCTAssertTrue(share.waitForExistence(timeout: 5))
+        XCTAssertTrue(share.waitForExistence(slow: 5))
         share.tap()
         let sheet = app.otherElements["ActivityListView"].firstMatch
-        let shown = sheet.waitForExistence(timeout: 10) || app.navigationBars["UIActivityContentView"].waitForExistence(timeout: 2)
+        let shown = sheet.waitForExistence(slow: 10) || app.navigationBars["UIActivityContentView"].waitForExistence(slow: 2)
         XCTAssertTrue(shown || app.buttons["Copy"].exists, "Share didn't open the share sheet")
         dismissShareSheet()
         closeOptions()
@@ -528,10 +528,10 @@ final class ReaderAnnotationsUITests: XCTestCase {
     func testGestureDemoShowsOnceAndReplays() {
         launch(["-annotationDemo"])
         let annotate = element("reader.chrome.annotate")
-        XCTAssertTrue(annotate.waitForExistence(timeout: 5))
+        XCTAssertTrue(annotate.waitForExistence(slow: 5))
         annotate.tap()
         let demo = element("reader.annotations.demo")
-        XCTAssertTrue(demo.waitForExistence(timeout: 5), "No demo on the first Annotate:\n\(app.debugDescription)")
+        XCTAssertTrue(demo.waitForExistence(slow: 5), "No demo on the first Annotate:\n\(app.debugDescription)")
         expectValue(demo, "draw")
         app.buttons["reader.annotations.demo.next"].tap()
         expectValue(demo, "undo")
@@ -541,11 +541,11 @@ final class ReaderAnnotationsUITests: XCTestCase {
         expectStatus(containing: "annotating off")
         annotate.tap()
         expectStatus(containing: "annotating on")
-        XCTAssertFalse(demo.waitForExistence(timeout: 2), "The demo shows on the first Annotate only")
+        XCTAssertFalse(demo.waitForExistence(slow: 2), "The demo shows on the first Annotate only")
         annotate.tap()
 
         openOptions(scrollTo: "reader.menu.annotationGestures").tap()
-        XCTAssertTrue(demo.waitForExistence(timeout: 5), "The options row should replay the demo")
+        XCTAssertTrue(demo.waitForExistence(slow: 5), "The options row should replay the demo")
         let next = app.buttons["reader.annotations.demo.next"]
         for _ in 0..<10 where next.label != "Got It" { next.tap() }
         XCTAssertEqual(next.label, "Got It")
@@ -560,7 +560,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         expectStatus(containing: "annotating on")
         openOptions()
         let header = element("reader.menu.annotations")
-        XCTAssertTrue(header.waitForExistence(timeout: 3))
+        XCTAssertTrue(header.waitForExistence(slow: 3))
         let panel: CGRect = element("reader.options.panel").frame
         let near = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: header)
         XCTAssertEqual(XCTWaiter().wait(for: [near], timeout: 3), .completed, "Annotations isn't on screen")
@@ -597,7 +597,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
     /// Annotate on, one stroke across the page, Annotate off.
     private func drawStroke() {
         let annotate = element("reader.chrome.annotate")
-        XCTAssertTrue(annotate.waitForExistence(timeout: 5), "No Annotate button:\n\(app.debugDescription)")
+        XCTAssertTrue(annotate.waitForExistence(slow: 5), "No Annotate button:\n\(app.debugDescription)")
         annotate.tap()
         expectStatus(containing: "annotating on")
         point(0.3, 0.4).press(forDuration: 0.1, thenDragTo: point(0.7, 0.55))
@@ -612,9 +612,9 @@ final class ReaderAnnotationsUITests: XCTestCase {
     private func openOptions(scrollTo id: String? = nil) -> XCUIElement {
         if !element("reader.chrome.options").exists { point(0.5, 0.5).tap() }
         let options = element("reader.chrome.options")
-        XCTAssertTrue(options.waitForExistence(timeout: 5), "No options button:\n\(app.debugDescription)")
+        XCTAssertTrue(options.waitForExistence(slow: 5), "No options button:\n\(app.debugDescription)")
         options.tap()
-        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
+        XCTAssertTrue(element("reader.menu").waitForExistence(slow: 5), "Options didn't open")
         sleep(1)  // let the sheet / popover settle
         guard let id else { return element("reader.menu") }
         let row = app.buttons[id]
@@ -633,14 +633,14 @@ final class ReaderAnnotationsUITests: XCTestCase {
     /// Opens the layers page from the options' Layers row.
     private func openLayers() {
         openOptions(scrollTo: "reader.menu.layers").tap()
-        XCTAssertTrue(app.buttons["reader.layers.add"].waitForExistence(timeout: 5),
+        XCTAssertTrue(app.buttons["reader.layers.add"].waitForExistence(slow: 5),
                       "Layers page didn't open:\n\(app.debugDescription)")
     }
 
     /// Back one page inside the options.
     private func goBack() {
         let back = app.navigationBars.buttons.firstMatch
-        XCTAssertTrue(back.waitForExistence(timeout: 3), "No back button:\n\(app.debugDescription)")
+        XCTAssertTrue(back.waitForExistence(slow: 3), "No back button:\n\(app.debugDescription)")
         back.tap()
         sleep(1)
     }

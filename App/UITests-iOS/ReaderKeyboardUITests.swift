@@ -18,7 +18,7 @@ final class ReaderKeyboardUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-readerDemo"] + extra
         app.launch()
         let reader = element(extra.contains("webtoon") ? "reader.webtoon.strip" : "reader.paged")
-        XCTAssertTrue(reader.waitForExistence(timeout: 15), "Reader did not appear:\n\(app.debugDescription)")
+        XCTAssertTrue(reader.waitForExistence(slow: 15), "Reader did not appear:\n\(app.debugDescription)")
     }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
@@ -55,7 +55,7 @@ final class ReaderKeyboardUITests: XCTestCase {
     /// The page number is in the controls: show them if they're hidden.
     private func expectPage(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
         let label = element("reader.chrome.pageNumber")
-        if !label.waitForExistence(timeout: 1) {
+        if !label.waitForExistence(slow: 1) {
             // Not a double tap with anything before it.
             usleep(400_000)
             window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
@@ -157,7 +157,7 @@ final class ReaderKeyboardUITests: XCTestCase {
         launch()
         expectPage("1 / 6")
         element("reader.chrome.options").tap()
-        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
+        XCTAssertTrue(element("reader.menu").waitForExistence(slow: 5), "Options didn't open")
         key(.space)
         key(.leftArrow)
         key(.pageDown)

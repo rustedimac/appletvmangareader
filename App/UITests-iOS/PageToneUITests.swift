@@ -22,7 +22,7 @@ final class PageToneUITests: XCTestCase {
                                "-readerDirectionCueOff", "1"] + extra
         app.launch()
         let reader = element(extra.contains("webtoon") ? "reader.webtoon.strip" : "reader.paged")
-        XCTAssertTrue(reader.waitForExistence(timeout: 15), "Reader did not appear:\n\(app.debugDescription)")
+        XCTAssertTrue(reader.waitForExistence(slow: 15), "Reader did not appear:\n\(app.debugDescription)")
     }
 
     private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
@@ -33,9 +33,9 @@ final class PageToneUITests: XCTestCase {
 
     private func openOptions() {
         if !element("reader.chrome.options").exists { point(0.5, 0.5).tap() }
-        XCTAssertTrue(element("reader.chrome.options").waitForExistence(timeout: 5), "No options button")
+        XCTAssertTrue(element("reader.chrome.options").waitForExistence(slow: 5), "No options button")
         element("reader.chrome.options").tap()
-        XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 5), "Options didn't open")
+        XCTAssertTrue(element("reader.menu").waitForExistence(slow: 5), "Options didn't open")
         sleep(1)
     }
 
@@ -82,7 +82,7 @@ final class PageToneUITests: XCTestCase {
         XCTAssertEqual(row.label, "Page Tone")
         row.tap()
         let item = app.buttons[choice].firstMatch
-        XCTAssertTrue(item.waitForExistence(timeout: 3), "No \(choice) choice:\n\(app.debugDescription)")
+        XCTAssertTrue(item.waitForExistence(slow: 3), "No \(choice) choice:\n\(app.debugDescription)")
         item.tap()
         let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", choice), object: row)
         XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 5), .completed, "Row didn't show \(choice)")
@@ -124,7 +124,7 @@ final class PageToneUITests: XCTestCase {
     /// top bar sat over a point near the page's top).
     private func marginPoint(_ id: String) -> CGPoint {
         let page = element(id)
-        XCTAssertTrue(page.waitForExistence(timeout: 10), "No \(id):\n\(app.debugDescription)")
+        XCTAssertTrue(page.waitForExistence(slow: 10), "No \(id):\n\(app.debugDescription)")
         let f: CGRect = page.frame
         return CGPoint(x: f.minX + f.width * 0.04, y: f.midY)
     }
@@ -139,7 +139,7 @@ final class PageToneUITests: XCTestCase {
     func testPageToneTintsThePagedReader() {
         launch()
         // Let the page and the controls settle, then hide the controls.
-        XCTAssertTrue(element("reader.page.0").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("reader.page.0").waitForExistence(slow: 10))
         sleep(1)
         let spot = marginPoint("reader.page.0")
         let before = color(at: spot)
@@ -167,7 +167,7 @@ final class PageToneUITests: XCTestCase {
     /// only), and the strip takes the tint.
     func testPageToneTintsTheVerticalReader() {
         launch(["-readerMode", "webtoon"])
-        XCTAssertTrue(element("reader.webtoon.strip").waitForExistence(timeout: 10))
+        XCTAssertTrue(element("reader.webtoon.strip").waitForExistence(slow: 10))
         sleep(2)
         // The strip's first page: its white top margin, a little in from the left.
         let strip: CGRect = element("reader.webtoon.strip").frame

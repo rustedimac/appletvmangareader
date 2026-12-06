@@ -20,11 +20,11 @@ final class ReportedIssuesUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-demoServers"]
         app.launch()
         let search = tabButton("Search", in: app)
-        XCTAssertTrue(search.waitForExistence(timeout: 15), "No Search tab:\n\(app.debugDescription)")
+        XCTAssertTrue(search.waitForExistence(slow: 15), "No Search tab:\n\(app.debugDescription)")
         search.tap()
-        XCTAssertTrue(app.descendants(matching: .any)["search.hint"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["search.hint"].waitForExistence(slow: 5))
         let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 3), "No search field without tapping:\n\(app.debugDescription)")
+        XCTAssertTrue(field.waitForExistence(slow: 3), "No search field without tapping:\n\(app.debugDescription)")
         XCTAssertTrue(field.isHittable, "Search field exists but is off screen: \(field.frame)")
     }
 
@@ -35,14 +35,14 @@ final class ReportedIssuesUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-demoServers"]
         app.launch()
         let link = app.buttons["home.customize"]
-        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(timeout: 15) || link.waitForExistence(timeout: 1))
+        XCTAssertTrue(app.tabBars.firstMatch.waitForExistence(slow: 15) || link.waitForExistence(slow: 1))
         for _ in 0..<8 where !(link.exists && link.isHittable) {
             app.swipeUp()
         }
         XCTAssertTrue(link.isHittable, "Customize Home not reachable:\n\(app.debugDescription)")
         link.tap()
         let toggle = app.switches["homeLayout.toggle.continueReading"]
-        XCTAssertTrue(toggle.waitForExistence(timeout: 5), "No row switches:\n\(app.debugDescription)")
+        XCTAssertTrue(toggle.waitForExistence(slow: 5), "No row switches:\n\(app.debugDescription)")
         let window: CGRect = app.windows.firstMatch.frame
         let rows: [XCUIElement] = app.switches.allElementsBoundByIndex.filter { $0.identifier.hasPrefix("homeLayout.toggle.") }
         XCTAssertFalse(rows.isEmpty)
@@ -66,12 +66,12 @@ final class ReportedIssuesUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-demoServers"]
         app.launch()
         let library = tabButton("Library", in: app)
-        XCTAssertTrue(library.waitForExistence(timeout: 15), "No Library tab:\n\(app.debugDescription)")
+        XCTAssertTrue(library.waitForExistence(slow: 15), "No Library tab:\n\(app.debugDescription)")
         library.tap()
         let server = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'library.server.'")).firstMatch
-        if server.waitForExistence(timeout: 3) { server.tap() }
+        if server.waitForExistence(slow: 3) { server.tap() }
         let letter = app.buttons["library.jump.A"]
-        XCTAssertTrue(letter.waitForExistence(timeout: 10), "No jump bar:\n\(app.debugDescription)")
+        XCTAssertTrue(letter.waitForExistence(slow: 10), "No jump bar:\n\(app.debugDescription)")
         sleep(1)
         let window: CGRect = app.windows.firstMatch.frame
         let bar: CGRect = letter.frame
@@ -98,20 +98,20 @@ final class ReportedIssuesUITests: XCTestCase {
         let addServer = app.descendants(matching: .any)["settings.addServer"]
         // Servers sit below the Profile and Downloads groups; the form only
         // builds rows once they scroll near the screen.
-        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 15),
+        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(slow: 15),
                       "Settings didn't open:\n\(app.debugDescription)")
         for _ in 0..<6 where !addServer.exists { app.swipeUp() }
-        XCTAssertTrue(addServer.waitForExistence(timeout: 5), "No Add Server row:\n\(app.debugDescription)")
+        XCTAssertTrue(addServer.waitForExistence(slow: 5), "No Add Server row:\n\(app.debugDescription)")
         for _ in 0..<6 where !addServer.isHittable { app.swipeUp() }
         addServer.tap()
         let name = app.textFields["serverEditor.name"]
-        XCTAssertTrue(name.waitForExistence(timeout: 5), "Add Server didn't open")
+        XCTAssertTrue(name.waitForExistence(slow: 5), "Add Server didn't open")
         name.tap()
         name.typeText(String(repeating: "Lantern Harbor ", count: 3)) // 45 characters
         let value = name.value as? String ?? ""
         XCTAssertEqual(value.count, 32, "name not capped at 32: \"\(value)\"")
         let counter = app.staticTexts["serverEditor.name.count"]
-        XCTAssertTrue(counter.waitForExistence(timeout: 3), "no counter at the limit")
+        XCTAssertTrue(counter.waitForExistence(slow: 3), "no counter at the limit")
         XCTAssertEqual(counter.label, "32 of 32 characters")
         // The counter sits inside the row, not past the trailing margin.
         let window = app.windows.firstMatch.frame
