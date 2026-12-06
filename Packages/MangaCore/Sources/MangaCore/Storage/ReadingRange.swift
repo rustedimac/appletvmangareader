@@ -1,8 +1,20 @@
 import Foundation
 
 /// The stretch of days Collection > Stats shows.
-public enum ReadingRange: String, CaseIterable, Codable, Sendable {
+public enum ReadingRange: String, CaseIterable, Codable, Identifiable, Sendable {
     case week, month, year, all
+
+    public var id: String { rawValue }
+
+    /// One short word, for a tab.
+    public var title: String {
+        switch self {
+        case .week: return "Week"
+        case .month: return "Month"
+        case .year: return "Year"
+        case .all: return "All"
+        }
+    }
 
     /// How many days it covers, ending today; nil = from the first day
     /// with any reading.

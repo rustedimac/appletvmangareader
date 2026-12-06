@@ -67,8 +67,7 @@ profile first reads after the update.
 
 The day log has no series in it, so next to it the log keeps **sittings**
 (`ReadingSession`): one stretch of reading one series. They are what per-series
-stats are built from (most-read series, what you read on a day, longest
-sitting); no screen shows them yet.
+stats are built from. The Stats calendar's day page lists them by series.
 
 - `AppState.recordReading(_:series:…)` adds the same reading to the day and to
   a sitting. Reading the same series again within `sessionGap` (10 minutes)
@@ -122,11 +121,30 @@ never saved, so guests leave no history or stats behind.
   weekday within the week, the date before. Grouped under Today, Yesterday,
   Last 7 Days and Earlier. A Home-style list: Blurred and Hidden series stay
   out, like Continue Reading.
-- Stats: Today, Last 7 Days, Streak, Pages Read (from the log); Chapters Read,
-  Series Read, Up to Date (from read state, so complete from the start);
-  Favorites, Bookmarks; then minutes per day for the last 30 days (Swift
-  Charts). Nothing takes focus on Apple TV, so it fits a 1080p screen under
-  the section tabs (`BookmarksUITests.testCollectionHistoryAndStatsOpen`).
+- Stats, from the top (`StatsSection`):
+  - Tiles for now: Today, Streak (from the log); Chapters Read, Series Read,
+    Up to Date (from read state, so complete from the start); Favorites,
+    Bookmarks. The footnote under them says since when time is counted.
+  - Range tabs (`SectionTabBar`): Week, Month (the default), Year, All.
+    Week, Month and Year are the last 7, 30 and 365 days ending today; All
+    starts at the first logged day. Everything below follows the range
+    (`ReadingRange`, `AppState.readingSummary`).
+  - The range's tiles: Time Read, Pages Read, Days Read ("12 of 30"), Best
+    Day (with its date) and Longest Streak inside the range.
+  - Minutes read per day (Swift Charts); per month for Year and All.
+  - The calendar (`StatsCalendar`, `ReadingCalendar`): one block of weeks
+    for Week and Month, one block per month for Year and All, newest month
+    first. A day with reading is shaded in four steps against the range's
+    best day and is a button; a day without reading is a plain number and
+    takes no focus on Apple TV. The blocks aren't lazy, so on Apple TV Down
+    from the range tabs reaches the days wherever the calendar starts.
+  - A day opens `StatsDayView`: the day's time, pages and chapters
+    finished, then each series read that day with its cover, time, pages
+    and when it was first opened, in that order; a row opens the series.
+    Only series the profile can see by name are listed
+    (`AppState.dayReading`, History's rule); the totals count everything.
+  - `BookmarksUITests.testStatsRangeAndDayOpen` (Apple TV) and
+    `LargeScreenLayoutUITests.testStatsCalendarOpensADay` (iPhone, iPad).
 - Up to Date counts series with read chapters whose summary says nothing is
   unread, as of the server's last count.
 
