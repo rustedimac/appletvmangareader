@@ -11,7 +11,7 @@ it; see the end of this page).
 | Status | Features |
 | --- | --- |
 | Shipped | 121 |
-| Open PR | 1 |
+| Open PR | 3 |
 | In progress | 1 |
 | Built, off until paid membership | 3 |
 | Planned | 5 |
@@ -165,7 +165,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Kavita reading lists, collections and smart filters | Yes | Yes | Yes | Shipped | #71 | Read-only |
 | Clear connection states (Can't connect, Sign-in needed, Hidden by filters), no error blocks on Home; a server is only flagged after repeated failures and clears as soon as it answers | Yes | Yes | Yes | Shipped | #115 #214 | Quiet 30 s recheck before flagging; launch and foreground get 8 s to settle; Try Again rechecks with a spinner |
 | Series counts under server names and on category buttons | Yes | Yes | Yes | Shipped | #108 |  |
-| Plain folders over SMB or WebDAV (NAS shares) | Yes | Yes | Yes | Shipped | #153 #161 #186 #253 #291 docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; ComicInfo.xml feeds content filters; covers read from inside CBZ/CBR/CB7 files; PDFs show page 1 and EPUBs their cover picture (#253); SMB keeps listing while a book downloads and reconnects within seconds after sleep (#291) |
+| Plain folders over SMB or WebDAV (NAS shares) | Yes | Yes | Yes | Shipped | #153 #161 #186 #253 #263 #291 docs/FOLDERS.md | Folder type: top folders become libraries and series folders series; volume and chapter numbers read from file and folder names (Kavita markers and Korean 화/권 names) for order, release groups and trackers; ComicInfo.xml feeds content filters; covers read from inside CBZ/CBR/CB7 files; PDFs show page 1 and EPUBs their cover picture (#253); SMB keeps listing while a book downloads and reconnects within seconds after sleep (#291) |
 | Native Codex and Stump clients (progress sync) | No | No | No | Planned | docs/SERVERS.md | OPDS already reads them |
 | CBR/RAR and CB7 archives | Yes | Yes | Yes | Shipped | #186 #253 docs/FOLDERS.md | RAR 4/5 and 7z (LZMA/LZMA2 since #253) via bundled libarchive and liblzma; password-protected archives not supported |
 | Folders from the Files app (On My iPhone, iCloud Drive, USB drives, SMB servers connected in Files) | n/a | Yes | Yes | Shipped | #161 docs/FOLDERS.md | Folder type with a picked folder or the app's own Manga Reader folder in Files |
@@ -204,7 +204,7 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | Series page: cover, synopsis (2 lines, expand), genres and tags, chapter list with read state, Continue/Start | Yes | Yes | Yes | Shipped | #5 #115 #116 |  |
-| Tap title, author or tag to search in the app or on the web; Search in App runs in the Search tab (iPhone, iPad) or opens over the series page so Back returns to it (Apple TV) | Yes | Yes | Yes | Shipped | #115 #116 |  |
+| Tap title, author or tag to search in the app or on the web; Search in App opens over the series page so Back returns to it | Yes | Yes | Yes | Shipped | #115 #116 #241 |  |
 | Mark chapters read or unread, chapter options button | Yes | Yes | Yes | Shipped | #11 #45 |  |
 | Series progress: chapters read and percent read | Yes | Yes | Yes | Shipped | #74 #115 |  |
 | Release groups: each chapter names its scanlation team; series with several teams get a Release menu (All or one team, with chapter counts); reading follows the picked team, other teams fill its gaps, and the reader says when the next chapter is from another team | Yes | Yes | Yes | Shipped | #229 | Suwayomi scanlator, Kavita/Komga ComicInfo Translator, Suwayomi download names in folders; per-series choice, Fill Gaps default in Customize Home |
@@ -268,7 +268,9 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Feature | Apple TV | iPhone | iPad | Status | PRs | Notes |
 | --- | --- | --- | --- | --- | --- | --- |
 | EPUB and text books: font, size, line spacing, Dark/Sepia/Light, one or two columns, contents | Yes | Yes | Yes | Shipped | #22 #93 | Settings per profile, like a Kindle |
+| EPUB chapter navigation: previous / next chapter and jump from Contents, on top of page turning | Yes | Yes | Yes | Open PR | #245 | iPhone/iPad bottom bar; Apple TV Down opens Contents; controller L1/R1 |
 | PDF read as pages in the page and vertical readers | Yes | Yes | Yes | Shipped | #22 #95 #248 | Kavita PDFs open after the first page's few hundred KB while the rest downloads behind (whole download with a progress bar and Cancel when a server has no ranges), then open at once; pages drawn sharp on the device |
+| PDF chapters from the PDF's own outline: In This Book list, previous / next chapter | Yes | Yes | Yes | Open PR | #245 | Read from the PDF the device draws (Kavita, OPDS, Calibre, folders), even while it downloads; Komga fetches the file once in the background; kept per book |
 | Picture-only EPUBs open in the image readers | Yes | Yes | Yes | Shipped | #93 |  |
 | Footnote pop-ups, paragraph-exact Kavita resume | No | No | No | Planned | docs/BOOKS-AND-PDF.md |  |
 
@@ -280,11 +282,11 @@ Platforms: Yes, No, Partly, or n/a where the platform has no such thing.
 | Page Tone: warm cream or sepia reading tint on every page, per series with a global default | Yes | Yes | Yes | Shipped | #224 | Paged and vertical readers; live GPU effect, combines with Night (Invert) |
 | Old-scan clean-up on the device: whiten yellowed paper, restore faded ink, noise reduction, sharpening and Lanczos upscaling, per series | Yes | Yes | Yes | Shipped | #35 #149 | Paged reader only; changes only scans with yellowed or gray paper, color art keeps its darks; no AI service, nothing leaves the device |
 | Whole-chapter preload, next chapter at 70%, last 3 chapters kept | Yes | Yes | Yes | Shipped | #6 #9 #120 |  |
-| Failed pages retry in place, never kick you out of the chapter | Yes | Yes | Yes | Shipped | #23 |  |
+| Failed pages retry in place, never kick you out of the chapter | Yes | Yes | Yes | Shipped | #23 | One Try Again button on the failed page (Select on Apple TV); a tap elsewhere keeps its usual job |
 | Progress never lost: saved every page, exact resume, survives upgrades | Yes | Yes | Yes | Shipped | #21 #70 |  |
 | Natural (number-aware) sort for pages, chapters and files | Yes | Yes | Yes | Shipped | #23 |  |
 | Apple Pencil ink over CBZ and PDF pages in up to 3 layers you can show, hide, rename and delete, with undo and redo (palette, two- and three-finger taps), a layer menu on the palette, a corner show/hide button, the page hidden under the ink for tracing and a first-use gesture demo, shared with the page or exported as a PDF; on iPad the Pencil draws the moment it touches (or only while annotating), Annotate on iPhone | n/a | Yes | Yes | In progress | #138 #146 #190 | Ink, layers page, Apple Pencil Draws, Share Page with ink, PDF export of annotated pages and the Pages strip mark in the page reader; the app's own tool palette (pen, marker, eraser, lasso, color, width, undo) stays where it is dropped, per orientation, and collapses to a button |
-| Japanese Look Up: hold a bubble any time (nothing to turn on, nothing read ahead: the hold reads just the text under your finger; hold then drag to carry the selection along the sentence or across a compound) for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language | n/a | Yes | Yes | Shipped | #143 #174 | JMdict/KANJIDIC2 dictionary downloaded on first use; meanings in 8 more JMdict languages as optional downloads, others machine-translated on device; panel labels in 14 languages; best installed Japanese voice with picker and rate; vertical text needs iOS 26; saved words and Anki later |
+| Japanese Look Up: hold a bubble any time (nothing to turn on, nothing read ahead: the hold reads just the text under your finger; hold then drag to carry the selection along the sentence or across a compound) for readings, meanings, word build-up and kanji; translate one sentence (on device) into your language | n/a | Yes | Yes | Shipped | #143 #174 | JMdict/KANJIDIC2 dictionary downloaded on first use; meanings in 8 more JMdict languages as optional downloads (picking one downloads it), others machine-translated on device automatically; every word a chip coloured by JLPT level, unknown words dashed with their kanji; page furigana mends misread kanji; panel labels in 14 languages; best installed Japanese voice with picker and rate; vertical text needs iOS 26; saved words and Anki later |
 | Look Up reads slang and words stretched for emphasis (すげー, あっっつい, すご〜い, おいしぃ) as the plain word, and the card says so ("あっっつい = あつい, stretched for emphasis") | n/a | Yes | Yes | Shipped | #252 | Only tried when the printed form is not a word; an extra っ only on adjectives, adverbs and exclamations |
 | Look Up leads with the meaning that fits the sentence ("In this sentence (likely)"), other meanings folded one tap away: from how the word is used (noun, adverb, with する, な-adjective) | n/a | Yes | Yes | Shipped | #254 #255 #256 | Grammar layer on every device; translation match and Apple on-device model come next; nothing leaves the device |
 
