@@ -31,7 +31,7 @@ Since 2026-12-04 (John: "offloading CI works on mine, so we could run 3~4 on min
 
 GitHub's `xcode-27` VMs run UI tests 3 to 9 times slower than the Mac, and on 2026-12-06 9 of 15 PR iOS jobs there failed on timing, not on bugs. On GitHub (not on the Mac) the iOS job now:
 
-- **Scales waits by 3.** CI sets `TEST_RUNNER_CI_SLOW=3`; xcodebuild passes it to the tests as `CI_SLOW`. iOS UI tests wait with `waitForExistence(slow: seconds)` (`App/UITests-iOS/UITestSupport.swift`), never `waitForExistence(timeout:)`, so every wait stretches on slow machines and stays the same on the Mac. Write new waits the same way. Fixed `sleep`s don't scale: prefer waiting for an element.
+- **Scales waits by 3.** CI sets `TEST_RUNNER_CI_SLOW=3`; xcodebuild passes it to the tests as `CI_SLOW`. iOS UI tests wait with `waitForExistence(slow: seconds)` (`App/UITests-iOS/UITestSupport.swift`), never `waitForExistence(timeout:)`, so every wait stretches on slow machines and stays the same on the Mac. `XCTWaiter` / `wait(for:timeout:)` waits multiply their timeout by `ciSlow` too. Write new waits the same way. Fixed `sleep`s don't scale: prefer waiting for an element.
 - **Warms up the simulator.** It boots, installs the app and launches it once before each pass, so the first test doesn't pay for the cold start.
 - **Retries only failed tests, once** (`-retry-tests-on-failure -test-iterations 2`). A test that fails twice still fails the job. A test that passes only on its retry is listed as **flaky** in the job summary and as a warning: fix it, don't ignore it.
 

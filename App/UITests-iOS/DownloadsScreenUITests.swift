@@ -53,14 +53,14 @@ final class DownloadsScreenUITests: XCTestCase {
     private func expectGone(_ element: XCUIElement, timeout: TimeInterval = 5,
                             file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed, "\(element) is still there",
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed, "\(element) is still there",
                        file: file, line: line)
     }
 
     private func expectValue(_ element: XCUIElement, _ value: String, timeout: TimeInterval = 5,
                              file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed,
                        "Expected \"\(value)\", got \"\(element.exists ? String(describing: element.value ?? "") : "<missing>")\"",
                        file: file, line: line)
     }
@@ -187,7 +187,7 @@ final class DownloadsScreenUITests: XCTestCase {
         app.buttons.matching(identifier: "settings.downloads.deleteAllConfirm").firstMatch.tap()
         let storage = app.descendants(matching: .any)["settings.downloads.storage"]
         let emptied = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS '0 KB used'"), object: storage)
-        XCTAssertEqual(XCTWaiter().wait(for: [emptied], timeout: 5), .completed, storage.label)
+        XCTAssertEqual(XCTWaiter().wait(for: [emptied], timeout: 5 * ciSlow), .completed, storage.label)
 
         // A series follows the new default.
         tab("Home")

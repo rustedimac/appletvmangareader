@@ -30,14 +30,14 @@ final class ReaderAnnotationsUITests: XCTestCase {
     private func expectPage(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
         let label = element("reader.chrome.pageNumber")
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", text), object: label)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow), .completed,
                        "Expected \(text), got \(label.exists ? label.label : "<no page number>")", file: file, line: line)
     }
 
     private func expectStatus(containing text: String, file: StaticString = #filePath, line: UInt = #line) {
         let status = element("reader.annotations.status")
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", text), object: status)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow), .completed,
                        "Expected \(text) in \(status.exists ? (status.value as? String ?? "") : "<no status>")",
                        file: file, line: line)
     }
@@ -230,7 +230,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         XCTAssertTrue(alert.waitForExistence(slow: 3), "Clear didn't ask first")
         alert.buttons["Clear Page"].tap()
         let off = XCTNSPredicateExpectation(predicate: NSPredicate(format: "isEnabled == false"), object: clear)
-        XCTAssertEqual(XCTWaiter().wait(for: [off], timeout: 3), .completed, "Nothing left to clear")
+        XCTAssertEqual(XCTWaiter().wait(for: [off], timeout: 3 * ciSlow), .completed, "Nothing left to clear")
         closeOptions()
         expectStatus(containing: "layers 1, active Layer 1, inked pages 0")
         expectStatus(containing: "ink on screen 0")
@@ -316,7 +316,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
         dismissShareSheet()
         let exportName = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value ENDSWITH %@", " annotations.pdf"),
                                                    object: app.buttons["reader.layers.export"])
-        XCTAssertEqual(XCTWaiter().wait(for: [exportName], timeout: 5), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exportName], timeout: 5 * ciSlow), .completed,
                        "Export should name the PDF: \(app.buttons["reader.layers.export"].value as? String ?? "nil")")
 
         // Hide the only layer: nothing left to export or mark.
@@ -563,14 +563,14 @@ final class ReaderAnnotationsUITests: XCTestCase {
         XCTAssertTrue(header.waitForExistence(slow: 3))
         let panel: CGRect = element("reader.options.panel").frame
         let near = XCTNSPredicateExpectation(predicate: NSPredicate(format: "hittable == true"), object: header)
-        XCTAssertEqual(XCTWaiter().wait(for: [near], timeout: 3), .completed, "Annotations isn't on screen")
+        XCTAssertEqual(XCTWaiter().wait(for: [near], timeout: 3 * ciSlow), .completed, "Annotations isn't on screen")
         XCTAssertLessThan(header.frame.minY - panel.minY, panel.height * 0.35,
                           "Annotations should sit near the top: \(header.frame) in \(panel)")
     }
 
     private func expectLabel(_ element: XCUIElement, _ label: String, file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", label), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow), .completed,
                        "Expected \(label), got \(element.label)", file: file, line: line)
     }
 
@@ -590,7 +590,7 @@ final class ReaderAnnotationsUITests: XCTestCase {
 
     private func expectValue(_ element: XCUIElement, _ value: String, file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow), .completed,
                        "Expected \(value), got \(element.value as? String ?? "nil")", file: file, line: line)
     }
 

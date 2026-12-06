@@ -686,7 +686,7 @@ final class BrowseBarUITests: XCTestCase {
 
     private func waitForValue(_ element: XCUIElement, _ value: String, timeout: TimeInterval = 5) -> Bool {
         let match = expectation(for: NSPredicate(format: "value == %@", value), evaluatedWith: element)
-        return XCTWaiter.wait(for: [match], timeout: timeout) == .completed
+        return XCTWaiter.wait(for: [match], timeout: timeout * ciSlow) == .completed
     }
 
     private func posterIDs() -> [String] {
@@ -696,6 +696,6 @@ final class BrowseBarUITests: XCTestCase {
 
     private func waitForNonExistence(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
         let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: element)
-        return XCTWaiter.wait(for: [gone], timeout: timeout) == .completed
+        return XCTWaiter.wait(for: [gone], timeout: timeout * ciSlow) == .completed
     }
 }

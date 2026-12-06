@@ -76,7 +76,7 @@ final class LookupUITests: XCTestCase {
         let label = element("reader.chrome.pageNumber")
         if !label.exists { window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() }
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", text), object: label)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow), .completed,
                        "Expected \(text), got \(label.exists ? label.label : "<no page number>")", file: file, line: line)
     }
 
@@ -293,7 +293,7 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(german.waitForExistence(slow: 3), "No Deutsch in the menu:\n\(app.debugDescription)")
         german.tap()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Deutsch'"), object: language)],
-                                        timeout: 3), .completed, "Language: \(String(describing: language.value))")
+                                        timeout: 3 * ciSlow), .completed, "Language: \(String(describing: language.value))")
         // Picking German brings up German meanings: their download starts at once (John, 2026-12-04).
         XCTAssertTrue(element("lookup.card.downloadFailed").waitForExistence(slow: 5),
                       "Picking German didn't start its meanings' download:\n\(app.debugDescription)")
@@ -325,7 +325,7 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(speak.isSelected, "Speak isn't shown as playing")
         speak.tap()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "isSelected == false"), object: speak)],
-                                        timeout: 3), .completed, "Speak still shown as playing after a second tap")
+                                        timeout: 3 * ciSlow), .completed, "Speak still shown as playing after a second tap")
     }
 
     /// Vertical Japanese and a conjugated verb: the card shows the
@@ -347,7 +347,7 @@ final class LookupUITests: XCTestCase {
         verb.tap()
         let word = element("lookup.card.word")
         let lemma = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '集める'"), object: word)
-        XCTAssertEqual(XCTWaiter().wait(for: [lemma], timeout: 3), .completed, "Card shows \(word.label)")
+        XCTAssertEqual(XCTWaiter().wait(for: [lemma], timeout: 3 * ciSlow), .completed, "Card shows \(word.label)")
         XCTAssertTrue(element("lookup.card.form").label.contains("集める"), "Form: \(element("lookup.card.form").label)")
         assertHiragana(element("lookup.card.reading").label)
         XCTAssertTrue(element("lookup.card.kanji").exists, "No kanji section")
@@ -404,7 +404,7 @@ final class LookupUITests: XCTestCase {
         cat.tap()
         let word = element("lookup.card.word")
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '猫'"), object: word)],
-                                        timeout: 3), .completed, "Card shows \(word.label)")
+                                        timeout: 3 * ciSlow), .completed, "Card shows \(word.label)")
         assertHiragana(element("lookup.card.reading").label)
         // The JLPT level is plain ("JLPT N5"); its ⓘ says where levels come from.
         let tags = element("lookup.card.tags")
@@ -509,7 +509,7 @@ final class LookupUITests: XCTestCase {
         waitForPanel()
         let word = element("lookup.card.word")
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '猫'"), object: word)],
-                                        timeout: 3), .completed, "Card shows \(word.label) after the drag")
+                                        timeout: 3 * ciSlow), .completed, "Card shows \(word.label) after the drag")
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
@@ -521,7 +521,7 @@ final class LookupUITests: XCTestCase {
                    withVelocity: .fast, thenHoldForDuration: 0.2)
         waitForPanel()
         XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == '魚'"), object: word)],
-                                        timeout: 3), .completed, "Card shows \(word.label) after a drag off the bubble")
+                                        timeout: 3 * ciSlow), .completed, "Card shows \(word.label) after a drag off the bubble")
         XCTAssertTrue(element("reader.paged").exists, "A drag after a hold on text closed the reader")
         closePanel()
         expectPage(firstPage)

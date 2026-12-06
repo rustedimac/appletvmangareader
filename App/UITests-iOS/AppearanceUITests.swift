@@ -75,7 +75,7 @@ final class AppearanceUITests: XCTestCase {
         let changed = expectation(for: NSPredicate { _, _ in
             (AppearancePixels.medianLuminance(of: app.screenshot().image) ?? 1) < 0.2
         }, evaluatedWith: nil)
-        wait(for: [changed], timeout: 5)
+        wait(for: [changed], timeout: 5 * ciSlow)
         XCTAssertLessThan(pageBrightness(app, "After picking Dark"), 0.2)
         XCTAssertTrue(self.row(app).exists, "Settings should still be showing")
 
@@ -87,7 +87,7 @@ final class AppearanceUITests: XCTestCase {
         let back = expectation(for: NSPredicate { _, _ in
             (AppearancePixels.medianLuminance(of: app.screenshot().image) ?? 0) > 0.8
         }, evaluatedWith: nil)
-        wait(for: [back], timeout: 5)
+        wait(for: [back], timeout: 5 * ciSlow)
     }
 }
 

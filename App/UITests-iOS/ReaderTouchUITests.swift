@@ -40,7 +40,7 @@ final class ReaderTouchUITests: XCTestCase {
     private func expectPage(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
         let label = element("reader.chrome.pageNumber")
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", text), object: label)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow), .completed,
                        "Expected \(text), got \(label.exists ? label.label : "<no page number>")", file: file, line: line)
     }
 
@@ -225,7 +225,7 @@ final class ReaderTouchUITests: XCTestCase {
             XCTAssertTrue(zoom.waitForExistence(slow: 5), "Pinch didn't zoom (\(name))")
             let atMost = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "Zoomed 4×"),
                                                    object: zoom)
-            XCTAssertEqual(XCTWaiter().wait(for: [atMost], timeout: 5), .completed,
+            XCTAssertEqual(XCTWaiter().wait(for: [atMost], timeout: 5 * ciSlow), .completed,
                            "Pinched past 4x didn't settle at 4x (\(name)): \(zoom.label)")
             let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             shot.name = "pinch-4x-\(name)"
@@ -396,7 +396,7 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertFalse(app.keyboards.firstMatch.exists, "A keyboard came up with the menu")
         vertical.tap()
         let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Vertical Scroll'"), object: mode)
-        XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 5), .completed, "Row didn't show the new value")
+        XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 5 * ciSlow), .completed, "Row didn't show the new value")
         XCTAssertTrue(element("reader.menu").exists, "Options closed after picking")
         XCTAssertTrue(element("reader.webtoon.strip").waitForExistence(slow: 5), "Reader didn't switch mode")
         XCTAssertFalse(app.buttons["reader.options.done"].exists, "No Done button on iOS")
@@ -447,10 +447,10 @@ final class ReaderTouchUITests: XCTestCase {
         let before = value.label
         faster.tap()
         let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", before), object: value)
-        XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 3), .completed, "+ didn't change the speed")
+        XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 3 * ciSlow), .completed, "+ didn't change the speed")
         app.buttons["reader.menu.autoScroll.slower"].tap()
         let back = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", before), object: value)
-        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 3), .completed, "− didn't change the speed back")
+        XCTAssertEqual(XCTWaiter().wait(for: [back], timeout: 3 * ciSlow), .completed, "− didn't change the speed back")
     }
 
     /// The options never cover the page (John, 2026-11-30): on an upright
@@ -550,7 +550,7 @@ final class ReaderTouchUITests: XCTestCase {
         cue.tap()
         if !before {
             let exp = XCTNSPredicateExpectation(predicate: changed, object: display)
-            XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 3), .completed,
+            XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 3 * ciSlow), .completed,
                            "Changing Direction Arrow didn't mark Page Display")
         }
         XCTAssertFalse((element("reader.menu.section.touch").value as? String)?.contains("changed") == true,
@@ -564,7 +564,7 @@ final class ReaderTouchUITests: XCTestCase {
         revealInOptions(reset, tries: 14)
         reset.tap()
         let cleared = XCTNSPredicateExpectation(predicate: unchanged, object: display)
-        XCTAssertEqual(XCTWaiter().wait(for: [cleared], timeout: 3), .completed, "Reset to Default left Page Display marked")
+        XCTAssertEqual(XCTWaiter().wait(for: [cleared], timeout: 3 * ciSlow), .completed, "Reset to Default left Page Display marked")
     }
 
     /// Share Page sits at the options header's trailing end, a 44 pt target
@@ -708,7 +708,7 @@ final class ReaderTouchUITests: XCTestCase {
                 // 15 s: on GitHub's hosted Macs one query of the open options
                 // can take several seconds (it timed out at 5 s showing the
                 // right values).
-                XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 15), .completed,
+                XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 15 * ciSlow), .completed,
                                "Wanted First Page Alone \(value) on \(pages); row says \(row.value as? String ?? "?"), header says \(position.label)")
             }
         }
@@ -764,7 +764,7 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertFalse(app.buttons["reader.menu.share"].firstMatch.exists, "Share Page belongs in the options")
         bookmark.tap()
         let added = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Remove Bookmark'"), object: bookmark)
-        XCTAssertEqual(XCTWaiter().wait(for: [added], timeout: 5), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [added], timeout: 5 * ciSlow), .completed,
                        "The bookmark button didn't bookmark the page:\n\(app.debugDescription)")
         // With the bars hidden, a small ribbon marks the page, inside the
         // safe area at the trailing margin (John, 2026-11-30: it was huge).
@@ -816,7 +816,7 @@ final class ReaderTouchUITests: XCTestCase {
             let f = self.app.windows.firstMatch.frame
             return f.width > f.height
         }, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [wide], timeout: 8), .completed, "Reader didn't turn to landscape")
+        XCTAssertEqual(XCTWaiter().wait(for: [wide], timeout: 8 * ciSlow), .completed, "Reader didn't turn to landscape")
     }
 
     func testVerticalReaderSideTapsScroll() {
@@ -830,7 +830,7 @@ final class ReaderTouchUITests: XCTestCase {
         point(0.5, 0.5).tap()
         let label = element("reader.chrome.pageNumber")
         let moved = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != '1 / 6'"), object: label)
-        XCTAssertEqual(XCTWaiter().wait(for: [moved], timeout: 5), .completed, "Right tap didn't scroll down")
+        XCTAssertEqual(XCTWaiter().wait(for: [moved], timeout: 5 * ciSlow), .completed, "Right tap didn't scroll down")
     }
 
     /// A four-digit chapter: the page counter keeps one line and its width,

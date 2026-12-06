@@ -23,7 +23,7 @@ final class BookDownloadsUITests: XCTestCase {
     private func expectValue(_ element: XCUIElement, _ value: String, timeout: TimeInterval = 20,
                              file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed,
                        "Expected \"\(value)\", got \"\(element.exists ? String(describing: element.value ?? "") : "<missing>")\"",
                        file: file, line: line)
     }
@@ -71,7 +71,7 @@ final class BookDownloadsUITests: XCTestCase {
         posters.firstMatch.tap()
         let offline = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS 'Offline'"),
                                                 object: element("series.downloads"))
-        XCTAssertEqual(XCTWaiter().wait(for: [offline], timeout: 10), .completed)
+        XCTAssertEqual(XCTWaiter().wait(for: [offline], timeout: 10 * ciSlow), .completed)
         app.buttons["chapter.\(chapterID)"].tap()
         XCTAssertTrue(element("book.reader").waitForExistence(slow: 15), "The book reader didn't open")
         XCTAssertTrue(element("book.page").waitForExistence(slow: 15), "The book didn't load")

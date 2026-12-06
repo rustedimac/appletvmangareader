@@ -45,14 +45,14 @@ final class OfflineHomeUITests: XCTestCase {
     private func expect(_ element: XCUIElement, label text: String, timeout: TimeInterval = 15,
                         file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed,
                        "Expected \"\(text)\" in \"\(element.exists ? element.label : "<missing>")\"", file: file, line: line)
     }
 
     private func expectValue(_ element: XCUIElement, _ value: String, timeout: TimeInterval = 20,
                              file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed,
                        "Expected \"\(value)\", got \"\(element.exists ? String(describing: element.value ?? "") : "<missing>")\"",
                        file: file, line: line)
     }
@@ -117,7 +117,7 @@ final class OfflineHomeUITests: XCTestCase {
         // The servers' rows stay until their recheck confirms they're gone.
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"),
                                              object: element("shelf.recentlyUpdated"))
-        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 15), .completed, "The servers' rows stayed")
+        XCTAssertEqual(XCTWaiter().wait(for: [gone], timeout: 15 * ciSlow), .completed, "The servers' rows stayed")
     }
 
     /// The series' Keep Next Chapters Downloaded: picking 3 downloads the next three
@@ -141,7 +141,7 @@ final class OfflineHomeUITests: XCTestCase {
         let three = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             controls.matching(downloaded).count == 3
         }, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [three], timeout: 30), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [three], timeout: 30 * ciSlow), .completed,
                        "Expected 3 downloaded, got \(controls.matching(downloaded).count)")
         // The first three chapters, in order.
         let first3 = controls.allElementsBoundByIndex.prefix(3)

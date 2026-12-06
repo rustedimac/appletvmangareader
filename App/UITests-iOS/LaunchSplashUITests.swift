@@ -22,7 +22,7 @@ final class LaunchSplashUITests: XCTestCase {
     private func waitUntilGone(_ element: XCUIElement, timeout: TimeInterval,
                                file: StaticString = #filePath, line: UInt = #line) {
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
-        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: timeout), .completed,
+        XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: timeout * ciSlow), .completed,
                        "The splash stayed up", file: file, line: line)
     }
 
@@ -72,7 +72,7 @@ final class LaunchSplashUITests: XCTestCase {
         XCTAssertTrue(row.waitForExistence(slow: 10), "No Demo Kavita row in Library:\n\(app.debugDescription)")
         let flagged = NSPredicate(format: "value BEGINSWITH %@", "Can't connect")
         let wait = XCTNSPredicateExpectation(predicate: flagged, object: row)
-        XCTAssertEqual(XCTWaiter().wait(for: [wait], timeout: 15), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [wait], timeout: 15 * ciSlow), .completed,
                        "the row doesn't flag the server: \(row.value ?? "nil")")
         attachScreenshot(app, name: "Library with the servers flagged")
     }

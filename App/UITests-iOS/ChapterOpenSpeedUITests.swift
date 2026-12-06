@@ -39,7 +39,7 @@ final class ChapterOpenSpeedUITests: XCTestCase {
     private func waitShown(_ index: Int) {
         let shown = NSPredicate(format: "value BEGINSWITH 'loaded' OR value BEGINSWITH 'cropped'")
         let exp = XCTNSPredicateExpectation(predicate: shown, object: element("reader.page.\(index)"))
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 20), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 20 * ciSlow), .completed,
                        "Page \(index + 1) never showed:\n\(app.debugDescription)")
     }
 

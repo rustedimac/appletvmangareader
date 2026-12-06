@@ -85,7 +85,7 @@ final class PageToneUITests: XCTestCase {
         XCTAssertTrue(item.waitForExistence(slow: 3), "No \(choice) choice:\n\(app.debugDescription)")
         item.tap()
         let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", choice), object: row)
-        XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 5), .completed, "Row didn't show \(choice)")
+        XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 5 * ciSlow), .completed, "Row didn't show \(choice)")
         closeOptions()
     }
 

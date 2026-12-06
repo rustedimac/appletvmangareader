@@ -24,7 +24,7 @@ final class BookmarkNotesUITests: XCTestCase {
         field.typeText("Harbor chase")
         app.buttons["bookmarkNote.close"].tap()
         let noted = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS 'Harbor chase'"), object: row)
-        XCTAssertEqual(XCTWaiter.wait(for: [noted], timeout: 5), .completed, "The note isn't under the row: \(row.label)")
+        XCTAssertEqual(XCTWaiter.wait(for: [noted], timeout: 5 * ciSlow), .completed, "The note isn't under the row: \(row.label)")
 
         let search = app.textFields["bookmarks.search"]
         XCTAssertTrue(search.exists)
@@ -39,6 +39,6 @@ final class BookmarkNotesUITests: XCTestCase {
 
     private func waitForGone(_ element: XCUIElement) -> Bool {
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element)
-        return XCTWaiter.wait(for: [gone], timeout: 5) == .completed
+        return XCTWaiter.wait(for: [gone], timeout: 5 * ciSlow) == .completed
     }
 }

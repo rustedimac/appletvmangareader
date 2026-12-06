@@ -31,7 +31,7 @@ final class PageRetryTouchUITests: XCTestCase {
                       file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.waitForExistence(slow: 10), "\(element) missing", file: file, line: line)
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed,
                        "\(element) never became \(value); value is \(String(describing: element.value))",
                        file: file, line: line)
     }

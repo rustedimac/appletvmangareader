@@ -15,7 +15,7 @@ final class ReaderPageReturnTouchUITests: XCTestCase {
         let label = element("reader.chrome.pageNumber")
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", text), object: label)
         let shown = label.exists ? label.label : "<no page number>"
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow), .completed,
                        "Expected \(text), got \(shown)", file: file, line: line)
     }
 

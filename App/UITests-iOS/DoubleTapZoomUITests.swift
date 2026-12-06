@@ -36,7 +36,7 @@ final class DoubleTapZoomUITests: XCTestCase {
         if !element("reader.chrome").exists { point(0.5, 0.5).tap() }
         let label = element("reader.chrome.pageNumber")
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", text), object: label)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5 * ciSlow), .completed,
                        "Expected \(text), got \(label.exists ? label.label : "<no page number>")", file: file, line: line)
     }
 
@@ -245,7 +245,7 @@ final class DoubleTapZoomUITests: XCTestCase {
         }
         app.buttons["Off"].firstMatch.tap()
         let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Off'"), object: row)
-        XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 5), .completed, "Row didn't show Off")
+        XCTAssertEqual(XCTWaiter().wait(for: [changed], timeout: 5 * ciSlow), .completed, "Row didn't show Off")
         // Nothing to set for a double tap that's off.
         XCTAssertTrue(level.waitForNonExistence(timeout: 3), "Zoom Level still shows with double tap off")
     }

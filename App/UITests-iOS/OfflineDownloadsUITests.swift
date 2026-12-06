@@ -48,7 +48,7 @@ final class OfflineDownloadsUITests: XCTestCase {
     private func expectValue(_ element: XCUIElement, _ value: String, timeout: TimeInterval = 20,
                              file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed,
                        "Expected \"\(value)\", got \"\(element.exists ? String(describing: element.value ?? "") : "<missing>")\"",
                        file: file, line: line)
     }
@@ -56,7 +56,7 @@ final class OfflineDownloadsUITests: XCTestCase {
     private func expectLabel(containing text: String, _ element: XCUIElement, timeout: TimeInterval = 10,
                              file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS %@", text), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed,
                        "Expected a label with \"\(text)\", got \"\(element.exists ? element.label : "<missing>")\"",
                        file: file, line: line)
     }
@@ -136,7 +136,7 @@ final class OfflineDownloadsUITests: XCTestCase {
         let done = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             summary.exists && summary.label.contains("\(wanted) chapters downloaded")
         }, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [done], timeout: 60), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [done], timeout: 60 * ciSlow), .completed,
                        "Expected \(wanted) downloaded: \(summary.exists ? summary.label : "no downloaded line")")
         expectLabel(containing: "\(wanted) chapters downloaded", summary)
 
@@ -148,6 +148,6 @@ final class OfflineDownloadsUITests: XCTestCase {
         let cleared = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in
             self.downloadControls.matching(downloaded).count == 0
         }, object: nil)
-        XCTAssertEqual(XCTWaiter().wait(for: [cleared], timeout: 10), .completed)
+        XCTAssertEqual(XCTWaiter().wait(for: [cleared], timeout: 10 * ciSlow), .completed)
     }
 }

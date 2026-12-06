@@ -41,7 +41,7 @@ final class BookChapterBarUITests: XCTestCase {
     private func wait(_ element: XCUIElement, _ format: String, timeout: TimeInterval = 8,
                       file: StaticString = #filePath, line: UInt = #line) {
         let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: format), object: element)
-        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout), .completed,
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: timeout * ciSlow), .completed,
                        "\(element) never matched \(format)", file: file, line: line)
     }
 
