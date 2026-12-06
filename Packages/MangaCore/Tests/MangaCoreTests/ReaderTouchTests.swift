@@ -356,13 +356,17 @@ final class ReaderTouchTests: XCTestCase {
         XCTAssertEqual(ReaderTouch.pagedDrag(dx: 3, dy: -14, canPan: false, startX: 20, width: 400, brightness: false), .turn)
         XCTAssertEqual(ReaderTouch.pagedDrag(dx: -14, dy: 3, canPan: false, startX: 20, width: 400, brightness: false), .turn)
         XCTAssertEqual(ReaderTouch.pagedDrag(dx: 0, dy: 14, canPan: true, startX: 20, width: 400, brightness: false), .pan)
-        // On by default, also for settings saved before it existed.
-        XCTAssertTrue(ReaderSettings.default.brightnessSlide)
-        XCTAssertTrue(try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"layout":"single"}"#.utf8)).brightnessSlide)
-        XCTAssertTrue(try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"brightnessSlide":"maybe"}"#.utf8)).brightnessSlide)
+        // Off by default (John, 2026-12-06), also when the value is missing
+        // or unreadable; a saved on stays on.
+        XCTAssertFalse(ReaderSettings.default.brightnessSlide)
+        XCTAssertFalse(ReaderSettings.webtoonDefault.brightnessSlide)
+        XCTAssertFalse(try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"layout":"single"}"#.utf8)).brightnessSlide)
+        XCTAssertFalse(try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"brightnessSlide":"maybe"}"#.utf8)).brightnessSlide)
+        XCTAssertTrue(try JSONDecoder().decode(ReaderSettings.self, from: Data(#"{"brightnessSlide":true}"#.utf8)).brightnessSlide)
+        let on = ReaderSettings(brightnessSlide: true)
+        XCTAssertTrue(try JSONDecoder().decode(ReaderSettings.self, from: JSONEncoder().encode(on)).brightnessSlide)
         let off = ReaderSettings(brightnessSlide: false)
-        let decoded = try JSONDecoder().decode(ReaderSettings.self, from: JSONEncoder().encode(off))
-        XCTAssertFalse(decoded.brightnessSlide)
+        XCTAssertFalse(try JSONDecoder().decode(ReaderSettings.self, from: JSONEncoder().encode(off)).brightnessSlide)
     }
 
     func testBrightnessSlide() {

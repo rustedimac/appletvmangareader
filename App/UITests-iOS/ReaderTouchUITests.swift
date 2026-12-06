@@ -284,9 +284,10 @@ final class ReaderTouchUITests: XCTestCase {
     /// brighter, down dimmer) on either side edge with a level indicator,
     /// and never turns the page or closes the reader; a sideways swipe still turns and leaves the brightness alone.
     /// The options have no Brightness row. (The simulator has no backlight;
-    /// a stored level stands in, starting at 50%.)
+    /// a stored level stands in, starting at 50%.) Slide for Brightness is
+    /// off by default, so the test turns it on.
     func testSlidingUpAndDownSetsBrightnessAndNeverTurns() {
-        launch(["-readerBrightnessSeconds", "30"])
+        launch(["-readerBrightnessSeconds", "30", "-readerBrightnessSlide", "1"])
         expectPage("1 / 6")
         let level = element("reader.brightness")
         XCTAssertFalse(level.exists, "The indicator only shows while sliding")
@@ -333,11 +334,11 @@ final class ReaderTouchUITests: XCTestCase {
                        "iPhone and iPad have no Brightness row")
     }
 
-    /// Slide for Brightness off: sliding up or down does nothing (no
-    /// indicator, no turn) and sideways still turns. Turning the row back
-    /// on in the options brings the slide back.
-    func testSlideForBrightnessCanBeTurnedOff() {
-        launch(["-readerBrightnessSeconds", "30", "-readerBrightnessSlideOff", "1"])
+    /// Slide for Brightness off (the default, John 2026-12-06): sliding up
+    /// or down does nothing (no indicator, no turn) and sideways still
+    /// turns. Turning the row on in the options brings the slide.
+    func testSlideForBrightnessIsOffByDefaultAndCanBeTurnedOn() {
+        launch(["-readerBrightnessSeconds", "30"])
         expectPage("1 / 6")
         let level = element("reader.brightness")
         point(0.9, 0.6).press(forDuration: 0.05, thenDragTo: point(0.9, 0.3))
