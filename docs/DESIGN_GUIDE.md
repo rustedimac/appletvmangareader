@@ -1077,12 +1077,32 @@ Transparency, Increase Contrast and Reduce Motion.
   tappable; orange means reading progress only (progress bars, unread
   counts, current page), and nothing tappable is orange. "Accent" in this
   guide means the violet tint. Text keeps 4.5:1 and glyphs 3:1 against
-  their ground. The code moves from the system accent to these tokens in
-  follow-up PRs. That PR re-measures two spots: a label on the white
-  Apple TV focus platter, and a value plus chevron drawn in the tint.
-- **Focus.** The system focus engine (lift, scale) stays. The brand focus
-  is the lift plus a violet ring (prototype; Apple TV colour direction not
-  final).
+  their ground. John, 2026-12-06: Quiet tint on iPhone and iPad (Apple's
+  grounds, labels and status colours, violet tint), Brand surfaces on
+  Apple TV, no gradients in the interface.
+  - **Where the values live.** `docs/colors/tokens.json` is the source.
+    `python3 tools/make_color_assets.py` writes one colour set per role
+    (Any + Dark) into each platform's own asset catalog (`Brand/` in
+    `App/Sources-iOS/Assets.xcassets` and `App/Resources/Assets.xcassets`)
+    and the Swift namespace `AppColor` (`Shared/Design/AppColor.swift`).
+    Never edit those by hand; CI runs the script with `--check`.
+  - **The tint** is the catalog's AccentColor (#6F459C Light, #BB97E8
+    Dark on iPhone and iPad; #D1B5F6 on Apple TV), so `.tint`,
+    `Color.accentColor` and system controls follow it.
+  - **A filled button** uses `filledButtonStyle()`: `AppColor.tintFill`
+    (#6F459C Light, #8B5DBD Dark) with a white label. A white label on the
+    tint itself fails in Dark, so never fill with the tint; a selected chip
+    uses the same pair.
+  - **Orange** is `AppColor.progress` on covers, the reader slider and the
+    current page, `AppColor.progressOnPage` on a plain page (deeper in
+    Light), and `AppColor.badge` / `AppColor.onBadge` for unread counts.
+  - **Status colours** stay Apple's (`.green`, `.red`, `.yellow`).
+  - Rule 9 (colour) in `tools/check_design_tokens.py` rejects literal
+    colours, system blue and orange, a bare `.borderedProminent` and a
+    literal hue as a tint.
+- **Focus.** The system focus engine (lift, scale) stays. On Apple TV a
+  focused cover also gets a violet ring (`focusRing(_:in:)`,
+  `AppColor.focus`); system buttons keep the system's focused platter.
 - **Light and dark.** The tvOS app is dark only; iPhone and iPad follow the
   system's light or dark setting. The reader is always dark-backed, with its
   own page colors (`ReaderHost` and Top Shelf read links set it).

@@ -662,7 +662,7 @@ struct LookupDictionaryStatus: View {
             switch model.state {
             case .notInstalled, .failed:
                 Button(downloadTitle) { model.download() }
-                    .buttonStyle(.borderedProminent)
+                    .filledButtonStyle()
                     .accessibilityIdentifier("lookup.dictionary.download")
                 if case .failed(let error) = model.state {
                     Text(LookupDictionaryState.message(for: error))

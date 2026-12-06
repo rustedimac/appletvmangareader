@@ -266,6 +266,9 @@ struct SeriesPoster: View {
                     .padding(.horizontal, PosterTagStyle.inset)
                     .padding(.bottom, PosterTagStyle.inset + (badges.progress == nil ? 0 : ProgressBadge.height))
             }
+            #if os(tvOS)
+            .focusRing(isPosterFocused, in: RoundedRectangle(cornerRadius: Radius.poster))
+            #endif
     }
 
     /// What VoiceOver reads for the poster: the title, then the line under
@@ -359,10 +362,11 @@ struct TopRect: Shape {
 }
 
 /// The unread-chapter count in a cover's top-right corner: a flat tag,
-/// white bold digits on a dark rounded plate (60 % black on iOS, 70 % on
-/// tvOS), the same family as `ServerTag` and `FormatBadge`. No rim and no
-/// shadow: a rimmed, lifted capsule reads as a button, and this isn't one
-/// (John, 2026-11-28). On a white cover the digits keep about 6:1. The
+/// midnight bold digits on a brand-orange rounded plate (`AppColor.badge`,
+/// `AppColor.onBadge`, about 10:1), the same shape as `ServerTag` and
+/// `FormatBadge`. Orange because unread chapters are about where you are
+/// in a book (John, 2026-12-04). No rim and no shadow: a rimmed, lifted
+/// capsule reads as a button, and this isn't one (John, 2026-11-28). The
 /// width follows the digits (one digit is a square-ish tag), with
 /// phone-sized type and padding on iPhone/iPad.
 private struct UnreadBadge: View {
@@ -376,7 +380,8 @@ private struct UnreadBadge: View {
             .fixedSize()
             .padding(.horizontal, PosterTagStyle.side)
             .frame(minWidth: PosterTagStyle.height, minHeight: PosterTagStyle.height)
-            .infoPlate(in: RoundedRectangle(cornerRadius: Radius.small), opacity: PosterTagStyle.opacity)
+            .foregroundStyle(AppColor.onBadge)
+            .background(AppColor.badge, in: RoundedRectangle(cornerRadius: Radius.small))
             .padding(PosterTagStyle.inset)
     }
 }
@@ -426,12 +431,16 @@ private struct ServerTag: View {
     }
 }
 
-/// The fill of every read-progress bar. System blue, not `.tint`: on
-/// Apple TV the tint inside a focusable card is grey, and the cover bar
-/// was dark grey on the black track, hard to see from the couch (John,
-/// 2026-12-01). iPhone and iPad already drew this blue.
+/// The fill of every read-progress bar: brand orange, which means "where
+/// you are in a book" and nothing else (John, 2026-12-04). A fixed colour,
+/// not `.tint`: on Apple TV the tint inside a focusable card is grey, and
+/// the cover bar was hard to see from the couch (John, 2026-12-01).
 enum ProgressBarStyle {
-    static let fill = Color.blue
+    static let fill = AppColor.progress
+    /// A bar on a plain page (a list row): deeper orange in Light so it
+    /// still reads on white, with the tokens' track behind it.
+    static let fillOnPage = AppColor.progressOnPage
+    static let trackOnPage = AppColor.progressTrack
 }
 
 /// A thin read-progress bar along the bottom of a cover.
@@ -518,8 +527,8 @@ struct TitleProgressBar: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .leading) {
-                Capsule().fill(Color.secondary.opacity(0.35))
-                Capsule().fill(ProgressBarStyle.fill).frame(width: geo.size.width * min(1, max(0, fraction)))
+                Capsule().fill(ProgressBarStyle.trackOnPage)
+                Capsule().fill(ProgressBarStyle.fillOnPage).frame(width: geo.size.width * min(1, max(0, fraction)))
             }
         }
         .frame(height: 6)
