@@ -15,3 +15,15 @@ App/iOS-Info.plist
 # Python bytecode
 __pycache__/
 *.pyc
+# Kept out of this public repo (John, 2026-12-06): plans, research,
+# competitor comparisons, the feature list / App Store text and the
+# marketing website live in rustedimac/ato-reader-private or project files.
+/plan/
+/research/
+/website/
+docs/private/
+docs/features/
+docs/FEATURES.md
+docs/KMREADER.md
+docs/*PLAN*.md
+docs/*RESEARCH*.md

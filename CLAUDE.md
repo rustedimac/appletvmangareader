@@ -2,10 +2,15 @@
 
 Start with the project tracker sheet's **Handoff & Continuity** tab, and update
 your own rows on merge or decision (rules: `docs/TRACKER_RULES.md` in
-`rustedimac/project-tracker`). Ship through PRs, never push to `main`. App PRs
-edit `docs/features/features.csv` (then `python3 tools/features.py --write`, which
-only validates) or say `Features: none`. Never commit `docs/FEATURES.md` or
-`docs/KMREADER.md`: main regenerates them after each merge. Mac simulator jobs go through the queue in `docs/CI.md`.
+`rustedimac/project-tracker`). Ship through PRs, never push to `main`. Mac
+simulator jobs go through the queue in `docs/CI.md`.
+
+## What stays out of this repo
+
+This repo holds the app and its engineering docs only. Future plans, research,
+competitor comparisons, the feature list and App Store text, and the marketing
+website live in the private repo `rustedimac/ato-reader-private` or in project
+files, never here (John, 2026-12-06). `.gitignore` blocks the usual paths.
 
 ## Credits
 
@@ -27,7 +32,7 @@ job. Keep design, UI judgment, debugging and review on the main model.
 - Boilerplate or pattern-following tests that copy an existing test.
 - CI-run and log summaries (which jobs failed, the first error of each).
 - Tracker sheet row updates and Change Log lines (follow `docs/TRACKER_RULES.md` exactly).
-- Docs and CSV checks: `python3 tools/features.py --write`, `tools/check_*.py` runs.
+- Docs checks: `tools/check_*.py` runs.
 
 **Keep on the main model:** choosing an approach, UI layout and look,
 anything needing a screenshot judgment, debugging a failure whose cause is
