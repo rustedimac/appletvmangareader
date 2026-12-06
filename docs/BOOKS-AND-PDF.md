@@ -64,6 +64,8 @@ the manga readers already use).
   download with the progress card. Measurements and other options
   (byte-range first page, server-side cache warm-up) are in the project's
   `plan/pdf-loading.md`.
+  The same file (finished or still arriving) gives the PDF's outline for
+  its chapter list (below).
 
 **EPUB.** Kavita does not render EPUBs to images. Its book reader API
 (`BookController`) serves the book one spine item ("page") at a time:
@@ -185,10 +187,53 @@ Suwayomi goes through the image readers; format labels don't apply.
     blue values.
   - Contents: the drawer's Contents tab lists the table of contents and
     jumps there.
+  - Chapters inside a book (`BookChapterNav`): the Contents rows are the
+    book's chapters (its sections when it has no table of contents).
+    Previous and Next Chapter go to the start of the one before or after
+    the chapter you're in; entries that start at the same place (a part
+    and its first chapter) count once. iPhone and iPad: a bottom bar with
+    ⏮ and ⏭ either side of the chapter's name, which opens Contents.
+    Apple TV: a click of Down opens Contents with the current chapter
+    focused. Game controllers: L1 / R1.
   - Progress: the section index goes to Kavita as `pageNum`, so other
     Kavita clients pick up the right chapter; the position inside the
     section is kept locally (as a fraction of the section), so reopening a
     book lands on the same screen page even after the font size changes.
+
+## PDF chapters (the outline)
+
+A PDF's own chapter list is its outline (the Bookmarks sidebar in a PDF
+viewer). Ebooks and papers usually have one; scanned comics usually don't.
+John chose (2026-12-03) to fetch the whole PDF once in the background to
+read it where the server only serves pages as pictures (Komga). Kavita
+PDFs are drawn on the device from their own file, so the outline comes from
+that file.
+
+- `PDFOutlineEntry.outline(ofPDFAt:)` (MangaCore) reads it with
+  CoreGraphics (`CGPDFDocument`, so Apple TV too): `First`/`Next` items,
+  explicit destinations, GoTo actions and named destinations (`Dests`
+  dictionary or the `Names` tree), mapped to zero-based pages.
+- `PDFOutlineLoader` finds it once per server and chapter and keeps it (or
+  the fact there is none) in Caches/PDFOutlines. PDFs drawn on the device
+  (Kavita, OPDS, Calibre, folders: page files beside `book.pdf`, or beside
+  the file still downloading) are read in place with
+  `LocalPDFRenderer.pdfDocument(forPageAt:)` on a dispatch queue, which
+  fetches only the outline's pieces while the file is still arriving (an
+  empty answer then isn't remembered). Komga (`api/v1/books/{id}/file`)
+  conforms to `PDFFileSource`: the file is streamed to a temporary file
+  (never into memory), read and deleted. The server's size answer is
+  checked first; files over `PDFOutlineLoader.maxDownloadBytes` (750 MB, above
+  the largest PDF in a real 2,925-PDF library) are skipped.
+  A failed or skipped fetch isn't remembered, so it's tried again next time.
+- The image readers (`ReaderSession.pdfOutline`): the options' Chapters
+  tab lists the PDF's own chapters first, under "In This Book", with the
+  one you're in focused (only for a PDF with two or more chapters), then
+  the series' chapters under "All Chapters" (a fourth tab didn't fit an
+  iPhone sheet); on iPhone and iPad the Pages panel's header shows the
+  chapter you're in (tap for that list) with Previous and Next Chapter beside it; controllers' L1 / R1
+  move between the PDF's chapters, then on to the next or previous book.
+- Not yet: downloaded PDFs on iPhone and iPad keep only page pictures, so
+  offline they show the outline only if it was read before.
 
 ## Downloaded books (OPDS, Calibre, Komga EPUBs)
 

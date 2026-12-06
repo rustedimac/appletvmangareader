@@ -19,7 +19,12 @@ import MangaCore
 struct BookReaderMenu: View {
     let session: BookReaderSession
 
-    @State private var tab: Tab = .settings
+    /// Kept by the session, so the chapter bar (iPhone/iPad) and Down on
+    /// the remote can open the drawer on Contents.
+    private var tab: Tab {
+        get { session.menuTab }
+        nonmutating set { session.menuTab = newValue }
+    }
     /// The settings row whose choices are open, if any (kept by the
     /// session so Menu can close it from `ReaderRemoteCatcher`).
     private var openPicker: String? {
@@ -28,13 +33,7 @@ struct BookReaderMenu: View {
     }
     @FocusState private var focus: String?
 
-    enum Tab: String, CaseIterable, Identifiable {
-        case settings
-        case contents
-
-        var id: String { rawValue }
-        var title: String { self == .settings ? "Settings" : "Contents" }
-    }
+    typealias Tab = BookMenuTab
 
     private var settings: BookSettings { session.settings }
 
@@ -76,7 +75,8 @@ struct BookReaderMenu: View {
         layout
             .tvFocusSection()
             .defaultFocus($focus, "size.larger")
-            .onAppear { DispatchQueue.main.async { focus = "size.larger" } }
+            // On Contents the pane puts focus on the current chapter.
+            .onAppear { if tab == .settings { DispatchQueue.main.async { focus = "size.larger" } } }
             // Menu closes an open list of choices first, then the drawer
             // (`BookReaderSession.back()`). `ReaderRemoteCatcher` takes Menu
             // while the drawer is open, so this is only a fallback.
@@ -104,7 +104,7 @@ struct BookReaderMenu: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-            SectionTabBar(tabs: Tab.allCases, selection: $tab, title: \.title,
+            SectionTabBar(tabs: Tab.allCases, selection: Binding(get: { tab }, set: { tab = $0 }), title: \.title,
                           identifier: { "book.menu.tab.\($0.rawValue)" },
                           focus: $focus, focusKey: { "tab.\($0.rawValue)" },
                           trackIdentifier: "book.menu.tabs")
@@ -294,59 +294,50 @@ struct BookReaderMenu: View {
     }
 }
 
-/// The table of contents. Books without one list their sections.
+/// The table of contents. Books without one list their sections. Opens
+/// with the current chapter in the middle (and focused on Apple TV), so
+/// the chapter before or after is one move away.
 private struct BookContentsPane: View {
     let session: BookReaderSession
-
-    private struct Item: Identifiable {
-        let id: Int
-        let entry: BookTOCEntry
-        let level: Int
-    }
-
-    private var items: [Item] {
-        let toc = BookTOCEntry.flatten(session.manifest?.toc ?? [])
-        if !toc.isEmpty {
-            return toc.enumerated().map { Item(id: $0.offset, entry: $0.element.entry, level: $0.element.level) }
-        }
-        return (0..<session.sectionCount).map {
-            Item(id: $0, entry: BookTOCEntry(title: "Section \($0 + 1)", section: $0), level: 0)
-        }
-    }
-
-    private var currentID: Int? {
-        let all = items
-        return all.last { $0.entry.section <= session.cursor.section }?.id ?? all.first?.id
-    }
+    @FocusState private var focused: Int?
 
     var body: some View {
+        let stops = session.chapterStops
+        let currentID = BookChapterNav.current(in: stops, at: session.cursor)?.index ?? stops.first?.index
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 16) {
-                    ForEach(items) { item in
+                    ForEach(stops, id: \.index) { stop in
                         Button {
                             Task {
-                                await session.jump(to: item.entry)
+                                await session.jump(to: stop.entry)
                                 session.isMenuPresented = false
                             }
                         } label: {
                             HStack(spacing: 16) {
-                                Image(systemName: item.id == currentID ? "bookmark.fill" : "text.alignleft")
+                                Image(systemName: stop.index == currentID ? "bookmark.fill" : "text.alignleft")
                                     .frame(width: 36)
-                                Text(item.entry.title).lineLimit(1)
+                                Text(stop.entry.title).lineLimit(1)
                                 Spacer(minLength: 0)
                             }
-                            .padding(.leading, CGFloat(item.level) * 36)
+                            .padding(.leading, CGFloat(stop.level) * 36)
                             .font(.callout)
                         }
-                        .id(item.id)
-                        .accessibilityIdentifier("book.toc.\(item.id)")
-                        .accessibilityAddTraits(item.id == currentID ? .isSelected : [])
+                        .id(stop.index)
+                        .focused($focused, equals: stop.index)
+                        .accessibilityIdentifier("book.toc.\(stop.index)")
+                        .accessibilityAddTraits(stop.index == currentID ? .isSelected : [])
                     }
                 }
                 .padding(.vertical, 20)
             }
-            .onAppear { if let currentID { proxy.scrollTo(currentID, anchor: .center) } }
+            .onAppear {
+                guard let currentID else { return }
+                proxy.scrollTo(currentID, anchor: .center)
+                #if os(tvOS)
+                DispatchQueue.main.async { focused = currentID }
+                #endif
+            }
         }
     }
 }

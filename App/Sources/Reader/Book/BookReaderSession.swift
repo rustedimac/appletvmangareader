@@ -18,6 +18,15 @@ import MangaCore
 /// - Progress: the section index goes to the server (Kavita's page number)
 ///   through `AppModel.recordProgress`; the position inside the section is
 ///   kept locally in `AppModel.bookPositions`.
+/// The book reader drawer's tabs.
+enum BookMenuTab: String, CaseIterable, Identifiable {
+    case settings
+    case contents
+
+    var id: String { rawValue }
+    var title: String { self == .settings ? "Settings" : "Contents" }
+}
+
 @MainActor
 @Observable
 final class BookReaderSession {
@@ -41,8 +50,17 @@ final class BookReaderSession {
     /// Non-nil while the start or end card is showing.
     private(set) var edge: ChapterEdge?
     var isMenuPresented = false {
-        didSet { if !isMenuPresented { menuPicker = nil } }
+        didSet {
+            // The drawer opens on Settings next time (holding Play/Pause
+            // means "reader options"); only Contents opens on Contents.
+            if !isMenuPresented { menuPicker = nil; menuTab = .settings }
+        }
     }
+    /// The drawer's tab (`BookReaderMenu`).
+    var menuTab: BookMenuTab = .settings
+    /// iPhone/iPad: the chapter bar is over the position line, which it
+    /// repeats, so the page hides the line meanwhile.
+    var positionLineCovered = false
     /// The drawer's settings row whose choices are open (`BookReaderMenu`).
     var menuPicker: String?
     /// The script the book's text turned out to be in, from the first
@@ -145,7 +163,63 @@ final class BookReaderSession {
 
     /// The table of contents entry the reader is in, if any.
     var currentTOCEntry: BookTOCEntry? {
-        BookTOCEntry.flatten(manifest?.toc ?? []).map(\.entry).last { $0.section <= cursor.section }
+        guard manifest?.toc.isEmpty == false else { return nil }
+        return currentChapterStop?.entry
+    }
+
+    // MARK: Chapters inside the book
+
+    /// The Contents rows (`BookChapterNav`), each with the page it starts
+    /// on once its section is laid out.
+    var chapterStops: [BookChapterStop] {
+        BookChapterNav.stops(toc: manifest?.toc ?? [], sectionCount: sectionCount).map { stop in
+            var s = stop
+            if let layout = layouts[stop.entry.section] {
+                var page = 0
+                if let anchor = stop.entry.anchor,
+                   let block = sections[stop.entry.section]?.blockIndex(forAnchor: anchor) {
+                    page = layout.page(forBlock: block)
+                }
+                s.page = min(page, max(0, layout.pageCount - 1))
+            }
+            return s
+        }
+    }
+
+    /// Previous and Next Chapter apply: the book has two or more places.
+    var hasChapterNav: Bool { BookChapterNav.hasChapters(chapterStops) }
+    var currentChapterStop: BookChapterStop? { BookChapterNav.current(in: chapterStops, at: cursor) }
+
+    /// Where Previous (`forward` false) or Next Chapter goes, if anywhere.
+    func chapterStop(forward: Bool) -> BookChapterStop? {
+        let stops = chapterStops
+        guard BookChapterNav.hasChapters(stops) else { return nil }
+        return forward ? BookChapterNav.next(in: stops, at: cursor) : BookChapterNav.previous(in: stops, at: cursor)
+    }
+
+    /// Opens the start of the next or previous chapter in this book.
+    func goToChapter(forward: Bool) async {
+        guard loadState == .loaded, !turning, let stop = chapterStop(forward: forward) else { return }
+        await jump(to: stop.entry)
+    }
+
+    /// A game controller button (`GamepadMapping`, as in the page reader):
+    /// L1/R1 previous and next chapter in the book, Menu the options.
+    func handleController(_ button: GamepadButton) {
+        guard let action = GamepadMapping.action(for: button, mode: .paged, menuOpen: isMenuPresented) else { return }
+        switch action {
+        case .toggleMenu: isMenuPresented.toggle()
+        case .jumpChapter(let forward): Task { await goToChapter(forward: forward) }
+        case .turnPage(let direction): Task { await turn(forward: direction == .right) }
+        case .togglePlay, .toggleBookmark, .toggleHUD: break
+        }
+    }
+
+    /// Opens the drawer (or the options sheet) on Contents.
+    func openContents() {
+        menuPicker = nil
+        menuTab = .contents
+        isMenuPresented = true
     }
 
     /// Rough share of the chapter read, by section, for the position line.
