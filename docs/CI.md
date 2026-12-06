@@ -33,7 +33,7 @@ The first job, *Choose jobs*, runs `tools/ci_changes.py` on Linux and skips the 
 
 | The PR changes | MangaCore tests | tvOS job | iOS job |
 |---|---|---|---|
-| Only docs, Markdown, `docs/features/*.csv`, `tools/check_*.py`, `tools/features.py` | skipped | skipped | skipped |
+| Only docs, Markdown, `tools/check_*.py` | skipped | skipped | skipped |
 | `App/Sources-iOS/`, `App/UITests-iOS/`, `App/iOS-Info.plist` | skipped | skipped | runs |
 | `App/UITests/`, `TopShelf/`, tvOS plists and entitlements, the smoke list | skipped | runs | skipped |
 | `App/Sources/`, `App/Resources/`, `project.yml` | skipped | runs | runs |
@@ -76,7 +76,7 @@ John chose "Mac for merges" on 2026-11-30, and since 2026-12-01 the Mac does mos
 - **Off switch:** `bash tools/mac_runner_setup.sh off` (or set `MAC_RUNNER` to `off` under Settings, Secrets and variables, Actions). Every job goes back to GitHub's runners on the next run. `remove` unregisters the runner.
 - **Fork code never runs on the Mac.** Only `push` runs on `main` and PRs whose branch is in this repository pick the Mac, and fork PRs need approval before any workflow runs.
 - **Mac asleep:** jobs wait in the queue until the Mac is back (up to 24 hours). Nothing is skipped; the nightly run waits too.
-- On the Mac a job checks for 10 GB free and runs its simulator tests through the shared queue (`tools/mac_slot.py`, 4 at once). The iOS job takes one queue slot for all three of its passes (iPhone, then the 13-inch iPad Pro and iPad mini layout checks), so it waits in the queue once: queuing each pass on its own paid the wait three times and ran PR #246's job into the 180-minute limit (2026-12-03). The queue's own messages, such as why a job is waiting ("disk below 20 GB", "3 running, 2 ahead"), show in the job log. It always shuts its simulator down (pass, fail or cancel) and deletes its result bundle afterwards. Every 3 days it also erases its runner's CI simulators (`mac_slot.py erase-sims`): each test install and its data stayed behind, and the four runners' simulators grew 5 to 8 GB each (2026-12-03). The erase happens only when the simulator is shut down and no queued or running job names it, and only for "CI ..." simulators; the date of each erase is in `~/Developer/Agentic/_ci/erased/<UDID>`. The next run installs the app again, as every run does.
+- On the Mac a job checks for 5 GB free and runs its simulator tests through the shared queue (`tools/mac_slot.py`, 4 at once). The iOS job takes one queue slot for all three of its passes (iPhone, then the 13-inch iPad Pro and iPad mini layout checks), so it waits in the queue once: queuing each pass on its own paid the wait three times and ran PR #246's job into the 180-minute limit (2026-12-03). The queue's own messages, such as why a job is waiting ("disk below 5 GB", "3 running, 2 ahead"), show in the job log. It always shuts its simulator down (pass, fail or cancel) and deletes its result bundle afterwards. Every 3 days it also erases its runner's CI simulators (`mac_slot.py erase-sims`): each test install and its data stayed behind, and the four runners' simulators grew 5 to 8 GB each (2026-12-03). The erase happens only when the simulator is shut down and no queued or running job names it, and only for "CI ..." simulators; the date of each erase is in `~/Developer/Agentic/_ci/erased/<UDID>`. The next run installs the app again, as every run does.
 
 ## Quick tests: the maintainer's Mac
 
@@ -123,7 +123,7 @@ them ran three simulators at once. On the Mac:
   processing the plist; before that a tvOS build left the stamp empty. `--no-commit-check` is only for commands
   that don't test this repository's apps.
 - **Free disk:** the queue starts no job (either lane) while the Mac has
-  under 20 GB free (`MAC_SLOT_MIN_FREE_GB`).
+  under 5 GB free (`MAC_SLOT_MIN_FREE_GB`; John lowered it from 20 on 2026-12-06). Free space is what Finder shows, purgeable space included (macOS "available for important use"); plain `df` free read 19 GB when Finder showed 30.
 - **Every simulator test run goes through the queue**
   `python3 ~/Developer/Agentic/_ci/mac_slot.py run --sim <udid> -- xcodebuild test-without-building ...`
   (the same file as `tools/mac_slot.py`). At most 4 run at once (John, 2026-12-01; change it with a number in `~/Developer/Agentic/_ci/slots`), first come
@@ -249,6 +249,34 @@ and folders, the runners' "CI ..." simulators, the stock simulators Xcode
 creates, and the shared `_derived/MangaReader*` folders. The protected list
 is `KEEP_UDIDS` / `KEEP_NAMES` in `tools/mac_slot.py`, the same one
 `delete-sim` uses.
+
+**Also, since 2026-12-06** (John: "make sure sims and unused items get
+deleted after the PR items get merged"):
+
+- **Detached checkouts** count: their PR is the one holding the checked-out
+  commit (`gh api repos/…/commits/<sha>/pulls`).
+- **Tagged names** count: "Index222 iPhone 18 Pro" or "LKP286 iPad mini" is
+  read as PR #222 or #286 (letters plus a 3- or 4-digit number at the start
+  of the name; device words like "iPhone16" don't count).
+- **A thread's own logs** name its simulators: UDIDs in the `.txt`, `.sh`,
+  `.log`, `.out` and `.env` files of its folder, two levels down (not inside
+  checkouts, DerivedData or result bundles).
+- **Finished checkouts go too**, once their tracked files are unchanged, their
+  HEAD commit is in a merged or closed PR (so nothing is only on the Mac), and
+  nobody touched them for 24 hours. Logs and screenshots beside them stay.
+- **Old device support copies** in `~/Library/Developer/Xcode/*
+  DeviceSupport`: a version older than the newest one of the same device
+  model, untouched for 14 days.
+- **Under 30 GB free it resets idle CI simulators** (`simctl erase`), biggest
+  first and only those over 3 GB, until there is 35 GB free. Each CI run
+  installs its app afresh, so nothing is lost. Each one at most every 6 hours.
+- **When the disk stays under 30 GB** after a pass, the Mac shows a
+  notification (at most every 3 hours): nothing more could be deleted safely,
+  so ask for a disk list.
+- **It updates itself** once an hour from `tools/mac_slot.py` on main, only
+  if the new copy passes its own self-test. A merged fix reaches the Mac
+  without running the installer again. Running the install command again is
+  still fine.
 
 **Hung jobs.** A job that holds a slot is stopped when its `xcodebuild` has
 done nothing for 15 minutes: the job and its simulator used under 5 seconds
