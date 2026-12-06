@@ -68,7 +68,7 @@ public enum ModelPick {
 }
 
 #if canImport(FoundationModels) && (os(iOS) || os(macOS))
-@available(iOS 26, macOS 26, *)
+@available(macOS 26, *)
 @Generable
 struct ModelPickAnswer {
     @Guide(description: "The number of the meaning that fits the word in this sentence", .range(1...16))
@@ -77,7 +77,7 @@ struct ModelPickAnswer {
 
 /// The same answer, after the model first says the sentence and the word in
 /// English: writing them out before the number makes it read the sentence.
-@available(iOS 26, macOS 26, *)
+@available(macOS 26, *)
 @Generable
 struct ModelPickReasonedAnswer {
     @Guide(description: "The whole sentence in natural English")
@@ -89,7 +89,7 @@ struct ModelPickReasonedAnswer {
 }
 
 /// Asks Apple's on-device model which meaning fits (`ModelPick`).
-@available(iOS 26, macOS 26, *)
+@available(macOS 26, *)
 public enum OnDeviceSensePicker {
     /// Comic text is often violent or medical; the permissive guardrails
     /// stopped refusals of plain sentences in the on-device AI study.

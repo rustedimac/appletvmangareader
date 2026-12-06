@@ -1,8 +1,9 @@
 import XCTest
 
-/// Lookups that differ between the iOS versions the UI tests run on: the
-/// newest iOS on the Mac and on GitHub's Xcode 27 runner, iOS 18 on the
-/// nightly run (Xcode 16). The app's deployment target is iOS 18.
+/// Lookups that differed between iOS versions. The UI tests run on the
+/// newest iOS (the Mac and GitHub's Xcode 27 runner); the app needs iOS 26.
+/// The iOS 18 fallbacks below are harmless and stay until a test needs
+/// them changed.
 extension XCUIApplication {
     /// The navigation bar's back button. Newer iOS names it "BackButton".
     /// On iOS 18 it has no identifier here, only the previous page's title

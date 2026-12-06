@@ -141,7 +141,7 @@ struct ReaderPageReturnRow: View {
                     .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
-                .glassChrome(in: Capsule(), fallback: .ultraThinMaterial)
+                .glassChrome(in: Capsule())
                 .dynamicTypeSize(...ReaderBarMetrics.largestGlyphSize)
                 .accessibilityShowsLargeContentViewer()
                 .accessibilityLabel(PageReturn.label(page: page))

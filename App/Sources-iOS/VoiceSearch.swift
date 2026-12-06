@@ -145,12 +145,7 @@ final class VoiceSearch {
             SFSpeechRecognizer.requestAuthorization { done.resume(returning: $0) }
         }
         guard speech == .authorized else { return false }
-        if #available(iOS 17.0, *) {
-            return await AVAudioApplication.requestRecordPermission()
-        }
-        return await withCheckedContinuation { done in
-            AVAudioSession.sharedInstance().requestRecordPermission { done.resume(returning: $0) }
-        }
+        return await AVAudioApplication.requestRecordPermission()
     }
 }
 

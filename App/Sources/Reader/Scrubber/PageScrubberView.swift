@@ -32,7 +32,7 @@ struct PageScrubberView: View {
             Spacer(minLength: 0)
             panel
                 .frame(maxWidth: .infinity)
-                .glassChromePanel(fallback: .thickMaterial)
+                .glassChromePanel()
         }
         .ignoresSafeArea()
         .tvFocusSection()
