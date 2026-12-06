@@ -1,0 +1,233 @@
+import SwiftUI
+import MangaCore
+
+/// Collection > Word List (단어장, docs/WORD_LIST.md): words and phrases
+/// saved from Look Up, newest first. All / Words / Phrases chips and a
+/// search box narrow it; a row opens the page it was last saved from, and
+/// its ⋯ menu offers Open Page, Speak, Copy, Go to Series and Remove.
+/// Lives inside `CollectionView`'s scroll view and navigation stack.
+struct WordListSection: View {
+    @Environment(AppModel.self) private var model
+    @Binding var path: NavigationPath
+    @State private var words = WordListModel.shared
+    @State private var kind: WordListEntry.Kind?
+    @State private var query = ""
+    @State private var reader: ReaderRoute?
+    @State private var opening: String?
+    @State private var errorMessage: String?
+    /// Speaks entries with the Look Up voice; its speaker fills while talking.
+    @State private var speaker: LookupSession?
+    #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    #endif
+
+    var body: some View {
+        Group {
+            if words.list.isEmpty {
+                BrowseMessage(title: "No saved words yet",
+                              message: "While reading, hold a finger on Japanese text to look it up, then tap Save Word or Save Phrase.",
+                              systemImage: "character.book.closed")
+            } else {
+                let shown = words.list.filtered(kind, query: query)
+                LazyVStack(alignment: .leading, spacing: Space.l) {
+                    BookmarkSearchField(query: $query, identifier: "wordList.search",
+                                        prompt: "Search words, meanings and series")
+                    kindChips
+                    if let errorMessage {
+                        Text(errorMessage)
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("wordList.error")
+                    }
+                    if shown.isEmpty {
+                        Text(query.isEmpty ? emptyKindMessage : "Nothing matches \u{201C}\(query)\u{201D}.")
+                            .foregroundStyle(.secondary)
+                            .accessibilityIdentifier("wordList.noMatch")
+                    } else {
+                        // Drawn row by row: a list can hold thousands.
+                        LazyVStack(alignment: .leading, spacing: 0) {
+                            ForEach(shown) { entry in
+                                row(entry)
+                                    .cardRow(first: entry.id == shown.first?.id, last: entry.id == shown.last?.id)
+                            }
+                        }
+                        .accessibilityIdentifier("wordList.rows")
+                    }
+                }
+                // On the screen margin line with the section tabs, like Bookmarks.
+                .padding(.vertical, Space.l)
+            }
+        }
+        .task(id: model.activeProfile.id) { words.bind(model) }
+        .fullScreenCover(item: $reader) { ReaderHost(route: $0) }
+        .onDisappear { speaker?.stopSpeaking() }
+    }
+
+    private var emptyKindMessage: String {
+        kind == .phrase ? "No saved phrases yet." : "No saved words yet."
+    }
+
+    // MARK: Filter
+
+    private var kindChips: some View {
+        HStack(spacing: Space.s) {
+            chip("All", nil)
+            chip("Words", .word)
+            chip("Phrases", .phrase)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("wordList.kinds")
+    }
+
+    private func chip(_ title: String, _ value: WordListEntry.Kind?) -> some View {
+        Button(title) { kind = value }
+            .chipStyle(selected: kind == value)
+            .accessibilityAddTraits(kind == value ? .isSelected : [])
+            .accessibilityIdentifier("wordList.kind.\(value?.rawValue ?? "all")")
+    }
+
+    // MARK: Rows
+
+    private func row(_ entry: WordListEntry) -> some View {
+        HStack(alignment: .center, spacing: Space.s) {
+            Button {
+                Task { await open(entry) }
+            } label: {
+                WordListRow(entry: entry, opening: opening == entry.id)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .listRowButtonStyle()
+            .disabled(entry.latest == nil)
+            .accessibilityIdentifier("wordList.entry.\(entry.id)")
+            .contextMenu { menuItems(entry) }
+            Menu {
+                menuItems(entry)
+            } label: {
+                Image(panelName: "ellipsis")
+                    .frame(minWidth: Size.minTarget, minHeight: Size.minTarget)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel("More")
+            .accessibilityIdentifier("wordList.menu.\(entry.id)")
+        }
+    }
+
+    @ViewBuilder
+    private func menuItems(_ entry: WordListEntry) -> some View {
+        if entry.latest != nil {
+            Button {
+                Task { await open(entry) }
+            } label: {
+                Label("Open Page", panelImage: "book")
+            }
+        }
+        if LookupSession.canSpeak {
+            Button {
+                speak(entry)
+            } label: {
+                Label("Speak", panelImage: speakingSymbol(entry))
+            }
+        }
+        Button {
+            UIPasteboard.general.string = entry.text
+        } label: {
+            Label("Copy", panelImage: "doc.on.doc")
+        }
+        if let series = entry.latest?.series {
+            Button {
+                path.append(series)
+            } label: {
+                Label("Go to Series", panelImage: "books.vertical")
+            }
+        }
+        Divider()
+        Button(role: .destructive) {
+            words.remove(entry.id)
+        } label: {
+            Label("Remove", panelImage: "trash")
+        }
+    }
+
+    private func speak(_ entry: WordListEntry) {
+        let speaker = self.speaker ?? LookupSession(isGuest: model.isGuest)
+        self.speaker = speaker
+        speaker.speak(entry.reading ?? entry.text, key: entry.id)
+    }
+
+    private func speakingSymbol(_ entry: WordListEntry) -> String {
+        speaker?.speakerSymbol(entry.id) ?? "speaker.wave.2"
+    }
+
+    /// Loads the series' chapters, then opens the reader on the page the
+    /// entry was last saved from (the way a bookmark opens).
+    private func open(_ entry: WordListEntry) async {
+        guard opening == nil, let seen = entry.latest else { return }
+        opening = entry.id
+        defer { opening = nil }
+        do {
+            let detail = try await model.seriesDetail(seen.series.ref)
+            guard let chapter = detail.chapters.first(where: { $0.id == seen.chapterID }) else {
+                errorMessage = "\(seen.chapterTitle.isEmpty ? "That chapter" : seen.chapterTitle) is no longer on the server."
+                return
+            }
+            errorMessage = nil
+            var series = seen.series
+            series.libraryID = series.libraryID ?? detail.summary.libraryID
+            reader = ReaderRoute(series: series, chapters: detail.chapters, start: chapter, startPage: seen.page)
+            await model.didLoadSeriesDetail(detail)
+        } catch {
+            errorMessage = "Couldn't open \(seen.series.title): \((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)"
+        }
+    }
+}
+
+/// One Word List row: the word and its reading, the first meaning (or a
+/// phrase's translation), then where it was last seen.
+struct WordListRow: View {
+    let entry: WordListEntry
+    var opening = false
+
+    var body: some View {
+        HStack(alignment: .center, spacing: Space.s) {
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                    Text(entry.text)
+                        .font(entry.kind == .word ? Font.title3.weight(.semibold) : Font.body)
+                        .lineLimit(entry.kind == .word ? 1 : 3)
+                    if let reading = entry.reading {
+                        Text(reading)
+                            .font(.subheadline)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                    }
+                }
+                if let summary = entry.summary, !summary.isEmpty {
+                    Text(summary)
+                        .font(.subheadline)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                }
+                if let source {
+                    Text(source)
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                        .lineLimit(1)
+                }
+            }
+            .layoutPriority(1)
+            Spacer(minLength: 0)
+            if opening { ProgressView() }
+        }
+        .padding(.vertical, Space.xs)
+        .accessibilityElement(children: .combine)
+    }
+
+    /// "Series · Chapter 3 · p. 8 · seen 4 times".
+    private var source: String? {
+        guard let seen = entry.latest else { return nil }
+        var parts = [seen.series.title]
+        if !seen.chapterTitle.isEmpty { parts.append(seen.chapterTitle) }
+        parts.append(seen.pageLabel)
+        if entry.timesSeen > 1 { parts.append("seen \(entry.timesSeen) times") }
+        return parts.joined(separator: " · ")
+    }
+}

@@ -13,7 +13,16 @@ struct WelcomeView: View {
     /// Nil until the person changes a tick; then their choice.
     @State private var picked: Set<String>?
 
-    enum Route: Hashable { case addServer, backup }
+    enum Route: Hashable {
+        case addServer, backup
+
+        var action: Welcome.Action {
+            switch self {
+            case .addServer: return .addServer
+            case .backup: return .restoreBackup
+            }
+        }
+    }
 
     static let title = "Welcome to Manga Reader"
 
@@ -96,14 +105,20 @@ struct WelcomeView: View {
             .settingsPage(Self.title) { WelcomeEmblem() }
             #endif
             .navigationDestination(for: Route.self) { route in
-                switch route {
-                case .addServer: ServerEditorView(editing: nil)
-                case .backup:
-                    #if os(tvOS)
-                    WiFiBackupView()
-                    #else
-                    FilesBackupView()
-                    #endif
+                // Both change the whole household, so with a parental PIN
+                // they ask for it, as Settings does (`Welcome.Action`): a
+                // new child profile limited to the Free Library sees this
+                // page too. With no PIN, `PINGate` opens straight away.
+                PINGate(reason: route.action.pinReason) {
+                    switch route {
+                    case .addServer: ServerEditorView(editing: nil)
+                    case .backup:
+                        #if os(tvOS)
+                        WiFiBackupView()
+                        #else
+                        FilesBackupView()
+                        #endif
+                    }
                 }
             }
         }

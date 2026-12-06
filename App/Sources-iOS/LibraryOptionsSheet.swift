@@ -12,6 +12,10 @@ struct LibraryOptionsSheet: View {
     @Environment(AppModel.self) private var model
     let server: ServerConfig
     let category: MangaCategory
+    /// The library's window is regular width (an iPad, not a narrow Split
+    /// View): the sheet opens tall enough for every sort row and the tabs
+    /// are larger. iPhones keep the half-height sheet.
+    var isRegularWidth = false
 
     enum Tab: String, CaseIterable, Identifiable {
         case filter = "Filter"
@@ -49,7 +53,7 @@ struct LibraryOptionsSheet: View {
         // Half height, so the grid behind stays in view and changes live;
         // a tap on it (or anywhere outside the sheet) closes the sheet
         // (John, 2026-11-30), it doesn't open a series.
-        .slideUpSheet()
+        .slideUpSheet(isRegularWidth ? [LibraryOptionsSheetMetrics.regularDetent, .large] : [.medium, .large])
         // Solid: the half-height sheet's default glass let the grid show
         // through the rows and made them hard to read.
         .presentationBackground(Color(uiColor: .systemGroupedBackground))
@@ -63,6 +67,8 @@ struct LibraryOptionsSheet: View {
             ForEach(Tab.allCases) { Text($0.rawValue).tag($0) }
         }
         .pickerStyle(.segmented)
+        // iPad: taller tabs (31 pt read small on a 13-inch screen).
+        .controlSize(isRegularWidth ? .large : .regular)
         .frame(maxWidth: LibraryOptionsSheetMetrics.tabsMaxWidth)
         .frame(maxWidth: .infinity)
         .accessibilityIdentifier("libraryOptions.tabs")
@@ -303,6 +309,10 @@ struct LibraryOptionsSheet: View {
 
 enum LibraryOptionsSheetMetrics {
     static let tabsMaxWidth: CGFloat = 320
+    /// iPad: the sheet's first height, tall enough for the tabs and all six
+    /// sort options without scrolling (half height showed four on a 13-inch
+    /// iPad, 2026-12-02); the large detent stays for the longer Filter tab.
+    static let regularDetent: PresentationDetent = .height(600)
     /// Before iOS 26: how far under the header the rows fade out.
     static let fadeHeight: CGFloat = Space.l
 }

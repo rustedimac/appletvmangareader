@@ -155,6 +155,20 @@ extension GridDensity {
         #endif
     }
 
+    /// Poster width in a window: on a large canvas (`LargeCanvas`, a 13-inch
+    /// iPad or an iPad mini in landscape) the default Grid steps up to
+    /// `LargeCanvas.gridPosterWidth`, so it reads in proportion to the
+    /// larger text there (John, 2026-12-02: "bigger posters only"). A
+    /// Large Grid someone picked stays as it is; so do iPhones and an iPad
+    /// mini in portrait.
+    func points(largeCanvas: Bool) -> CGFloat {
+        #if os(tvOS)
+        points
+        #else
+        largeCanvas && self != .large ? max(points, LargeCanvas.gridPosterWidth) : points
+        #endif
+    }
+
     /// Gap between posters on this device.
     var spacingPoints: CGFloat {
         #if os(tvOS)

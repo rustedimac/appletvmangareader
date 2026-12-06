@@ -100,7 +100,7 @@ struct LookupSourcesView: View {
         Source(id: "database", title: "The dictionary file",
                text: "The dictionary file this app downloads is built from the sources above and is distributed under CC BY-SA 4.0. The files were converted to JSON by the jmdict-simplified project.",
                links: [("CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"),
-                       ("How it is built", "https://github.com/rustedimac/appletvmangareader/blob/main/docs/LOOKUP.md"),
+                       ("How it is built", "https://github.com/rustedimac/ato-reader-downloads/blob/main/docs/LOOKUP.md"),
                        ("jmdict-simplified", "https://github.com/scriptin/jmdict-simplified")]),
     ]
 
