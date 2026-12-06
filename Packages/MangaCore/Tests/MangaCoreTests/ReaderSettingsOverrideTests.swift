@@ -128,7 +128,7 @@ final class ReaderSettingsOverrideTests: XCTestCase {
                 }
             }
             s.adoptSparseReaderOverrides()
-            XCTAssertFalse(s.hasLegacyReaderOverrides, name)
+            XCTAssertFalse(s.adoptSparseReaderOverrides(), "\(name): nothing left to trim")
             for (id, settings) in before {
                 let parts = id.split(separator: "/", maxSplits: 1).map(String.init)
                 let profile = UUID(uuidString: parts[0])!

@@ -586,8 +586,16 @@ final class SavedDataUpgradeTests: XCTestCase {
     }
 
     /// A backup file from this version restores into a fresh install.
+    /// `backup-v1` predates sparse series reader settings (2026-12-06) and
+    /// lacks the newest fixture's second series override; the newer file
+    /// was exported from the newest fixture.
     func testBackupRestoresIntoAFreshInstall() throws {
-        let records = try MangaBackup.parse(SavedJSON.load("backup-v1"))
+        try checkBackupRestores("backup-v1", missingOverrides: ["5A1D2C3B-CCCC-4E5F-8A9B-00000000000C|k-55"])
+        try checkBackupRestores("backup-v1-2026-12-06-sparse-overrides", missingOverrides: [])
+    }
+
+    private func checkBackupRestores(_ name: String, missingOverrides: Set<String>) throws {
+        let records = try MangaBackup.parse(SavedJSON.load(name))
         XCTAssertFalse(records.isEmpty)
         let (saved, _) = try decodeState(SavedJSON.load(SavedFormats.newestAppState))
         var fresh = AppState.initial()
@@ -606,7 +614,11 @@ final class SavedDataUpgradeTests: XCTestCase {
                 XCTAssertEqual(after.progress[key]?.page, p.page, "\(profile.name) \(key)")
                 XCTAssertTrue(p.readChapterIDs.isSubset(of: after.progress[key]?.readChapterIDs ?? []), key)
             }
-            XCTAssertEqual(after.readerOverrides.keys.sorted(), before.readerOverrides.keys.sorted(), profile.name)
+            XCTAssertEqual(after.readerOverrides.keys.sorted(),
+                           before.readerOverrides.keys.filter { !missingOverrides.contains($0) }.sorted(), "\(name) \(profile.name)")
+            for (key, override) in after.readerOverrides where !missingOverrides.contains(key) && !override.isLegacyFullCopy {
+                XCTAssertEqual(override, before.readerOverrides[key], "\(name) \(key)")
+            }
             XCTAssertEqual(after.browse?.home, before.browse?.home, profile.name)
         }
     }

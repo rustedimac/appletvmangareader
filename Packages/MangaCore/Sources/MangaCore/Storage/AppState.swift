@@ -641,10 +641,10 @@ public struct AppState: Codable, Hashable, Sendable {
         mutateData(profile) { $0.readerOverrides[ref.storageKey] = nil }
     }
 
-    /// Whether any profile still has a series' settings saved as a full
-    /// copy (`adoptSparseReaderOverrides()`).
+    /// Whether `adoptSparseReaderOverrides()` would trim anything.
     public var hasLegacyReaderOverrides: Bool {
-        profileData.values.contains { $0.readerOverrides.values.contains(where: \.isLegacyFullCopy) }
+        var copy = self
+        return copy.adoptSparseReaderOverrides()
     }
 
     /// Trims series settings saved as full copies (every build before
@@ -656,13 +656,15 @@ public struct AppState: Codable, Hashable, Sendable {
     /// that are already sparse. Returns whether anything changed.
     @discardableResult
     public mutating func adoptSparseReaderOverrides() -> Bool {
-        guard hasLegacyReaderOverrides else { return false }
         var changed = false
         for (key, var data) in profileData {
             var touched = false
             for (series, override) in data.readerOverrides where override.isLegacyFullCopy {
                 let trimmed = override.pruned(against: data.defaultReaderSettings,
                                               keeping: ReaderSettingsOverride.seriesShapedKeys)
+                // A copy that differs from the default in every setting it
+                // holds stays as it is (and still looks like a full copy).
+                guard trimmed != override else { continue }
                 data.readerOverrides[series] = trimmed.isEmpty ? nil : trimmed
                 touched = true
             }
