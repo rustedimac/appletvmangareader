@@ -3,7 +3,7 @@ import MangaCore
 
 /// Comes in with the app after the launch splash when a server didn't
 /// answer before Home stopped waiting (`SlowServersNotice`): one short
-/// line at the top naming the servers, gone by itself after a few seconds.
+/// line above the tab bar naming the servers, gone by itself after a few seconds.
 /// A tap opens Library, where each server's row says what's wrong.
 struct SlowServersBanner: View {
     let names: [String]
@@ -41,9 +41,8 @@ struct SlowServersBanner: View {
             .accessibilityElement(children: .combine)
             .accessibilityHint("\(SlowServersNotice.detail) Opens Library.")
             .accessibilityIdentifier("slowServersBanner")
-            .padding(.top, Space.s)
             .padding(.horizontal, Space.l) // margin-ok: keeps the floating note off the screen edges
-            .transition(.move(edge: .top).combined(with: .opacity))
+            .transition(.move(edge: .bottom).combined(with: .opacity))
             .task {
                 UIAccessibility.post(notification: .announcement, argument: "\(title). \(SlowServersNotice.detail)")
                 try? await Task.sleep(for: Self.duration)
@@ -51,4 +50,12 @@ struct SlowServersBanner: View {
             }
         }
     }
+}
+
+/// The servers the note names, set by RootView when the launch splash
+/// ends and cleared when the note goes.
+@MainActor @Observable
+final class SlowServersNote {
+    static let shared = SlowServersNote()
+    var names: [String] = []
 }

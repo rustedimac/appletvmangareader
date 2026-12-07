@@ -21,8 +21,6 @@ struct RootView: View {
     /// launch until it has played once. Never again in this run, so a
     /// return from the background doesn't replay it.
     @State private var launchMotionPending = LaunchSplashPolicy.isEnabled
-    /// Servers Home stopped waiting for at launch (`SlowServersBanner`).
-    @State private var slowServers: [String] = []
     #endif
     private var shortcuts: ShortcutRouter { .shared }
 
@@ -50,17 +48,6 @@ struct RootView: View {
             .animation(.easeOut(duration: 0.3), value: showsSplash)
             #if os(iOS)
             .animation(.easeOut(duration: 0.3), value: launchMotionPending)
-            .overlay(alignment: .top) {
-                if !slowServers.isEmpty {
-                    SlowServersBanner(names: slowServers) {
-                        tab = "library"
-                        slowServers = []
-                    } dismiss: {
-                        slowServers = []
-                    }
-                }
-            }
-            .animation(.easeOut(duration: 0.3), value: slowServers)
             #endif
             .onChange(of: homeReady, initial: true) { _, ready in
                 if ready { splashPending = false }
@@ -186,7 +173,8 @@ struct RootView: View {
     private func finishLaunchMotion() {
         launchMotionPending = false
         guard showsMainTabs else { return }
-        slowServers = SlowServersNotice.servers(in: model.home.sections(for: model.contentKey)).map(\.name)
+        // Shown above Home's tab bar (`IOSMainTabs`).
+        SlowServersNote.shared.names = SlowServersNotice.servers(in: model.home.sections(for: model.contentKey)).map(\.name)
     }
     #endif
 

@@ -74,6 +74,10 @@ struct IOSMainTabs: View {
         TabView(selection: $tab) {
             Tab("Home", systemImage: "house", value: "home") {
                 screen { HomeView() }
+                    // After the launch splash: the servers Home stopped
+                    // waiting for, just above the tab bar or the iPad menu,
+                    // clear of the title and the first rows.
+                    .overlay(alignment: .bottom) { slowServersNote }
             }
             .accessibilityIdentifier("tab.home")
             Tab("Library", systemImage: "books.vertical", value: "library") {
@@ -98,6 +102,19 @@ struct IOSMainTabs: View {
         }
         // Not `.sidebarAdaptable`: no sidebar button, no sidebar.
         .tabViewStyle(.tabBarOnly)
+    }
+
+    @ViewBuilder
+    private var slowServersNote: some View {
+        let note = SlowServersNote.shared
+        SlowServersBanner(names: note.names) {
+            tab = "library"
+            note.names = []
+        } dismiss: {
+            note.names = []
+        }
+        .padding(.bottom, usesMenu ? IPadTabMenuMetrics.searchSize + IPadTabMenuMetrics.edge + Space.s : Space.s)
+        .animation(.easeOut(duration: 0.3), value: note.names)
     }
 
     /// A tab's screen: the window's real size class, and with the iPad menu
