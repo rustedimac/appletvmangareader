@@ -169,7 +169,7 @@ final class OnDeckUITests: XCTestCase {
         toggle.switches.firstMatch.tap()
         // The switch itself first: a tap while the page still slides in
         // can miss it, which is the test's doing, not the bar's.
-        if !NSPredicate(format: "value == '0'").evaluate(with: toggle) {
+        if toggle.value as? String != "0" {
             sleep(1)
             if toggle.value as? String == "1" { toggle.switches.firstMatch.tap() }
         }
