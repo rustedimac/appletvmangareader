@@ -376,17 +376,21 @@ jobs:
     # PRs from this repository run on the maintainer's Mac while MAC_RUNNER
     # is "on" (forks stay on GitHub), with the tvOS job's guards: disk check,
     # dedicated "CI ..." simulators per runner, tools/mac_slot.py, cleanup.
-    runs-on: ${{ (github.event_name == 'pull_request' && vars.MAC_RUNNER == 'on' && github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.ios_where == 'mac') && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
+    # Full suites (merges, nightly, manual runs) run on the Mac too: on
+    # GitHub's VMs the full iOS suite runs past the 3-hour limit, so every
+    # merge's iOS job there was cancelled (2026-12-07) and main never
+    # reported. Same rule as the tvOS job.
+    runs-on: ${{ (vars.MAC_RUNNER == 'on' && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && needs.changes.outputs.ios_where == 'mac'))) && fromJSON('["self-hosted","macOS","mangareader-mac"]') || 'xcode-27' }}
     # The limit includes the wait in the Mac's simulator queue: on PR #223
     # (run 46814807689) the job waited 42 minutes for a slot, ran tests
     # for 17 with none failing, and hit the old 60. Same limit as tvOS.
     timeout-minutes: 180
-    # Merges: only the newest merge's iOS job waits (John 2026-12-06, like
-    # mac-main-tvos). A running suite finishes; a newer merge replaces an
+    # Merges: only the newest merge's iOS job waits (John 2026-12-06,
+    # mac-main-ios like mac-main-tvos). A running suite finishes; a newer merge replaces an
     # older waiting one, since it contains its changes. On 2026-12-05, 20
     # merge suites (75-180 min each on GitHub) queued ahead of every PR job.
     concurrency:
-      group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && 'gh-main-ios' || format('ios-{0}', github.run_id) }}
+      group: ${{ (github.event_name == 'push' && github.ref == 'refs/heads/main') && (vars.MAC_RUNNER == 'on' && 'mac-main-ios' || 'gh-main-ios') || format('ios-{0}', github.run_id) }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v7
