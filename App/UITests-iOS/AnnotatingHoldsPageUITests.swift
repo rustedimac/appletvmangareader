@@ -77,7 +77,12 @@ final class AnnotatingHoldsPageUITests: XCTestCase {
         tapsAndSwipes()
         setAnnotating(false)
         expectPage("1 / 6")
-        // Annotate off: the same tap turns again, once the bars settle.
+        // Annotate off: no ink touch is left down (it would keep the
+        // reader's taps and swipes off), and the same tap turns again.
+        let status = element("reader.annotations.status")
+        let up = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS 'ink touch up'"), object: status)
+        XCTAssertEqual(XCTWaiter().wait(for: [up], timeout: 5), .completed,
+                       "An ink touch stayed down: \(status.exists ? (status.value as? String ?? "") : "<no status>")")
         sleep(1)
         point(0.1, 0.5).tap()
         expectPage("2 / 6")
