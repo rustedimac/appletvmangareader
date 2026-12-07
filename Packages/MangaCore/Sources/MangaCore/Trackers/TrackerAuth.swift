@@ -16,7 +16,7 @@ public struct TrackerConfiguration: Equatable, Sendable {
 
     public static let defaultRedirectURL = URL(string: "https://rustedimac.github.io/ato-reader-downloads/oauth/")!
     /// The scheme the bridge page hands results to on iPhone and iPad.
-    public static let appCallbackScheme = "mangareader-tracker"
+    public static let appCallbackScheme = "atoreader-tracker"
 
     public init(aniListClientID: String?, myAnimeListClientID: String?,
                 redirectURL: URL = TrackerConfiguration.defaultRedirectURL) {
@@ -52,7 +52,7 @@ public struct TrackerConfiguration: Equatable, Sendable {
 /// coming back. Lives only in memory on the device that started it.
 ///
 /// `state` = `<service>.<nonce>.<return>`, where `<return>` is `app` (the
-/// bridge page opens `mangareader-tracker://callback`) or the base64url of
+/// bridge page opens `atoreader-tracker://callback`) or the base64url of
 /// the Apple TV's phone-page address (the bridge sends the phone there).
 /// A result is accepted only with this attempt's nonce, within `lifetime`.
 public struct TrackerSignIn: Equatable, Sendable {

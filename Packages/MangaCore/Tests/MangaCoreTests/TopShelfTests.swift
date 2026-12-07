@@ -7,7 +7,7 @@ final class DeepLinkTests: XCTestCase {
 
     func testSeriesLinkRoundTrips() {
         let link = DeepLink.series(ref, profile: profile)
-        XCTAssertEqual(link.url.scheme, "mangareader")
+        XCTAssertEqual(link.url.scheme, "atoreader")
         XCTAssertEqual(link.url.host, "series")
         XCTAssertEqual(DeepLink(url: link.url), link)
     }
@@ -22,14 +22,14 @@ final class DeepLinkTests: XCTestCase {
     func testRejectsBadLinks() {
         let server = ref.serverID.uuidString
         XCTAssertNil(DeepLink(url: URL(string: "https://series?server=\(server)&series=1")!))
-        XCTAssertNil(DeepLink(url: URL(string: "mangareader://series?server=nope&series=1")!))
-        XCTAssertNil(DeepLink(url: URL(string: "mangareader://series?server=\(server)")!))
-        XCTAssertNil(DeepLink(url: URL(string: "mangareader://read?server=\(server)&series=1")!))
-        XCTAssertNil(DeepLink(url: URL(string: "mangareader://other?server=\(server)&series=1")!))
+        XCTAssertNil(DeepLink(url: URL(string: "atoreader://series?server=nope&series=1")!))
+        XCTAssertNil(DeepLink(url: URL(string: "atoreader://series?server=\(server)")!))
+        XCTAssertNil(DeepLink(url: URL(string: "atoreader://read?server=\(server)&series=1")!))
+        XCTAssertNil(DeepLink(url: URL(string: "atoreader://other?server=\(server)&series=1")!))
     }
 
     func testNegativePageClampsToZero() {
-        let url = URL(string: "mangareader://read?server=\(ref.serverID.uuidString)&series=1&chapter=c&page=-3")!
+        let url = URL(string: "atoreader://read?server=\(ref.serverID.uuidString)&series=1&chapter=c&page=-3")!
         XCTAssertEqual(DeepLink(url: url), .read(SeriesRef(serverID: ref.serverID, seriesID: "1"),
                                                  chapterID: "c", page: 0, profile: nil))
     }

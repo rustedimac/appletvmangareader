@@ -128,7 +128,7 @@ final class TrackerAuthTests: XCTestCase {
 
     func testAcceptsOnlyItsOwnFreshResult() throws {
         let a = TrackerSignIn(service: .aniList, returnTo: .app, now: start, nonce: "N")
-        let url = URL(string: "mangareader-tracker://callback#access_token=tok&token_type=Bearer&expires_in=31536000&state=anilist.N.app")!
+        let url = URL(string: "atoreader-tracker://callback#access_token=tok&token_type=Bearer&expires_in=31536000&state=anilist.N.app")!
         let params = TrackerSignIn.parameters(in: url)
         XCTAssertEqual(try a.accept(params, now: start.addingTimeInterval(30)),
                        .token(TrackerToken(accessToken: "tok", expiresAt: start.addingTimeInterval(30 + 31_536_000))))
@@ -141,7 +141,7 @@ final class TrackerAuthTests: XCTestCase {
         XCTAssertThrowsError(try a.accept(["code": "c", "state": "myanimelist.N.app"], now: start))
 
         let m = TrackerSignIn(service: .myAnimeList, returnTo: .app, now: start, nonce: "M")
-        let mp = TrackerSignIn.parameters(in: URL(string: "mangareader-tracker://callback?code=xyz&state=myanimelist.M.app")!)
+        let mp = TrackerSignIn.parameters(in: URL(string: "atoreader-tracker://callback?code=xyz&state=myanimelist.M.app")!)
         XCTAssertEqual(try m.accept(mp, now: start), .code("xyz"))
     }
 
