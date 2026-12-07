@@ -34,7 +34,7 @@ struct LookupPanel: View {
                                        range: selection.token?.range,
                                        canTranslateMeanings: !LookupTranslation.isSimulator)
                     } else if let token = selection.token, token.isUnknownJapanese {
-                        LookupUnknownCard(surface: token.surface, kanji: lookup.kanji(in: token.surface), text: lookup.text)
+                        LookupUnknownCard(surface: token.surface, kanji: lookup.kanji(in: token.surface), lookup: lookup, text: lookup.text)
                     }
                 }
             }
@@ -538,7 +538,7 @@ struct LookupCardView: View {
     }
 
     private var kanji: some View {
-        LookupKanjiList(kanji: card.kanji, text: text)
+        LookupKanjiList(kanji: card.kanji, lookup: lookup, text: text)
     }
 
     static func readings(_ info: KanjiInfo) -> String {
@@ -742,6 +742,7 @@ struct LookupSaveButton: View {
 struct LookupUnknownCard: View {
     let surface: String
     let kanji: [KanjiInfo]
+    let lookup: LookupSession
     let text: LookupText
 
     var body: some View {
@@ -756,7 +757,7 @@ struct LookupUnknownCard: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("lookup.card.unknown")
             if !kanji.isEmpty {
-                LookupKanjiList(kanji: kanji, text: text)
+                LookupKanjiList(kanji: kanji, lookup: lookup, text: text)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -768,31 +769,24 @@ struct LookupUnknownCard: View {
 }
 
 /// A word's kanji: meanings, readings, strokes and grade, under a divider.
+/// A tap on one opens its page (`LookupKanjiDetail`, John 2026-12-07).
 struct LookupKanjiList: View {
     let kanji: [KanjiInfo]
+    let lookup: LookupSession
     let text: LookupText
+    @State private var opened: LookupOpenedKanji?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Space.s) {
             Divider()
             ForEach(kanji, id: \.literal) { info in
-                HStack(alignment: .firstTextBaseline, spacing: Space.m) {
-                    Text(info.literal)
-                        .font(.title2)
-                    VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(info.meanings.prefix(4).joined(separator: ", "))
-                            .font(.subheadline)
-                        Text(LookupCardView.readings(info))
-                            .font(.caption)
-                            .foregroundStyle(.secondary)
-                        if let detail = LookupCardView.detail(info, text) {
-                            Text(detail)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                        }
-                    }
+                Button {
+                    opened = LookupOpenedKanji(info: info)
+                } label: {
+                    row(info)
                 }
-                .accessibilityElement(children: .combine)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("lookup.kanji.\(info.literal)")
             }
             if text.language != "en" {
                 Text(text(.kanjiInEnglish))
@@ -801,6 +795,138 @@ struct LookupKanjiList: View {
             }
         }
         .accessibilityIdentifier("lookup.card.kanji")
+        .sheet(item: $opened) { opened in
+            LookupKanjiDetail(info: opened.info, lookup: lookup, text: text)
+        }
+    }
+
+    private func row(_ info: KanjiInfo) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Space.m) {
+            Text(info.literal)
+                .font(.title2)
+            VStack(alignment: .leading, spacing: Space.xxs) {
+                Text(info.meanings.prefix(4).joined(separator: ", "))
+                    .font(.subheadline)
+                Text(LookupCardView.readings(info))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                if let detail = LookupCardView.detail(info, text) {
+                    Text(detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // It opens a page: the chevron says so.
+            Image(systemName: "chevron.forward")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// The kanji a tap opened (`LookupKanjiList`).
+struct LookupOpenedKanji: Identifiable {
+    var info: KanjiInfo
+    var id: String { info.literal }
+}
+
+/// One kanji's page: every meaning, its on and kun readings, strokes and
+/// grade, and common words written with it. One level only (John,
+/// 2026-12-07): nothing on it opens another page, so one swipe down or the
+/// close button is always the way back to the card.
+struct LookupKanjiDetail: View {
+    let info: KanjiInfo
+    let lookup: LookupSession
+    let text: LookupText
+    @Environment(\.dismiss) private var dismiss
+    @State private var words: [LookupKanjiWord]?
+    /// The character large enough to see its strokes; grows with text size.
+    @ScaledMetric(relativeTo: .largeTitle) private var glyphSize: CGFloat = 72
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    HStack(alignment: .center, spacing: Space.m) {
+                        Text(info.literal)
+                            .font(.system(size: glyphSize)) // design-ok: the kanji itself, scaled with Dynamic Type
+                            .accessibilityIdentifier("lookup.kanjiDetail.literal")
+                        VStack(alignment: .leading, spacing: Space.xxs) {
+                            Text(info.meanings.joined(separator: ", "))
+                                .font(.title3)
+                                .fixedSize(horizontal: false, vertical: true)
+                            if let detail = LookupCardView.detail(info, text) {
+                                Text(detail)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .accessibilityElement(children: .combine)
+                } footer: {
+                    if text.language != "en" { Text(text(.kanjiInEnglish)) }
+                }
+                if !info.on.isEmpty {
+                    Section(text(.kanjiOnReadings)) {
+                        Text(info.on.joined(separator: "、"))
+                            .font(.title3)
+                            .textSelection(.enabled)
+                    }
+                }
+                if !info.kun.isEmpty {
+                    Section(text(.kanjiKunReadings)) {
+                        Text(info.kun.joined(separator: "、"))
+                            .font(.title3)
+                            .textSelection(.enabled)
+                    }
+                }
+                Section(text(.kanjiWords)) {
+                    if let words {
+                        // Plain rows: nothing here opens a deeper page.
+                        ForEach(words) { word in
+                            VStack(alignment: .leading, spacing: Space.xxs) {
+                                HStack(alignment: .firstTextBaseline, spacing: Space.xs) {
+                                    Text(word.text)
+                                        .font(.title3)
+                                    if word.reading != word.text {
+                                        Text(word.reading)
+                                            .font(.subheadline)
+                                            .foregroundStyle(.secondary)
+                                    }
+                                }
+                                Text(word.meaning)
+                                    .font(.subheadline)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .accessibilityElement(children: .combine)
+                        }
+                    } else {
+                        ProgressView()
+                    }
+                }
+                .accessibilityIdentifier("lookup.kanjiDetail.words")
+            }
+            .navigationTitle(info.literal)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Label(text(.close), systemImage: "xmark")
+                            .labelStyle(.iconOnly)
+                    }
+                    .accessibilityIdentifier("lookup.kanjiDetail.close")
+                }
+            }
+        }
+        .presentationDragIndicator(.visible)
+        .accessibilityIdentifier("lookup.kanjiDetail")
+        .task { words = await lookup.kanjiWords(info.literal) }
     }
 }
 

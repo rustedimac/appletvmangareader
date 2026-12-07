@@ -431,6 +431,40 @@ final class LookupUITests: XCTestCase {
         expectPage("1 / 6")
     }
 
+    /// A kanji in the card opens its own page (John, 2026-12-07): every
+    /// meaning, on and kun readings, common words with it. One level only:
+    /// the close button or one swipe down is back on the card.
+    func testAKanjiOpensItsPageOneLevelDeep() {
+        launchReader(["-readerLookUp", "1"])
+        waitForPage()
+        open(spot(.horizontal))
+        let cat = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.word.' AND label == '猫'")).firstMatch
+        XCTAssertTrue(cat.waitForExistence(timeout: 3), "No 猫 word")
+        cat.tap()
+        let kanji = app.buttons["lookup.kanji.猫"]
+        XCTAssertTrue(kanji.waitForExistence(timeout: 3), "No 猫 kanji row:\n\(app.debugDescription)")
+        for _ in 0..<4 where !kanji.isHittable { element("lookup.panel").swipeUp() }
+        kanji.tap()
+        let literal = element("lookup.kanjiDetail.literal")
+        XCTAssertTrue(literal.waitForExistence(timeout: 5), "No kanji page:\n\(app.debugDescription)")
+        XCTAssertTrue(literal.label.contains("猫"), "Page shows \(literal.label)")
+        XCTAssertTrue(element("lookup.kanjiDetail.words").waitForExistence(timeout: 5), "No words section")
+        // Nothing on the page opens a deeper one.
+        XCTAssertFalse(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'lookup.kanji.'")).firstMatch.isHittable,
+                       "A kanji row is still tappable under the page")
+        app.buttons["lookup.kanjiDetail.close"].tap()
+        XCTAssertTrue(literal.waitForNonExistence(timeout: 3), "Close didn't go back")
+        XCTAssertTrue(element("lookup.card.word").exists, "The card went away")
+
+        for _ in 0..<4 where !kanji.isHittable { element("lookup.panel").swipeUp() }
+        kanji.tap()
+        XCTAssertTrue(literal.waitForExistence(timeout: 5), "No kanji page the second time")
+        app.navigationBars.firstMatch.swipeDown(velocity: .fast)
+        XCTAssertTrue(literal.waitForNonExistence(timeout: 3), "A swipe down didn't go back")
+        XCTAssertTrue(element("lookup.card.word").exists, "The card went away")
+        closePanel()
+    }
+
     /// Word List (docs/WORD_LIST.md): Save Word and Save Phrase fill in and
     /// say Saved; a second tap takes the word out again.
     func testSaveWordAndPhraseToTheWordList() {

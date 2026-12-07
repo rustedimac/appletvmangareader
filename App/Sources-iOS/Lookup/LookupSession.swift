@@ -144,6 +144,19 @@ final class LookupSession {
         return text.filter { JapaneseText.isKanji($0) && seen.insert($0).inserted }.compactMap { dictionary.kanji($0) }
     }
 
+    /// Common words written with a kanji, for its detail page, read off the
+    /// main thread (the dictionary scans its forms for this).
+    func kanjiWords(_ literal: String) async -> [LookupKanjiWord] {
+        guard let dictionary = model.finder?.dictionary, let character = literal.first else { return [] }
+        return await Task.detached(priority: .userInitiated) {
+            dictionary.words(containing: character).compactMap { word in
+                guard let entry = dictionary.entry(word.entry) else { return nil }
+                return LookupKanjiWord(id: word.entry, text: word.text, reading: entry.reading(for: word.text),
+                                       meaning: entry.senses.first?.glosses.prefix(3).joined(separator: "; ") ?? "")
+            }
+        }.value
+    }
+
     /// The language results are shown in (`LookupLanguage.resolve`).
     var target: String { LookupLanguage.resolve(languageSetting) }
     /// The panel's own words in `target`.
@@ -794,4 +807,12 @@ private final class LookupSpeechEvents: NSObject, AVSpeechSynthesizerDelegate, @
         nonisolated(unsafe) let utterance = utterance
         Task { @MainActor in self.ended(utterance) }
     }
+}
+
+/// A common word written with a kanji, on the kanji's detail page.
+struct LookupKanjiWord: Identifiable, Equatable, Sendable {
+    var id: Int
+    var text: String
+    var reading: String
+    var meaning: String
 }
