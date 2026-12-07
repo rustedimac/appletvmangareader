@@ -75,9 +75,9 @@ struct LaunchMotionSplash: View {
 
     /// Milliseconds into the motion for this frame.
     private func elapsed(at date: Date) -> Double {
-        if mode == .mask || stillAtEnd { return LaunchSplashMark.length }
+        if mode == .mask || stillAtEnd { return LaunchSplashMotion.duration }
         guard let start else { return 0 }
-        return min(date.timeIntervalSince(start) * 1000, LaunchSplashMark.length)
+        return min(date.timeIntervalSince(start) * 1000, LaunchSplashMotion.duration)
     }
 
     private func play() async {
@@ -86,7 +86,7 @@ struct LaunchMotionSplash: View {
             try? await Task.sleep(for: LaunchSplashLayout.reduceMotionHold)
         } else {
             start = Date()
-            try? await Task.sleep(for: .milliseconds(Int(LaunchSplashMark.length.rounded(.up))))
+            try? await Task.sleep(for: .milliseconds(Int(LaunchSplashMotion.duration.rounded(.up))))
             stillAtEnd = true
             start = nil
             try? await Task.sleep(for: LaunchSplashLayout.endHold)
