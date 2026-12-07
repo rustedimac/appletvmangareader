@@ -563,6 +563,9 @@ private struct SeriesDetailContent: View {
                 sortButton
                 moreMenu
             }
+            // One height for the row: each label fills it (seriesActionFill),
+            // so a taller glyph in one button grows all three alike.
+            .fixedSize(horizontal: false, vertical: true)
             .buttonStyle(.bordered)
         }
         #endif
@@ -595,6 +598,7 @@ private struct SeriesDetailContent: View {
             model.toggleFavorite(summary)
         } label: {
             Label(favorite ? "Favorited" : "Favorite", panelImage: favorite ? "heart.fill" : "heart")
+                .seriesActionFill()
         }
         .accessibilityIdentifier("series.favorite")
         .accessibilityValue(favorite ? "on" : "off")
@@ -607,6 +611,7 @@ private struct SeriesDetailContent: View {
                 newestFirst.toggle()
             } label: {
                 Label(newestFirst ? "Newest First" : "Oldest First", panelImage: "arrow.up.arrow.down")
+                    .seriesActionFill()
             }
             .accessibilityIdentifier("series.sort")
         }
@@ -661,10 +666,9 @@ private struct SeriesDetailContent: View {
                         .frame(width: 0)
                 }
                 .frame(minWidth: SeriesActionMetrics.moreGlyphWidth)
-                // An overlay, so the glyph never sets the height: the Panel
-                // ellipsis box is taller than Favorite's label line and made
-                // More 2.5 pt taller (LargeScreenLayoutUITests).
+                // An overlay, so the glyph never sets the height.
                 .overlay { Image(panelName: "ellipsis") }
+                .seriesActionFill()
                 .accessibilityElement()
                 .accessibilityLabel("More")
                 #else
@@ -1037,6 +1041,18 @@ enum SeriesActionMetrics {
     static let moreGlyphWidth: CGFloat = 22
 }
 #endif
+
+private extension View {
+    /// Touch: the label fills the action row's height, so Favorite, the
+    /// sort button and "…" are one height whichever glyph is tallest.
+    @ViewBuilder func seriesActionFill() -> some View {
+        #if os(iOS)
+        frame(maxHeight: .infinity)
+        #else
+        self
+        #endif
+    }
+}
 
 private struct ChapterRow: View {
     let chapter: Chapter
