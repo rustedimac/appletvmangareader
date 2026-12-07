@@ -32,7 +32,7 @@ instead of the Siri Remote. Status of each step is in section 9.
 - **iPad**: the same `TabView` with its tab bar hidden in regular width; the tabs are a floating glass menu in the bottom right corner (`IPadTabMenu`), in one row; every page ends with room to scroll its last row clear of it. No sidebar, no top tab bar; servers open from the Library tab, and Collection's sections sit centered in its top bar. In Split View and Slide Over the window gets compact width and the app switches to the iPhone layout by size class, not by device.
 - The reader opens as a `fullScreenCover` from series detail on both (it already does on tvOS). On iPad the cover takes the whole window, never a sheet.
 - Swipe back works everywhere (no custom back buttons). Swipe down on the reader's chrome-hidden page does nothing (no accidental dismiss); the close button and the chrome's back arrow close it.
-- Hardware keyboards, Bluetooth page turners and foot pedals in the readers: arrows, Page Up / Page Down, Space, Enter and Esc, with key repeat (docs/CONTROLS.md, "Keyboards and page turners"; `ReaderKeyMapping`, caught by `ReaderKeyCatcher`). ⌘F opens Search, ⌘, Settings (`.keyboardShortcut`).
+- Hardware keyboards, Bluetooth page turners and foot pedals in the readers: arrows, Page Up / Page Down, Space, Enter and Esc, with key repeat (docs/CONTROLS.md, "Keyboards and page turners"; `ReaderKeyMapping`, caught by `ReaderKeyCatcher`). ⌘F for Search and ⌘, for Settings are not built yet (docs/HIG_AUDIT.md D3).
 
 ## 3. Reader on touch
 
