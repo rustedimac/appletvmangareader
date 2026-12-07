@@ -14,10 +14,9 @@ There is no always-listening microphone: Siri listens, the app only answers.
 | "Check for new chapters in Manga Reader" | `CheckNewChaptersIntent` | no | Refreshes every favorite from its server and names the ones whose newest chapter or unread count went up. |
 | "Show unread in Manga Reader" | `ShowUnreadIntent` | yes | Names the favorites with unread chapters (most first) and opens Favorites sorted by Unread. |
 | "Random manga in Manga Reader" | `RandomSeriesIntent` | yes | A series page picked from favorites, History and Home's rows (never a Blurred one). |
+| "Next chapter / Previous chapter / Bookmark this page / Night mode on / Night mode off / Start annotating / Stop annotating in Manga Reader" | `ReaderCommandIntent` | no (acts on the open reader) | Next or previous chapter (says its title, or that it's the last/first); bookmarks the page on screen (never removes one); Picture > Color to Night (Invert) or Normal, saved like the menu does; annotating on iPhone and iPad. With no reader open it says to open a chapter first. |
 
-Planned next, in their own PRs: reader commands (next/previous chapter,
-bookmark this page, night mode, start/stop annotating), switching profile on
-Apple TV, a series by its name (with romaji, English and kana names, and a
+Planned next, in their own PRs: switching profile on Apple TV, a series by its name (with romaji, English and kana names, and a
 typed or picked fallback), and the Word List review once the Word List lands.
 Read Aloud's voice commands ("Read my book", "Pause reading") belong to the
 Read Aloud work (plan/epub-pdf-readers.md, section 6) and will use the same
@@ -27,7 +26,8 @@ router.
 
 - `App/Sources/Shortcuts/AppShortcuts.swift`: the intents and
   `MangaReaderShortcuts` (the App Shortcuts provider: the phrases Siri knows
-  without setup). An app gets at most ten App Shortcuts; six are used.
+  without setup). An app gets at most ten App Shortcuts; seven are used (the reader
+  commands share one through a choice parameter).
   Every intent also shows in the Shortcuts app, where people can give it
   their own wording (iPhone and iPad; Apple TV has no Shortcuts app).
 - `App/Sources/Shortcuts/ShortcutRouter.swift`: intents read the model set
@@ -36,7 +36,10 @@ router.
   the main tabs show (after "Who's reading?" and the welcome); a series or
   chapter goes through the Top Shelf route (`AppModel.route(for:)`), which
   closes the picker and asks for the PIN where the profile needs one.
-  `CollectionView` picks up a requested section.
+  `CollectionView` picks up a requested section. `ReaderView` registers its
+  session (and, on iPhone and iPad, its annotations) as
+  `ShortcutRouter.reader` for the reader commands; the controls tutorial
+  doesn't.
 - `Packages/MangaCore/Sources/MangaCore/Shortcuts/ShortcutAnswers.swift`:
   what each command picks and says, tested in `ShortcutAnswersTests`.
 - Lists built from local data (History, favorites) first wait for the
