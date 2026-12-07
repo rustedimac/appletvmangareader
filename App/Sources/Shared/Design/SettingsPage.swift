@@ -1,4 +1,5 @@
 import SwiftUI
+import MangaCore
 
 /// The tvOS Settings layout: the page's symbol and title in a fixed column on
 /// the leading side, and the form in a column of at most `Size.formColumn` on
@@ -63,6 +64,8 @@ struct SettingsPage<Hero: View, Content: View>: View {
                         .font(.title3.weight(.semibold))
                         .multilineTextAlignment(.center)
                         .lineLimit(3)
+                        // "ato。Reader" is read as "Ato Reader".
+                        .accessibilityLabel(AppName.spoken(title))
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("settingsPage.title")
                 }
@@ -181,6 +184,10 @@ struct SettingsHeader: View {
 /// error. iPhone and iPad keep the system footer style.
 struct SettingsFooter: View {
     private let text: Text
+    /// Set when the footer names the app, so "ato。Reader" is read as
+    /// "Ato Reader". Pass such text as a `String` (`"…" as String`): a
+    /// localized key can't be read back.
+    private var spokenLabel: String?
 
     init(_ key: LocalizedStringKey) {
         text = Text(key)
@@ -189,13 +196,19 @@ struct SettingsFooter: View {
     @_disfavoredOverload
     init<S: StringProtocol>(_ string: S) {
         text = Text(string)
+        let plain = String(string)
+        if plain.contains(AppName.mark) { spokenLabel = AppName.spoken(plain) }
     }
 
     /// `TextStyle.detail` everywhere: 29 pt on Apple TV (the system footer
     /// is caption size there) and subheadline on iPhone and iPad (the
     /// system footnote read too small, John 2026-12-01).
     var body: some View {
-        text.font(TextStyle.detail)
+        if let spokenLabel {
+            text.font(TextStyle.detail).accessibilityLabel(spokenLabel)
+        } else {
+            text.font(TextStyle.detail)
+        }
     }
 }
 

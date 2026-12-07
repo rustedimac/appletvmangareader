@@ -24,7 +24,7 @@ struct WelcomeView: View {
         }
     }
 
-    static let title = "Welcome to Manga Reader"
+    static let title = "Welcome to \(AppName.written)"
 
     static let explanation = """
         Read from your own Kavita, Komga, Suwayomi or OPDS server, or start right away with the Free Library: \
@@ -39,7 +39,7 @@ struct WelcomeView: View {
                     // iPhone/iPad: the title is part of the page, centered
                     // under the emblem and wrapping onto a second line, the
                     // way system welcome screens look. No navigation title:
-                    // a large one was cut off ("Welcome to Manga Re…") and
+                    // a large one was cut off (the old name was cut to "Welcome to Manga Re…") and
                     // then turned into a separate bar on scroll (John,
                     // 2026-11-28).
                     VStack(spacing: Space.m) {
@@ -49,6 +49,7 @@ struct WelcomeView: View {
                             .font(.largeTitle.bold())
                             .multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityLabel(AppName.spoken(Self.title))
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityIdentifier("welcome.title")
                         explanation

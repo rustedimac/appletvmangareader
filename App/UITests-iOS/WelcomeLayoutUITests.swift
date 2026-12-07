@@ -15,7 +15,7 @@ final class WelcomeLayoutUITests: XCTestCase {
         app.launch()
         let title = app.staticTexts["welcome.title"]
         XCTAssertTrue(title.waitForExistence(timeout: 15), "No welcome title:\n\(app.debugDescription)")
-        XCTAssertEqual(title.label, "Welcome to Manga Reader")
+        XCTAssertEqual(title.label, "Welcome to Ato Reader")
 
         // Whole title inside the screen with the form margin on both sides.
         let window: CGRect = app.windows.firstMatch.frame

@@ -455,13 +455,13 @@ struct ServerEditorView: View {
     @ViewBuilder private var folderPickerSection: some View {
         Section {
             if let url = draft.resolvedURL, draft.isLocalFolder {
-                let folderName = url == LocalFolderAccess.onThisDeviceURL ? "Manga Reader Folder" : url.lastPathComponent
+                let folderName = url == LocalFolderAccess.onThisDeviceURL ? "\(AppName.written) Folder" : url.lastPathComponent
                 // One element read as the name: the folder symbol's own
                 // label ("Move") isn't read.
                 Label(folderName, systemImage: "folder")
                     .lineLimit(1)
                     .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(folderName)
+                    .accessibilityLabel(AppName.spoken(folderName))
                     .accessibilityIdentifier("serverEditor.folderName")
             }
             Button(draft.isLocalFolder ? "Choose Another Folder…" : "Choose a Folder in Files…") { pickingFolder = true }
@@ -502,7 +502,7 @@ struct ServerEditorView: View {
     private var folderFooter: String {
         if let folderPickError { return folderPickError }
         if draft.resolvedURL == LocalFolderAccess.onThisDeviceURL {
-            return "Put books in Files → On My \(Platform.deviceName) → Manga Reader, or drag them there from a computer in Finder. Each folder becomes a library or a series."
+            return "Put books in Files → On My \(Platform.deviceName) → \(AppName.written), or drag them there from a computer in Finder. Each folder becomes a library or a series."
         }
         if draft.isLocalFolder {
             return "Each folder in it becomes a library or a series. Progress is kept on this \(Platform.deviceName)."

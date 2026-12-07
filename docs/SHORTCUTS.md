@@ -8,13 +8,13 @@ There is no always-listening microphone: Siri listens, the app only answers.
 
 | Say (every phrase names the app) | Intent | Opens the app? | Does |
 | --- | --- | --- | --- |
-| "Continue reading in Manga Reader" | `ContinueReadingIntent` | yes | The reader on the newest History series, at its saved page. A finished chapter opens the series' next chapter instead. |
-| "Open Stats / Library / Favorites / Bookmarks / History / Search / Settings / Home in Manga Reader" | `OpenScreenIntent` | yes | That tab, or that Collection section, at its top screen. |
-| "How much did I read today in Manga Reader" | `ReadingTodayIntent` | no | Says today's reading time, pages and chapters, and the streak (Collection > Stats numbers). Returns the minutes for shortcuts. |
-| "Check for new chapters in Manga Reader" | `CheckNewChaptersIntent` | no | Refreshes every favorite from its server and names the ones whose newest chapter or unread count went up. |
-| "Show unread in Manga Reader" | `ShowUnreadIntent` | yes | Names the favorites with unread chapters (most first) and opens Favorites sorted by Unread. |
-| "Random manga in Manga Reader" | `RandomSeriesIntent` | yes | A series page picked from favorites, History and Home's rows (never a Blurred one). |
-| "Next chapter / Previous chapter / Bookmark this page / Night mode on / Night mode off / Start annotating / Stop annotating in Manga Reader" | `ReaderCommandIntent` | no (acts on the open reader) | Next or previous chapter (says its title, or that it's the last/first); bookmarks the page on screen (never removes one); Picture > Color to Night (Invert) or Normal, saved like the menu does; annotating on iPhone and iPad. With no reader open it says to open a chapter first. |
+| "Continue reading in Ato Reader" | `ContinueReadingIntent` | yes | The reader on the newest History series, at its saved page. A finished chapter opens the series' next chapter instead. |
+| "Open Stats / Library / Favorites / Bookmarks / History / Search / Settings / Home in Ato Reader" | `OpenScreenIntent` | yes | That tab, or that Collection section, at its top screen. |
+| "How much did I read today in Ato Reader" | `ReadingTodayIntent` | no | Says today's reading time, pages and chapters, and the streak (Collection > Stats numbers). Returns the minutes for shortcuts. |
+| "Check for new chapters in Ato Reader" | `CheckNewChaptersIntent` | no | Refreshes every favorite from its server and names the ones whose newest chapter or unread count went up. |
+| "Show unread in Ato Reader" | `ShowUnreadIntent` | yes | Names the favorites with unread chapters (most first) and opens Favorites sorted by Unread. |
+| "Random manga in Ato Reader" | `RandomSeriesIntent` | yes | A series page picked from favorites, History and Home's rows (never a Blurred one). |
+| "Next chapter / Previous chapter / Bookmark this page / Night mode on / Night mode off / Start annotating / Stop annotating in Ato Reader" | `ReaderCommandIntent` | no (acts on the open reader) | Next or previous chapter (says its title, or that it's the last/first); bookmarks the page on screen (never removes one); Picture > Color to Night (Invert) or Normal, saved like the menu does; annotating on iPhone and iPad. With no reader open it says to open a chapter first. |
 
 Planned next, in their own PRs: switching profile on Apple TV, a series by its name (with romaji, English and kana names, and a
 typed or picked fallback), and the Word List review once the Word List lands.

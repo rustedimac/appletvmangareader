@@ -208,7 +208,7 @@ public enum FolderSources {
 /// with the server is just for showing its name.
 ///
 /// `onThisDeviceURL` stands for the app's own Documents folder ("On My
-/// iPhone → Manga Reader" in the Files app), whose real path changes when
+/// iPhone → ato。Reader" in the Files app), whose real path changes when
 /// the app is updated.
 public enum LocalFolderAccess {
     public static let onThisDeviceURL = URL(string: "file:///on-this-device/")!

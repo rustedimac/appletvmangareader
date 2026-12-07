@@ -172,7 +172,7 @@ Use a Suwayomi webtoon (KR category).
 ## Home screen
 
 - [ ] The app icon shows the layered parallax effect when focused. **(device)**
-- [ ] Top Shelf: move Manga Reader into the **top row** of the Home Screen
+- [ ] Top Shelf: move ato。Reader into the **top row** of the Home Screen
       (hold Select on the icon, move it up, press Select). Open the app once
       and read a few pages (or let Home load), then go back to the Home
       Screen and focus the icon: the Top Shelf shows Continue Reading (and

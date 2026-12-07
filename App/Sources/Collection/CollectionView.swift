@@ -118,7 +118,7 @@ struct CollectionView: View {
                 ShortcutRouter.shared.collectionRequest = nil
             }
         }
-        // "Open Stats in Manga Reader" and the like (docs/SHORTCUTS.md).
+        // "Open Stats in Ato Reader" and the like (docs/SHORTCUTS.md).
         .onChange(of: ShortcutRouter.shared.collectionRequest) { _, _ in showRequestedSection() }
     }
 

@@ -22,7 +22,7 @@ struct ContinueReadingIntent: AppIntent {
     }
 }
 
-/// The screens "Open … in Manga Reader" reaches.
+/// The screens "Open … in Ato Reader" reaches.
 enum ShortcutScreenChoice: String, CaseIterable, AppEnum {
     case home, library, favorites, bookmarks, history, stats, search, settings
 
