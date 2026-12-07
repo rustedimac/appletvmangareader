@@ -646,6 +646,35 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertTrue(element("demo.openReader").waitForExistence(timeout: 5), "Swipe right didn't close the reader")
     }
 
+    /// Vertical reader pinch, like Photos (John, 2026-12-02): pinched past
+    /// 4x it settles at 4x, zoomed a sideways drag pans instead of closing
+    /// the reader, and pinched closed it settles back at fit.
+    func testPinchZoomsTheVerticalReader() {
+        launch(["-readerDemoCover", "-readerMode", "webtoon"])
+        let strip = element("reader.webtoon.strip")
+        XCTAssertTrue(strip.waitForExistence(timeout: 5))
+        strip.pinch(withScale: 8, velocity: 4)
+        let atMost = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", "zoom=4.00"),
+                                               object: strip)
+        XCTAssertEqual(XCTWaiter().wait(for: [atMost], timeout: 5), .completed,
+                       "Pinched past 4x didn't settle at 4x: \(String(describing: strip.value))")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "vertical-pinch-4x"
+        shot.lifetime = .keepAlways
+        add(shot)
+        point(0.15, 0.5).press(forDuration: 0.05, thenDragTo: point(0.85, 0.52))
+        sleep(1)
+        XCTAssertTrue(strip.exists, "A sideways drag while zoomed closed the reader")
+        // Pinch the reader, not the strip: zoomed 4x the strip's frame is
+        // four screens wide, so its corners (where the fingers start) are
+        // off screen (CI, 2026-12-05).
+        element("reader.webtoon").pinch(withScale: 0.1, velocity: -4)
+        let fit = XCTNSPredicateExpectation(predicate: NSPredicate(format: "NOT (value CONTAINS %@)", "zoom="),
+                                            object: strip)
+        XCTAssertEqual(XCTWaiter().wait(for: [fit], timeout: 5), .completed,
+                       "Pinched closed didn't settle at fit: \(String(describing: strip.value))")
+    }
+
     /// Automatic: one page upright, two side by side once the device turns.
     func testAutomaticShowsOnePageUprightTwoSideways() {
         XCUIDevice.shared.orientation = .portrait

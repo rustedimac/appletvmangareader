@@ -36,7 +36,7 @@ extension View {
                 .background(.background)
         }
         #else
-        sheet(item: item) { BookmarkNoteEditor(bookmark: $0.bookmark) }
+        sheet(item: item) { BookmarkNoteEditor(bookmark: $0.bookmark).outsideTabMenu() }
         #endif
     }
 }
