@@ -134,12 +134,18 @@ private struct MarginRule: ViewModifier {
 
     let kind: Kind
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.ipadTabMenuClearance) private var menuClearance
     @State private var room = Room()
 
     func body(content: Content) -> some View {
         let margin = Layout.contentMargin(width: room.available, sizeClass: sizeClass,
                                           sideSafeArea: room.sideSafeArea)
         ruled(content, margin: margin)
+            // The iPad tab menu floats over the bottom trailing corner: the
+            // page itself ends above it. A safe-area inset on the tab, outside
+            // its NavigationStack, didn't reach the scroll views (Settings
+            // ended at the window's bottom, under the menu).
+            .safeAreaPadding(.bottom, menuClearance)
             .environment(\.contentMargin, margin)
             .onGeometryChange(for: Room.self) { proxy in
                 // The proxy's size is already inside the safe area (beside
@@ -188,6 +194,13 @@ private struct MarginRule: ViewModifier {
 #endif
 
 extension View {
+    /// For a sheet's content: the iPad tab menu isn't over a sheet, so its
+    /// pages leave no room at the end for it (the room comes down the
+    /// environment from the tab otherwise).
+    func outsideTabMenu() -> some View {
+        environment(\.ipadTabMenuClearance, 0)
+    }
+
     /// The screen's side margins (iPhone and iPad): content starts where the
     /// large title starts. Safe-area padding, so scroll views and shelves
     /// still scroll under the margin to the window edge. Something that
@@ -535,8 +548,12 @@ struct ChipButtonStyle: ButtonStyle {
                 if let tint, !isSelected { Capsule().strokeBorder(tint.opacity(0.75), lineWidth: 1) }
             }
             .overlay {
-                if isTentative, !isSelected {
-                    Capsule().strokeBorder(Color.secondary, style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                if isTentative {
+                    // The open one keeps its dashes too, in white just inside
+                    // the accent fill, so a lone unknown word still reads as one.
+                    Capsule().strokeBorder(isSelected ? Color.white.opacity(0.9) : Color.secondary,
+                                           style: StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                        .padding(isSelected ? 2 : 0)
                 }
             }
             .padding(.vertical, (Size.minTarget - ChipMetrics.height) / 2)
@@ -561,3 +578,20 @@ extension View {
         #endif
     }
 }
+
+#if os(iOS)
+/// A hit area at least `minWidth` × `minHeight`, centred on the view: the
+/// view's layout and look don't change, only where a touch lands. For small
+/// controls that can't be 44 pt tall without changing the design (a tag
+/// chip, a sort option): `.contentShape(MinTargetShape())`.
+struct MinTargetShape: Shape {
+    var minWidth: CGFloat = 0
+    var minHeight: CGFloat = Size.minTarget
+
+    func path(in rect: CGRect) -> Path {
+        let width = max(rect.width, minWidth)
+        let height = max(rect.height, minHeight)
+        return Path(CGRect(x: rect.midX - width / 2, y: rect.midY - height / 2, width: width, height: height))
+    }
+}
+#endif

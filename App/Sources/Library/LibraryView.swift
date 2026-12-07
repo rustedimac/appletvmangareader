@@ -215,11 +215,9 @@ struct ServerLibraryView: View {
                         // (all of it once the strip scrolls away), so the
                         // letters never sit on top of a chip.
                         // With the iPad tab menu the layer reaches the
-                        // window's bottom and stops above every bottom
-                        // inset, the menu's included (the letters sat under
-                        // a stacked menu).
+                        // window's bottom and stops above the menu.
                         GeometryReader { space in
-                            let bottom: CGFloat = menuClearance > 0 ? space.safeAreaInsets.bottom : 0
+                            let bottom: CGFloat = menuClearance > 0 ? space.safeAreaInsets.bottom + menuClearance : 0
                             AlphabetJumpBar(letters: indexLetters ?? AlphabetIndex.letters,
                                             available: space.size.height - bottom,
                                             onTouch: { touchedLetter = $0 }) { jump = LetterJump(letter: $0) }
@@ -273,7 +271,8 @@ struct ServerLibraryView: View {
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { barWidth = $0 }
         .sheet(isPresented: $showsOptions) {
             if let selected {
-                LibraryOptionsSheet(server: server, category: selected)
+                LibraryOptionsSheet(server: server, category: selected, isRegularWidth: sizeClass == .regular)
+                    .outsideTabMenu()
             }
         }
         // Leaving the page (Back, a tab switch) takes Sort & View with it

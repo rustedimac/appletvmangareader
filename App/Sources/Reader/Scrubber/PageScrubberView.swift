@@ -125,7 +125,7 @@ struct PageScrubberView: View {
             .accessibilityIdentifier("reader.scrubber.page.\(page)")
             // "Before": the page a jump left, where one click goes back to.
             Text(isCurrent ? "\(page + 1) · Now" : (isReturn ? "\(page + 1) · Before" : "\(page + 1)"))
-                .font(TextStyle.caption)
+                .textStyle(.caption)
                 .monospacedDigit()
                 .foregroundStyle(isCurrent || isReturn ? .primary : .secondary)
                 .accessibilityIdentifier(isReturn ? "reader.scrubber.before" : "reader.scrubber.caption.\(page)")

@@ -532,7 +532,7 @@ final class ReaderTouchUITests: XCTestCase {
     }
 
     /// A group whose values this series changed says "This Series" on its
-    /// title's line, at the rows' trailing line; Reset to Default clears it.
+    /// title row; Reset to Default clears it.
     func testChangedGroupSaysThisSeries() {
         launch()
         element("reader.chrome.options").tap()
@@ -540,19 +540,22 @@ final class ReaderTouchUITests: XCTestCase {
         let cue = element("reader.menu.directionCue")
         revealInOptions(cue)
         XCTAssertTrue(cue.isHittable, "No Direction Arrow row")
-        let before = element("reader.menu.section.display.changed").exists
+        // The group's title row carries the mark in its value ("Open,
+        // changed for this series"); on screen it is "This Series" before
+        // the row's chevron.
+        let display = element("reader.menu.section.display")
+        let changed = NSPredicate(format: "value CONTAINS 'changed for this series'")
+        let unchanged = NSPredicate(format: "NOT (value CONTAINS 'changed for this series')")
+        let before = (display.value as? String)?.contains("changed for this series") == true
         cue.tap()
-        let marked = element("reader.menu.section.display.changed")
         if !before {
-            XCTAssertTrue(marked.waitForExistence(timeout: 3), "Changing Direction Arrow didn't mark Display")
+            let exp = XCTNSPredicateExpectation(predicate: changed, object: display)
+            XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 3), .completed,
+                           "Changing Direction Arrow didn't mark Page Display")
         }
-        XCTAssertFalse(element("reader.menu.section.touch.changed").exists, "Taps and Zoom marked for a Display change")
-        let title: CGRect = element("reader.menu.section.display").frame
-        let row: CGRect = cue.frame
-        if marked.exists {
-            XCTAssertEqual(marked.frame.maxX, row.maxX, accuracy: 2, "This Series isn't on the rows' trailing line")
-            XCTAssertEqual(marked.frame.midY, title.midY, accuracy: 4, "This Series isn't on the title's line")
-        }
+        XCTAssertFalse((element("reader.menu.section.touch").value as? String)?.contains("changed") == true,
+                       "Taps and Zoom marked for a Page Display change")
+        XCTAssertEqual(display.frame.maxX, cue.frame.maxX, accuracy: 2, "The group's title row doesn't end on the rows' trailing line")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = "reader-options-this-series"
         shot.lifetime = .keepAlways
@@ -560,7 +563,8 @@ final class ReaderTouchUITests: XCTestCase {
         let reset = app.buttons["reader.menu.resetToDefault"]
         revealInOptions(reset, tries: 14)
         reset.tap()
-        XCTAssertTrue(marked.waitForNonExistence(timeout: 3), "Reset to Default left Display marked")
+        let cleared = XCTNSPredicateExpectation(predicate: unchanged, object: display)
+        XCTAssertEqual(XCTWaiter().wait(for: [cleared], timeout: 3), .completed, "Reset to Default left Page Display marked")
     }
 
     /// Share Page sits at the options header's trailing end, a 44 pt target
@@ -640,6 +644,35 @@ final class ReaderTouchUITests: XCTestCase {
         XCTAssertTrue(strip.exists, "A slanted scroll closed the reader")
         point(0.15, 0.5).press(forDuration: 0.05, thenDragTo: point(0.85, 0.52))
         XCTAssertTrue(element("demo.openReader").waitForExistence(timeout: 5), "Swipe right didn't close the reader")
+    }
+
+    /// Vertical reader pinch, like Photos (John, 2026-12-02): pinched past
+    /// 4x it settles at 4x, zoomed a sideways drag pans instead of closing
+    /// the reader, and pinched closed it settles back at fit.
+    func testPinchZoomsTheVerticalReader() {
+        launch(["-readerDemoCover", "-readerMode", "webtoon"])
+        let strip = element("reader.webtoon.strip")
+        XCTAssertTrue(strip.waitForExistence(timeout: 5))
+        strip.pinch(withScale: 8, velocity: 4)
+        let atMost = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value CONTAINS %@", "zoom=4.00"),
+                                               object: strip)
+        XCTAssertEqual(XCTWaiter().wait(for: [atMost], timeout: 5), .completed,
+                       "Pinched past 4x didn't settle at 4x: \(String(describing: strip.value))")
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = "vertical-pinch-4x"
+        shot.lifetime = .keepAlways
+        add(shot)
+        point(0.15, 0.5).press(forDuration: 0.05, thenDragTo: point(0.85, 0.52))
+        sleep(1)
+        XCTAssertTrue(strip.exists, "A sideways drag while zoomed closed the reader")
+        // Pinch the reader, not the strip: zoomed 4x the strip's frame is
+        // four screens wide, so its corners (where the fingers start) are
+        // off screen (CI, 2026-12-05).
+        element("reader.webtoon").pinch(withScale: 0.1, velocity: -4)
+        let fit = XCTNSPredicateExpectation(predicate: NSPredicate(format: "NOT (value CONTAINS %@)", "zoom="),
+                                            object: strip)
+        XCTAssertEqual(XCTWaiter().wait(for: [fit], timeout: 5), .completed,
+                       "Pinched closed didn't settle at fit: \(String(describing: strip.value))")
     }
 
     /// Automatic: one page upright, two side by side once the device turns.

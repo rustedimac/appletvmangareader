@@ -426,6 +426,31 @@ final class LookupUITests: XCTestCase {
         expectPage("1 / 6")
     }
 
+    /// Word List (docs/WORD_LIST.md): Save Word and Save Phrase fill in and
+    /// say Saved; a second tap takes the word out again.
+    func testSaveWordAndPhraseToTheWordList() {
+        launchReader([])
+        waitForPage()
+        open(spot(.horizontal))
+        let saveWord = app.buttons["lookup.card.saveWord"]
+        XCTAssertTrue(saveWord.waitForExistence(timeout: 5), "No Save Word:\n\(app.debugDescription)")
+        XCTAssertEqual(saveWord.label, "Save Word")
+        saveWord.tap()
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Saved'"), object: saveWord)],
+                                        timeout: 3), .completed, "Save Word says \(saveWord.label)")
+        saveWord.tap()
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Save Word'"), object: saveWord)],
+                                        timeout: 3), .completed, "A second tap didn't remove it: \(saveWord.label)")
+
+        let savePhrase = app.buttons["lookup.savePhrase"]
+        XCTAssertTrue(savePhrase.exists, "No Save Phrase")
+        XCTAssertEqual(savePhrase.label, "Save Phrase")
+        savePhrase.tap()
+        XCTAssertEqual(XCTWaiter().wait(for: [XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == 'Saved'"), object: savePhrase)],
+                                        timeout: 3), .completed, "Save Phrase says \(savePhrase.label)")
+        closePanel()
+    }
+
     /// Every Japanese word is a chip (John, 2026-12-04: one kanji pair was
     /// plain text). The demo's second page prints 学長 with the furigana
     /// がっこう (学校's reading): Look Up mends it to 学校 and says so; a
@@ -603,7 +628,7 @@ final class LookupUITests: XCTestCase {
 
     // MARK: Helpers
 
-    /// Longer than Look Up's hold (`LookupHold.standard`, 0.8 s).
+    /// Longer than Look Up's hold (`LookupHold.standard`, 0.5 s; up to 1.0 s).
     private static let hold: TimeInterval = 1.3
 
     /// Holds text until the panel opens. Again after a moment: the first

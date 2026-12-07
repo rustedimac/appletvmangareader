@@ -29,10 +29,6 @@ enum Glass {
     /// How dark an information plate is over a page, before the device's
     /// transparency and contrast settings.
     static let infoPlateOpacity: Double = 0.55
-
-    /// Always true since the minimum OS is 26. Kept for the iPad tab menu,
-    /// which an open PR also edits; drop it once that lands.
-    static let isAvailable = true
 }
 
 extension View {
@@ -50,6 +46,13 @@ extension View {
                 .glassEffect(.regular, in: Rectangle()) // chrome-ok: shared chrome surface, holds controls
                 .ignoresSafeArea()
         }
+    }
+
+    /// Glass in this view fades in and out as the view comes and goes,
+    /// instead of morphing into neighbouring glass of its `glassGroup`
+    /// (a panel above a bar).
+    func glassMaterializes() -> some View {
+        glassEffectTransition(.materialize)
     }
 
     /// Groups neighbouring glass shapes so they blend and morph together,

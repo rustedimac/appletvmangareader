@@ -14,7 +14,7 @@ public struct TrackerConfiguration: Equatable, Sendable {
     /// The one redirect both services send the browser to (`web/oauth/`).
     public var redirectURL: URL
 
-    public static let defaultRedirectURL = URL(string: "https://rustedimac.github.io/appletvmangareader/oauth/")!
+    public static let defaultRedirectURL = URL(string: "https://rustedimac.github.io/ato-reader-downloads/oauth/")!
     /// The scheme the bridge page hands results to on iPhone and iPad.
     public static let appCallbackScheme = "mangareader-tracker"
 

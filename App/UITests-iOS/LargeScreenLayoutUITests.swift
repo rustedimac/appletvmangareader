@@ -246,11 +246,13 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertEqual(strip.minX - window.minX, window.maxX - strip.maxX, accuracy: 1,
                        "Pages isn't centered (\(orientation)): \(strip) in \(window)")
         XCTAssertGreaterThanOrEqual(strip.minX - window.minX, 16, "Pages runs into the edge (\(orientation)): \(strip)")
-        // No wider than the bars' column: at most 700 pt on iPad, between
-        // the safe areas on a sideways iPhone (710 pt on a 17 Pro, so the
-        // iPad cap doesn't apply there). The top bar's element frame
-        // is its buttons, a few points inside its glass, hence the slack.
-        let column: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? min(top.width + 12, 701) : top.width + 12
+        // No wider than the bars' column: at most 700 pt on iPad (820 pt on
+        // a window at least 1000 pt wide), between the safe areas on a
+        // sideways iPhone (710 pt on a 17 Pro, so the iPad cap doesn't apply
+        // there). The top bar's element frame is its buttons, a few points
+        // inside its glass, hence the slack.
+        let iPadCap: CGFloat = window.width >= 1000 ? 821 : 701
+        let column: CGFloat = UIDevice.current.userInterfaceIdiom == .pad ? min(top.width + 12, iPadCap) : top.width + 12
         XCTAssertLessThanOrEqual(strip.width, column,
                                  "Pages is wider than the bars' column (\(orientation)): \(strip) \(top)")
         // The current page's thumbnail is whole and inside the panel (half a
@@ -363,5 +365,165 @@ final class LargeScreenLayoutUITests: XCTestCase {
         // A tap near the far corner goes to the series.
         series.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.9)).tap()
         XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(timeout: 5), "The \"…\" didn't open the series")
+    }
+
+    // MARK: Large canvas (a window at least 1000 pt wide, LargeCanvas)
+
+    /// The window is a large canvas: a 13-inch iPad either way up, an iPad
+    /// mini in landscape.
+    private var isLargeCanvas: Bool { app.windows.firstMatch.frame.width >= 1000 }
+
+    /// On a large canvas the series page's chapter card keeps to the 700 pt
+    /// form column on the content margin, like Settings' forms (rows were
+    /// 888 pt on a 13-inch iPad).
+    func testSeriesChaptersKeepToTheFormColumnOnALargeCanvas() {
+        XCUIDevice.shared.orientation = .portrait
+        openSeries()
+        let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chapter.'")).firstMatch
+        XCTAssertTrue(row.waitForExistence(timeout: 10), "No chapter rows:\n\(app.debugDescription)")
+        let frame: CGRect = row.frame
+        let cover: CGRect = app.descendants(matching: .any)["series.cover"].firstMatch.frame
+        // The row text starts the card's inset (16 pt) inside its edge; the
+        // card's edge is the cover's, the content margin.
+        let cardLeading: CGFloat = frame.minX - 16
+        XCTAssertEqual(cardLeading, cover.minX, accuracy: 1, "The chapter card isn't on the content margin: \(frame), cover \(cover)")
+        if isLargeCanvas {
+            XCTAssertLessThanOrEqual(frame.maxX + 16 - cardLeading, 701, "The chapter card is wider than the form column: \(frame)")
+        }
+    }
+
+    /// iPad: Sort & View opens tall enough for the tabs and all six sort
+    /// options without scrolling, and the tabs are at least 36 pt tall.
+    func testSortAndViewShowsEverySortOptionOnIPad() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else { throw XCTSkip("iPad only: iPhone keeps half height") }
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers"])
+        tab("Library").tap()
+        let server = app.buttons["library.server.Demo Kavita"]
+        XCTAssertTrue(server.waitForExistence(timeout: 10), "No Demo Kavita:\n\(app.debugDescription)")
+        server.tap()
+        let open = app.buttons["library.options"]
+        XCTAssertTrue(open.waitForExistence(timeout: 10))
+        open.tap()
+        let tabs = app.segmentedControls["libraryOptions.tabs"]
+        XCTAssertTrue(tabs.waitForExistence(timeout: 5), "Sort & View didn't open")
+        sleep(1)
+        let sheet: CGRect = app.drawnFrame("libraryOptions.sheet")
+        let segment: CGRect = tabs.buttons.element(boundBy: 0).frame
+        XCTAssertGreaterThanOrEqual(segment.height, 36, "The tabs are short on iPad: \(segment)")
+        for key in ["titleAscending", "titleDescending", "recentlyAdded", "recentlyUpdated", "recentlyRead", "random"] {
+            let option = app.buttons["libraryOptions.sort.\(key)"]
+            XCTAssertTrue(option.exists, "No \(key) option")
+            XCTAssertLessThanOrEqual(option.frame.maxY, sheet.maxY, "\(key) is below the sheet: \(option.frame) in \(sheet)")
+            XCTAssertTrue(option.isHittable, "\(key) needs a scroll to reach")
+        }
+    }
+
+    /// Small controls take a 44 pt tall touch: Collection's Sort menu and
+    /// direction button, and a series' tag chips (34 pt).
+    func testSmallControlsAreFullTargets() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoFavorites"])
+        tab("Collection").tap()
+        for id in ["favorites.sort.menu", "favorites.sort.direction"] {
+            let control = app.buttons[id]
+            XCTAssertTrue(control.waitForExistence(timeout: 10), "No \(id):\n\(app.debugDescription)")
+            XCTAssertGreaterThanOrEqual(control.frame.height, 44, "\(id) is a short target: \(control.frame)")
+        }
+        app.terminate()
+        openSeries()
+        let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'series.tag.'")).firstMatch
+        XCTAssertTrue(chip.waitForExistence(timeout: 10), "No tag chips")
+        XCTAssertGreaterThanOrEqual(chip.frame.height, 44, "A tag chip's touch is short: \(chip.frame)")
+    }
+
+    /// On a large canvas the default Grid's posters are at least 175 pt wide
+    /// and their titles a step larger (two lines of footnote, more than the
+    /// 30.5 pt two lines of caption take); elsewhere they don't change.
+    func testLargeCanvasPostersAndTitles() {
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            sleep(1)
+            launch(["-demoServers", "-demoFavorites"])
+            let poster = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
+            XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home")
+            sleep(1)
+            let title = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.title.'")).firstMatch
+            let posterFrame: CGRect = poster.frame
+            let titleFrame: CGRect = title.frame
+            if isLargeCanvas {
+                XCTAssertGreaterThanOrEqual(posterFrame.width, 175, "Default posters are small (\(orientation.rawValue)): \(posterFrame)")
+                XCTAssertGreaterThan(titleFrame.height, 32, "Poster titles didn't step up (\(orientation.rawValue)): \(titleFrame)")
+            } else {
+                XCTAssertLessThanOrEqual(titleFrame.height, 32, "Poster titles grew on a small window (\(orientation.rawValue)): \(titleFrame)")
+            }
+            app.terminate()
+        }
+    }
+
+    private func keep(_ name: String) {
+        let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    private var todayKey: String {
+        let format = DateFormatter()
+        format.locale = Locale(identifier: "en_US_POSIX")
+        format.dateFormat = "yyyy-MM-dd"
+        return format.string(from: Date())
+    }
+
+    /// Collection > Stats (2026-12-06): the range tabs start on the tiles'
+    /// leading line; a day with reading opens that day's titles in the
+    /// order they were read, and a title opens its series. -demoHistory
+    /// reads series 1 and then 2 today.
+    func testStatsCalendarOpensADay() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoHistory", "-uiTestingTab", "stats"])
+        let any = app.descendants(matching: .any)
+        let week = any["stats.range.week"]
+        XCTAssertTrue(week.waitForExistence(timeout: 15), "No range tabs on Stats:\n\(app.debugDescription)")
+        keep("stats-month-portrait")
+        let tiles: CGRect = any["stats.today"].frame
+        let ranges: CGRect = any["stats.ranges"].frame
+        XCTAssertEqual(ranges.minX, tiles.minX, accuracy: 1, "Range tabs off the tiles' leading line: \(ranges) vs \(tiles)")
+
+        week.tap()
+        let today = app.buttons["stats.day.\(todayKey)"]
+        XCTAssertTrue(today.waitForExistence(timeout: 5), "Today isn't a button on the calendar:\n\(app.debugDescription)")
+        app.swipeUp()
+        keep("stats-week-calendar-portrait")
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(2)
+        keep("stats-week-landscape")
+        XCUIDevice.shared.orientation = .portrait
+        sleep(2)
+
+        today.tap()
+        let first = any["stats.day.series.1"], second = any["stats.day.series.2"]
+        XCTAssertTrue(first.waitForExistence(timeout: 8), "Series 1 isn't listed for today:\n\(app.debugDescription)")
+        XCTAssertTrue(second.exists, "Series 2 isn't listed for today")
+        XCTAssertLessThan(first.frame.minY, second.frame.minY, "Titles aren't in the order they were read")
+        XCTAssertTrue(any["stats.day.totals"].exists, "No totals line on the day")
+        keep("stats-day-portrait")
+        first.tap()
+        XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(timeout: 10), "The title didn't open its series")
+    }
+
+    /// The same screens in Dark, for the screenshots; the year's months
+    /// are there.
+    func testStatsYearInDark() {
+        XCUIDevice.shared.orientation = .portrait
+        launch(["-demoServers", "-demoHistory", "-uiTestingTab", "stats", "-uiTestingAppearance", "dark"])
+        let any = app.descendants(matching: .any)
+        let year = any["stats.range.year"]
+        XCTAssertTrue(year.waitForExistence(timeout: 15), "No range tabs on Stats:\n\(app.debugDescription)")
+        keep("stats-month-dark")
+        year.tap()
+        XCTAssertTrue(app.buttons["stats.day.\(todayKey)"].waitForExistence(timeout: 5), "Today isn't on the year's calendar")
+        app.swipeUp()
+        keep("stats-year-dark")
     }
 }

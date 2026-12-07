@@ -179,6 +179,26 @@ final class ReaderSession {
     #if os(iOS)
     /// A hold just opened the page menu: the finger's release isn't a tap.
     @ObservationIgnored var holdConsumesRelease = false
+    /// When a finger last stopped the coasting webtoon strip
+    /// (`CACurrentMediaTime`): lifting that finger isn't a tap.
+    @ObservationIgnored var touchStoppedScrollAt: CFTimeInterval = 0
+    /// iOS paged reader: a one-finger drag (swipe, pull down, pan,
+    /// brightness slide) is under way.
+    @ObservationIgnored var touchDragActive = false
+    /// Where the last one ended and started, in the reader's points, and
+    /// when the finger lifted. The tap gesture still reports such a
+    /// finger's release (`dragSuppressesTap`).
+    @ObservationIgnored var lastTouchDrag: (endedAt: Date, points: [(x: Double, y: Double)], size: CGSize)?
+
+    /// A tap at `location` is a drag's release, not a tap (MangaCore
+    /// `PageSwipe.isDragRelease`).
+    func dragSuppressesTap(_ location: TapLocation) -> Bool {
+        if touchDragActive { return true }
+        guard let drag = lastTouchDrag else { return false }
+        return PageSwipe.isDragRelease(tapX: location.x * Double(drag.size.width),
+                                       tapY: location.y * Double(drag.size.height), dragPoints: drag.points,
+                                       secondsSinceDrag: Date().timeIntervalSince(drag.endedAt))
+    }
     /// The tap-zone overlay is showing (iOS). The reader lays a catcher
     /// over the page, under the bars, while it is: a tap on the page only
     /// puts the zones away, and the bars' buttons still work.
@@ -191,8 +211,19 @@ final class ReaderSession {
         let lookup = LookupSession(isGuest: model.isGuest)
         lookup.languageSetting = settings.lookUpLanguage
         lookup.onChooseLanguage = { [weak self] language in self?.chooseLookUpLanguage(language) }
+        // Word List (docs/WORD_LIST.md): a page's identity is its image
+        // address; saved words remember the chapter and page it is.
+        lookup.wordSource = { [weak self] page in self?.wordListSource(page) }
+        WordListModel.shared.bind(model)
         return lookup
     }()
+
+    /// The series, chapter and page of a page on screen, for the Word List.
+    /// Nil in the tutorial and for a page of another chapter.
+    private func wordListSource(_ page: String) -> LookupPageSource? {
+        guard !isTutorial, let index = pages.first(where: { $0.url.absoluteString == page })?.index else { return nil }
+        return LookupPageSource(series: series, chapter: chapter, page: index)
+    }
 
     /// A target language picked in the Look Up panel sticks until the next
     /// pick (John, 2026-12-03): it becomes the profile's default and this
@@ -247,6 +278,11 @@ final class ReaderSession {
          pipeline: (any ImageLoading)? = nil, thumbnailSize: CGSize = .zero) {
         self.model = model
         self.server = server
+        // Lists like Recently Updated and Continue Reading don't say a
+        // series' format; the chapter does. Fill it in so PDFs open left to
+        // right and Reset to Default goes back there (#247).
+        var series = series
+        if series.format == nil, let format = start.format, format != .images { series.format = format }
         self.series = series
         // Reading follows the release picked for the series: its chapters,
         // with other groups' filling its gaps (docs/RELEASE_GROUPS.md).

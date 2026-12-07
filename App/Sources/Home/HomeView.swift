@@ -9,13 +9,26 @@ import MangaCore
 /// `HomeLoader.serverTimeout`) before any row shows, and the splash
 /// (`LaunchSplash`) covers the first load. Rows can be reordered or
 /// hidden in "Customize Home", and long-pressing a Continue Reading poster
-/// removes it from that row.
+/// removes it from that row. Continue Reading is a row of posters, or of
+/// cards with the chapter, the pages left and Resume
+/// (`ContinueReadingStyle`, Customize Home > Continue Reading). Every
+/// row's header has See All, which opens the row as a full-screen grid
+/// (`HomeRowGridView`).
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
     @State private var path = NavigationPath()
+    /// The reader a Continue Reading card's Resume opened.
+    @State private var reader: ReaderRoute?
+    /// The series that reader was opened for (`reader` is already nil when
+    /// the cover's dismissal is reported).
+    @State private var lastRead: SeriesRef?
 
-    enum Route: Hashable { case customize }
+    enum Route: Hashable {
+        case customize
+        /// A row opened as a grid (See All).
+        case grid(HomeRowGridRoute)
+    }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -54,7 +67,23 @@ struct HomeView: View {
                 }
             }
             .seriesNavigation(path: $path)
-            .navigationDestination(for: Route.self) { _ in BrowseSettingsView() }
+            .navigationDestination(for: Route.self) { route in
+                switch route {
+                case .customize: BrowseSettingsView()
+                case .grid(let grid): HomeRowGridView(route: grid)
+                }
+            }
+        }
+        .fullScreenCover(item: $reader, onDismiss: {
+            // After the reader's last save lands, or the server answers
+            // with the old page (as the series page does).
+            let ref = lastRead
+            Task {
+                if let ref { await model.waitForProgressSaves(ref) }
+                await reload()
+            }
+        }) { route in
+            ReaderHost(route: route)
         }
         .resetsNavigationWhenLeft(path: $path)
         // Runs on every appear too, so coming back from another tab (after
@@ -140,35 +169,69 @@ struct HomeView: View {
             let favorites = model.favorites.map(\.series).filter { !model.isBlurred($0) }
             if !favorites.isEmpty {
                 SeriesShelf(title: kind.title, series: favorites, identifier: "favorites", showsServer: isMultiServer,
-                            showsPlace: true)
+                            showsPlace: true, onSeeAll: seeAll(kind, title: kind.title))
             }
         case .caughtUp:
             let caughtUp = model.caughtUpSeries
             if !caughtUp.isEmpty {
                 SeriesShelf(title: kind.title, series: caughtUp, identifier: "caughtUp", showsServer: isMultiServer,
-                            showsPlace: true)
+                            showsPlace: true, onSeeAll: seeAll(kind, title: kind.title))
             }
         case .continueReading, .recentlyUpdated, .newlyAdded:
             if let feed = kind.feed, mergesServers {
                 let merged = HomeMerge.merge(currentSections.map { series(feed, in: $0) })
                 if !merged.isEmpty {
-                    SeriesShelf(title: kind.title, series: merged, identifier: feed.rawValue,
-                                showsServer: isMultiServer, showsPlace: true,
-                                onRemove: feed == .continueReading ? removeFromContinueReading : nil)
+                    let onSeeAll = seeAll(kind, title: kind.title)
+                    if showsCards(feed) {
+                        continueCards(title: kind.title, series: merged, identifier: feed.rawValue, onSeeAll: onSeeAll)
+                    } else {
+                        SeriesShelf(title: kind.title, series: merged, identifier: feed.rawValue,
+                                    showsServer: isMultiServer, showsPlace: true,
+                                    onRemove: feed == .continueReading ? removeFromContinueReading : nil,
+                                    onSeeAll: onSeeAll)
+                    }
                 }
             } else if let feed = kind.feed {
                 ForEach(currentSections) { section in
                     let series = self.series(feed, in: section)
                     if !series.isEmpty {
-                        SeriesShelf(title: isMultiServer ? "\(kind.title) · \(section.server.name)" : kind.title,
-                                    series: series,
-                                    identifier: "\(section.server.name).\(feed.rawValue)",
-                                    showsPlace: true,
-                                    onRemove: feed == .continueReading ? removeFromContinueReading : nil)
+                        let title = isMultiServer ? "\(kind.title) · \(section.server.name)" : kind.title
+                        let identifier = "\(section.server.name).\(feed.rawValue)"
+                        let onSeeAll = seeAll(kind, title: title, serverID: section.server.id)
+                        if showsCards(feed) {
+                            continueCards(title: title, series: series, identifier: identifier, onSeeAll: onSeeAll)
+                        } else {
+                            SeriesShelf(title: title, series: series, identifier: identifier, showsPlace: true,
+                                        onRemove: feed == .continueReading ? removeFromContinueReading : nil,
+                                        onSeeAll: onSeeAll)
+                        }
                     }
                 }
             }
         }
+    }
+
+    /// Continue Reading drawn as cards (Customize Home > Continue Reading).
+    private func showsCards(_ feed: HomeFeed) -> Bool {
+        feed == .continueReading && model.continueReadingStyle == .card
+    }
+
+    private func continueCards(title: String, series: [SeriesSummary], identifier: String,
+                               onSeeAll: @escaping () -> Void) -> some View {
+        ContinueReadingCards(title: title, series: series, identifier: identifier, showsServer: isMultiServer && mergesServers,
+                             onRemove: removeFromContinueReading,
+                             onOpenSeries: { path.append($0) },
+                             onResume: { route in
+                                 lastRead = route.series.ref
+                                 reader = route
+                             },
+                             onSeeAll: onSeeAll)
+    }
+
+    /// See All on a row's header: pushes the row as a grid.
+    private func seeAll(_ kind: HomeRowKind, title: String, serverID: UUID? = nil) -> () -> Void {
+        let route = Route.grid(HomeRowGridRoute(kind: kind, serverID: serverID, title: title))
+        return { path.append(route) }
     }
 
     private var removeFromContinueReading: (SeriesSummary) -> Void {
