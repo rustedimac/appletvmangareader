@@ -79,9 +79,19 @@ final class MarkUnreadUITests: XCTestCase {
     private func confirm(_ title: String, file: StaticString = #filePath, line: UInt = #line) {
         let alert = app.alerts.firstMatch
         XCTAssertTrue(alert.waitForExistence(timeout: 5), "No confirmation. \(screen)", file: file, line: line)
-        let button = alert.buttons.matching(NSPredicate(format: "label == %@", title)).firstMatch
-        XCTAssertTrue(press(.up, until: button, max: 3) || press(.down, until: button, max: 3),
-                      "\(title) not reachable in the alert. \(screen)", file: file, line: line)
+        // The alert's buttons can sit in a row or a column, and each shows
+        // more than once in the element tree: look for the focused copy.
+        let focused = alert.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == %@ AND hasFocus == true", title)).firstMatch
+        var reached = focused.exists
+        for direction in [XCUIRemote.Button.up, .left, .down, .right] where !reached {
+            for _ in 0..<3 where !reached {
+                remote.press(direction)
+                usleep(350_000)
+                reached = focused.exists
+            }
+        }
+        XCTAssertTrue(reached, "\(title) not reachable in the alert. \(screen)", file: file, line: line)
         remote.press(.select)
         XCTAssertTrue(waitFor(alert, "exists == false"), "The confirmation didn't close", file: file, line: line)
     }
