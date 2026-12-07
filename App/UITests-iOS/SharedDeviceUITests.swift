@@ -122,6 +122,12 @@ final class SharedDeviceUITests: XCTestCase {
         let control = toggle.switches.firstMatch.exists ? toggle.switches.firstMatch : toggle
         control.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         if valueChanges(toggle, from: before) { return }
+        // Rows coming in under it can take it out of the accessibility
+        // tree for a moment (iOS 27 lists only rows near the screen).
+        if !toggle.exists {
+            find(toggle)
+            if (toggle.value as? String) != before { return }
+        }
         XCTContext.runActivity(named: "\(toggle) ignored the first tap (value \(before ?? "nil")); tapping it again") { activity in
             let shot = XCTAttachment(screenshot: app.screenshot())
             shot.name = "switch-ignored-tap"
@@ -138,7 +144,9 @@ final class SharedDeviceUITests: XCTestCase {
     private func valueChanges(_ element: XCUIElement, from before: String?) -> Bool {
         let deadline = Date().addingTimeInterval(3)
         while Date() < deadline {
-            if (element.value as? String) != before { return true }
+            // Reading the value of an element that isn't in the tree fails
+            // the test, so look first.
+            if element.exists, (element.value as? String) != before { return true }
             usleep(200_000)
         }
         return false
