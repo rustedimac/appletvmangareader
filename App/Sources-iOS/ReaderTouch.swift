@@ -103,7 +103,7 @@ struct ReaderTouchChrome<Options: View, Bottom: View>: View {
                 // Not a Button: a button merges its label for accessibility,
                 // and the time left needs to stay its own element.
                 VStack(spacing: 0) {
-                    Text(title).textStyle(.readerTitle) { $0.weight(.semibold) }.lineLimit(1)
+                    Text(title).textStyle(.readerTitle, weight: .semibold).lineLimit(1)
                         .accessibilityAddTraits(.isButton)
                         .accessibilityHint("Shows the full title")
                         .accessibilityAction { showsFullTitle = true }
@@ -533,7 +533,7 @@ struct PageCounter: View {
                 .accessibilityLabel(Text(verbatim: "\(page) / \(count)"))
                 .accessibilityIdentifier("reader.chrome.pageNumber")
         }
-        .textStyle(.readerCounter) { $0.monospacedDigit() }
+        .textStyle(.readerCounter, digits: true)
         .lineLimit(1)
         .fixedSize()
         // Large text sizes would squeeze the slider to nothing.
