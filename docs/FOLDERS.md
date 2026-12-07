@@ -119,9 +119,12 @@ re-list the share on every screen.
 
 - Archives, PDFs, EPUBs and text files open the same way OPDS and Calibre
   downloads do (`DownloadedBook`): the file is read whole into
-  `LocalArchiveCache` and unpacked or drawn there. Files on a share are
-  read into memory, so the 600 MB limit (`maxArchiveBytes`) applies here;
-  web servers' downloads go to disk and have none.
+  `LocalArchiveCache` and unpacked or drawn there. Books come down to a
+  file in Caches (`FolderSource.download`), never into memory, so there's
+  no size limit: WebDAV uses a download task, SMB writes 1 MB reads as they
+  arrive (picking up where it stopped if the connection drops), a folder
+  on this device is copied. The archive is then mapped from disk to unpack.
+  The reader's download card shows the progress.
 - A folder of pictures reads page by page; on this device the page URLs
   are the files themselves.
 - Files on a share are addressed as `mangafolder://<server id>/file?p=<path>&v=<size-mtime>`.

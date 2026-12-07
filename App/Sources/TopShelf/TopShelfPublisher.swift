@@ -4,6 +4,7 @@ import TVServices
 #endif
 import UIKit
 import os
+import Observation
 import MangaCore
 
 // The Top Shelf is tvOS only (docs/IOS.md §1); `noteReading` is shared.
@@ -117,18 +118,44 @@ final class TopShelfPublisher {
         return out
     }
 
+    /// Publishes right away, without the usual delay: a guest session
+    /// starting or ending. Like `schedule`, a publish already running isn't cancelled: one
+    /// more follows it, and `publish` checks for a guest again before it
+    /// writes.
+    func publishNow() {
+        pending?.cancel()
+        run()
+    }
+
     func publish() async {
-        // The Top Shelf shows the owner's reading, never a guest's.
-        guard let model, !model.isGuest else { return }
+        guard let model else { return }
+        // A guest session empties the Top Shelf (John, audit Q-02). Keeping
+        // the owner's shelf would show their titles to the guest and let
+        // Play open the owner's series. The guest's own reading is never
+        // published either. Ending the session publishes the owner's again.
+        if model.isGuest {
+            await write(.empty)
+            return
+        }
         // The Top Shelf follows the profile's content filter made stricter
         // (`TopShelfSafety`: never adult or NSFW series, whatever the
         // settings), and shows nothing for a profile that asks for its PIN.
         let profile = model.activeProfile.id
         let gates = await gates(for: model)
         guard !Task.isCancelled else { return }
+        // A guest session may have started while the servers answered.
+        if model.isGuest {
+            await write(.empty)
+            return
+        }
         let snapshot = TopShelfSnapshot.make(from: model.state, gates: gates,
                                              isPrivate: model.requiresPINToOpen(profile) && model.hasParentalPIN,
                                              homeContinueReading: model.homeContinueReading)
+        await write(snapshot)
+    }
+
+    /// Saves `snapshot`, tells tvOS, and fetches its covers.
+    private func write(_ snapshot: TopShelfSnapshot) async {
         guard snapshot != published else { return }
         published = snapshot
         let changed: Bool
@@ -148,7 +175,7 @@ final class TopShelfPublisher {
         var added = false
         for cover in snapshot.covers where !store.hasCover(cover.file) {
             guard !Task.isCancelled else { return }
-            guard let server = model.state.server(cover.serverID) else { continue }
+            guard let model, let server = model.state.server(cover.serverID) else { continue }
             let client = model.client(for: server)
             guard let image = try? await ImagePipeline.shared.image(for: cover.url, server: client,
                                                                     targetSize: Self.coverPixelSize),
@@ -176,7 +203,24 @@ extension AppModel {
         stateObservers.append { old, new in
             if old != new { publisher.schedule() }
         }
+        // `update` skips the state observers while a guest reads, so a
+        // guest session starting would leave the owner's shelf up.
+        watchGuestSession(publisher)
         publisher.schedule()
+    }
+
+    /// Republishes at once whenever a guest session starts or ends.
+    private func watchGuestSession(_ publisher: TopShelfPublisher) {
+        withObservationTracking {
+            _ = isGuest
+        } onChange: { [weak self] in
+            // Called before the change lands: look again on the main actor.
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                publisher.publishNow()
+                self.watchGuestSession(publisher)
+            }
+        }
     }
 
     /// Rebuilds the Top Shelf soon. Home calls it after loading its rows,
