@@ -320,7 +320,7 @@ final class TopShelfSnapshotTests: XCTestCase {
         let snap = TopShelfSnapshot.make(from: s, hidden: answered)
         XCTAssertTrue(try store.save(snap))
         XCTAssertFalse(try store.save(snap))
-        XCTAssertEqual(store.load(), snap)
+        XCTAssertEqual(store.load(), withoutCoverURLs(snap))
 
         let file = try XCTUnwrap(snap.covers.first?.file)
         try store.saveCover(Data([1, 2, 3]), file: file)
@@ -346,7 +346,57 @@ final class TopShelfSnapshotTests: XCTestCase {
         XCTAssertFalse(try store.save(snap))
         // Nothing written outside Caches: the snapshot isn't a file.
         XCTAssertFalse(FileManager.default.fileExists(atPath: store.snapshotURL.path))
-        XCTAssertEqual(TopShelfStore(directory: dir, defaultsSuite: suite).load(), snap)
+        XCTAssertEqual(TopShelfStore(directory: dir, defaultsSuite: suite).load(), withoutCoverURLs(snap))
+    }
+
+    /// What a saved snapshot loads as: the cover URLs stay in memory.
+    func withoutCoverURLs(_ snap: TopShelfSnapshot) -> TopShelfSnapshot {
+        var out = snap
+        for i in out.sections.indices {
+            for j in out.sections[i].items.indices { out.sections[i].items[j].coverURL = nil }
+        }
+        return out
+    }
+
+    // MARK: No login secrets in the App Group (audit A-07)
+
+    func testSavedSnapshotNeverContainsTheCoverURLOrAPIKey() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = TopShelfStore(directory: dir)
+        var s = AppState.initial()
+        s.addServer(kavita)
+        read(&s, summary("1"), chapter: "c", page: 0, at: 1)
+        s.setFavorite(summary("2"), true, profile: s.activeProfile!.id)
+        let snap = TopShelfSnapshot.make(from: s, hidden: answered)
+        // In memory the app still knows where to download each cover.
+        XCTAssertEqual(snap.covers.count, 2)
+        XCTAssertTrue(snap.covers.allSatisfy { $0.url.absoluteString.contains("apiKey=SECRET") })
+        try store.save(snap)
+        let json = try String(contentsOf: store.snapshotURL, encoding: .utf8)
+        XCTAssertFalse(json.contains("SECRET"))
+        XCTAssertFalse(json.lowercased().contains("apikey"))
+        XCTAssertFalse(json.contains("coverURL"))
+        // The extension still finds the cover files.
+        let loaded = try XCTUnwrap(store.load())
+        XCTAssertEqual(loaded.sections.flatMap(\.items).compactMap(\.coverFile),
+                       snap.sections.flatMap(\.items).compactMap(\.coverFile))
+        XCTAssertTrue(loaded.covers.isEmpty)
+    }
+
+    func testSnapshotSavedByAnOlderBuildLosesItsKeyOnTheNextSave() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = TopShelfStore(directory: dir)
+        let old = #"{"profileID":null,"sections":[{"kind":"continueReading","title":"Continue Reading","items":[{"id":"a","serverID":"8E3A2C4B-1F0D-4C55-9C1E-2B7A5D9E0F11","title":"T","coverFile":"x.jpg","coverURL":"http:\/\/k\/c?apiKey=SECRET","displayURL":"mangareader:\/\/s","playURL":"mangareader:\/\/r"}]}]}"#
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data(old.utf8).write(to: store.snapshotURL)
+        let loaded = try XCTUnwrap(store.load())
+        XCTAssertNil(loaded.sections.first?.items.first?.coverURL)
+        XCTAssertEqual(loaded.sections.first?.items.first?.coverFile, "x.jpg")
+        // Same content, but the bytes differ, so the save rewrites it.
+        XCTAssertTrue(try store.save(loaded))
+        XCTAssertFalse(try String(contentsOf: store.snapshotURL, encoding: .utf8).contains("SECRET"))
     }
 
     func testSharedStoreWritesOnlyUnderCaches() {
