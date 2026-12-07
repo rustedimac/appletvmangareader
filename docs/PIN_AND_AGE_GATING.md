@@ -58,7 +58,9 @@ Other behavior:
   (next section). The choice is made when the PIN is set, and every prompt
   below then uses that entry screen.
 - **Wrong PINs**: five tries, then a wait of 30 seconds that doubles with
-  each miss, up to 15 minutes.
+  each miss, up to 15 minutes. The count and the wait are kept in the
+  Keychain beside the PIN, so force-quitting the app doesn't reset them;
+  the right PIN, or setting a new one, clears them.
 - **Locking**: everything locks again when the app goes to the background or
   the profile changes.
 - **Storage**: only a salted PBKDF2 hash (of the digits or of the button
@@ -74,8 +76,18 @@ Other behavior:
 - **Guest**: a guest reads with the filter of the profile that started the
   session and can't open Content & PIN, servers, profiles or sync. The Guest
   tile is hidden when the last-used profile asks for the PIN to open.
-- **Deep links and Top Shelf**: a Top Shelf item from a profile with "Ask for
-  PIN to Open" asks for the PIN; such a profile publishes nothing to Top Shelf.
+- **Deep links and Top Shelf** (`DeepLinkGate`): a Top Shelf item from a
+  profile with "Ask for PIN to Open" asks for the PIN; such a profile
+  publishes nothing to Top Shelf. An item made for another profile than the
+  one on screen (or opened during a guest session) asks "Switch to …?"
+  first; Cancel or Menu stays where the app was, and a guest session ends
+  only once the profile opens. An item whose server is hidden from the
+  profile it would open in (added for someone else, or turned off) doesn't
+  open. When the app goes to the background and the profile on screen asks
+  for its PIN again, an open Top Shelf item closes with it.
+- **First-run welcome**: Add a Server and Restore from a Backup ask for the
+  parental PIN when one is set, like their Settings rows (the welcome shows
+  per profile, so a new child profile limited to the Free Library sees it).
 - **Forgotten PIN**: Settings → Forgot Parental PIN? (shown while a PIN is
   set). Sign in with an **administrator** login for one of the Kavita or
   Komga servers (Kavita's Admin role, from the login token; Komga's ADMIN

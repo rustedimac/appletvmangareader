@@ -150,9 +150,12 @@ end of the chapter. With Reduce Motion the ring moves in small steps.
 | Menu (Back) | Close the options, then close the book |
 
 On a game controller L1 / R1 go to the previous / next chapter of the
-book (its Contents entries). On iPhone and iPad the bottom bar has
-Previous and Next Chapter either side of the chapter's name; tap the name
-for Contents.
+book (its Contents entries). On iPhone and iPad the bottom bar is the
+image readers' bar with Chapters in place of Pages, plus Images: Chapters
+slides up the Contents list with Previous and Next Chapter, Images the
+book's pictures (tap one to open its page). The slider moves through the
+whole book. Esc closes an open panel first, then the options, then the
+book.
 
 **PDFs with chapters.** When a PDF has an outline (its own chapter list),
 the reader options' Chapters tab lists them first ("In This Book"), and on
@@ -265,13 +268,25 @@ side, a swipe, a key or a page turner, never hides them or brings them back,
 so once they're up they stay up until you tap the middle again (John,
 2026-11-30). The same rule is meant for Apple TV's page number.
 
+**Swipe to turn** (page reader). The page follows the finger as soon as it
+moves (about a millimetre, the same start the swipe down to close has), with
+the next page's picture right against the current one's, with no gap at any
+speed, even when the pages are narrower than the screen (John, 2026-12-06:
+seamless, like the vertical reader). Let go past a fifth of the width, or flick, and the
+next page slides in, carrying the flick's speed; flick back and it returns. A
+touch stops a page that's still sliding right where it is: the next swipe
+starts at once, so pages turn as fast as you can swipe, like Photos (John,
+2026-12-05). Rules: MangaCore `PageSwipe`; the recognizer and the slide:
+`App/Sources-iOS/PageSwipeRecognizer.swift`.
+
 **Swipe down to close** (page, PDF and book readers). A swipe straight down in the
-middle half of the page pulls the whole reader down with the finger, page and
-bars together, shrinking a little and fading so the screen it was opened from
-shows through, like closing a photo in Photos (John, 2026-12-04: the bars used
-to stay put until the release). Let go far enough down (or quickly) and the
-reader carries on down, fades out and closes; otherwise it springs back
-(`ReaderCloseDrag`). It only counts when the swipe leans clearly vertical (a slanted swipe
+middle half of the page pulls the page and the bars (when they're up) down
+with the finger, shrinking a little, while the page background stays where it
+is and fades, so the screen the reader was opened from shows through, like
+closing a photo in Photos (John, 2026-12-04 and 2026-12-06). In the book
+reader the paper is the page, so it moves and fades with the text. Let go far
+enough down (or quickly) and the page carries on down until it's off the
+screen, then the reader closes; otherwise it springs back (`ReaderCloseDrag`). It only counts when the swipe leans clearly vertical (a slanted swipe
 turns the page), never while the page is zoomed in or bigger than the screen
 (on the left and right quarters an up-or-down slide sets the screen
 brightness instead, when Slide for Brightness is on; John, 2026-12-01)
@@ -280,7 +295,7 @@ down scrolls, **swipe right** to close instead: the whole reader slides with the
 finger and fades, bars included, and closes if you let go far enough (a third of the
 screen) or quickly. A swipe that leans vertical scrolls as before.
 
-**Pinch to zoom** (page reader and the cover popup), like the Photos
+**Pinch to zoom** (page reader, vertical reader and the cover popup), like the Photos
 viewer (John, 2026-12-02): two fingers zoom into the spot between them,
 not the middle of the screen, from fit up to 4x, and moving both fingers
 pans at the same time. Zooming back out stays anchored on the fingers too.
@@ -290,7 +305,10 @@ your fingers, to fit if you let go just past it (under 1.25x), and inside
 the page's edges. A pinch stops any swipe it interrupts, so it never turns
 the page or closes the reader; a finger left down afterwards pans on from
 where it is without a jump. A double tap still zooms in and out around the
-middle (Double Tap to Zoom). MangaCore `PinchZoom` has the rules.
+middle (Double Tap to Zoom). In the vertical reader the zoomed strip
+still scrolls up and down with one finger (and coasts), a sideways drag
+pans across the column instead of closing the reader, and a new window
+size (rotation) goes back to fit. MangaCore `PinchZoom` has the rules.
 Pinching works while Annotate is on too: one finger draws, two fingers
 zoom and pan the page and its ink together (a stroke the second finger
 interrupts is dropped). A Pencil on the page never starts a pinch.
@@ -399,7 +417,7 @@ hold does nothing (John, 2026-11-30 / 2026-12-02).
 | Touch | Does |
 | --- | --- |
 | Tap anywhere, text included | What the tap zones say: turn the page or show the bars. A tap never looks anything up |
-| Hold Japanese text (0.8 s, Settings > Japanese Look Up > Hold Time) | The text under your finger is read, the bubble fills in while you hold, then the Look Up panel opens on it at the word under your finger (page and vertical reader, zoomed or not) |
+| Hold Japanese text (0.5 s, Settings > Japanese Look Up > Hold Time) | The text under your finger is read, the bubble fills in once its text is read, then the Look Up panel opens on it at the word under your finger (page and vertical reader, zoomed or not) |
 | Hold the page off text | Nothing (and the release doesn't turn the page) |
 | Hold Japanese text, then drag without lifting | Once the bubble starts filling in, moving the finger opens Look Up at once and carries the selection from the held word to the character under the finger: the card shows that whole run when the dictionary has it (ご機嫌 + 様 = ご機嫌様), else the word under the finger. The page doesn't turn, scroll or close meanwhile. A move before the bubble fills in is a normal swipe |
 | Hold another bubble, or tap a word chip in the panel | Shows that word's card |
@@ -413,7 +431,7 @@ Not on Apple TV. How it works: [LOOKUP.md](LOOKUP.md).
 | Siri Remote | Does |
 | --- | --- |
 | Click a chapter | Read it |
-| Move right to **…**, then click | Mark as Read, Mark as Unread, Mark Previous as Read, Mark Series as Unread |
+| Move right to **…**, then click | Mark as Read, Mark as Unread, Mark Previous as Read |
 | Hold Select on a chapter | The same items |
 | **More** (top of the page) | Mark Series as Read / Unread |
 

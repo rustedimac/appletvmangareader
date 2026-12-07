@@ -98,6 +98,9 @@ struct DemoBookServer: MangaServer, BookProviding {
         if chapter.id == "alice-2" { return PlainTextBookParser.parse(Self.partTwo, section: 0) }
         guard Self.sections.indices.contains(index) else { throw MangaError.notFound }
         if Self.japanese { return HTMLBookParser().parse(Self.japaneseSection, section: index) }
-        return HTMLBookParser().parse(Self.sections[index], section: index)
+        var section = HTMLBookParser().parse(Self.sections[index], section: index)
+        // `-readerBookImages`: code-drawn plates for the Images gallery.
+        section.blocks.append(contentsOf: DemoBookPlates.blocks(forSection: index))
+        return section
     }
 }

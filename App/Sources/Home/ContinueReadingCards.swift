@@ -62,15 +62,15 @@ struct ContinueReadingCards: View {
     var onOpenSeries: (SeriesSummary) -> Void
     /// Opens the reader at the card's chapter (Resume).
     var onResume: (ReaderRoute) -> Void
+    /// When set, the header has See All, which opens the row as a grid.
+    var onSeeAll: (() -> Void)? = nil
     /// The row's width, measured; 0 until the first layout.
     @State private var available: CGFloat = 0
 
     var body: some View {
         let width = ContinueCardMetrics.width(available: available)
         VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.headline).foregroundStyle(.secondary)
-                .accessibilityIdentifier("shelf.\(identifier ?? title)")
+            ShelfHeader(title: title, identifier: identifier ?? title, onSeeAll: onSeeAll)
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: ContinueCardMetrics.spacing) {
                     ForEach(series) { item in

@@ -185,16 +185,35 @@ Suwayomi goes through the image readers; format labels don't apply.
     (iPhone/iPad sheet and popover; Apple TV drawer under its glass): the
     light page showing through the glass washed out the white titles and
     blue values.
-  - Contents: the drawer's Contents tab lists the table of contents and
-    jumps there.
+  - Contents: on Apple TV the drawer's Contents tab lists the table of
+    contents and jumps there. On iPhone and iPad the list is the bottom
+    bar's Chapters panel (below), not a tab of the options.
   - Chapters inside a book (`BookChapterNav`): the Contents rows are the
     book's chapters (its sections when it has no table of contents).
     Previous and Next Chapter go to the start of the one before or after
     the chapter you're in; entries that start at the same place (a part
-    and its first chapter) count once. iPhone and iPad: a bottom bar with
-    ⏮ and ⏭ either side of the chapter's name, which opens Contents.
-    Apple TV: a click of Down opens Contents with the current chapter
+    and its first chapter) count once. iPhone and iPad: the Chapters
+    panel's ⏮ and ⏭ (bottom bar, below). Apple TV: a click of Down opens Contents with the current chapter
     focused. Game controllers: L1 / R1.
+  - Bottom bar on iPhone and iPad (`BookPageBar`; John, 2026-12-04): the
+    same bar as the image readers'. Left to right: **Chapters** (where
+    they have Pages), **Images**, the position slider, the percent read,
+    Reader Options. Chapters slides a panel up above the bar with the
+    Contents list (current chapter in the middle and marked "Now"),
+    "3 of 24" and ⏮ / ⏭, which keep the panel open; a row opens its
+    chapter and closes the panel. Images slides up a strip of the book's
+    illustrations in reading order, the same thumbnail sizes as the Pages
+    strip; a tap opens the page a picture is on. The strip fills as the
+    book's sections are read (one request per section on Kavita, only
+    when Images is first opened); pictures under 160 px on a side
+    (ornaments, scene breaks) and repeats of a file are left out
+    (`BookGallery`). The slider runs over the whole book by section
+    (`BookScrubber`; a book's total page count isn't known until every
+    section is laid out); while a finger is on it a label shows the
+    chapter and percent it would open, and the book jumps on release. The
+    top bar's second line is the chapter's name and "Page 4 of 12" in the
+    current section. A panel closes from its button, a drag down on its
+    top, a tap outside, or Esc.
   - Progress: the section index goes to Kavita as `pageNum`, so other
     Kavita clients pick up the right chapter; the position inside the
     section is kept locally (as a fraction of the section), so reopening a
