@@ -167,6 +167,13 @@ final class OnDeckUITests: XCTestCase {
         XCTAssertTrue(toggle.waitForExistence(timeout: 5), "No Show On Deck switch")
         XCTAssertEqual(toggle.value as? String, "1")
         toggle.switches.firstMatch.tap()
+        // The switch itself first: a tap while the page still slides in
+        // can miss it, which is the test's doing, not the bar's.
+        if !NSPredicate(format: "value == '0'").evaluate(with: toggle) {
+            sleep(1)
+            if toggle.value as? String == "1" { toggle.switches.firstMatch.tap() }
+        }
+        XCTAssertEqual(toggle.value as? String, "0", "The switch didn't turn off")
         XCTAssertTrue(bar.waitForNonExistence(timeout: 5), "Turning On Deck off left the bar")
     }
 
