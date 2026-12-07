@@ -150,9 +150,12 @@ end of the chapter. With Reduce Motion the ring moves in small steps.
 | Menu (Back) | Close the options, then close the book |
 
 On a game controller L1 / R1 go to the previous / next chapter of the
-book (its Contents entries). On iPhone and iPad the bottom bar has
-Previous and Next Chapter either side of the chapter's name; tap the name
-for Contents.
+book (its Contents entries). On iPhone and iPad the bottom bar is the
+image readers' bar with Chapters in place of Pages, plus Images: Chapters
+slides up the Contents list with Previous and Next Chapter, Images the
+book's pictures (tap one to open its page). The slider moves through the
+whole book. Esc closes an open panel first, then the options, then the
+book.
 
 **PDFs with chapters.** When a PDF has an outline (its own chapter list),
 the reader options' Chapters tab lists them first ("In This Book"), and on
