@@ -794,6 +794,8 @@ struct LookupKanjiList: View {
                     .foregroundStyle(.secondary)
             }
         }
+        // A container of its own, so the rows keep their own ids (lookup.kanji.<kanji>).
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("lookup.card.kanji")
         .sheet(item: $opened) { opened in
             LookupKanjiDetail(info: opened.info, lookup: lookup, text: text)
