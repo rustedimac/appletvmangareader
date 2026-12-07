@@ -596,8 +596,9 @@ struct SeriesShelf: View {
             let preferred = density == .large || isLargeCanvas ? width : IPadShell.shelfPoster
             // The shelf starts at the margin and runs to the window's edge.
             let available = shelfWidth + 2 * contentMargin
+            let minimum = isLargeCanvas && density != .large ? IPadShell.largeCanvasMinPoster : 0
             return CGFloat(IPadShell.shelfFit(available: available, spacing: density.spacingPoints,
-                                              preferred: preferred).posterWidth)
+                                              preferred: preferred, minimum: minimum).posterWidth)
         }
         #endif
         return width

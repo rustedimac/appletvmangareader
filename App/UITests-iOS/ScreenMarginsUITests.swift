@@ -73,10 +73,16 @@ final class ScreenMarginsUITests: XCTestCase {
 
         open("Collection")
         XCTAssertTrue(poster.waitForExistence(timeout: 10), "No favorites")
-        checkLeadingEdge(title: "Collection", content: { snap in
-            Self.first(in: snap) { $0.elementType == .button && $0.identifier.hasPrefix("poster.") }
-        })
         if UIDevice.current.userInterfaceIdiom == .pad {
+            // iPad: no title (the sections in the bar name the screen); the
+            // posters start on the centered reading column.
+            let window: CGRect = app.windows.firstMatch.frame
+            let firstPoster: CGRect = poster.frame
+            XCTAssertEqual(firstPoster.minX - window.minX, formLine(window), accuracy: Self.tolerance,
+                           "Collection's posters aren't on the column: \(firstPoster)")
+            XCTAssertFalse(app.staticTexts.matching(identifier: "browseBar.title").allElementsBoundByIndex
+                            .contains { $0.label == "Collection" && $0.isHittable },
+                           "Collection draws a title beside its sections")
             // iPad: the sections are centered in the top bar (the floating
             // tab menu left it free), not a second row under it.
             let sections = app.descendants(matching: .any)["collection.sections"]
@@ -86,6 +92,9 @@ final class ScreenMarginsUITests: XCTestCase {
             XCTAssertEqual(frame.midX, bar.midX, accuracy: 2, "Sections aren't centered in the bar: \(frame) in \(bar)")
             XCTAssertTrue(bar.contains(CGPoint(x: frame.midX, y: frame.midY)), "Sections aren't in the bar: \(frame) in \(bar)")
         } else {
+            checkLeadingEdge(title: "Collection", content: { snap in
+                Self.first(in: snap) { $0.elementType == .button && $0.identifier.hasPrefix("poster.") }
+            })
             // The section tabs' track starts on the same line as the posters.
             // On a narrow iPhone the five tabs scroll sideways past the edge.
             checkLeadingEdge(title: "Collection", content: { snap in
@@ -167,7 +176,7 @@ final class ScreenMarginsUITests: XCTestCase {
         let segments = app.segmentedControls["serverEditor.kind"].buttons
         XCTAssertGreaterThan(segments.count, 1, "No server type segments:\n\(app.debugDescription)")
         let firstSegment: CGRect = segments.element(boundBy: 0).frame
-        XCTAssertEqual(firstSegment.minX - window.minX, expectedMargin(window), accuracy: Self.tolerance,
+        XCTAssertEqual(firstSegment.minX - window.minX, formLine(window), accuracy: Self.tolerance,
                        "Server type picker isn't on the cards' edge: \(firstSegment)")
     }
 

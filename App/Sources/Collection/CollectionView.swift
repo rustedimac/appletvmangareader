@@ -102,9 +102,6 @@ struct CollectionView: View {
             #else
             .browseBar("Collection")
             #endif
-            // iPad: the bar's title follows the column (outside the bar, inside
-            // the pages pushed from here).
-            .onIPadReadingColumn()
             .seriesNavigation(path: $path)
             // A day of the Stats calendar: what was read on it.
             .navigationDestination(for: StatsDayRoute.self) { StatsDayView(day: $0.day, path: $path) }

@@ -17,6 +17,8 @@ import MangaCore
 struct HomeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    /// The iPad menu's page-end room (0 without the menu).
+    @Environment(\.ipadTabMenuClearance) private var menuClearance
     @State private var path = NavigationPath()
     /// The reader a Continue Reading card's Resume opened.
     @State private var reader: ReaderRoute?
@@ -45,7 +47,10 @@ struct HomeView: View {
                     .padding(.top, 20)
                     #endif
                 }
-                .padding(.bottom, 60)
+                // The iPad menu's page-end room already holds the end clear
+                // of the menu (`IPadShell.pageEndRoom`); 60 pt more left
+                // 96 pt of air above it, against 24 pt on Settings.
+                .padding(.bottom, menuClearance > 0 ? 0 : 60)
                 // Apple TV: Back scrolls up before it goes to the tab bar.
                 .backScrollsToTop()
             }

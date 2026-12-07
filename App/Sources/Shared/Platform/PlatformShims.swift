@@ -299,7 +299,13 @@ private struct BrowseBar<Actions: View, Center: View>: ViewModifier {
                 // removing the title removed the center item with it.
                 .modifier(RemovesSystemTitle(active: center == nil))
                 .toolbar {
-                    BarTitle(title: title, isLarge: !alwaysTitled, room: room, hasCenter: center != nil)
+                    // iPad shell: a screen with its sections in the bar
+                    // (Collection) draws no title; the sections and the
+                    // highlighted tab in the menu name it (the mockup's
+                    // tab rule: the top row never repeats the tab's name).
+                    if center == nil || !Layout.usesIPadShell(sizeClass: sizeClass) {
+                        BarTitle(title: title, isLarge: !alwaysTitled, room: room, hasCenter: center != nil)
+                    }
                     if let center {
                         ToolbarItem(placement: .principal) { center }
                     }
