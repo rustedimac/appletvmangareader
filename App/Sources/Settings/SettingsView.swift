@@ -405,8 +405,8 @@ private struct ServerRow: View {
         Label {
             content()
         } icon: {
+            // The tint, like every other Settings row icon.
             Image(systemName: server.kind.symbolName)
-                .foregroundStyle(Color(uiColor: .label))
         }
         #endif
     }
