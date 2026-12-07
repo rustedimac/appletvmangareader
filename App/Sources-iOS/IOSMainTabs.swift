@@ -7,8 +7,8 @@ import MangaCore
 ///   system bottom tab bar. Search uses the search role so it sits apart.
 /// - iPad in a regular-width window, every size and orientation: no system
 ///   tab bar at all, a floating menu in the bottom trailing corner instead
-///   (`IPadTabMenu`, John 2026-12-01, after the iPhone Photos app),
-///   horizontal or stacked (Settings > Advanced > iPad Menu). Never a
+///   (`IPadTabMenu`, John 2026-12-01, after the iPhone Photos app), in
+///   one row (a stacked column was tried and dropped, 2026-12-03). Never a
 ///   sidebar or the top tab bar: the sidebar added nothing the tabs don't
 ///   have and broke the screens' title and margin lines, and the top tab
 ///   bar shared its row with the screens' own bars (Collection's sections
@@ -35,7 +35,6 @@ struct IOSMainTabs: View {
     @Binding var tab: String
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(AppModel.self) private var model
-    @AppStorage(IPadMenuLayout.storageKey) private var menuLayout: IPadMenuLayout = .horizontal
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var onDeckRoute: DeepLinkRoute?
     /// Where the bottom chrome is, measured, for the On Deck bar and the
@@ -43,11 +42,6 @@ struct IOSMainTabs: View {
     /// screen redraws when it changes.
     @State private var bottom = BottomChrome()
     @State private var width: CGFloat = 0
-
-    init(tab: Binding<String>) {
-        _ = IPadMenuLayout.resetForUITesting
-        _tab = tab
-    }
 
     /// iPad in a regular-width window: the floating menu instead of a tab bar.
     private var usesMenu: Bool {
@@ -66,9 +60,8 @@ struct IOSMainTabs: View {
                 if usesMenu {
                     // A full-size layer that ignores the keyboard, so the
                     // menu stays at the bottom (under the keyboard) instead
-                    // of riding up over Search's results; stacked, it went
-                    // off the top of a short window.
-                    IPadTabMenu(items: menuItems, search: searchItem, layout: menuLayout, selection: $tab)
+                    // of riding up over Search's results.
+                    IPadTabMenu(items: menuItems, search: searchItem, selection: $tab)
                         .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bottom.menuFrame = $0 }
                         .padding([.trailing, .bottom], IPadTabMenuMetrics.edge)
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -127,12 +120,6 @@ struct IOSMainTabs: View {
         withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { model.dismissOnDeck() }
     }
 
-    /// The bottom room each tab keeps clear on iPad: the menu's row, which
-    /// the bar shares.
-    private var baseMenuClearance: CGFloat {
-        IPadTabMenuMetrics.clearance(menuLayout, count: menuItems.count)
-    }
-
     private var menuItems: [IPadTabItem] {
         [IPadTabItem(value: "home", title: "Home", systemImage: "house"),
          IPadTabItem(value: "library", title: "Library", systemImage: "books.vertical",
@@ -176,9 +163,11 @@ struct IOSMainTabs: View {
     }
 
     /// A tab's screen: the window's real size class, and with the iPad menu
-    /// no system tab bar and room at the bottom to scroll clear of the menu.
+    /// no system tab bar and the room every page leaves at its end
+    /// (`ipadTabMenuClearance`, applied by the screen margin rules inside
+    /// each scroll view) to scroll clear of the menu.
     private func screen<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        TabScreen(bottom: bottom, usesMenu: usesMenu, sizeClass: sizeClass, menuClearance: baseMenuClearance,
+        TabScreen(bottom: bottom, usesMenu: usesMenu, sizeClass: sizeClass,
                   onOpen: openOnDeck, onDismiss: dismissOnDeck, content: content())
     }
 }
@@ -203,15 +192,14 @@ final class BottomChrome {
     }
 }
 
-/// One tab's screen: the window's real size class, and room at the bottom
-/// to scroll clear of the iPad menu's row (the On Deck bar shares it), or the
-/// iPhone On Deck bar itself as the bottom inset. Reads the model and the
+/// One tab's screen: the window's real size class, the iPad menu's room
+/// (`ipadTabMenuClearance`; the On Deck bar shares the menu's row, so it
+/// needs none of its own), or the iPhone On Deck bar as the bottom inset. Reads the model and the
 /// measured chrome itself, so it redraws when either changes.
 private struct TabScreen<Content: View>: View {
     let bottom: BottomChrome
     let usesMenu: Bool
     let sizeClass: UserInterfaceSizeClass?
-    let menuClearance: CGFloat
     let onOpen: (OnDeckEntry) -> Void
     let onDismiss: () -> Void
     let content: Content
@@ -221,23 +209,14 @@ private struct TabScreen<Content: View>: View {
 
     private var entry: OnDeckEntry? { bottom.keyboardShown ? nil : model.onDeckEntry }
 
-    private var clearance: CGFloat {
-        usesMenu ? menuClearance : 0
-    }
-
     var body: some View {
         content
             .environment(\.horizontalSizeClass, sizeClass)
-            .environment(\.ipadTabMenuClearance, clearance)
+            .environment(\.ipadTabMenuClearance, usesMenu ? IPadTabMenuMetrics.clearance : 0)
             .toolbar(usesMenu ? .hidden : .automatic, for: .tabBar)
             .background { if !usesMenu { TabBarProbe { bottom.tabBar = $0 } } }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if usesMenu {
-                    Color.clear
-                        .frame(height: clearance)
-                        .allowsHitTesting(false)
-                        .accessibilityHidden(true)
-                } else if let entry {
+                if !usesMenu, let entry {
                     phoneBar(entry)
                 }
             }

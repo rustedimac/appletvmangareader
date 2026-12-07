@@ -527,8 +527,9 @@ final class AppModel {
         update {
             $0.recordProgress(chapter.seriesRef, chapterID: chapter.id, page: page, completed: completed,
                               profile: profile, now: now, series: series)
-            $0.recordReading(reading, profile: profile, at: now)
+            $0.recordReading(reading, series: chapter.seriesRef, profile: profile, at: now)
         }
+        readingClockSeries = chapter.seriesRef
     }
 
     /// The reader closed or the app left the foreground: counts the page
@@ -537,7 +538,8 @@ final class AppModel {
         let reading = readingClock.stop()
         guard !reading.isEmpty else { return }
         let profile = activeProfile.id
-        update { $0.recordReading(reading, profile: profile) }
+        let series = readingClockSeries
+        update { $0.recordReading(reading, series: series, profile: profile) }
     }
 
     /// The page to open `chapter` at when none was asked for.
@@ -578,7 +580,7 @@ final class AppModel {
         update {
             $0.recordProgress(ref, chapterID: chapter.id, page: page, completed: saved, profile: profile,
                               now: now, series: series)
-            if finishes { $0.recordReading(ReadingDay(chapters: 1), profile: profile, at: now) }
+            if finishes { $0.recordReading(ReadingDay(chapters: 1), series: ref, profile: profile, at: now) }
             if syncs {
                 $0.queuePending(PendingProgress(chapterID: chapter.id, page: page, completed: saved, at: now),
                                 for: ref, profile: profile)
@@ -608,6 +610,9 @@ final class AppModel {
 
     /// Times the open page reader for the reading log (`ReadingClock`).
     @ObservationIgnored var readingClock = ReadingClock()
+    /// The series the clock is timing, so the page still on screen when
+    /// the reader closes goes to the same series' sitting.
+    @ObservationIgnored var readingClockSeries: SeriesRef?
 
     /// Consecutive failed attempts to push queued progress.
     @ObservationIgnored private var pushFailures = 0

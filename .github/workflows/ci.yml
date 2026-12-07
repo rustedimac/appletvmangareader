@@ -109,6 +109,7 @@ jobs:
       - run: python3 tools/check_setting_scopes.py
       # Settings apply as they change; only the server form has Save.
       - run: python3 tools/check_save_buttons.py
+      - run: python3 tools/check_switch_rows.py
       # Settings are rows, not side-by-side chips; labels never wrap.
       - run: python3 tools/check_option_chips.py
       # Every slide-up sheet closes on a tap outside it (tools/check_sheets.py).
@@ -123,6 +124,7 @@ jobs:
       - run: python3 tools/check_testing_guide.py
       # The Mac's queue script compiles and its rules hold (tools/mac_slot.py).
       - run: python3 tools/mac_slot.py self-test
+      - run: python3 tools/hang_guard.py self-test
 
   core-tests:
     name: MangaCore unit tests
@@ -311,7 +313,9 @@ jobs:
             SLOT="python3 tools/mac_slot.py run --sim $UDID --"
           fi
           set +e
-          $SLOT xcodebuild test-without-building \
+          # tools/hang_guard.py stops the run after 15 minutes without output
+          # (a hung test), instead of holding the runner until the timeout.
+          $SLOT python3 tools/hang_guard.py -- xcodebuild test-without-building \
             -project MangaReader.xcodeproj \
             -scheme MangaReader \
             -destination "id=$UDID" \
@@ -522,7 +526,8 @@ jobs:
             local sim=$1 res=$2 log=$3; shift 3
             set +e
             xcrun simctl bootstatus "$sim" -b > /dev/null
-            xcodebuild test-without-building \
+            # Stops a pass that prints nothing for 15 minutes (a hung test).
+            python3 "$GITHUB_WORKSPACE/tools/hang_guard.py" -- xcodebuild test-without-building \
               -project MangaReader.xcodeproj -scheme MangaReaderiOS \
               -destination "id=$sim" -derivedDataPath "$DD" \
               -resultBundlePath "$res" "$@" CODE_SIGNING_ALLOWED=NO \

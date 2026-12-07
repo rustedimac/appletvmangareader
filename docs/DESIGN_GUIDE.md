@@ -157,10 +157,11 @@ leading edge, docs/COLLECTION.md). Never a sixth tab: as one, iOS 27 hid
 Settings behind the iPad top bar's overflow arrow at 1,032-1,133 pt. iPad in
 a regular-width window (every iPad size and orientation) has no system tab
 bar, no top tab bar and no sidebar: the tabs are a floating glass menu in
-the bottom trailing corner (`IPadTabMenu`, John 2026-12-01), horizontal or
-stacked (Settings > iPad > Menu), and every tab gets a bottom safe-area
-inset (`IPadTabMenuMetrics.clearance`) so the end of a page scrolls clear of
-it. Tab roots draw their own title in the bar row, as on iPhone, and
+the bottom trailing corner (`IPadTabMenu`, John 2026-12-01), in one row (a
+stacked column was tried and dropped 2026-12-03), and every page leaves
+room at its end (`IPadTabMenuMetrics.clearance`: the menu, its edge gap and
+24 pt of air; the screen margin rules add it inside each scroll view, and
+sheets opt out with `outsideTabMenu()`) so its end scrolls clearly above it. Tab roots draw their own title in the bar row, as on iPhone, and
 Collection centers its sections in that bar. iPhone and compact iPad
 windows (Split View, Slide Over) keep the system bottom tab bar.
 
@@ -640,6 +641,37 @@ Form { … }
   instead of on the content.
 - `.settingsPage(_:hero:)` takes any view for the hero (the profile editor
   shows the avatar being edited).
+
+#### Switches add rows below themselves
+
+A control that shows or hides other rows (a switch, a picker, a segmented
+control, a button that flips a setting) changes only what comes **after
+it** on the page: rows under it in its own section, or sections below it.
+Nothing above it appears, disappears or changes height, so the control stays
+under the finger and the page doesn't jump (John, 2026-12-05: turning on
+Shared Device added Switch Profile and Read as Guest above the switch and
+the whole page moved). This is how the system's own Settings work (Wi-Fi,
+Bluetooth, Personal Hotspot).
+
+- Rows that only make sense with the setting on go **directly under the
+  control**, in the same section, like Shared Device's Switch Profile,
+  Manage Profiles and Read as Guest.
+- A row that belongs higher up on the page stays where it is in both states:
+  show it dimmed (`.disabled`) with the setting off instead of removing it.
+- Above the control, footers, headers, badges and subtitles keep their
+  height too: don't add or drop a line of footer text, a header word that
+  wraps, or a badge on a row above a switch. Say it under the control
+  instead (the Servers section's "Logins are saved separately for each
+  profile" moved to Shared Device's footer on iPhone and iPad).
+- Value text that changes inside the control's own row is fine, as is
+  anything below it.
+- Two checks hold the rule. `tools/check_switch_rows.py` (CI, every PR)
+  fails when a view reads a switch's value, or a Bool property that wraps
+  it, in an `if`, `guard` or `? :` above the switch; a line that really is
+  below it on screen, or on another platform, ends with
+  `// rows-above-ok: <reason>`. `SettingsSwitchStabilityUITests` (iOS,
+  TESTING_GUIDE IOS-62) flips every switch on the Settings pages and fails
+  if a row above it moves.
 
 ### Pickers and value rows (`SettingsPicker`)
 
@@ -1284,6 +1316,7 @@ fixed translucent fill for chrome; those ignore every one of those settings.
 - [ ] Tabs that switch sections use `SectionTabBar`; only real choices look like radio options.
 - [ ] First focus is the obvious action; Menu goes back.
 - [ ] Changes apply as they're made; no Save button (server form excepted).
+- [ ] A switch or picker that shows or hides rows changes only what's below it: nothing above it moves (§7 "Switches add rows below themselves").
 - [ ] Scrolling to the first item shows the title again.
 - [ ] Looks right with the largest Dynamic Type size and with Bold Text on.
 - [ ] Looks right in both Light and Dark, on every platform ("Light and dark").

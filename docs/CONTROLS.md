@@ -276,12 +276,13 @@ starts at once, so pages turn as fast as you can swipe, like Photos (John,
 `App/Sources-iOS/PageSwipeRecognizer.swift`.
 
 **Swipe down to close** (page, PDF and book readers). A swipe straight down in the
-middle half of the page pulls the whole reader down with the finger, page and
-bars together, shrinking a little and fading so the screen it was opened from
-shows through, like closing a photo in Photos (John, 2026-12-04: the bars used
-to stay put until the release). Let go far enough down (or quickly) and the
-reader carries on down, fades out and closes; otherwise it springs back
-(`ReaderCloseDrag`). It only counts when the swipe leans clearly vertical (a slanted swipe
+middle half of the page pulls the page and the bars (when they're up) down
+with the finger, shrinking a little, while the page background stays where it
+is and fades, so the screen the reader was opened from shows through, like
+closing a photo in Photos (John, 2026-12-04 and 2026-12-06). In the book
+reader the paper is the page, so it moves and fades with the text. Let go far
+enough down (or quickly) and the page carries on down until it's off the
+screen, then the reader closes; otherwise it springs back (`ReaderCloseDrag`). It only counts when the swipe leans clearly vertical (a slanted swipe
 turns the page), never while the page is zoomed in or bigger than the screen
 (on the left and right quarters an up-or-down slide sets the screen
 brightness instead, when Slide for Brightness is on; John, 2026-12-01)
@@ -290,7 +291,7 @@ down scrolls, **swipe right** to close instead: the whole reader slides with the
 finger and fades, bars included, and closes if you let go far enough (a third of the
 screen) or quickly. A swipe that leans vertical scrolls as before.
 
-**Pinch to zoom** (page reader and the cover popup), like the Photos
+**Pinch to zoom** (page reader, vertical reader and the cover popup), like the Photos
 viewer (John, 2026-12-02): two fingers zoom into the spot between them,
 not the middle of the screen, from fit up to 4x, and moving both fingers
 pans at the same time. Zooming back out stays anchored on the fingers too.
@@ -300,7 +301,10 @@ your fingers, to fit if you let go just past it (under 1.25x), and inside
 the page's edges. A pinch stops any swipe it interrupts, so it never turns
 the page or closes the reader; a finger left down afterwards pans on from
 where it is without a jump. A double tap still zooms in and out around the
-middle (Double Tap to Zoom). MangaCore `PinchZoom` has the rules.
+middle (Double Tap to Zoom). In the vertical reader the zoomed strip
+still scrolls up and down with one finger (and coasts), a sideways drag
+pans across the column instead of closing the reader, and a new window
+size (rotation) goes back to fit. MangaCore `PinchZoom` has the rules.
 Pinching works while Annotate is on too: one finger draws, two fingers
 zoom and pan the page and its ink together (a stroke the second finger
 interrupts is dropped). A Pencil on the page never starts a pinch.
