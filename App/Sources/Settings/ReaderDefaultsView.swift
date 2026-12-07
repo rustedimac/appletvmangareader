@@ -139,7 +139,7 @@ struct ReaderDefaultsView: View {
             } header: {
                 SettingsHeader(ReaderMenuSection.reading.title)
             } footer: {
-                SettingsFooter("Series you change in the reader keep their own settings.")
+                SettingsFooter("Changes made while reading are saved for that series and win over these defaults.")
             }
 
             Section {

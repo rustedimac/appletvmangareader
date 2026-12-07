@@ -47,14 +47,14 @@ struct BrowseSettingsView: View {
                 SettingsFooter("Turn a row off to hide it. Tap Edit to change the order.")
             }
 
+            // No footers that restate the rows (John 2026-12-06, "no repeats";
+            // the Look update's Customize Home frame).
             Section {
                 SettingsPicker("Continue Reading", selection: binding(\.home.continueReadingStyle),
                                options: ContinueReadingStyle.allCases, systemImage: "book") { $0.title }
                     .accessibilityIdentifier("homeLayout.continueStyle")
             } header: {
                 SettingsHeader("Row Style")
-            } footer: {
-                SettingsFooter(Self.continueStyleFootnote)
             }
 
             Section {
@@ -63,10 +63,6 @@ struct BrowseSettingsView: View {
                     .accessibilityIdentifier("homeLayout.serverRows")
             } header: {
                 SettingsHeader("Servers on Home")
-            } footer: {
-                SettingsFooter(layout.serverRows == .merged
-                     ? "Continue Reading, Recently Updated and Newly Added each show every server's series in one row, newest first."
-                     : "Continue Reading, Recently Updated and Newly Added get a row for each server.")
             }
 
             Section {
@@ -82,8 +78,6 @@ struct BrowseSettingsView: View {
                     .accessibilityIdentifier("browse.showsAuthor")
             } header: {
                 SettingsHeader("Posters")
-            } footer: {
-                SettingsFooter("Server Name shows which server a series is from where servers mix. Poster Size applies everywhere posters appear. Show Percentage Read puts \"40%\" in the bottom right corner of a poster you've started, and \"(40%)\" after the chapters read on series pages. Show Author puts the author under the title in Library and Collection.")
             }
 
             Section {
