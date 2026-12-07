@@ -57,7 +57,9 @@ viewer to the bottom row right above the menu in a widget form."
   turned off; turning it off also puts the current entry away.
 - **Light/Dark:** system glass and label colors only.
 - **Radius:** the bar is a capsule; the cover keeps its own small radius and
-  sits `coverMargin` from the top, the bottom and the curved end.
+  sits `coverMargin` (14 pt) from the top, the bottom and the curved end:
+  a round end and a square cover need real clearance (John, 2026-12-07). Both
+  bars are 64 pt tall, so the cover is 36 pt.
 
 ## Read Aloud (EPUB)
 

@@ -201,19 +201,20 @@ final class ReadAloudSlot {
 }
 
 enum OnDeckMetrics {
-    /// iPhone: as tall as a compact bar row.
-    static let phoneHeight: CGFloat = 56
+    /// iPhone: as tall as the iPad bar, so the cover keeps a readable size
+    /// inside its 14 pt margins (36 pt tall).
+    static let phoneHeight: CGFloat = 64
     /// iPad: as tall as the floating menu (`IPadTabMenuMetrics.searchSize`),
     /// so the two sit on one line.
     static var padHeight: CGFloat { IPadTabMenuMetrics.searchSize }
     /// Above and below the cover, inside the capsule.
-    static let coverMargin: CGFloat = 10
+    static let coverMargin: CGFloat = 14
     /// Manga covers are about 2:3.
     static let coverAspect: CGFloat = 0.7
     /// Cover art keeps its own small radius (John's radius rule, 2026-12-04).
     static let coverRadius: CGFloat = 6
     static let gap: CGFloat = 10
-    static let trailingInset: CGFloat = 18
+    static let trailingInset: CGFloat = 22
     static let transportButton: CGFloat = 40
     /// Narrower than this, an EPUB's bar shows play without back and forward.
     static let skipsMinimumWidth: CGFloat = 340
