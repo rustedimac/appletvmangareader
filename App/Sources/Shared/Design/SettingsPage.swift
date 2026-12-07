@@ -33,9 +33,11 @@ struct SettingsPage<Hero: View, Content: View>: View {
         #if os(tvOS)
         tvBody
         #else
-        // iOS: a plain inset-grouped form; the Settings root under the
-        // browse bar's title like every tab, pushed pages under a small
-        // title (docs/IOS.md §1). No hero column.
+        // iOS: a plain inset-grouped form. A pushed page keeps its name as
+        // the page title, large at the top of the content in the title
+        // face, and ends in the soft fade above the tab bar (the Look
+        // update's frames, John 2026-12-07). A tab root has no title of
+        // its own (`SettingsTitleMode`). No hero column.
         content
             // Pages pushed from this one are never tab roots.
             .environment(\.isTabRoot, false)
@@ -161,6 +163,15 @@ struct SettingsHeader: View {
     }
 
     var body: some View {
+        #if os(iOS)
+        // iPhone and iPad: Apple's own group header (small capitals in the
+        // secondary label colour), as the Look update's frames draw it.
+        Text(title)
+            .font(TextStyle.fineDetail)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .accessibilityAddTraits(.isHeader)
+        #else
         Text(title)
             .font(.callout.weight(.semibold))
             // A concrete color: Form headers otherwise get the system's dim
@@ -171,6 +182,7 @@ struct SettingsHeader: View {
             .padding(.top, Space.m)
             .padding(.bottom, Space.s)
             .accessibilityAddTraits(.isHeader)
+        #endif
     }
 }
 
@@ -178,7 +190,7 @@ struct SettingsHeader: View {
 /// (`TextStyle.detail`, 29 pt): the system footer style is caption size,
 /// too small to read from the couch (John, 2026-11-30). The color stays the
 /// system's footer color, so `.foregroundStyle(.red)` still works for an
-/// error. iPhone and iPad keep the system footer style.
+/// error.
 struct SettingsFooter: View {
     private let text: Text
 
@@ -191,11 +203,17 @@ struct SettingsFooter: View {
         text = Text(string)
     }
 
-    /// `TextStyle.detail` everywhere: 29 pt on Apple TV (the system footer
-    /// is caption size there) and subheadline on iPhone and iPad (the
-    /// system footnote read too small, John 2026-12-01).
+    /// 29 pt on Apple TV (`TextStyle.detail`; the system footer is caption
+    /// size there). iPhone and iPad: 13 pt (`TextStyle.fineDetail`), the
+    /// size the Look update's signed-off frames give footers (2026-12-07;
+    /// before, subheadline, after "footnote read too small", 2026-12-01).
     var body: some View {
+        #if os(iOS)
+        // The Look update's group footer: 13 pt, under the card.
+        text.font(TextStyle.fineDetail)
+        #else
         text.font(TextStyle.detail)
+        #endif
     }
 }
 
@@ -295,25 +313,25 @@ enum SettingsFieldFont {
 }
 
 #if os(iOS)
-/// A settings page's title. The Settings tab's root has the browse bar
-/// of every other tab (`browseBar`): its large title on the bar's row, on
-/// the content line, or none where the iPad tab bar names the screen. A
-/// system `.large` title sat on a second row under the bar, about 50 pt
-/// lower than Home, Library and Collection (John 2026-12-02, iPhone).
-///
-/// Pushed pages never use a large title. Pushed from a root whose bar was
-/// inline (the iPad top tab bar), `.large` opened small, grew on the first
-/// scroll down and sprang back and forth on the way up (Customize Home and
-/// Add Server, John 2026-12-01). A small title never moves.
+/// A settings page's title (the Look update, John 2026-12-07). A tab's
+/// root (Settings) has none: its first card is the top of the screen and
+/// the selected tab names it (`untitledTabRoot`). A pushed page keeps its
+/// title, the system's large title in the title face
+/// (`PageTitleAppearance`), which folds into the bar as the page scrolls.
+/// The old reason for small titles (a large one opened small under the
+/// iPad top tab bar's inline bar and sprang back, 2026-12-01) went with
+/// that bar (PR #258).
 private struct SettingsTitleMode: ViewModifier {
     let title: String
     let isTabRoot: Bool
 
     func body(content: Content) -> some View {
         if isTabRoot {
-            content.browseBar(title)
+            content.untitledTabRoot(title)
         } else {
-            content.navigationBarTitleDisplayMode(.inline)
+            content
+                .navigationBarTitleDisplayMode(.large)
+                .pushedPageEndFade()
         }
     }
 }
