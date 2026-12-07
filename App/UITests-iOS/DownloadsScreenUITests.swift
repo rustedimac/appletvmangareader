@@ -158,7 +158,7 @@ final class DownloadsScreenUITests: XCTestCase {
         let confirm = app.alerts.firstMatch
         XCTAssertTrue(confirm.waitForExistence(timeout: 5), "Delete didn't ask first")
         XCTAssertTrue(confirm.buttons["Cancel"].exists, "No Cancel in the confirmation")
-        confirm.buttons["Delete"].tap()
+        confirm.buttons.matching(NSPredicate(format: "label == %@", "Delete")).firstMatch.tap()
         XCTAssertTrue(element("downloads.empty").waitForExistence(timeout: 5), "No empty state")
         XCTAssertFalse(app.buttons["downloads.edit"].exists)
     }
@@ -191,7 +191,7 @@ final class DownloadsScreenUITests: XCTestCase {
         deleteAll.tap()
         let confirmAll = app.alerts.firstMatch
         XCTAssertTrue(confirmAll.waitForExistence(timeout: 5), "Delete All Downloads didn't ask first")
-        confirmAll.buttons["Delete All Downloads"].tap()
+        confirmAll.buttons.matching(NSPredicate(format: "label == %@", "Delete All Downloads")).firstMatch.tap()
         let storage = app.descendants(matching: .any)["settings.downloads.storage"]
         let emptied = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label CONTAINS '0 KB used'"), object: storage)
         XCTAssertEqual(XCTWaiter().wait(for: [emptied], timeout: 5), .completed, storage.label)

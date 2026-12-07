@@ -97,8 +97,8 @@ private struct SeriesDetailContent: View {
         /// Chapters to mark read: every unread one, or the ones before a
         /// chapter (Mark Previous as Read).
         case read([Chapter], previous: Bool)
-        /// The whole series; the chapters that were read, to put back.
-        case seriesUnread(wasRead: [Chapter])
+        /// The whole series; the chapters that were read or started, to put back.
+        case seriesUnread(hadProgress: [Chapter])
 
         var id: String {
             switch self {
@@ -681,7 +681,7 @@ private struct SeriesDetailContent: View {
                 .disabled(detail.chapters.allSatisfy(\.isRead))
                 .accessibilityIdentifier("series.more.read")
                 Button {
-                    bulk(.seriesUnread(wasRead: detail.chapters.filter(\.isRead)))
+                    bulk(.seriesUnread(hadProgress: detail.chapters.filter { $0.isRead || $0.lastPageRead > 0 }))
                 } label: {
                     Label("Mark Series as Unread", systemImage: "circle")
                 }
@@ -841,7 +841,7 @@ private struct SeriesDetailContent: View {
                                markRead: { markRead([chapter]) },
                                markUnread: { markUnread([chapter]) },
                                markPreviousRead: { bulk(.read(earlier.filter { !$0.isRead }, previous: true)) },
-                               markSeriesUnread: { bulk(.seriesUnread(wasRead: detail.chapters.filter(\.isRead))) })
+                               markSeriesUnread: { bulk(.seriesUnread(hadProgress: detail.chapters.filter { $0.isRead || $0.lastPageRead > 0 })) })
                         #if os(iOS)
                         .environment(\.chapterDownload, downloadContext(chapter, detail: detail))
                         #endif
@@ -1044,8 +1044,8 @@ private struct SeriesDetailContent: View {
         case .read(let chapters, _):
             changed = chapters
             markRead(chapters)
-        case .seriesUnread(let wasRead):
-            changed = wasRead
+        case .seriesUnread(let hadProgress):
+            changed = hadProgress
             markUnread(nil)
         }
         guard !Platform.isTV else { return }

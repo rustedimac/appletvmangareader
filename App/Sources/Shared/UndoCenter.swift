@@ -79,6 +79,11 @@ extension AppModel {
             let unread = chapters.filter { !$0.isRead }
             if !read.isEmpty { try? await client.markRead(chapters: read, libraryID: libraryID) }
             if !unread.isEmpty { try? await client.markUnread(chapters: unread) }
+            // A half-read chapter gets its page back too.
+            for chapter in unread where chapter.lastPageRead > 0 {
+                try? await client.saveProgress(chapter: chapter, libraryID: libraryID,
+                                               page: chapter.lastPageRead, completed: false)
+            }
         }
         await refreshUnreadCount(snapshot.ref)
     }

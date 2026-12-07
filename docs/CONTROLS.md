@@ -453,7 +453,7 @@ One rule for actions that change many things at once:
 
 Undo of a read-state change restores this device's read marks and resume
 page exactly; on a server the profile syncs to, each changed chapter gets
-its earlier read mark back. Downloads that Remove After Reading already
+its earlier read mark back, and a half-read chapter its page. Downloads that Remove After Reading already
 deleted, and tracker updates, are not put back.
 
 ## Simulator
