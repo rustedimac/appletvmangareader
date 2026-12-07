@@ -44,9 +44,17 @@ final class BookReaderSession {
     private(set) var manifest: BookManifest?
     private(set) var loadState: LoadState = .loading
     private(set) var settings: BookSettings
-    private(set) var cursor = BookCursor()
+    private(set) var cursor = BookCursor() {
+        didSet {
+            #if os(iOS)
+            if cursor != oldValue { showWebPage() }
+            #endif
+        }
+    }
     /// Laid-out sections by index.
-    private(set) var layouts: [Int: BookSectionLayout] = [:]
+    /// Laid-out sections: `BookWebSection` on iPhone/iPad when the server
+    /// can hand over the page itself, `BookSectionLayout` otherwise.
+    private(set) var layouts: [Int: any BookPages] = [:]
     /// Non-nil while the start or end card is showing.
     private(set) var edge: ChapterEdge?
     var isMenuPresented = false {
@@ -97,6 +105,20 @@ final class BookReaderSession {
         return true
     }
 
+    #if os(iOS)
+    /// Holds the web pages (`BookWebSection`); the reader shows it.
+    @ObservationIgnored let webStage = BookWebStage()
+    /// Whether this chapter reads through WebKit: `nil` until the first
+    /// section answers, `false` when the server can't hand over pages.
+    @ObservationIgnored private var usesWeb: Bool?
+    @ObservationIgnored private var webLoads: [Int: Task<WebLoad, Never>] = [:]
+    @ObservationIgnored private var webRelayout: Task<Void, Never>?
+    @ObservationIgnored private var webShowToken = 0
+    private enum WebLoad { case section(BookWebSection), noDocument, failed }
+    #endif
+    /// The text on the web page in view, for VoiceOver (iPhone and iPad).
+    private(set) var webPageText = ""
+
     @ObservationIgnored private let model: AppModel
     @ObservationIgnored private let pipeline: any ImageLoading
     @ObservationIgnored private var viewport: CGSize = .zero
@@ -128,13 +150,37 @@ final class BookReaderSession {
         self.chapter = start
         self.pipeline = pipeline
         self.settings = model.bookSettings
+        #if os(iOS)
+        // Compiled once and stored by WebKit; ready before the first page.
+        Task { _ = await BookWebRules.list() }
+        #endif
     }
 
     // MARK: Derived state
 
     var sectionCount: Int { manifest?.sectionCount ?? 0 }
     var pageCounts: [Int: Int] { layouts.mapValues(\.pageCount) }
-    var currentLayout: BookSectionLayout? { layouts[cursor.section] }
+    var currentLayout: (any BookPages)? { layouts[cursor.section] }
+
+    /// The screen page an `id` in a section is on.
+    func page(forAnchor anchor: String, inSection index: Int) -> Int? {
+        guard let pages = layouts[index] else { return nil }
+        #if os(iOS)
+        if let web = pages as? BookWebSection { return web.page(forAnchor: anchor) }
+        #endif
+        guard let native = pages as? BookSectionLayout,
+              let block = sections[index]?.blockIndex(forAnchor: anchor) else { return nil }
+        return native.page(forBlock: block)
+    }
+
+    /// The screen page a picture is on.
+    func page(for image: BookImageRef) -> Int? {
+        guard let pages = layouts[image.section] else { return nil }
+        #if os(iOS)
+        if let web = pages as? BookWebSection { return web.page(forImage: image.url) }
+        #endif
+        return (pages as? BookSectionLayout)?.page(forBlock: image.block)
+    }
     var pageCount: Int { currentLayout?.pageCount ?? 0 }
 
     /// The table of contents entry the reader is in, if any.
@@ -151,11 +197,7 @@ final class BookReaderSession {
         BookChapterNav.stops(toc: manifest?.toc ?? [], sectionCount: sectionCount).map { stop in
             var s = stop
             if let layout = layouts[stop.entry.section] {
-                var page = 0
-                if let anchor = stop.entry.anchor,
-                   let block = sections[stop.entry.section]?.blockIndex(forAnchor: anchor) {
-                    page = layout.page(forBlock: block)
-                }
+                let page = stop.entry.anchor.flatMap { self.page(forAnchor: $0, inSection: stop.entry.section) } ?? 0
                 s.page = min(page, max(0, layout.pageCount - 1))
             }
             return s
@@ -257,6 +299,9 @@ final class BookReaderSession {
         galleryOrnaments = []
         galleryState = .idle
         panel = nil
+        #if os(iOS)
+        resetWeb()
+        #endif
         self.chapter = chapter
         loadState = .loading
         do {
@@ -300,6 +345,15 @@ final class BookReaderSession {
                 cursor = BookCursor(section: section, page: 0)
                 pendingStart = (fraction, start == .end)
             }
+            #if os(iOS)
+            if currentLayout is BookWebSection {
+                showWebPage()
+            } else {
+                BookOpenTiming.shown(engine: "native")
+            }
+            #else
+            BookOpenTiming.shown(engine: "native")
+            #endif
             prefetchNeighbors()
         } catch is CancellationError {
         } catch {
@@ -313,6 +367,18 @@ final class BookReaderSession {
     private func ensureLayout(_ index: Int) async -> Bool {
         if layouts[index] != nil { return true }
         guard index >= 0, index < sectionCount else { return false }
+        #if os(iOS)
+        if usesWeb != false {
+            switch await ensureWebLayout(index) {
+            case .section: return true
+            case .failed: return false
+            case .noDocument:
+                // Never mix engines in one chapter.
+                if usesWeb == true { return false }
+                usesWeb = false
+            }
+        }
+        #endif
         let task: Task<BookSection?, Never>
         if let running = fetches[index] {
             task = running
@@ -374,7 +440,13 @@ final class BookReaderSession {
     /// hundreds of sections.
     private func trimCache() {
         let keep = (cursor.section - 2)...(cursor.section + 2)
-        for index in layouts.keys where !keep.contains(index) { layouts[index] = nil }
+        for index in layouts.keys where !keep.contains(index) {
+            #if os(iOS)
+            (layouts[index] as? BookWebSection)?.webView.removeFromSuperview()
+            webLoads[index] = nil
+            #endif
+            layouts[index] = nil
+        }
         for index in sections.keys where !keep.contains(index) { sections[index] = nil }
         for index in fetches.keys where !keep.contains(index) { fetches[index] = nil }
     }
@@ -402,8 +474,14 @@ final class BookReaderSession {
     /// text.
     private func relayout() {
         guard viewport.width > 0 else { return }
+        #if os(iOS)
+        if usesWeb == true {
+            relayoutWeb()
+            return
+        }
+        #endif
         let fraction = cursor.fraction(pageCount: pageCount)
-        var fresh: [Int: BookSectionLayout] = [:]
+        var fresh: [Int: any BookPages] = [:]
         for (index, section) in sections {
             fresh[index] = BookLayoutEngine.layout(section, settings: settings, viewport: viewport, images: images)
         }
@@ -467,10 +545,7 @@ final class BookReaderSession {
     func jump(to entry: BookTOCEntry) async {
         guard await ensureLayout(entry.section), let layout = layouts[entry.section] else { return }
         pendingStart = nil
-        var page = 0
-        if let anchor = entry.anchor, let block = sections[entry.section]?.blockIndex(forAnchor: anchor) {
-            page = layout.page(forBlock: block)
-        }
+        let page = entry.anchor.flatMap { self.page(forAnchor: $0, inSection: entry.section) } ?? 0
         edge = nil
         cursor = BookCursor(section: entry.section, page: min(page, max(0, layout.pageCount - 1)))
         scheduleSave()
@@ -556,15 +631,15 @@ final class BookReaderSession {
         pendingStart = nil
         edge = nil
         cursor = BookCursor(section: image.section,
-                            page: min(layout.page(forBlock: image.block), max(0, layout.pageCount - 1)))
+                            page: min(self.page(for: image) ?? 0, max(0, layout.pageCount - 1)))
         scheduleSave()
         prefetchNeighbors()
     }
 
     /// The gallery picture on the page in view, if any (marked "Now").
     func isOnCurrentPage(_ image: BookImageRef) -> Bool {
-        guard image.section == cursor.section, let layout = currentLayout else { return false }
-        return layout.page(forBlock: image.block) == cursor.page
+        guard image.section == cursor.section, currentLayout != nil else { return false }
+        return page(for: image) == cursor.page
     }
 
     // MARK: Progress
@@ -616,5 +691,143 @@ final class BookReaderSession {
         }
         for task in fetches.values { task.cancel() }
         galleryTask?.cancel()
+        #if os(iOS)
+        // The pages stay on screen while the reader slides away.
+        for task in webLoads.values { task.cancel() }
+        webRelayout?.cancel()
+        #endif
     }
 }
+
+#if os(iOS)
+// MARK: - WebKit pages (iPhone and iPad)
+
+extension BookReaderSession {
+    private func resetWeb() {
+        for task in webLoads.values { task.cancel() }
+        webLoads = [:]
+        webRelayout?.cancel()
+        webRelayout = nil
+        webStage.removeAll()
+        usesWeb = nil
+        webPageText = ""
+    }
+
+    /// Loads section `index` into its own web view. `.noDocument` when the
+    /// server can't hand over the page (the native renderer takes over).
+    private func ensureWebLayout(_ index: Int) async -> WebLoad {
+        let task: Task<WebLoad, Never>
+        if let running = webLoads[index] {
+            task = running
+        } else {
+            let chapter = self.chapter
+            let server = self.server
+            task = Task { [weak self] in
+                let document: BookDocument?
+                do {
+                    document = try await server.bookDocument(index, of: chapter)
+                } catch {
+                    return .failed
+                }
+                guard let document else { return .noDocument }
+                guard let self, await self.waitForViewport(), self.chapter.id == chapter.id,
+                      !Task.isCancelled else { return .failed }
+                let rules = await BookWebRules.list()
+                let resources = BookWebResources(origin: BookWebResources.origin(for: document, server: server))
+                let web = BookWebSection(section: index, resources: resources, rules: rules,
+                                         background: self.settings.theme.backgroundColor)
+                self.webStage.add(web.webView)
+                do {
+                    try await web.load(document, settings: self.settings, viewport: self.viewport)
+                } catch {
+                    web.webView.removeFromSuperview()
+                    return .failed
+                }
+                guard self.chapter.id == chapter.id, !Task.isCancelled else {
+                    web.webView.removeFromSuperview()
+                    return .failed
+                }
+                return .section(web)
+            }
+            webLoads[index] = task
+        }
+        let chapterID = chapter.id
+        let result = await task.value
+        guard chapter.id == chapterID else { return .failed }
+        switch result {
+        case .section(let web):
+            usesWeb = true
+            if layouts[index] == nil {
+                // Laid out for an older size or settings while it loaded.
+                if web.viewport != viewport || web.settings != settings {
+                    await web.layout(settings: settings, viewport: viewport)
+                }
+                layouts[index] = web
+            }
+            if index == cursor.section { showWebPage() }
+        case .noDocument:
+            webLoads[index] = nil
+        case .failed:
+            webLoads[index] = nil
+        }
+        return result
+    }
+
+    /// The reader's size arrives from the view; a section can't be cut
+    /// into pages before it does.
+    private func waitForViewport() async -> Bool {
+        for _ in 0..<200 where viewport.width <= 0 {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        return viewport.width > 0
+    }
+
+    /// New size or settings: every loaded page lays out again, and the
+    /// reader stays at the same place in the section.
+    private func relayoutWeb() {
+        let fraction = cursor.fraction(pageCount: pageCount)
+        let start = pendingStart
+        pendingStart = nil
+        webRelayout?.cancel()
+        let settings = self.settings
+        let viewport = self.viewport
+        let chapterID = chapter.id
+        webRelayout = Task { [weak self] in
+            guard let self else { return }
+            let sections = self.layouts.values.compactMap { $0 as? BookWebSection }
+            // The page in view first, so it comes back soonest.
+            let current = self.cursor.section
+            for web in sections.filter({ $0.section == current }) + sections.filter({ $0.section != current }) {
+                guard !Task.isCancelled else { return }
+                await web.layout(settings: settings, viewport: viewport)
+            }
+            guard !Task.isCancelled, self.chapter.id == chapterID else { return }
+            self.webRelayout = nil
+            self.layouts = self.layouts // Page counts changed.
+            guard let count = self.layouts[self.cursor.section]?.pageCount else { return }
+            if let start {
+                self.cursor.page = start.toEnd ? max(0, count - 1) : BookCursor.page(forFraction: start.fraction, pageCount: count)
+            } else {
+                self.cursor.page = BookCursor.page(forFraction: fraction, pageCount: count)
+            }
+            self.showWebPage()
+        }
+    }
+
+    /// Puts the cursor's page on screen and reads its text for VoiceOver.
+    func showWebPage() {
+        guard let web = layouts[cursor.section] as? BookWebSection else { return }
+        let page = min(cursor.page, max(0, web.pageCount - 1))
+        web.show(pageNow: page)
+        webStage.show(web.webView)
+        webShowToken += 1
+        let token = webShowToken
+        Task { [weak self] in
+            let text = await web.show(page: page)
+            guard let self, token == self.webShowToken else { return }
+            self.webPageText = text
+            BookOpenTiming.shown(engine: "webkit")
+        }
+    }
+}
+#endif

@@ -20,6 +20,7 @@ builds.
 | Picture clean-up | `PictureProcessor.process` | Scan Clean-Up, Noise Reduction, upscale and sharpen on the GPU |
 | Page turn | `PageTurnTiming` (from `ReaderSession`) | A press or tap to the new spread's images being set on screen (the next frame draws them); ends early if another turn starts first |
 | Chapter open | `ChapterOpenTiming` (from `ReaderSession`) | Opening a chapter to its opening spread's images being set on screen; also chapter changes in the reader. The `-turnTimingLog` line backdates the first open to the tap and splits it: `task` (the reader's task runs), `client`, `session`, `start`, `load`, `run` (the page-list task runs on the main actor), `fetched` (page list back), `list` (page list applied) |
+| Book open | `BookOpenTiming` (from `BookReaderView` and `BookReaderSession`) | No signpost; with `-turnTimingLog` one `book-open engine=webkit ms=…` line per open, from the book reader appearing (or another chapter opening) to its first page on screen |
 | Page list | `ChapterOpenTiming` | From the page-list request to the list being applied |
 | State save | `StateStore.write` | Encoding and storing the whole saved state, on its background queue (every page turn records the page) |
 
@@ -43,6 +44,11 @@ reader with real scanned pages, steadily, quickly, and with Crop Borders,
 and print `TURN-SPEED` lines (median, 90th percentile, slowest, turns cut
 short by the next one). The app writes one line per turn to the file given
 by `-turnTimingLog <path>`; the tests use `build/turn-timing/` in the clone.
+
+`BookOpenSpeedUITests` (iOS UI tests) is a budget, not just a report: it
+opens a long demo chapter (`-readerBookLong`) three times and fails if a
+book opens without WebKit, the first open takes 1.5 s or more, or the
+faster reopen 0.5 s or more. It prints a `BOOK-OPEN` line.
 
 `ChapterOpenSpeedUITests` (tvOS and iOS UI tests) open the demo reader's
 first chapter three launches over: once cold, then closed and reopened

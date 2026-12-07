@@ -153,6 +153,7 @@ struct BookReaderView: View {
         }
         .task {
             guard session == nil, !unsupported else { return }
+            BookOpenTiming.begin()
             var client = server ?? model.client(for: series.ref)
             #if os(iOS)
             // A downloaded book reads from the device (docs/DOWNLOADS.md §7).
@@ -255,9 +256,21 @@ private struct BookReaderSurface: View {
         GeometryReader { geo in
             ZStack {
                 Color(uiColor: session.settings.theme.backgroundColor)
+                #if os(iOS)
+                // WebKit pages: always here so pages load behind, shown
+                // only when the page in view is one of them.
+                let web = session.edge == nil && session.loadState == .loaded
+                    && session.currentLayout is BookWebSection
+                BookWebStageView(stage: session.webStage, visible: web)
+                    .accessibilityElement()
+                    .accessibilityIdentifier(web ? "book.page" : "book.webStage")
+                    .accessibilityLabel(session.webPageText)
+                    .accessibilityValue(pageValue)
+                    .accessibilityHidden(!web)
+                #endif
                 if let edge = session.edge {
                     BookEdgeCard(session: session, edge: edge)
-                } else if let layout = session.currentLayout, session.loadState == .loaded {
+                } else if let layout = session.currentLayout as? BookSectionLayout, session.loadState == .loaded {
                     let page = min(session.cursor.page, max(0, layout.pageCount - 1))
                     BookPageCanvas(layout: layout, page: page, background: session.settings.theme.backgroundColor)
                         .accessibilityElement()
@@ -282,6 +295,12 @@ private struct BookReaderSurface: View {
         .contentShape(Rectangle())
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("book.reader")
+    }
+
+    /// "section.page", one-based, as UI tests read it.
+    private var pageValue: String {
+        guard let layout = session.currentLayout else { return "" }
+        return "\(layout.section + 1).\(min(session.cursor.page, max(0, layout.pageCount - 1)) + 1)"
     }
 }
 

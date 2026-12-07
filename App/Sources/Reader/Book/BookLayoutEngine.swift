@@ -79,7 +79,7 @@ struct BookPageGeometry: Equatable {
 /// by side. Drawing goes through the same layout manager, so what is on
 /// screen is exactly what was paginated.
 @MainActor
-final class BookSectionLayout {
+final class BookSectionLayout: BookPages {
     let section: Int
     let storage: NSTextStorage
     let layoutManager: NSLayoutManager
@@ -405,4 +405,14 @@ enum BookLayoutEngine {
         }
         return (out, offsets)
     }
+}
+
+/// What the reader needs from a laid-out section, whichever engine drew
+/// it: `BookSectionLayout` (TextKit, Apple TV) or `BookWebSection`
+/// (WebKit, iPhone and iPad).
+@MainActor
+protocol BookPages: AnyObject {
+    var section: Int { get }
+    /// Screen pages; zero for a section with nothing to show.
+    var pageCount: Int { get }
 }

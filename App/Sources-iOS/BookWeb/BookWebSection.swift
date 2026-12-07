@@ -1,0 +1,277 @@
+import UIKit
+import WebKit
+import MangaCore
+
+/// One section of a book drawn by WebKit: the page's own XHTML with its
+/// stylesheets, fonts, pictures, ruby, tables, SVG and MathML, cut into
+/// screen pages with CSS columns. iPhone and iPad read books this way
+/// (docs/BOOKS-AND-PDF.md, "Book engine"); Apple TV has no WebKit and
+/// uses `BookSectionLayout`.
+///
+/// - The book's scripts never run. The app's own script (in its own
+///   content world) sets the page style and measures the pages.
+/// - Everything the page loads comes through `BookWebResources`; web
+///   addresses are blocked (`BookWebRules`) and links don't navigate.
+/// - The reader's settings win over the book's styles where they must
+///   (text size, line spacing, colours, margins), as `!important` rules.
+///   The book keeps its fonts, ruby, emphasis, tables and pictures.
+/// - A screen page is one viewport wide: turning sets the scroll position.
+@MainActor
+final class BookWebSection: NSObject, BookPages {
+    let section: Int
+    let webView: WKWebView
+    private let resources: BookWebResources
+    private(set) var pageCount = 0
+    private(set) var viewport: CGSize = .zero
+    /// The settings the pages were last cut for.
+    private(set) var settings: BookSettings?
+    /// Screen page of each element `id` (TOC and link targets).
+    private var anchorPages: [String: Int] = [:]
+    /// Screen page of each picture, by `BookWebResources.key`.
+    private var imagePages: [String: Int] = [:]
+    private var loaded: CheckedContinuation<Void, Error>?
+
+    init(section: Int, resources: BookWebResources, rules: WKContentRuleList?, background: UIColor) {
+        self.section = section
+        self.resources = resources
+        let configuration = WKWebViewConfiguration()
+        configuration.defaultWebpagePreferences.allowsContentJavaScript = false
+        configuration.setURLSchemeHandler(resources, forURLScheme: BookWebResources.scheme)
+        configuration.suppressesIncrementalRendering = true
+        configuration.dataDetectorTypes = []
+        configuration.allowsInlineMediaPlayback = true
+        if let rules { configuration.userContentController.add(rules) }
+        webView = WKWebView(frame: .zero, configuration: configuration)
+        super.init()
+        webView.navigationDelegate = self
+        webView.isOpaque = false
+        webView.backgroundColor = background
+        webView.scrollView.backgroundColor = background
+        webView.scrollView.isScrollEnabled = false
+        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.scrollView.bounces = false
+        webView.scrollView.showsHorizontalScrollIndicator = false
+        webView.scrollView.showsVerticalScrollIndicator = false
+        // Taps, swipes and holds belong to the reader around the page.
+        webView.isUserInteractionEnabled = false
+        webView.accessibilityElementsHidden = true
+    }
+
+    // MARK: Loading and layout
+
+    /// Loads the document and cuts it into pages for this screen size.
+    func load(_ document: BookDocument, settings: BookSettings, viewport: CGSize) async throws {
+        self.viewport = viewport
+        webView.frame = CGRect(origin: .zero, size: viewport)
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            loaded = continuation
+            switch document.source {
+            case .file(let url, _):
+                guard let address = resources.address(of: url) else {
+                    loaded = nil
+                    continuation.resume(throwing: MangaError.notFound)
+                    return
+                }
+                webView.load(URLRequest(url: address))
+            case .html(let html, let base):
+                webView.loadHTMLString(html, baseURL: resources.address(of: base))
+            }
+        }
+        await layout(settings: settings, viewport: viewport)
+    }
+
+    /// Applies the reader's style for `settings` and measures the pages.
+    func layout(settings: BookSettings, viewport: CGSize) async {
+        self.viewport = viewport
+        self.settings = settings
+        webView.frame = CGRect(origin: .zero, size: viewport)
+        webView.backgroundColor = settings.theme.backgroundColor
+        webView.scrollView.backgroundColor = settings.theme.backgroundColor
+        let result = try? await webView.callAsyncJavaScript(Self.layoutScript, arguments: [
+            "css": Self.css(settings, viewport: viewport),
+            "width": Double(viewport.width),
+        ], in: nil, contentWorld: .defaultClient)
+        let info = result as? [String: Any] ?? [:]
+        let width = (info["width"] as? NSNumber).map { CGFloat($0.doubleValue) } ?? viewport.width
+        let empty = (info["empty"] as? NSNumber)?.boolValue ?? false
+        pageCount = empty ? 0 : max(1, Int((width / max(1, viewport.width) - 0.01).rounded(.up)))
+        anchorPages = (info["anchors"] as? [String: NSNumber])?.mapValues(\.intValue) ?? [:]
+        var pictures: [String: Int] = [:]
+        for case (let src, let page as NSNumber) in (info["images"] as? [String: Any]) ?? [:] {
+            if let url = URL(string: src) { pictures[BookWebResources.key(url)] = page.intValue }
+        }
+        imagePages = pictures
+    }
+
+    // MARK: BookPages
+
+    func page(forAnchor anchor: String) -> Int? {
+        anchorPages[anchor].map { min($0, max(0, pageCount - 1)) }
+    }
+
+    func page(forImage url: URL) -> Int? {
+        guard let address = resources.address(of: url) else { return nil }
+        return imagePages[BookWebResources.key(address)].map { min($0, max(0, pageCount - 1)) }
+    }
+
+    /// Shows a screen page. The scroll view moves at once; the page's own
+    /// scroll position follows in the script, which also reads the page's
+    /// text for VoiceOver.
+    @discardableResult
+    func show(page: Int) async -> String {
+        let x = CGFloat(max(0, page)) * viewport.width
+        webView.scrollView.setContentOffset(CGPoint(x: x, y: 0), animated: false)
+        let text = try? await webView.callAsyncJavaScript(Self.showScript, arguments: [
+            "x": Double(x), "width": Double(viewport.width), "height": Double(viewport.height),
+        ], in: nil, contentWorld: .defaultClient)
+        return (text as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    }
+
+    func show(pageNow page: Int) {
+        webView.scrollView.setContentOffset(CGPoint(x: CGFloat(max(0, page)) * viewport.width, y: 0), animated: false)
+    }
+
+    // MARK: Page style
+
+    static func css(_ settings: BookSettings, viewport: CGSize) -> String {
+        let geometry = BookPageGeometry.make(viewport: viewport, columns: settings.clampedColumns)
+        let size = CGFloat(settings.fontSize) * BookPageGeometry.textScale
+        let left = geometry.origins.first?.x ?? 0
+        let top = geometry.origins.first?.y ?? 0
+        let gap = geometry.origins.count > 1 ? geometry.origins[1].x - left - geometry.columnSize.width : left * 2
+        let bottom = max(0, viewport.height - top - geometry.columnSize.height)
+        func hex(_ color: UIColor) -> String {
+            var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+            color.getRed(&r, green: &g, blue: &b, alpha: &a)
+            return String(format: "#%02x%02x%02x", Int((r * 255).rounded()), Int((g * 255).rounded()), Int((b * 255).rounded()))
+        }
+        let text = hex(settings.theme.textColor)
+        let family = settings.font == .serif ? "ui-serif, 'New York', 'Hiragino Mincho ProN', serif"
+                                             : "system-ui, -apple-system, 'Hiragino Sans', sans-serif"
+        // One screen is `origins.count` columns: column width plus gap
+        // repeats every (viewport width / columns), so one viewport of
+        // scroll lands on a column edge. Pages read across in this
+        // version, whatever the book's writing mode.
+        return """
+        html { margin: 0 !important; padding: 0 !important; height: \(viewport.height)px !important;
+               width: auto !important; max-width: none !important; overflow: hidden !important;
+               background: \(hex(settings.theme.backgroundColor)) !important;
+               -webkit-text-size-adjust: none !important; text-size-adjust: none !important;
+               writing-mode: horizontal-tb !important; -webkit-writing-mode: horizontal-tb !important; }
+        body { margin: 0 !important; box-sizing: border-box !important;
+               padding: \(top)px \(left)px \(bottom)px \(left)px !important;
+               height: \(viewport.height)px !important; width: auto !important; max-width: none !important;
+               min-height: 0 !important; overflow: visible !important;
+               column-width: \(geometry.columnSize.width)px !important; column-gap: \(gap)px !important;
+               column-fill: auto !important; column-count: auto !important;
+               font-size: \(size)px !important; line-height: \(settings.lineSpacing.multiple) !important;
+               font-family: \(family);
+               color: \(text) !important; background: transparent !important;
+               writing-mode: horizontal-tb !important; -webkit-writing-mode: horizontal-tb !important;
+               text-align: \(settings.justified ? "justify" : "start");
+               -webkit-hyphens: auto; hyphens: auto; overflow-wrap: break-word; }
+        body * { color: inherit !important; background-color: transparent !important;
+                 writing-mode: horizontal-tb !important; -webkit-writing-mode: horizontal-tb !important;
+                 max-width: 100% !important; }
+        p, li, blockquote, dd, dt, div { line-height: inherit !important; }
+        img, svg, video, picture, canvas, object, iframe { max-width: 100% !important;
+               max-height: \(Int(geometry.columnSize.height * 0.96))px !important; height: auto;
+               object-fit: contain; break-inside: avoid; }
+        svg { height: auto !important; }
+        a, a:visited { color: inherit !important; text-decoration: underline; text-decoration-color: \(text)66; }
+        table { border-collapse: collapse; }
+        td, th { border-color: \(text)55 !important; }
+        hr { border: 0 !important; border-top: 1px solid \(text)44 !important; }
+        """
+    }
+
+    /// Sets the style, waits for fonts, and measures: the content width,
+    /// whether there's anything to show, and the page of every `id` and
+    /// picture. Pages are viewport-wide slices of the column strip.
+    private static let layoutScript = """
+    let style = document.getElementById('ato-page');
+    if (!style) {
+        style = document.createElement('style');
+        style.id = 'ato-page';
+        (document.head || document.documentElement).appendChild(style);
+    }
+    style.textContent = css;
+    if (!document.querySelector('meta[name=viewport]')) {
+        const meta = document.createElement('meta');
+        meta.setAttribute('name', 'viewport');
+        meta.setAttribute('content', 'width=device-width, initial-scale=1');
+        (document.head || document.documentElement).appendChild(meta);
+    }
+    try { await document.fonts.ready; } catch (e) {}
+    window.scrollTo(0, 0);
+    const root = document.documentElement;
+    const body = document.body;
+    const total = Math.max(root.scrollWidth, body ? body.scrollWidth : 0);
+    const pageOf = (el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 && r.height === 0 && !el.firstChild) {
+            const next = el.nextElementSibling || el.parentElement;
+            if (next && next !== el) return pageOf(next);
+        }
+        return Math.max(0, Math.floor((r.left + window.scrollX + 1) / width));
+    };
+    const anchors = {};
+    let n = 0;
+    for (const el of document.querySelectorAll('[id]')) {
+        if (n++ > 6000) break;
+        anchors[el.id] = pageOf(el);
+    }
+    const images = {};
+    for (const el of document.querySelectorAll('img, image')) {
+        const src = el.currentSrc || el.src || (el.href && el.href.baseVal) || '';
+        if (src && !(src in images)) images[src] = pageOf(el);
+    }
+    const text = body ? (body.innerText || '').trim() : '';
+    const media = body ? body.querySelector('img, svg, video, audio, image, canvas, object, math, table') : null;
+    return { width: total, empty: text.length === 0 && !media, anchors: anchors, images: images };
+    """
+
+    /// Moves to a page and returns the text on it.
+    private static let showScript = """
+    if (Math.abs(window.scrollX - x) > 1) window.scrollTo(x, 0);
+    const a = document.caretRangeFromPoint(2, 2);
+    const b = document.caretRangeFromPoint(width - 2, height - 2);
+    if (!a || !b) return '';
+    const range = document.createRange();
+    range.setStart(a.startContainer, a.startOffset);
+    range.setEnd(b.endContainer, b.endOffset);
+    return range.collapsed ? '' : range.toString();
+    """
+}
+
+extension BookWebSection: @preconcurrency WKNavigationDelegate {
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        // Only the section itself loads; a link or a redirect never takes
+        // the page anywhere.
+        let scheme = navigationAction.request.url?.scheme
+        let allowed = navigationAction.navigationType == .other
+            && (scheme == BookWebResources.scheme || scheme == "about")
+        decisionHandler(allowed ? .allow : .cancel)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        loaded?.resume()
+        loaded = nil
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        loaded?.resume(throwing: error)
+        loaded = nil
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        loaded?.resume(throwing: error)
+        loaded = nil
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        loaded?.resume(throwing: MangaError.decoding("The page stopped loading."))
+        loaded = nil
+    }
+}
