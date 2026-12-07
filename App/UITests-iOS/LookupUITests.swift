@@ -459,7 +459,11 @@ final class LookupUITests: XCTestCase {
         for _ in 0..<4 where !kanji.isHittable { element("lookup.panel").swipeUp() }
         kanji.tap()
         XCTAssertTrue(literal.waitForExistence(timeout: 5), "No kanji page the second time")
-        app.navigationBars.firstMatch.swipeDown(velocity: .fast)
+        // One fast swipe down from the page's header, once the sheet has settled.
+        sleep(1)
+        let top = literal.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        top.press(forDuration: 0.05, thenDragTo: top.withOffset(CGVector(dx: 0, dy: window.frame.height * 0.45)),
+                  withVelocity: .fast, thenHoldForDuration: 0)
         XCTAssertTrue(literal.waitForNonExistence(timeout: 3), "A swipe down didn't go back")
         XCTAssertTrue(element("lookup.card.word").exists, "The card went away")
         closePanel()
