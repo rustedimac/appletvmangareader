@@ -15,6 +15,14 @@ final class ShortcutRouter {
     /// Set at launch (`MangaReaderApp`).
     @ObservationIgnored weak var model: AppModel?
 
+    /// The reader on screen, for reader commands (`ReaderShortcuts.swift`).
+    /// Set and cleared by `ReaderView`.
+    @ObservationIgnored weak var reader: ReaderSession?
+    #if os(iOS)
+    /// The open chapter's ink, for Start and Stop Annotating.
+    @ObservationIgnored weak var annotations: ReaderAnnotations?
+    #endif
+
     /// What to show next. Each command is new, even for the same screen.
     var pending: ShortcutCommand?
     /// The Collection section a command asked for. It stays until people
@@ -25,6 +33,12 @@ final class ShortcutRouter {
 
     func send(_ action: ShortcutCommand.Action) {
         pending = ShortcutCommand(action: action)
+    }
+
+    /// The model as it is, for commands that don't list series.
+    func loadedModel() throws -> AppModel {
+        guard let model else { throw ShortcutError.notReady }
+        return model
     }
 
     /// The model, once its content filter knows what to leave out (lists
@@ -42,6 +56,8 @@ struct ShortcutCommand: Equatable {
         case open(ShortcutScreen)
         /// A series page or the reader, like a Top Shelf item.
         case link(DeepLink)
+        /// "Who's reading?"
+        case pickProfile
     }
 
     let id = UUID()

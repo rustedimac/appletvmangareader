@@ -95,18 +95,16 @@ final class MarkUnreadUITests: XCTestCase {
         XCTAssertTrue(waitFor(app.buttons["series.continue"], "label CONTAINS 'Chapter 3'"))
     }
 
-    func testMarkSeriesAsUnreadFromChapterLongPress() {
+    /// Mark Series as Unread is only in the series "…" menu, never in a
+    /// chapter's menu (John, 2026-12-05).
+    func testChapterMenuHasNoMarkSeriesAsUnread() {
         let id = openFirstHomeSeries()
         focus(chapter(id, 1))
         longPressSelect()
-        let item = menuItem("chapter.menu.seriesUnread", "Mark Series as Unread")
-        XCTAssertTrue(item.waitForExistence(timeout: 5), "chapter menu didn't open. \(screen)")
-        select(item)
-
-        for n in 1...3 {
-            XCTAssertTrue(waitFor(chapter(id, n), "value == 'unread'"), "chapter \(n) still has progress")
-        }
-        XCTAssertTrue(waitFor(app.buttons["series.continue"], "label == 'Start Reading'"))
+        let unread = menuItem("chapter.menu.unread", "Mark as Unread")
+        XCTAssertTrue(unread.waitForExistence(timeout: 5), "chapter menu didn't open. \(screen)")
+        XCTAssertFalse(menuItem("chapter.menu.seriesUnread", "Mark Series as Unread").exists,
+                       "chapter menu still offers Mark Series as Unread. \(screen)")
     }
 
     func testMarkSeriesAsUnreadFromMoreMenu() {

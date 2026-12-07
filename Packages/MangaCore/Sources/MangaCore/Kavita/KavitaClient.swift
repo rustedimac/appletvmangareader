@@ -251,11 +251,13 @@ public final class KavitaClient: MangaServer, @unchecked Sendable {
             let metadata: KavitaSeriesMetadataDTO? = try? await client.get("api/Series/metadata", query: ["seriesId": seriesID])
             let series = try await seriesTask
             let volumes = try await volumesTask
+            // Genres and tags as one chip list (GenreVocabulary decides the order).
+            let names: [String] = (metadata?.genres ?? []).map(\.title) + (metadata?.tags ?? []).map(\.title)
             var detail = SeriesDetail(
                 summary: summary(series),
                 synopsis: metadata?.summary,
                 authors: metadata?.writers?.map(\.name) ?? [],
-                genres: metadata?.genres?.map(\.title) ?? [],
+                genres: GenreVocabulary.chipOrder(names),
                 status: KavitaPublicationStatus.name(metadata?.publicationStatus),
                 chapters: Self.chapters(from: volumes, seriesRef: ref(id),
                                         seriesFormat: ContentFormat(kavitaFormat: series.format))

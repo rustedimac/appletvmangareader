@@ -11,7 +11,7 @@ import Foundation
 ///   size, per-library sort and reading style), whether the profile
 ///   finished the first-run welcome, bookmarks, book reader settings, the
 ///   Favorites sort and the webtoon auto-scroll speed, the reading log
-///   and History choices (Collection tab),
+///   (day totals and per-series sittings) and History choices (Collection tab),
 /// - whether the built-in Free Library was removed.
 ///
 /// Secrets stay in the device's Keychain. New features add a `Domain` to
@@ -90,6 +90,35 @@ public enum SyncMapper {
             s.syncProgressToServer = syncProgressToServer
             s.selectedCategoryIDs = selectedCategoryIDs.map(Set.init)
             s.turnedOff = turnedOff
+        }
+    }
+
+    /// A `ReadingSession` that names its series by key, not by a
+    /// device's own index.
+    struct SyncedSession: Codable, Equatable {
+        /// `SeriesRef.storageKey`; "" when the series was forgotten.
+        var series: String
+        var start: Int
+        var end: Int
+        var seconds: Int
+        var pages: Int
+        var chapters: Int
+
+        init(series: String, session: ReadingSession) {
+            self.series = series
+            start = session.start
+            end = session.end
+            seconds = Int(session.seconds.rounded())
+            pages = session.pages
+            chapters = session.chapters
+        }
+
+        /// The sitting for this device's log, adding the series to its list.
+        func session(in activity: inout ReadingActivity) -> ReadingSession {
+            let s = min(max(start, 0), 1439)
+            return ReadingSession(series: activity.index(forSeries: series), start: s,
+                                  end: min(max(end, s), 1439), seconds: Double(max(seconds, 0)),
+                                  pages: max(pages, 0), chapters: max(chapters, 0))
         }
     }
 
@@ -303,6 +332,38 @@ public enum SyncMapper {
                        var a = d.activity ?? ReadingActivity()
                        a.days[day, default: [:]][device] = value
                        if a.days[day]?.isEmpty == true { a.days[day] = nil }
+                       d.activity = a
+                   }
+               }),
+        // Sittings: one record per profile, day and device, like `readingDay`.
+        // A sitting names its series by key here, because each device keeps
+        // its own `seriesKeys` order.
+        domain(.readingSessions, order: 17, [SyncedSession].self,
+               values: { perProfile($0) { d in
+                   guard let a = d.activity else { return [:] }
+                   var out: [String: [SyncedSession]] = [:]
+                   for (day, devices) in a.sessions {
+                       for (device, list) in devices {
+                           let named = list.map { SyncedSession(series: a.seriesKey(of: $0) ?? "", session: $0) }
+                           if !named.isEmpty { out["\(day)|\(device)"] = named }
+                       }
+                   }
+                   return out
+               } },
+               apply: { state, id, value, _ in
+                   guard let (profile, key) = split(id), let bar = key.firstIndex(of: "|") else { return }
+                   let day = String(key[..<bar]), device = String(key[key.index(after: bar)...])
+                   guard ReadingActivity.date(fromDayKey: day) != nil, !device.isEmpty else { return }
+                   data(&state, profile) { d in
+                       var a = d.activity ?? ReadingActivity()
+                       if let value, !value.isEmpty {
+                           var list: [ReadingSession] = []
+                           for synced in value { list.append(synced.session(in: &a)) }
+                           a.sessions[day, default: [:]][device] = list
+                       } else {
+                           a.sessions[day]?[device] = nil
+                           if a.sessions[day]?.isEmpty == true { a.sessions[day] = nil }
+                       }
                        d.activity = a
                    }
                }),

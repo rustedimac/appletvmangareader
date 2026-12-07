@@ -49,6 +49,7 @@ The first job, *Choose jobs*, runs `tools/ci_changes.py` on Linux and skips the 
 - **Full suite on a PR**: start the workflow by hand on the PR's branch (Actions, CI, Run workflow). Do this for changes that reach screens the smoke set doesn't cover, such as settings layout, Home rows, or server editors.
 - **Red main**: when a full run fails, the *Report main status* job opens an issue titled "CI is red on main", or comments on the open one. The issue keeps a list of the jobs that are red (MangaCore, tvOS, iOS), and closes only when each of them has passed again, so a green iOS-only merge can't close an issue that tvOS opened (since 2026-12-06). A job that runs into its time limit counts as red; only a job cancelled while still waiting (a newer merge replaced it) is left to the newer run. Fixing a red main comes before merging anything else. Every merge that can affect the tvOS app runs the full suite (unless a newer merge replaces it while it waits, below), so the first red run points at the merge, or the few merges, that broke it.
 - The UI job builds once (`build-for-testing`), then runs tests (`test-without-building`) on a tvOS simulator, with a 180 minute timeout (the full suite passed 90 minutes, then 120, on 2026-11-26). Results stream into the job log as they finish, and the xcresult is uploaded when a run fails or times out.
+- **Hang reaper:** every `test-without-building` (tvOS, and each iOS pass) runs under `tools/hang_guard.py`. If xcodebuild prints nothing for 15 minutes, the guard stops it (SIGINT first, so the xcresult is still written), prints `::error::hung: …` with the last line it saw, and the job fails with exit 124. A hang costs 15 minutes instead of the 180 minute timeout. xcodebuild prints a `Test Case` line as every test starts and ends, so no healthy run goes quiet that long. To change the limit, set `CI_HANG_MIN` on the step. UI lint runs `python3 tools/hang_guard.py self-test`.
 
 ### What limits CI, and what doesn't help
 
@@ -200,6 +201,35 @@ them ran three simulators at once. On the Mac:
   and the latest backup on the server is newer than the snapshot), never
   while one is copying.
 
+### External drive for build output (since 2026-12-06)
+
+John, 2026-12-06: "/Volumes/Untitled/Developer is a safe folder to use", and
+the drive "stays plugged in even when the laptop is closed". It is a SanDisk
+Extreme SSD, APFS, on USB at 10 Gb/s (about 1 GB/s read), with about 800 GB
+free, while the internal disk keeps filling up.
+
+- `~/Developer/Agentic/_ci/external` holds the work folder on the drive:
+  `/Volumes/Untitled/Developer/Agentic`.
+- `python3 ~/Developer/Agentic/_ci/mac_slot.py where derived` prints where
+  DerivedData goes, and `... where threads` where a thread's work folder goes:
+  `_derived` / `_threads` on the drive while it is mounted, writable and has
+  20 GB free, otherwise the same folders under `~/Developer/Agentic`.
+- **CI** puts each runner's DerivedData there (`MangaReader-ci*`).
+- **Threads**: put new work in `$(python3 ~/Developer/Agentic/_ci/mac_slot.py where threads)/<name>`
+  and DerivedData in `$(... where derived)/<name>` (or under your thread
+  folder). The queue, `in-use` and the locks work the same on either disk.
+- **Simulators stay on the internal disk.** Xcode and the CI jobs use the
+  default simulator set; moving it to the drive would need a symlinked
+  `CoreSimulator/Devices`, which breaks every simulator at once if the drive is
+  missing at boot.
+- **If the drive is unplugged**, a job building on it fails (as with a full
+  disk), and the next job builds on the internal disk instead, with a full
+  rebuild. Nothing is created on the internal disk under `/Volumes/...`.
+- **The automatic cleanup** looks at both places. Once a runner's DerivedData
+  exists on the drive, the old internal `_derived/MangaReader*` folder of the
+  same name goes after a day without use.
+- Turn it off: delete `~/Developer/Agentic/_ci/external`.
+
 ### Automatic cleanup (hourly, no approval needed)
 
 John, 2026-12-05: "can this not be done automatically? why do i have to juggle
@@ -285,7 +315,8 @@ deleted after the PR items get merged"):
   notification (at most every 3 hours): nothing more could be deleted safely,
   so ask for a disk list.
 - **It updates itself** once an hour from `tools/mac_slot.py` on main, only
-  if the new copy passes its own self-test. A merged fix reaches the Mac
+  if the new copy passes its own self-test, and copies it to the queue's
+  `~/Developer/Agentic/_ci/mac_slot.py` too. A merged fix reaches the Mac
   without running the installer again. Running the install command again is
   still fine.
 

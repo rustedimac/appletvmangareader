@@ -358,7 +358,7 @@ public final class SuwayomiClient: MangaServer, @unchecked Sendable {
                                    categoryIDs: Self.categoryIDs(m.categories)),
             synopsis: m.description,
             authors: uniqueAuthors,
-            genres: m.genre ?? [],
+            genres: GenreVocabulary.chipOrder(m.genre ?? []),
             status: m.status.map { $0.capitalized },
             chapters: Self.chapters(from: m.chapters.nodes, seriesRef: ref)
         )
