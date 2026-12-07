@@ -293,7 +293,9 @@ brightness instead, when Slide for Brightness is on; John, 2026-12-01)
 (there a drag pans), and not while Look Up is open. In the vertical reader, where a swipe
 down scrolls, **swipe right** to close instead: the whole reader slides with the
 finger and fades, bars included, and closes if you let go far enough (a third of the
-screen) or quickly. A swipe that leans vertical scrolls as before.
+screen) or quickly. A swipe that leans vertical scrolls as before. A tap while
+the strip coasts after a swipe stops it where it is, like any iOS list,
+and does nothing else (John, 2026-12-05).
 
 **Pinch to zoom** (page reader, vertical reader and the cover popup), like the Photos
 viewer (John, 2026-12-02): two fingers zoom into the spot between them,
@@ -389,6 +391,10 @@ vertical, never while zoomed or panning, and never in the vertical reader.
 ## Annotating (iPhone and iPad)
 
 While Annotate is on in the page reader (docs/ANNOTATIONS.md):
+
+Nothing turns the page while Annotate is on: not a tap zone, a swipe, a
+key, a page turner or a game controller, and the page-turn timer stops
+(`ReaderSession.pageTurnsLocked`). A page picked in Pages still opens.
 
 | Input | Action |
 | --- | --- |

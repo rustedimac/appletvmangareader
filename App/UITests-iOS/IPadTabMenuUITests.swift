@@ -15,7 +15,7 @@ final class IPadTabMenuUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = ["-uiTesting", "-demoServers", "-demoFavorites"]
         app.launch()
-        XCTAssertTrue(menu.waitForExistence(timeout: 15), "No iPad tab menu:\n\(app.debugDescription)")
+        XCTAssertTrue(menu.waitForExistence(slow: 15), "No iPad tab menu:\n\(app.debugDescription)")
     }
 
     override func tearDown() {
@@ -69,24 +69,24 @@ final class IPadTabMenuUITests: XCTestCase {
     func testTabsOpenAndPushedPagesKeepTheMenu() {
         tabButton("library").tap()
         let server = app.buttons["library.server.Demo Kavita"]
-        XCTAssertTrue(server.waitForExistence(timeout: 10), "Library didn't open")
+        XCTAssertTrue(server.waitForExistence(slow: 10), "Library didn't open")
         server.tap()
         let chip = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'category.'")).firstMatch
-        XCTAssertTrue(chip.waitForExistence(timeout: 10), "The server's library didn't open")
+        XCTAssertTrue(chip.waitForExistence(slow: 10), "The server's library didn't open")
         checkCorner()
         tabButton("collection").tap()
-        XCTAssertTrue(app.descendants(matching: .any)["collection.sections"].waitForExistence(timeout: 5),
+        XCTAssertTrue(app.descendants(matching: .any)["collection.sections"].waitForExistence(slow: 5),
                       "Collection didn't open")
         tabButton("settings").tap()
-        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(slow: 10),
                       "Settings didn't open")
         tabButton("search").tap()
         let field = app.searchFields.firstMatch
-        XCTAssertTrue(field.waitForExistence(timeout: 5), "Search didn't open")
+        XCTAssertTrue(field.waitForExistence(slow: 5), "Search didn't open")
         // With the keyboard up the menu stays at the bottom, under it,
         // instead of riding up over the results.
         field.tap()
-        if app.keyboards.firstMatch.waitForExistence(timeout: 5) {
+        if app.keyboards.firstMatch.waitForExistence(slow: 5) {
             let window: CGRect = app.windows.firstMatch.frame
             let search: CGRect = tabButton("search").frame
             XCTAssertGreaterThan(search.maxY, window.maxY - 60, "The menu rode up with the keyboard: \(search)")
@@ -94,15 +94,15 @@ final class IPadTabMenuUITests: XCTestCase {
             // The menu sits under the keyboard, so Home can only be tapped
             // once the keyboard has gone.
             let gone = expectation(for: NSPredicate(format: "exists == false"), evaluatedWith: app.keyboards.firstMatch)
-            if XCTWaiter.wait(for: [gone], timeout: 5) != .completed {
+            if XCTWaiter.wait(for: [gone], timeout: 5 * ciSlow) != .completed {
                 app.keyboards.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'hide'")).firstMatch.tap()
             }
         }
         let hittable = expectation(for: NSPredicate(format: "hittable == true"), evaluatedWith: tabButton("home"))
-        XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 5), .completed, "Home isn't tappable")
+        XCTAssertEqual(XCTWaiter.wait(for: [hittable], timeout: 5 * ciSlow), .completed, "Home isn't tappable")
         tabButton("home").tap()
         XCTAssertTrue(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'")).firstMatch
-            .waitForExistence(timeout: 10), "Home didn't open")
+            .waitForExistence(slow: 10), "Home didn't open")
     }
 
     /// Scrolled to the end, a page's last content (Home's posters with their
@@ -111,10 +111,10 @@ final class IPadTabMenuUITests: XCTestCase {
     /// 24 pt; 20 here for rounding).
     func testPageEndScrollsClearOfTheMenu() {
         let home = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'poster.'"))
-        XCTAssertTrue(home.firstMatch.waitForExistence(timeout: 10))
+        XCTAssertTrue(home.firstMatch.waitForExistence(slow: 10))
         checkEndIsClear("Home")
         tabButton("settings").tap()
-        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(slow: 10),
                       "Settings didn't open")
         checkEndIsClear("Settings")
     }

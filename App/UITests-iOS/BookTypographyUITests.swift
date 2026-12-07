@@ -1,0 +1,122 @@
+import XCTest
+
+/// BOK-03 on iPhone and iPad: fonts per language, text color per theme,
+/// and Reader Options readable over Light and Sepia pages (John,
+/// 2026-12-04). Screenshots of each state are attached (kept) for the
+/// visual check on iPhone, iPad and iPad mini in both orientations.
+final class BookTypographyUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+    }
+
+    private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+
+    private func open(_ extra: [String] = []) {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerBook"] + extra
+        app.launch()
+        XCTAssertTrue(element("book.page").waitForExistence(timeout: 20), "The book didn't load")
+        let options = app.buttons["reader.chrome.options"]
+        XCTAssertTrue(options.waitForExistence(timeout: 10), "No options button")
+        options.tap()
+        XCTAssertTrue(element("book.menu").waitForExistence(timeout: 5), "Options didn't open")
+        sleep(1)
+    }
+
+    /// Opens a row's pop-up menu and picks a choice by its title.
+    private func pick(_ row: String, _ title: String, file: StaticString = #filePath, line: UInt = #line) {
+        let button = app.buttons["book.menu.\(row)"]
+        for _ in 0..<4 where !button.isHittable { scrollPanel() }
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "No \(row) row", file: file, line: line)
+        button.tap()
+        let choice = app.buttons[title].firstMatch
+        XCTAssertTrue(choice.waitForExistence(timeout: 5), "No \(title) in \(row)", file: file, line: line)
+        choice.tap()
+        expectValue(row, title, file: file, line: line)
+    }
+
+    private func expectValue(_ row: String, _ value: String, file: StaticString = #filePath, line: UInt = #line) {
+        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", value),
+                                            object: app.buttons["book.menu.\(row)"])
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
+                       "\(row) is \(String(describing: app.buttons["book.menu.\(row)"].value)), not \(value)",
+                       file: file, line: line)
+    }
+
+    private func scrollPanel() {
+        let edges = element("reader.options.panel")
+        let win = app.windows.firstMatch.frame
+        let visible = edges.frame.intersection(win)
+        guard !visible.isEmpty else { return }
+        func point(_ y: CGFloat) -> XCUICoordinate {
+            app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: (visible.midX - win.minX) / win.width,
+                                                                            dy: (y - win.minY) / win.height))
+        }
+        point(visible.maxY - 40).press(forDuration: 0.05, thenDragTo: point(max(visible.minY + 80, visible.maxY - 260)),
+                                       withVelocity: .fast, thenHoldForDuration: 0.2)
+        sleep(1)
+    }
+
+    private func shot(_ name: String) {
+        let orientation = XCUIDevice.shared.orientation.isLandscape ? "landscape" : "portrait"
+        let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        attachment.name = "\(name)-\(orientation)"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func eachOrientation(_ body: () -> Void) {
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            XCUIDevice.shared.orientation = orientation
+            sleep(1)
+            body()
+        }
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    /// English book: Latin fonts, text colors only where they read well,
+    /// kept per theme.
+    func testLatinFontsAndTextColorPerTheme() {
+        open()
+        expectValue("language", "Automatic")
+        expectValue("font", "Serif")
+        pick("theme", "Sepia")
+        pick("color", "Brown")
+        // Brown isn't offered on Dark, and Dark keeps its own color.
+        pick("theme", "Dark")
+        expectValue("color", "Theme")
+        pick("theme", "Sepia")
+        expectValue("color", "Brown")
+        pick("font", "Georgia")
+        eachOrientation { shot("book-sepia-options") }
+        pick("theme", "Light")
+        eachOrientation { shot("book-light-options") }
+    }
+
+    /// A Japanese book (no declared language) reads as Japanese: the Font
+    /// row lists Japanese faces, and the Latin pick is kept apart.
+    func testJapaneseBookGetsJapaneseFonts() {
+        open(["-readerBookJapanese"])
+        expectValue("language", "Automatic")
+        expectValue("font", "Mincho")
+        pick("font", "Gothic")
+        // Set by hand to English, the Latin font comes back.
+        pick("language", "Western")
+        expectValue("font", "Serif")
+        pick("language", "Automatic")
+        expectValue("font", "Gothic")
+        pick("font", "Mincho")
+        pick("theme", "Sepia")
+        eachOrientation { shot("book-japanese-sepia-options") }
+        XCTAssertTrue(element("book.menu.font.hint").label.contains("Japanese"))
+        // The page itself, without the panel: a tap above the iPhone sheet
+        // and left of the iPad popover closes it.
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: 0.3)).tap()
+        let closed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element("book.menu"))
+        XCTAssertEqual(XCTWaiter().wait(for: [closed], timeout: 5), .completed, "Options didn't close")
+        sleep(1)
+        eachOrientation { shot("book-japanese-sepia-page") }
+    }
+}
