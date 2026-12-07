@@ -117,6 +117,14 @@ final class ReaderSession {
     private(set) var overlay: ReaderOverlay = .menu
     /// Webtoon auto-scroll is running. The strip sets this; it stops when
     /// the menu opens or a chapter loads. Setting it false stops the strip.
+    /// Paged reader on iPhone and iPad: Annotate is on, so nothing turns
+    /// the page (John, 2026-12-07): not a tap zone, a swipe, a key, a page
+    /// turner, a game controller or the page-turn timer. Set by ReaderView
+    /// from `ReaderAnnotations.isAnnotating`. A page picked by hand (Pages)
+    /// still opens.
+    var pageTurnsLocked = false {
+        didSet { if pageTurnsLocked { stopAutoTurn() } }
+    }
     var isAutoScrolling = false {
         didSet {
             guard isAutoScrolling != oldValue else { return }
@@ -614,14 +622,14 @@ final class ReaderSession {
     @discardableResult
     func turn(_ direction: ScreenDirection) -> PageTurnResult {
         hideDirectionCue()
-        guard loadState == .loaded else { return .none }
+        guard loadState == .loaded, !pageTurnsLocked else { return .none }
         let result = navigator.turn(direction)
         handle(result)
         return result
     }
 
-    func forward() { hideDirectionCue(); guard loadState == .loaded else { return }; handle(navigator.forward()) }
-    func backward() { hideDirectionCue(); guard loadState == .loaded else { return }; handle(navigator.backward()) }
+    func forward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked else { return }; handle(navigator.forward()) }
+    func backward() { hideDirectionCue(); guard loadState == .loaded, !pageTurnsLocked else { return }; handle(navigator.backward()) }
 
     private func handle(_ result: PageTurnResult) {
         switch result {
@@ -764,7 +772,7 @@ final class ReaderSession {
     /// transition card), when the options open, or on Play/Pause. Any page
     /// turn starts a fresh interval; zooming in pauses it.
     func startAutoTurn() {
-        guard settings.mode == .paged, loadState == .loaded, edge == nil, !isAutoTurning else { return }
+        guard settings.mode == .paged, loadState == .loaded, edge == nil, !isAutoTurning, !pageTurnsLocked else { return }
         isAutoTurning = true
         var countdown = PageTurnCountdown(duration: WebtoonAutoScroll.secondsPerPage(autoScrollLevel),
                                           now: Self.clock)

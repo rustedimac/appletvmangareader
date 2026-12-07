@@ -209,6 +209,10 @@ struct ReaderView: View {
         .animation(.easeInOut(duration: 0.2), value: annotations.isAnnotating)
         .animation(.easeInOut(duration: 0.25), value: annotations.showsDemo)
         .onChange(of: annotationsKey, initial: true) { _, _ in openAnnotations() }
+        // While annotating nothing turns the page (ReaderSession.pageTurnsLocked).
+        .onChange(of: session != nil && annotations.isAnnotating, initial: true) { _, locked in
+            session?.pageTurnsLocked = locked
+        }
         .onChange(of: session?.currentSpread) { _, _ in
             annotations.flush()
             // A hidden page comes back with the next page (layers don't).
