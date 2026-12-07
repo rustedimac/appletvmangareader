@@ -2,9 +2,9 @@ import SwiftUI
 import MangaCore
 
 /// Comes in with the app after the launch splash when a server didn't
-/// answer before Home stopped waiting (`SlowServersNotice`): names the
-/// servers, says where to look, and goes away by itself. A tap opens
-/// Library, where each server's row says what's wrong.
+/// answer before Home stopped waiting (`SlowServersNotice`): one short
+/// line at the top naming the servers, gone by itself after a few seconds.
+/// A tap opens Library, where each server's row says what's wrong.
 struct SlowServersBanner: View {
     let names: [String]
     let openLibrary: () -> Void
@@ -16,30 +16,33 @@ struct SlowServersBanner: View {
     var body: some View {
         if let title = SlowServersNotice.title(for: names) {
             Button(action: openLibrary) {
-                HStack(spacing: Space.m) {
+                // One short line, so it covers as little of the screen
+                // under it as it can while it's up.
+                HStack(spacing: Space.s) {
                     Image(systemName: "exclamationmark.triangle.fill")
                         .foregroundStyle(.yellow)
                         .accessibilityHidden(true)
-                    VStack(alignment: .leading, spacing: Space.xxs) {
-                        Text(title)
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(.primary)
-                        Text(SlowServersNotice.detail)
-                            .font(TextStyle.fineDetail)
-                            .foregroundStyle(.secondary)
-                    }
-                    .multilineTextAlignment(.leading)
+                    Text(title)
+                        .font(TextStyle.detail.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                    Image(systemName: "chevron.forward")
+                        .font(TextStyle.fineDetail.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .accessibilityHidden(true)
                 }
-                .padding(.vertical, Space.m)
+                .padding(.vertical, Space.s)
                 .padding(.horizontal, Space.l) // margin-ok: inside the capsule
                 .background(.regularMaterial, in: Capsule())
                 .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
-            .accessibilityHint("Opens Library")
+            .accessibilityHint("\(SlowServersNotice.detail) Opens Library.")
             .accessibilityIdentifier("slowServersBanner")
             .padding(.top, Space.s)
+            .padding(.horizontal, Space.l) // margin-ok: keeps the floating note off the screen edges
             .transition(.move(edge: .top).combined(with: .opacity))
             .task {
                 UIAccessibility.post(notification: .announcement, argument: "\(title). \(SlowServersNotice.detail)")
