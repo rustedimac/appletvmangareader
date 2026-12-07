@@ -513,7 +513,7 @@ final class LargeScreenLayoutUITests: XCTestCase {
     }
 
     /// The same screens in Dark, for the screenshots; the year's months
-    /// are there.
+    /// are there, and Most Read under them opens a series.
     func testStatsYearInDark() {
         XCUIDevice.shared.orientation = .portrait
         launch(["-demoServers", "-demoHistory", "-uiTestingTab", "stats", "-uiTestingAppearance", "dark"])
@@ -525,5 +525,14 @@ final class LargeScreenLayoutUITests: XCTestCase {
         XCTAssertTrue(app.buttons["stats.day.\(todayKey)"].waitForExistence(timeout: 5), "Today isn't on the year's calendar")
         app.swipeUp()
         keep("stats-year-dark")
+        // Most Read, under the calendar: over the year series 2 (120 min)
+        // leads series 1 (67 min); a row opens its series.
+        let top = any["stats.mostRead.2"], next = any["stats.mostRead.1"]
+        XCTAssertTrue(top.waitForExistence(timeout: 5), "Series 2 isn't under Most Read:\n\(app.debugDescription)")
+        XCTAssertLessThan(top.frame.minY, next.frame.minY, "Most Read isn't most time first")
+        for _ in 0..<12 where !top.isHittable { app.swipeUp() }
+        keep("stats-most-read-dark")
+        top.tap()
+        XCTAssertTrue(app.buttons["series.favorite"].waitForExistence(timeout: 10), "Most Read didn't open the series")
     }
 }
