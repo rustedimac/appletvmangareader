@@ -50,6 +50,8 @@ struct ReaderView: View {
     @State private var chromeVisible = true
     /// The open chapter's ink (docs/ANNOTATIONS.md).
     @State private var annotations = ReaderAnnotations()
+    /// Swipe to close moves this whole reader, bars included.
+    @State private var closeDrag = ReaderCloseDrag()
     #endif
 
     /// The EPUB turned out to be pictures only (`BookManifest.isImageOnly`):
@@ -66,9 +68,18 @@ struct ReaderView: View {
         }
     }
 
+    /// The page background (black, white, grey…).
+    private var backdrop: Color { session?.settings.background.color ?? .black }
+
     private var imageReader: some View {
         ZStack {
-            (session?.settings.background.color ?? .black).ignoresSafeArea()
+            #if os(iOS)
+            // The backdrop sits under the close drag, which fades it
+            // (`readerCloseDragEffect` below); this keeps the ZStack full size.
+            Color.clear.ignoresSafeArea()
+            #else
+            backdrop.ignoresSafeArea()
+            #endif
             if let session {
                 ReaderContent(session: session, onCancel: closeReader)
                     #if os(iOS)
@@ -147,8 +158,13 @@ struct ReaderView: View {
                                   subtitleDetail: session.timeLeftLabel,
                                   isBookmarked: session.isTutorial ? nil : session.isShowingBookmarkedPage,
                                   onBookmark: { session.toggleBookmark() },
-                                  isAnnotating: annotations.session == nil ? nil : annotations.isAnnotating,
+                                  // Held in place (dimmed) while a paged chapter loads, so
+                                  // the bar's buttons don't shift when ink opens (John,
+                                  // 2026-12-06: Options sat in Annotate's spot until then).
+                                  isAnnotating: annotations.session != nil ? annotations.isAnnotating
+                                      : (annotateLoading(session) ? false : nil),
                                   onAnnotate: { annotations.isAnnotating.toggle() },
+                                  annotateEnabled: annotations.session != nil,
                                   annotationButtons: annotations.isAnnotating
                                       ? AnyView(AnnotationBarButtons(annotations: annotations)) : nil,
                                   onClose: closeReader,
@@ -169,7 +185,10 @@ struct ReaderView: View {
                                           }
                                       }
                                   },
-                                  optionsAtBottom: !annotations.isAnnotating && ReaderPageBar.shows(session),
+                                  // While a paged chapter loads, Options already sits where the
+                                  // page bar will put it, so the top bar doesn't change on load.
+                                  optionsAtBottom: !annotations.isAnnotating
+                                      && (ReaderPageBar.shows(session) || annotateLoading(session)),
                                   // Pages: a panel up to about the middle of the
                                   // screen, above the page bar (John, 2026-11-29).
                                   panel: session.isMenuPresented && session.overlay == .scrubber
@@ -183,6 +202,9 @@ struct ReaderView: View {
             #endif
         }
         #if os(iOS)
+        // The page's swipe down (or the vertical reader's swipe right)
+        // moves and fades everything here together.
+        .readerCloseDragEffect(closeDrag, backdrop: backdrop)
         .animation(.easeInOut(duration: 0.2), value: chromeVisible)
         .animation(.easeInOut(duration: 0.2), value: annotations.isAnnotating)
         .animation(.easeInOut(duration: 0.25), value: annotations.showsDemo)
@@ -268,6 +290,13 @@ struct ReaderView: View {
             s.openTiming.mark("client", at: clientAt)
             s.openTiming.mark("session")
             session = s
+            if tutorial == nil {
+                // Siri and Shortcuts reader commands (docs/SHORTCUTS.md).
+                ShortcutRouter.shared.reader = s
+                #if os(iOS)
+                ShortcutRouter.shared.annotations = annotations
+                #endif
+            }
             if tutorial == nil, TutorialRecord.shouldOffer {
                 TutorialRecord.markOffered()
                 offeringTutorial = true
@@ -285,6 +314,12 @@ struct ReaderView: View {
             annotations.close()
             #endif
             guard let session else { return }
+            if ShortcutRouter.shared.reader === session {
+                ShortcutRouter.shared.reader = nil
+                #if os(iOS)
+                ShortcutRouter.shared.annotations = nil
+                #endif
+            }
             session.close()
             GameControllerHub.shared.remove(owner: session)
         }
@@ -329,6 +364,11 @@ struct ReaderView: View {
                        profile: model.activeProfile.id, paged: session?.settings.mode == .paged)
     }
 
+    /// A paged chapter still loading, whose ink opens once it loads.
+    private func annotateLoading(_ session: ReaderSession) -> Bool {
+        session.loadState == .loading && session.settings.mode == .paged && !session.isTutorial
+    }
+
     private func openAnnotations() {
         let key = annotationsKey
         guard let session, key.loaded, key.paged else {
@@ -347,6 +387,10 @@ struct ReaderView: View {
             session.holdConsumesRelease = false
             return
         }
+        // A finger that dragged the page (a swipe that sprang back, a
+        // short pull down) and lifted isn't a tap: it turned the page or
+        // toggled the bars as well (CI, 2026-12-05).
+        if session.dragSuppressesTap(location) { return }
         // A Pencil tap or stroke on the page draws; it doesn't turn.
         guard !session.isMenuPresented, !annotations.inkTouchIsRecent else { return }
         // A page that didn't load retries only from its Try Again button
@@ -486,7 +530,7 @@ struct ReaderPageTimerBadge: View {
                         PageTimerRing(progress: progress)
                         Text(text)
                     }
-                    .font(TextStyle.caption)
+                    .textStyle(.caption)
                     .padding(.horizontal, 16)
                     .padding(.vertical, 6)
                     .infoPlate(in: Capsule())

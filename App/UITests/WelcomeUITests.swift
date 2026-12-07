@@ -143,6 +143,31 @@ final class WelcomeUITests: XCTestCase {
         XCTAssertTrue(app.element("welcome.start").waitForExistence(timeout: 10))
     }
 
+    /// A-03: with a parental PIN ("blurred" seeds 1111 and no server, so
+    /// the welcome shows), Add Server and Restore Backup ask for it, as
+    /// they do in Settings. The right PIN opens the server editor.
+    func testAddServerAndRestoreAskForTheParentalPIN() {
+        let app = launch(["-uiTestingSeed", "blurred"])
+        XCTAssertTrue(app.element("welcome.start").waitForExistence(timeout: 10), "no welcome")
+
+        select(app.element("welcome.restore"))
+        XCTAssertTrue(app.element("pin.title").waitForExistence(timeout: 10), "Restore didn't ask for the PIN")
+        XCTAssertFalse(app.element("backup.address").exists)
+        remote.press(.menu)
+        XCTAssertTrue(app.element("welcome.addServer").waitForExistence(timeout: 10))
+
+        select(app.element("welcome.addServer"))
+        XCTAssertTrue(app.element("pin.title").waitForExistence(timeout: 10), "Add Server didn't ask for the PIN")
+        XCTAssertFalse(app.element("serverEditor.address").exists)
+        XCTAssertTrue(focus(app.element("pin.key.1"), .right))
+        for _ in 0..<4 {
+            remote.press(.select)
+            usleep(300_000)
+        }
+        XCTAssertTrue(app.element("serverEditor.address").waitForExistence(timeout: 10),
+                      "the right PIN didn't open the server editor")
+    }
+
     private func waitFor(_ element: XCUIElement, value expected: String, timeout: TimeInterval = 5) -> Bool {
         let match = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == %@", expected), object: element)
         return XCTWaiter().wait(for: [match], timeout: timeout) == .completed

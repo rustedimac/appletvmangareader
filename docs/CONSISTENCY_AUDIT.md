@@ -144,6 +144,7 @@ should follow that merge.
 | D9 | docs/READER_CONTROLS.md | Still opened with "proposal, nothing implemented yet" after #67 implemented section 10. | **Fixed** 2026-11-28: marked as the design record, pointing to docs/CONTROLS.md. |
 | D10 | docs/ICLOUD.md "What syncs" | Bookmark notes (#200) sync with their bookmark, but the table didn't mention them (docs/COLLECTION.md did). | **Fixed** 2026-12-03. |
 | D11 | docs/TESTING_GUIDE.md, `tools/check_testing_guide.py` | Three check IDs were used twice (IOS-34, IOS-51, IOS-52): threads working side by side each took "the next number". The lint was meant to catch that, but it skipped every row whose kind is two letters (`A/D`), and it never looked at `App/UITests-iOS`, where two test classes were named nowhere. | **Fixed** 2026-12-04: the later rows are now IOS-56, IOS-57 and IOS-58; the lint reads `A/D` rows and the iOS UI tests. A PR that reuses an ID now fails `ui-lint`. |
+| D12 | docs/IOS.md §2 | Said "⌘F opens Search, ⌘, Settings (`.keyboardShortcut`)", but no tab shortcuts exist (HIG D3: two tries were taken out of #260). | **Fixed** 2026-12-07: says they are not built yet and points at D3. |
 
 ## Run log
 
@@ -160,6 +161,7 @@ should follow that merge.
 - 2026-12-04 (nightly): 13 PRs merged (#213, #216, #223, #225, #229, #232, #233, #235, #236, #239, #240, #242, #243). All `tools/check_*.py` clean. Auto-Download New Chapters (#225) and Release groups' Fill Gaps (#229) follow the setting-scope rule (a default, a per-series choice, Reset); the picked team has no default because teams differ per series. Testing guide IDs were doubled and the lint had two blind spots (D11, fixed).
 - 2026-12-05 (nightly): 16 PRs merged (#169 to #289). All `tools/check_*.py` clean once this branch's stricter guide check met main: #221's IOS-55 was in twice after a merge, now once. No other findings.
 - 2026-12-06 (nightly): about 45 PRs merged (#170 to #327). All `tools/check_*.py` clean, 25 reader settings each with a global default (Page Tone included), 218 unique testing guide checks. `docs/FEATURES.md` is now generated on main (#327), so PRs no longer edit it. No new findings.
+- 2026-12-07 (nightly): about 55 PRs merged (#246 to #381). All 11 `tools/check_*.py` clean, including the new `check_switch_rows.py` (#298). The feature list moved to a private repo (#357): `tools/features.py` and `docs/features/` are gone and no doc still points at them. docs/IOS.md still promised the ⌘F / ⌘, shortcuts (D12, fixed). New per-series state: the Word List (#246) and Continue Reading style (#281) are profile settings, not per series.
 
 ## Not checked
 
