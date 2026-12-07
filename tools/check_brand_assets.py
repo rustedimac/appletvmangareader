@@ -3,9 +3,10 @@
 
 The images come from John's v6.40 handoff zip (project files
 design/logo/handoff-zips/Ato_logo_v6_40_handoff.zip, v6_40/Medium/exports/),
-copied unchanged. The one exception is the Apple TV Middle and Front layers
-(all three sizes): John's 2026-12-07 square bracket frame, rendered with resvg
-from the zip's v6_40/Medium masters with two edits (brackets form a 650-unit
+copied unchanged. The exceptions are the Apple TV Middle and Front layers
+(all three sizes) and both Top Shelf images (@1x, @2x): John's 2026-12-07
+square bracket frame, rendered with resvg from the zip's v6_40/Medium masters
+with two edits (brackets form a 650-unit
 square centred on 415, 523.5 in the masters' inner space; the wordmark group
 scaled 1.2 about that centre). resvg reproduces the zip's own exports pixel
 for pixel. Don't copy from the package folder: the project-files mount
