@@ -31,12 +31,14 @@ enum LookupHold {
 }
 
 /// Apple Intelligence picks the meaning that fits the sentence (docs/LOOKUP.md,
-/// "Meaning in context"). One setting for the whole app, on by default; only
+/// "Meaning in context"). One setting for the whole app, off by default
+/// (John, 2026-12-07: an Apple Intelligence extra, not something everyone
+/// needs; the grammar and translation layers work without it); only
 /// shown and used on a device with Apple Intelligence (iOS 26). Nothing
 /// leaves the device.
 enum LookupModelPick {
     static let key = "lookup.modelPick"
-    static let standard = true
+    static let standard = false
 
     static var isOn: Bool { UserDefaults.standard.object(forKey: key) as? Bool ?? standard }
 

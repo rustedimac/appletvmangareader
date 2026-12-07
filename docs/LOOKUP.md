@@ -234,19 +234,32 @@ on the device:
 3. **Apple Intelligence** (`ModelPick`, `OnDeviceSensePicker`; iOS 26 on a
    device with Apple Intelligence turned on; Settings > Default Reader
    Settings > Japanese Look Up > Apple Intelligence, one setting
-   for the whole app, on by default, hidden on other devices). The model gets
+   for the whole app, off by default, hidden on other devices; John,
+   2026-12-07: an extra for those who want it, everything else works
+   without it). The model gets
    the bubble, the word, and every sense of the same-reading entries that
    fits the grammar, numbered (at most 16, three glosses each), and answers
    a number through guided generation (`@Generable`, greedy sampling,
    permissive guardrails so comic text isn't refused). Asked once per word
-   of a bubble, after the grammar and translation picks show; the model is
-   prewarmed when the panel opens. Its answer leads the card and moves it to
-   that entry. Nothing leaves the device; simulators can't run the model.
+   of a bubble, in the background (`LookupSession.precompute`): when a hold
+   opens a bubble, every word of it is asked in turn, the held word first,
+   after the translation; a tap on a chip the queue hasn't reached moves it
+   to the front. The model is prewarmed when the panel opens. Its answer
+   leads the card and moves it to that entry. Nothing leaves the device; simulators can't run the model.
    The model first writes the sentence and the word's meaning in English,
    then the number (`.reasoned`): on the benchmark's 10 made-up sentences it
    got 8 right against 6 for the bare number, at about 0.6 s a pick warm
    (M4 Pro Mac, macOS 26, 2026-12-03; first pick about 0.6 to 1.3 s). Letting
    the stated meaning override the number (`.reasonedMatched`) got 7.
+
+**Meanings show once, settled.** While the background translation or the
+model is still working on the selected word, the card shows its word with
+grey bars where the meanings go (`LookupSession.meaningsSettling`, at most
+`settleLimit`, 1.5 s), then the meanings in their final order. Once a word's
+meanings have shown, a late answer never reorders them (John, 2026-12-07:
+the card jumped as the pick landed after a tap); it is kept for the next
+time the word opens. With neither layer running (the simulator, no
+installed translation, Apple Intelligence off) the meanings show at once.
 
 **Same reading, can't tell** (`LookupCandidates.undecided`, John
 2026-12-03: "it can just show all 3"). When common entries read the same and
