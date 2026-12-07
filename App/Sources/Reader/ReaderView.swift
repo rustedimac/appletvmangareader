@@ -290,6 +290,13 @@ struct ReaderView: View {
             s.openTiming.mark("client", at: clientAt)
             s.openTiming.mark("session")
             session = s
+            if tutorial == nil {
+                // Siri and Shortcuts reader commands (docs/SHORTCUTS.md).
+                ShortcutRouter.shared.reader = s
+                #if os(iOS)
+                ShortcutRouter.shared.annotations = annotations
+                #endif
+            }
             if tutorial == nil, TutorialRecord.shouldOffer {
                 TutorialRecord.markOffered()
                 offeringTutorial = true
@@ -307,6 +314,12 @@ struct ReaderView: View {
             annotations.close()
             #endif
             guard let session else { return }
+            if ShortcutRouter.shared.reader === session {
+                ShortcutRouter.shared.reader = nil
+                #if os(iOS)
+                ShortcutRouter.shared.annotations = nil
+                #endif
+            }
             session.close()
             GameControllerHub.shared.remove(owner: session)
         }
@@ -373,6 +386,13 @@ struct ReaderView: View {
         if session.holdConsumesRelease {
             session.holdConsumesRelease = false
             return
+        }
+        // The finger that stopped a coasting vertical strip (a scroll
+        // view's tap to stop): its release neither turns nor shows the bars.
+        if session.touchStoppedScrollAt > 0 {
+            let stoppedRecently = CACurrentMediaTime() - session.touchStoppedScrollAt < 1
+            session.touchStoppedScrollAt = 0
+            if stoppedRecently { return }
         }
         // A finger that dragged the page (a swipe that sprang back, a
         // short pull down) and lifted isn't a tap: it turned the page or

@@ -66,6 +66,37 @@ struct SMBSource: FolderSource {
         try await connection.run { try await $0.size(of: address.smbPath(path)) }
     }
 
+    /// Writes the file to `file` 1 MB at a time, never holding the book in
+    /// memory, so there's no size cap. A dropped connection picks up where
+    /// it stopped on the new one. Other requests (covers, listings) go in
+    /// between the pieces.
+    func download(_ path: String, to file: URL) async throws {
+        try? FileManager.default.removeItem(at: file)
+        guard FileManager.default.createFile(atPath: file.path, contents: nil) else {
+            throw FolderError("Couldn't make a file for the download.")
+        }
+        let out = try FileHandle(forWritingTo: file)
+        defer { try? out.close() }
+        let progress = DownloadProgress.current
+        let written = ByteCount()
+        let smbPath = address.smbPath(path)
+        do {
+            try await connection.run { client in
+                let total = try await client.size(of: smbPath)
+                guard written.value < total else { return }
+                try await client.read(smbPath, range: written.value..<total) { piece in
+                    try out.write(contentsOf: piece)
+                    written.add(piece.count)
+                    progress?.report(received: Int64(written.value), expected: Int64(total))
+                }
+            }
+        } catch {
+            try? out.close()
+            try? FileManager.default.removeItem(at: file)
+            throw error
+        }
+    }
+
     /// The live client (tests).
     func connectionForTests() async throws -> SMB2Client {
         try await connection.run { $0 }
@@ -249,3 +280,11 @@ final class NWSMBStream: SMBStream, @unchecked Sendable {
     }
 }
 #endif
+
+/// Bytes written so far by a download, shared with the reconnect retry.
+private final class ByteCount: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+    var value: Int { lock.lock(); defer { lock.unlock() }; return count }
+    func add(_ n: Int) { lock.lock(); count += n; lock.unlock() }
+}

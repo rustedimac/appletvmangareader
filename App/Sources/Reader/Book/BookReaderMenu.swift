@@ -5,9 +5,12 @@ import MangaCore
 /// the page stays in view and changes show behind it as they're made.
 ///
 /// Settings: text size, font, line spacing, theme, columns, justification.
-/// They apply live and are saved for the profile. Contents: the book's
-/// table of contents (or its sections when it has none); picking one jumps
-/// there and closes the drawer.
+/// They apply live and are saved for the profile. Contents (Apple TV): the
+/// book's table of contents (or its sections when it has none); picking
+/// one jumps there and closes the drawer. On iPhone and iPad the chapter
+/// list is the bottom bar's Chapters panel instead (`BookPageBar`; John,
+/// 2026-12-04: "not a fan of ... where you have to go to settings"), so
+/// the options there are the settings alone, with no tabs.
 ///
 /// Identifiers: rows are `book.menu.<row>` (value in the accessibility
 /// value), their choices `book.menu.<row>.<option>` (for example
@@ -97,6 +100,7 @@ struct BookReaderMenu: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
+            #if os(tvOS)
             SectionTabBar(tabs: Tab.allCases, selection: Binding(get: { tab }, set: { tab = $0 }), title: \.title,
                           identifier: { "book.menu.tab.\($0.rawValue)" },
                           focus: $focus, focusKey: { "tab.\($0.rawValue)" },
@@ -105,6 +109,9 @@ struct BookReaderMenu: View {
             case .settings: settingsPane
             case .contents: BookContentsPane(session: session)
             }
+            #else
+            settingsPane
+            #endif
         }
         .padding(.horizontal, platformValue(tv: 60, touch: 20))
         .padding(.top, platformValue(tv: 60, touch: Space.m))
