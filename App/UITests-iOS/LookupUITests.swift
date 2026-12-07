@@ -637,7 +637,7 @@ final class LookupUITests: XCTestCase {
 
     // MARK: Helpers
 
-    /// Longer than Look Up's hold (`LookupHold.standard`, 0.8 s).
+    /// Longer than Look Up's hold (`LookupHold.standard`, 0.5 s; up to 1.0 s).
     private static let hold: TimeInterval = 1.3
 
     /// Holds text until the panel opens. Again after a moment: the first

@@ -15,6 +15,14 @@ final class ShortcutRouter {
     /// Set at launch (`MangaReaderApp`).
     @ObservationIgnored weak var model: AppModel?
 
+    /// The reader on screen, for reader commands (`ReaderShortcuts.swift`).
+    /// Set and cleared by `ReaderView`.
+    @ObservationIgnored weak var reader: ReaderSession?
+    #if os(iOS)
+    /// The open chapter's ink, for Start and Stop Annotating.
+    @ObservationIgnored weak var annotations: ReaderAnnotations?
+    #endif
+
     /// What to show next. Each command is new, even for the same screen.
     var pending: ShortcutCommand?
     /// The Collection section a command asked for. It stays until people
