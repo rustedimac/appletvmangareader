@@ -94,7 +94,7 @@ public struct LookupText: Sendable, Equatable {
         case language, deviceLanguage, forThisSeries, useForAll
         case meaningsEnglishOnly, meaningsMissingForWord, meaningsNotDownloaded, downloadMeanings, downloading
         case translateMeanings, close, copySentence, kanjiInEnglish
-        case kanjiOnReadings, kanjiKunReadings, kanjiWords
+        case kanjiOnReadings, kanjiKunReadings, kanjiWords, kanjiStrokeOrder, replay
         case saveWord, savePhrase, saved, addThisPage
         case inThisSentence, otherMeanings, pickedByGrammar, pickedByTranslation, pickedByModel, anyOfThese
         case notInDictionary, misreadMended, englishMeanings, noDictionaryInLanguage
@@ -218,6 +218,8 @@ public struct LookupText: Sendable, Equatable {
     kanjiOnReadings | On readings | On-Lesungen | Lectures on | Lecturas on | On-lezingen | On-läsningar | Онные чтения | On olvasatok | Branja on | Letture on | Leituras on | 음독 | 音读 | 音讀
     kanjiKunReadings | Kun readings | Kun-Lesungen | Lectures kun | Lecturas kun | Kun-lezingen | Kun-läsningar | Кунные чтения | Kun olvasatok | Branja kun | Letture kun | Leituras kun | 훈독 | 训读 | 訓讀
     kanjiWords | Common words with it | Häufige Wörter damit | Mots courants avec ce kanji | Palabras comunes con este kanji | Veelgebruikte woorden ermee | Vanliga ord med det | Частые слова с ним | Gyakori szavak vele | Pogoste besede z njim | Parole comuni con questo kanji | Palavras comuns com ele | 이 한자가 쓰인 낱말 | 含此字的常用词 | 含此字的常用詞
+    kanjiStrokeOrder | Stroke order | Strichfolge | Ordre des traits | Orden de trazos | Schrijfvolgorde | Streckordning | Порядок черт | Vonássorrend | Vrstni red potez | Ordine dei tratti | Ordem dos traços | 획순 | 笔顺 | 筆順
+    replay | Replay | Wiederholen | Rejouer | Repetir | Opnieuw afspelen | Spela igen | Повторить | Újra | Ponovi | Ripeti | Repetir | 다시 보기 | 重播 | 重播
     inThisSentence | In this sentence (likely) | In diesem Satz (wahrscheinlich) | Dans cette phrase (probablement) | En esta frase (probablemente) | In deze zin (waarschijnlijk) | I den här meningen (troligen) | В этом предложении (вероятно) | Ebben a mondatban (valószínűleg) | V tem stavku (verjetno) | In questa frase (probabilmente) | Nesta frase (provavelmente) | 이 문장에서 (추정) | 在这句话中（可能） | 在這句話中（可能）
     otherMeanings | Other meanings (%@) | Weitere Bedeutungen (%@) | Autres sens (%@) | Otros significados (%@) | Andere betekenissen (%@) | Andra betydelser (%@) | Другие значения (%@) | További jelentések (%@) | Drugi pomeni (%@) | Altri significati (%@) | Outros significados (%@) | 다른 뜻 (%@) | 其他含义（%@） | 其他含義（%@）
     pickedByGrammar | From how the word is used here | Nach der Verwendung des Wortes hier | D’après l’emploi du mot ici | Según cómo se usa la palabra aquí | Op grond van hoe het woord hier wordt gebruikt | Utifrån hur ordet används här | По тому, как слово употреблено здесь | A szó itteni használata alapján | Glede na to, kako je beseda rabljena tukaj | In base a come è usata la parola qui | Pela forma como a palavra é usada aqui | 여기서 쓰인 방식으로 판단 | 根据该词在此处的用法 | 根據該詞在此處的用法

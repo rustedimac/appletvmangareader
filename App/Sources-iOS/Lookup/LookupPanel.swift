@@ -844,6 +844,9 @@ struct LookupKanjiDetail: View {
     let text: LookupText
     @Environment(\.dismiss) private var dismiss
     @State private var words: [LookupKanjiWord]?
+    @State private var model = LookupModel.shared
+    /// KanjiVG's strokes, once the stroke file is here (nil: none, or not yet).
+    @State private var strokes: [String]?
     /// The character large enough to see its strokes; grows with text size.
     @ScaledMetric(relativeTo: .largeTitle) private var glyphSize: CGFloat = 72
 
@@ -869,6 +872,16 @@ struct LookupKanjiDetail: View {
                     .accessibilityElement(children: .combine)
                 } footer: {
                     if text.language != "en" { Text(text(.kanjiInEnglish)) }
+                }
+                if let strokes, !strokes.isEmpty {
+                    Section(text(.kanjiStrokeOrder)) {
+                        LookupStrokeOrderView(strokes: strokes, text: text)
+                    }
+                } else if model.strokesLoading {
+                    Section(text(.kanjiStrokeOrder)) {
+                        ProgressView()
+                            .frame(maxWidth: .infinity)
+                    }
                 }
                 if !info.on.isEmpty {
                     Section(text(.kanjiOnReadings)) {
@@ -927,6 +940,10 @@ struct LookupKanjiDetail: View {
         .presentationDragIndicator(.visible)
         .accessibilityIdentifier("lookup.kanjiDetail")
         .task { words = await lookup.kanjiWords(info.literal) }
+        .task(id: model.hasStrokes) {
+            guard let character = info.literal.first else { return }
+            strokes = model.strokes(for: character)
+        }
     }
 }
 
