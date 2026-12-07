@@ -3,7 +3,7 @@ import MangaCore
 
 extension UITestingSeed {
     /// `-uiTestingShortcut open:<screen>` (a `ShortcutScreen` raw value),
-    /// `continue` or `unread` runs that Siri / Shortcuts command at launch,
+    /// `continue`, `unread`, `profile` or `profile:<name>` runs that Siri / Shortcuts command at launch,
     /// the way its intent hands it to `ShortcutRouter`.
     @MainActor
     static func shortcut(in model: AppModel) -> ShortcutCommand.Action? {
@@ -16,6 +16,12 @@ extension UITestingSeed {
             return model.continueTarget.map { .link(model.link(for: $0)) }
         case "unread":
             return .open(.favorites)
+        case "profile":
+            // `profile` shows Who's reading?; `profile:<name>` switches as
+            // "Switch to <name>" does.
+            let id = parts.count > 1 ? model.state.profiles.first(where: { $0.name == parts[1] })?.id : nil
+            _ = ShortcutRouter.shared.switchProfile(to: id, in: model)
+            return nil
         default:
             return nil
         }

@@ -387,6 +387,13 @@ struct ReaderView: View {
             session.holdConsumesRelease = false
             return
         }
+        // The finger that stopped a coasting vertical strip (a scroll
+        // view's tap to stop): its release neither turns nor shows the bars.
+        if session.touchStoppedScrollAt > 0 {
+            let stoppedRecently = CACurrentMediaTime() - session.touchStoppedScrollAt < 1
+            session.touchStoppedScrollAt = 0
+            if stoppedRecently { return }
+        }
         // A finger that dragged the page (a swipe that sprang back, a
         // short pull down) and lifted isn't a tap: it turned the page or
         // toggled the bars as well (CI, 2026-12-05).

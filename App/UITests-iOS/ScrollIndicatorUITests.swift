@@ -43,25 +43,25 @@ final class ScrollIndicatorUITests: XCTestCase {
     /// Home and Settings (the control) must be checked; the other screens
     /// are checked when the demo data gets there.
     private func checkScreens(_ orientation: String) {
-        XCTAssertTrue(poster.waitForExistence(timeout: 15), "No posters on Home (\(orientation))")
+        XCTAssertTrue(poster.waitForExistence(slow: 15), "No posters on Home (\(orientation))")
         check("Home (\(orientation))")
 
         if open("Library") {
             let server = app.buttons["library.server.Demo Kavita"]
-            if server.waitForExistence(timeout: 10) {
+            if server.waitForExistence(slow: 10) {
                 check("Library servers (\(orientation))")
                 server.tap()
-                if poster.waitForExistence(timeout: 10) { check("Library grid (\(orientation))") }
+                if poster.waitForExistence(slow: 10) { check("Library grid (\(orientation))") }
             }
         }
 
         // Favorites, Bookmarks, History and Stats share the Collection tab.
-        if open("Collection"), poster.waitForExistence(timeout: 10) {
+        if open("Collection"), poster.waitForExistence(slow: 10) {
             check("Collection (\(orientation))")
         }
 
         XCTAssertTrue(open("Settings"), "No Settings tab (\(orientation))")
-        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.descendants(matching: .any)["settings.readerDefaults"].waitForExistence(slow: 10),
                       "No Settings rows (\(orientation))")
         // The control: a form keeps its indicator, so the probe must find
         // one here (or a pass above means nothing), clear of the cards.
@@ -70,9 +70,9 @@ final class ScrollIndicatorUITests: XCTestCase {
                                  + "so the probe can't see them")
 
         // After Settings: a pushed page can hide the tabs from `open`.
-        if open("Home"), poster.waitForExistence(timeout: 10) {
+        if open("Home"), poster.waitForExistence(slow: 10) {
             poster.tap()
-            if app.buttons["series.favorite"].waitForExistence(timeout: 10) {
+            if app.buttons["series.favorite"].waitForExistence(slow: 10) {
                 check("Series page (\(orientation))")
                 let back = app.navigationBars.buttons.element(boundBy: 0)
                 if back.exists, back.isHittable { back.tap() }
@@ -135,8 +135,8 @@ final class ScrollIndicatorUITests: XCTestCase {
         let byLabel = NSPredicate(format: "label == %@", title)
         let button = app.buttons.matching(byLabel).firstMatch
         let cell = app.cells.matching(byLabel).firstMatch
-        let target = inBar.waitForExistence(timeout: 3) ? inBar : (button.waitForExistence(timeout: 2) ? button : cell)
-        guard target.waitForExistence(timeout: 5), target.isHittable else { return false }
+        let target = inBar.waitForExistence(slow: 3) ? inBar : (button.waitForExistence(slow: 2) ? button : cell)
+        guard target.waitForExistence(slow: 5), target.isHittable else { return false }
         target.tap()
         sleep(1)
         return true

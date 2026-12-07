@@ -179,6 +179,9 @@ final class ReaderSession {
     #if os(iOS)
     /// A hold just opened the page menu: the finger's release isn't a tap.
     @ObservationIgnored var holdConsumesRelease = false
+    /// When a finger last stopped the coasting webtoon strip
+    /// (`CACurrentMediaTime`): lifting that finger isn't a tap.
+    @ObservationIgnored var touchStoppedScrollAt: CFTimeInterval = 0
     /// iOS paged reader: a one-finger drag (swipe, pull down, pan,
     /// brightness slide) is under way.
     @ObservationIgnored var touchDragActive = false

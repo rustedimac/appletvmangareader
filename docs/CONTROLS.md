@@ -150,9 +150,12 @@ end of the chapter. With Reduce Motion the ring moves in small steps.
 | Menu (Back) | Close the options, then close the book |
 
 On a game controller L1 / R1 go to the previous / next chapter of the
-book (its Contents entries). On iPhone and iPad the bottom bar has
-Previous and Next Chapter either side of the chapter's name; tap the name
-for Contents.
+book (its Contents entries). On iPhone and iPad the bottom bar is the
+image readers' bar with Chapters in place of Pages, plus Images: Chapters
+slides up the Contents list with Previous and Next Chapter, Images the
+book's pictures (tap one to open its page). The slider moves through the
+whole book. Esc closes an open panel first, then the options, then the
+book.
 
 **PDFs with chapters.** When a PDF has an outline (its own chapter list),
 the reader options' Chapters tab lists them first ("In This Book"), and on
@@ -267,8 +270,9 @@ so once they're up they stay up until you tap the middle again (John,
 
 **Swipe to turn** (page reader). The page follows the finger as soon as it
 moves (about a millimetre, the same start the swipe down to close has), with
-the next page beside it a 20 pt gap away, so the reader's background shows
-between them at any speed. Let go past a fifth of the width, or flick, and the
+the next page's picture right against the current one's, with no gap at any
+speed, even when the pages are narrower than the screen (John, 2026-12-06:
+seamless, like the vertical reader). Let go past a fifth of the width, or flick, and the
 next page slides in, carrying the flick's speed; flick back and it returns. A
 touch stops a page that's still sliding right where it is: the next swipe
 starts at once, so pages turn as fast as you can swipe, like Photos (John,
@@ -289,7 +293,9 @@ brightness instead, when Slide for Brightness is on; John, 2026-12-01)
 (there a drag pans), and not while Look Up is open. In the vertical reader, where a swipe
 down scrolls, **swipe right** to close instead: the whole reader slides with the
 finger and fades, bars included, and closes if you let go far enough (a third of the
-screen) or quickly. A swipe that leans vertical scrolls as before.
+screen) or quickly. A swipe that leans vertical scrolls as before. A tap while
+the strip coasts after a swipe stops it where it is, like any iOS list,
+and does nothing else (John, 2026-12-05).
 
 **Pinch to zoom** (page reader, vertical reader and the cover popup), like the Photos
 viewer (John, 2026-12-02): two fingers zoom into the spot between them,
