@@ -38,7 +38,9 @@ enum LookupChipColors: String, CaseIterable, Identifiable {
     case jlpt, partOfSpeech, none
 
     static let key = "lookup.chipColors"
-    static let standard = LookupChipColors.jlpt
+    /// Part of speech (John, 2026-12-07): not everyone cares about JLPT, but
+    /// anyone looking up a word may want to know if it is a noun or a verb.
+    static let standard = LookupChipColors.partOfSpeech
 
     var id: String { rawValue }
 

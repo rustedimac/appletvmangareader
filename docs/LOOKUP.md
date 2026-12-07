@@ -138,11 +138,11 @@ reads the level as the chip's value, and the ⓘ at the end of the row
 explains the colours, the dashed outline, and where the levels come from.
 
 **Word Colors** (Settings > Default Reader Settings > Japanese Look Up, one
-setting for the whole app; John, 2026-12-07) picks what the tint means: JLPT
-Level (the default, above), Part of Speech (`LookupWordKind`, from the
+setting for the whole app; John, 2026-12-07) picks what the tint means: Part of
+Speech (the default since 2026-12-07; `LookupWordKind`, from the
 entry's first meaning: noun blue, verb green, adjective purple, adverb teal;
 particles and expressions stay grey; cool hues only, since orange means
-progress and red problems), or None (every chip grey). The chip's VoiceOver
+progress and red problems), JLPT Level (above), or None (every chip grey). The chip's VoiceOver
 value and the ⓘ legend follow the choice; the card names the level and the
 part of speech in text either way.
 
