@@ -1,0 +1,108 @@
+import XCTest
+
+/// The paged reader's swipe to turn on iPhone and iPad (MangaCore
+/// `PageSwipe`, John 2026-12-05): the spread sliding in sits a fixed gap
+/// beside the one sliding out at every speed, and quick swipes back to back
+/// each turn a page. On the right-to-left demo series forward is a swipe
+/// to the right. Run on iPhone, iPad and iPad mini, upright and sideways:
+/// each test attaches a screenshot of the spread held mid-swipe.
+final class PageSwipeUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() {
+        continueAfterFailure = false
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    override func tearDown() {
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    private func launch(_ extra: [String] = []) {
+        app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-readerDemo", "-readerDirectionCueOff", "1"] + extra
+        app.launch()
+        XCTAssertTrue(element("reader.paged").waitForExistence(timeout: 15),
+                      "Reader did not appear:\n\(app.debugDescription)")
+    }
+
+    private func element(_ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+
+    private func point(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+        app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+    }
+
+    private func expectPage(_ text: String, file: StaticString = #filePath, line: UInt = #line) {
+        let label = element("reader.chrome.pageNumber")
+        let exp = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", text), object: label)
+        XCTAssertEqual(XCTWaiter().wait(for: [exp], timeout: 5), .completed,
+                       "Expected \(text), got \(label.exists ? label.label : "<no page number>")",
+                       file: file, line: line)
+    }
+
+    private func attachScreenshot(_ name: String) {
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+    }
+
+    /// Held mid-swipe both ways, in both orientations: the neighbor is
+    /// exactly `PageSwipe.gap` (20 pt) from the current spread and the two
+    /// are the same size and on one line.
+    func testNeighborSitsAGapAway() {
+        for orientation in [UIDeviceOrientation.portrait, .landscapeLeft] {
+            for hold in [-150, 150] {
+                XCUIDevice.shared.orientation = orientation
+                launch(["-uiTestingSwipeHold", "\(hold)"])
+                let current = element("reader.slot.current")
+                let neighbor = element("reader.slot.neighbor")
+                XCTAssertTrue(neighbor.waitForExistence(timeout: 5),
+                              "No neighbor drawn mid-swipe:\n\(app.debugDescription)")
+                let a = current.frame, b = neighbor.frame
+                let gap = hold < 0 ? b.minX - a.maxX : a.minX - b.maxX
+                XCTAssertEqual(gap, 20, accuracy: 0.5, "Gap \(gap) pt, \(orientation.rawValue) hold \(hold)")
+                XCTAssertEqual(a.size.width, b.size.width, accuracy: 0.5)
+                XCTAssertEqual(a.size.height, b.size.height, accuracy: 0.5)
+                XCTAssertEqual(a.minY, b.minY, accuracy: 0.5)
+                // The current spread is where the hold put it.
+                XCTAssertEqual(a.minX, CGFloat(hold), accuracy: 0.5)
+                attachScreenshot("mid-swipe \(orientation == .portrait ? "upright" : "sideways") \(hold)")
+                app.terminate()
+            }
+        }
+    }
+
+    /// Four quick flicks one after another turn four pages: none is lost
+    /// to the slide of the one before (John, 2026-12-05).
+    func testQuickFlicksEachTurn() {
+        launch()
+        expectPage("1 / 6")
+        for _ in 0..<4 {
+            point(0.25, 0.5).press(forDuration: 0.01, thenDragTo: point(0.7, 0.5),
+                                   withVelocity: .fast, thenHoldForDuration: 0)
+        }
+        expectPage("5 / 6")
+        // And back.
+        for _ in 0..<2 {
+            point(0.7, 0.5).press(forDuration: 0.01, thenDragTo: point(0.25, 0.5),
+                                  withVelocity: .fast, thenHoldForDuration: 0)
+        }
+        expectPage("3 / 6")
+    }
+
+    /// A short slow drag springs back and doesn't turn; a slow drag past a
+    /// fifth of the width does.
+    func testSlowDragTurnsOnlyPastTheDistance() {
+        launch()
+        expectPage("1 / 6")
+        point(0.4, 0.5).press(forDuration: 0.05, thenDragTo: point(0.5, 0.5),
+                              withVelocity: .slow, thenHoldForDuration: 0.1)
+        sleep(1)
+        expectPage("1 / 6")
+        XCTAssertFalse(element("reader.slot.neighbor").exists, "The spread didn't settle back")
+        point(0.3, 0.5).press(forDuration: 0.05, thenDragTo: point(0.7, 0.5),
+                              withVelocity: .slow, thenHoldForDuration: 0.1)
+        expectPage("2 / 6")
+    }
+}

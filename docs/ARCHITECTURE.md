@@ -663,8 +663,10 @@ UI tests: `LibraryBrowsingUITests` (`-uiTesting -demoServers`; add
 
 The Library shows how many series each server and each library/category
 holds: "Kavita · 128 series · 3 libraries" under a server's name in the
-server list, "128 series · 3 libraries" at the top of its page (under the
-name on tvOS), and a count after each category button's name.
+server list, "128 series · 3 libraries" under the server's name on its
+tvOS page, and a count after each category button's name. iPhone and iPad
+have no stats line on the server page since the browse bar (c379494): the
+bar holds the name, and the chips carry the counts.
 
 - **API.** `MangaServer.seriesCount(in:)`, `seriesIDs(in:)` and
   `categoriesShareSeries` (`Browse/LibraryStats.swift`). The defaults count
@@ -675,10 +677,15 @@ name on tvOS), and a count after each category button's name.
   counts its cached category grid; OPDS, Calibre and Free Library list.
 - **Totals.** `LibraryStats.load` counts every imported category, a few at a
   time. Separate libraries (Kavita, Komga, Calibre) add up; where one series
-  can be in several categories (Suwayomi, OPDS sections, the demo server)
-  the total is the union of their ids. A category that fails shows no
-  count, and then the server shows no total rather than a partial one.
-- **Content filters.** `ContentFilteredServer` forwards all three. With
+  can be in several categories (Suwayomi, the demo server) the total is
+  the union of their ids. A category that fails shows no count, and then
+  the server shows no total rather than a partial one. OPDS has no total
+  at all (`countsServerTotal` false): its sections list folders (letters,
+  authors) beside books and a book's entry differs between sections, so
+  the union read "46 series" for a 10-book Calibre-Web (checked against
+  the local test servers, 2026-12-03). An OPDS row reads "OPDS · 29
+  sections"; each section keeps its own entry count.
+- **Content filters.** `ContentFilteredServer` forwards all four. With
   anything hidden it never uses the server's own total: it lists the
   category's ids and leaves the hidden ones out, so a count can't reveal how
   many series a filter hides. If the hidden ids can't load, the count
@@ -858,9 +865,10 @@ by `FavoritesSortUITests` and `BookmarksUITests`.
 
 Each chapter row has a "…" button on its right (reached by moving right,
 so no long press is needed) and the same items on a long press: "Mark as
-Read", "Mark as Unread", "Mark Previous as Read" and "Mark Series as
-Unread". The series "More" button offers "Mark Series as Read" and "Mark
-Series as Unread", and a poster's long-press "Mark Series as Unread".
+Read", "Mark as Unread" and "Mark Previous as Read". Whole-series marks
+are never on a chapter row (John, 2026-12-05): the series "…" menu offers
+"Mark Series as Read" and "Mark Series as Unread", and a poster's
+long-press "Mark Series as Unread".
 `AppModel.markRead` uses `MangaServer.markRead(chapters:libraryID:)`:
 Kavita's `mark-multiple-read`, Suwayomi's `updateChapters(isRead: true)`,
 and for the rest the default, which saves each chapter's progress as
@@ -909,10 +917,11 @@ on Home) and Favorites (favorites with new chapters first, labelled
   Shelf only: adult genre/tag names (`TopShelfSafety.adultTerms`: Adult,
   Hentai, Ecchi, Smut, Mature, 18+ and similar) hidden, age ratings above
   Teen hidden (Suwayomi NSFW sources count as X18+), Blurred treated as
-  Hidden. The publisher asks every server for that gate
-  (`AppModel.topShelfGates`, cached 10 min per content key); a server that
-  can't answer (offline, or no genre data such as plain OPDS) puts nothing
-  on the Top Shelf.
+  Hidden. The publisher asks every server for that gate, each with a 15 s
+  limit, and keeps each server's answer 10 min (`TopShelfGateCache`, per
+  server, so adding a server asks only that one). A server that can't
+  answer (offline, slow, or no genre data such as plain OPDS) puts nothing
+  on the Top Shelf, and the log says which kind of server was left out.
 - **Storage (tvOS writes only to Caches).** tvOS lets an app write only to
   `Library/Caches` and UserDefaults, in the App Group container too. The
   snapshot is JSON in the App Group's UserDefaults (suite
@@ -928,7 +937,8 @@ on Home) and Favorites (favorites with new chapters first, labelled
 
 - The app does all the work. `TopShelfPublisher` (App/Sources/TopShelf)
   watches `AppModel.stateObservers`, rebuilds `TopShelfSnapshot.make(from:)`
-  a few seconds after a change (so after progress saves), writes the
+  a few seconds after a change (so after progress saves; a publish already
+  running finishes and one more follows, it is never cancelled), writes the
   snapshot and JPEG covers (800×1200 px) to the App Group
   `group.com.rustedimac.MangaReader` (`TopShelfStore`, see Storage), and calls
   `TVTopShelfContentProvider.topShelfContentDidChange()`.

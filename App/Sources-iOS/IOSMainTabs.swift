@@ -34,6 +34,7 @@ struct IOSMainTabs: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(AppModel.self) private var model
     @Environment(NavigationReset.self) private var navigationReset: NavigationReset?
+    @State private var width: CGFloat = 0
 
     /// iPad in a regular-width window: the floating menu instead of a tab bar.
     private var usesMenu: Bool {
@@ -44,6 +45,10 @@ struct IOSMainTabs: View {
         tabs
             .environment(\.horizontalSizeClass, .compact)
             .environment(\.usesIPadTabMenu, usesMenu)
+            // Text that labels artwork and the reader's chrome goes one step
+            // up on a 13-inch iPad and an iPad mini in landscape.
+            .environment(\.isLargeCanvas, width >= LargeCanvas.minWidth)
+            .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
             .overlay {
                 if usesMenu {
                     // A full-size layer that ignores the keyboard, so the

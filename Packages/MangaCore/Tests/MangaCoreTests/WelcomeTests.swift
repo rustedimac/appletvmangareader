@@ -170,3 +170,16 @@ final class WelcomeTests: XCTestCase {
         XCTAssertNil(empty.freeLibraryRemoved)
     }
 }
+
+/// A-03: Add Server and Restore Backup on the welcome ask for the parental
+/// PIN, like their Settings rows; Start Reading never does.
+final class WelcomeActionTests: XCTestCase {
+    func testHouseholdActionsAskForThePIN() {
+        XCTAssertFalse(Welcome.Action.startReading.needsParentalPIN)
+        XCTAssertTrue(Welcome.Action.addServer.needsParentalPIN)
+        XCTAssertTrue(Welcome.Action.restoreBackup.needsParentalPIN)
+        for action in Welcome.Action.allCases where action.needsParentalPIN {
+            XCTAssertTrue(action.pinReason.hasPrefix("Enter the parental PIN"), "\(action)")
+        }
+    }
+}

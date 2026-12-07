@@ -22,12 +22,20 @@ extension KavitaClient {
                                    value: category.id)]
         let wanted = libraryFilter.limited(to: libraryFilterSupport)
         var genreIDs: [Int] = []
+        var tagIDs: [Int] = []
         if !wanted.genres.isEmpty {
             genreIDs = Self.genreIDs(for: wanted.genres, in: try await genreTags(in: category))
-            // None of the picked genres is in this library: nothing matches.
-            if genreIDs.isEmpty { return Paged(items: [], hasMore: false) }
+            // Not a Kavita genre: try Kavita's tags of that name, because the app
+            // shows genres and tags as one chip list (GenreVocabulary) and a tag
+            // chip opens its series through this filter. Only when no name is a
+            // genre, since FilterV2 joins statements with And.
+            if genreIDs.isEmpty, let tags = try? await metadataTags(in: category) {
+                tagIDs = Self.genreIDs(for: wanted.genres, in: tags)
+            }
+            // None of the picked names is in this library: nothing matches.
+            if genreIDs.isEmpty && tagIDs.isEmpty { return Paged(items: [], hasMore: false) }
         }
-        filter.statements += Self.statements(for: wanted, genreIDs: genreIDs)
+        filter.statements += Self.statements(for: wanted, genreIDs: genreIDs, tagIDs: tagIDs)
         filter.sortOptions = Self.sortOptions(sort)
         let items: [KavitaSeriesDTO] = try await withAuth {
             try await $0.post("api/Series/v2",
@@ -45,6 +53,11 @@ extension KavitaClient {
         try await withAuth { try await $0.get("api/Metadata/genres", query: ["libraryIds": category.id]) }
     }
 
+    /// Kavita's tags (not genres) in one library.
+    func metadataTags(in category: MangaCategory) async throws -> [KavitaGenreDTO] {
+        try await withAuth { try await $0.get("api/Metadata/tags", query: ["libraryIds": category.id]) }
+    }
+
     /// Ids of the tags whose names match `names` (case and accents ignored).
     static func genreIDs(for names: Set<String>, in tags: [KavitaGenreDTO]) -> [Int] {
         let wanted = Set(names.map(LibraryFilter.fold))
@@ -54,7 +67,7 @@ extension KavitaClient {
     /// FilterV2 statements for a library filter. Contains is an Or within
     /// one statement; statements are combined with And. ReadProgress is
     /// the percentage of pages read (0...100).
-    static func statements(for filter: LibraryFilter, genreIDs: [Int]) -> [KavitaFilterV2.Statement] {
+    static func statements(for filter: LibraryFilter, genreIDs: [Int], tagIDs: [Int] = []) -> [KavitaFilterV2.Statement] {
         typealias F = KavitaFilterV2.Field
         typealias C = KavitaFilterV2.Comparison
         var out: [KavitaFilterV2.Statement] = []
@@ -75,6 +88,10 @@ extension KavitaClient {
         if !genreIDs.isEmpty {
             out.append(.init(comparison: C.contains, field: F.genres,
                              value: genreIDs.map(String.init).joined(separator: ",")))
+        }
+        if !tagIDs.isEmpty {
+            out.append(.init(comparison: C.contains, field: F.tags,
+                             value: tagIDs.map(String.init).joined(separator: ",")))
         }
         return out
     }
