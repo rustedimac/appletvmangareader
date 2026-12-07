@@ -46,11 +46,6 @@ struct MangaReaderApp: App {
             }
             .environment(model)
             .environment(cloudSync)
-            #if os(iOS)
-            // Text without its own font draws in the UI font (Pretendard,
-            // docs/DESIGN_GUIDE.md "Typefaces").
-            .font(AppFont.ui(.body))
-            #endif
             // Settings > Display > Appearance: Automatic (the device's Light
             // or Dark setting), Light or Dark, on every platform.
             .followsAppAppearance()

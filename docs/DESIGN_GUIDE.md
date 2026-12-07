@@ -387,10 +387,12 @@ at the system size for its text style, so Dynamic Type still scales it.
   stay SF with `.monospacedDigit()` via `AppFont.numbers`, so they don't
   jitter; Zen Kaku has no tabular figures. The A-Z index stays SF caption2
   (11 pt, never smaller).
-- Text with no font of its own takes Pretendard body from the app's root
-  view, and every `TextStyle` token is Pretendard on iPhone and iPad.
-  Screens move their remaining system styles (`.font(.headline)` and the
-  like) to `AppFont` as each look job reworks them.
+- Every `TextStyle` token and `.textStyle(_:)` role is Pretendard on
+  iPhone and iPad. There is no app-wide default font: a root `.font()`
+  also reached bare `Text` section footers and drew them at body size, so
+  text without a font of its own stays SF until its screen sets one.
+  Screens move their system styles (`.font(.headline)`, plain row labels
+  and the like) to `AppFont` as each look job reworks them.
 - Apple TV keeps the system font for now; every `AppFont` call returns the
   system style there.
 - Debug builds stop at launch if a bundled face fails to register
