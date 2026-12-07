@@ -457,8 +457,8 @@ final class LookupUITests: XCTestCase {
     }
 
     /// Word List (docs/WORD_LIST.md): a tap on a saved word opens its
-    /// dictionary card in Look Up, not the page (John, 2026-12-06), with
-    /// Open Page under it. Saves in the reader, then relaunches on Collection
+    /// dictionary card in Look Up, not the page (John, 2026-12-06). Saves in
+    /// the demo reader, then relaunches on Collection
     /// > Word List with the same list (`-wordListPersist`).
     func testTappingASavedWordOpensItsDictionaryCard() {
         launchReader(["-wordListPersist"])
@@ -483,7 +483,9 @@ final class LookupUITests: XCTestCase {
         XCTAssertTrue(card.waitForExistence(timeout: 5), "No dictionary card:\n\(app.debugDescription)")
         XCTAssertEqual(card.label, word)
         XCTAssertTrue(element("lookup.sentence").label.contains(word), "Sentence: \(element("lookup.sentence").label)")
-        XCTAssertTrue(app.buttons["wordList.lookup.openPage"].exists, "No Open Page")
+        // The demo is the tutorial, whose pages aren't saved with a word:
+        // no page to open, so no Open Page (a library page shows one).
+        XCTAssertFalse(app.buttons["wordList.lookup.openPage"].exists, "Open Page without a page")
         attachScreenshot("word-list-lookup")
         // Saved here says so; a tap takes it out of the list, as in the reader.
         let saved = app.buttons["lookup.card.saveWord"]
